@@ -58,7 +58,7 @@ export function tubePath(points: readonly Vec2[], options: TubeOptions): PathCom
   const ring = [...left, ...cap(samples.length - 1, 0), ...right.toReversed(), ...cap(0, Math.PI)];
   const [first, ...rest] = ring;
   if (first === undefined) return [];
-  return [["move", first[0], first[1]], ...rest.map(([x, y]): PathCommand => ["line", x, y]), ["close"]];
+  return [["M", first[0], first[1]], ...rest.map(([x, y]): PathCommand => ["L", x, y]), ["Z"]];
 }
 
 function signedArea(points: readonly Vec2[]): number {

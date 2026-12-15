@@ -11,7 +11,7 @@
 //   is a coverage piece (0), a layer (1, with a mask 2; its color holds a
 //   placement's tint), a brushed mark in the
 //   mark atlas painted (3) or carrying its own colors (4), a glyph cell (5),
-//   a turned picture's layer sampled bilinearly through an affine map (6), or
+//   a turned symbol's layer sampled bilinearly through an affine map (6), or
 //   an axis-aligned rectangle's piece, covering each pixel by its overlap with
 //   the rectangle, summed as the atlas sums its two upright edges, with no
 //   atlas cell (7).
@@ -24,7 +24,10 @@
 //   resolved alpha (paint alpha × coverage × paper grain × brush opacity, before
 //   any clip) into that slot of a storage buffer with an atomic max. Its color
 //   output is the plain shader's.
+import { NIB } from "../core/brush/presets.js";
+import { MEDIA_DRAW } from "./shader-media.js";
 import { COMPOSE_WGSL } from "./shader-compose.js";
+import { GRADIENT_WGSL } from "./shader-gradient.js";
 import { PAPER_WGSL } from "./shader-paper.js";
 
 /** 32-bit words per draw record (the WGSL `Draw` struct). */
@@ -147,30 +150,15 @@ fn mapped(d: Draw, pix: vec2f) -> vec2f {
   let p = pix + 0.5;
   return vec2f(d.pap0.x * p.x + d.pap0.z * p.y + d.pap1.x, d.pap0.y * p.x + d.pap0.w * p.y + d.pap1.y);
 }
+${GRADIENT_WGSL}
 fn paint(d: Draw, pix: vec2f) -> vec4f {
   if (d.kind == 0u) { return d.color; }
   let p = pix + 0.5;
-  var l = vec2f(d.inv0.x * p.x + d.inv0.z * p.y + d.inv1.x, d.inv0.y * p.x + d.inv0.w * p.y + d.inv1.y);
+  let l = vec2f(d.inv0.x * p.x + d.inv0.z * p.y + d.inv1.x, d.inv0.y * p.x + d.inv0.w * p.y + d.inv1.y);
   if (d.kind == 3u) { return bilinear(imgT, l, vec4f(vec2f(0), vec2f(textureDimensions(imgT))), true); }
-  var t: f32;
-  if (d.kind == 1u) {
-    let v = d.grad.zw - d.grad.xy; let vv = dot(v, v);
-    t = select(0.0, dot(l - d.grad.xy, v) / vv, vv > 0);
-  } else {
-    l.y = d.grad.y + (l.y - d.grad.y) / d.inv1.z;
-    t = (length(l - d.grad.xy) - d.grad.z) / max(d.grad.w - d.grad.z, 1e-6);
-  }
-  t = clamp(t, 0.0, 1.0);
-  var c = stops[d.stopStart + 1u];
-  for (var i = 1u; i < d.stopCount; i++) {
-    let o0 = stops[d.stopStart + 2u * (i - 1u)].x; let o1 = stops[d.stopStart + 2u * i].x;
-    if (t >= o0) {
-      let c0 = stops[d.stopStart + 2u * (i - 1u) + 1u]; let c1 = stops[d.stopStart + 2u * i + 1u];
-      c = select(c1, mix(c0, c1, (t - o0) / max(o1 - o0, 1e-6)), t <= o1);
-    }
-  }
-  return vec4f(c.rgb * c.a, c.a);
+  return gradient(l, d.kind, d.grad, d.inv1.z, d.stopStart, d.stopCount);
 }
+${MEDIA_DRAW}
 fn source(d: Draw, pix: vec2f, cov: ptr<function, f32>) -> vec4f {
   var s: vec4f;
   switch d.src {
@@ -192,19 +180,26 @@ fn source(d: Draw, pix: vec2f, cov: ptr<function, f32>) -> vec4f {
       s = vec4f(s.rgb * mix(vec3f(1.0), d.inv0.rgb, d.inv0.a), s.a);
       s = vec4f(mix(s.rgb, d.color.rgb * s.a, d.color.a), s.a);
     }
-    case 3u: { *cov = markAt(d, pix).a; s = paint(d, pix); }
+    case 3u: {
+      let mark = markAt(d, pix);
+      *cov = mark.a;
+      if (d.pap2.w > 0.0) { *cov = mediaCoverage(d, pix, mark); }
+      s = paint(d, pix);
+    }
     case 7u: { *cov = rectCover(d, pix); s = paint(d, pix); }
     case 4u: { *cov = 1.0; s = markAt(d, pix); }
     default: { *cov = bilinear(auxT, mapped(d, pix), vec4f(d.covA.xy, d.covO.zw), false).r; s = paint(d, pix); }
   }
   // A lit group's material layer (R8): the material in place of the color, with the paint's alpha.
   if (d.mat.w > 0) { s = vec4f(d.mat.rgb * s.a, s.a); }
-  if (d.pap1.w > 0) {
+  if (d.pap2.w == 0.0 && d.pap1.w > 0) {
     let q = vec2i(floor(mapped(d, pix)));
     *cov = *cov * (1.0 - d.pap1.w * paperAt(vec3f(d.pap1.z, d.pap2.xy), d.seed, d.pwidth, q));
   }
   *cov = *cov * d.pap2.z;
   ${peaks ? PEAK_WRITE : ""}
+  // Single paints fade after measurement. Layers already took opacity above.
+  if (d.src != 1u && d.src != 2u && d.src != 6u) { *cov = *cov * d.opacity; }
   if (d.clipO.z > 0) { *cov = *cov * clipAt(d, pix); }
   return s;
 }
@@ -225,6 +220,9 @@ ${PAPER_WGSL}
   let d = draws[i.id]; let pix = pixOf(d, i.pos);
   var cov: f32; let s = source(d, pix, &cov);
   let D = ld(bdT, pix, d.bdO);
+  if (d.pap2.w == ${NIB.marker}.0 && d.mode == 1u && cov > 0.0) {
+    return markerBlend(D, s, cov, markAt(d, pix).r);
+  }
   return mix(D, blend(d.mode, s, D), cov);
 }
 `;

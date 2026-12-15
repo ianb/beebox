@@ -31,7 +31,7 @@ test("each segment's first sample is the loop's, so a sample at a corner keeps t
 });
 
 test("a closed dot with wobble reads its wobble at 0: a finite lattice cell", () => {
-  const scene = new SceneRecorder({ width: 50, height: 50 }).record((v) => v.rect(10, 10, 0.1, 0.1, { stroke: "#000", weight: 4, brush: "ink", gesture: { wobble: 1 } })).scene;
+  const scene = new SceneRecorder({ width: 50, height: 50 }).record((d) => d.rect(10, 10, 0.1, 0.1, { stroke: "#000", strokeWidth: 4, brush: "ink", gesture: { wobble: 1 } })).scene;
   const [req] = brushRequests(scene, NO_COLORS);
   assert.ok(req !== undefined);
   const [c] = prepare(req)?.contours ?? [];
@@ -70,12 +70,24 @@ test("the expander prepares a stroke once and keeps it with the expansion", () =
   assert.ok(req !== undefined);
   const ex = new BrushExpander();
   ex.beginFrame();
-  const first = ex.expand(req)?.prepared();
+  const first = ex.expand(req)?.set.prepared;
   ex.beginFrame();
   const again = ex.expand(req);
   assert.equal(ex.stats.hits, 1);
-  assert.ok(first !== undefined && again?.prepared() === first, "a cache hit returns the same prepared stroke");
+  assert.ok(first !== undefined && again?.set.prepared === first, "a cache hit returns the same prepared stroke");
   assert.deepEqual(first, prepare(req));
+});
+
+test("a wet stroke reuses its preparation when only the paint changes", () => {
+  const scene = new SceneRecorder(FOCUSED_SIZE).record((d) => d.line(0, 0, 10, 10, { stroke: "red", brush: "wet" })).scene;
+  const [req] = brushRequests(scene, NO_COLORS);
+  assert.ok(req !== undefined);
+  const ex = new BrushExpander();
+  ex.beginFrame();
+  const first = ex.expand(req);
+  assert.ok(first?.set.kind === "smear");
+  assert.equal(ex.expand({ ...req, paint: "blue" })?.set, first.set);
+  assert.deepEqual(ex.stats, { strokes: 2, expanded: 1, hits: 1 });
 });
 
 test("a brush getter that prepares another contour does not change the outer one", () => {

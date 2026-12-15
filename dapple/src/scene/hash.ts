@@ -4,7 +4,7 @@
 // key is two independent 32-bit hashes over the exact bits of every number, so
 // equal data gives equal keys and a collision needs both lanes to collide
 // (about one in 2^64 per pair). Keys are memoized by object identity, so a
-// picture's nodes, kept across frames, are hashed once. Keys live only in this
+// symbol's nodes, kept across frames, are hashed once. Keys live only in this
 // process: strings are hashed by an id given on first sight.
 import type { Gesture } from "../core/brush/types.js";
 import type { Geom } from "./nodes.js";
@@ -117,15 +117,15 @@ function put(x: number): void {
 /** A path command's name as a number, or -1 for a name outside the layout. */
 function commandCode(name: unknown): number {
   switch (name) {
-    case "move":
+    case "M":
       return 1;
-    case "line":
+    case "L":
       return 2;
-    case "quad":
+    case "Q":
       return 3;
-    case "bezier":
+    case "C":
       return 4;
-    case "close":
+    case "Z":
       return 5;
     default:
       return -1;
@@ -134,6 +134,7 @@ function commandCode(name: unknown): number {
 
 /** Write `g` in its kind's layout into the scratch buffer; false when it does not fit the layout. */
 function layout(g: Geom): boolean {
+  if (g.rule === "evenodd") put(106);
   switch (g.kind) {
     case "rect":
       for (const x of [101, g.x, g.y, g.w, g.h]) put(x);

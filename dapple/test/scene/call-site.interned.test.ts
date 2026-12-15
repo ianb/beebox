@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "node:test";
-import type { Drawing, View } from "../../src/core/tea.js";
+import type { Drawing, DrawTools } from "../../src/core/tea.js";
 import { CallSites, sketchFrames } from "../../src/scene/call-site.js";
 import type { CallSite } from "../../src/scene/call-site.js";
 import { UnsupportedCallError } from "../../src/scene/errors.js";
@@ -18,7 +18,7 @@ function here(): number {
   const m = /call-site\.interned\.test\.ts:(\d+):\d+/.exec(new Error("here").stack?.split("\n")[2] ?? "");
   return Number(m?.[1]);
 }
-const isHelper = (f: unknown): f is (v: View, y: number) => Drawing => typeof f === "function";
+const isHelper = (f: unknown): f is (d: DrawTools, y: number) => Drawing => typeof f === "function";
 const lineOf = (at: string | undefined): number => Number(/call-site\.interned\.test\.ts:(\d+):\d+$/.exec(at ?? "")?.[1]);
 
 test("a call made again from one place shares its site; another place has its own", () => {
@@ -39,16 +39,16 @@ test("a library helper called from two sketch lines gives two off-canvas warning
   // A package's frames are not the sketch's: the warning names the sketch line that called it.
   const dir = join(tmpDir(), "node_modules", "offset-helper");
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "index.mjs"), "export const offRect = (v, y) => v.rect(500, y, 10, 10, { fill: \"#000\" });\n");
+  writeFileSync(join(dir, "index.mjs"), "export const offRect = (d, y) => d.rect(500, y, 10, 10, { fill: \"#000\" });\n");
   const mod: unknown = await import(pathToFileURL(join(dir, "index.mjs")).href);
   const offRect: unknown = typeof mod === "object" && mod !== null ? Reflect.get(mod, "offRect") : undefined;
   assert.ok(isHelper(offRect));
   const rec = new SceneRecorder({ width: 80, height: 60 }, { audit: true });
   const lines: number[] = [];
   for (let t = 0; t < 3; t++) {
-    rec.record((v) => {
-      const a = offRect(v, 10); lines[0] = here();
-      const b = offRect(v, 30); lines[1] = here();
+    rec.record((d) => {
+      const a = offRect(d, 10); lines[0] = here();
+      const b = offRect(d, 30); lines[1] = here();
       return [a, b];
     });
   }
@@ -58,12 +58,12 @@ test("a library helper called from two sketch lines gives two off-canvas warning
 });
 
 test("a refusal found after draw, through a helper called from two lines, names the line that called it", () => {
-  const helper = (v: View): Drawing => v.group({ effects: { blur: 2 } }, v.rect(0, 0, 1, 1, { fill: "#000" }));
+  const helper = (d: DrawTools): Drawing => d.group({ effects: { blur: 2 } }, d.rect(0, 0, 1, 1, { fill: "#000" }));
   const inHelper = here() - 1;
   let caller = 0;
-  const draw = (v: View): Drawing => {
-    const plain = helper(v);
-    const skewed = v.at({ skew: [0.4, 0] }, helper(v)); caller = here();
+  const draw = (d: DrawTools): Drawing => {
+    const plain = helper(d);
+    const skewed = d.group({ skew: [0.4 * (180 / Math.PI), 0] }, helper(d)); caller = here();
     return [plain, skewed];
   };
   assert.throws(() => new SceneRecorder({ width: 100, height: 80 }, { audit: true }).record(draw), (e: unknown) => {

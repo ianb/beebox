@@ -1,20 +1,11 @@
 // Device-space rings (closed polygons, flat [x0, y0, x1, y1, …]): cut to a
-// rectangle before they reach the atlas, and oriented for clip unions; a
+// rectangle before they reach the atlas; a
 // shape's rings under a matrix, and their bounds.
 import { polylines as flatten } from "../scene/geometry/flatten.js";
-import { maxScale } from "../scene/mat.js";
+import { maxScale, transformPoints } from "../scene/mat.js";
 import type { Geom, Mat } from "../scene/nodes.js";
 import type { ClipMask, Piece, R } from "./jobs.js";
 import { EMPTY, inter } from "./jobs.js";
-
-export function ringArea(r: readonly number[]): number {
-  let a = 0;
-  for (let i = 0; i + 1 < r.length; i += 2) {
-    const j = (i + 2) % r.length;
-    a += (r[i] ?? 0) * (r[j + 1] ?? 0) - (r[j] ?? 0) * (r[i + 1] ?? 0);
-  }
-  return a / 2;
-}
 
 interface Side { readonly axis: 0 | 1; readonly at: number; readonly keepBelow: boolean }
 
@@ -63,25 +54,10 @@ export function cutRings(rings: readonly (readonly number[])[], box: R): number[
   for (const r of rings) {
     let c: readonly number[] = r;
     for (const s of sides) if (c.length >= 6) c = clipSide(c, s);
-    if (c.length >= 6 && ringArea(c) !== 0) out.push([...c]);
+    // A bow tie's two lobes can have equal and opposite signed areas.
+    if (c.length >= 6) out.push([...c]);
   }
   return out;
-}
-
-function reversed(r: readonly number[]): number[] {
-  const q: number[] = [];
-  for (let i = r.length - 2; i >= 0; i -= 2) q.push(r[i] ?? 0, r[i + 1] ?? 0);
-  return q;
-}
-
-/**
- * One clip shape's rings, turned so the shape's net area is positive. A hole
- * (a contour wound against its outline) stays a hole; shapes then add their
- * windings, and a pixel is inside the union where the sum is not zero.
- */
-export function orientShape(rings: readonly (readonly number[])[]): number[][] {
-  const net = rings.reduce((a, r) => a + ringArea(r), 0);
-  return rings.map((r) => (net < 0 ? reversed(r) : [...r]));
 }
 
 /** Rings as a coverage piece with integer bounds, or undefined when they cover nothing. */
@@ -266,15 +242,7 @@ function sortedSweepSimple(ring: readonly number[]): boolean {
 }
 
 export function toDevice(rings: readonly (readonly number[])[], m: Mat): number[][] {
-  return rings.map((r) => {
-    const o: number[] = [];
-    for (let i = 0; i + 1 < r.length; i += 2) {
-      const x = r[i] ?? 0;
-      const y = r[i + 1] ?? 0;
-      o.push(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
-    }
-    return o;
-  });
+  return rings.map((r) => transformPoints(m, r));
 }
 
 export function fillRings(g: Geom, m: Mat): number[][] {

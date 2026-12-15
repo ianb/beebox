@@ -1,6 +1,6 @@
-// The browser runtime's model freeze: deep, between frames, for dev parity
+// The browser runtime's model freeze: deep, between updates, for dev parity
 // with the headless freeze. Returns the same reference it froze. A model
-// mostly keeps last frame's objects, so a subtree this freeze already froze
+// mostly keeps the previous model's objects, so a subtree this freeze already froze
 // whole is not walked again (`deep`). Only plain data counts as whole: an
 // object with a getter (which can return a different object next time), one
 // that reaches such an object, or one in a cycle is walked every time.

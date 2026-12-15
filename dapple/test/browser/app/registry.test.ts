@@ -10,6 +10,6 @@ const { REGISTRY } = await import("../../../src/browser/app/registry.js");
 
 test("the playground registry holds exactly the examples in src/examples/", () => {
   const dir = new URL("../../../src/examples/", import.meta.url);
-  const examples = readdirSync(dir).filter((f) => f.endsWith("-tea.ts")).map((f) => f.slice(0, -"-tea.ts".length));
+  const examples = readdirSync(dir);
   assert.deepEqual(REGISTRY.map((entry) => entry.id).toSorted(), examples.toSorted());
 });

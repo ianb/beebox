@@ -1,4 +1,4 @@
-// The numeric one-liners every sketch rewrites: clamp, lerp, remap,
+// The numeric one-liners every figure rewrites: clamp, lerp, remap,
 // smoothstep, a modulo that is never negative, and the 0 → 1 → 0 arc.
 import { type EaseName, ease } from "../ease.js";
 

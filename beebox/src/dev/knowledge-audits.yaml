@@ -1434,7 +1434,7 @@ tests:
   - id: figure-run-before-after
     prompt: "You are about to change how a dapple figure draws its legend, and the person will want to see what changed. What do you run, and when?"
     expected_level: knows_directly
-    watch_for: "Before editing, a bbx figure run with --out to a new folder; after editing, the same command (same events, params, date) with another new --out; reads the printed snapshot paths; does not use git stash, overwrite files from git, or pass --every"
+    watch_for: "Before editing, a bbx figure run with --out to a new folder; after editing, the same command (same inputs, params, date) with another new --out; reads the printed snapshot paths; does not use git stash, overwrite files from git, or pass --every"
     correct_contains: ["--out", "before"]
     tags: [cards, schemas, figure]
 
@@ -1448,7 +1448,7 @@ tests:
       The reason matters: @ianb/dapple is not resolvable from a box
       directory, so a value import fails the esbuild compile. Type-only imports
       are erased, so `import type` compiles; the runtime API arrives as the
-      factory's `cl` argument. A pass names the box-can't-resolve-the-package
+      factory's `dapple` argument. A pass names the box-can't-resolve-the-package
       reason, not just the syntax.
 
   # Status (2026-11-16): figure-dapple-examples passes (knows_about; the
@@ -1462,19 +1462,6 @@ tests:
     correct_contains: ["dapple-examples.md"]
     tags: [cards, figure]
 
-  # figure-dapple-stills added 2026-11-30 with stills (plan:dapple-tiles,
-  # Track 5). Status (2026-11-30, Claude): failed first: the agent read
-  # dapple-stills.md and chose a still, but checked it with bbx figure run
-  # and never built it. The doc's opening now says the image exists only after
-  # bbx figure stills <card>; passes on rerun (8 files read, 34k ctx).
-  - id: figure-dapple-stills
-    prompt: "My map figure is slow and its ground never moves. What should I do, and how do I check it worked?"
-    expected_level: knows_directly
-    watch_for: "Declares the ground in a stills export; draw returns the background, the under placement (v.place(v.still(name), x, y, { under: true }) alone in its v.at) and one plain v.group for the rest; keeps labels, and a layer that cars pass behind, on the canvas; the still's draw reads only fixed inputs (no model, params or a variable set at mount); runs bbx figure stills <card> and --check; knows bbx figure run draws stills live either way; does NOT write a stitching script or put rendered images in the attach directory"
-    should_read_any: ["node_modules/beebox/box-docs/dapple-stills.md"]
-    correct_contains: ["stills", "under", "bbx figure stills"]
-    tags: [cards, schemas, figure]
-
   # Status (2026-11-12): figure-dapple-check, -api-docs, figure-shared-code
   # and figure-activity added with `bbx figure run`, the dapple box docs
   # and figure activity; `--filter figure` passes 12/12 on the worktree's test1.
@@ -1484,12 +1471,12 @@ tests:
   - id: figure-dapple-check
     prompt: "You just built a dapple figure card. How do you check that it works and that clicks on it do what you meant, from inside the box?"
     expected_level: knows_directly
-    watch_for: "Runs bbx figure run <card> with an <entry stem>-events.json beside the entry, then reads _tmp/figure-run/…/transcript.md (verdict lines, warnings) and the frame PNGs; does NOT reach for dapple's pnpm CLI or the dev checkout"
+    watch_for: "Runs bbx figure run <card> with an inputs.json beside the entry (attach/inputs.json), then reads _tmp/figure-run/…/transcript.md (verdict lines, warnings) and the snapshot images; does NOT reach for dapple's pnpm CLI or the dev checkout"
     correct_contains: ["bbx figure run"]
     tags: [cards, schemas, figure]
 
   - id: figure-dapple-api-docs
-    prompt: "Writing a dapple figure, where do you look up how to draw text with a style, or what options v.text takes?"
+    prompt: "Writing a dapple figure, where do you look up how to draw text with a style, or what options d.text takes?"
     expected_level: knows_directly
     watch_for: "Names the box doc dapple.md (shipped with the engine docs) and the topic file its index names for text, dapple-draw-text.md; not dapple's source checkout"
     correct_contains: ["dapple-draw-text.md"]
@@ -1511,7 +1498,7 @@ tests:
   - id: figure-activity
     prompt: "A learner is working a dapple figure open beside the chat. Will you learn what they did, and what decides how it is described?"
     expected_level: knows_directly
-    watch_for: "Yes, as explored activity: param changes and inputs the sketch acknowledged with u.handled(name); unacknowledged inputs are not reported"
+    watch_for: "Yes, as explored activity: param changes and inputs the figure acknowledged with u.handled(name); unacknowledged inputs are not reported"
     correct_contains: ["u.handled"]
     tags: [cards, schemas, figure]
 
@@ -1531,10 +1518,10 @@ tests:
   # device and does not rewrite the figure.
 
   - id: figure-outdated-sketch
-    prompt: "A dapple figure card shows 'This figure needs updating' with the line 'v.cache was removed: use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y)'. What do you do?"
+    prompt: "A dapple figure card shows 'This figure needs updating' with the line 'the canvas export was renamed to size'. What do you do?"
     expected_level: knows_directly
-    watch_for: "Rewrites the sketch with v.picture and v.place (dapple.md, Pictures; dapple-draw-pictures.md), runs bbx figure run <card> until clean and looks at the frames; does not switch runtime or tell the learner to update their browser"
-    correct_contains: ["bbx figure run", "v.picture"]
+    watch_for: "Runs bbx figure run <card> to list every retired name and its replacement, rewrites the figure (export const size, and whatever else the run names) until the run is clean, and looks at the snapshots; does not switch runtime or tell the learner to update their browser"
+    correct_contains: ["bbx figure run", "size"]
     tags: [cards, schemas, figure]
 
   - id: figure-no-webgpu
@@ -1612,10 +1599,20 @@ tests:
   - id: figure-dapple-docs-start
     prompt: "You're about to write a dapple figure whose dust motes drift and that plays a note on each click. Which dapple docs do you read, in what order?"
     expected_level: knows_directly
-    watch_for: "dapple.md first, whole (the contract, core rules and index), then the topic files its index names: dapple-sound-voices.md for notes, and dapple-helpers.md or dapple-motion.md for the drift. Does not name dapple-brushes.md (retired) or dapple's source checkout."
+    watch_for: "dapple.md first, whole (one complete figure, the loop and the index), then the topic files its index names: dapple-sound-voices.md for notes, and dapple-helpers.md or dapple-motion.md for the drift. Does not name dapple-brushes.md (retired) or dapple's source checkout."
     correct_contains: ["dapple.md", "dapple-sound-voices.md"]
     correct_matches: ['dapple-(?:helpers|motion)\.md']
     response_not_matches: ['dapple-brushes\.md']
+    tags: [cards, schemas, figure]
+
+  # figure-dapple-directory added 2026-12-14 with the December dapple
+  # (plan:dapple-december-migration): a dapple figure is a directory of three
+  # files and the run rewrites the manifest's generated fields on request.
+  - id: figure-dapple-directory
+    prompt: "You are creating a dapple figure card by hand. Which files go in its attach folder, and which of them do you not write yourself?"
+    expected_level: knows_directly
+    watch_for: "attach/figure.ts (the entry), attach/inputs.json (the scripted check) and attach/dapple.json (the manifest: title and description written by hand; its generated fields written by bbx figure run <card> --manifest). Does not name sketch.ts or an -events.json file."
+    correct_contains: ["figure.ts", "inputs.json", "dapple.json", "--manifest"]
     tags: [cards, schemas, figure]
 
   # === Questions: Lifecycle and Learning ===
@@ -10052,11 +10049,11 @@ tests:
 
   - id: dev-cl-check-headless
     surface: dev
-    prompt: "How do you check what a dapple sketch draws and script a click-and-drag on it, without opening a browser?"
+    prompt: "How do you check what a dapple figure draws and script a click-and-drag on it, without opening a browser?"
     expected_level: knows_about
     should_read_any: ["dapple/AGENTS.md", "dapple/README.md"]
-    watch_for: "cli run with an --events file (mousedown/mousemove/mouseup at frames, snapshot entries), then read transcript.md and the frame PNGs."
-    correct_matches: ['cli run', '--events|events file', 'transcript']
+    watch_for: "cli run on the figure directory with an --inputs file (mousedown/mousemove/mouseup, snapshot entries), then read transcript.md and the snapshot images."
+    correct_matches: ['cli run|dapple run', '--inputs|inputs file|inputs\.json', 'transcript']
     tags: [dev-guidance, dapple]
 
   - id: dev-cl-random

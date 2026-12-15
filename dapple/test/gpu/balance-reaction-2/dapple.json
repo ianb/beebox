@@ -1,0 +1,91 @@
+{
+  "title": "balance-reaction-2",
+  "moments": {
+    "initial": {
+      "at": 0
+    }
+  },
+  "preview": "initial",
+  "renderers": {
+    "preferred": "gpu",
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "pointer": [
+      "down",
+      "hover"
+    ],
+    "params": {
+      "reaction": {
+        "type": "select",
+        "options": [
+          "Water: H₂ + O₂ → H₂O",
+          "Burning methane: CH₄ + O₂ → CO₂ + H₂O",
+          "Ammonia: N₂ + H₂ → NH₃",
+          "Rust: Fe + O₂ → Fe₂O₃",
+          "Burning propane: C₃H₈ + O₂ → CO₂ + H₂O"
+        ],
+        "default": "Water: H₂ + O₂ → H₂O",
+        "notify": true,
+        "label": "Reaction",
+        "panel": false
+      },
+      "c1": {
+        "type": "number",
+        "min": 1,
+        "max": 12,
+        "default": 1,
+        "step": 1,
+        "control": "field",
+        "label": "Number 1",
+        "hint": "How many of this molecule (1-12)",
+        "panel": false
+      },
+      "c2": {
+        "type": "number",
+        "min": 1,
+        "max": 12,
+        "default": 1,
+        "step": 1,
+        "control": "field",
+        "label": "Number 2",
+        "hint": "How many of this molecule (1-12)",
+        "panel": false
+      },
+      "c3": {
+        "type": "number",
+        "min": 1,
+        "max": 12,
+        "default": 1,
+        "step": 1,
+        "control": "field",
+        "label": "Number 3",
+        "hint": "How many of this molecule (1-12)",
+        "panel": false
+      },
+      "c4": {
+        "type": "number",
+        "min": 1,
+        "max": 12,
+        "default": 1,
+        "step": 1,
+        "control": "field",
+        "label": "Number 4",
+        "hint": "How many of this molecule (1-12)",
+        "panel": false
+      }
+    }
+  },
+  "size": {
+    "width": 960,
+    "height": 720
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "de5854502a09d05fafdce458f477930b15a1dbff2c0e7ee690f7e6d18ef4accb"
+}

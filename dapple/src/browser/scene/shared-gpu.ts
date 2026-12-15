@@ -68,7 +68,7 @@ function open(): Shared {
       if (ours) return;
       // Before the figures hear it, so the page turns shaders off even when no figure is listening.
       shaderLoss();
-      console.warn(`dapple: the GPU device was lost (${info.reason}: ${info.message}); scene figures redraw when they next come into view`);
+      console.warn(`dapple: the GPU device was lost (${info.reason}: ${info.message}); figures redraw when they next come into view (docs/embed-html.md#mountfigure)`);
       const listeners = [...entry.listeners];
       entry.listeners.clear();
       for (const listener of listeners) listener(info);
@@ -116,12 +116,4 @@ export async function leaseGpu(): Promise<GpuLease> {
       gpu.destroy();
     },
   };
-}
-
-/** Testing: destroy the page's device as a driver reset would, so every figure on it sees a lost device. */
-export async function loseSharedDevice(): Promise<void> {
-  const entry = shared;
-  if (entry === undefined) return;
-  const gpu = await entry.opening;
-  gpu.destroy();
 }

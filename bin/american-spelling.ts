@@ -20,7 +20,7 @@ import { lstatSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { git, gitTopLevel } from "./lib/git.js";
 import { type AddedLine, newAgainstEveryParent, parseAddedLines } from "./lib/added-lines.js";
-import { americanize, EXEMPT_PATHS, findBritish } from "./lib/british-spellings.js";
+import { americanize, findBritish, isExemptPath } from "./lib/british-spellings.js";
 
 /** Produced by a build from other tracked files; regenerate them, never rewrite. */
 const GENERATED = new Set([
@@ -73,7 +73,7 @@ function attributeExcluded(root: string, paths: string[]): Set<string> {
 function writableFiles(root: string): string[] {
   const tracked = git(["ls-files", "-z"], { cwd: root, onError: "throw" }).split("\0").filter((p) => p !== "");
   const excluded = attributeExcluded(root, tracked);
-  return tracked.filter((p) => !excluded.has(p) && !EXEMPT_PATHS.has(p) && !LOCKFILES.has(p.split("/").at(-1) ?? ""));
+  return tracked.filter((p) => !excluded.has(p) && !isExemptPath(p) && !LOCKFILES.has(p.split("/").at(-1) ?? ""));
 }
 
 function report(at: { path: string; line: number }, text: string): number {
@@ -122,7 +122,7 @@ function check(root: string): number {
   const excluded = attributeExcluded(root, [...new Set(additions.map((a) => a.path))]);
   let total = 0;
   for (const { path, line, text } of additions) {
-    if (EXEMPT_PATHS.has(path) || excluded.has(path) || LOCKFILES.has(path.split("/").at(-1) ?? "")) continue;
+    if (isExemptPath(path) || excluded.has(path) || LOCKFILES.has(path.split("/").at(-1) ?? "")) continue;
     total += report({ path, line }, text);
   }
   if (total > 0) {

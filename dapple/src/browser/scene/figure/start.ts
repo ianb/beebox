@@ -1,9 +1,11 @@
-// The GPU half of `attachSketch`, loaded on the first mount as its own chunk:
+import { clockSettings, type ClockOptions } from "../../runtime/live-clock.js";
+import type { Wake } from "../../../core/tea.js";
+// The GPU half of `attachFigure`, loaded on the first mount as its own chunk:
 // lease the page's device, make the scene surface on the figure's canvas, and
-// build the fixed-step runtime, input wiring and sleep on it. Each frame is
+// build the runtime, input wiring and sleep on it. Each frame is
 // recorded and drawn through the GPU renderer. Off screen the figure sleeps:
 // the loop stops at once, and after two seconds every GPU texture and kept
-// value is freed, while the model, params, frame counter and last record stay.
+// value is freed, while the model, params, count of completed ticks and last record stay.
 // Waking after a release draws that record again without calling `draw`, then
 // resumes. There is no Canvas2D fallback.
 import type { ControlBox } from "../../../core/tea.js";
@@ -12,6 +14,7 @@ import { browser2d, browserTextMeasurer } from "../../../device/browser.js";
 import { colorsFrom } from "../../../scene/colors.js";
 import type { ColorParser } from "../../../scene/colors.js";
 import { sanitizeInitialParams } from "../../param-validate.js";
+import { restrictDrawing } from "../../../headless/input-gate.js";
 import { Runtime } from "../../runtime/engine.js";
 import { watchVisibility } from "./visibility.js";
 import { fitRatio } from "../../density.js";
@@ -23,6 +26,8 @@ import { FigureSleep } from "./sleep.js";
 import { probedHtml, probedSpan } from "../../perf-probe.js";
 import { SceneSurface } from "../surface.js";
 import type { SceneSurfaceDeps } from "../surface.js";
+import { SvgSurface } from "../svg-surface.js";
+import type { FigureSurface } from "../figure-surface.js";
 import type { DecodedImages } from "../../../scene/images/preload.js";
 
 /** Where a figure gets its device, text measuring and color parsing. Default: the page's shared WebGPU device and the browser's 2D context. Tests and dev tools pass stand-ins. */
@@ -36,30 +41,26 @@ export interface FigureGpu {
 /** A running figure, for test pages and dev tools. */
 export interface SceneFigure {
   readonly runtime: Runtime;
-  readonly surface: SceneSurface;
-  /** The runtime's frame counter. */
-  frame(): number;
+  readonly surface: FigureSurface;
+  /** The runtime's count of completed ticks. */
+  completedTicks(): number;
   /** What the visibility watcher calls. On screen, resolves once the figure draws again (at once within the release delay). */
   setOnScreen(onScreen: boolean): Promise<void>;
   readonly sleep: FigureSleep;
 }
 
-/** What the figure needs from `attachSketch`'s options. */
-export interface FigureOptions {
+/** What the figure needs from `attachFigure`'s options. */
+export interface FigureOptions extends ClockOptions {
   readonly module: PlaygroundModule;
   readonly seed: number;
   readonly paused: boolean;
   /** The canvas in logical pixels, and device pixels per logical pixel. */
   readonly size: { width: number; height: number };
   readonly ratio: number;
-  /** The module's images, decoded (`attachSketch` preloads them). */
+  /** The module's images, decoded (`attachFigure` preloads them). */
   readonly images?: DecodedImages;
-  /** The stills the host shows as an image beneath the canvas, and where each submitted frame's under still goes (`SceneSurfaceDeps`). */
-  readonly under?: { readonly images: ReadonlySet<string>; readonly submitted: NonNullable<SceneSurfaceDeps["onUnder"]> };
   readonly initialParams?: ParamOverrides;
-  /** `u.today`; default the viewer's local date now. */
-  readonly today?: string;
-  readonly onFrame: (frame: number) => void;
+  readonly onCompletedTicks: (completedTicks: number) => void;
   readonly onEvent?: (entry: EmittedEvent) => void;
   readonly onPlace?: (placements: ReadonlyMap<string, ControlBox>) => void;
   /** A frame is on screen, with its `popup` and `buttons` nodes (the HTML layer syncs to it). */
@@ -70,6 +71,11 @@ export interface FigureOptions {
   readonly gpu?: FigureGpu;
   /** Development: log cost warnings. */
   readonly costWarnings?: boolean;
+  readonly collectSymbolCosts?: boolean;
+  /** What draws: the host or author choice. Otherwise try SVG for an untimed figure. */
+  readonly reducedMotion?: boolean;
+  readonly onWakeChange?: (wake: Wake) => void;
+  readonly renderer?: "gpu" | "svg";
 }
 
 export interface StartedFigure {
@@ -109,66 +115,105 @@ function openSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; lease:
     ratio: opts.ratio,
     seed: opts.seed,
     decl: opts.module.params ?? {},
-    draw: opts.module.draw,
+    draw: (...[d, model, params]) => opts.module.draw(restrictDrawing(d, opts.module.accepts), model, params),
     text: gpu.text ?? browserTextMeasurer(),
     colors: gpu.colors ?? colorsFrom(browser2d()),
     lease: a.lease,
+    untimed: opts.module.accepts?.time === "none",
     onError: a.report,
     costWarnings: opts.costWarnings === true,
+    collectSymbolCosts: opts.collectSymbolCosts === true,
     ...(opts.images === undefined ? {} : { images: opts.images }),
-    ...(opts.module.stills === undefined ? {} : { stills: opts.module.stills }),
-    ...(opts.under === undefined ? {} : { stillImages: opts.under.images, onUnder: opts.under.submitted }),
     ...(gpu.lease === undefined ? {} : { openLease: gpu.lease }),
     ...(gpu.makeRenderer === undefined ? {} : { makeRenderer: gpu.makeRenderer }),
     ...(opts.onHtml === undefined ? {} : { onHtml: probedHtml(opts.onHtml) }),
   });
 }
 
+/** The live SVG surface over `canvas` (no device). */
+function openSvgSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; report: (error: unknown) => void }): SvgSurface {
+  const { opts } = a;
+  const gpu = opts.gpu ?? {};
+  return new SvgSurface({
+    costWarnings: opts.costWarnings === true,
+    collectSymbolCosts: opts.collectSymbolCosts === true,
+    canvas,
+    size: opts.size,
+    ratio: opts.ratio,
+    seed: opts.seed,
+    decl: opts.module.params ?? {},
+    draw: (...[d, model, params]) => opts.module.draw(restrictDrawing(d, opts.module.accepts), model, params),
+    text: gpu.text ?? browserTextMeasurer(),
+    colors: gpu.colors ?? colorsFrom(browser2d()),
+    onError: a.report,
+    ...(opts.images === undefined ? {} : { images: opts.images }),
+    ...(opts.onHtml === undefined ? {} : { onHtml: probedHtml(opts.onHtml) }),
+  });
+}
+
+function automaticSvg(opts: FigureOptions): boolean {
+  return opts.renderer === undefined && (opts.module.accepts?.time ?? "none") === "none";
+}
+
+function motionOptions(opts: FigureOptions) {
+  return {
+    ...(opts.reducedMotion !== undefined && { reducedMotion: opts.reducedMotion }),
+    ...(opts.onWakeChange && { onWakeChange: opts.onWakeChange }),
+  };
+}
+
+function consoleLog(module: PlaygroundModule) {
+  const unit = module.accepts?.time === "none" ? "input" : "tick";
+  return (entry: RuntimeLog): void => (entry.level === "warn" ? console.warn : console.log)(`[dapple] ${unit} ${entry.tick}: ${entry.message}`);
+}
+
 /**
- * Lease a device and start the figure on `canvas`; resolves once frame 0 is on
+ * Lease a device and start the figure on `canvas`; resolves once starting image is on
  * screen, or its device was lost first (`surface.drawn` then waits for a wake). Resolves undefined, with everything released, when `torn()` turned
- * true meanwhile or frame 0 failed to draw (already reported). Throws
+ * true meanwhile or starting image failed to draw (already reported). Throws
  * `NoWebGpuError` or `NoGpuAdapterError` without a device, and whatever the
- * sketch's `init` or first `draw` threw; everything built is undone first.
+ * figure's `init` or first `draw` threw; everything built is undone first.
  */
 export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOptions; report: (error: unknown) => void; inform: (error: unknown) => void; torn: () => boolean; building: (stop: () => void) => void }): Promise<StartedFigure | undefined> {
   const { opts } = a;
-  // A failure while starting (frame 0's draw or present) is reported once, and the start then stops.
+  // A failure while starting (starting image's draw or present) is reported once, and the start then stops.
   const start = { failed: false };
   const report = (error: unknown): void => {
     start.failed = true;
     a.report(error);
   };
   const { module } = opts;
-  const lease = await (opts.gpu?.lease ?? leaseGpu)();
+  const automatic = automaticSvg(opts);
+  const lease = automatic || opts.renderer === "svg" ? undefined : await (opts.gpu?.lease ?? leaseGpu)();
   if (a.torn()) {
-    lease.release();
+    lease?.release();
     return undefined;
   }
-  let surface: SceneSurface;
+  let surface: FigureSurface;
   try {
-    surface = openSurface(canvas, { opts, lease, report });
+    surface = lease === undefined ? openSvgSurface(canvas, { opts, report }) : openSurface(canvas, { opts, lease, report });
   } catch (error) {
-    lease.release();
+    lease?.release();
     throw error;
   }
   const undo = new Rollback();
   undo.add(() => void surface.destroy());
   try {
-    let frameNow = 0;
+    let completedTicks = 0;
     const initialParams = sanitizeInitialParams({ decl: module.params ?? {}, overrides: opts.initialParams });
     const rt = new Runtime({
       module,
       seed: opts.seed,
-      surface: (log, frame) => surface.bind(log, frame),
+      ...motionOptions(opts),
+      surface: (log, tick) => surface.bind(log, tick),
       ...(initialParams === undefined ? {} : { initialParams }),
-      ...(opts.today === undefined ? {} : { today: opts.today }),
-      onFrame: probedSpan("onFrame", (frame: number) => {
-        frameNow = frame;
-        opts.onFrame(frame);
+      ...clockSettings(opts),
+      onCompletedTicks: probedSpan("onCompletedTicks", (count: number) => {
+        completedTicks = count;
+        opts.onCompletedTicks(count);
       }),
-      // The log (`v.log`, warnings, replay verdicts) goes to the console, frame-tagged.
-      onLog: opts.onLog ?? ((entry) => (entry.level === "warn" ? console.warn : console.log)(`[dapple] frame ${entry.frame}: ${entry.message}`)),
+      // The log (`d.log`, warnings, replay verdicts) goes to the console, tick-tagged.
+      onLog: opts.onLog ?? consoleLog(module),
       onError: report,
       costWarnings: opts.costWarnings === true,
       ...(opts.onPlace === undefined ? {} : { onPlace: probedSpan("draw.place", opts.onPlace) }),
@@ -176,7 +221,7 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
     });
     undo.add(() => rt.stop());
     rt.setPaused(opts.paused);
-    const notice = opts.onNotice ?? ((message: string | undefined): void => void (message === undefined ? undefined : console.warn(`dapple: ${message}`)));
+    const notice = opts.onNotice ?? ((message: string | undefined): void => void (message === undefined ? undefined : console.warn(`dapple: ${message} (docs/embed-html.md#mountfigure)`)));
     const sleep = new FigureSleep({
       suspend: () => rt.suspend(),
       resume: () => rt.resume(),
@@ -201,7 +246,7 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
       resume: () => void sleep.setOnScreen(true),
       invalidate: () => rt.invalidate(),
       fontsLoaded: () => rt.fontsLoaded(),
-      // Drawn again at the new size only when the ratio moved more than 2%, so a sub-pixel layout change does not re-render every picture.
+      // Drawn again at the new size only when the ratio moved more than 2%, so a sub-pixel layout change does not re-render every symbol.
       resized: (shown) => {
         // A hidden canvas measures 0: keep the size it was last shown at.
         if (shown <= 0) return;
@@ -210,17 +255,23 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
       },
     });
     undo.add(detachWatch);
-    // A teardown while frame 0 is still drawing stops everything at once.
+    // A teardown while starting image is still drawing stops everything at once.
     a.building(() => undo.run());
-    // Frame 0 drawn before the figure counts as started: a first present that fails was reported, and torn down here.
+    // Starting image drawn before the figure counts as started: a first present that fails was reported, and torn down here.
     // A device lost meanwhile leaves the figure on the lost path (notice shown, retried on wake or click), as a later loss does.
     await surface.settled();
     if (a.torn() || start.failed || surface.state === "failed" || surface.state === "destroyed") {
       undo.run();
       return undefined;
     }
+    // An unverified still may need GPU features. Retry before exposing the
+    // attachment. An explicit SVG choice keeps the diagnostic and the SVG.
+    if (automatic && surface instanceof SvgSurface && surface.unsupported.length > 0) {
+      undo.run();
+      return await startFigure(canvas, { ...a, opts: { ...opts, renderer: "gpu" } });
+    }
     return {
-      figure: { runtime: rt, surface, setOnScreen: (onScreen) => sleep.setOnScreen(onScreen), frame: () => frameNow, sleep },
+      figure: { runtime: rt, surface, setOnScreen: (onScreen) => sleep.setOnScreen(onScreen), completedTicks: () => completedTicks, sleep },
       teardown: () => undo.run(),
       fail: () => {
         sleep.end();

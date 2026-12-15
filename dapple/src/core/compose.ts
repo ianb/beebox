@@ -41,7 +41,7 @@ export function compositeOp(blend: BlendMode): string {
   return blend === "add" ? "lighter" : blend;
 }
 
-/** A drop shadow: offset `x`, `y` and `blur` in canvas pixels. */
+/** A drop shadow: offset `x`, `y` and Gaussian standard deviation `blur` in canvas pixels. */
 export interface Shadow {
   readonly x?: number;
   readonly y?: number;
@@ -70,7 +70,7 @@ export interface Wash {
 export interface Hatching {
   /** Hatch strength, 0..1. */
   readonly amount: number;
-  /** Line angle in radians (default π/4); a second layer crosses it in the darkest tones. */
+  /** Line angle in degrees (default 45); a second set of lines crosses it in the darkest tones. */
   readonly angle?: number;
   /** Line spacing in logical pixels (default 6). */
   readonly spacing?: number;
@@ -108,11 +108,11 @@ export interface Effects {
   readonly sepia?: number;
   /** 0..1 toward the negative. */
   readonly invert?: number;
-  /** Gaussian blur radius; `[x, y]` blurs along the scope's x and y by each (under axis-aligned transforms and quarter turns only, and not in a picture body unless the two are equal). */
+  /** Gaussian standard deviation in pixels (SVG `stdDeviation`); `[x, y]` blurs along the container's x and y by each (under axis-aligned transforms and quarter turns only, and not in a symbol body unless the two are equal). */
   readonly blur?: number | readonly [number, number];
   /**
-   * A colored halo under what the group drew: its silhouette blurred by
-   * `blur`, tinted, and layered `strength` times (default 2, 1..6).
+   * A colored halo under what the group drew: its silhouette blurred with
+   * standard deviation `blur`, tinted, and layered `strength` times (default 2, 1..6).
    */
   readonly glow?: { readonly blur: number; readonly color: string; readonly strength?: number };
   readonly shadow?: Shadow;

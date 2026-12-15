@@ -3,7 +3,7 @@
 // settles rather than on every step of a window drag.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch, fitRatio } from "@ianb/dapple/browser";
+import { attachFigure, fitRatio } from "@ianb/dapple/browser";
 import { asPlaygroundModule } from "../../../src/browser/sketch-types.js";
 import { displaySize } from "../../../src/react/SketchFigure/figure-internals.js";
 import { watchVisibility, RESIZE_SETTLE_MS } from "../../../src/browser/scene/figure/visibility.js";
@@ -72,13 +72,13 @@ test("a canvas sized by its width attribute keeps the width it was shown at, so 
   Object.defineProperty(canvas, "clientWidth", { get: () => (canvas.style.width === undefined ? canvas.width : Number.parseFloat(canvas.style.width)) });
   canvas.width = 800;
   canvas.height = 600;
-  const module = asPlaygroundModule({ canvas: { width: 400, height: 300 }, init: () => ({}), update: (m: object) => m, draw: () => null });
-  const attached = attachSketch(asHTMLCanvas(canvas), { module, seed: 1, paused: true, onFrame: () => {}, gpu: fakeGpu() });
+  const module = asPlaygroundModule({ accepts: {}, size: { width: 400, height: 300 }, init: () => ({}), update: (m: object) => m, draw: () => null });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module, seed: 1, paused: true, onCompletedTicks: () => {}, gpu: fakeGpu() });
   await attached.ready;
   assert.deepEqual([canvas.style.width, canvas.clientWidth, canvas.width], ["800px", 800, 1600]);
   attached.teardown();
 });
 
 test("a figure with an explicit size keeps its shape in a narrower host: the height follows the width", () => {
-  assert.deepEqual(displaySize({ canvas: jungle, scale: undefined, height: 540 }), { width: 960, height: "auto", aspectRatio: "960 / 540" });
+  assert.deepEqual(displaySize({ size: jungle, scale: undefined, height: 540 }), { width: 960, height: "auto", aspectRatio: "960 / 540" });
 });

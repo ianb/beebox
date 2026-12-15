@@ -4,9 +4,9 @@
 // composite draw resolves (paint alpha × coverage × paper grain × brush
 // opacity) with an atomic max. The slots are read back once per rendered
 // frame. A mark's strength is the largest over its items. The opacity of the
-// groups and placements around it is left out: a sketch sets that number on
+// groups and placements around it is left out: a figure sets that number on
 // purpose, usually to fade something in or out, and a fade passing through a
-// few faint frames is not a mistake. A picture tile drawn this frame keeps its
+// few faint frames is not a mistake. A symbol tile drawn this frame keeps its
 // marks' strengths beside its kept raster (rasters.ts); a later frame that
 // reuses the tile takes them as they are. Mask layers are stencils and
 // material layers are not color, so neither is measured.
@@ -60,7 +60,7 @@ function partsUnder(start: Job, slots: ReadonlyMap<Item, number>): PeakPart[] {
 
 /**
  * Plan the slots for `jobs` (the jobs encoded this frame, children first, as `postOrder` gives them; the canvas
- * last). With `tilesOnly` (a frame rendered and not read back), only the picture tiles drawn this frame are measured,
+ * last). With `tilesOnly` (a frame rendered and not read back), only the symbol tiles drawn this frame are measured,
  * for a later frame that reuses them; the canvas's own marks are not.
  */
 export function planPeaks(...[jobs, options]: [readonly Job[], { tilesOnly?: boolean }?]): PeakPlan {

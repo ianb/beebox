@@ -1,0 +1,8 @@
+{
+  "name": "dapple",
+  "description": "Drawing with @ianb/dapple",
+  "owner": { "name": "Ian Bicking" },
+  "plugins": [
+    { "name": "dapple", "source": "./for-agents", "description": "Find the drawing and embedding docs for @ianb/dapple." }
+  ]
+}

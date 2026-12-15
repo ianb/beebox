@@ -1,11 +1,12 @@
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
+
 # Animation principles
 <!-- Produced from dapple/facts/animation-principles.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `cli sheet`; the liveliness rubric.
+Covers `dapple sheet`; the liveliness rubric.
 
-Work in progress: add to this page after each animation session. A fact
-names the pattern, why it reads as alive, and the code or default to start
-from.
+This guide is a work in progress. Each pattern explains what makes the
+motion read as alive and gives you a starting point.
 
 ## Start from the helpers
 
@@ -14,7 +15,7 @@ the curve by hand. From `/motion`: `spring` for a settle with overshoot,
 `jiggle` for a struck or landing wobble, `wave` and `cycle` with a phase per
 item so a crowd does not move in step. From `/creature`: `gait` for a walk
 cycle, `strike` for a wind-up and blow, `trail` for parts that lag,
-`blink` and `breath`. The sketches this page came from wrote all of these
+`blink` and `breath`. The figures this page came from wrote all of these
 by hand.
 
 ## Motivation and attention
@@ -28,7 +29,7 @@ jiggles, one somersaults), so a group reads as individuals.
 Attention is the cheapest liveliness: eyes and a head turned to a specific
 target. Give each character a priority: a big event first, then a
 neighbor passing close, then its home target. One shared event that
-everyone turns to watch (a comet crossing) ties a scene together.
+everyone turns to watch (a comet crossing) ties an animation together.
 
 ## Timing
 
@@ -46,7 +47,7 @@ everyone turns to watch (a comet crossing) ties a scene together.
   ```
   Six frames at 24 fps is a snap; a hold that lasts much longer than the
   moves around it reads as a stall unless something else moves meanwhile.
-- Slow a busy scene down so a viewer can follow one character at a time:
+- Slow a busy animation down so a viewer can follow one character at a time:
   a solar system of seven characters read better at half the speed.
 
 ## Paths
@@ -54,6 +55,19 @@ everyone turns to watch (a comet crossing) ties a scene together.
 Constant speed along a path reads as a rail. Vary the speed (faster where
 it matters, as an orbit speeds up in front of the sun), drift a little off
 the path, and lean or stretch a fast thing along its direction of travel.
+
+## Arcs
+
+A move from one point to another travels on an arc, not a straight line:
+a hand reaching, a head turning to look, a thing tossed onto a pile, a
+character stepping aside. `arcPoint(a, b, u, bend)` from `/geometry` is
+the point `u` of the way along a circular arc, at an even pace, so ease
+`u` first: `arcPoint(from, to, ease("in-out", u), 0.2)`. `bend` is how far
+the middle stands off the straight line, as a fraction of the distance
+(0.1 to 0.3 for most moves; 0 is `lerpPoint`, 0.5 a half circle); a
+positive bend bows to the left of travel (up, for a move to the right),
+so flip its sign for a move to the left that should also rise. For a
+throw under gravity, lift a straight move by `hump(u)` instead.
 
 ## Settle and follow-through
 
@@ -68,18 +82,18 @@ the body stops. `spring` and `jiggle` from `/motion` give both.
 - **One curve.** Bend a whole body along one curve (its line of action),
   head included, and narrow it as it stretches: dividing its width by the
   stretch keeps its area exactly; dividing by the stretch's square root,
-  as the robot sketch did, gives a softer squash.
+  as the robot figure did, gives a softer squash.
 - **A hop:** a wind-up squash (about 5 frames at 24 fps, `sy` down to
   0.8), a flight stretched along the motion, a landing squash that settles
   as above.
-- **Squash from the feet:** `v.at({ scale: [sx, sy], pivot: [0, bottom] })`
+- **Squash from the feet:** `d.group({ scale: [sx, sy], pivot: [0, bottom] })`
   keeps the feet on the ground.
 - **A crowd moving up:** each member starts its hop two frames after the
   one ahead of it, so the motion runs through the line as a wave.
 
 ## Seamless loops
 
-A loop exported with `cli animate` is seamless only when every periodic
+A loop exported with `dapple animate` is seamless only when every periodic
 term completes a whole number of cycles per loop. An orbit whose speed
 varies stays periodic as `a = θ + e·sin(θ)`. A crowd loops when each
 member's state (pose, mood, breathing phase, blink time) is a function of
@@ -88,9 +102,12 @@ its place, so one loop is everyone moving up one place. `sway` from
 
 ## Review
 
-Review motion with `cli sheet <out> --count 8` (one image of eight evenly
-spaced frames; on a run that captured fewer, all its captures) or `--frames 86,90,94,98` around a moment, and
-`--crop x,y,w,h` for one region across frames. Then ask a fresh reviewer
+For untimed inputs `dapple sheet <out>` shows captures in order. Select a few
+with `--inputs 0,1,3`. Input 0 is the initial drawing.
+
+Review motion with `dapple sheet <out> --count 8` (one image of eight evenly
+spaced ticks; on a run that captured fewer, all its captures) or `--ticks 86,90,94,98` around a moment, and
+`--crop x,y,w,h` for one region across snapshots. Then ask a fresh reviewer
 to judge it against this rubric, which finds what a correctness check
 misses: silhouette and line of action (pushed, or upright and neutral?);
 staging (diagonals, depth, scale contrast, or flat and centered?); timing
@@ -107,4 +124,4 @@ squash, one per character.
 
 Open question: gentle, happy motion tops out at "cute". "Awesome" likely
 needs stakes and contrast: a build-up and a payoff, near misses, scale
-contrast, camera moves. Record what a session learns here.
+contrast, camera moves.

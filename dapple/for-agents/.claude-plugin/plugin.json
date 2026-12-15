@@ -1,0 +1,6 @@
+{
+  "name": "dapple",
+  "version": "0.1.0",
+  "author": { "name": "Ian Bicking" },
+  "description": "Find the drawing and embedding docs for @ianb/dapple."
+}

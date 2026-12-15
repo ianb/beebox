@@ -5,8 +5,8 @@
 // headings, emphasis, strong, strikethrough, code, lists (task boxes shown,
 // not editable), quotes, tables, rules, line breaks, links and images.
 // Anything else, raw HTML included, is kept as its text. A link is either an
-// `http:`/`https:` address or a `#msg:` link to the sketch; any other is its
-// text. An image must name one of the sketch's declared images; any other is
+// `http:`/`https:` address or a `#msg:` link to the figure; any other is its
+// text. An image must name one of the figure's declared images; any other is
 // its alt text. Each such change is a `problem`, which a headless run warns.
 import { Lexer } from "marked";
 import { longestRun } from "../../core/format.js";
@@ -37,7 +37,7 @@ export interface Markdown {
   readonly problems: readonly string[];
 }
 
-/** The prefix of a link to the sketch. */
+/** The prefix of a link to the figure. */
 export const MSG_PREFIX = "#msg:";
 
 /** `text` as a Markdown code span, so a warning that quotes popup source reads as that source in a transcript, never as markup. */
@@ -96,7 +96,7 @@ class Reader {
         const name = str(t, "href");
         const alt = str(t, "text");
         if (this.#images.has(name)) return [{ t: "image", name, alt }];
-        this.#problem(`image ${code(name)} is not one of the sketch's declared images; shown as its alt text`);
+        this.#problem(`image ${code(name)} is not one of the figure's declared images; shown as its alt text`);
         return alt === "" ? [] : [{ t: "text", text: alt }];
       }
       case "html":
@@ -174,7 +174,7 @@ class Reader {
   }
 }
 
-/** `source` read into safe blocks; `images` are the names the sketch declared. */
+/** `source` read into safe blocks; `images` are the names the figure declared. */
 export function readMarkdown(source: string, images: ReadonlySet<string>): Markdown {
   const reader = new Reader(images);
   const blocks = reader.blocks(new Lexer({ gfm: true }).lex(source));
@@ -188,7 +188,7 @@ export function markdownReader(images: ReadonlySet<string>): (source: string) =>
     let md = cache.get(source);
     if (md === undefined) {
       md = readMarkdown(source, images);
-      // A sketch that builds new Markdown every frame must not grow this without end.
+      // A figure that builds new Markdown every frame must not grow this without end.
       if (cache.size > 256) cache.clear();
       cache.set(source, md);
     }

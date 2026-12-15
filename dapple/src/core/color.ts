@@ -1,8 +1,8 @@
 // Colors as OKLCH triples: pick them by lightness, chroma and hue, write them
 // out as CSS `oklch()` (which dapple draws), and mix them in OKLab, where
 // a straight line keeps the hue from swinging through gray. The code is the
-// `color-tea.ts` the dapple pieces copied between folders, kept exactly,
-// so a piece that switches to it draws the same pixels.
+// `color-tea.ts` the dapple figures copied between folders, kept exactly,
+// so a figure that switches to it draws the same pixels.
 import { clamp } from "./motion/math.js";
 
 /** A color: `[lightness 0..1, chroma 0..~0.37, hue in degrees]`. Plain data, so it can live in a `Model`. */

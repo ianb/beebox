@@ -1,0 +1,23 @@
+[
+ {"id":"work","d":"One finished unit made with the library: a directory holding the program, its image files, a small JSON file of facts about it (title, description, credits), and scripted inputs used to test and demonstrate it. It is what a gallery lists, what a document embeds, what an editor opens."},
+ {"id":"mounted","d":"One live occurrence of such a unit running inside a web page. The same unit can be put in a page twice; each occurrence has its own state, current settings and input history, and can be paused, restarted or removed. Host code holds a handle to it."},
+ {"id":"envelope","d":"The small JSON file in the unit's directory that holds facts a host can read without running the program: title, description, credits, a preview moment."},
+ {"id":"program","d":"The source module with the three required functions (starting state, update, what to show)."},
+ {"id":"size","d":"The exported declaration of the drawing's width and height in logical units (for example 500 by 400), which the drawing is scaled from to fit wherever it is shown."},
+ {"id":"vocab","d":"The object passed to the show-function that carries all the drawing calls (rect, circle, text, …); the calls return descriptions, they do not draw immediately."},
+ {"id":"step","d":"One step of simulated time delivered to the update function as an input, 60 per second by default. A unit that never animates may ignore it."},
+ {"id":"image","d":"The image produced by rendering what the show-function returned at one moment, e.g. the PNG the headless runner writes."},
+ {"id":"transformscope","d":"A drawing call that takes children and moves, rotates or scales them together."},
+ {"id":"isolate","d":"A drawing call that takes children and composites them as one image first, so that an opacity, blend mode or blur applies to the whole (overlapping children do not show through each other when faded)."},
+ {"id":"recorded","d":"A part of a drawing that is recorded once under a key, kept across time steps, and stamped at any number of positions; it is re-recorded only when values it declares it depends on change."},
+ {"id":"stamp","d":"One use of such a kept recording at a position."},
+ {"id":"boundedset","d":"For a huge zoomable drawing: a declared list of items, each with a bounding box and a function that draws it, from which only the items in view are drawn, with extra detail added when an item appears large on screen."},
+ {"id":"boundeditem","d":"One item in that list."},
+ {"id":"setting","d":"A declared, typed value (number, boolean, choice, text) that a person can change from a generated panel of controls, or that the embedding page can set."},
+ {"id":"button","d":"A declared action with no value: it appears as a button in the generated panel, and pressing it sends the program a message."},
+ {"id":"script","d":"A JSON file listing inputs by time step (clicks, key presses, setting changes), replayed headlessly to test or demonstrate the program."},
+ {"id":"hitname","d":"A string attached to a drawn shape so that a click on it reports that string to the program."},
+ {"id":"visible","d":"The rectangle of a large drawing that is currently visible after panning and zooming."},
+ {"id":"promise","d":"A list, in the unit's JSON facts file, of which renderers (GPU, SVG) the unit has been checked to look right on."},
+ {"id":"dropped","d":"The drawing features a given renderer cannot draw and leaves out (for example, the SVG renderer omits lighting)."}
+]

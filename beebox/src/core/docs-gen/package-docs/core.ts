@@ -66,7 +66,7 @@ const STATIC_DOCS: readonly StaticDoc[] = [
   { filename: "narration-mode.md", readWhen: "The chat snapshot reports narration=\"on\" — the user is dictating, not chatting.", generate: generateNarrationModeDoc },
   { filename: "reducing-instruction-file.md", readWhen: "The box's AGENTS.md is flagged as too large.", generate: generateReducingInstructionFileDoc },
   { filename: "python-tools.md", readWhen: "Reaching for a box-specific Python CLI.", generate: generatePythonToolsDoc },
-  { filename: "dapple.md", readWhen: "Writing a dapple figure: the sketch contract, core rules (drawing, pictures, performance, hits), and an index of the topic files (`dapple-<topic>.md`) for styles, text, layout, input, sound, motion, brushes, effects and lighting.", generate: generateDappleDoc },
+  { filename: "dapple.md", readWhen: "Writing a dapple figure: one complete figure, the run loop, and an index of the topic files (`dapple-<topic>.md`) for the contract, input, styles, text, layout, symbols, regions, sound, motion, brushes, effects and lighting.", generate: generateDappleDoc },
   { filename: "dapple-examples.md", readWhen: "Looking for a whole dapple figure to start from: drag, typed answer, sound, event-time animation, physics, painting, brushes, effects, lighting.", generate: generateDappleExamplesDoc },
 ];
 

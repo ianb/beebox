@@ -228,11 +228,10 @@ async function scaffold(args: { tarball: string; boxDir: string }): Promise<void
 
   // Step 2: the real install — resolves the `file:<tarball>` dependency
   // `bbx engine init` wrote and replaces the scaffold's dev-convenience symlink.
-  await step("pnpm install (real, replaces the scaffold symlink)", {
-    file: "pnpm",
-    args: ["install"],
-    cwd: args.boxDir,
-  });
+  // --ignore-workspace: a pnpm-workspace.yaml above the box (one sat in the shared temp directory) makes
+  // pnpm install that workspace instead, with exit status 0. The second step proves the box got its own install.
+  await step("pnpm install (real, replaces the scaffold symlink)", { file: "pnpm", args: ["install", "--ignore-workspace"], cwd: args.boxDir });
+  await step("the install put beebox in the box's own store", { file: "node", args: ["-e", "const fs = require('fs'); process.exit(fs.realpathSync('node_modules/beebox').startsWith(fs.realpathSync('node_modules/.pnpm')) ? 0 : 1)"], cwd: args.boxDir });
 }
 
 /**
@@ -304,7 +303,7 @@ async function validate(boxDir: string): Promise<void> {
  *  declarations, and the figure check, bundler and runner resolve and decode them outside the workspace. */
 async function figureUsesHelpers(boxDir: string): Promise<void> {
   await cp(path.join(PACKAGE_ROOT, "test", "fixtures", "smoke-figure-helpers"), boxDir, { recursive: true, filter: (f) => !f.endsWith("README.md") });
-  await step("bbx figure run (dapple helper subpaths and images)", { file: "node_modules/.bin/bbx", args: ["figure", "run", "_content/figs/Helpers.figure.card", "--frames", "10"], cwd: boxDir });
+  await step("bbx figure run (dapple helper subpaths and images)", { file: "node_modules/.bin/bbx", args: ["figure", "run", "_content/figs/Helpers.figure.card", "--ticks", "10"], cwd: boxDir });
   await step("pnpm exec tsc (shared box code that imports dapple helpers and an image)", { file: "pnpm", args: ["exec", "tsc", "-p", "."], cwd: boxDir });
 }
 

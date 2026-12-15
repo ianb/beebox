@@ -1,4 +1,4 @@
-// The facts base covers the API a sketch can call: every View member and every
+// The facts base covers the API a sketch can call: every DrawTools member and every
 // helper module is named in some fact. Until rollout (plan:dapple-doc-staging,
 // track 5) this file also checked, block by block, that the base held all of
 // the retired TEA.md and BRUSHES.md; that passed against their last copies
@@ -11,10 +11,10 @@ import { interfaceBody, memberNames, read } from "./tea-members.js";
 const facts = loadFacts();
 const texts = facts.map((f) => squash(f.text));
 
-test("every View member is named as v.<name> in some fact", () => {
-  const named = new Set(facts.flatMap((f) => [...f.text.matchAll(/\bv\.(\w+)/gu)].map((m) => m[1])));
-  const missing = memberNames(interfaceBody(read("src/core/tea.ts"), "View")).filter((name) => !named.has(name));
-  assert.deepEqual(missing, [], "View members no fact names");
+test("every DrawTools member is named as d.<name> in some fact", () => {
+  const named = new Set(facts.flatMap((f) => [...f.text.matchAll(/\bd\.(\w+)/gu)].map((m) => m[1])));
+  const missing = memberNames(interfaceBody(read("src/core/tea.ts"), "DrawTools")).filter((name) => !named.has(name));
+  assert.deepEqual(missing, [], "DrawTools members no fact names");
 });
 
 test("every helper module is named in some fact", () => {

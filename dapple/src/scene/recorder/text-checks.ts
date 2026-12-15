@@ -2,15 +2,16 @@
 // (the Canvas2D painter's checks, kept), and the unknown-font check (text.ts). Labels that overlap other labels in one
 // frame (text bounds under their transform, each pair once per run, at most
 // 10 pairs), and characters the font has no glyph for (headless only: the
-// runtime's rasterizer answers `glyphMissing`). Text in a picture body is
+// runtime's rasterizer answers `glyphMissing`). Text in a symbol body is
 // collected when the body records and counted again where each placement puts
 // it; mask artwork is never seen and is not checked.
+import { fontPrefix } from "../../core/text/measure.js";
 import type { TextBounds } from "../../core/paint.js";
 import type { CallSite } from "../call-site.js";
 import type { Mat, SceneNode, TextNode } from "../nodes.js";
 import { fontWarning } from "./text.js";
 
-/** A text's letter box, upright, in the coordinates of the frame (or of the picture body it was drawn in). */
+/** A text's letter box, upright, in the coordinates of the frame (or of the symbol body it was drawn in). */
 export interface TextRect {
   readonly content: string;
   readonly x: number;
@@ -19,7 +20,7 @@ export interface TextRect {
   readonly h: number;
   /** The letter box's four corners, transformed: a placement moves these, so a rotation undone by an outer one gives an upright box again. */
   readonly corners: readonly (readonly [number, number])[];
-  /** Where the sketch drew it. */
+  /** Where the figure drew it. */
   readonly site: CallSite;
 }
 
@@ -50,15 +51,15 @@ function upright(corners: Corners): { x: number; y: number; w: number; h: number
 }
 
 /** A text's letter box from its laid-out bounds under `matrix`: the line gap above and below the letters is trimmed. */
-export function textRect(content: string, a: { bounds: Pick<TextBounds, "x" | "y" | "w" | "h" | "size">; matrix: Mat; site: CallSite }): TextRect {
+export function textRect(content: string, a: { bounds: Pick<TextBounds, "x" | "y" | "w" | "h" | "fontSize">; matrix: Mat; site: CallSite }): TextRect {
   const b = a.bounds;
-  const trim = b.size * 0.12;
+  const trim = b.fontSize * 0.12;
   const [y0, y1] = [b.y + trim, b.y + b.h - trim];
   const corners = mapped(a.matrix, [[b.x, y0], [b.x + b.w, y0], [b.x, y1], [b.x + b.w, y1]]);
   return { content, ...upright(corners), corners, site: a.site };
 }
 
-/** A picture body's text where a placement under `matrix` puts it: its corners move, and the upright box is taken around them once. */
+/** A symbol body's text where a placement under `matrix` puts it: its corners move, and the upright box is taken around them once. */
 export function placedRect(r: TextRect, matrix: Mat): TextRect {
   const corners = mapped(matrix, r.corners);
   return { ...r, ...upright(corners), corners };
@@ -111,13 +112,13 @@ function overlapOf([a, b]: readonly [TextRect, TextRect], reported: Set<string>)
 /** The warning for one reported pair, or for the cap. */
 export function overlapMessage(o: Overlap | "more"): string {
   if (o === "more") return `text: more than ${MAX_PAIRS} pairs of texts overlap; no more overlaps are reported this run`;
-  return `text ${quote(o.second.content)} overlaps text ${quote(o.first.content)} near (${Math.round(o.at[0])}, ${Math.round(o.at[1])}); move one, or place them with v.textBounds first; for text that floats over others on purpose (a tooltip, a hover hint), give it overlay: true`;
+  return `text ${quote(o.second.content)} overlaps text ${quote(o.first.content)} near (${Math.round(o.at[0])}, ${Math.round(o.at[1])}); move one, or place them with d.textBounds first; for text that floats over others on purpose (a tooltip, a hover hint), give it overlay: true`;
 }
 
 /** The warning for a character `char` font `font` has no glyph for. */
 export function glyphMessage(char: string, font: { style: string; family: string }): string {
   const code = (char.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0");
-  return `text: the font "${font.style} ${font.family}" has no glyph for "${char}" (U+${code}); it draws as an empty box or nothing`;
+  return `text: the font "${font.style} ${font.family}" has no glyph for "${char}" (U+${code}); it draws as an empty box or nothing. Choose a font with this glyph.`;
 }
 
 // Spaces, controls, format characters and variation selectors draw nothing by design.
@@ -128,7 +129,7 @@ export class TextChecks {
   readonly #glyphMissing: GlyphMissing | undefined;
   readonly #fontKnown: ((family: string) => boolean) | undefined;
   readonly #warn: (once: string, a: { message: string; line: string | undefined }) => void;
-  /** This frame's texts, then each recording picture body's, innermost last. */
+  /** This frame's texts, then each recording symbol body's, innermost last. */
   #collect: TextRect[][] = [];
   /** Each recorded body's texts, by its node list (a kept version's `children`). */
   readonly #bodies = new WeakMap<readonly SceneNode[], readonly TextRect[]>();
@@ -150,12 +151,12 @@ export class TextChecks {
   /** Text `node`, made by the call at `site`, laid out in `bounds` under `matrix`; `seen` is false in mask artwork and for `overlay` text, which the overlap check skips. */
   text(node: TextNode, a: { bounds: TextBounds; matrix: Mat; seen: boolean; site: CallSite }): void {
     const font = fontWarning(node, this.#fontKnown);
-    if (font !== undefined) this.#warn(`font ${node.family}`, { message: font, line: a.site.line });
+    if (font !== undefined) this.#warn(`font ${node.fontFamily}`, { message: font, line: a.site.line });
     this.#glyphs(node, a.site);
     if (a.seen) this.#collect.at(-1)?.push(textRect(node.content, { bounds: a.bounds, matrix: a.matrix, site: a.site }));
   }
 
-  /** Resolve a picture body, keeping its texts (in body coordinates) for its placements. */
+  /** Resolve a symbol body, keeping its texts (in body coordinates) for its placements. */
   body(record: () => readonly SceneNode[]): readonly SceneNode[] {
     const texts: TextRect[] = [];
     this.#collect.push(texts);
@@ -187,7 +188,7 @@ export class TextChecks {
     if (missing === undefined) return;
     // Each run is checked in its own style.
     const glyphs = node.lines[0]?.glyphs ?? [];
-    const parts = node.runs?.map((r) => ({ style: r.style, family: node.family, text: glyphs.slice(r.from, r.to).join("") })) ?? [{ style: node.style, family: node.family, text: node.content }];
+    const parts = node.runs?.map((r) => ({ style: fontPrefix(r), family: node.fontFamily, text: glyphs.slice(r.from, r.to).join("") })) ?? [{ style: fontPrefix(node), family: node.fontFamily, text: node.content }];
     for (const font of parts) {
       const key = `${font.style} ${font.family}\u0000${font.text}`;
       if (this.#glyphsChecked.has(key)) continue;

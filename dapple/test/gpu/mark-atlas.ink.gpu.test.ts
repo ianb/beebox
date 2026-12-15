@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { before, test } from "node:test";
 import type { TestContext } from "node:test";
-import type { Drawing, Style, View } from "../../src/core/tea.js";
+import type { Drawing, Style, DrawTools } from "../../src/core/tea.js";
 import type { TextMeasurer } from "../../src/core/text/measure.js";
 import type { GpuHandle } from "../../src/device/open.js";
 import { openTextMeasurer } from "../../src/device/open.js";
@@ -24,7 +24,7 @@ import { sharedGpu } from "../../src/headless/scene/surface.js";
 import { BrushExpander } from "../../src/scene/brush/expand.js";
 import type { Mat } from "../../src/scene/nodes.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
-import * as walkerSheet from "./intra-walk-styles/sketch-tea.js";
+import * as walkerSheet from "./intra-walk-styles/figure.js";
 import type { PlacedRequest } from "../brushes/requests.js";
 import { brushRequests } from "../brushes/requests.js";
 import { goldenSamples, goldenThinOutline } from "../brushes/golden.js";
@@ -113,7 +113,7 @@ const thinning = (b: BrushJob["brush"]): number => (b.kind === "ink" ? b.thinnin
 test("the capsules entry writes each ink segment from the CPU samples, inside the ink mark's box", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined || text === undefined) return;
-  const sheet = new SceneRecorder({ width: 640, height: 480 }).record((v) => drawSheet(v)).scene;
+  const sheet = new SceneRecorder({ width: 640, height: 480 }).record((d) => drawSheet(d)).scene;
   const [walker] = portFrames(walkerSheet, { at: [0], text });
   assert.ok(walker !== undefined);
   for (const [what, scene, name] of [["brush sheet", sheet, "sheet"], ["walker frame 0", walker, "walker"]] as const) {
@@ -256,7 +256,7 @@ test("the same capsules in reverse order give the same bytes", async (t) => {
 test("thin ink lines (0.6 and 1.0 px) keep their tone, row by row, within 3%", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const got = await renderOnce(handle, { size: THIN_SIZE, draw: (v) => drawThin(v) });
+  const got = await renderOnce(handle, { size: THIN_SIZE, draw: (d) => drawThin(d) });
   const ref = await frozen("ink-thin", THIN_SIZE);
   // perfect-freehand's outlines, filled by exact area (the GPU renderer's ink before chunk 4), each stroke over the last: golden numbers.
   const outlines = goldenThinOutline(THIN_ROWS.length);
@@ -275,13 +275,13 @@ test("thin ink lines (0.6 and 1.0 px) keep their tone, row by row, within 3%", a
   assert.deepEqual(rows.filter((r) => !(r.offSkia <= (r.name.startsWith("width 1,") ? 3 : 8))).map((r) => r.name), []);
 });
 
-test("a self-crossing ink loop is no darker where it crosses itself", async (t) => {
+test("a self-crossing loop darkens in marker and stays even in ink", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
   const size = { width: 120, height: 120 };
-  for (const [what, style] of [["half-alpha ink", { stroke: "rgba(29,42,68,0.5)", weight: 6, brush: "ink" }], ["marker (no grain)", { stroke: "#2f7bbf", weight: 6, brush: { preset: "marker", grain: 0 } }]] as const) {
+  for (const [what, style] of [["half-alpha ink", { stroke: "rgba(29,42,68,0.5)", strokeWidth: 6, brush: "ink" }], ["marker", { stroke: "#2f7bbf", strokeWidth: 14, brush: "marker" }]] as const) {
     // A closed bowtie: its sides cross at (60, 60).
-    const px = await renderOnce(handle, { size, draw: (v) => [v.background("#f4efe2"), v.polygon([[20, 20], [100, 100], [100, 20], [20, 100]], { ...style, gesture: { pressure: "even" } })] });
+    const px = await renderOnce(handle, { size, draw: (d) => [d.background("#f4efe2"), d.polygon([[20, 20], [100, 100], [100, 20], [20, 100]], { ...style, gesture: { pressure: "even" } })] });
     const lum = (at: readonly [number, number]): number => {
       const [r = 0, g = 0, b = 0] = rgbaAt(px, at);
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -290,6 +290,10 @@ test("a self-crossing ink loop is no darker where it crosses itself", async (t) 
     let darkest = Infinity;
     for (let y = 50; y <= 70; y++) for (let x = 50; x <= 70; x++) darkest = Math.min(darkest, lum([x, y]));
     t.diagnostic(`${what}: luminance ${lum([60, 60]).toFixed(1)} at the crossing, ${body.toFixed(1)} along a side; darkest near the crossing ${darkest.toFixed(1)}`);
+    if (what === "marker") {
+      assert.ok(lum([60, 60]) < body - 15, "a second visit deposits more dye");
+      continue;
+    }
     assert.deepEqual(rgbaAt(px, [60, 60]), rgbaAt(px, [40, 40]), `${what}: the crossing takes the side's color`);
     assert.ok(darkest >= body, `${what}: no pixel near the crossing is darker than the side`);
   }
@@ -299,8 +303,8 @@ test("a far contour of the same ink stroke does not move a near one (per-contour
   const handle = needGpu(t);
   if (handle === undefined) return;
   // At x = 67108864, f32 steps by 8: a near contour stored relative to it would land up to 4 px off.
-  const scene = new SceneRecorder({ width: 40, height: 40 }).record((v) => {
-    return v.path([["move", 67108864, 20], ["line", 67108864, 20], ["move", 10.25, 20], ["line", 10.25, 20]], { stroke: "#000", weight: 2, brush: "ink", gesture: { pressure: "even" } });
+  const scene = new SceneRecorder({ width: 40, height: 40 }).record((d) => {
+    return d.path([["M", 67108864, 20], ["L", 67108864, 20], ["M", 10.25, 20], ["L", 10.25, 20]], { stroke: "#000", strokeWidth: 2, brush: "ink", gesture: { pressure: "even" } });
   }).scene;
   const [p] = placeInk(brushRequests(scene, handle.colors), { ratio: 1 });
   assert.ok(p !== undefined);
@@ -317,12 +321,12 @@ test("a far contour of the same ink stroke does not move a near one (per-contour
 // A fading ink line (`opacityByPressure`): each capsule carries a fade at each end, and the atlas keeps the largest
 // coverage × (1 − fade).
 const RAMP = [[0, 0], [1, 1]] as const;
-const LINE = (v: View, brush: NonNullable<Style["brush"]>): Drawing => v.line(20, 30, 220, 30, { stroke: "#000", weight: 8, brush, gesture: { pressure: RAMP } });
+const LINE = (d: DrawTools, brush: NonNullable<Style["brush"]>): Drawing => d.line(20, 30, 220, 30, { stroke: "#000", strokeWidth: 8, brush, gesture: { pressure: RAMP } });
 // An open path whose second pass crosses its first at (100, 60).
-const CROSSING = (v: View, brush: NonNullable<Style["brush"]>): Drawing => v.path([["move", 40, 60], ["line", 160, 60], ["line", 160, 100], ["line", 100, 100], ["line", 100, 20]], { stroke: "#000", weight: 8, brush, gesture: { pressure: RAMP } });
+const CROSSING = (d: DrawTools, brush: NonNullable<Style["brush"]>): Drawing => d.path([["M", 40, 60], ["L", 160, 60], ["L", 160, 100], ["L", 100, 100], ["L", 100, 20]], { stroke: "#000", strokeWidth: 8, brush, gesture: { pressure: RAMP } });
 
 /** The mark atlas's alpha for the one ink stroke `draw` records, in its own cell, and its box (device px at ratio 1). */
-async function inkAtlas(handle: GpuHandle, draw: (v: View) => Drawing): Promise<{ alpha: Uint8Array; box: R; at: (x: number, y: number) => number }> {
+async function inkAtlas(handle: GpuHandle, draw: (d: DrawTools) => Drawing): Promise<{ alpha: Uint8Array; box: R; at: (x: number, y: number) => number }> {
   const scene = new SceneRecorder({ width: 260, height: 140 }).record(draw).scene;
   const [p] = placeInk(brushRequests(scene, handle.colors), { ratio: 1 });
   assert.ok(p !== undefined);
@@ -342,7 +346,7 @@ test("(c) ink without a fade keeps its atlas bytes: opacityByPressure 0, and a w
   if (handle === undefined) return;
   const forms = [{ preset: "ink", thinning: 0 }, { preset: "ink", thinning: 0, opacityByPressure: 0 }, { kind: "ink", opacity: 1, grain: 0, thinning: 0 }] as const;
   for (const brush of forms) {
-    const got: Record<string, string> = { line: sha((await inkAtlas(handle, (v) => LINE(v, brush))).alpha), crossing: sha((await inkAtlas(handle, (v) => CROSSING(v, brush))).alpha) };
+    const got: Record<string, string> = { line: sha((await inkAtlas(handle, (d) => LINE(d, brush))).alpha), crossing: sha((await inkAtlas(handle, (d) => CROSSING(d, brush))).alpha) };
     t.diagnostic(`${JSON.stringify(brush)}: ${JSON.stringify(got)}`);
     assert.deepEqual(got, BEFORE_FADE);
   }
@@ -351,7 +355,7 @@ test("(c) ink without a fade keeps its atlas bytes: opacityByPressure 0, and a w
 test("(a) a fading ink line's atlas alpha rises along it with the pressure ramp", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const { at } = await inkAtlas(handle, (v) => LINE(v, { preset: "ink", thinning: 0, opacityByPressure: 1 }));
+  const { at } = await inkAtlas(handle, (d) => LINE(d, { preset: "ink", thinning: 0, opacityByPressure: 1 }));
   const got = [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => at(20 + 200 * f, 30));
   t.diagnostic(`alpha at 10%, 30%, 50%, 70%, 90%: ${got.join(", ")}`);
   assert.ok(got.every((a, i) => i === 0 || a > (got[i - 1] ?? Infinity)), "rises strictly");
@@ -361,7 +365,7 @@ test("(a) a fading ink line's atlas alpha rises along it with the pressure ramp"
 test("(b) where a fading ink line crosses itself, the atlas keeps the larger pass's alpha", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const { at } = await inkAtlas(handle, (v) => CROSSING(v, { preset: "ink", thinning: 0, opacityByPressure: 1 }));
+  const { at } = await inkAtlas(handle, (d) => CROSSING(d, { preset: "ink", thinning: 0, opacityByPressure: 1 }));
   // Each pass measured either side of the crossing, off the other pass's band, and averaged (the ramp is near linear there).
   const first = (at(88, 60) + at(112, 60)) / 2;
   const second = (at(100, 48) + at(100, 72)) / 2;

@@ -1,6 +1,6 @@
 // Play a perf script into the page as real input: CDP mouse and wheel events
 // aimed at canvas points (mapped through the canvas's box as shown), params
-// and triggers through the page handle. Events go out on a fixed schedule and
+// and buttons through the page handle. Events go out on a fixed schedule and
 // are not awaited one by one, as a trackpad keeps sending while the page is
 // busy; each step waits for its own events before the next begins.
 import { CdpError } from "./cdp.js";
@@ -89,8 +89,8 @@ async function play(a: { page: Page; box: CanvasBox; step: Step }): Promise<void
       await sleep(step.ms ?? 0);
       return;
     }
-    case "trigger":
-      await page.evaluate(`__dapplePerf.trigger(${JSON.stringify(step.name)})`);
+    case "press":
+      await page.evaluate(`__dapplePerf.press(${JSON.stringify(step.name)})`);
       await sleep(step.ms ?? 0);
       return;
     case "param": {

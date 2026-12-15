@@ -1,0 +1,7 @@
+[
+  { "tick": 40, "type": "snapshot", "label": "setting off" },
+  { "tick": 150, "type": "snapshot", "label": "both walking" },
+  { "tick": 300, "type": "snapshot", "label": "one stopped, looking about" },
+  { "tick": 374, "type": "snapshot", "label": "the hammer at contact" },
+  { "tick": 480, "type": "snapshot", "label": "walking on" }
+]

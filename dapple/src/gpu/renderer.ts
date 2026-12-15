@@ -10,7 +10,7 @@ import { GpuRenderError } from "../scene/errors.js";
 import type { Scene } from "../scene/nodes.js";
 import { CoverageAtlas } from "./atlas.js";
 import { encodeJob } from "./draws.js";
-import type { Frame, FrameStats, SubmittedFrame } from "./frame.js";
+import type { Frame, FrameStats } from "./frame.js";
 import { emptyStats } from "./frame.js";
 import { GlyphCache, GlyphWatch } from "./glyphs.js";
 import { ImageCache } from "./images.js";
@@ -36,7 +36,7 @@ import { PassTimer } from "./timing.js";
 import { KeptValues } from "./geometry-cache.js";
 import { RasterCache } from "./rasters.js";
 import { Meshes } from "./meshes.js";
-import type { PictureVersion } from "../scene/nodes.js";
+import type { SymbolVersion } from "../scene/nodes.js";
 import type { R } from "./jobs.js";
 import { ErrorScopes } from "./error-scopes.js";
 import type { MarkPeak, PeakPlan } from "./peaks.js";
@@ -50,16 +50,16 @@ import { limitsOf, readPixels } from "./readback.js";
 
 export type { MarkPeak } from "./peaks.js";
 export type { Budget, Counter, Share, Source, Work } from "./budget.js";
-export { COUNTERS, CostWatch, MAX_PICTURE_KEYS, TileRetries, budgetFor, emptyWork } from "./budget.js";
-export type { FrameStats, SubmittedFrame } from "./frame.js";
+export { COUNTERS, CostWatch, MAX_SYMBOL_KEYS, budgetFor, emptyWork } from "./budget.js";
+export type { FrameStats } from "./frame.js";
 export type { Pixels } from "./readback.js";
 export { ShaderCompileError } from "./shader-user.js";
 export { ITERATION_LIMIT } from "./shader-user-wgsl.js";
-export { readsSurroundings } from "./picture-reads.js";
+export { readsSurroundings } from "./symbol-reads.js";
 export type { GpuTimes } from "./timing.js";
-/** A picture tile drawn this frame, kept once the frame has succeeded. */
+/** A symbol tile drawn this frame, kept once the frame has succeeded. */
 interface NewTile {
-  readonly version: PictureVersion;
+  readonly version: SymbolVersion;
   readonly key: string;
   readonly rect: R;
   readonly tex: GPUTexture;
@@ -100,7 +100,7 @@ export class GpuRenderer {
   /**
    * `timing` times every pass (the device must have been opened with
    * timestamps). `caches: false` keeps nothing between frames (brush
-   * expansions, coverage geometry, picture rasters): cache-equivalence checks
+   * expansions, coverage geometry, symbol rasters): cache-equivalence checks
    * compare its frames with a caching renderer's. `peaks` (testing mode)
    * measures each brushed mark's peak alpha in every frame `render` draws, for
    * the faint-mark check; its color output is the same. `brushLimit` (tests)
@@ -110,13 +110,10 @@ export class GpuRenderer {
    * `shaders` (the browser): `drop` draws a group without a shader that fails
    * to compile instead of throwing, `off` turns every shader effect off, and
    * `ran` hears each one drawn. `meshes: false` (tests of the tile path) draws
-   * every picture through kept tiles, never from meshes (meshes.ts).
-   * `rasterTile` sets the side of a kept picture tile in device px (default
-   * 2048, rasters.ts), and `turns: false` draws every picture placement at
-   * its exact transform, never through a canonical layer (turns.ts): the
-   * stills build, which draws each chunk once with the still's body inline,
-   * uses tiles near its chunk's size so a frame draws and holds less, and
-   * draws nested pictures as they would draw inside the still's picture.
+   * every symbol through kept tiles, never from meshes (meshes.ts).
+   * `rasterTile` sets the side of a kept symbol tile in device px (default
+   * 2048, rasters.ts), and `turns: false` draws every symbol placement at
+   * its exact transform, never through a canonical layer (turns.ts).
    */
   constructor(gpu: GpuHandle, options?: { timing?: boolean; caches?: boolean; peaks?: boolean; brushLimit?: number | undefined; fullBlur?: boolean; shaders?: { drop?: boolean; off?: () => boolean; ran?: () => void }; meshes?: boolean; rasterTile?: number; turns?: boolean }) {
     const caches = options?.caches ?? true;
@@ -148,11 +145,11 @@ export class GpuRenderer {
   get held(): { textures: number; bytes: number; inUse: number; images: number; imageBytes: number; strokes: number; geometry: number; tiles: number; tileBytes: number; arenaBytes: number; arenaCpu: number } & Meshes["held"] {
     const r = this.#rasters.held;
     const arena = this.#arena.bytes;
-    return { textures: this.#pool.count, bytes: this.#pool.bytes, inUse: this.#pool.inUse, images: this.#images.count, imageBytes: this.#images.bytes, strokes: this.#expander.size, geometry: this.#kept.size, tiles: r.tiles, tileBytes: r.bytes, arenaBytes: arena.gpu, arenaCpu: arena.cpu, ...this.#mesh.held };
+    return { textures: this.#pool.count + this.#glyphs.pageCount, bytes: this.#pool.bytes + this.#glyphs.pageBytes, inUse: this.#pool.inUse, images: this.#images.count, imageBytes: this.#images.bytes, strokes: this.#expander.size, geometry: this.#kept.size, tiles: r.tiles, tileBytes: r.bytes, arenaBytes: arena.gpu, arenaCpu: arena.cpu, ...this.#mesh.held };
   }
 
   /** Lower, encode and submit one frame; the canvas is copied into `target` when given, and into `read` when `read` is asked for (by default, without a target). Throws before submitting on a bad scene. */
-  #encode(scene: Scene, a: { ratio: number; temp: GPUBuffer[]; tiles: NewTile[]; target?: GPUTexture; read?: boolean; complete?: boolean; submitted?: (frame: SubmittedFrame) => void }): Encoded {
+  #encode(scene: Scene, a: { ratio: number; temp: GPUBuffer[]; tiles: NewTile[]; target?: GPUTexture; read?: boolean }): Encoded {
     const device = this.#gpu.device;
     const t0 = performance.now();
     this.#timer?.begin();
@@ -162,7 +159,7 @@ export class GpuRenderer {
     this.#arena.beginFrame();
     this.#groups.beginFrame();
     const work = new WorkTally();
-    const lowering = new Lowering({ defer: a.target !== undefined && a.complete !== true, meshes: this.#mesh.beginFrame(this.#gpu.colors, this.#glyphs, { rasters: this.#rasters, images: this.#images, view: this.#pool.view }), colors: this.#gpu.colors, width: scene.width, height: scene.height, ratio: a.ratio, expander: this.#expander, glyphs: this.#glyphs, kept: this.#kept, rasters: this.#rasters, brushLimit: this.#marks.brushes.limit, work, shaderOk: (source) => this.#shaders.usable(source) });
+    const lowering = new Lowering({ meshes: this.#mesh.beginFrame(this.#gpu.colors, this.#glyphs, { rasters: this.#rasters, images: this.#images, view: this.#pool.view }), colors: this.#gpu.colors, width: scene.width, height: scene.height, ratio: a.ratio, expander: this.#expander, glyphs: this.#glyphs, kept: this.#kept, rasters: this.#rasters, brushLimit: this.#marks.brushes.limit, work, shaderOk: (source) => this.#shaders.usable(source) });
     const root = lowering.lower(scene);
     const jobs = postOrder(root, []);
     chargeDrawn(jobs, work);
@@ -190,14 +187,14 @@ export class GpuRenderer {
     for (const j of jobs) {
       encodeJob(j, f);
       if (j.keep !== undefined && j.tex !== undefined) {
-        // A drawn picture tile moves into a texture of its own, kept between frames.
+        // A drawn symbol tile moves into a texture of its own, kept between frames.
         const tex = this.#rasters.texture(j.rect);
         enc.copyTextureToTexture({ texture: j.tex }, { texture: tex }, [widthOf(j.rect), heightOf(j.rect)]);
         f.pool.release(j.tex);
         j.tex = tex;
         a.tiles.push({ version: j.keep.version, key: j.keep.key, rect: j.rect, tex });
-        const picture = `picture ${JSON.stringify(j.keep.version.key)}`;
-        work.charge("tileArea", widthOf(j.rect) * heightOf(j.rect), { key: picture, label: picture, picture: j.keep.version.key });
+        const symbol = `symbol ${JSON.stringify(j.keep.version.key)}`;
+        work.charge("tileArea", widthOf(j.rect) * heightOf(j.rect), { key: symbol, label: symbol, symbol: j.keep.version.key });
       }
     }
     const t3 = performance.now();
@@ -205,7 +202,7 @@ export class GpuRenderer {
     stats.tilesDrawn = a.tiles.length;
     [stats.keptHits, stats.keptMisses] = [this.#kept.hits, this.#kept.misses];
     stats.cpu = { lower: t1 - t0, atlas: t2 - t1, encode: t3 - t2, submit: 0, brush: lowering.brushMs + stats.cpu.brush };
-    stats.pictures = lowering.pictureTiles;
+    stats.symbols = lowering.symbolTiles;
     stats.turns = { ...lowering.turns };
     stats.meshes = this.#mesh.stats;
     stats.work = work.work;
@@ -215,8 +212,6 @@ export class GpuRenderer {
     const submit = (): void => {
       this.#arena.flush();
       device.queue.submit([enc.finish()]);
-      // In the task that took the canvas texture: a host's DOM write here reaches the screen with this frame.
-      if (a.target !== undefined) a.submitted?.({ scene, width: a.target.width, height: a.target.height, ratio: a.ratio });
       stats.cpu.submit = performance.now() - t3;
     };
     const out = root.tex;
@@ -266,13 +261,13 @@ export class GpuRenderer {
   /**
    * Render `scene` and read nothing back (`--timing`'s frames between
    * captures): its counts, work and pass times are kept as `render`'s are. In
-   * testing mode, a picture tile drawn this frame still keeps its marks'
+   * testing mode, a symbol tile drawn this frame still keeps its marks'
    * strengths, which a later capture that reuses the tile reads.
    */
   async measure(scene: Scene, ratio: number): Promise<void> {
     await this.#shaders.prepare(sceneShaders(scene), { by: "frame" });
     await this.#frame(scene, { ratio, read: false }, async (out) => {
-      // A picture tile first drawn here is reused later without running its shader again: report its flags now.
+      // A symbol tile first drawn here is reused later without running its shader again: report its flags now.
       this.shaderLimits = await limitsOf(out);
       if (out.peaks !== undefined && out.peaks.plan.tiles.some((t) => t.job.keep !== undefined)) await this.#peaksOf(out.peaks);
     });
@@ -288,17 +283,15 @@ export class GpuRenderer {
   /**
    * Render `scene` into `target` (an rgba8unorm texture, such as a WebGPU
    * canvas's). With `read`, the same frame is also read back (the bytes the
-   * target received), else nothing is. New picture tiles past the frame's
-   * budget wait for a later present (`stats.turns.tilesRefused`) unless
-   * `complete`; `render` and `measure` always draw every tile.
+   * target received). Every present draws all the tiles it needs.
    */
-  async present(scene: Scene, a: { ratio: number; target: GPUTexture; read?: boolean; complete?: boolean; submitted?: (frame: SubmittedFrame) => void }): Promise<Pixels | undefined> {
+  async present(scene: Scene, a: { ratio: number; target: GPUTexture; read?: boolean }): Promise<Pixels | undefined> {
     return this.#frame(scene, a, async (out) => (out.read === undefined ? undefined : readPixels(out)));
   }
 
   /**
    * Free every texture and forget every kept value (brush expansions, coverage
-   * geometry, picture rasters, glyphs, images, pooled textures and atlas
+   * geometry, symbol rasters, glyphs, images, pooled textures and atlas
    * pages): a figure going to sleep (draft section 8). Pipelines and the
    * device stay; the next frame is drawn cold, with the same pixels. With
    * `keepCpu`, brush expansions, coverage geometry and glyph bitmaps (CPU
@@ -312,13 +305,13 @@ export class GpuRenderer {
     this.#images.destroy();
     this.#rasters.destroy();
     this.#mesh.release(options);
+    this.#glyphs.release(options);
     if (options?.keepCpu === true) return;
     this.#expander.clear();
     this.#kept.clear();
-    this.#glyphs.clear();
   }
 
-  async #frame<T>(...[scene, a, finish]: [Scene, { ratio: number; target?: GPUTexture; read?: boolean; complete?: boolean; submitted?: (frame: SubmittedFrame) => void }, (out: Encoded) => Promise<T>]): Promise<T> {
+  async #frame<T>(...[scene, a, finish]: [Scene, { ratio: number; target?: GPUTexture; read?: boolean }, (out: Encoded) => Promise<T>]): Promise<T> {
     const device = this.#gpu.device;
     const most = device.limits.maxTextureDimension2D;
     const [w, h] = [Math.ceil(scene.width * a.ratio), Math.ceil(scene.height * a.ratio)];
@@ -356,6 +349,7 @@ export class GpuRenderer {
       for (const b of temp) b.destroy();
       if (!kept) for (const t of tiles) this.#rasters.discard(t.tex);
       this.#mesh.endFrame(kept);
+      this.#glyphs.endFrame(kept);
       this.#rasters.endFrame();
       // Nothing in the pool outlives a frame: every texture goes back to it, and unused ones are freed.
       this.#pool.releaseAll();

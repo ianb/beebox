@@ -2,20 +2,20 @@
 // parts with a canvas box that holds every point the part can take, so a
 // probe of many points (probe.ts) visits only the points near each part
 // and a click tests its one point as before. Hit areas follow what the
-// renderer draws (lower.ts): a fill by nonzero winding, a plain stroke by the
-// renderer's own stroke rings, a brushed stroke by a band of weight / 2
+// renderer draws (lower.ts): a fill by its winding rule, a plain stroke by the
+// renderer's own stroke rings, a brushed stroke by a band of strokeWidth / 2
 // without wobble, text and a pixels placement by their boxes, a background by
 // the box where its placement (or the root) set it. With a pad, each grows by
 // that many canvas pixels.
+import { insideByRule } from "../../core/point-tests.js";
 import type { Vec2 } from "../../core/paint.js";
-import type { Box } from "../bounds.js";
+import { pad as grown, type Box } from "../box.js";
 import { boxOf, transformed } from "../bounds.js";
 import { polylines } from "../geometry/flatten.js";
 import type { Poly } from "../geometry/flatten.js";
-import { dashPolys } from "../geometry/dash.js";
-import { dotRings, strokeRings } from "../geometry/stroke.js";
-import { apply, maxScale } from "../mat.js";
-import type { Geom, Mat, ShapeNode, ShapeStyle } from "../nodes.js";
+import { plainStrokeRings } from "../geometry/stroke.js";
+import { apply, maxScale, transformPoints } from "../mat.js";
+import type { Geom, Mat, ShapeNode } from "../nodes.js";
 import type { Hit, Probe } from "./probe.js";
 import { Rows, winding } from "./winding.js";
 /** A point under test: in the current coordinates, the transform to canvas (for flattening), and the canvas pixels a hit area grows by (`hitPad`; 0 on the first pass, which takes no padding). */
@@ -29,7 +29,7 @@ function inBox(b: { x: number; y: number; w: number; h: number }, p: Vec2): bool
   return p[0] >= Math.min(b.x, b.x + b.w) && p[0] <= Math.max(b.x, b.x + b.w) && p[1] >= Math.min(b.y, b.y + b.h) && p[1] <= Math.max(b.y, b.y + b.h);
 }
 
-/** Whether `g`'s fill covers the point: rectangles and ellipses exactly, the rest flattened for the scale on screen, by nonzero winding. */
+/** Whether `g`'s fill covers the point: rectangles and ellipses exactly, the rest flattened for the scale on screen, by its winding rule. */
 function filled(g: Geom, h: Here & { readonly rows?: () => Rows }): boolean {
   if (g.kind === "rect") return inBox(g, h.p);
   if (g.kind === "ellipse") {
@@ -39,9 +39,9 @@ function filled(g: Geom, h: Here & { readonly rows?: () => Rows }): boolean {
     return dx * dx + dy * dy <= 1;
   }
   // `rows`: the same flattening, kept for a leaf or clip visit and bucketed by y, for a grid's many points.
-  if (h.rows !== undefined) return h.rows().wind(h.p) !== 0;
+  if (h.rows !== undefined) return insideByRule(h.rows().wind(h.p), g.rule);
   const polys = polylines(g, maxScale(h.matrix));
-  return polys.reduce((w, poly) => w + winding(poly.pts, h.p), 0) !== 0;
+  return insideByRule(polys.reduce((w, poly) => w + winding(poly.pts, h.p), 0), g.rule);
 }
 
 /** The points a clip (each shape filled, their union) holds, tested in `s`; each shape is flattened once for the visit. */
@@ -97,20 +97,9 @@ function outlinePoints(g: Geom): readonly Vec2[] {
   }
 }
 
-/** A plain stroke's rings, dashes split off first: the same steps as the renderer's (gpu/shape-geometry.ts). */
-function plainStrokeRings(polys: readonly Poly[], at: { style: ShapeStyle; scale: number }): number[][] {
-  const dash = at.style.dash;
-  return polys.flatMap((p) => {
-    if (dash === undefined) return strokeRings(p, at);
-    const { pieces, dots } = dashPolys(p, { dash, offset: at.style.dashOffset });
-    return [...pieces.flatMap((q) => strokeRings(q, at)), ...dots.flatMap((d) => dotRings(d, at))];
-  });
-}
-
 /** Whether the point is within `h.pad` canvas pixels of the closed outline `ring` (local coordinates), measured on the canvas. */
 function nearOnCanvas(ring: readonly number[], h: Here): boolean {
-  const pts: number[] = [];
-  for (let i = 0; i + 1 < ring.length; i += 2) pts.push(...apply(h.matrix, [ring[i] ?? 0, ring[i + 1] ?? 0]));
+  const pts = transformPoints(h.matrix, ring);
   return near({ pts, closed: true }, { p: apply(h.matrix, h.p), r: h.pad });
 }
 
@@ -128,12 +117,13 @@ export interface Scope {
   readonly names: readonly string[];
   readonly pad: number;
   readonly padded: boolean;
+  /** Testing mask coverage, including unnamed artwork, without padding. */
+  readonly masking?: boolean;
   /** The transforms here are too ill-conditioned for a part's canvas box to hold every point its test takes: a grid tests every open point. */
   readonly imprecise: boolean;
 }
 
 const hereOf = (s: Scope, c: Vec2): Here => ({ p: s.local(c), matrix: s.matrix, pad: s.pad });
-const grown = (b: Box, d: number): Box => ({ x0: b.x0 - d, y0: b.y0 - d, x1: b.x1 + d, y1: b.y1 + d });
 const rectBox = (r: { x: number; y: number; w: number; h: number }): Box => boxOf([[r.x, r.y], [r.x + r.w, r.y + r.h]]);
 
 /** One piece of a leaf's hit area: a canvas box holding every point it can take, and its test at a canvas point. Classes, so a click's walk makes no closures per leaf. */
@@ -175,10 +165,10 @@ class Gate implements Part {
   readonly #reach: number;
   #outline: Box | undefined;
 
-  /** `pad` and `band` (a brushed stroke's half width) in local units: the box is grown by the farthest a stroke reaches (a plain miter at its limit reaches `miterLimit / 2` weights, a brushed stroke up to 5) and by `pad`. */
+  /** `pad` and `band` (a brushed stroke's half width) in local units: the box is grown by the farthest a stroke reaches (a plain miter at its limit reaches `strokeMiterlimit / 2` stroke widths, a brushed stroke up to 5) and by `pad`. */
   constructor(n: ShapeNode, a: { s: Scope; pad: number; band: number }) {
     const st = n.style;
-    const stroke = st.brush === undefined ? Math.max(1, st.miterLimit / 2) * st.weight : Math.max(5 * st.weight, a.band);
+    const stroke = st.brush === undefined ? Math.max(1, st.strokeMiterlimit / 2) * st.strokeWidth : Math.max(5 * st.strokeWidth, a.band);
     [this.#s, this.#geom, this.#reach] = [a.s, n.geom, a.pad + (st.stroke === undefined ? 0 : stroke)];
   }
 
@@ -271,10 +261,10 @@ class Segment implements Part {
 }
 
 /** A brushed stroke's band as one part per segment, measured on the canvas: the renderer keeps the tip round and scales its width by √|det| (RENDERER.md, "Coordinate spaces"). */
-function bandParts(polys: readonly Poly[], a: { s: Scope; weight: number }): Part[] {
+function bandParts(polys: readonly Poly[], a: { s: Scope; strokeWidth: number }): Part[] {
   const { s } = a;
   const [ma, mb, mc, md] = s.matrix;
-  const r = (a.weight / 2) * Math.sqrt(Math.abs(ma * md - mb * mc)) + s.pad;
+  const r = (a.strokeWidth / 2) * Math.sqrt(Math.abs(ma * md - mb * mc)) + s.pad;
   return polys.flatMap((poly) => {
     const pts: number[] = [];
     for (let i = 0; i + 1 < poly.pts.length; i += 2) pts.push(...apply(s.matrix, [poly.pts[i] ?? 0, poly.pts[i + 1] ?? 0]));
@@ -307,15 +297,15 @@ export function shapeLeaf(n: ShapeNode, s: Scope): void {
   const det = Math.abs(ma * md - mb * mc);
   const toLocal = most / det;
   const pad = scaled(s.pad, toLocal);
-  const band = st.brush === undefined ? 0 : scaled((st.weight / 2) * Math.sqrt(det), toLocal);
+  const band = st.brush === undefined ? 0 : scaled((st.strokeWidth / 2) * Math.sqrt(det), toLocal);
   const gate = new Gate(n, { s, pad, band });
   // Nothing is built for a shape no open point is near (a click's usual case).
   if (!someNear(gate, s)) return;
   let polys: Poly[] | undefined;
   const flat = (): Poly[] => (polys ??= polylines(n.geom, most));
   if (st.fill !== undefined) claimParts([new Fill(n.geom, { s, gate, flat })], { s, gate });
-  if (st.stroke === undefined || st.weight <= 0 || !someNear(gate, s)) return;
-  const parts = st.brush === undefined ? plainStrokeRings(flat(), { style: st, scale: most }).map((r) => new Ring(r, s)) : bandParts(flat(), { s, weight: st.weight });
+  if (st.stroke === undefined || st.strokeWidth <= 0 || !someNear(gate, s)) return;
+  const parts = st.brush === undefined ? plainStrokeRings(flat(), { style: st, scale: most }).map((r) => new Ring(r, s)) : bandParts(flat(), { s, strokeWidth: st.strokeWidth });
   claimParts(parts, { s, gate });
 }
 

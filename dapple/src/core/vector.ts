@@ -1,6 +1,7 @@
-// Vector arithmetic on `Vec2` points, for the hit and collision maths a sketch
+// Vector arithmetic on `Vec2` points, for the hit and collision maths a figure
 // does in `update` (the "./geometry" export). Every function is total: a zero
 // vector has a stated answer instead of a NaN.
+import { radians } from "./angles.js";
 import type { Vec2 } from "./paint.js";
 
 /** `a + b`. */
@@ -39,12 +40,13 @@ export function normalize(a: Vec2): Vec2 {
   return n === 0 ? [0, 0] : [a[0] / n, a[1] / n];
 }
 
-/** `a` turned by `radians` (positive is clockwise on screen) about `about` (default `[0, 0]`). */
-export function rotate(...args: [a: Vec2, radians: number, about?: Vec2]): Vec2 {
-  const [a, radians, about] = args;
+/** `a` turned by `degrees` (positive is clockwise on screen) about `about` (default `[0, 0]`). */
+export function rotate(...args: [a: Vec2, degrees: number, about?: Vec2]): Vec2 {
+  const [a, degrees, about] = args;
   const [ox, oy] = about ?? [0, 0];
-  const c = Math.cos(radians);
-  const s = Math.sin(radians);
+  const aRad = radians(degrees);
+  const c = Math.cos(aRad);
+  const s = Math.sin(aRad);
   const [x, y] = [a[0] - ox, a[1] - oy];
   return [ox + x * c - y * s, oy + x * s + y * c];
 }

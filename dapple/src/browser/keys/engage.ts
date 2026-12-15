@@ -1,5 +1,5 @@
 // Key and wheel engagement on a figure's canvas (plan:dapple-figure-keys,
-// plan:dapple-wheel-and-pinch): the DOM half of state.ts. A sketch with
+// plan:dapple-wheel-and-pinch): the DOM half of state.ts. A figure with
 // no `keys` and no wheel gets no tab stop, no overlay and no key input. One
 // that declares keys gets a tab stop, corner brackets and a hint over the
 // canvas (overlay.ts), and its declared keys while engaged: each keydown is
@@ -50,7 +50,7 @@ function visibleShare(entry: IntersectionObserverEntry): number {
 
 /**
  * Clear what an earlier key engagement left on a reused canvas (a React
- * figure swapping sketches). Only engagement's own marks: a host's tabindex
+ * figure swapping modules). Only engagement's own marks: a host's tabindex
  * or description on a canvas never engaged stays.
  */
 function clearCanvas(canvas: HTMLCanvasElement): void {
@@ -83,7 +83,7 @@ export function noticeWithKeys(keys: () => KeysHandle | undefined, onNotice: ((m
     if (message === undefined) keys()?.running();
     else keys()?.stopped();
     if (onNotice !== undefined) onNotice(message);
-    else if (message !== undefined) console.warn(`dapple: ${message}`);
+    else if (message !== undefined) console.warn(`dapple: ${message} (docs/embed-html.md#mountfigure)`);
   };
 }
 
@@ -135,7 +135,7 @@ export interface FigureHtml {
  * Tab, Enter and Space on a button do not move focus. Focus leaving the layer
  * for the page, not back to the canvas, is a blur. Esc over an engaged figure
  * closes its topmost closable card first, sent as that card's close (Esc is
- * never a sketch key); with none open, Esc leaves. A held Esc acts once.
+ * never a figure key); with none open, Esc leaves. A held Esc acts once.
  */
 function wireLayer(canvas: HTMLCanvasElement, a: { html: FigureHtml | undefined; send: (event: KeyEvent) => void; engaged: () => boolean }): { closeCard: (e: KeyboardEvent) => boolean; teardown: () => void } {
   const layer = a.html?.element;
@@ -176,7 +176,7 @@ function wireLayer(canvas: HTMLCanvasElement, a: { html: FigureHtml | undefined;
 const coarsePointer = (): boolean => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 
 /**
- * Wire engagement onto `canvas` for a sketch declaring `keys` or gestures;
+ * Wire engagement onto `canvas` for a figure declaring `keys` or gestures;
  * its overlay goes right after the canvas. Returns the handle the figure
  * drives with its running state.
  */
@@ -198,7 +198,7 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
   const render = (): void => {
     const shown = shownState(state);
     canvas.setAttribute("data-dapple-keys", shown);
-    // Engaged, the pill shows the sketch's hint; otherwise how to start.
+    // Engaged, the pill shows the figure's hint; otherwise how to start.
     overlay.render({ shown, all: state.all, text: shown === "engaged" ? (look.hint ?? cue(state)) : cue(state) });
   };
   const release = (): void => {
@@ -228,7 +228,7 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
 
   const figureHtml = wireLayer(canvas, { html, send, engaged: () => shownState(state) === "engaged" });
   const onKeyDown = (e: KeyboardEvent): void => {
-    // A key that confirms IME composition (Safari reports keyCode 229) is the input method's, not the sketch's.
+    // A key that confirms IME composition (Safari reports keyCode 229) is the input method's, not the figure's.
     if (e.isComposing || e.keyCode === 229) return;
     if (e.key === "Escape") return e.repeat || figureHtml.closeCard(e) ? undefined : send({ type: "escape" });
     if (e.ctrlKey || e.metaKey) return;

@@ -1,0 +1,22 @@
+[
+  { "type": "snapshot", "label": "bristle, taper" },
+  { "type": "param", "name": "brush", "value": "ink" },
+  { "type": "param", "name": "strokeWidth", "value": 8 },
+  { "type": "snapshot", "label": "ink" },
+  { "type": "param", "name": "brush", "value": "pencil" },
+  { "type": "param", "name": "strokeWidth", "value": 5 },
+  { "type": "snapshot", "label": "pencil" },
+  { "type": "param", "name": "brush", "value": "chalk" },
+  { "type": "param", "name": "strokeWidth", "value": 16 },
+  { "type": "snapshot", "label": "chalk" },
+  { "type": "param", "name": "brush", "value": "marker" },
+  { "type": "param", "name": "pressure", "value": "even" },
+  { "type": "snapshot", "label": "marker, even" },
+  { "type": "param", "name": "brush", "value": "wash" },
+  { "type": "param", "name": "strokeWidth", "value": 40 },
+  { "type": "param", "name": "pressure", "value": "swell" },
+  { "type": "snapshot", "label": "wash, swell" },
+  { "type": "param", "name": "brush", "value": "airbrush" },
+  { "type": "param", "name": "pressure", "value": "press" },
+  { "type": "snapshot", "label": "airbrush, press" }
+]

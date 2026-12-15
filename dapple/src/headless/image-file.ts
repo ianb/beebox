@@ -84,7 +84,7 @@ export function imageBytesPlugin(root: string | undefined, opts?: { loaded?: (a:
         const data: unknown = args.pluginData;
         const given: unknown = typeof data === "object" && data !== null ? Reflect.get(data, "root") : undefined;
         const allowed = typeof given === "string" ? given : root;
-        if (allowed === undefined) return { errors: [{ text: `${args.path}: an image is imported only from beside the sketch (import photo from "./photo.png")` }] };
+        if (allowed === undefined) return { errors: [{ text: `${args.path}: an image is imported only from beside the figure (import photo from "./photo.png")` }] };
         try {
           const bytes = readImageFile({ file: args.path, root: allowed });
           opts?.loaded?.({ path: args.path, bytes });

@@ -1,12 +1,12 @@
-// Lighting at the call (R8): `group({ lighting })`, `v.light` and
+// Lighting at the call (R8): `group({ lighting })`, `d.light` and
 // `style.material`, checked and copied with their defaults filled in, and the
 // painterly effects' options (`wash`, `hatching`, `paper`). Colors are parsed
 // by the renderer; here a color must be a non-empty string.
 import { SketchUsageError } from "../../core/errors.js";
 import type { Vec2 } from "../../core/paint.js";
 import type { Effects, Light, Lighting, Material } from "../../core/tea.js";
-import type { LightRec, LightingRec, PictureVersion, SceneNode } from "../nodes.js";
-import { MAX_CASTER_HEIGHT } from "../nodes.js";
+import type { LightRec, LightingRec, SymbolVersion, SceneNode } from "../nodes.js";
+import { childLists, MAX_CASTER_HEIGHT } from "../nodes.js";
 
 type Range = readonly [number, number];
 const UNIT: Range = [0, 1];
@@ -94,8 +94,8 @@ function point(at: Vec2 | undefined, kind: string): Vec2 {
 }
 
 /**
- * `v.light`, checked, with defaults: height 80, white, energy 1, reach 400,
- * pointing down (+y, π/2), a spot's cone half-angle π/6.
+ * `d.light`, checked, with defaults: height 80, white, energy 1, reach 400,
+ * pointing down (+y, 90°), a spot's cone half-angle 30°.
  */
 export function resolveLight(light: Light): LightRec {
   if (typeof light !== "object") throw fail("light", "takes { kind, at, height, color, energy, reach, direction, cone }");
@@ -106,7 +106,7 @@ export function resolveLight(light: Light): LightRec {
   optNum(light.energy, { where: "light energy", range: NON_NEGATIVE });
   optNum(light.reach, { where: "light reach", range: [1e-6, Infinity] });
   optNum(light.direction, { where: "light direction", range: [-Infinity, Infinity] });
-  optNum(light.cone, { where: "light cone", range: [1e-6, Math.PI] });
+  optNum(light.cone, { where: "light cone", range: [1e-6, 180] });
   return {
     kind: light.kind,
     at: point(light.at, light.kind),
@@ -114,25 +114,25 @@ export function resolveLight(light: Light): LightRec {
     color: light.color ?? "#ffffff",
     energy: light.energy ?? 1,
     reach: light.reach ?? 400,
-    direction: light.direction ?? Math.PI / 2,
-    cone: light.cone ?? Math.PI / 6,
+    direction: light.direction ?? 90,
+    cone: light.cone ?? 30,
   };
 }
 
-/** The warning for a light (or a placed picture holding one) where it does nothing (R8). */
+/** The warning for a light (or a placed symbol holding one) where it does nothing (R8). */
 export function lightWarning(where: "mask" | "unlit", what: string): string {
   return where === "mask"
-    ? `${what} is inside a mask's artwork and does nothing: a mask uses only its artwork's coverage, so nothing there is lit; put the light outside the mask, inside the lit group`
-    : `${what} is outside any lit group and does nothing: a light lights only the nearest group({ lighting }) around it; put it inside group({ lighting: {} }, …)`;
+    ? `${what} is inside a mask's artwork and does nothing: a mask uses only its artwork's coverage, so nothing there is lit; put the light outside the mask, inside the lit group (docs/light.md#lit-groups)`
+    : `${what} is outside any lit group and does nothing: a light lights only the nearest group({ lighting }) around it; put it inside group({ lighting: {} }, …) (docs/light.md#lit-groups)`;
 }
 
 /** The warning for a lit group with no light inside it (R8). */
 export function noLightWarning(name: string | undefined, lighting: LightingRec): string {
-  return `lit group${name === undefined ? "" : ` "${name}"`} has no light inside it, so only its ambient (${lighting.ambient}) lights it: a lit group is lit only by the lights drawn inside it; add v.light({ kind: "point", at: [x, y] }) inside the group`;
+  return `lit group${name === undefined ? "" : ` "${name}"`} has no light inside it, so only its ambient (${lighting.ambient}) lights it: a lit group is lit only by the lights drawn inside it; add d.light({ kind: "point", at: [x, y] }) inside the group (docs/light.md#lit-groups)`;
 }
 
-/** A placed picture's answer to `holdsNonReceiving`, kept per picture body: a picture is placed many times. */
-const nonReceivingPictures = new WeakMap<readonly SceneNode[], boolean>();
+/** A placed symbol's answer to `holdsNonReceiving`, kept per symbol body: a symbol is placed many times. */
+const nonReceivingSymbols = new WeakMap<readonly SceneNode[], boolean>();
 
 /**
  * Whether `nodes` draw a material with `receivesShadow: false` into an enclosing lit group's
@@ -142,40 +142,27 @@ const nonReceivingPictures = new WeakMap<readonly SceneNode[], boolean>();
  */
 export function holdsNonReceiving(nodes: readonly SceneNode[]): boolean {
   return nodes.some((n) => {
-    switch (n.kind) {
-      case "shape":
-        return n.style.material?.receivesShadow === false;
-      case "group":
-        return n.lighting === undefined && holdsNonReceiving(n.children);
-      case "at":
-      case "clip":
-        return holdsNonReceiving(n.children);
-      case "mask":
-        return holdsNonReceiving(n.body);
-      case "place": {
-        if (n.material?.receivesShadow === false) return true;
-        if (n.picture.kind !== "picture") return false;
-        const body = n.picture.children;
-        let held = nonReceivingPictures.get(body);
-        if (held === undefined) {
-          held = holdsNonReceiving(body);
-          nonReceivingPictures.set(body, held);
-        }
-        return held;
+    if (n.kind === "shape") return n.style.material?.receivesShadow === false;
+    if (n.kind === "group" && n.lighting !== undefined) return false;
+    if (n.kind === "use") {
+      if (n.material?.receivesShadow === false) return true;
+      if (n.symbol.kind !== "symbol") return false;
+      const body = n.symbol.children;
+      let held = nonReceivingSymbols.get(body);
+      if (held === undefined) {
+        held = holdsNonReceiving(body);
+        nonReceivingSymbols.set(body, held);
       }
-      case "background":
-      case "text":
-      case "light":
-      case "debug":
-        return false;
+      return held;
     }
+    return childLists(n, { mask: "body", symbols: false }).some(holdsNonReceiving);
   });
 }
 
-/** Per picture version, whether it holds an open light: found once, so repeated nested placements are not walked again. */
-const openIn = new WeakMap<PictureVersion, boolean>();
+/** Per symbol version, whether it holds an open light: found once, so repeated nested placements are not walked again. */
+const openIn = new WeakMap<SymbolVersion, boolean>();
 
-function versionHasOpenLight(v: PictureVersion): boolean {
+function versionHasOpenLight(v: SymbolVersion): boolean {
   let open = openIn.get(v);
   if (open === undefined) {
     open = hasOpenLight(v.children);
@@ -187,23 +174,9 @@ function versionHasOpenLight(v: PictureVersion): boolean {
 /** Whether `nodes` hold a light that would light an enclosing lit group: outside nested lit groups and mask artwork, through placements. */
 export function hasOpenLight(nodes: readonly SceneNode[]): boolean {
   return nodes.some((n) => {
-    switch (n.kind) {
-      case "light":
-        return true;
-      case "group":
-        return n.lighting === undefined && hasOpenLight(n.children);
-      case "at":
-      case "clip":
-        return hasOpenLight(n.children);
-      case "mask":
-        return hasOpenLight(n.body);
-      case "place":
-        return n.picture.kind === "picture" && versionHasOpenLight(n.picture);
-      case "shape":
-      case "background":
-      case "text":
-      case "debug":
-        return false;
-    }
+    if (n.kind === "light") return true;
+    if (n.kind === "group" && n.lighting !== undefined) return false;
+    if (n.kind === "use") return n.symbol.kind === "symbol" && versionHasOpenLight(n.symbol);
+    return childLists(n, { mask: "body", symbols: false }).some(hasOpenLight);
   });
 }

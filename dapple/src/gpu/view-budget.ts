@@ -1,5 +1,5 @@
 // Cache budgets sized to the view (plan:dapple-memory, Track 8): the mesh
-// cache and the kept picture rasters keep `SCREENS` views' worth of bytes, at
+// cache and the kept symbol rasters keep `SCREENS` views' worth of bytes, at
 // 4 bytes a device pixel, between a floor (a small view still keeps a small
 // figure whole) and each cache's fixed ceiling. What a cache keeps grows with
 // how much of a large figure has been seen; this bounds it by what fits on

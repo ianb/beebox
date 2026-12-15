@@ -125,14 +125,27 @@ const KEPT_LITERALS: readonly { text: string; reason: string; identifier?: true 
   { text: "Centred in a box", reason: "label text frozen in dapple/test/fixtures/scene-parity/text.png and text-bounds.json" },
   { text: "loose({ colour: \"#000\" })", reason: "negative fixture: a misspelt style key the recorder must reject" },
   { text: "/\"colour\"/", reason: "the diagnostic the misspelt-key fixture expects" },
+  { text: "Rudolf, Mould and", reason: "a paper author's surname cited in dapple/EXPERIMENTS.md" },
 ];
 
 /** Tracked paths whose British forms are the subject, not prose. */
-export const EXEMPT_PATHS: ReadonlySet<string> = new Set([
+const EXEMPT_FILES: ReadonlySet<string> = new Set([
   "bin/lib/british-spellings.ts",
   "bin/british-spellings.test.ts",
   "beebox/docs/implemented-plans/american-spelling.md",
 ]);
+
+/**
+ * Directories left as written. dapple/history/ is upstream's dated record,
+ * with recorded model answers and probe prompts kept verbatim (the
+ * boxholder's decision, 2026-12-14).
+ */
+const EXEMPT_DIRS: readonly string[] = ["dapple/history/"];
+
+/** Whether the spelling check and sweep leave this tracked path alone. */
+export function isExemptPath(path: string): boolean {
+  return EXEMPT_FILES.has(path) || EXEMPT_DIRS.some((dir) => path.startsWith(dir));
+}
 
 export interface SpellingHit {
   /** Column (0-based) of the subword in the line. */

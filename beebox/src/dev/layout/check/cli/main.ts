@@ -100,6 +100,9 @@ function rootOf(roots: string[], dir: string): string {
   return deepest;
 }
 
+/** Package roots whose files are another repository's, copied at a pinned commit. */
+const PINNED_COPIES: ReadonlySet<string> = new Set(["dapple"]);
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const roots = args.roots.length > 0 ? args.roots : defaultRoots(REPO_ROOT);
@@ -109,7 +112,10 @@ async function main(): Promise<void> {
     return;
   }
   let total = 0;
-  for (const root of roots) {
+  // A pinned copy of another repository cannot be changed here (bin/dapple-pin-check.ts), so the
+  // default run does not check it; naming it as a root, or --explain, still does.
+  const checked = args.roots.length > 0 ? roots : roots.filter((root) => !PINNED_COPIES.has(root));
+  for (const root of checked) {
     const findings = await checkRoot(root);
     if (findings.length === 0) continue;
     total += findings.length;

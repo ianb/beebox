@@ -1,10 +1,11 @@
-// The file-room sketch as the public site's page background: one fixed canvas
+// The file-room figure as the public site's page background: one fixed canvas
 // behind the paper card, drawn at ratio 1 (the scene is large and soft, and
 // four times the pixels is too slow), moved with the reading pane's scroll.
 // The site's loader (site/room.ts) imports this bundle after the page has
 // loaded and calls `mountFileRoom`.
-import * as fileRoom from "../site/file-room-tea.js";
-import { attachSketch } from "./mount.js";
+import manifest from "../site/file-room/dapple.json" with { type: "json" };
+import * as fileRoom from "../site/file-room/figure.js";
+import { attachFigure } from "./mount.js";
 import { coerceModule } from "./coerce-module.js";
 
 const SEED = 1;
@@ -26,7 +27,7 @@ export interface MountedRoom {
  */
 export function mountFileRoom(): MountedRoom {
   const module = coerceModule(fileRoom);
-  const size = module.canvas ?? { width: 1600, height: 1500 };
+  const size = module.size ?? { width: 1600, height: 1500 };
   const canvas = document.createElement("canvas");
   canvas.className = "site-room";
   canvas.setAttribute("aria-hidden", "true");
@@ -57,11 +58,12 @@ export function mountFileRoom(): MountedRoom {
     if (raf === 0 && !done) raf = requestAnimationFrame(place);
   };
 
-  const attached = attachSketch(canvas, {
+  const attached = attachFigure(canvas, {
+    manifest,
     module,
     seed: SEED,
     paused: false,
-    onFrame: () => {
+    onCompletedTicks: () => {
       if (measuring) frames += 1;
     },
     onError: (error) => {

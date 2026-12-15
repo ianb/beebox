@@ -7,19 +7,20 @@ import { test } from "node:test";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import type { LoadedTeaModule } from "../../src/headless/tea-load.js";
-import type { Drawing, View } from "../../src/core/tea.js";
+import type { Drawing, DrawTools } from "../../src/core/tea.js";
 import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 
 const REAL_THEN = Promise.prototype.then;
 
 function guardModule(offend: () => void): LoadedTeaModule {
   return toTeaModule({
-    canvas: { width: 20, height: 20 },
+    accepts: { time: "always" },
+    size: { width: 20, height: 20 },
     init: () => ({}),
     update: (model: object) => model,
-    draw: (v: View) => {
+    draw: (d: DrawTools) => {
       const out: Drawing[] = [];
-      out.push(v.background("#000000"));
+      out.push(d.background("#000000"));
       offend();
       return out;
     },
@@ -28,29 +29,29 @@ function guardModule(offend: () => void): LoadedTeaModule {
 
 test("Math.random() inside a sketch is a determinism error pointing at u.random()", async () => {
   const dir = tmpDir();
-  const result = await teaRun(teaRunOptions(guardModule(() => void Math.random()), { outDir: dir, frames: 3 }));
+  const result = await teaRun(teaRunOptions(guardModule(() => void Math.random()), { outDir: dir, ticks: 3 }));
   assert.equal(result.errors.length, 1, "run reported one error");
   const [message] = result.errors;
   assert.ok(message !== undefined && message.includes("Math.random"), "names the offending API");
   assert.ok(message.includes("u.random()"), "points at the seeded replacement");
   assert.match(message, /\(at test\/headless\/tea-runtime\.guards\.gpu\.test\.ts:\d+:\d+\)$/u, "names the sketch's line");
   const transcript = readTranscript(dir);
-  assert.ok(transcript.includes("frame 0: error in draw: DeterminismError"), "transcript records the error");
+  assert.ok(transcript.includes("tick 0: error in draw: DeterminismError"), "transcript records the error");
 });
 
-test("Date.now() inside a sketch is a determinism error pointing at u.today and the tick msg", async () => {
+test("Date.now() inside a sketch is a determinism error pointing at u.clock.date and the tick message", async () => {
   const dir = tmpDir();
-  const result = await teaRun(teaRunOptions(guardModule(() => void Date.now()), { outDir: dir, frames: 3 }));
+  const result = await teaRun(teaRunOptions(guardModule(() => void Date.now()), { outDir: dir, ticks: 3 }));
   assert.equal(result.errors.length, 1);
   const [message] = result.errors;
   assert.ok(message !== undefined && message.includes("Date.now"), "names Date.now");
-  assert.ok(message.includes("tick msg"), "points at the tick msg");
-  assert.ok(message.includes("u.today for the date"), "points at u.today");
+  assert.ok(message.includes("tick message"), "points at the tick message");
+  assert.ok(message.includes("u.clock.date for the date"), "points at u.clock.date");
 });
 
 test("nondeterministic globals are restored after a run", async () => {
   const dir = tmpDir();
-  await teaRun(teaRunOptions(guardModule(() => {}), { outDir: dir, frames: 2 }));
+  await teaRun(teaRunOptions(guardModule(() => {}), { outDir: dir, ticks: 2 }));
   assert.equal(typeof Math.random(), "number", "Math.random works again");
   assert.equal(typeof Date.now(), "number", "Date.now works again");
 });
@@ -63,18 +64,19 @@ test("scheduling from a sketch call is refused at the call: a microtask, a promi
   };
   for (const [api, schedule] of Object.entries(schedulers)) {
     const module = toTeaModule({
-      canvas: { width: 20, height: 20 },
+      accepts: { time: "always" },
+      size: { width: 20, height: 20 },
       init: () => {
         schedule();
         return {};
       },
       update: (model: object) => model,
-      draw: (v: View) => v.background("#000000"),
+      draw: (d: DrawTools) => d.background("#000000"),
     });
     const dir = tmpDir();
-    const result = await teaRun(teaRunOptions(module, { outDir: dir, frames: 2 }));
+    const result = await teaRun(teaRunOptions(module, { outDir: dir, ticks: 2 }));
     assert.equal(result.errors.length, 1, api);
-    const message = `error in init: DeterminismError: ${api}() is unavailable inside dapple sketches: sketch code runs synchronously; it cannot schedule work.`;
+    const message = `error in init: DeterminismError: ${api}() is unavailable inside dapple figures: figure code runs synchronously; it cannot schedule work.`;
     assert.ok(result.errors[0]?.startsWith(message), `${api}: ${result.errors[0] ?? ""}`);
     assert.match(result.errors[0] ?? "", /\(at test\/headless\/tea-runtime\.guards\.gpu\.test\.ts:\d+:\d+\)$/u, `${api} names the sketch's line`);
     assert.ok(readTranscript(dir).includes(message), api);
@@ -86,7 +88,8 @@ test("scheduling from a sketch call is refused at the call: a microtask, a promi
 test("accepted limitation: an async function the sketch starts and does not return runs its continuation unguarded", async () => {
   let after: number | undefined;
   const module = toTeaModule({
-    canvas: { width: 20, height: 20 },
+    accepts: { time: "always" },
+    size: { width: 20, height: 20 },
     init: () => {
       // Native await does not call Promise.prototype.then, so nothing refuses it; the continuation runs after init returned.
       void (async () => {
@@ -96,9 +99,9 @@ test("accepted limitation: an async function the sketch starts and does not retu
       return {};
     },
     update: (model: object) => model,
-    draw: (v: View) => v.background("#000000"),
+    draw: (d: DrawTools) => d.background("#000000"),
   });
-  const result = await teaRun(teaRunOptions(module, { outDir: tmpDir(), frames: 2 }));
+  const result = await teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 2 }));
   assert.deepEqual(result.errors, []);
   assert.equal(typeof after, "number", "the continuation ran, outside the guards");
 });
@@ -106,7 +109,8 @@ test("accepted limitation: an async function the sketch starts and does not retu
 test("a getter in the model runs under the guards when the runner freezes it", async () => {
   let cached: number | undefined;
   const module = toTeaModule({
-    canvas: { width: 20, height: 20 },
+    accepts: { time: "always" },
+    size: { width: 20, height: 20 },
     init: () => ({
       get x(): number {
         cached ??= Math.random();
@@ -114,18 +118,18 @@ test("a getter in the model runs under the guards when the runner freezes it", a
       },
     }),
     update: (model: object) => model,
-    draw: (v: View) => v.background("#000000"),
+    draw: (d: DrawTools) => d.background("#000000"),
   });
-  const result = await teaRun(teaRunOptions(module, { outDir: tmpDir(), frames: 2 }));
+  const result = await teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 2 }));
   assert.equal(cached, undefined);
   assert.equal(result.errors.length, 1);
   assert.match(result.errors[0] ?? "", /^error in init: DeterminismError: Math\.random\(\)/u);
 });
 
 test("a second teaRun while one is running is refused, and the first restores the console", async () => {
-  const module = toTeaModule({ canvas: { width: 20, height: 20 }, init: () => ({}), update: (m: object) => m, draw: (v: View) => v.background("#000000") });
+  const module = toTeaModule({ accepts: { time: "always" }, size: { width: 20, height: 20 }, init: () => ({}), update: (m: object) => m, draw: (d: DrawTools) => d.background("#000000") });
   const log = console.log;
-  const [first, second] = await Promise.allSettled([teaRun(teaRunOptions(module, { outDir: tmpDir(), frames: 3 })), teaRun(teaRunOptions(module, { outDir: tmpDir(), frames: 3 }))]);
+  const [first, second] = await Promise.allSettled([teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 3 })), teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 3 }))]);
   assert.equal(first.status, "fulfilled");
   assert.equal(second.status, "rejected");
   assert.match(second.status === "rejected" ? String(second.reason) : "", /teaRun is already running in this process/u);
@@ -134,10 +138,10 @@ test("a second teaRun while one is running is refused, and the first restores th
 
 test("a throwing init that scheduled nothing leaves the process as it was", async () => {
   const before = { then: Promise.prototype.then, setTimeout, queueMicrotask, nextTick: process.nextTick, random: Math.random, log: console.log };
-  const module = toTeaModule({ canvas: { width: 20, height: 20 }, init: () => {
+  const module = toTeaModule({ accepts: { time: "always" }, size: { width: 20, height: 20 }, init: () => {
     throw new RangeError("init failed");
   }, update: (m: object) => m, draw: () => null });
-  const result = await teaRun(teaRunOptions(module, { outDir: tmpDir(), frames: 2 }));
+  const result = await teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 2 }));
   assert.match(result.errors[0] ?? "", /^error in init: RangeError: init failed/u);
   await new Promise<void>((resolve) => setImmediate(resolve));
   assert.deepEqual({ then: Promise.prototype.then, setTimeout, queueMicrotask, nextTick: process.nextTick, random: Math.random, log: console.log }, before);
@@ -150,8 +154,8 @@ test("a pre-installed once listener and uncaught-exception capture callback are 
   process.setUncaughtExceptionCaptureCallback(capture);
   try {
     const raw = process.rawListeners("unhandledRejection");
-    const module = toTeaModule({ canvas: { width: 20, height: 20 }, init: () => ({}), update: (m: object) => m, draw: () => null });
-    assert.deepEqual((await teaRun(teaRunOptions(module, { outDir: tmpDir(), frames: 2 }))).errors, []);
+    const module = toTeaModule({ accepts: { time: "always" }, size: { width: 20, height: 20 }, init: () => ({}), update: (m: object) => m, draw: () => null });
+    assert.deepEqual((await teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 2 }))).errors, []);
     assert.deepEqual(process.rawListeners("unhandledRejection"), raw, "the once wrapper is the same, in the same place");
     assert.ok(process.hasUncaughtExceptionCaptureCallback());
   } finally {
@@ -169,8 +173,8 @@ import { teaRun } from ${JSON.stringify(src("tea-runtime/runner.ts"))};
 import { toTeaModule } from ${JSON.stringify(src("tea-load.ts"))};
 test("host", async () => {
   setTimeout(() => { throw new Error("HOST TEST BUG"); }, 0);
-  const module = toTeaModule({ canvas: { width: 20, height: 20 }, init: () => ({}), update: (m) => m, draw: () => null });
-  await teaRun({ module, sketchPath: "host", outDir: ${JSON.stringify(join(dir, "out"))}, frames: 30, seed: 1, fps: 60, every: 1, events: [], eventsPath: undefined });
+  const module = toTeaModule({ accepts: { time: "always" }, size: { width: 20, height: 20 }, init: () => ({}), update: (m) => m, draw: () => null });
+  await teaRun({ module, sketchPath: "host", outDir: ${JSON.stringify(join(dir, "out"))}, ticks: 30, seed: 1, tickRate: 60, every: 1, inputs: [], inputsPath: undefined });
   await new Promise((resolve) => setTimeout(resolve, 20));
 });
 `);

@@ -1,48 +1,40 @@
-// dapple headless runner (the "./headless" export): everything that renders
-// a sketch without a browser — the deterministic fold loop over the scene
-// surface (the recorder and the GPU renderer on Dawn), the events-script
-// parser, the frame recorder, and the transcript renderer. Depends on
-// @napi-rs/canvas (PNG, text measuring), `webgpu`
-// and node: builtins; import it only where those are available (the CLI,
-// tests, tooling).
-// The dependency-light authoring/drawing surface is the package root (".").
-
-export type { CapturedFrame, RunResult } from "../headless/recorder/frame-recorder.js";
+/**
+ * Run figures, parse scripted inputs and read transcripts in Node. Rendering requires a GPU adapter.
+ * @see USING.md#run
+ */
+export type { Snapshot, RunResult } from "../headless/recorder/tick-recorder.js";
 export type { RunMeta, TranscriptEntry } from "../headless/transcript.js";
 export { renderTranscript } from "../headless/transcript.js";
 
-// ── TEA runs ─────────────────────────────────────────────────────────
+/** TEA runs. @see USING.md */
 export { teaRun } from "../headless/tea-runtime/runner.js";
 export type { TeaRunOptions } from "../headless/tea-runtime/runner.js";
 export { toTeaModule } from "../headless/tea-load.js";
 export type { LoadedTeaModule } from "../headless/tea-load.js";
-export { parseTeaEvents, bucketTeaByFrame } from "../headless/tea-events.js";
-export { parseTeaScript, runToday } from "../headless/events-file.js";
-export type { TeaScript } from "../headless/events-file.js";
-export { undeclaredKeyEvents } from "../headless/keys-decl.js";
-export type { TeaScriptEvent } from "../headless/tea-events.js";
+export { parseTeaInputs, bucketTeaByTick } from "../headless/tea-inputs.js";
+export { parseTeaScript, runToday } from "../headless/inputs-file.js";
+export type { TeaScript } from "../headless/inputs-file.js";
+export { undeclaredKeyInputs } from "../headless/keys-decl.js";
+export type { TeaScriptInput, ScriptEntry, SequenceStep } from "../headless/tea-inputs.js";
 export { TeaUtil } from "../headless/tea-util.js";
 export type { UtilText } from "../headless/tea-util.js";
 export { NoGpuAdapterError } from "../scene/errors.js";
 
-// ── Stills builds (plan:dapple-tiles): one opaque image per declared still, and the manifest ──
-export { buildStills } from "../headless/stills/build.js";
-export { STILL_MANIFEST, readStillManifest, stillTileFile, stillTileFiles } from "../scene/stills/manifest.js";
-export type { BuiltStill, StillManifest } from "../scene/stills/manifest.js";
-
-// ── The sketch contract check (`cli run`, `examples check`) ──────────────
+/** The figure contract check (`cli run`, `examples check`). @see USING.md */
 export { checkSketchTypes, formatSketchTypeError } from "../headless/sketch-types.js";
 export type { SketchTypeError } from "../headless/sketch-types.js";
 
-// ── Examples check (`cli examples check`) ─────────────────────────────
+/** Examples check (`cli examples check`). @see USING.md */
 export { checkExamples } from "../headless/examples-check.js";
 export type { ExampleCheckEntry, ExampleCheckResult } from "../headless/examples-check.js";
 
-// ── Experimental: frame diff views (`cli diff`) ───────────────────────
+/** Experimental: tick diff views (`cli diff`). @see USING.md */
 export { diffStats, statsLine, writeDiff } from "../headless/diff.js";
 export type { DiffStats } from "../headless/diff.js";
 
-// ── Development checkpoints (DAPPLE_CHECKPOINTS, `cli checkpoints`) ──
+/** Development checkpoints (DAPPLE_CHECKPOINTS, `cli checkpoints`). @see USING.md */
 export { CHECKPOINT_ENV, saveCheckpoint } from "../headless/checkpoint/save.js";
 export type { CheckpointMeta } from "../headless/checkpoint/save.js";
 export { checkpointPage, lineChanges } from "../headless/checkpoint/page.js";
+export { momentRun, readManifest, validateManifest, type Manifest } from "../headless/moments.js";
+export { figureManifest, manifestFacts } from "../headless/manifest.js";

@@ -1,8 +1,8 @@
-// `v.escapeMarkdown` (docs/html-layer.md): outside text (a place's name, a
+// `d.escapeMarkdown` (docs/html-layer.md): outside text (a place's name, a
 // user's note) put into popup Markdown so it reads as itself. Kept apart from
 // markdown.ts so the recorder does not load the lexer.
 
-/** Every ASCII punctuation mark: CommonMark lets a backslash escape each of them, and a sketch's text needs no other. */
+/** Every ASCII punctuation mark: CommonMark lets a backslash escape each of them, and a figure's text needs no other. */
 const PUNCTUATION = /[!-/:-@[-`{-~]/gu;
 /** Markdown's whitespace, line endings included. */
 const WHITESPACE = /[\t\n\v\f\r ]+/gu;

@@ -5,15 +5,15 @@
 // `sanitizeInitialParams`, live changes via `Runtime.setParam`).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch, mountSketch, sanitizeInitialParams } from "@ianb/dapple/browser";
+import { attachFigure, mountFigure, sanitizeInitialParams } from "@ianb/dapple/browser";
 import { recorderJson } from "../../src/react/SketchFigure/figure-internals.js";
 import { asPlaygroundModule, type PlaygroundModule } from "../../src/browser/sketch-types.js";
 import { FakeElement, asHTMLCanvas, asHTMLElement, captureWarningsAsync, captureWarnings, decl, fakeGpu, rafState, runFrames, settle } from "../fake-dom.js";
 
 function makeModule(update?: () => unknown): PlaygroundModule {
   return asPlaygroundModule({
-    params: decl,
-    canvas: { width: 40, height: 30 },
+    accepts: { time: "always", params: decl },
+    size: { width: 40, height: 30 },
     init: () => ({ t: 0 }),
     update: update ?? ((model: unknown) => model),
     draw: () => null,
@@ -24,11 +24,11 @@ function makeModule(update?: () => unknown): PlaygroundModule {
 
 test("a throwing frame stops the loop and reports the error exactly once via onError", async () => {
   const boom = { marker: "boom" };
-  // Paramless so mountSketch renders no panel (keeping the fake DOM minimal)
-  // while still exercising mountSketch's onError forward → attachSketch → Runtime.
+  // Paramless so mountFigure renders no panel (keeping the fake DOM minimal)
+  // while still exercising mountFigure's onError forward → attachFigure → Runtime.
   const module = {
-    params: {},
-    canvas: { width: 40, height: 30 },
+    accepts: { time: "always" },
+    size: { width: 40, height: 30 },
     init: () => ({ t: 0 }),
     update: () => {
       throw boom;
@@ -36,7 +36,7 @@ test("a throwing frame stops the loop and reports the error exactly once via onE
     draw: () => null,
   };
   const errors: unknown[] = [];
-  const teardown = mountSketch(asHTMLElement(new FakeElement("div")), { module, gpu: fakeGpu(), onError: (e) => errors.push(e) });
+  const teardown = mountFigure(asHTMLElement(new FakeElement("div")), { module, gpu: fakeGpu(), onError: (e) => errors.push(e) });
   await settle();
   // Frame 1 only sets the time baseline (dt=0, no fold); frame 2 folds the
   // throwing tick. Further frames must NOT re-throw or re-report.
@@ -52,15 +52,15 @@ test("a throwing frame stops the loop and reports the error exactly once via onE
 test("recorderJson skips the full-log JSON.stringify unless the recorder is visible", () => {
   let calls = 0;
   const source = {
-    eventsJSON: () => {
+    inputsJSON: () => {
       calls += 1;
-      return '[{"frame":0}]';
+      return '[{"tick":0}]';
     },
   };
   assert.equal(recorderJson(false, source), "[]", "hidden → the cheap empty array");
-  assert.equal(calls, 0, "eventsJSON never ran — no O(n) stringify per input while the panel is closed");
-  assert.equal(recorderJson(true, source), '[{"frame":0}]', "visible → the real recorded-events JSON");
-  assert.equal(calls, 1, "eventsJSON ran only once, only when the panel is open");
+  assert.equal(calls, 0, "inputsJSON never ran — no O(n) stringify per input while the panel is closed");
+  assert.equal(recorderJson(true, source), '[{"tick":0}]', "visible → the real recorded-inputs JSON");
+  assert.equal(calls, 1, "inputsJSON ran only once, only when the panel is open");
   assert.equal(recorderJson(true, null), "[]", "no runtime yet → empty array (no throw)");
 });
 
@@ -84,17 +84,17 @@ test("sanitizeInitialParams clamps an out-of-range number into [min, max] (warn 
   assert.ok(warnings[0]?.includes('"speed"') && warnings[0]?.includes("clamped"), "the warning names the param and the clamp");
 });
 
-// ── finding 5: attachSketch + Runtime.setParam are the choke points ───
+// ── finding 5: attachFigure + Runtime.setParam are the choke points ───
 
-test("attachSketch validates initialParams — the single point both figure surfaces share", async () => {
+test("attachFigure validates initialParams — the single point both figure surfaces share", async () => {
   const module = makeModule();
   const warnings = await captureWarningsAsync(async () => {
-    const attached = attachSketch(asHTMLCanvas(new FakeElement("canvas")), {
+    const attached = attachFigure(asHTMLCanvas(new FakeElement("canvas")), {
       module,
       seed: 1,
       paused: true,
       initialParams: { bogus: 1 },
-      onFrame: () => {
+      onCompletedTicks: () => {
         // no-op
       },
       gpu: fakeGpu(),
@@ -108,11 +108,11 @@ test("attachSketch validates initialParams — the single point both figure surf
 
 test("Runtime.setParam validates every live change (unknown dropped, out-of-range clamped)", async () => {
   const module = makeModule();
-  const attached = attachSketch(asHTMLCanvas(new FakeElement("canvas")), {
+  const attached = attachFigure(asHTMLCanvas(new FakeElement("canvas")), {
     module,
     seed: 1,
     paused: true,
-    onFrame: () => {
+    onCompletedTicks: () => {
       // no-op
     },
     gpu: fakeGpu(),

@@ -1,13 +1,13 @@
-// attachSketch decodes a module's images before the figure starts (docs/draw-images.md):
+// attachFigure decodes a module's images before the figure starts (docs/draw-images.md):
 // each bitmap closes once read or on failure, a failure is
 // reported once, and a teardown during decoding drops the result and starts
 // nothing. `createImageBitmap` and `OffscreenCanvas` are stand-ins here; the
 // real decode is checked in a browser (decode-contract gate).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch } from "@ianb/dapple/browser";
+import { attachFigure } from "@ianb/dapple/browser";
 import { SketchUsageError } from "../../src/core/errors.js";
-import type { View } from "../../src/core/tea.js";
+import type { DrawTools } from "../../src/core/tea.js";
 import { asPlaygroundModule } from "../../src/browser/sketch-types.js";
 import { FakeElement, asHTMLCanvas, fakeGpu, settle, settleUntil } from "../fake-dom.js";
 import { pngWithIdat, writePng } from "../images/png-write.js";
@@ -51,14 +51,15 @@ function standIns(): Stand {
   return stand;
 }
 
-function attach(a: { errors: unknown[]; leases: { n: number }; images: unknown }): ReturnType<typeof attachSketch> {
+function attach(a: { errors: unknown[]; leases: { n: number }; images: unknown }): ReturnType<typeof attachFigure> {
   const gpu = fakeGpu();
   const canvas = new FakeElement("canvas");
-  return attachSketch(asHTMLCanvas(canvas), {
-    module: asPlaygroundModule({ images: a.images, init: () => ({}), update: (m: object) => m, draw: (v: View) => [v.place(v.image("dot"), 0, 0)] }),
+  return attachFigure(asHTMLCanvas(canvas), {
+    renderer: "gpu",
+    module: asPlaygroundModule({ accepts: {}, images: a.images, init: () => ({}), update: (m: object) => m, draw: (d: DrawTools) => [d.use(d.image("dot"), 0, 0)] }),
     seed: 1,
     paused: true,
-    onFrame: () => {},
+    onCompletedTicks: () => {},
     onError: (e) => a.errors.push(e),
     gpu: { ...gpu, lease: async () => {
       a.leases.n++;
@@ -67,7 +68,7 @@ function attach(a: { errors: unknown[]; leases: { n: number }; images: unknown }
   });
 }
 
-test("the images decode before the figure starts, and v.image draws them", async () => {
+test("the images decode before the figure starts, and d.image draws them", async () => {
   const stand = standIns();
   const errors: unknown[] = [];
   const leases = { n: 0 };

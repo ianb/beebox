@@ -1,4 +1,4 @@
-// <SketchFigure> while its GPU device is still opening: the controls are
+// <DappleFigure> while its GPU device is still opening: the controls are
 // disabled, a runtime that arrives after an unmount or a module swap is never
 // applied (and its device goes back), and what changed meanwhile is applied
 // when the runtime is ready. linkedom for the DOM, a fake rAF, and a
@@ -8,10 +8,11 @@ import { test } from "node:test";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { parseHTML } from "linkedom";
-import type { Msg } from "../../src/core/tea.js";
+import { asPlaygroundModule } from "../../src/browser/sketch-types.js";
+import type { Msg, UpdateTools } from "../../src/core/tea.js";
 import type { GpuLease } from "../../src/browser/scene/shared-gpu.js";
-import { SketchFigure } from "../../src/react/SketchFigure/figure/view.js";
-import type { SketchFigureProps } from "../../src/react/SketchFigure/figure/view.js";
+import { DappleFigure } from "../../src/react/SketchFigure/figure/view.js";
+import type { DappleFigureProps } from "../../src/react/SketchFigure/figure/view.js";
 import { fakeGpu, fakeLease, settle } from "../fake-dom.js";
 import type { FakeLease } from "../fake-dom.js";
 
@@ -22,6 +23,8 @@ const raf: Array<(now: number) => void> = [];
 Object.assign(globalThis, {
   window,
   document,
+  HTMLElement: window.HTMLElement,
+  Element: window.Element,
   HTMLCanvasElement: window.HTMLCanvasElement,
   IS_REACT_ACT_ENVIRONMENT: true,
   requestAnimationFrame: (cb: (now: number) => void): number => raf.push(cb),
@@ -49,7 +52,7 @@ function asContainer(el: Element): HTMLElement {
 
 /** A device lease the test resolves by hand: one entry per attach. */
 interface HeldLeases {
-  gpu: NonNullable<SketchFigureProps["gpu"]>;
+  gpu: NonNullable<DappleFigureProps["gpu"]>;
   /** Hand over the `index`th requested lease; returns it. */
   arrive: (index: number) => FakeLease;
   requested: () => number;
@@ -105,16 +108,16 @@ async function arriving(held: HeldLeases, indexes: readonly number[]): Promise<F
 }
 
 interface Counted {
-  module: SketchFigureProps["module"];
+  module: DappleFigureProps["module"];
   counts: { draws: number; params: Array<[string, unknown]> };
 }
 
 /** A moving sketch (each tick a new model, so each frame draws) that records what it is told. */
-function countedModule(params: SketchFigureProps["module"]["params"]): Counted {
+function countedModule(params: NonNullable<DappleFigureProps["module"]["accepts"]>["params"]): Counted {
   const counts: Counted["counts"] = { draws: 0, params: [] };
-  const module: SketchFigureProps["module"] = {
-    ...(params === undefined ? {} : { params }),
-    canvas: { width: 40, height: 30 },
+  const module: DappleFigureProps["module"] = {
+    accepts: { time: "always", ...(params === undefined ? {} : { params }) },
+    size: { width: 40, height: 30 },
     init: () => ({ t: 0 }),
     update: (model: unknown, msg: Msg) => {
       if (msg.type === "param") counts.params.push([msg.name, msg.value]);
@@ -128,11 +131,11 @@ function countedModule(params: SketchFigureProps["module"]["params"]): Counted {
   return { module, counts };
 }
 
-const decl = { speed: { type: "number", min: 0, max: 5, default: 1 } } as const;
-const textDecl = { answer: { type: "text", default: "" } } as const;
+const decl = { speed: { notify: true, type: "number", min: 0, max: 5, default: 1 } } as const;
+const textDecl = { answer: { notify: true, type: "text", default: "" } } as const;
 
-function props(extra: Omit<SketchFigureProps, "module"> & { module: SketchFigureProps["module"] }): React.ReactElement {
-  return React.createElement(SketchFigure, extra);
+function props(extra: Omit<DappleFigureProps, "module"> & { module: DappleFigureProps["module"] }): React.ReactElement {
+  return React.createElement(DappleFigure, extra);
 }
 
 function disabledInputs(host: Element): boolean[] {
@@ -251,20 +254,22 @@ test("an uncontrolled text control is disabled while the device opens, then live
   });
 });
 
-/** A sketch whose `init` notes each `u.today` it was given. */
-function datedModule(): { module: SketchFigureProps["module"]; dates: string[] } {
+/** A sketch whose `init` notes each `u.clock.date` it was given. */
+function datedModule(): { module: DappleFigureProps["module"]; dates: string[] } {
   const dates: string[] = [];
+  const accepts = { time: "always", clock: "date" } as const;
   return {
     dates,
-    module: {
-      canvas: { width: 40, height: 30 },
-      init: (u) => {
-        dates.push(u.today);
+    module: asPlaygroundModule({
+      size: { width: 40, height: 30 },
+      accepts,
+      init: (u: UpdateTools<typeof accepts>) => {
+        dates.push(u.clock.date);
         return {};
       },
       update: (model: unknown) => model,
       draw: () => null,
-    },
+    }),
   };
 }
 
@@ -295,11 +300,12 @@ test("the recorder shows this run's date line: once ready, after Restart, when o
   });
 });
 
-test("unpinned, u.today is the date the figure opened on: read before the device arrives, kept when a seed change recreates the run", async () => {
+test("unpinned, u.clock.date is the date the figure opened on: read before the device arrives, kept when a seed change recreates the run", async () => {
   const RealDate = globalThis.Date;
   let clock = new RealDate(2026, 10, 29, 23, 59, 59);
-  // `localToday` reads `new Date()`: the stand-in clock answers it.
+  // Keep Date.now and new Date on the same simulated instant.
   class ClockDate extends RealDate {
+    static override now(): number { return clock.getTime(); }
     constructor(value?: number | string | Date) {
       super(value ?? clock.getTime());
     }
@@ -322,4 +328,31 @@ test("unpinned, u.today is the date the figure opened on: read before the device
   } finally {
     Object.defineProperty(globalThis, "Date", { value: RealDate, configurable: true, writable: true });
   }
+});
+
+test("React leaves a clockless module idle and honors a replacement's wake", async () => {
+  const held = heldLeases();
+  const { module, counts } = countedModule({});
+  const deliveries: number[] = [];
+  const still = {
+    ...module, accepts: { time: "none" } as const,
+    init: () => 0,
+    update: (model: unknown, msg: Msg) => {
+      if (msg.type === "tick") deliveries.push(msg.tick);
+      return Number(model) + 1;
+    },
+  };
+  const { root, host } = await mount(props({ module: still, gpu: held.gpu, renderer: "gpu" }));
+  await arriving(held, [0]);
+  assert.deepEqual(disabledInputs(host), []);
+  const start = counts.draws;
+  await act(async () => { pumpFrames(120); });
+  assert.equal(counts.draws, start);
+  assert.deepEqual(deliveries, []);
+  const dip = { ...still, accepts: { time: "request" } as const, wake: (n: unknown) => Number(n) < 4 ? "next" as const : "never" as const };
+  await rerender(root, props({ module: dip, gpu: held.gpu }));
+  await arriving(held, [1]);
+  await act(async () => { pumpFrames(120); });
+  assert.deepEqual(deliveries, [0, 1, 2, 3]);
+  await act(async () => { root.unmount(); });
 });

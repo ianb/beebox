@@ -1,12 +1,20 @@
+- id: draw-text-route
+  kind: api
+  tier: index
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `sub` and `sup`
+
 - id: text-text-example
   kind: api
   tier: topic
   source: TEA.md#text
   text: |
     ```ts
-    v.text(s, { x, y, w?, h? }, options)       // a node
-    v.textBounds(s, { x, y, w?, h? }, options) // the bounds text draws, as data
-    v.textWidth(s, options)                    // width in logical pixels
+    d.text(s, { x, y, w?, h? }, options)       // a node
+    d.textBounds(s, { x, y, w?, h? }, options) // the bounds text draws, as data
+    d.textWidth(s, options)                    // width in logical pixels
     u.textBounds(s, { x, y, w?, h? }, options) // in init and update: the same
     u.textWidth(s, options)
     ```
@@ -18,54 +26,57 @@
   text: |
     | Option | Default |
     | --- | --- |
-    | `size` | 12 |
-    | `font` (CSS family, e.g. `"Georgia, serif"`) | `"sans-serif"` |
-    | `style` (`"normal"`, `"italic"`, `"bold"`, `"bold italic"`) | `"normal"` |
+    | `fontSize` | 12 |
+    | `fontFamily` (CSS family, e.g. `"Georgia, serif"`) | `"sans-serif"` |
+    | `fontWeight` (`"bold"` or a number from 1 to 1000) | 400 |
+    | `fontStyle` (`"italic"` or `"normal"`) | `"normal"` |
     | `fill` | `"#000000"` |
     | `align` (`"left"`, `"center"`, `"right"`) | `"left"` |
     | `valign` (`"top"`, `"middle"`, `"bottom"`, `"baseline"`) | `"top"` |
     | `halo` (a color drawn as a band around the letters, under them) | none |
-    | `keepInside` (slide the text back inside the canvas, or a picture's box, 4px margin, when it would cross an edge) | off |
+    | `keepInside` (slide the text back inside the canvas, or a symbol's box, 4px margin, when it would cross an edge) | off |
     | `overlay` (the text floats over the drawing on purpose: the overlap check skips it) | off |
     | `blend`, `erase` | as for a style |
     | `wrap` | on when `w` is set |
-    | `fit` (shrink until the text fits the box) | off |
-    | `lineHeight` (multiple of `size`) | 1.25 |
+    | `fit` (shrink toward a fit, down to the smaller of 4 px and the requested size) | off |
+    | `lineHeight` (multiple of `fontSize`) | 1.25 |
 
 - id: text-box-left-edge
   kind: rule
   tier: topic
-  why: "core → topic at rollout, to make room in start.md for the perf rules: draw-text.md was opened in 8 of 8 D and E builds for v.text options, so the rule is in a file every build reads. Was inventory core: text with w takes a left edge, not an anchor (diagnostics-inventory.md:94)."
+  why: "core → topic at rollout, to make room in start.md for the perf rules: draw-text.md was opened in 8 of 8 D and E builds for d.text options, so the rule is in a file every build reads. Was inventory core: text with w takes a left edge, not an anchor (diagnostics-inventory.md:94)."
   evidence: ["not-seen: stages D and E, 8 of 8 builds read draw-text.md; no text anchor mistake"]
   source: TEA.md#text
   text: |
-    - One line with no `w` draws at (x, y): `align` places it about `x` and
-      `valign` about `y`. `"baseline"` puts the alphabetic baseline on `y`.
-    - With `w`, `x` is the box's left edge (not an anchor) and lines wrap at word
-      breaks to the box width; `align` places each line inside the box. With `h`,
+    - Without `w`, `align` anchors the text at `x` like SVG `text-anchor`.
+      `valign` anchors it at `y`. `"baseline"` puts the alphabetic baseline on `y`.
+    - With `w`, `x` is the box's left edge. Lines wrap at word breaks to the
+      box width and `align` places each line inside the box. With `h`,
       `valign` places the lines inside the box.
 
 - id: text-index
   kind: api
-  tier: index
+  tier: topic
   why: "text measuring and runs are the calls agents rebuilt by hand (diagnostics-inventory.md:115)."
   source: TEA.md#text
   text: |
-    `v.text`, `v.textBounds`, `u.textWidth`; `wrap`, `fit`, `halo`, `keepInside`; runs with `sub` and `sup`
+    `d.text`, `d.textBounds`, `u.textWidth`; `wrap`, `fit`, `halo`, `keepInside`; runs with `sub` and `sup`
 
 - id: text-overflow
   kind: cost
   tier: topic
   source: TEA.md#text/55
   text: |
-    - The bounds are `{ x, y, w, h, lines, size, overflow }`. `overflow` is true
-      when the text does not fit the box.
+    - `TextBounds` gives layout and line boxes, which can differ from visible ink.
+      It returns `{ x, y, w, h, lines, fontSize, overflow }`. Even with `fit`,
+      `overflow` can be true at the minimum size. Fitting and the overflow test
+      precede halo expansion.
     - Use `textBounds` to place a label before drawing it, for example to size a
       backing box: measure, then return the box and the text in one list.
-      `textBounds` measures where no transform moves the text; inside an `at`,
-      the bounds are in the `at`'s coordinates.
+      `textBounds` measures where no transform moves the text; inside a `d.group`,
+      the bounds are in the group's coordinates.
     - `u.textBounds` and `u.textWidth` measure in `init` and `update`, so a hit
-      area or tile can be sized to its label instead of a guessed constant.
+      area or label box can be sized to its label instead of a guessed constant.
       Measure when you need it rather than storing widths in the model: a web
       font that loads later changes them. Headless runs and a browser can measure
       the same font slightly differently.
@@ -75,7 +86,7 @@
     - Each character is drawn on its own: there are no ligatures, and scripts
       whose letters join or reorder (Arabic, Devanagari) are not shaped.
     - The run warns, once per pair of texts, when two different texts overlap in
-      a frame (the same text twice, as for a shadow, is not reported). A rotated
+      a draw (the same text twice, as for a shadow, is not reported). A rotated
       text counts as the upright box around it. After ten pairs it stops
       reporting. A `halo` is part of the bounds; a `halo` in the background color
       keeps a label readable where it crosses a line. Text meant to float over
@@ -93,7 +104,7 @@
   source: TEA.md#text
   text: |
     Text content can be a list of runs instead of a string, for formulas,
-    units and exponents. A run is a string or `{ text, sub?, sup?, style? }`:
+    units and exponents. A run is a string or `{ text, sub?, sup?, fontWeight?, fontStyle? }`:
 
 - id: text-text-example-x
   kind: api
@@ -102,9 +113,9 @@
   text: |
     ```ts
     const sub = (text: string) => ({ text, sub: true });
-    v.text(["H", sub("2"), "O"], { x: 40, y: 80 }, { size: 28, valign: "baseline" }) // H₂O
-    v.text(["10", { text: "−3", sup: true }, " mol L", { text: "−1", sup: true }], { x: 40, y: 120 }, UNITS)
-    v.text(["k", { text: "obs", sub: true, style: "italic" }], { x: 40, y: 160 }, LABEL)
+    d.text(["H", sub("2"), "O"], { x: 40, y: 80 }, { fontSize: 28, valign: "baseline" }) // H₂O
+    d.text(["10", { text: "−3", sup: true }, " mol L", { text: "−1", sup: true }], { x: 40, y: 120 }, UNITS)
+    d.text(["k", { text: "obs", sub: true, fontStyle: "italic" }], { x: 40, y: 160 }, LABEL)
     ```
 
 - id: text-sub
@@ -112,14 +123,15 @@
   tier: topic
   source: TEA.md#text
   text: |
-    - `sub` and `sup` draw at 0.7 × `size`; `sub` moves the baseline down by
-      0.22 × `size`, `sup` up by 0.38 × `size`. `style` sets that run's style.
+    - `sub` and `sup` draw at 0.7 × `fontSize`; `sub` moves the baseline down by
+      0.22 × `fontSize`, `sup` up by 0.38 × `fontSize`. A run can set `fontWeight` and
+      `fontStyle` independently. Each omitted field inherits from the text.
     - Runs are one line, measured and drawn as one text: one box (the line box
-      at `size`, which layout and `keepInside` use; a large subscript's
+      at `fontSize`, which layout and `keepInside` use; a large subscript's
       descender can reach a little below it), one baseline, one `fill`, one
       `name`.
-      `textWidth` and `textBounds` (on `v` and `u`) take runs too.
+      `textWidth` and `textBounds` (on `d` and `u`) take runs too.
     - A `w` box aligns the line inside it and does not wrap; `fit` shrinks every
       run together.
     - These throw at the call: `\n` in a run, `wrap: true`, a run with both `sub`
-      and `sup`, and any other key (a run in another color is its own `v.text`).
+      and `sup`, and any other key (a run in another color is its own `d.text`).

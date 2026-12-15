@@ -18,10 +18,10 @@ test("a getter that hashes other data does not change the outer key", () => {
 });
 
 test("a geometry's key is structural: equal shapes share it, any change of number, kind or layout does not", () => {
-  const path = (y: number): Geom => ({ kind: "path", commands: [["move", 0, 0], ["bezier", 1, 2, 3, 4, 5, y], ["close"]] });
+  const path = (y: number): Geom => ({ kind: "path", commands: [["M", 0, 0], ["C", 1, 2, 3, 4, 5, y], ["Z"]] });
   assert.equal(geomKey(path(6)), geomKey(path(6)));
   assert.notEqual(geomKey(path(6)), geomKey(path(-6)));
-  assert.notEqual(geomKey({ kind: "path", commands: [["move", 0, 0]] }), geomKey({ kind: "path", commands: [["line", 0, 0]] }));
+  assert.notEqual(geomKey({ kind: "path", commands: [["M", 0, 0]] }), geomKey({ kind: "path", commands: [["L", 0, 0]] }));
   assert.notEqual(geomKey({ kind: "rect", x: 0, y: 0, w: 1, h: 1 }), geomKey({ kind: "ellipse", x: 0, y: 0, rx: 1, ry: 1 }));
   assert.notEqual(geomKey({ kind: "rect", x: 0, y: 0, w: 1, h: 1 }), geomKey({ kind: "rect", x: -0, y: 0, w: 1, h: 1 }));
   const poly = (closed: boolean): Geom => ({ kind: "poly", points: [[0, 0], [1, 0], [0, 1]], closed });

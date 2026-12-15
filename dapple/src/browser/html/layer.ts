@@ -15,7 +15,7 @@ import type * as MarkdownDom from "./markdown-dom.js";
 
 /** CSS pixels between a popup and its anchor. */
 const GAP = 8;
-/** A button group's text size in logical pixels: it scales with the figure, as `v.control` does. */
+/** A button group's text size in logical pixels: it scales with the figure, as `d.control` does. */
 const BUTTON_SIZE = 13;
 
 type MarkdownModule = typeof MarkdownDom;

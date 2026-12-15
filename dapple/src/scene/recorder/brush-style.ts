@@ -47,7 +47,7 @@ export function resolveBrushStroke(style: Style, at: { call: string; paper: Pape
   return { brush, gesture: copyGesture(style.gesture, at.call), blend: style.blend ?? own, own, paper: at.paper };
 }
 
-/** Paper settings (`v.paper` or a picture's `paper` option), checked, with defaults filled in. */
+/** Paper settings (`d.paper` or a symbol's `paper` option), checked, with defaults filled in. */
 export function resolvePaper(settings: unknown): PaperSettings {
   if (typeof settings !== "object" || settings === null) throw new SketchUsageError({ detail: "paper() takes { scale?, contrast?, seed? }" });
   const out: Record<string, number> = { ...DEFAULT_PAPER };

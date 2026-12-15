@@ -1,4 +1,4 @@
-// `run --outline` on the scene surface: where clips cut and pictures were
+// `run --outline` on the scene surface: where clips cut and symbols were
 // placed, in canvas coordinates, as today's painter outlines clips and
 // sprites. The recorder's debug boxes (`FrameRecord.debugBoxes`) are drawn
 // beside these.
@@ -8,9 +8,9 @@ import { IDENTITY, apply, mul } from "../../scene/mat.js";
 import { versionRect } from "../../scene/bounds.js";
 import type { Geom, Mat, SceneNode } from "../../scene/nodes.js";
 
-/** A clip's outline or a placed picture's box, for `run --outline`, in canvas coordinates. */
+/** A clip's outline or a placed symbol's box, for `run --outline`, in canvas coordinates. */
 export interface Outline {
-  readonly kind: "clip" | "picture";
+  readonly kind: "clip" | "symbol";
   readonly label: string;
   readonly points: readonly Vec2[];
 }
@@ -43,12 +43,12 @@ function walkOutlines(nodes: readonly SceneNode[], a: { m: Mat; out: Outline[] }
         walkOutlines(n.mask, a);
         walkOutlines(n.body, a);
         break;
-      case "place": {
+      case "use": {
         const { x, y } = n;
-        const r = versionRect(n.picture);
+        const r = versionRect(n.symbol);
         const [x0, y0, x1, y1] = [x + r.x0, y + r.y0, x + r.x1, y + r.y1];
-        a.out.push({ kind: "picture", label: n.picture.key, points: [apply(a.m, [x0, y0]), apply(a.m, [x1, y0]), apply(a.m, [x1, y1]), apply(a.m, [x0, y1])] });
-        if (n.picture.kind === "picture") walkOutlines(n.picture.children, { ...a, m: mul(a.m, [1, 0, 0, 1, x, y]) });
+        a.out.push({ kind: "symbol", label: n.symbol.key, points: [apply(a.m, [x0, y0]), apply(a.m, [x1, y0]), apply(a.m, [x1, y1]), apply(a.m, [x0, y1])] });
+        if (n.symbol.kind === "symbol") walkOutlines(n.symbol.children, { ...a, m: mul(a.m, [1, 0, 0, 1, x, y]) });
         break;
       }
       case "shape":
@@ -61,7 +61,7 @@ function walkOutlines(nodes: readonly SceneNode[], a: { m: Mat; out: Outline[] }
   }
 }
 
-/** Where clips cut and pictures were placed, walking into placed pictures under their placement. */
+/** Where clips cut and symbols were placed, walking into placed symbols under their placement. */
 export function outlinesOf(nodes: readonly SceneNode[]): Outline[] {
   const out: Outline[] = [];
   walkOutlines(nodes, { m: IDENTITY, out });

@@ -1,4 +1,4 @@
-// The dev demo: two <SketchFigure> instances proving the ./react component
+// The dev demo: two <DappleFigure> instances proving the ./react component
 // embeds outside beebox (this is a plain client page, no beebox
 // import anywhere in ./react). Bundled by src/dev-demo/build.ts into the tracked,
 // self-contained dev/dapple.html. Imports the component through its public
@@ -10,15 +10,14 @@
 //     persistence is a few lines of composition here, not a component feature.
 import { useCallback, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { SketchFigure } from "@ianb/dapple/react";
+import { DappleFigure } from "@ianb/dapple/react";
 import type { ParamRecord } from "@ianb/dapple/react";
-import type { TeaScriptEvent } from "../headless/tea-events.js";
-import { asPlaygroundModule } from "../browser/sketch-types.js";
-import * as orbit from "../examples/orbit-tea.js";
-import * as brushes from "../examples/brushes-tea.js";
+import type { TeaScriptInput } from "../headless/tea-inputs.js";
+import orbitManifest from "../examples/orbit/dapple.json" with { type: "json" };
+import brushesManifest from "../examples/brushes/dapple.json" with { type: "json" };
+import * as orbit from "../examples/orbit/figure.js";
+import * as brushes from "../examples/brushes/figure.js";
 
-const orbitModule = asPlaygroundModule(orbit);
-const brushesModule = asPlaygroundModule(brushes);
 
 const BRUSHES_KEY = "dapple-demo:brushes-params";
 
@@ -40,7 +39,7 @@ function loadBrushesParams(): ParamRecord {
   }
   if (typeof parsed !== "object" || parsed === null) return {};
   const stored = new Map(Object.entries(parsed));
-  const accepted = Object.entries(brushes.params).flatMap(([name, decl]): [string, string | number][] => {
+  const accepted = Object.entries(brushes.accepts.params).flatMap(([name, decl]): [string, string | number][] => {
     const value = stored.get(name);
     if (decl.type === "select" && typeof value === "string" && new Set<string>(decl.options).has(value)) return [[name, value]];
     if (decl.type === "number" && typeof value === "number" && value >= decl.min && value <= decl.max) return [[name, value]];
@@ -59,8 +58,8 @@ function saveBrushesParams(values: ParamRecord): void {
 
 function OrbitDemo(): JSX.Element {
   const [lastInput, setLastInput] = useState("none yet");
-  const handleEvent = useCallback((entry: TeaScriptEvent): void => {
-    setLastInput(`frame ${entry.frame}: ${entry.type}`);
+  const handleEvent = useCallback((entry: TeaScriptInput): void => {
+    setLastInput(`tick ${entry.tick}: ${entry.type}`);
   }, []);
   return (
     <section className="demo-card">
@@ -69,7 +68,7 @@ function OrbitDemo(): JSX.Element {
         State lives inside the figure; <code>initialParams</code> overrides a default. The recorder panel and the{" "}
         <strong>last input</strong> readout below are fed by <code>onEvent</code> (watching).
       </p>
-      <SketchFigure module={orbitModule} initialParams={{ "speed-scale": 1.5 }} showRecorder onEvent={handleEvent} />
+      <DappleFigure module={orbit} manifest={orbitManifest} initialParams={{ "speed-scale": 1.5 }} showRecorder onEvent={handleEvent} />
       <p className="demo-watch">
         last input: <code>{lastInput}</code>
       </p>
@@ -99,7 +98,7 @@ function BrushesDemo(): JSX.Element {
         each change is written to <code>localStorage</code> and restored on reload. Host-injected changes dispatch
         through the normal param message path.
       </p>
-      <SketchFigure module={brushesModule} params={params} onParamsChange={handleParamsChange} />
+      <DappleFigure module={brushes} manifest={brushesManifest} params={params} onParamsChange={handleParamsChange} />
       <p className="demo-note">
         <button type="button" className="demo-link" onClick={handleClear}>
           clear saved state
@@ -113,9 +112,9 @@ function App(): JSX.Element {
   return (
     <main className="demo">
       <header className="demo-header">
-        <h1>dapple · &lt;SketchFigure&gt;</h1>
+        <h1>dapple · &lt;DappleFigure&gt;</h1>
         <p className="demo-note">
-          The <code>@ianb/dapple/react</code> component embedding two TEA sketches — no beebox in
+          The <code>@ianb/dapple/react</code> component embedding two TEA figures — no beebox in
           sight. Drag on a canvas, move the sliders, reload the page.
         </p>
       </header>

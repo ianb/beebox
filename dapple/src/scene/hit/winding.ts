@@ -1,4 +1,4 @@
-// Nonzero winding for the hit walk's fills and clips (areas.ts): one ring's
+// Signed winding for the hit walk's fills and clips (areas.ts): one ring's
 // winding number about a point, and a flattened outline's edges bucketed by
 // y, so a grid of points sums only the edges that can cross each point's row.
 import type { Vec2 } from "../../core/paint.js";

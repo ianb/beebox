@@ -1,5 +1,5 @@
 /**
- * The guarded child of `bbx figure run` and `bbx figure stills`: one
+ * The guarded child of `bbx figure run`: one
  * `bbx figure <verb> <job file>` process under a timeout, a V8 heap cap and
  * a memory watchdog over the box's cgroup. The parent refuses to start it
  * near the box's memory limit, kills it when the box comes close, and
@@ -23,7 +23,7 @@ const KILL_HEADROOM = 128 * 1024 * 1024;
 const STALL_LIMIT = 10;
 const POLL_MS = 100;
 const GB = 1024 ** 3;
-export const gb = (bytes: number): string => (bytes / GB).toFixed(2);
+const gb = (bytes: number): string => (bytes / GB).toFixed(2);
 const boxState = (m: BoxMemory): string => `${m.limitName.endsWith(".slice") ? "all boxes together" : "box"} using ${gb(m.used)} of ${gb(m.high)} GB, not counting cache${m.stall >= STALL_LIMIT ? `; waiting on memory ${m.stall.toFixed(0)}% of the time` : ""}`;
 
 /** Env var carrying the token the child checks against its job file. */

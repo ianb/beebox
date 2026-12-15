@@ -1,13 +1,14 @@
 // The same-drawing warnings: `draw` rebuilt a drawing it had already made. A
 // browser calls `draw` only when the model or params changed (docs/start.md), so a
 // model that changes while the drawing does not (time kept in the model while
-// nothing moves) costs a whole `draw` and render each frame for nothing; and
-// static art drawn outside a picture is rebuilt every frame the rest moves.
+// nothing moves) costs a whole `draw` and render each tick for nothing; and
+// static art drawn outside a symbol is rebuilt every tick the rest moves.
 // Development and headless runs only: each drawing is compared with the one a
-// run of repeats began at (`sameData`, picture versions by identity), about as
+// run of repeats began at (`sameData`, symbol versions by identity), about as
 // costly as walking the scene once or twice.
 import { sameData } from "../recorder/view.js";
 import { FieldTally, modelDiff } from "./model-diff.js";
+import { childLists } from "../nodes.js";
 import type { Scene, SceneNode } from "../nodes.js";
 
 /**
@@ -20,7 +21,7 @@ export interface SameDrawingLimits {
   readonly staticWeight: number;
 }
 
-/** A development page runs without end: one second at 60 frames/s, and large static art. */
+/** A development page runs without end: one second at 60 ticks/s, and large static art. */
 export const PAGE_LIMITS: SameDrawingLimits = { idleRedraws: 60, staticRedraws: 60, staticWeight: 400 };
 
 /** A headless run is short and scripted: a sixth of a second idle, half a second of static art the size of a dial. */
@@ -28,13 +29,13 @@ export const RUN_LIMITS: SameDrawingLimits = { idleRedraws: 10, staticRedraws: 3
 
 /**
  * How far a number may move and still count as the same drawing. An ease that never arrives (`x += (to - x) * k`)
- * changes its numbers for thousands of frames; this one is far below a pixel even under a scale of a million.
+ * changes its numbers for thousands of ticks; this one is far below a pixel even under a scale of a million.
  */
 export const STILL_EPSILON = 1e-9;
 
-/** A node's own share of `weight`: 1, plus its glyphs or outline points; a placed picture is kept, so it weighs nothing. */
+/** A node's own share of `weight`: 1, plus its glyphs or outline points; a placed symbol is kept, so it weighs nothing. */
 function ownWeight(node: SceneNode): number {
-  if (node.kind === "place") return 0;
+  if (node.kind === "use") return 0;
   if (node.kind === "text") return node.lines.reduce((n, line) => n + line.glyphs.length, 1);
   if (node.kind === "shape") return 1 + (node.geom.kind === "poly" ? node.geom.points.length : node.geom.kind === "path" ? node.geom.commands.length : 0);
   return 1;
@@ -43,7 +44,7 @@ function ownWeight(node: SceneNode): number {
 /** Nodes plus glyphs plus outline points: a rough size of what `draw` built and the recorder checked. */
 function weight(nodes: readonly SceneNode[]): number {
   let n = 0;
-  for (const node of nodes) n += ownWeight(node) + nodeLists(node).reduce((m, [, inner]) => m + weight(inner), 0);
+  for (const node of nodes) n += ownWeight(node) + childLists(node, { mask: "both", symbols: false }).reduce((m, inner) => m + weight(inner), 0);
   return n;
 }
 
@@ -52,12 +53,14 @@ function quoted(text: string): string {
   return JSON.stringify(s.length > 32 ? `${s.slice(0, 31)}…` : s);
 }
 
-/** The first text in `nodes`, depth first: what an author can search the sketch for. */
+/** The first text in `nodes`, depth first: what an author can search the figure for. */
 function firstText(nodes: readonly SceneNode[]): string | undefined {
   for (const node of nodes) {
     if (node.kind === "text") return node.content;
-    const inner = node.kind === "mask" ? firstText(node.body) : "children" in node ? firstText(node.children) : undefined;
-    if (inner !== undefined) return inner;
+    for (const list of childLists(node, { mask: "body", symbols: false })) {
+      const inner = firstText(list);
+      if (inner !== undefined) return inner;
+    }
   }
   return undefined;
 }
@@ -72,13 +75,13 @@ function describe(node: SceneNode): string {
     case "at":
     case "clip":
     case "mask": {
-      const label = node.kind === "at" ? "`v.at`" : `a ${node.kind}`;
+      const label = node.kind === "at" ? "a group" : `a ${node.kind}`;
       const name = "name" in node && node.name !== undefined ? ` "${node.name}"` : "";
       const text = firstText([node]);
       return `${label}${name} (${weight([node]) - 1} nodes and glyphs${text === undefined ? "" : `, with text ${quoted(text)}`})`;
     }
     case "background":
-    case "place":
+    case "use":
     case "debug":
     case "light":
       return `a ${node.kind}`;
@@ -87,7 +90,7 @@ function describe(node: SceneNode): string {
 
 function isVersion(x: object): boolean {
   const kind: unknown = Reflect.get(x, "kind");
-  return (kind === "picture" || kind === "pixels") && Object.hasOwn(x, "key") && Object.hasOwn(x, "deps");
+  return (kind === "symbol" || kind === "pixels") && Object.hasOwn(x, "key") && Object.hasOwn(x, "deps");
 }
 
 /**
@@ -117,12 +120,6 @@ function own(node: SceneNode): object {
   return "children" in node ? { ...node, children: undefined } : node;
 }
 
-/** The node lists inside a node, each with its path suffix. */
-function nodeLists(node: SceneNode): [string, readonly SceneNode[]][] {
-  if (node.kind === "mask") return [["/m", node.mask], ["/b", node.body]];
-  return "children" in node ? [["", node.children]] : [];
-}
-
 /**
  * `now`'s weight when it equals `before` exactly, else undefined; meanwhile, its largest subtrees equal to the one at
  * the same path (child indexes) in `before` are pushed onto `out`. One pass, bottom up: each node is compared and
@@ -131,13 +128,14 @@ function nodeLists(node: SceneNode): [string, readonly SceneNode[]][] {
 function unchanged(pair: { before: SceneNode; now: SceneNode; path: string }, out: [string, Part][]): number | undefined {
   const { before, now, path } = pair;
   if (before.kind !== now.kind) return undefined;
-  const lists = nodeLists(now);
-  const was = nodeLists(before);
+  const lists = childLists(now, { mask: "both", symbols: false });
+  const was = childLists(before, { mask: "both", symbols: false });
   const start = out.length;
   let same = sameData(own(before), own(now));
   let w = ownWeight(now);
-  for (const [i, [suffix, nodes]] of lists.entries()) {
-    const old = was[i]?.[1] ?? [];
+  for (const [i, nodes] of lists.entries()) {
+    const suffix = now.kind === "mask" ? (i === 0 ? "/m" : "/b") : "";
+    const old = was[i] ?? [];
     if (old.length !== nodes.length) same = false;
     for (let k = 0; k < Math.min(old.length, nodes.length); k++) {
       const b = old[k];
@@ -226,13 +224,13 @@ const newTally = (): RunTally => ({ redraws: 0, idle: 0, longest: undefined, tal
 function fieldText(run: IdleRun): string {
   const fields = run.tally.named(run.models);
   if (fields === undefined) return run.tally.equal > 0 ? " `update` returned a new model equal to the last one; return `model` itself." : "";
-  const time = run.tally.countsTime() ? " To keep when something started, set a flag in the click and stamp `msg.frame` in the next `tick`." : "";
+  const time = run.tally.countsTime() ? " To keep when something started, set a flag in the click and stamp `msg.tick` in the next `tick`." : "";
   return ` Changing: ${fields}.${time}`;
 }
 
 /**
  * Watches each drawing against earlier ones. A redraw counts only when its model or params differ from the last
- * drawn frame's (a browser would call `draw`); others are skipped. Two warnings, each said once a run (a frame
+ * drawn tick's (a browser would call `draw`); others are skipped. Two warnings, each said once a run (a tick
  * number that goes back, a restart, starts a new run):
  * - idle: every redraw for `limits.idleRedraws` in a row stayed within `STILL_EPSILON` of the drawing before them,
  *   controls included; a redraw that started a sound does not count;
@@ -243,7 +241,7 @@ function fieldText(run: IdleRun): string {
 export class SameDrawingWatch {
   readonly #limits: SameDrawingLimits;
   readonly #summary: boolean;
-  #last: { frame: number; model: unknown; params: unknown } | undefined;
+  #last: { tick: number; model: unknown; params: unknown } | undefined;
   #idle: IdleRun | undefined;
   #static: StaticRun | undefined;
   #saidIdle = false;
@@ -255,37 +253,37 @@ export class SameDrawingWatch {
     this.#summary = options?.summary === true;
   }
 
-  /** Warnings after frame `frame` drew `scene` (and placed `controls`) from `model` and `params`; `sounded` when that frame's model started a sound. */
-  drew(a: { frame: number; scene: Scene; controls: readonly unknown[]; model: unknown; params: unknown; sounded: boolean }): string[] {
+  /** Warnings after tick `tick` drew `scene` (and placed `controls`) from `model` and `params`; `sounded` when that tick's model started a sound. */
+  drew(a: { tick: number; scene: Scene; controls: readonly unknown[]; model: unknown; params: unknown; sounded: boolean }): string[] {
     const last = this.#last;
     const shown: Shown = { children: a.scene.children, controls: a.controls };
-    this.#last = { frame: a.frame, model: a.model, params: a.params };
-    if (last === undefined || a.frame < last.frame) {
+    this.#last = { tick: a.tick, model: a.model, params: a.params };
+    if (last === undefined || a.tick < last.tick) {
       this.#saidIdle = false;
       this.#saidStatic = false;
-      this.#idle = newIdle(a.frame, shown);
-      this.#static = newStatic(a.frame, shown.children);
+      this.#idle = newIdle(a.tick, shown);
+      this.#static = newStatic(a.tick, shown.children);
       this.#run = newTally();
       return [];
     }
     if (last.model === a.model && last.params === a.params) return [];
     if (!this.#summary && this.#saidIdle && this.#saidStatic) return [];
     this.#run.redraws++;
-    const idle = this.#idle ?? newIdle(a.frame, shown);
+    const idle = this.#idle ?? newIdle(a.tick, shown);
     this.#idle = idle;
     if (nearData(idle.shown, shown)) {
       // The whole drawing repeating is the idle warning's: static parts start again after it.
-      this.#static = newStatic(a.frame, shown.children);
+      this.#static = newStatic(a.tick, shown.children);
       // A redraw that started a sound had an effect a person hears: it is not idle, and it ends a run of idle ones.
-      if (!a.sounded) return this.#idleRedraw(idle, { frame: a.frame, before: last.model, after: a.model });
-      this.#idle = newIdle(a.frame, shown);
+      if (!a.sounded) return this.#idleRedraw(idle, { tick: a.tick, before: last.model, after: a.model });
+      this.#idle = newIdle(a.tick, shown);
       return [];
     }
-    this.#idle = newIdle(a.frame, shown);
-    return this.#saidStatic ? [] : this.#staticParts({ frame: a.frame, children: shown.children });
+    this.#idle = newIdle(a.tick, shown);
+    return this.#saidStatic ? [] : this.#staticParts({ tick: a.tick, children: shown.children });
   }
 
-  #idleRedraw(idle: IdleRun, a: { frame: number; before: unknown; after: unknown }): string[] {
+  #idleRedraw(idle: IdleRun, a: { tick: number; before: unknown; after: unknown }): string[] {
     idle.count++;
     this.#run.idle++;
     if (a.before !== a.after) {
@@ -297,20 +295,20 @@ export class SameDrawingWatch {
         if (this.#summary) this.#run.tally.add(diff);
       }
     }
-    if (idle.count > (this.#run.longest?.count ?? 0)) this.#run.longest = { count: idle.count, from: idle.from, to: a.frame };
+    if (idle.count > (this.#run.longest?.count ?? 0)) this.#run.longest = { count: idle.count, from: idle.from, to: a.tick };
     if (this.#saidIdle || idle.count < this.#limits.idleRedraws) return [];
     this.#saidIdle = true;
     const advice =
       idle.models > 0
-        ? `${fieldText(idle)} When nothing on screen moves, return the same model from \`update\` on \`tick\`: snap an ease to its target once it is close, and keep the frame something started at instead of counting frames. If the model must keep changing, keep`
+        ? `${fieldText(idle)} When nothing on screen moves, return the same model from \`update\` on \`tick\`: snap an ease to its target once it is close, and keep the tick something started at instead of counting ticks. If the model must keep changing, keep`
         : " Keep";
     return [
-      `frames ${idle.from}–${a.frame}: \`draw\` ran ${idle.count} times in a row for a new model or params and returned the same drawing each time. In a browser each new model or params calls \`draw\` and renders again.${advice} the drawing in a \`v.picture\` (dapple docs, perf).`,
+      `ticks ${idle.from}–${a.tick}: \`draw\` ran ${idle.count} times in a row for a new model or params and returned the same drawing each time. In a browser each new model or params calls \`draw\` and renders again.${advice} the drawing in a \`d.symbol\` (docs/perf.md#cost-warnings).`,
     ];
   }
 
-  #staticParts(a: { frame: number; children: readonly SceneNode[] }): string[] {
-    const run = this.#static ?? newStatic(a.frame, a.children);
+  #staticParts(a: { tick: number; children: readonly SceneNode[] }): string[] {
+    const run = this.#static ?? newStatic(a.tick, a.children);
     const entries: [string, Part][] = [];
     const n = Math.min(run.children.length, a.children.length);
     for (let k = 0; k < n; k++) {
@@ -322,19 +320,19 @@ export class SameDrawingWatch {
     const parts = run.count === 0 ? found : persisted(found, run.parts);
     const kept = total(parts.values());
     if (kept < this.#limits.staticWeight) {
-      this.#static = newStatic(a.frame, a.children);
+      this.#static = newStatic(a.tick, a.children);
       return [];
     }
     const count = run.count + 1;
     this.#static = { ...run, count, parts };
     if (count < this.#limits.staticRedraws) {
-      if (this.#summary && count >= 2 && count > (this.#run.still?.count ?? 0)) this.#run.still = { weight: kept, count, from: run.from, to: a.frame, named: named([...parts.values()]) };
+      if (this.#summary && count >= 2 && count > (this.#run.still?.count ?? 0)) this.#run.still = { weight: kept, count, from: run.from, to: a.tick, named: named([...parts.values()]) };
       return [];
     }
     this.#saidStatic = true;
     this.#run.still = undefined;
     return [
-      `frames ${run.from}–${a.frame}: \`draw\` rebuilt the same ${kept} nodes, glyphs and points at each of ${count} redraws while other parts changed. Most in ${named([...parts.values()])}. Keep art that does not change in a \`v.picture\`: its body is recorded once and placed each frame (dapple docs, draw-pictures).`,
+      `ticks ${run.from}–${a.tick}: \`draw\` rebuilt the same ${kept} nodes, glyphs and points at each of ${count} redraws while other parts changed. Most in ${named([...parts.values()])}. Keep art that does not change in a \`d.symbol\`: reuse the recording each tick (docs/perf.md#cost-warnings).`,
     ];
   }
 
@@ -345,10 +343,10 @@ export class SameDrawingWatch {
     if (r.idle > 0 && r.longest !== undefined) {
       const fields = r.tally.named(undefined);
       const what = fields === undefined ? (r.tally.equal > 0 ? `; \`update\` returned a new model equal to the last one (${r.tally.equal})` : "") : `; changing: ${fields}`;
-      out.push(`idle: ${r.idle} of ${r.redraws} redraws drew the same drawing (longest run ${r.longest.count}, frames ${r.longest.from}–${r.longest.to})${what}.`);
+      out.push(`idle: ${r.idle} of ${r.redraws} redraws drew the same drawing (longest run ${r.longest.count}, ticks ${r.longest.from}–${r.longest.to})${what}.`);
     }
     if (r.still !== undefined) {
-      out.push(`static: ${r.still.weight} nodes, glyphs and points stayed the same for ${r.still.count} redraws (frames ${r.still.from}–${r.still.to}), most in ${r.still.named}; a \`v.picture\` keeps them.`);
+      out.push(`static: ${r.still.weight} nodes, glyphs and points stayed the same for ${r.still.count} redraws (ticks ${r.still.from}–${r.still.to}), most in ${r.still.named}; a \`d.symbol\` keeps them.`);
     }
     return out;
   }

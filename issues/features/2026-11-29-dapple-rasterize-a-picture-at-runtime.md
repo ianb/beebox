@@ -23,9 +23,9 @@ Related: [a placed picture's kept raster and lit groups](2026-11-22-dapple-lit-g
 
 ## Partly resolved (2026-11-30)
 
-Phase 1 of the [dapple stills plan](../../beebox/docs/plans/dapple-tiles.md) landed: a sketch declares parts that never move as stills, the host builds them once into WebP images (`bbx figure stills <card>`), and the browser shows an opaque bottom still under the canvas. This issue stays open for what Phase 2 owes:
+Phase 1 of the [dapple stills plan](../../beebox/docs/unimplemented-plans/dapple-tiles.md) landed: a sketch declares parts that never move as stills, the host builds them once into WebP images (`bbx figure stills <card>`), and the browser shows an opaque bottom still under the canvas. This issue stays open for what Phase 2 owes:
 
-- ~~Browser memory does not fall at scale 4 (the image still costs decoded memory).~~ Addressed 2026-11-30: tiled levels landed (the [Phase 2 subplan](../../beebox/docs/plans/dapple-tiles-phase2.subplan.md)); the plan's experiment measured about 270 to 70 MB of image memory on the map. Phone, windowed desktop Chrome and drift-grid registration checks with tiles are still manual and open.
+- ~~Browser memory does not fall at scale 4 (the image still costs decoded memory).~~ Addressed 2026-11-30: tiled levels landed (the [Phase 2 subplan](../../beebox/docs/unimplemented-plans/dapple-tiles-phase2.subplan.md)); the plan's experiment measured about 270 to 70 MB of image memory on the map. Phone, windowed desktop Chrome and drift-grid registration checks with tiles are still manual and open.
 - ~~For one frame after a resize, the image and the canvas can be misregistered.~~ Fixed 2026-11-30 (`24d392f5c`): the image follows the canvas's stretch in the same frame.
 - The image fingerprint covers every imported file, so any edit invalidates it. The boxholder decided this stays a browser console warning; no narrowing planned now.
 

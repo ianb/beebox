@@ -1,23 +1,23 @@
 // The scene that one `draw` records (draft 2.3, beebox/docs/plans/dapple-scene/scene-api-draft.md):
 // plain data, captured by value at each call. A renderer draws it by the
 // lowering contract (R1–R9). Transforms are `at` nodes; every other node's
-// geometry is in the coordinates of its enclosing `at` scopes. Pictures are
+// geometry is in the coordinates of its enclosing `at` scopes. Symbols are
 // versions shared by reference between the frames that place them.
 import type { Brush, Gesture } from "../core/brush/types.js";
-import type { BlendMode, Paint, PathCommand, TextStyle, Vec2 } from "../core/paint.js";
+import type { BlendMode, FillRule, Paint, PathCommand, FontFaceOptions, Vec2 } from "../core/paint.js";
 import type { Effects, Light, Material } from "../core/tea.js";
 
 /** A 2D affine transform `[a, b, c, d, e, f]`: x' = a·x + c·y + e, y' = b·x + d·y + f (Canvas2D order). */
 export type Mat = readonly [number, number, number, number, number, number];
 
 /** A shape's outline as data. Round shapes stay exact here; the renderer flattens them for its pixel size. */
-export type Geom =
+export type Geom = { readonly rule?: FillRule } & (
   | { readonly kind: "rect"; readonly x: number; readonly y: number; readonly w: number; readonly h: number }
   | { readonly kind: "ellipse"; readonly x: number; readonly y: number; readonly rx: number; readonly ry: number }
-  /** Canvas2D `arc`: the fill closes the chord; the stroke is the open arc. */
+  /** Clockwise arc in degrees: the fill closes the chord; the stroke is the open arc. */
   | { readonly kind: "arc"; readonly x: number; readonly y: number; readonly r: number; readonly start: number; readonly end: number }
   | { readonly kind: "poly"; readonly points: readonly Vec2[]; readonly closed: boolean }
-  | { readonly kind: "path"; readonly commands: readonly PathCommand[] };
+  | { readonly kind: "path"; readonly commands: readonly PathCommand[] });
 
 /** The paper a brushed stroke's grain bites into (R9), defaults filled in. */
 export interface PaperSettings {
@@ -41,17 +41,18 @@ export interface BrushStroke {
 
 /** A style with its defaults filled in (draft 2.3 `Style`, minus what the renderer does not draw yet). */
 export interface ShapeStyle {
+  readonly opacity: number;
   readonly fill: Paint | undefined;
   readonly stroke: Paint | undefined;
-  readonly weight: number;
-  readonly cap: "butt" | "round" | "square";
-  readonly join: "miter" | "round" | "bevel";
+  readonly strokeWidth: number;
+  readonly strokeLinecap: "butt" | "round" | "square";
+  readonly strokeLinejoin: "miter" | "round" | "bevel";
   /** A plain stroke's dash lengths, on, off, … (Canvas2D `setLineDash`); undefined for a solid stroke. */
-  readonly dash: readonly number[] | undefined;
+  readonly strokeDasharray: readonly number[] | undefined;
   /** Where the dash pattern starts along each subpath (Canvas2D `lineDashOffset`); 0 without a dash. */
-  readonly dashOffset: number;
-  /** The longest a miter may grow, in stroke widths (Canvas2D `miterLimit`). */
-  readonly miterLimit: number;
+  readonly strokeDashoffset: number;
+  /** The longest a miter may grow, in stroke widths (SVG `stroke-miterlimit`). */
+  readonly strokeMiterlimit: number;
   readonly blend: BlendMode;
   readonly erase: boolean;
   /** R2: the shape draws into its own layer, these apply, then the layer composites with `blend` or `erase`. */
@@ -64,9 +65,14 @@ export interface ShapeStyle {
   readonly effectsPaper: PaperSettings | undefined;
 }
 
+/** R2 composites once. Fading two separate draws would darken the overlap. */
+export function needsShapeLayer(s: ShapeStyle): boolean {
+  return s.effects !== undefined || (s.opacity < 1 && s.fill !== undefined && s.stroke !== undefined && s.strokeWidth > 0);
+}
+
 export interface ShapeNode {
   readonly kind: "shape";
-  /** The View call that made it (`rect`, `curve`, …), for messages and outlines. */
+  /** The DrawTools call that made it (`rect`, `curve`, …), for messages and outlines. */
   readonly call: string;
   /** The drawing's `name` option: a target for pointer messages; undefined when unnamed. */
   readonly name: string | undefined;
@@ -141,24 +147,22 @@ export interface TextLine {
   readonly y: number;
 }
 /** One run of a runs text, over line 0's glyphs `from` to `to`: its size, style, and baseline move (down positive). */
-export interface TextRunSpan {
+export interface TextRunSpan extends Readonly<Required<FontFaceOptions>> {
   readonly from: number;
   readonly to: number;
-  readonly size: number;
-  readonly style: TextStyle;
+  readonly fontSize: number;
   readonly dy: number;
 }
 /** `text`: measured and laid out when recorded (draft section 7); drawn through a glyph atlas. */
-export interface TextNode {
+export interface TextNode extends Readonly<Required<FontFaceOptions>> {
   readonly kind: "text";
   /** The drawing's `name` option: a target for pointer messages; undefined when unnamed. */
   readonly name: string | undefined;
   /** Canvas pixels around its hit areas, and those of every drawing inside it, that take a pointer missing everything else (`hitPad`); 0 for none. */
   readonly hitPad: number;
   readonly content: string;
-  readonly family: string;
-  readonly style: TextStyle;
-  readonly size: number;
+  readonly fontFamily: string;
+  readonly fontSize: number;
   /** The Canvas2D `textBaseline` each line's `y` is measured to. */
   readonly baseline: "top" | "middle" | "bottom" | "alphabetic";
   readonly lines: readonly TextLine[];
@@ -168,29 +172,29 @@ export interface TextNode {
   readonly baselineY: number;
   /** A runs text's runs; its one line is then on the alphabetic baseline. Undefined for plain text. */
   readonly runs: readonly TextRunSpan[] | undefined;
-  readonly fill: Paint;
+  readonly fill: Paint | undefined;
   readonly halo: { readonly paint: Paint; readonly width: number } | undefined;
   readonly blend: BlendMode;
   readonly erase: boolean;
 }
 
-/** A recorded picture (section 5): its body as nodes in its own coordinates. */
-export interface PictureVersion {
-  readonly kind: "picture";
+/** A recorded symbol (section 5): its body as nodes in its own coordinates. */
+export interface SymbolVersion {
+  readonly kind: "symbol";
   readonly key: string;
-  /** False when the picture sizes itself: its box is then the box around everything its drawing paints, from (x, y). */
+  /** False when the symbol sizes itself: its box is then the box around everything its drawing paints, from (x, y). */
   readonly sized: boolean;
-  /** The box's left and top in the picture's own coordinates: 0 for a sized picture. */
+  /** The box's left and top in the symbol's own coordinates: 0 for a sized symbol. */
   readonly x: number;
   readonly y: number;
   readonly width: number;
   readonly height: number;
   readonly deps: readonly unknown[] | undefined;
-  /** The picture's `paper` option (R9), part of the version. */
+  /** The symbol's `paper` option (R9), part of the version. */
   readonly paper: PaperSettings;
   readonly children: readonly SceneNode[];
 }
-/** A fixed-resolution image (`v.pixels`, or a decoded `v.image`): `width × height` unpremultiplied RGBA bytes. */
+/** A fixed-resolution image (`d.pixels`, or a decoded `d.image`): `width × height` unpremultiplied RGBA bytes. */
 export interface PixelsVersion {
   readonly kind: "pixels";
   readonly key: string;
@@ -198,27 +202,29 @@ export interface PixelsVersion {
   readonly height: number;
   readonly deps: readonly unknown[] | undefined;
   readonly data: Uint8Array;
-  /** A decoded image file (`v.image`), made once before the run and kept for it: its texture stays while frames do not draw it. */
+  /** A decoded image file (`d.image`), made once before the run and kept for it: its texture stays while frames do not draw it. */
   readonly asset?: true;
 }
-/** R7: a picture replayed under the current transform plus (x, y), into its own layer. */
-export interface PlaceNode {
-  readonly kind: "place";
+/** R7: a symbol replayed under the current transform plus (x, y), into its own layer. */
+export interface UseNode {
+  /** A fitted image uses the exact viewport transform, without placement snapping. */
+  readonly fitted?: true;
+  readonly kind: "use";
   /** The drawing's `name` option: a target for pointer messages; undefined when unnamed. */
   readonly name: string | undefined;
   /** Canvas pixels around its hit areas, and those of every drawing inside it, that take a pointer missing everything else (`hitPad`); 0 for none. */
   readonly hitPad: number;
-  readonly picture: PictureVersion | PixelsVersion;
+  readonly symbol: SymbolVersion | PixelsVersion;
   readonly x: number;
   readonly y: number;
   readonly opacity: number;
   readonly blend: BlendMode;
   readonly erase: boolean;
-  /** A material for the picture's shapes that have none, inside a lit group (R8). */
+  /** A material for the symbol's shapes that have none, inside a lit group (R8). */
   readonly material: Material | undefined;
-  /** A color the picture's colors move toward, by its alpha, as the kept image is laid down. */
+  /** A color the symbol's colors move toward, by its alpha, as the kept image is laid down. */
   readonly tint: string | undefined;
-  /** A color the picture's color channels are multiplied by, by its alpha, before the tint. */
+  /** A color the symbol's color channels are multiplied by, by its alpha, before the tint. */
   readonly multiply: string | undefined;
 }
 
@@ -230,7 +236,7 @@ export interface LightNode {
   readonly light: LightRec;
 }
 
-/** `debugBox`: drawn only with `run --outline`; inside a picture it is part of the recording and moves with each placement (section 8). */
+/** `debugBox`: drawn only with `run --outline`; inside a symbol it is part of the recording and moves with each placement (section 8). */
 export interface DebugNode {
   readonly kind: "debug";
   readonly label: string;
@@ -240,11 +246,34 @@ export interface DebugNode {
   readonly h: number;
 }
 
-export type SceneNode = ShapeNode | BackgroundNode | AtNode | GroupNode | ClipNode | MaskNode | TextNode | PlaceNode | DebugNode | LightNode;
+export type SceneNode = ShapeNode | BackgroundNode | AtNode | GroupNode | ClipNode | MaskNode | TextNode | UseNode | DebugNode | LightNode;
 
 /** What one `draw` recorded: the canvas size in logical pixels and the top-level nodes. */
 export interface Scene {
   readonly width: number;
   readonly height: number;
   readonly children: readonly SceneNode[];
+}
+
+const NO_CHILDREN: readonly (readonly SceneNode[])[] = [];
+
+/** Direct child lists in drawing order. Walks that memoize symbol versions
+ * handle placements themselves. Mask artwork precedes the masked body. */
+export function childLists(n: SceneNode, visit: { mask: "both" | "body" | "skip"; symbols: boolean }): readonly (readonly SceneNode[])[] {
+  switch (n.kind) {
+    case "at":
+    case "group":
+    case "clip":
+      return [n.children];
+    case "mask":
+      return visit.mask === "both" ? [n.mask, n.body] : visit.mask === "body" ? [n.body] : NO_CHILDREN;
+    case "use":
+      return visit.symbols && n.symbol.kind === "symbol" ? [n.symbol.children] : NO_CHILDREN;
+    case "shape":
+    case "background":
+    case "text":
+    case "light":
+    case "debug":
+      return NO_CHILDREN;
+  }
 }

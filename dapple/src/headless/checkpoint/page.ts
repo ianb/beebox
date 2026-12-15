@@ -1,6 +1,7 @@
 // `cli checkpoints <dir> [--out page.html]`: one self-contained page that steps
-// through saved checkpoints: each run's picture, note, time, which source files
+// through saved checkpoints: each run's image, note, time, which source files
 // changed (lines added/removed), and the source as it stood.
+import { readIndex } from "../animation/index.js";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Canvas, loadImage } from "@napi-rs/canvas";
@@ -42,15 +43,15 @@ function readSources(dir: string): Record<string, string> {
   return out;
 }
 
-/** The picture to show for a run: its last captured full frame (not a zoom), as an inline JPEG (a PNG per step makes the page huge). */
-async function mainFrame(framesDir: string): Promise<string | undefined> {
-  if (!existsSync(framesDir)) return undefined;
-  const frames = readdirSync(framesDir)
-    .filter((n) => /^frame-\d+\.png$/.test(n))
+/** The image to show for a run: its last full snapshot (not a zoom), as an inline JPEG (a PNG per step makes the page huge). */
+async function mainSnapshot(snapshotsDir: string): Promise<string | undefined> {
+  if (!existsSync(snapshotsDir)) return undefined;
+  const snapshots = readdirSync(snapshotsDir)
+    .filter((n) => /^(?:tick-\d+|input-\d+(?:-[\da-z-]+)?)\.png$/.test(n))
     .toSorted();
-  const last = frames.at(-1);
+  const last = readIndex(snapshotsDir)?.captures.at(-1)?.file ?? snapshots.at(-1);
   if (last === undefined) return undefined;
-  const image = await loadImage(join(framesDir, last));
+  const image = await loadImage(join(snapshotsDir, last));
   const canvas = new Canvas(image.width, image.height);
   canvas.getContext("2d").drawImage(image, 0, 0);
   return `data:image/jpeg;base64,${(await canvas.encode("jpeg", 88)).toString("base64")}`;
@@ -67,7 +68,7 @@ async function loadSteps(dir: string): Promise<Step[]> {
     const changes = files
       .map((file) => ({ file, ...lineChanges(previous[file] ?? "", sources[file] ?? "") }))
       .filter((c) => c.added + c.removed > 0);
-    steps.push({ seq: meta.seq, at: meta.at, note: meta.note ?? "", errors: meta.errors, image: await mainFrame(join(at, "frames")), changes, sources });
+    steps.push({ seq: meta.seq, at: meta.at, note: meta.note ?? "", errors: meta.errors, image: await mainSnapshot(join(at, "snapshots")), changes, sources });
     previous = sources;
   }
   return steps;
@@ -134,7 +135,7 @@ pre { background: #1b1f2a; color: #e2e8f0; padding: 12px; border-radius: 6px; ov
 <div class="controls"><button id="play">Play</button>
 <label>speed <select id="speed"><option value="2000">slow</option><option value="1100" selected>medium</option><option value="500">fast</option></select></label>
 <input type="range" id="step" min="0" step="1" /></div>
-<img id="img" alt="the rendered frame at this checkpoint" />
+<img id="img" alt="the rendered image at this checkpoint" />
 <h2 id="head"></h2><p id="note"></p><p id="errors"></p>
 <h3>Changed since the previous checkpoint</h3><ul id="changes"></ul>
 <h3>Source at this checkpoint</h3><div id="sources"></div>

@@ -1,6 +1,5 @@
-// The paper texture computed per pixel in WGSL: a port of core/brush/paper.ts
-// (`makePaper`) with the same 32-bit integer hash (core/brush/random.ts), so at
-// whole paper pixels it equals today's paper layer. `q` is a paper pixel; the
+// The paper texture computed per pixel in WGSL, with the same 32-bit integer
+// hash as scene/paper.ts, which computes it in TypeScript for the SVG. `q` is a paper pixel; the
 // result is the valley alpha a grainy brush loses pigment to; `paperTooth` is
 // the height before thresholding, which a wash's pigment settles by.
 /** core/brush/random.ts's `mix` (lowbias32); u32 multiplication wraps as `Math.imul` does. */
@@ -26,13 +25,28 @@ fn noise2(seed: u32, ch: u32, p: vec2f) -> f32 {
   let d = lattice(seed, ch, ix, iy + 1); let e = lattice(seed, ch, ix + 1, iy + 1);
   return a + (b - a) * s.x + (d - a) * s.y + (a - b - d + e) * s.x * s.y;
 }
-// The paper's height at paper pixel q, about 0..1 (mean 0.5); high is a valley.
-// paper: (scale, lo, hi) in paper pixels; seed; width = the row width of the per-pixel term.
-fn paperTooth(paper: vec3f, seed: u32, width: i32, q: vec2i) -> f32 {
-  let p = vec2f(q);
-  return 0.55 * noise2(seed, 1u, p / paper.x)
-       + 0.3 * noise2(seed, 2u, p / (paper.x * 0.45))
-       + 0.15 * rnd(seed, 3u, bitcast<u32>(q.y * width + q.x));
+fn wrapi(v: i32, n: i32) -> i32 { return ((v % n) + n) % n; }
+// Value noise on a lattice of n cells a period, at p in cells (0..n): it repeats.
+fn noiseP(seed: u32, ch: u32, p: vec2f, n: i32) -> f32 {
+  let i = floor(p); let f = p - i;
+  let s = f * f * (3.0 - 2.0 * f);
+  let x0 = wrapi(i32(i.x), n); let x1 = wrapi(i32(i.x) + 1, n);
+  let y0 = wrapi(i32(i.y), n); let y1 = wrapi(i32(i.y) + 1, n);
+  let a = lattice(seed, ch, x0, y0); let b = lattice(seed, ch, x1, y0);
+  let d = lattice(seed, ch, x0, y1); let e = lattice(seed, ch, x1, y1);
+  return a + (b - a) * s.x + (d - a) * s.y + (a - b - d + e) * s.x * s.y;
+}
+// The paper's height at paper pixel q, about 0..1 (mean 0.5); high is a valley. It repeats every \`period\` paper
+// pixels (scene/paper.ts computes the same, for the SVG's paper tile).
+// paper: (scale, lo, hi) in paper pixels; seed; period.
+fn paperTooth(paper: vec3f, seed: u32, period: i32, q: vec2i) -> f32 {
+  let P = f32(period);
+  let n1 = max(1.0, floor(P / paper.x + 0.5)); let n2 = max(1.0, floor(P / (paper.x * 0.45) + 0.5));
+  let w = vec2i(wrapi(q.x, period), wrapi(q.y, period));
+  let p = vec2f(w);
+  return 0.55 * noiseP(seed, 1u, p * n1 / P, i32(n1))
+       + 0.3 * noiseP(seed, 2u, p * n2 / P, i32(n2))
+       + 0.15 * rnd(seed, 3u, bitcast<u32>(w.y * period + w.x));
 }
 fn paperAt(paper: vec3f, seed: u32, width: i32, q: vec2i) -> f32 {
   let tooth = paperTooth(paper, seed, width, q);

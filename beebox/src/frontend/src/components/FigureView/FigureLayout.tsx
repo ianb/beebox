@@ -4,7 +4,7 @@
  * in every state, so a figure that cannot draw keeps the card's description
  * (page) or the embed's `![caption]` (embed).
  *
- * The notices (dapple box figures plan, "When it goes wrong"): a sketch
+ * The notices (dapple box figures plan, "When it goes wrong"): a figure
  * written for the earlier dapple and a device without WebGPU each get a
  * plain-words warning; any other failure keeps the technical "Figure error".
  * The outdated notice is for learners, so its technical line goes only to the

@@ -1,57 +1,67 @@
 // Checking and copying what a call receives: styles, paints, effects, group
-// options and clip shapes. Everything is copied, so a sketch that changes an
+// options and clip shapes. Everything is copied, so a figure that changes an
 // array after the call does not change the recorded scene (draft 2.2 section 6).
 import { compositeOp } from "../../core/compose.js";
 import { SketchUsageError, assertUnit } from "../../core/errors.js";
-import type { BlendMode, ClipShape, Paint, PathCommand, Vec2 } from "../../core/paint.js";
+import type { BlendMode, ClipShape, FillRule, Paint, PathCommand, Vec2 } from "../../core/paint.js";
+import { parsePath } from "../../core/svg-path.js";
 import { isPathShape } from "../../core/paint.js";
-import type { Effects, GroupOptions, Material, PlaceOptions, Style } from "../../core/tea.js";
+import type { Effects, GroupOptions, Material, UseOptions, Style } from "../../core/tea.js";
 import { UnsupportedCallError } from "../errors.js";
 import type { BrushStroke, Geom, LightingRec, PaperSettings, ShapeStyle } from "../nodes.js";
 import { resolveBrushStroke } from "./brush-style.js";
 import { checkPainterly, copyMaterial, resolveLighting } from "./light.js";
 import { checkHitPad, checkKeys, checkName } from "./options.js";
-import { checkNumbers } from "./checks.js";
+import { checkGeom, checkGroupTransform, checkNumbers } from "./checks.js";
 import { checkShaderEffect } from "../shader-source.js";
 
-const STYLE_KEYS = ["fill", "stroke", "weight", "brush", "gesture", "blend", "erase", "dash", "dashOffset", "cap", "join", "miterLimit", "material", "effects", "name", "hitPad"];
-const GROUP_KEYS = ["name", "hitPad", "opacity", "blend", "effects", "lighting", "clip"];
-const PLACE_KEYS = ["name", "hitPad", "material", "opacity", "blend", "erase", "tint", "multiply", "under"];
+const STYLE_KEYS = ["opacity", "fill", "fillRule", "stroke", "strokeWidth", "brush", "gesture", "blend", "erase", "strokeDasharray", "strokeDashoffset", "strokeLinecap", "strokeLinejoin", "strokeMiterlimit", "material", "effects", "name", "hitPad"];
+const USE_KEYS = ["name", "hitPad", "material", "opacity", "blend", "erase", "tint", "multiply"];
 
-export function copyPoints(points: readonly Vec2[]): Vec2[] {
+function copyPoints(points: readonly Vec2[]): Vec2[] {
   return points.map((p): Vec2 => [p[0], p[1]]);
 }
 
-const ARITY: Record<PathCommand[0], number> = { move: 3, line: 3, quad: 5, bezier: 7, close: 1 };
-
-/** One command, element by element (a command is a flat tuple, and structuredClone per command was most of a recording's copying cost). */
+/** Fast copy after validation, without a structuredClone per command. */
 function copyCommand(c: PathCommand): PathCommand {
-  // A command of the wrong length is kept whole, so `checkCommands` reports it.
-  if (c.length !== ARITY[c[0]]) return structuredClone(c);
   switch (c[0]) {
-    case "move":
-    case "line":
+    case "M":
+    case "L":
       return [c[0], c[1], c[2]];
-    case "quad":
+    case "Q":
       return [c[0], c[1], c[2], c[3], c[4]];
-    case "bezier":
+    case "C":
       return [c[0], c[1], c[2], c[3], c[4], c[5], c[6]];
-    case "close":
+    case "Z":
       return [c[0]];
   }
 }
 
-export function copyCommands(commands: readonly PathCommand[]): PathCommand[] {
+function copyCommands(commands: readonly PathCommand[]): PathCommand[] {
   return commands.map(copyCommand);
 }
 
-/** A paint, checked and copied. Gradients the renderer cannot draw yet are errors here, at the call. */
-export function copyPaint(paint: Paint, where: string): Paint {
-  if (typeof paint === "string") return paint;
-  if (paint.kind === "radial-gradient" && (paint.x1 !== paint.x2 || paint.y1 !== paint.y2)) {
-    throw new UnsupportedCallError({ call: `${where} radial gradient with two centers`, detail: "concentric radial gradients only" });
+/** Resolve SVG gradient rules once, before any renderer or symbol cache sees the paint. */
+export function copyPaint(paint: Paint | undefined, where: string): Paint | undefined {
+  if (paint === "none") return undefined;
+  if (paint === undefined || typeof paint === "string") return paint;
+  const { x1, y1, x2, y2 } = paint;
+  checkNumbers(where, { values: { x1, y1, x2, y2 } });
+  let flat = x1 === x2 && y1 === y2;
+  if (paint.kind === "radial-gradient") {
+    if (!flat) throw new UnsupportedCallError({ call: `${where} radial gradient with two centers`, detail: "concentric radial gradients only" });
+    const { r1, r2, scaleY = 1 } = paint;
+    checkNumbers(where, { values: { innerRadius: r1, radius: r2, scaleY }, nonNegative: ["innerRadius", "radius", "scaleY"] });
+    flat = r2 === 0 || scaleY === 0 || r1 >= r2;
   }
-  return structuredClone(paint);
+  let previous = 0;
+  const stops = paint.stops.map(([offset, color], i) => {
+    if (!Number.isFinite(offset)) throw new SketchUsageError({ detail: `${where}: gradient stop ${i} offset must be a finite number` });
+    previous = Math.max(previous, Math.min(1, offset));
+    return [previous, color] as const;
+  });
+  if (flat || stops.length <= 1) return stops.at(-1)?.[1];
+  return { ...paint, stops };
 }
 
 /**
@@ -118,21 +128,22 @@ export function copyEffects(effects: Effects | undefined, where: string): Effect
   return structuredClone(effects);
 }
 
-/** `style.dash`, checked as the Canvas2D painter checked it, and copied; a brushed stroke cannot be dashed. */
+/** Copy a nonzero dash pattern. SVG treats an all-zero list as solid. */
 function copyDash(style: Style, call: string): readonly number[] | undefined {
-  const { dash } = style;
-  if (dash === undefined) return undefined;
-  const ok = Array.isArray(dash) && dash.length > 0 && dash.every((n) => Number.isFinite(n) && n >= 0) && dash.some((n) => n > 0);
-  if (!ok) throw new SketchUsageError({ detail: `${call}: style.dash must be lengths ≥ 0, at least one over 0 (got ${JSON.stringify(dash)})` });
-  if (style.brush !== undefined) throw new SketchUsageError({ detail: `${call}: style.dash works on plain strokes; a brushed stroke cannot be dashed, so draw each dash as its own line or curve with the brush` });
-  return [...dash];
+  const { strokeDasharray } = style;
+  if (strokeDasharray === undefined) return undefined;
+  const ok = Array.isArray(strokeDasharray) && strokeDasharray.length > 0 && strokeDasharray.every((n) => Number.isFinite(n) && n >= 0);
+  if (!ok) throw new SketchUsageError({ detail: `${call}: style.strokeDasharray must be a nonempty list of lengths ≥ 0 (got ${JSON.stringify(strokeDasharray)})` });
+  if (strokeDasharray.every((n) => n === 0)) return undefined;
+  if (style.brush !== undefined) throw new SketchUsageError({ detail: `${call}: style.strokeDasharray works on plain strokes; a brushed stroke cannot be dashed, so draw each dash as its own line or curve with the brush` });
+  return [...strokeDasharray];
 }
 
-/** A fading ink stroke is a union of round capsules: `cap`, `join` and `miterLimit` are refused on it. */
+/** A fading ink stroke is a union of round capsules: `strokeLinecap`, `strokeLinejoin` and `strokeMiterlimit` are refused on it. */
 function checkFadingInk(style: Style, at: { brush: BrushStroke | undefined; call: string }): void {
   const b = at.brush?.brush;
   if (b?.kind !== "ink" || !((b.opacityByPressure ?? 0) > 0)) return;
-  const given = (["cap", "join", "miterLimit"] as const).filter((k) => style[k] !== undefined);
+  const given = (["strokeLinecap", "strokeLinejoin", "strokeMiterlimit"] as const).filter((k) => style[k] !== undefined);
   if (given.length > 0) throw new SketchUsageError({ detail: `${at.call}: a fading ink stroke has round ends and corners; drop ${given.join("/")}` });
 }
 
@@ -140,26 +151,28 @@ function checkFadingInk(style: Style, at: { brush: BrushStroke | undefined; call
 export function resolveStyle(style: Style, at: { call: string; paper: PaperSettings }): ShapeStyle {
   const { call } = at;
   checkKeys(call, { options: style, keys: STYLE_KEYS, what: "style key" });
-  const { weight, cap, join } = style;
-  if (weight !== undefined && !(Number.isFinite(weight) && weight >= 0)) throw new SketchUsageError({ detail: `${call}: style.weight must be a number ≥ 0 (got ${String(weight)})` });
+  const { opacity = 1, strokeWidth, strokeLinecap, strokeLinejoin } = style;
+  assertUnit(opacity, `${call}: style.opacity`);
+  if (strokeWidth !== undefined && !(Number.isFinite(strokeWidth) && strokeWidth >= 0)) throw new SketchUsageError({ detail: `${call}: style.strokeWidth must be a number ≥ 0 (got ${String(strokeWidth)})` });
   compositeOp(style.blend ?? "normal");
   const effects = copyEffects(style.effects, call);
-  const dash = copyDash(style, call);
-  const { dashOffset, miterLimit } = style;
-  if (dashOffset !== undefined && !Number.isFinite(dashOffset)) throw new SketchUsageError({ detail: `${call}: style.dashOffset must be a finite number (got ${String(dashOffset)})` });
-  if (dashOffset !== undefined && dash === undefined) throw new SketchUsageError({ detail: `${call}: style.dashOffset needs dash: it says where the dash pattern starts` });
-  if (miterLimit !== undefined && !(Number.isFinite(miterLimit) && miterLimit > 0)) throw new SketchUsageError({ detail: `${call}: style.miterLimit must be a number > 0 (got ${String(miterLimit)})` });
-  const brush = resolveBrushStroke(style, at);
+  const strokeDasharray = copyDash(style, call);
+  const { strokeDashoffset, strokeMiterlimit } = style;
+  if (strokeDashoffset !== undefined && !Number.isFinite(strokeDashoffset)) throw new SketchUsageError({ detail: `${call}: style.strokeDashoffset must be a finite number (got ${String(strokeDashoffset)})` });
+  if (strokeDashoffset !== undefined && style.strokeDasharray === undefined) throw new SketchUsageError({ detail: `${call}: style.strokeDashoffset needs strokeDasharray: it says where the dash pattern starts` });
+  if (strokeMiterlimit !== undefined && !(Number.isFinite(strokeMiterlimit) && strokeMiterlimit > 0)) throw new SketchUsageError({ detail: `${call}: style.strokeMiterlimit must be a number > 0 (got ${String(strokeMiterlimit)})` });
+  const brush = style.stroke === "none" ? undefined : resolveBrushStroke(style, at);
   checkFadingInk(style, { brush, call });
   return {
-    fill: style.fill === undefined ? undefined : copyPaint(style.fill, call),
-    stroke: style.stroke === undefined ? undefined : copyPaint(style.stroke, call),
-    weight: weight ?? 1,
-    cap: cap ?? "butt",
-    join: join ?? "miter",
-    dash,
-    dashOffset: dashOffset ?? 0,
-    miterLimit: miterLimit ?? 10,
+    opacity,
+    fill: copyPaint(style.fill, call),
+    stroke: copyPaint(style.stroke, call),
+    strokeWidth: strokeWidth ?? 1,
+    strokeLinecap: strokeLinecap ?? "butt",
+    strokeLinejoin: strokeLinejoin ?? "miter",
+    strokeDasharray,
+    strokeDashoffset: strokeDashoffset ?? 0,
+    strokeMiterlimit: strokeMiterlimit ?? 4,
     blend: style.blend ?? "normal",
     erase: style.erase ?? false,
     effects,
@@ -169,54 +182,64 @@ export function resolveStyle(style: Style, at: { call: string; paper: PaperSetti
   };
 }
 
-function clipGeom(shape: ClipShape): Geom {
-  return isPathShape(shape) ? { kind: "path", commands: copyCommands(shape) } : { kind: "poly", points: copyPoints(shape), closed: true };
+/** Validate the original tuples before taking ownership of caller-supplied arrays. */
+export function captureGeom(call: string, g: Geom | string): Geom {
+  if (typeof g === "string") return { kind: "path", commands: parsePath(g, call) };
+  checkGeom(call, g);
+  if (g.kind === "path" && (call === "path" || call === "clip")) return { ...g, commands: copyCommands(g.commands) };
+  if (g.kind === "poly" && (call === "polygon" || call === "polyline" || call === "clip")) return { ...g, points: copyPoints(g.points) };
+  return g;
 }
 
-/** A list of shapes, as opposed to one shape: its first element's first element is itself an array. */
+/** Both SVG rules describe the interior of an outline. Keep the default implicit. */
+export function withRule(...[g, rule, where]: [Geom, unknown, string]): Geom {
+  if (rule === undefined || rule === "nonzero") return g;
+  if (rule === "evenodd") return { ...g, rule };
+  throw new SketchUsageError({ detail: `${where} must be "nonzero" or "evenodd", got ${String(rule)}` });
+}
+
+/** A list starts with a string or a nested array (possibly an empty shape). */
 function isShapeList(shape: ClipShape | readonly ClipShape[]): shape is readonly ClipShape[] {
-  return Array.isArray(shape[0]?.[0]);
+  if (typeof shape === "string") return false;
+  const first = shape[0];
+  return typeof first === "string" || first?.length === 0 || Array.isArray(first?.[0]);
 }
 
 /** A clip shape or a list of them (their union), as geometry. */
-export function clipGeoms(shape: ClipShape | readonly ClipShape[]): Geom[] {
-  return (isShapeList(shape) ? shape : [shape]).map((s) => clipGeom(s));
+export function clipGeoms(shape: ClipShape | readonly ClipShape[], options: { where: string; rule: FillRule | undefined }): Geom[] {
+  const geoms: Geom[] = [];
+  // Keep the figure call within V8's first ten frames even for a missing coordinate in a group clip.
+  for (const s of isShapeList(shape) ? shape : [shape]) {
+    if (typeof s === "string") geoms.push({ kind: "path", commands: parsePath(s, options.where) });
+    else geoms.push(captureGeom("clip", isPathShape(s) ? { kind: "path", commands: s } : { kind: "poly", points: s, closed: true }));
+  }
+  return options.rule === undefined ? geoms : geoms.map((g) => withRule(g, options.rule, `${options.where} clipRule`));
 }
 
 /** Group options, checked and copied. */
 export function resolveGroup(options: GroupOptions): { name: string | undefined; hitPad: number; opacity: number; blend: BlendMode; effects: Effects | undefined; lighting: LightingRec | undefined; clip: Geom[] | undefined } {
-  checkKeys("group", { options, keys: GROUP_KEYS, what: "option" });
+  checkGroupTransform(options);
+  if (options.isolate !== undefined && typeof options.isolate !== "boolean") throw new SketchUsageError({ detail: "group: isolate must be a boolean" });
+  if (options.clipRule !== undefined && options.clip === undefined) throw new SketchUsageError({ detail: "group: clipRule needs clip" });
   const opacity = options.opacity ?? 1;
   assertUnit(opacity, "group opacity");
   const blend = options.blend ?? "normal";
   compositeOp(blend);
-  return { name: checkName(options.name, "group"), hitPad: checkHitPad(options.hitPad, "group"), opacity, blend, effects: copyEffects(options.effects, "group"), lighting: resolveLighting(options.lighting), clip: options.clip === undefined ? undefined : clipGeoms(options.clip) };
+  return { name: checkName(options.name, "group"), hitPad: checkHitPad(options.hitPad, "group"), opacity, blend, effects: copyEffects(options.effects, "group"), lighting: resolveLighting(options.lighting), clip: options.clip === undefined ? undefined : clipGeoms(options.clip, { where: "group clip", rule: options.clipRule }) };
 }
 
-/** Placement options (R7), checked and copied. */
-export function resolvePlace(options: PlaceOptions | undefined): { name: string | undefined; hitPad: number; opacity: number; blend: BlendMode; erase: boolean; material: Material | undefined; tint: string | undefined; multiply: string | undefined } {
+/** Options for d.use (R7), checked and copied. */
+export function resolveUse(options: UseOptions | undefined): { name: string | undefined; hitPad: number; opacity: number; blend: BlendMode; erase: boolean; material: Material | undefined; tint: string | undefined; multiply: string | undefined } {
   const o = options ?? {};
-  checkKeys("place", { options: o, keys: PLACE_KEYS, what: "option" });
+  checkKeys("use", { options: o, keys: USE_KEYS, what: "option" });
   const opacity = o.opacity ?? 1;
-  assertUnit(opacity, "place opacity");
+  assertUnit(opacity, "use opacity");
   const blend = o.blend ?? "normal";
   compositeOp(blend);
   for (const key of ["tint", "multiply"] as const) {
-    if (o[key] !== undefined && typeof o[key] !== "string") throw new SketchUsageError({ detail: `place ${key} must be a CSS color string, got ${typeof o[key]}` });
+    if (o[key] !== undefined && typeof o[key] !== "string") throw new SketchUsageError({ detail: `use ${key} must be a CSS color string, got ${typeof o[key]}` });
   }
-  return { name: checkName(o.name, "place"), hitPad: checkHitPad(o.hitPad, "place"), opacity, blend, erase: o.erase ?? false, material: copyMaterial(o.material, "place"), tint: o.tint, multiply: o.multiply };
-}
-
-/** A rounded rectangle as path commands (corner arcs as quadratic curves), as today's `roundRect`: one radius, or one per corner clockwise from the top left. */
-export function roundedRect(b: { x: number; y: number; w: number; h: number; r: number | readonly [number, number, number, number] }): PathCommand[] {
-  const { x, y, w, h } = b;
-  const [tl, tr, br, bl] = typeof b.r === "number" ? [b.r, b.r, b.r, b.r] : b.r;
-  return [
-    ["move", x + tl, y], ["line", x + w - tr, y], ["quad", x + w, y, x + w, y + tr],
-    ["line", x + w, y + h - br], ["quad", x + w, y + h, x + w - br, y + h],
-    ["line", x + bl, y + h], ["quad", x, y + h, x, y + h - bl],
-    ["line", x, y + tl], ["quad", x, y, x + tl, y], ["close"],
-  ];
+  return { name: checkName(o.name, "use"), hitPad: checkHitPad(o.hitPad, "use"), opacity, blend, erase: o.erase ?? false, material: copyMaterial(o.material, "use"), tint: o.tint, multiply: o.multiply };
 }
 
 /**
@@ -225,7 +248,7 @@ export function roundedRect(b: { x: number; y: number; w: number; h: number; r: 
  * width mirrors left and right, a negative height top and bottom; radii that overlap on a side all scale down by the
  * smallest such ratio.
  */
-export function roundedCorners(b: { x: number; y: number; w: number; h: number; radii: readonly number[] }): PathCommand[] {
+function roundedCorners(b: { x: number; y: number; w: number; h: number; radii: readonly number[] }): PathCommand[] {
   const { radii } = b;
   if (!Array.isArray(radii) || radii.length === 0 || radii.length > 4 || !radii.every((r) => typeof r === "number" && Number.isFinite(r) && r >= 0)) {
     throw new SketchUsageError({ detail: `roundRect: radius must be a number or a list of 1 to 4 radii ≥ 0, Canvas2D order (got ${Array.isArray(radii) ? `[${radii.map(String).join(", ")}]` : String(radii)})` });
@@ -236,33 +259,22 @@ export function roundedCorners(b: { x: number; y: number; w: number; h: number; 
   const h = Math.abs(b.h);
   const ratio = (side: number, sum: number): number => (sum > side ? side / sum : 1);
   const k = Math.min(ratio(w, tl + tr), ratio(w, bl + br), ratio(h, tl + bl), ratio(h, tr + br));
-  // Drawn as if w and h were positive from (x, y), then mirrored across x (and y) for a negative size: the corners swap
-  // and the path starts at (x, y) and runs the other way round, as Canvas2D's does, so dashes start where it starts them.
-  const fx = b.w < 0 ? -1 : 1;
-  const fy = b.h < 0 ? -1 : 1;
-  const flip = (px: number, py: number): [number, number] => [b.x + (px - b.x) * fx, b.y + (py - b.y) * fy];
-  return roundedRect({ x: b.x, y: b.y, w, h, r: [tl * k, tr * k, br * k, bl * k] }).map((c): PathCommand => {
-    switch (c[0]) {
-      case "move":
-      case "line":
-        return [c[0], ...flip(c[1], c[2])];
-      case "quad":
-        return ["quad", ...flip(c[1], c[2]), ...flip(c[3], c[4])];
-      case "bezier":
-        return ["bezier", ...flip(c[1], c[2]), ...flip(c[3], c[4]), ...flip(c[5], c[6])];
-      case "close":
-        return c;
-    }
-  });
+  // Signed offsets mirror the path including its dash origin.
+  const sx = b.w < 0 ? -k : k;
+  const sy = b.h < 0 ? -k : k;
+  const { x, y } = b;
+  const right = x + b.w;
+  const bottom = y + b.h;
+  return [
+    ["M", x + tl * sx, y], ["L", right - tr * sx, y], ["Q", right, y, right, y + tr * sy],
+    ["L", right, bottom - br * sy], ["Q", right, bottom, right - br * sx, bottom],
+    ["L", x + bl * sx, bottom], ["Q", x, bottom, x, bottom - bl * sy],
+    ["L", x, y + tl * sy], ["Q", x, y, x + tl * sx, y], ["Z"],
+  ];
 }
 
-/** `roundRect`'s path: one radius (clamped to half the shorter side) or one per corner (`roundedCorners`); the numbers checked. */
 export function roundRectCommands(b: { x: number; y: number; w: number; h: number }, radius: number | readonly number[]): PathCommand[] {
   const { x, y, w, h } = b;
-  if (typeof radius !== "number") {
-    if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h))) checkNumbers("roundRect", { values: { x, y, w, h } });
-    return roundedCorners({ x, y, w, h, radii: radius });
-  }
-  if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h) && Number.isFinite(radius))) checkNumbers("roundRect", { values: { x, y, w, h, radius } });
-  return roundedRect({ x, y, w, h, r: Math.max(0, Math.min(radius, Math.abs(w) / 2, Math.abs(h) / 2)) });
+  if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h))) checkNumbers("roundRect", { values: { x, y, w, h } });
+  return roundedCorners({ ...b, radii: typeof radius === "number" ? [radius] : radius });
 }

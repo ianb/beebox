@@ -2,15 +2,16 @@
 // in its place among that layer's items (draws.ts): band by band (at most
 // BAND rows each), each band one render pass with 4× multisampled color and
 // depth-stencil, cleared, resolved, then composited over the layer (normal
-// blend: a batch is opaque, normal and unclipped). So a batch keeps no layer
-// of its own, and the multisampled targets are one band tall. Ops run in
+// blend: a batch is opaque, normal and unclipped). A batch that fills a
+// placement layer by itself resolves into it directly or by row copies.
+// The multisampled targets are at most one band tall. Ops run in
 // paint order in every band (shape ranges whose box misses the band are
 // skipped): shape draws compare the stencil equal to their clip level and
 // depth `less` (shader-mesh.ts); entering a clip at level k increments where
 // the stencil is k − 1 (so the members of a union count once), leaving
 // decrements where it is k; neither writes color or depth.
 import type { Slice } from "./arena.js";
-import type { Frame } from "./frame.js";
+import type { Frame, MeshDestination } from "./frame.js";
 import { beginPass, timed } from "./frame.js";
 import type { GlyphQuad, Job, R } from "./jobs.js";
 import { heightOf, inter, isEmpty, widthOf } from "./jobs.js";
@@ -71,12 +72,23 @@ function slotsOf(ops: readonly Op[]): { slots: Slot[]; at: number[] } {
   return { slots, at };
 }
 
-interface Targets {
-  readonly w: number;
+// Small isolated layers resolve straight into a pooled texture. Matching
+// multisample attachments in four buckets per axis cost at most 30 MB in
+// total. A large layer still uses the shared band to bound peak storage.
+export function resolveSize(w: number, h: number): { w: number; h: number } | undefined {
+  const side = (n: number): number => Math.max(64, 2 ** Math.ceil(Math.log2(n)));
+  return Math.max(w, h) <= BAND ? { w: side(w), h: side(h) } : undefined;
+}
+
+interface Attachments {
   readonly color: GPUTexture;
   readonly depth: GPUTexture;
-  readonly resolve: GPUTexture;
   frame: number;
+}
+
+interface Targets extends Attachments {
+  readonly w: number;
+  readonly resolve: GPUTexture;
 }
 
 type Pipe = "draw" | "image" | "enter" | "leave" | "glyphs";
@@ -94,6 +106,7 @@ export class MeshPass {
   readonly paintLayout: GPUBindGroupLayout;
   /** Band targets by width. */
   readonly #targets = new Map<number, Targets>();
+  readonly #small = new Map<string, Attachments>();
   #frame = 0;
 
   constructor(device: GPUDevice) {
@@ -149,13 +162,20 @@ export class MeshPass {
   get targetBytes(): number {
     let n = 0;
     for (const t of this.#targets.values()) n += t.w * BAND * PX_BYTES;
+    for (const t of this.#small.values()) n += t.color.width * t.color.height * SAMPLES * 8;
     return n;
   }
 
   /** A new frame (every renderer frame): drop targets unused for two seconds of frames. */
   beginFrame(): void {
     this.#frame++;
-    // One width serves every batch: a narrower target the last frame did not use goes (once its frame is submitted).
+    for (const [k, t] of this.#small) {
+      if (t.frame >= this.#frame - KEEP_FRAMES) continue;
+      t.color.destroy();
+      t.depth.destroy();
+      this.#small.delete(k);
+    }
+    // One width serves the shared bands. Drop narrower targets unused last frame, after submission.
     const widest = Math.max(0, ...[...this.#targets.values()].map((t) => t.w));
     for (const [k, t] of this.#targets) {
       if (t.frame >= this.#frame - KEEP_FRAMES && (t.w === widest || t.frame >= this.#frame - 1)) continue;
@@ -168,14 +188,27 @@ export class MeshPass {
     for (const x of [t.color, t.depth, t.resolve]) x.destroy();
   }
 
-  /** Band targets at least `lw` wide: the narrowest kept one that fits, else a new one, after which narrower ones go. */
+  #direct(resolve: GPUTexture): Targets {
+    const { width: w, height: h } = resolve;
+    const key = `${w}x${h}`;
+    let t = this.#small.get(key);
+    if (t === undefined) {
+      const tex = (format: GPUTextureFormat): GPUTexture => this.#device.createTexture({ size: [w, h], format, sampleCount: SAMPLES, usage: GPUTextureUsage.RENDER_ATTACHMENT });
+      t = { color: tex("rgba8unorm"), depth: tex("depth24plus-stencil8"), frame: this.#frame };
+      this.#small.set(key, t);
+    }
+    t.frame = this.#frame;
+    return { ...t, w, resolve };
+  }
+
+  /** Shared band at least `lw` wide. Keep only the widest in steady use. */
   #targetsFor(lw: number): Targets {
     const w = Math.max(BUCKET, Math.ceil(lw / BUCKET) * BUCKET);
     let t: Targets | undefined;
     // The widest kept set serves every batch it fits, so narrower ones go unused and are dropped (beginFrame).
     for (const c of this.#targets.values()) if (c.w >= w && (t === undefined || c.w > t.w)) t = c;
     if (t === undefined) {
-      const tex = (format: GPUTextureFormat, sampleCount: number): GPUTexture => this.#device.createTexture({ size: [w, BAND], format, sampleCount, usage: GPUTextureUsage.RENDER_ATTACHMENT | (sampleCount === 1 ? GPUTextureUsage.TEXTURE_BINDING : 0) });
+      const tex = (format: GPUTextureFormat, sampleCount: number): GPUTexture => this.#device.createTexture({ size: [w, BAND], format, sampleCount, usage: GPUTextureUsage.RENDER_ATTACHMENT | (sampleCount === 1 ? GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC : 0) });
       t = { w, color: tex("rgba8unorm", SAMPLES), depth: tex("depth24plus-stencil8", SAMPLES), resolve: tex("rgba8unorm", 1), frame: this.#frame };
       this.#targets.set(w, t);
     }
@@ -184,12 +217,13 @@ export class MeshPass {
   }
 
   /** Draw `job`'s batch over `into.tex` (a layer whose texel (0, 0) is device px `into.rect`'s corner). */
-  encodeInto(...[job, a]: [Job, { f: Frame; cache: MeshCache; tex: GPUTexture; rect: R }]): void {
+  encodeInto(...[job, a]: [Job, MeshDestination & { f: Frame; cache: MeshCache }]): void {
     const { f } = a;
     const r = inter(job.rect, a.rect);
     if (isEmpty(r)) return;
     const [w, h] = [widthOf(r), heightOf(r)];
-    const t = this.#targetsFor(w);
+    const direct = a.replace === true && resolveSize(w, h) !== undefined;
+    const t = direct ? this.#direct(a.tex) : this.#targetsFor(w);
     const ops = job.mesh?.ops ?? [];
     const bands = Math.ceil(h / BAND);
     const { slots, at } = slotsOf(ops);
@@ -207,11 +241,19 @@ export class MeshPass {
     // (bind-groups.ts); dynamic offsets add the slice's start (a multiple of the uniform offset alignment).
     const uni = f.arena.write(data);
     const g0 = f.groups.get(this.#g0, [{ buffer: uni.buffer, offset: 0, size: 48 }, { buffer: uni.buffer, offset: 0, size: 16 }]);
-    const c0 = f.groups.get(this.#c0, [t.resolve, { buffer: uni.buffer, offset: 0, size: 32 }]);
+    const c0 = a.replace === true ? undefined : f.groups.get(this.#c0, [t.resolve, { buffer: uni.buffer, offset: 0, size: 32 }]);
     for (let b = 0; b < bands; b++) {
       const y0 = r.y0 + b * BAND;
       const bh = Math.min(BAND, r.y1 - y0);
       this.#band({ ops, at, glyphs, f, cache: a.cache, t, g0, base: uni.offset, bandAt: uni.offset + (slots.length + b) * UNIFORM_STRIDE, rect: { x0: r.x0, y0, x1: r.x1, y1: y0 + bh } });
+      if (direct) continue;
+      if (c0 === undefined) {
+        // No prior contents: copy exactly the resolved rows, including the
+        // transparent ones. No clear, load or blend over an empty layer.
+        f.enc.copyTextureToTexture({ texture: t.resolve }, { texture: a.tex, origin: [0, b * BAND] }, [w, bh]);
+        f.stats.copies++;
+        continue;
+      }
       // Composite the band over the layer, where it lies.
       const [x, y] = [r.x0 - a.rect.x0, y0 - a.rect.y0];
       const pass = beginPass(f, { tex: a.tex, clear: false, kind: "draw" });
@@ -271,6 +313,7 @@ export class MeshPass {
         }
         continue;
       }
+      if (op.count === 0) continue; // A degenerate stencil has no triangles or buffers.
       const gpu = a.cache.gpu(op.kept, { layout: this.paintLayout, temp: f.temp });
       pipeline(op.k);
       set({ ref: op.k === "enter" ? op.level - 1 : op.level, slot: at, group: gpu.group, vb: gpu.vb, ib: gpu.ib, format: gpu.format });
@@ -285,5 +328,10 @@ export class MeshPass {
   destroy(): void {
     for (const t of this.#targets.values()) this.#free(t);
     this.#targets.clear();
+    for (const t of this.#small.values()) {
+      t.color.destroy();
+      t.depth.destroy();
+    }
+    this.#small.clear();
   }
 }

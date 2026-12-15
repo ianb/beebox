@@ -6,6 +6,8 @@
 // Dashes are split off first (dash.ts) and each outlined here.
 import type { ShapeStyle } from "../nodes.js";
 import type { Poly } from "./flatten.js";
+import { ringArea } from "./ring.js";
+import { dashPolys } from "./dash.js";
 import { arcPoints } from "./flatten.js";
 
 type V = readonly [number, number];
@@ -21,15 +23,6 @@ function dedupe(p: Poly): Poly {
   }
   if (p.closed && o.length > 4 && Math.abs((o[0] ?? 0) - (o.at(-2) ?? 0)) < 1e-9 && Math.abs((o[1] ?? 0) - (o.at(-1) ?? 0)) < 1e-9) o.length -= 2;
   return { pts: o, closed: p.closed };
-}
-
-function ringArea(r: readonly number[]): number {
-  let a = 0;
-  for (let i = 0; i < r.length; i += 2) {
-    const j = (i + 2) % r.length;
-    a += (r[i] ?? 0) * (r[j + 1] ?? 0) - (r[j] ?? 0) * (r[i + 1] ?? 0);
-  }
-  return a / 2;
 }
 
 /** Add a ring, wound positively (reversed if needed), so overlapping pieces add instead of cancelling. */
@@ -65,7 +58,7 @@ function lineOf(p: Poly): Line {
   return { n, at, dir };
 }
 
-function joinAt(out: number[][], j: { line: Line; i: number; hw: number; join: ShapeStyle["join"]; limit: number; scale: number }): void {
+function joinAt(out: number[][], j: { line: Line; i: number; hw: number; strokeLinejoin: ShapeStyle["strokeLinejoin"]; limit: number; scale: number }): void {
   const { line, i, hw } = j;
   const d0 = line.dir(i - 1);
   const d1 = line.dir(i);
@@ -77,7 +70,7 @@ function joinAt(out: number[][], j: { line: Line; i: number; hw: number; join: S
   const [cx, cy] = line.at(i);
   const a: V = [cx + n0[0] * hw, cy + n0[1] * hw];
   const b: V = [cx + n1[0] * hw, cy + n1[1] * hw];
-  if (j.join === "round") {
+  if (j.strokeLinejoin === "round") {
     const a0 = Math.atan2(n0[1], n0[0]);
     let a1 = Math.atan2(n1[1], n1[0]);
     while (a1 - a0 > Math.PI) a1 -= 2 * Math.PI;
@@ -87,11 +80,11 @@ function joinAt(out: number[][], j: { line: Line; i: number; hw: number; join: S
     pushRing(out, r);
     return;
   }
-  // Canvas2D: a miter while miterLength / width ≤ the limit, i.e. 1 / sin(θ/2) ≤ miterLimit; a corner exactly at
+  // Canvas2D: a miter while miterLength / width ≤ the limit, i.e. 1 / sin(θ/2) ≤ strokeMiterlimit; a corner exactly at
   // the limit takes it (a relative test). A reversal (cosHalf about 0) always takes a bevel, before the division.
   const dot = n0[0] * n1[0] + n0[1] * n1[1];
   const cosHalf = Math.sqrt(Math.max(0, (1 + dot) / 2));
-  if (j.join === "miter" && cosHalf >= 1e-9 && cosHalf * j.limit >= 1 - 1e-12) {
+  if (j.strokeLinejoin === "miter" && cosHalf >= 1e-9 && cosHalf * j.limit >= 1 - 1e-12) {
     const k = hw / (1 + dot);
     pushRing(out, [cx, cy, a[0], a[1], cx + (n0[0] + n1[0]) * k, cy + (n0[1] + n1[1]) * k, b[0], b[1]]);
   } else {
@@ -99,13 +92,13 @@ function joinAt(out: number[][], j: { line: Line; i: number; hw: number; join: S
   }
 }
 
-function capAt(out: number[][], c: { p: V; d: V; hw: number; cap: ShapeStyle["cap"]; scale: number }): void {
+function capAt(out: number[][], c: { p: V; d: V; hw: number; strokeLinecap: ShapeStyle["strokeLinecap"]; scale: number }): void {
   const { p, d, hw } = c; // d points outward
   const nx = -d[1] * hw;
   const ny = d[0] * hw;
-  if (c.cap === "square") {
+  if (c.strokeLinecap === "square") {
     pushRing(out, [p[0] + nx, p[1] + ny, p[0] + nx + d[0] * hw, p[1] + ny + d[1] * hw, p[0] - nx + d[0] * hw, p[1] - ny + d[1] * hw, p[0] - nx, p[1] - ny]);
-  } else if (c.cap === "round") {
+  } else if (c.strokeLinecap === "round") {
     const a0 = Math.atan2(ny, nx);
     const r: number[] = [p[0], p[1]];
     arcPoints(r, { cx: p[0], cy: p[1], rx: hw, ry: hw, a0, a1: a0 - Math.PI, scale: c.scale });
@@ -116,9 +109,9 @@ function capAt(out: number[][], c: { p: V; d: V; hw: number; cap: ShapeStyle["ca
 /** A dash of zero length at `p` along direction `d`: only its two caps (nothing for butt caps), as Canvas2D draws it. */
 export function dotRings(dot: { p: V; d: V }, s: { style: ShapeStyle; scale: number }): number[][] {
   const out: number[][] = [];
-  const hw = s.style.weight / 2;
-  capAt(out, { p: dot.p, d: dot.d, hw, cap: s.style.cap, scale: s.scale });
-  capAt(out, { p: dot.p, d: [-dot.d[0], -dot.d[1]], hw, cap: s.style.cap, scale: s.scale });
+  const hw = s.style.strokeWidth / 2;
+  capAt(out, { p: dot.p, d: dot.d, hw, strokeLinecap: s.style.strokeLinecap, scale: s.scale });
+  capAt(out, { p: dot.p, d: [-dot.d[0], -dot.d[1]], hw, strokeLinecap: s.style.strokeLinecap, scale: s.scale });
   return out;
 }
 
@@ -127,8 +120,9 @@ export function strokeRings(poly: Poly, s: { style: ShapeStyle; scale: number })
   const p = dedupe(poly);
   const out: number[][] = [];
   const line = lineOf(p);
+  if (line.n === 1 && poly.pts.length >= 4) return dotRings({ p: line.at(0), d: [1, 0] }, s);
   if (line.n < 2) return out;
-  const hw = s.style.weight / 2;
+  const hw = s.style.strokeWidth / 2;
   const segs = p.closed ? line.n : line.n - 1;
   for (let i = 0; i < segs; i++) {
     const [dx, dy] = line.dir(i);
@@ -140,11 +134,21 @@ export function strokeRings(poly: Poly, s: { style: ShapeStyle; scale: number })
   }
   const first = p.closed ? 0 : 1;
   const last = p.closed ? line.n : line.n - 1;
-  for (let i = first; i < last; i++) joinAt(out, { line, i, hw, join: s.style.join, limit: s.style.miterLimit, scale: s.scale });
+  for (let i = first; i < last; i++) joinAt(out, { line, i, hw, strokeLinejoin: s.style.strokeLinejoin, limit: s.style.strokeMiterlimit, scale: s.scale });
   if (!p.closed) {
     const ds = line.dir(0);
-    capAt(out, { p: line.at(0), d: [-ds[0], -ds[1]], hw, cap: s.style.cap, scale: s.scale });
-    capAt(out, { p: line.at(line.n - 1), d: line.dir(line.n - 2), hw, cap: s.style.cap, scale: s.scale });
+    capAt(out, { p: line.at(0), d: [-ds[0], -ds[1]], hw, strokeLinecap: s.style.strokeLinecap, scale: s.scale });
+    capAt(out, { p: line.at(line.n - 1), d: line.dir(line.n - 2), hw, strokeLinecap: s.style.strokeLinecap, scale: s.scale });
   }
   return out;
+}
+
+/** Outline each dash separately, including zero-length dots. */
+export function plainStrokeRings(polys: readonly Poly[], at: { style: ShapeStyle; scale: number }): number[][] {
+  const dash = at.style.strokeDasharray;
+  return polys.flatMap((p) => {
+    if (dash === undefined) return strokeRings(p, at);
+    const { pieces, dots } = dashPolys(p, { strokeDasharray: dash, offset: at.style.strokeDashoffset });
+    return [...pieces.flatMap((q) => strokeRings(q, at)), ...dots.flatMap((d) => dotRings(d, at))];
+  });
 }

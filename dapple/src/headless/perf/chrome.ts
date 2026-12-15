@@ -63,8 +63,8 @@ async function waitForPort(profile: string, child: ChildProcess): Promise<string
   throw new CdpError({ detail: "Chrome did not open its DevTools port within 15 s" });
 }
 
-/** Start Chrome (`headed`: in a window; else headless) and attach to one blank page. */
-export async function launchChrome(a: { headed: boolean }): Promise<Browser> {
+/** Start Chrome (`headed`: in a window; else headless), with any further command-line `args`, and attach to one blank page. */
+export async function launchChrome(a: { headed: boolean; args?: readonly string[] }): Promise<Browser> {
   const binary = findChrome();
   const profile = mkdtempSync(join(tmpdir(), "dapple-perf-"));
   const args = [
@@ -78,6 +78,7 @@ export async function launchChrome(a: { headed: boolean }): Promise<Browser> {
     "--disable-features=CalculateNativeWinOcclusion",
     "--enable-unsafe-webgpu",
     ...(a.headed ? [] : ["--headless=new"]),
+    ...(a.args ?? []),
     "about:blank",
   ];
   const child = spawn(binary, args, { stdio: "ignore" });

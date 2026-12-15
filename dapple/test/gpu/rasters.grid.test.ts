@@ -1,11 +1,11 @@
-// The kept-raster tile grid (rasters.ts) centers a picture's reach in a tile when it fits: its phase stays in
-// [0, TILE) whatever the coordinates, a small picture drawn across its origin is one tile, and tile enumeration ends
-// however far out the view is; a renderer's own tile size (the stills build's 512) cuts the same way.
+// The kept-raster tile grid (rasters.ts) centers a symbol's reach in a tile when it fits: its phase stays in
+// [0, TILE) whatever the coordinates, a small symbol drawn across its origin is one tile, and tile enumeration ends
+// however far out the view is; a renderer's own tile size cuts the same way.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { TILE, gridPhase, tilesOver } from "../../src/gpu/rasters.js";
 
-test("a picture drawing at x0 = -1e20 has a phase in [0, 2048): a 100 px view is one tile, its index small", () => {
+test("a symbol drawing at x0 = -1e20 has a phase in [0, 2048): a 100 px view is one tile, its index small", () => {
   const phase = gridPhase({ x0: -1e20, y0: -1e20, x1: -1e20 + 1e6, y1: -1e20 + 1e6 }, TILE);
   for (const p of phase) assert.ok(p >= 0 && p < TILE, `phase ${p}`);
   assert.deepEqual(tilesOver({ x0: 0, y0: 0, x1: 100, y1: 100 }, { phase, tile: TILE }), [{ x0: phase[0], y0: phase[1], x1: phase[0] + TILE, y1: phase[1] + TILE }]);

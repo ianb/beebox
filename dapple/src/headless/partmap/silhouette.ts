@@ -1,16 +1,16 @@
-// How well a part map's silhouette matches the picture's: the intersection over union of the two masks. The
-// picture's silhouette is every pixel that differs from the background by more than a threshold, the
+// How well a part map's silhouette matches the image's: the intersection over union of the two masks. The
+// image's silhouette is every pixel that differs from the background by more than a threshold, the
 // background being the median color of its four corners.
 import { distance } from "./labels.js";
 import type { Rgb } from "./labels.js";
 import { rgbAt } from "./pixels.js";
 import type { Grid } from "./pixels.js";
 
-/** Distance from the background color above which a picture pixel counts as drawn. */
+/** Distance from the background color above which an image pixel counts as drawn. */
 const DIFFERS = 40;
 /** Side of each corner square sampled for the background, at most. */
 const CORNER = 8;
-/** Share of transparent pixels above which the picture counts as having an alpha channel worth comparing. */
+/** Share of transparent pixels above which the image counts as having an alpha channel worth comparing. */
 const MIN_TRANSPARENT = 0.01;
 
 function channelMedian(values: readonly number[]): number {
@@ -29,7 +29,7 @@ function cornerPixels({ w, h }: Grid): number[] {
 }
 
 /**
- * 1 where the picture is drawn. A picture with real transparency (over 1% of its pixels under half alpha) is
+ * 1 where the image is drawn. An image with real transparency (over 1% of its pixels under half alpha) is
  * compared by alpha: the opaque pixels are the subject. Otherwise a pixel is drawn when its color differs from
  * the background, the median color of the four corner squares.
  */

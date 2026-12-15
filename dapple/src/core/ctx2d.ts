@@ -1,5 +1,5 @@
 // The structural 2D-context subset the color parsers and the text measurer
-// use a real context through. Internal: no sketch sees a context.
+// use a real context through. Internal: no figure sees a context.
 
 /** Horizontal text alignment — mirrors the (unexported) `CanvasTextAlign`. */
 export type CtxTextAlign = "center" | "end" | "left" | "right" | "start";

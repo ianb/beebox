@@ -1,74 +1,61 @@
 // The browser TEA runner — the interactive twin of headless/tea-runtime/. It folds
-// the same sketch contract (init/update/draw) over a figure's surface: a fixed-
-// timestep rAF loop supplies virtual time as `tick` msgs (frame-count based, NOT
-// wall time), pointer/key/param/trigger inputs are queued and dispatched before
-// each frame's tick (the frame-N guarantee), the model is deep-frozen between
-// frames (dev parity with the headless freeze), and every input is recorded as a
-// {frame, …} entry in the exact events-file format — so a session recorded here
-// replays byte-for-byte through the CLI.
-import { NO_CLICKS, pointerDetails, recordedDetails } from "../../core/clicks.js";
-import type { ClickState, PointerDetails } from "../../core/clicks.js";
+// the same figure contract (init/update/draw) over a figure's surface. Each
+// animation frame can run several ticks. Queued inputs arrive before the
+// next tick and carry its number in the recording for replay through the CLI.
+// The model is deep-frozen between messages as in the headless runner.
+import { recordedDetails, type PointerDetails } from "../../core/clicks.js";
 import { SeededRandom } from "../../core/prng.js";
+import { LiveClock } from "./live-clock.js";
 import { hostToday } from "../../core/today.js";
 import { UnhandledMsgError } from "../../headless/errors.js";
-import type { ControlBox, HtmlMsg, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
-import { gestureMsg, keyMsg, pointerMsg } from "../../core/input-msgs.js";
+import { runtimeModule } from "../../headless/tea-load.js";
+import { restrictTools } from "../../headless/input-gate.js";
+import type { ClickMsg, ControlBox, HtmlMsg, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
 import { SessionVoices } from "./voices.js";
 import { SoundPlayer } from "./sound-player.js";
-import type { TeaScriptEvent } from "../../headless/tea-events.js";
+import type { TeaScriptInput } from "../../headless/tea-inputs.js";
 import { BrowserUtil, onceLog } from "./browser-util.js";
 import type { TextMeasure } from "../../core/text/measure.js";
-import { ActivityReporter, streamWithActivity } from "../../core/activity.js";
+import { SummaryReporter, streamWithSummary } from "../../core/activity.js";
 import { initialParams, sanitizeParamChange } from "../param-validate.js";
 import type { PlaygroundModule } from "../sketch-types.js";
-import type { DrawSurface, ParamOverrides, RuntimeDeps } from "./engine-types.js";
-import type { EmittedEvent, LogAt, RuntimeLog } from "./engine-types.js";
-import { HitScenes, carryTargets, withHit } from "./hit-scene.js";
-import { FrameClock, STEP_MS } from "./frame-clock.js";
+import type { DrawSurface, EmittedEvent, LogAt, ParamOverrides, RuntimeDeps, RuntimeLog } from "./engine-types.js";
+import { HitScenes } from "./hit-scene.js";
+import { Playback } from "./playback.js";
+import { Schedule } from "../../core/wake.js";
 import { TICKS_PER_SECOND } from "../../core/motion/clock.js";
 import { frozen } from "./freeze.js";
+import { LiveInputs, type Intent } from "./live-inputs.js";
 import { gestureIntent } from "./gesture-input.js";
 import { looped, probe, timed } from "../perf-probe.js";
 
 export type { DrawSurface, Drawn, EmittedEvent, LogAt, ParamOverrides, RuntimeDeps, RuntimeLog, SurfaceLog } from "./engine-types.js";
 
-const MAX_STEPS_PER_FRAME = 5;
-
-// A queued input before it is stamped with the frame it dispatches on. `snapshot`
-// is a scripted-only directive (a forced capture, never live UI input), so it is
-// excluded from the browser's intent stream and its recorded event log, and so
-// is a mouse entry's `target` (scripted aim): the log keeps x and y only.
-type InputIntent<T> = T extends unknown ? Omit<T, "frame" | "target"> : never;
-type Intent = InputIntent<Exclude<TeaScriptEvent, { type: "snapshot" }>>;
-
-
 export class Runtime {
-  #module: PlaygroundModule;
-  #decl: ParamsDecl;
+  #module: PlaygroundModule & Required<Pick<PlaygroundModule, "init" | "update" | "params">>;
+  readonly #actions: LiveInputs;
+  readonly #reducedMotion: boolean;
   #surface: DrawSurface;
   #util: BrowserUtil<ParamsDecl>;
   #seed: number;
-  /** `u.today`: fixed when the figure mounts, kept across restarts. */
+  readonly #clock: LiveClock | undefined;
   readonly #today: string;
   #params: ParamValues<ParamsDecl>;
   #model: unknown = undefined;
-  #pending: Intent[] = [];
-  #log: TeaScriptEvent[] = [];
-  #frame = 0;
-  #mouseX = 0;
-  #mouseY = 0;
-  #clicks: ClickState = NO_CLICKS;
-  #paused = false;
-  #raf: number | undefined;
-  // Off screen: the loop is stopped until `resume` (see `suspend`).
-  #suspended = false;
-  // The canvas no longer shows the current model and params; the next frame draws.
+  #pending: { at: number; intent: Intent }[] = [];
+  #log: TeaScriptInput[] = [];
+  #completedTicks = 0;
+  // Inputs and update use the next number. A draw after a batch still belongs
+  // to its last tick, even though the completed count has advanced.
+  #currentTick = 0;
+  #schedule: Schedule;
   #dirty = true;
-  #acc = 0;
-  readonly #clock = new FrameClock();
-  #last: number | undefined;
-  #onFrame: (frame: number) => void;
-  // Plays the sketch's voices, when it has a `sound` export.
+  readonly #playback = new Playback((now) => this.#guard(() => looped(now, () => this.#advance())), () => ({
+    dirty: this.#dirty || this.#pending.length > 0,
+    delay: this.#next() - this.#completedTicks,
+  }));
+  #onCompletedTicks: (completedTicks: number) => void;
+  // Plays the figure's voices, when it has a `sound` export.
   #player: SoundPlayer | undefined;
   #voices: SessionVoices;
   #onLog: (entry: RuntimeLog) => void;
@@ -79,21 +66,27 @@ export class Runtime {
   #overrides: ParamOverrides | undefined;
   // Per-event engagement accumulator (mirrors the headless runners); reset
   // before each interaction fold, read after. BrowserUtil.handled pushes here.
-  #handledNames: string[] = [];
+  readonly #handledNames: string[] = [];
   // What pointer messages are hit-tested against (hit-scene.ts).
   #hits = new HitScenes((s) => this.#surface.recordScene(s.model, s.params));
 
   constructor(deps: RuntimeDeps) {
-    this.#module = deps.module;
-    this.#decl = deps.module.params ?? {};
+    const module = runtimeModule(deps.module);
+    this.#module = module;
+    this.#actions = new LiveInputs(module, {
+      hits: this.#hits, handled: this.#handledNames, fold: msg => this.#fold(msg),
+      setParam: ({ name, value }) => { this.#params = Object.freeze({ ...this.#params, [name]: value }); },
+    });
+    this.#reducedMotion = module.accepts.motion === true && (deps.reducedMotion ?? (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches));
     this.#seed = deps.seed;
     this.#today = hostToday(deps.today);
+    this.#clock = module.accepts.clock ? new LiveClock(module.accepts.clock, deps) : undefined;
     this.#overrides = deps.initialParams;
-    this.#params = initialParams(this.#decl, this.#overrides);
-    this.#onFrame = deps.onFrame;
+    this.#params = initialParams(this.#module.params, this.#overrides);
+    this.#onCompletedTicks = deps.onCompletedTicks;
     this.#player = deps.module.sound === undefined ? undefined : new SoundPlayer((message) => console.info(message));
     this.#onLog = onceLog(deps.onLog);
-    this.#onEvent = streamWithActivity({ onEvent: deps.onEvent, reporter: new ActivityReporter(deps.module.activity, (m) => console.warn(m)), model: () => this.#model });
+    this.#onEvent = streamWithSummary({ onEvent: deps.onEvent, reporter: new SummaryReporter(deps.module.summary, (m) => console.warn(m)), model: () => this.#model });
     this.#onError = deps.onError;
     this.#onPlace = deps.onPlace;
     this.#voices = new SessionVoices({
@@ -102,48 +95,46 @@ export class Runtime {
       warn: deps.costWarnings === true ? (message) => this.#recordLog([message], { level: "warn" }) : undefined,
     });
     this.#util = this.#makeUtil();
-    this.#surface = deps.surface((...[args, at]) => this.#recordLog(args, at), () => this.#frame);
+    this.#surface = deps.surface((...[args, at]) => this.#recordLog(args, at), () => this.#currentTick);
     this.#model = frozen(this.#module.init(this.#util));
+    this.#schedule = new Schedule(this.#module.accepts, this.#module.wake);
+    this.#schedule.onChange = deps.onWakeChange;
+    this.#initialized();
     this.#draw();
   }
 
   // ── lifecycle ────────────────────────────────────────────────────
-  start(): void {
-    if (this.#raf !== undefined) return;
-    this.#last = undefined;
-    this.#raf = requestAnimationFrame((now) => this.#loop(now));
-  }
+  get accepts(): PlaygroundModule["accepts"] { return this.#module.accepts; }
+  get nextWake(): Schedule["wake"] { return this.#schedule.wake; }
+  get atRest(): boolean { return this.#pending.length === 0 && this.nextWake === "never"; }
+  get suspended(): boolean { return this.#playback.suspended; }
+  get asleepUntil(): number | undefined { return typeof this.nextWake === "object" ? this.nextWake.at : undefined; }
+
+  get clockExpiresAt(): number | undefined { return this.#clock?.expires; }
+
+  start(): void { this.#playback.start(); this.#syncClock(); }
 
   stop(): void {
-    if (this.#raf !== undefined) cancelAnimationFrame(this.#raf);
-    this.#raf = undefined;
-    // Stopped is final: coming back on screen does not restart it.
-    this.#suspended = false;
+    this.#clock?.stop();
+    this.#playback.stop();
     this.#player?.close();
   }
 
-  /**
-   * Stop the loop while the canvas is off screen, silencing any sound. Time
-   * stops with it: `resume` continues from the same frame, as after a pause.
-   */
-  suspend(): void {
-    if (this.#raf === undefined) return;
-    cancelAnimationFrame(this.#raf);
-    this.#raf = undefined;
-    this.#suspended = true;
-    this.#player?.stopAll();
-  }
+  suspend(): void { this.#playback.freeze({ hidden: true }); this.#syncClock(); this.#player?.stopAll(); }
 
-  /** Restart a loop `suspend` stopped (a stopped or failed sketch stays stopped). */
-  resume(): void {
-    if (!this.#suspended) return;
-    this.#suspended = false;
-    this.start();
+  resume(): void { this.#playback.freeze({ hidden: false }); this.#syncClock(); }
+
+  #initialized(): void {
+    this.#refresh();
+    this.#commit();
+    this.#collectSound();
   }
 
   #makeUtil(): BrowserUtil<ParamsDecl> {
     const text = (): TextMeasure => this.#surface.textMeasure;
-    return new BrowserUtil({ random: new SeededRandom(this.#seed), getParams: () => this.#params, today: this.#today, log: (args) => this.#recordLog(args), warn: (...[key, message]) => this.#recordLog([`warning: ${key}: ${message}`], { level: "warn", once: key }), onHandled: (name) => this.#handledNames.push(name), text });
+    const util = new BrowserUtil({ random: new SeededRandom(this.#seed), getParams: () => this.#params, today: this.#today, log: (args) => this.#recordLog(args), warn: (...[key, message]) => this.#recordLog([`warning: ${key}: ${message} (docs/draw-basics.md#other-drawtools-members)`], { level: "warn", once: key }), onHandled: (name) => this.#handledNames.push(name), text });
+    restrictTools(util, { clock: this.#clock, accepts: this.#module.accepts, reducedMotion: this.#reducedMotion });
+    return util;
   }
 
   /** A web font finished loading: forget measured text widths, then redraw. */
@@ -155,171 +146,207 @@ export class Runtime {
   /** Draw again on the next frame though the model is unchanged (e.g. a web font finished loading). */
   invalidate(): void {
     this.#dirty = true;
+    this.#playback.schedule();
   }
 
   /** Allow sound; call from a user gesture's handler (browsers start audio only then). */
-  enableSound(): void {
-    this.#player?.enable();
-  }
+  enableSound(): void { this.#player?.enable(); }
 
   setPaused(paused: boolean): void {
-    this.#paused = paused;
-    // Resume from now, not from when the loop last ran.
-    if (!paused) this.#last = undefined;
+    if (paused === this.paused) return;
+    this.#playback.freeze({ paused });
+    this.#syncClock();
   }
 
-  get paused(): boolean {
-    return this.#paused;
+  #syncClock(): void {
+    this.#clock?.sync(this.#playback, this.#wallBoundary);
   }
 
-  /** Reseed and re-run from frame 0, clearing the recorded event log. */
+  readonly #wallBoundary = (): void => {
+    if (this.suspended || !this.#playback.running) return;
+    this.#guard(() => {
+      if (this.#schedule.mode === "request") this.#playback.settleSleep();
+      if (this.#readClock()) this.#playback.schedule();
+    });
+  };
+
+  #readClock(): boolean {
+    const sample = this.#clock?.poll();
+    if (!sample) return false;
+    this.#currentTick = this.#completedTicks;
+    const entry = { type: "clock", tick: this.#currentTick, ...sample } as const;
+    this.#log.push(entry);
+    this.#fold({ type: "clock" });
+    this.#refresh();
+    this.#onEvent?.(entry);
+    this.#collectSound();
+    if (this.#schedule.mode === "none") this.#commit();
+    this.#draw();
+    return true;
+  }
+
+  get paused(): boolean { return this.#playback.paused; }
+
+  /** Reseed and re-run from the starting image, clearing the recorded input log. */
   restart(seed: number): void {
     this.#seed = seed;
+    this.#clock?.restart();
     this.#util = this.#makeUtil();
-    this.#params = initialParams(this.#decl, this.#overrides);
+    this.#params = initialParams(this.#module.params, this.#overrides);
     this.#pending = [];
     this.#log = [];
-    this.#frame = 0;
+    this.#completedTicks = 0;
+    this.#currentTick = 0;
     this.#hits.restart();
-    this.#clicks = NO_CLICKS;
-    this.#acc = 0;
-    this.#clock.reset();
-    this.#last = undefined;
+    this.#actions.restart();
+    this.#playback.reset();
     this.#voices.clear();
     this.#player?.stopAll();
     this.#model = frozen(this.#module.init(this.#util));
-    this.#onFrame(this.#frame);
+    this.#schedule.restart();
+    this.#initialized();
+    if (this.#schedule.mode !== "none") this.#onCompletedTicks(0);
     this.#draw();
+    this.#playback.schedule();
   }
 
-  get seed(): number {
-    return this.#seed;
-  }
+  get seed(): number { return this.#seed; }
 
   // ── input (the one path controls and pointer/key listeners share) ─
-  setParam(name: string, value: number | boolean | string): void {
-    // The single choke point for every live param mutation (widget edits,
-    // controlled host dispatch, scripted events all land here): validate +
-    // coerce against the declaration, dropping an unknown/mismatched value and
-    // clamping an out-of-range number — the same `checkParam` initial overrides use.
-    const coerced = sanitizeParamChange({ decl: this.#decl, name, value });
-    if (coerced === undefined) return;
-    this.#pending.push({ type: "param", name, value: coerced });
+  #queue(...intents: Intent[]): void {
+    const at = this.#completedTicks + (this.#schedule.mode === "request" ? this.#playback.elapsed : 0);
+    for (const intent of intents) this.#pending.push({ at, intent });
+    this.#playback.schedule();
   }
 
-  readonly trigger = (name: string): void => void this.#pending.push({ type: "trigger", name });
+  setParam(name: string, value: number | boolean | string): void {
+    // The single choke point for every live param mutation (widget edits,
+    // controlled host dispatch, scripted inputs all land here): validate +
+    // coerce against the declaration, dropping an unknown/mismatched value and
+    // clamping an out-of-range number — the same `checkParam` initial overrides use.
+    const coerced = sanitizeParamChange({ decl: this.#module.params, name, value });
+    if (coerced === undefined) return;
+    this.#queue({ type: "param", name, value: coerced });
+  }
+
+  readonly press = (name: string): void => void this.#queue({ type: "button", name });
 
   /** Pointer input; the log keeps only details that differ from the defaults (no modifier, a mouse, the left button), so a plain recording reads as before. */
   pointer(ev: ({ type: "mousedown" | "mouseup" | "mousemove"; x: number; y: number; cancelled?: true } & PointerDetails) | { type: "mouseleave" }): void {
-    if (ev.type === "mouseleave") {
-      this.#pending.push({ type: "mouseleave" });
-      return;
-    }
-    this.#pending.push({ type: ev.type, x: ev.x, y: ev.y, ...recordedDetails(ev), ...(ev.type === "mouseup" && ev.cancelled === true ? { cancelled: true } : {}) });
+    if (ev.type === "mouseleave") return void this.#queue({ type: "mouseleave" });
+    this.#queue({ type: ev.type, x: ev.x, y: ev.y, ...recordedDetails(ev), ...(ev.type === "mouseup" && ev.cancelled === true ? { cancelled: true } : {}) });
   }
 
   /** A scroll at (x, y) by (dx, dy) canvas pixels, one per DOM wheel event, unrounded (gesture-input.ts: what throws, what drops). */
   wheel(ev: { x: number; y: number; dx: number; dy: number }): void {
-    this.#pending.push(...gestureIntent(this.#module.gestures, { type: "wheel", x: ev.x, y: ev.y, dx: ev.dx, dy: ev.dy }));
+    this.#queue(...gestureIntent(this.#module.gestures, { type: "wheel", x: ev.x, y: ev.y, dx: ev.dx, dy: ev.dy }));
   }
 
   /** A zoom by `scale` about (x, y), one per pinch step, unrounded (gesture-input.ts). */
   pinch(ev: { x: number; y: number; scale: number }): void {
-    this.#pending.push(...gestureIntent(this.#module.gestures, { type: "pinch", x: ev.x, y: ev.y, scale: ev.scale }));
+    this.#queue(...gestureIntent(this.#module.gestures, { type: "pinch", x: ev.x, y: ev.y, scale: ev.scale }));
   }
 
   /** A person acted on an HTML node over the canvas (a press, a `#msg:` link, a close); recorded as an `html` line. */
-  readonly html = (msg: HtmlMsg): void => void this.#pending.push(msg);
+  readonly html = (msg: HtmlMsg): void => void this.#queue(msg.event === "link"
+    ? { type: "html", event: msg.event, key: msg.key, msg: msg.msg }
+    : { type: "html", event: msg.event, key: msg.key });
 
-  readonly key = (ev: { type: "keydown" | "keyup"; key: string }): void => void this.#pending.push({ type: ev.type, key: ev.key });
+  readonly key = (ev: { type: "keydown" | "keyup"; key: string }): void => void this.#queue({ type: ev.type, key: ev.key });
 
   // ── recorded output ──────────────────────────────────────────────
-  /** The recorded session as an events file: its `today` line first, so a replay sees the same `u.today`. */
-  eventsJSON(): string {
-    return JSON.stringify([{ type: "today", date: this.#today }, ...this.#log], null, 2);
-  }
+  /** Preserve civil readings even if a replay uses a different time zone database. */
+  inputsJSON(): string { return JSON.stringify([this.#clock ? { type: "clock-start", ...this.#clock.initial } : { type: "today", date: this.#today }, ...(this.#module.accepts?.motion ? [{ type: "motion", reduced: this.#reducedMotion }] : []), ...(this.#schedule.mode === "none" ? this.#log.map(({ tick: _tick, ...input }) => input) : this.#log)], null, 2); }
 
 
-  eventCount(): number {
-    return this.#log.length;
-  }
+  inputCount(): number { return this.#log.length; }
 
-  paramValues(): ParamValues<ParamsDecl> {
-    return this.#params;
-  }
+  paramValues(): ParamValues<ParamsDecl> { return this.#params; }
 
   // ── loop internals ───────────────────────────────────────────────
-  #loop(now: number): void {
-    // Reschedule up front so a slow frame doesn't drop the loop — but that means
-    // a throwing update/draw would otherwise recur uncaught every tick forever.
-    // Guard the whole frame: on a throw, stop (cancelling the just-scheduled rAF)
-    // and surface the error exactly once.
-    this.#raf = requestAnimationFrame((next) => this.#loop(next));
+  #guard(run: () => void): void {
     try {
-      looped(now, () => this.#step(now));
+      run();
     } catch (error) {
       this.stop();
       this.#reportError(error);
     }
   }
 
-  #step(now: number): void {
-    const last = this.#last ?? now;
-    this.#last = now;
-    if (this.#paused) {
-      this.#flushPending();
-      if (this.#dirty) this.#draw();
-      return;
-    }
-    this.#acc += this.#clock.advance(now - last);
-    let steps = 0;
-    while (this.#acc >= STEP_MS && steps < MAX_STEPS_PER_FRAME) {
-      this.#doFrame();
-      this.#acc -= STEP_MS;
-      steps += 1;
-    }
-    if (steps > 0) {
-      // `draw` depends only on the model and params, so an unchanged pair
-      // means an unchanged picture: a still figure costs almost nothing.
-      if (this.#dirty) this.#draw();
-      this.#onFrame(this.#frame);
-    }
+  #next(): number {
+    return Math.min(this.#schedule.due(this.#completedTicks), this.#voices.next);
+  }
+
+  #refresh(): void {
+    this.#schedule.refresh({ model: this.#model, params: this.#params }, this.#completedTicks);
+  }
+
+  #commit(): void {
+    this.#hits.tickEnded({ model: this.#model, params: this.#params });
+  }
+
+  #advance(): void {
+    const start = this.#completedTicks;
+    const untimed = this.#schedule.mode === "none";
+    // A wall redraw becomes the hit scene once its position is past,
+    // even if the scheduler skipped every intervening tick.
+    const seek = (position: number): void => {
+      if (this.#clock && position > this.#completedTicks) this.#commit();
+      this.#completedTicks = position;
+    };
+    const end = this.#playback.drain({
+      start, untimed, pending: this.#pending, next: () => this.#next(),
+      dispatch: (tick, batch) => {
+        seek(tick);
+        this.#flush(batch);
+        const due = !this.paused && this.#schedule.due(tick) === tick;
+        this.#schedule.delivered(tick, due);
+        if (due) this.#fold({ type: "tick", tick, t: tick / TICKS_PER_SECOND });
+        if (!untimed && !this.paused) this.#completedTicks++;
+        this.#refresh();
+        if (due || batch.length > 0) timed("sound", () => this.#collectSound());
+        else this.#voices.playDue(tick);
+        if (untimed || !this.paused) this.#commit();
+        if (untimed && this.#dirty) this.#draw();
+        return due;
+      },
+    });
+    seek(end);
+    if (this.#dirty) this.#draw();
+    if (start !== end) this.#onCompletedTicks(end);
   }
 
   #reportError(error: unknown): void {
     if (this.#errored) return;
     this.#errored = true;
     if (this.#onError !== undefined) this.#onError(error);
-    else console.error("dapple: sketch frame threw; loop stopped", error);
-  }
-
-  #doFrame(): void {
-    this.#flushPending();
-    this.#fold({ type: "tick", frame: this.#frame, t: this.#frame / TICKS_PER_SECOND });
-    timed("sound", () => this.#collectSound());
-    this.#frame += 1;
-    this.#hits.frameEnded({ model: this.#model, params: this.#params });
+    else console.error("dapple: figure threw; loop stopped", error);
   }
 
   // After a fold: the voices the model holds join the session's.
   #collectSound(): void {
     const sound = this.#module.sound;
     if (sound === undefined) return;
-    const frame = this.#frame;
-    this.#voices.add(sound(this.#model, this.#params), frame);
+    const timedRun = this.#schedule.mode !== "none";
+    this.#voices.add(sound(this.#model, this.#params), timedRun ? this.#currentTick : Math.floor(performance.now() * TICKS_PER_SECOND / 1000), timedRun);
   }
 
-  #flushPending(): void {
-    if (this.#pending.length === 0) return;
-    const intents = this.#pending;
-    this.#pending = [];
+  #flush(intents: Intent[]): void {
+    this.#currentTick = this.#completedTicks;
+    if (intents.length === 0) return;
     // Input redraws even when the model is unchanged, so what draw derives from
     // the moment (the cursor, over-canvas inputs) never lags an interaction.
-    this.#dirty = true;
+    this.#readClock();
     for (const intent of intents) {
-      const entry: TeaScriptEvent = { frame: this.#frame, ...intent };
+      const entry: TeaScriptInput = { tick: this.#completedTicks, ...intent };
+      if (!this.#actions.gate.accepts(entry)) {
+        if (entry.type === "button") console.warn(`dapple: ignoring undeclared button "${entry.name}"`);
+        continue;
+      }
+      this.#dirty = true;
       this.#log.push(entry);
-      const emitted = this.#foldIntent(entry, intent);
+      const emitted = this.#actions.dispatch(entry, intent);
+      this.#refresh();
       // Fire after the fold so a `param` entry's value is already applied to
       // `#params` — a watcher reading `paramValues()` sees the new value.
       this.#onEvent?.(emitted);
@@ -327,60 +354,15 @@ export class Runtime {
     probe?.folded(intents.map((i) => i.type));
   }
 
-  // Fold one queued intent and return the entry to stream. A `param` keeps its
-  // clean shape (definitionally applied, no verdict); every interaction carries
-  // the engagement verdict (accumulated `handled` names + model-reference change).
-  #foldIntent(entry: TeaScriptEvent, intent: Intent): EmittedEvent {
-    if (intent.type === "param") {
-      this.#fold(this.#toMsg(intent));
-      return entry;
-    }
-    this.#handledNames = [];
-    const msg = this.#toMsg(intent);
-    const changed = this.#fold(msg);
-    const emitted = { ...entry, handled: [...this.#handledNames], changed };
-    return "targets" in msg ? carryTargets(emitted, msg) : emitted;
-  }
-
-  #toMsg(intent: Intent): Msg {
-    switch (intent.type) {
-      case "mousedown":
-      case "mouseup":
-      case "mousemove": {
-        if (intent.x !== undefined) this.#mouseX = intent.x;
-        if (intent.y !== undefined) this.#mouseY = intent.y;
-        const { target, targets } = this.#hits.at([this.#mouseX, this.#mouseY]);
-        const { details, state } = pointerDetails(this.#clicks, { ...intent, frame: this.#frame, x: this.#mouseX, y: this.#mouseY });
-        this.#clicks = state;
-        return pointerMsg(intent.type, { at: { x: this.#mouseX, y: this.#mouseY, target, targets, ...details }, cancelled: intent.cancelled === true });
-      }
-      case "wheel":
-      case "pinch":
-        // A gesture is at its own point; it does not move the pointer.
-        return withHit(gestureMsg(intent, { x: intent.x ?? 0, y: intent.y ?? 0, target: undefined, targets: [] }), this.#hits.lazyAt([intent.x ?? 0, intent.y ?? 0]));
-      case "mouseleave":
-        return { type: "pointer", phase: "leave" };
-      case "keydown":
-      case "keyup":
-        return keyMsg(intent.type, intent.key ?? "");
-      case "param":
-        this.#params = Object.freeze({ ...this.#params, [intent.name]: intent.value });
-        this.#dirty = true;
-        return { type: "param", name: intent.name, value: intent.value };
-      case "trigger":
-        return { type: "trigger", name: intent.name };
-      case "html":
-        return intent;
-    }
-  }
-
-  #fold(msg: Msg): boolean {
+  #fold(msg: Msg | ClickMsg): boolean {
+    if (msg.type === "tick" && !this.#actions.gate.message(msg)) return false;
     const next = probe === undefined ? this.#module.update(this.#model, msg, this.#util) : probe.time(`update:${msg.type}`, () => this.#module.update(this.#model, msg, this.#util));
-    // A box sketch (no lint) whose update switch omits a Msg case returns
+    // A box figure (no lint) whose update switch omits a Msg case returns
     // undefined here; without this guard the model silently becomes undefined
     // and draw crashes downstream with a confusing error. Fail loud, naming the
     // unhandled msg.type so the author knows which case to add.
-    if (next === undefined) throw new UnhandledMsgError({ msgType: msg.type, ...("phase" in msg ? { phase: msg.phase } : {}) });
+    // A figure without a model can return its unchanged undefined model.
+    if (next === undefined && this.#model !== undefined) throw new UnhandledMsgError({ msgType: msg.type, ...("phase" in msg ? { phase: msg.phase } : {}) });
     // Reference-change is the free engagement signal — compute before freezing
     // (frozen() returns the same reference it froze, so it must run first).
     const changed = next !== this.#model;
@@ -393,13 +375,13 @@ export class Runtime {
     this.#dirty = false;
     const model = this.#model;
     const params = this.#params;
-    const { placements, scene } = this.#surface.draw(model, params, this.#voices.takeSounded());
+    const { placements, scene } = this.#surface.draw(model, params, this.#voices.takeSounded(), this.#schedule.budgeted);
     this.#hits.drew({ model, params, scene });
     this.#onPlace?.(placements);
   }
 
   #recordLog(...[args, at]: [readonly unknown[], LogAt?]): void {
     const message = args.map((a) => (typeof a === "string" ? a : JSON.stringify(a))).join(" ");
-    this.#onLog({ message, ...at, frame: at?.frame ?? this.#frame });
+    this.#onLog({ message, ...at, tick: at?.tick ?? this.#currentTick });
   }
 }

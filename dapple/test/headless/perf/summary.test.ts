@@ -1,5 +1,5 @@
 // `cli perf`'s numbers from one run: frame intervals, latency, spans by step,
-// picture totals and what ran inside a long frame.
+// symbol totals and what ran inside a long frame.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PerfRun } from "../../../src/core/perf-data.js";
@@ -53,9 +53,9 @@ test("each step counts the frames, presents and inputs inside it", () => {
   assert.equal(pan.longFrames.n, 1);
 });
 
-test("pictures total their versions and lowered tiles; a long frame lists the runtime spans inside it", () => {
+test("symbols total their versions and lowered tiles; a long frame lists the runtime spans inside it", () => {
   const s = summarize(run);
-  assert.deepEqual(s.pictures.map((p) => [p.key, p.versions, p.tiles]), [["map", 0, 2], ["tree", 1, 1]]);
+  assert.deepEqual(s.symbols.map((p) => [p.key, p.versions, p.tiles]), [["map", 0, 2], ["tree", 1, 1]]);
   const long = s.longFrames[0];
   assert.ok(long !== undefined);
   assert.equal(long.phase, "pan");

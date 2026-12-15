@@ -1,8 +1,8 @@
-// The sketch's own line in a stack: the first frame outside dapple's
+// The figure's own line in a stack: the first frame outside dapple's
 // runtime (scene, gpu, device, core, headless) and outside Node and packages. A
 // warning names it so an agent can go to the call; an error's transcript line
-// lists the sketch frames of its stack, up to the runner that called the
-// sketch. Paths under the working directory are
+// lists the figure frames of its stack, up to the runner that called the
+// figure. Paths under the working directory are
 // shown relative to it.
 
 /** `file:line:col` of a stack line, or undefined for a frame without a location. */
@@ -29,12 +29,12 @@ export function runtimePaths(a: { moduleUrl: string; ownFrame: string | undefine
   else if (own !== undefined) bundle.push(own);
   return {
     runtime: [...srcs.flatMap((src) => ["scene/", "gpu/", "device/", "core/", "headless/"].map((dir) => src + dir)), ...bundle],
-    // The runner and the browser surface call the sketch: frames below them are their callers, not the sketch.
+    // The runner and the browser surface call the figure: frames below them are their callers, not the figure.
     roots: srcs.flatMap((src) => ["headless/tea-runtime/runner.ts", "browser/scene/"].map((dir) => src + dir)),
   };
 }
 
-/** Path prefixes of the runtime's frames, and of the frames that call the sketch. */
+/** Path prefixes of the runtime's frames, and of the frames that call the figure. */
 export interface RuntimePaths {
   readonly runtime: readonly string[];
   readonly roots: readonly string[];
@@ -57,7 +57,7 @@ function workingDir(): string | undefined {
 }
 
 
-/** The stack's frames that belong to the sketch, nearest first, as `path:line:col`. */
+/** The stack's frames that belong to the figure, nearest first, as `path:line:col`. */
 export function sketchFrames(stack: string | undefined, known?: RuntimePaths): string[] {
   const { runtime, roots } = known ?? ownPaths();
   const cwd = workingDir();
@@ -75,13 +75,13 @@ export function sketchFrames(stack: string | undefined, known?: RuntimePaths): s
 class CallSiteError extends Error {
   name = "CallSiteError";
   constructor() {
-    super("where the sketch made the call");
+    super("where the figure made the call");
   }
 }
 
 /** A stack captured at the current call. */
 function capture(): CallSiteError {
-  // The recorder can be a dozen frames deep (groups, picture bodies); V8 keeps 10 by default.
+  // The recorder can be a dozen frames deep (groups, symbol bodies); V8 keeps 10 by default.
   const limit: unknown = Reflect.get(Error, "stackTraceLimit");
   Reflect.set(Error, "stackTraceLimit", 64);
   try {
@@ -91,7 +91,7 @@ function capture(): CallSiteError {
   }
 }
 
-/** Where the sketch made the current call, as `path:line:col`, or undefined when no frame of the stack is the sketch's. */
+/** Where the figure made the current call, as `path:line:col`, or undefined when no frame of the stack is the figure's. */
 export function sketchLine(): string | undefined {
   return sketchFrames(capture().stack)[0];
 }
@@ -164,7 +164,7 @@ function ownRawPaths(): RuntimePaths {
   return rawPaths;
 }
 
-/** The key of a site: the first frame outside the runtime and its callers up to the runner, as generated positions; undefined when no frame is the sketch's. */
+/** The key of a site: the first frame outside the runtime and its callers up to the runner, as generated positions; undefined when no frame is the figure's. */
 function siteKey(frames: readonly RawFrame[]): string | undefined {
   const { runtime, roots } = ownRawPaths();
   let key: string | undefined;
@@ -197,14 +197,14 @@ export class CallSites {
     // An ordinary error at the same depth: its `.stack` is the engine's text, source-mapped and with absolute paths.
     const error = capture();
     if (key === undefined || this.#sites.size >= MAX_SITES) return siteOf(error);
-    // A kept site keeps the text: an unformatted stack holds its frames' receivers (a sketch's objects) for the run.
+    // A kept site keeps the text: an unformatted stack holds its frames' receivers (a figure's objects) for the run.
     const site = siteOf(error.stack);
     this.#sites.set(key, site);
     return site;
   }
 }
 
-/** ` (at path:line:col)` for a message, or "" when the sketch's line is not known. */
+/** ` (at path:line:col)` for a message, or "" when the figure's line is not known. */
 export function atSketchLine(): string {
   const at = sketchLine();
   return at === undefined ? "" : ` (at ${at})`;

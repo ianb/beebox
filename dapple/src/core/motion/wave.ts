@@ -72,7 +72,7 @@ export function hop(...args: [t: number, period: number, shape?: { readonly phas
  * A struck, shaken or plucked thing settling: a sine of `period` seconds
  * that starts at 0, swings to about ±1 and halves every `halfLife` seconds.
  * 0 before `t` = 0. For a bell, a shake, a wobble on landing:
- * `angle = 0.4 * jiggle(t - struckAt, 0.8, 0.5)`.
+ * `angle = 24 * jiggle(t - struckAt, 0.8, 0.5)`.
  */
 export function jiggle(...args: [t: number, period: number, halfLife: number]): number {
   const [t, period, halfLife] = args;

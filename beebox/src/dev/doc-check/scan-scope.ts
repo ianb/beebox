@@ -37,6 +37,9 @@ const FILE_PATH_EXEMPT_PREFIXES = [
   "research/",
   // Cumulative release log: each entry quotes paths as of its release.
   "schedules/sdk-update/agent-sdk-notes.md",
+  // The pinned dapple copy's dated records and its experiments log: each entry quotes paths as of its date.
+  "dapple/history/",
+  "dapple/EXPERIMENTS.md",
 ];
 
 export function isFilePathExempt(rel: string): boolean {

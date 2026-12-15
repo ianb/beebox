@@ -9,7 +9,7 @@ import { openTextMeasurer } from "../../../src/device/open.js";
 
 test("baselineGap: below top and middle, zero at alphabetic, above bottom", async () => {
   const m = await openTextMeasurer();
-  const font = fontString({ size: 24, font: "sans-serif", style: "normal" });
+  const font = fontString({ fontSize: 24, fontFamily: "sans-serif", fontWeight: 400, fontStyle: "normal" });
   const top = m.baselineGap(font, "top");
   const middle = m.baselineGap(font, "middle");
   assert.equal(m.baselineGap(font, "alphabetic"), 0);

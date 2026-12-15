@@ -1,7 +1,7 @@
 // Auto-generated control panel — the design's core claim that data flow is data.
-// Given a sketch's `params` declaration, this emits plain HTML inputs (range /
+// Given a figure's `params` declaration, this emits plain HTML inputs (range /
 // checkbox / toggle buttons / text / button); no widget library, no two-way binding. A widget
-// edit calls back into the runtime's `setParam`/`trigger` — the SAME path a
+// edit calls back into the runtime's `setParam`/`press` — the SAME path a
 // scripted event takes — so widgets dispatch, they never touch model state. The
 // declaration → control resolution lives in controls-model.ts, shared with the
 // React `<ParamControls>` so both UIs render an identical control set.
@@ -18,10 +18,10 @@ export interface ControlDeps {
   decl: ParamsDecl;
   values: ParamValues<ParamsDecl>;
   onParam: (name: string, value: number | boolean | string) => void;
-  onTrigger: (name: string) => void;
+  onPress: (name: string) => void;
   /** CSS class prefix ("" for the playground styles, "dapple-" for figure.css). */
   classPrefix?: string;
-  /** Params whose inputs sit over the canvas instead (`v.control`): left out of the panel. */
+  /** Params whose inputs sit over the canvas instead (`d.control`): left out of the panel. */
   exclude?: ReadonlySet<string>;
 }
 
@@ -102,14 +102,14 @@ function textInput(deps: Deps<"text">): HTMLInputElement | HTMLTextAreaElement {
   return input;
 }
 
-function triggerButton(deps: { model: Extract<ControlModel, { kind: "trigger" }>; onTrigger: ControlDeps["onTrigger"]; prefix: string }): HTMLButtonElement {
+function paramButton(deps: { model: Extract<ControlModel, { kind: "button" }>; onPress: ControlDeps["onPress"]; prefix: string }): HTMLButtonElement {
   const { model } = deps;
   const button = document.createElement("button");
   button.type = "button";
-  button.className = `${deps.prefix}trigger-btn`;
+  button.className = `${deps.prefix}param-button`;
   button.textContent = model.label;
   if (model.hint !== undefined) button.title = model.hint;
-  button.addEventListener("click", () => deps.onTrigger(model.name));
+  button.addEventListener("click", () => deps.onPress(model.name));
   return button;
 }
 
@@ -147,7 +147,7 @@ function shower(element: HTMLInputElement | HTMLTextAreaElement): BareInput["sho
  * The bare native input for one param (no row, caption or readout), labelled
  * for assistive tech by the param's label: what an over-canvas control shows.
  */
-export function bareInput(deps: { model: ControlModel; onParam: ControlDeps["onParam"]; onTrigger: ControlDeps["onTrigger"]; prefix: string }): BareInput {
+export function bareInput(deps: { model: ControlModel; onParam: ControlDeps["onParam"]; onPress: ControlDeps["onPress"]; prefix: string }): BareInput {
   const { model, prefix, onParam } = deps;
   const made = ((): BareInput => {
     switch (model.kind) {
@@ -168,16 +168,16 @@ export function bareInput(deps: { model: ControlModel; onParam: ControlDeps["onP
         const input = textInput({ model, onParam, prefix });
         return { element: input, show: shower(input) };
       }
-      case "trigger":
-        return { element: triggerButton({ model, onTrigger: deps.onTrigger, prefix }), show: () => {} };
+      case "button":
+        return { element: paramButton({ model, onPress: deps.onPress, prefix }), show: () => {} };
     }
   })();
-  if (model.kind !== "trigger") made.element.setAttribute("aria-label", model.label);
+  if (model.kind !== "button") made.element.setAttribute("aria-label", model.label);
   if (model.hint !== undefined) made.element.title = model.hint;
   return made;
 }
 
-function controlFor(deps: { model: ControlModel; onParam: ControlDeps["onParam"]; onTrigger: ControlDeps["onTrigger"]; prefix: string }): HTMLElement {
+function controlFor(deps: { model: ControlModel; onParam: ControlDeps["onParam"]; onPress: ControlDeps["onPress"]; prefix: string }): HTMLElement {
   const { model, prefix } = deps;
   switch (model.kind) {
     case "number":
@@ -188,12 +188,12 @@ function controlFor(deps: { model: ControlModel; onParam: ControlDeps["onParam"]
       return choiceRow({ model, onParam: deps.onParam, prefix });
     case "text":
       return row(model, { control: textInput({ model, onParam: deps.onParam, prefix }), prefix });
-    case "trigger":
-      return triggerButton({ model, onTrigger: deps.onTrigger, prefix });
+    case "button":
+      return paramButton({ model, onPress: deps.onPress, prefix });
   }
 }
 
-/** Build the panel of param widgets for a sketch declaration. */
+/** Build the panel of param widgets for a figure declaration. */
 export function buildControls(deps: ControlDeps): HTMLElement {
   const prefix = deps.classPrefix ?? "";
   const panel = document.createElement("div");
@@ -206,40 +206,40 @@ export function buildControls(deps: ControlDeps): HTMLElement {
   if (models.length === 0) {
     const empty = document.createElement("p");
     empty.className = `${prefix}muted`;
-    empty.textContent = "This sketch declares no params.";
+    empty.textContent = "This figure declares no params.";
     panel.append(empty);
     return panel;
   }
-  // Neighboring triggers share one wrapping row of buttons at their natural width (not the label column).
-  let triggers: HTMLElement | undefined;
+  // Neighboring buttons share one wrapping row of buttons at their natural width (not the label column).
+  let buttons: HTMLElement | undefined;
   for (const model of models) {
-    const control = controlFor({ model, onParam: deps.onParam, onTrigger: deps.onTrigger, prefix });
-    if (model.kind !== "trigger") {
-      triggers = undefined;
+    const control = controlFor({ model, onParam: deps.onParam, onPress: deps.onPress, prefix });
+    if (model.kind !== "button") {
+      buttons = undefined;
       panel.append(control);
       continue;
     }
-    if (triggers === undefined) {
-      triggers = document.createElement("div");
-      triggers.className = `${prefix}trigger-row`;
-      panel.append(triggers);
+    if (buttons === undefined) {
+      buttons = document.createElement("div");
+      buttons.className = `${prefix}button-row`;
+      panel.append(buttons);
     }
-    triggers.append(control);
+    buttons.append(control);
   }
   return panel;
 }
 
 // ── over-canvas inputs ───────────────────────────────────────────────
-// Native param inputs laid over the canvas where the sketch's `v.control`
+// Native param inputs laid over the canvas where the figure's `d.control`
 // placed them. Positions are percentages of the canvas's logical size, so the
-// inputs track the canvas when CSS scales it. An input the sketch stops placing
+// inputs track the canvas when CSS scales it. An input the figure stops placing
 // is hidden, not removed, so a focused field keeps its state across frames.
 
 export class ControlOverlay {
   #stage: HTMLElement;
   #size: { width: number; height: number };
   #decl: ParamsDecl;
-  #handlers: Pick<ControlDeps, "onParam" | "onTrigger">;
+  #handlers: Pick<ControlDeps, "onParam" | "onPress">;
   #inputs = new Map<string, BareInput>();
   #shown = "";
   #onShownChange: (names: ReadonlySet<string>) => void;
@@ -248,7 +248,7 @@ export class ControlOverlay {
     stage: HTMLElement;
     size: { width: number; height: number };
     decl: ParamsDecl;
-    handlers: Pick<ControlDeps, "onParam" | "onTrigger">;
+    handlers: Pick<ControlDeps, "onParam" | "onPress">;
     /** Called when the set of placed params changes (the panel leaves them out). */
     onShownChange: (names: ReadonlySet<string>) => void;
   }) {
@@ -295,7 +295,7 @@ export class ControlOverlay {
     const { box } = at;
     const { width, height } = this.#size;
     const style = input.style;
-    style.fontSize = `${(box.size ?? 14) * at.scale}px`;
+    style.fontSize = `${(box.fontSize ?? 14) * at.scale}px`;
     style.fontWeight = box.bold === true ? "bold" : "";
     style.textAlign = box.align ?? "";
     style.display = "";

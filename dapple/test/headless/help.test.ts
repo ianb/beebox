@@ -21,7 +21,7 @@ test("every cli command answers --help with its usage, and exits 0", async () =>
   const results = await Promise.all(names.map(async (name) => ({ name, ...(await node("src/headless/cli/main.ts", [name, "--help"])) })));
   for (const { name, code, out } of results) {
     assert.equal(code, 0, `cli ${name} --help exited ${String(code)}:\n${out}`);
-    assert.ok(out.startsWith(`usage: cli ${name} `), `cli ${name} --help printed:\n${out}`);
+    assert.ok(out.startsWith(`usage: pnpm cli ${name} `), `cli ${name} --help printed:\n${out}`);
   }
 });
 
@@ -31,7 +31,23 @@ test("cli with no command, help, or -h lists every command", () => {
     const listed = new Set(text.split("\n").map((line) => /^ {2}(\S+)/u.exec(line)?.[1]));
     for (const name of Object.keys(COMMANDS)) assert.ok(listed.has(name), `${JSON.stringify(argv)} lists ${name}`);
   }
+  assert.match(helpRequest(["run", "--help"]) ?? "", /--ticks <N> +runs ticks 0 through N−1/u);
   assert.equal(helpRequest(["run", "a-tea.ts"]), undefined, "no help asked: the command runs");
+});
+
+test("help routes authors to the figure index and inspection guides", () => {
+  assert.ok(helpRequest(["--help"])?.endsWith("(installed: node_modules/@ianb/dapple/docs/start.md)."));
+  for (const name of Object.keys(COMMANDS)) {
+    const closing = helpRequest([name, "--help"])?.split("\n").at(-1) ?? "";
+    const [, file, anchor] = /^See ([^#]+)#([a-z-]+)/u.exec(closing) ?? [];
+    assert.ok(file && anchor, closing);
+    const headings = readFileSync(join(ROOT, file), "utf8").split("\n").filter(l => l.startsWith("#")).map(l => l.replace(/^#+ /u, "").toLowerCase().replaceAll(" ", "-"));
+    assert.ok(headings.includes(anchor), closing);
+  }
+  for (const command of ["perf", "sheet", "animate"]) assert.match(helpRequest([command, "--help"]) ?? "", /docs\/[a-z-]+\.md#/u);
+  for (const [flag, line] of COMMANDS.run.options) {
+    if (["--timing", "--hits", "--detail", "--scene [first]"].includes(flag)) assert.ok(line.includes("docs/"), flag);
+  }
 });
 
 test("main.ts dispatches exactly the commands the help table names", () => {
@@ -55,4 +71,11 @@ test("every package script that runs a TypeScript file answers --help, and exits
     assert.equal(code, 0, `${file} --help exited ${String(code)}:\n${out}`);
     assert.match(out, /^usage: /u, `${file} --help`);
   }
+});
+
+test("installed help names dapple and flags the live page's viewport limits", async () => {
+  const { out, code } = await node("bin/dapple.js", ["page", "--help"]);
+  assert.equal(code, 0, out);
+  assert.match(out, /^usage: dapple page .*\n\n.*taller than the viewport.*mountFigure/u);
+  assert.match(helpRequest([]) ?? "", /^usage: dapple <command>/u);
 });

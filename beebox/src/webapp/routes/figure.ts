@@ -9,13 +9,11 @@
  * compiler (`bundleView`), externalizing the runtime libraries — the harness
  * provides `p5`/`three`/`d3` to the sketch, which must not import them.
  *
- * A dapple figure's entry is type-checked against the sketch contract
- * first; a type error is returned the same way, as a compile error.
- *
- * When a stills set is published for exactly the bytes this compile read
- * (`core/figure-stills-cache.ts`), the module also exports its image paths
- * as `"bbx:stills"` (`shared/figure-stills.ts`); without one it exports none
- * and the figure draws its stills live.
+ * A dapple figure's entry is type-checked against the figure contract
+ * first; a type error is returned the same way, as a compile error. A
+ * dapple figure's manifest, `dapple.json` beside the entry, is validated with
+ * dapple's own check and its presentation fields ride along as the
+ * `bbxFigureManifest` export; an invalid manifest is a compile error too.
  *
  * On a compile error we return a figure-shaped module exporting
  * `figureError` (a string), NOT the views route's React error component — the
@@ -25,6 +23,7 @@
  */
 
 import type { FastifyInstance } from "fastify";
+import type { Manifest } from "@ianb/dapple/sketch-check";
 import * as path from "node:path";
 import * as fs from "node:fs/promises";
 import { bundleView } from "../views/compiler/compile.js";
@@ -32,8 +31,9 @@ import { resolveBoxNamespacePathOnDisk } from "../../lib/box-namespace-resolve.j
 import { attachDirOwnerBasename, cardBasename, isAttachDirName } from "../../shared/attach-path.js";
 import { isWithin } from "../../lib/box-containment.js";
 import { parseFrontmatterObject } from "../../cards/frontmatter.js";
+import { errorMessage } from "../../shared/error-guards.js";
+import { isRecord } from "../../shared/is-record.js";
 import { checkFigureSketch, FigureCheckUnavailableError, type FigureSketchCheck } from "../../core/figure-sketch-check.js";
-import { stillsExportFor } from "../../core/figure-stills-cache.js";
 
 /**
  * Runtime libraries the harness injects into a sketch. Externalized so a stray
@@ -54,6 +54,66 @@ interface RegisterFigureRoutesOptions {
  */
 function figureErrorModule(message: string, outdated?: string): string {
   return `export const figureError = ${JSON.stringify(message)};\n${outdated === undefined ? "" : `export const figureOutdated = ${JSON.stringify(outdated)};\n`}`;
+}
+
+/**
+ * The manifest fields `mountFigure` reads (dapple's `presentation.ts`): the
+ * accessible description, the panel and autoplay defaults, and the renderer
+ * preference. The rest of `dapple.json` is for runs and the gallery.
+ */
+interface FigureManifest {
+  description?: string;
+  presentation?: { panel?: boolean; autoplay?: boolean };
+  renderers?: { preferred?: "gpu" | "svg" };
+}
+
+/** A manifest the figure cannot use: unreadable, not JSON, outside the figure, or refused by dapple's `validateManifest`. */
+class FigureManifestError extends Error {
+  name = "FigureManifestError";
+  constructor(options: { file: string; detail: string }) {
+    super(`${options.file}: ${options.detail}`);
+  }
+}
+
+/** The figure's manifest is `dapple.json` beside its entry (`realSource`, a real path in the box). */
+const MANIFEST_NAME = "dapple.json";
+
+/**
+ * The mount's fields of the `dapple.json` beside a dapple entry, or null when
+ * the figure has none. The manifest is held to the source's constraints: its
+ * real path is in the box and in the entry's own directory.
+ */
+async function readFigureManifest(realSource: string, realRoot: string): Promise<FigureManifest | null> {
+  const dir = path.dirname(realSource);
+  const file = path.relative(realRoot, path.join(dir, MANIFEST_NAME));
+  let real: string;
+  try {
+    real = await fs.realpath(path.join(dir, MANIFEST_NAME));
+  } catch (e) {
+    if (isRecord(e) && e["code"] === "ENOENT") return null;
+    throw e;
+  }
+  if (!isWithin(realRoot, real) || path.dirname(real) !== dir) throw new FigureManifestError({ file, detail: "the manifest must stay inside the figure" });
+  let raw: unknown;
+  try {
+    raw = JSON.parse(await fs.readFile(real, "utf8"));
+  } catch (e) {
+    throw new FigureManifestError({ file, detail: errorMessage(e) });
+  }
+  // Loaded on the first figure with a manifest. The sketch-check entry does not load the runner.
+  const validateManifest: (value: unknown) => asserts value is Manifest = (await import("@ianb/dapple/sketch-check")).validateManifest;
+  try {
+    validateManifest(raw);
+  } catch (e) {
+    // Every refusal names the manifest: a moment's clock is refused by the wall clock's own error type, not CliError.
+    throw new FigureManifestError({ file, detail: errorMessage(e) });
+  }
+  const preferred = raw.renderers?.preferred;
+  return {
+    ...(raw.description === undefined ? {} : { description: raw.description }),
+    ...(raw.presentation === undefined ? {} : { presentation: raw.presentation }),
+    ...(preferred === undefined ? {} : { renderers: { preferred } }),
+  };
 }
 
 /** The card that owns the attach scope holding `sourcePath` (absolute), or null. */
@@ -83,16 +143,20 @@ async function owningCard(sourcePath: string, root: string): Promise<string | nu
   return card === undefined ? null : path.join(parent, card);
 }
 
+/** Whether the card's `runtime` is dapple. */
+async function isDappleCard(card: string): Promise<boolean> {
+  return parseFrontmatterObject(await fs.readFile(card, "utf8"))?.["runtime"] === "dapple";
+}
+
 /**
- * For a dapple figure, the sketch contract check
+ * For a dapple figure, the figure contract check
  * (`core/figure-sketch-check.ts`): a type error becomes the figure's error,
- * as `bbx figure run` reports it, and one that names a removed call also
- * marks the figure as written for the earlier dapple. Null when the
- * figure is clean or not a dapple figure.
+ * as `bbx figure run` reports it, and one that names a spelling dapple
+ * retired also marks the figure as written for the earlier dapple. Null
+ * when the figure is clean.
  */
-async function sketchCheckModule(options: { card: string; source: string; root: string }): Promise<string | null> {
-  const { card, source, root } = options;
-  if (parseFrontmatterObject(await fs.readFile(card, "utf8"))?.["runtime"] !== "dapple") return null;
+async function sketchCheckModule(options: { source: string; root: string }): Promise<string | null> {
+  const { source, root } = options;
   let check: FigureSketchCheck;
   try {
     check = await checkFigureSketch(root, source);
@@ -101,7 +165,7 @@ async function sketchCheckModule(options: { card: string; source: string; root: 
     throw e;
   }
   if (check.ok) return null;
-  const message = `${path.relative(root, source)}: the sketch does not type-check:\n${check.lines.join("\n")}`;
+  const message = `${path.relative(root, source)}: the figure does not type-check:\n${check.lines.join("\n")}`;
   return figureErrorModule(message, check.removed);
 }
 
@@ -190,12 +254,23 @@ export function registerFigureRoutes(options: RegisterFigureRoutesOptions): void
         return reply.status(404).send({ error: "Source not found" });
       }
 
-      const failedCheck = await sketchCheckModule({ card, source: realResolved, root: realRoot });
+      const dapple = await isDappleCard(card);
+      const failedCheck = dapple ? await sketchCheckModule({ source: realResolved, root: realRoot }) : null;
       if (failedCheck !== null) {
         return reply
           .header("Content-Type", "application/javascript")
           .header("Cache-Control", "no-cache")
           .send(failedCheck);
+      }
+      let manifest: FigureManifest | null = null;
+      try {
+        manifest = dapple ? await readFigureManifest(realResolved, realRoot) : null;
+      } catch (e) {
+        if (!(e instanceof FigureManifestError)) throw e;
+        return reply
+          .header("Content-Type", "application/javascript")
+          .header("Cache-Control", "no-cache")
+          .send(figureErrorModule(e.message));
       }
 
       try {
@@ -204,12 +279,11 @@ export function registerFigureRoutes(options: RegisterFigureRoutesOptions): void
         // an edited *imported* helper (it keys on the entry's stat only); a
         // single-file sketch recompiles in milliseconds, and FigureView only
         // fetches on mount + file-change (not polled), so freshness beats reuse.
-        const { output, sources } = await bundleView(realResolved, { external: FIGURE_EXTERNALS, cache: false, images: true });
-        const stills = await stillsExportFor({ boxRoot: realRoot, output, sources });
+        const { output } = await bundleView(realResolved, { external: FIGURE_EXTERNALS, cache: false, images: true });
         return reply
           .header("Content-Type", "application/javascript")
           .header("Cache-Control", "no-cache")
-          .send(output + stills);
+          .send(manifest === null ? output : `${output}export const bbxFigureManifest = ${JSON.stringify(manifest)};\n`);
       } catch (e) {
         // The message may include the offending source line — intended: on a
         // single-owner box the figure's author is its viewer, so the compile

@@ -1,6 +1,6 @@
 // `cli perf`'s text summary: one line per script step and the whole run
 // (each number the median over the runs), then for the median run the
-// runtime phases by time, the costliest picture keys and the longest
+// runtime phases by time, the costliest symbol keys and the longest
 // animation frames with what ran in them.
 import type { PerfResult } from "./run.js";
 import type { Dist, RunSummary, WindowSummary } from "./summary.js";
@@ -45,10 +45,10 @@ function medianRun(runs: readonly RunSummary[]): RunSummary | undefined {
 function details(run: RunSummary): string[] {
   const lines = ["", "Runtime phases, median run (ms per second of the run; per frame p50/p95/max; calls):"];
   for (const s of run.whole.spans.slice(0, 16)) lines.push(`  ${s.name.padEnd(20)} ${f1(s.perSecond).padStart(7)} ms/s  ${d3(s.perFrame).padStart(16)}  ×${String(s.calls)}`);
-  const pics = run.pictures.slice(0, 10);
-  if (pics.length > 0) {
-    lines.push("", "Pictures recorded and lowered afresh, median run (versions, record ms; tiles, lower ms):");
-    for (const p of pics) lines.push(`  ${p.key.padEnd(28).slice(0, 28)} ${String(p.versions).padStart(4)} ${f1(p.recordMs).padStart(8)}  ${String(p.tiles).padStart(5)} ${f1(p.lowerMs).padStart(8)}`);
+  const symbols = run.symbols.slice(0, 10);
+  if (symbols.length > 0) {
+    lines.push("", "Symbols recorded and lowered afresh, median run (versions, record ms; tiles, lower ms):");
+    for (const p of symbols) lines.push(`  ${p.key.padEnd(28).slice(0, 28)} ${String(p.versions).padStart(4)} ${f1(p.recordMs).padStart(8)}  ${String(p.tiles).padStart(5)} ${f1(p.lowerMs).padStart(8)}`);
   }
   const longs = run.longFrames.slice(0, 6);
   if (longs.length > 0) {

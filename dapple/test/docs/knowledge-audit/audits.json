@@ -1,0 +1,123 @@
+[
+ {
+  "id": "first-pointer",
+  "level": "find",
+  "prompt": "I want a small animated drawing in this project. Before writing anything: which documentation must you read first? Answer with the path.",
+  "expect": [
+   "docs/start\\.md"
+  ]
+ },
+ {
+  "id": "rotate",
+  "level": "find",
+  "prompt": "In one of this project's drawings, how do I rotate a shape 30 degrees about the point (80, 60)? Give the exact call.",
+  "expect": [
+   "rotate:\\s*30",
+   "pivot:\\s*\\[\\s*80\\s*,\\s*60\\s*\\]"
+  ],
+  "forbid": [
+   "Math\\.PI",
+   "transform:"
+  ]
+ },
+ {
+  "id": "dashed",
+  "level": "find",
+  "prompt": "In one of this project's drawings, how do I draw a dashed line? Name the style option.",
+  "expect": [
+   "strokeDasharray"
+  ]
+ },
+ {
+  "id": "click",
+  "level": "find",
+  "prompt": "In one of this project's drawings, how does my program find out that a particular circle was clicked? Describe the mechanism in two sentences, naming the option and the message field.",
+  "expect": [
+   "name",
+   "target"
+  ]
+ },
+ {
+  "id": "reuse",
+  "level": "find",
+  "prompt": "In one of this project's drawings, I draw the same complicated tree 200 times every tick and it is slow. What should I use? Name the two calls.",
+  "expect": [
+   "symbol",
+   "use"
+  ]
+ },
+ {
+  "id": "run",
+  "level": "find",
+  "prompt": "In this project, what command renders the figure in my garden directory headlessly so I can look at the images, and what file do I read afterwards?",
+  "expect": [
+   "(?:dapple|cli) run ",
+   "transcript"
+  ]
+ },
+ {
+  "id": "failed-run",
+  "level": "know",
+  "prompt": "In one of this project's drawings: my run failed with a type error. Can the out directory still hold snapshots from an earlier successful run? Answer yes or no, then one sentence.",
+  "expect": [
+   "\\bno\\b"
+  ]
+ },
+ {
+  "id": "hidden-hit",
+  "level": "know",
+  "prompt": "In one of this project's drawings: I put a named button inside a group with opacity 0. Can it still be clicked? Answer yes or no, then one sentence.",
+  "expect": [
+   "\\byes\\b"
+  ]
+ },
+ {
+  "id": "angles",
+  "level": "know",
+  "prompt": "In one of this project's drawings: what unit does an arc's start angle take, and which way is positive? One sentence.",
+  "expect": [
+   "degree",
+   "clockwise"
+  ],
+  "forbid": [
+   "radian"
+  ]
+ },
+ {
+  "id": "zoom-detail",
+  "level": "find",
+  "prompt": "In one of this project's drawings, I am drawing a big map and want extra detail on a building only when it is large on screen, and nothing drawn for buildings out of view. What do I use? Name the import and the fields involved.",
+  "expect": [
+   "regions",
+   "cullBox",
+   "minWidthPx"
+  ]
+ },
+ {
+  "id": "moment",
+  "level": "find",
+  "prompt": "My garden figure has a moment named dusk. Which file defines it, and how do I render that moment from this project?",
+  "expect": [
+   "dapple\\.json",
+   "(?:dapple|cli) run",
+   "--moment dusk"
+  ]
+ },
+ {
+  "id": "sketch",
+  "level": "write",
+  "prompt": "In one of this project's drawings, write a complete figure.ts entry module that declares the inputs it needs for a 300 by 200 drawing with a blue rect that moves right 1 unit per tick and a param `speed` (number, default 1) multiplying that. Reply with only the file contents in one ts code block.",
+  "expect": [
+   "export const accepts\\b",
+   "export const size\\b",
+   "export function init",
+   "export function update",
+   "export function draw",
+   "tick"
+  ],
+  "typecheck": true,
+  "forbid": [
+   "\\bmsg\\.frame\\b"
+  ]
+ }
+]

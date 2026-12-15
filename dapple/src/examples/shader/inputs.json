@@ -1,0 +1,4 @@
+[
+  { "tick": 0, "type": "snapshot", "label": "day" },
+  { "tick": 119, "type": "snapshot", "label": "dusk" }
+]

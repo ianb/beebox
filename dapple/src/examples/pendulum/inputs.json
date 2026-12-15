@@ -1,0 +1,8 @@
+[
+  { "tick": 65, "type": "snapshot", "label": "half a period: the far side" },
+  { "tick": 131, "type": "snapshot", "label": "one period (132 ticks): back at the start" },
+  { "tick": 140, "type": "param", "name": "length", "value": 0.5 },
+  { "tick": 140, "type": "snapshot", "label": "shorter: the swing restarts" },
+  { "tick": 182, "type": "snapshot", "label": "half a period" },
+  { "tick": 224, "type": "snapshot", "label": "one period (85 ticks): back at the start" }
+]

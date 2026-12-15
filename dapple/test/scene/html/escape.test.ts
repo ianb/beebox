@@ -1,4 +1,4 @@
-// `v.escapeMarkdown` (docs/html-layer.md): outside text put into popup
+// `d.escapeMarkdown` (docs/html-layer.md): outside text put into popup
 // Markdown reads back through the layer's reader as that text, in each inline
 // place a sketch puts it, with no mark, link, HTML, block or warning made of it.
 import assert from "node:assert/strict";
@@ -93,8 +93,8 @@ test("plain words pass unchanged; only ASCII punctuation is escaped, whitespace 
   assert.equal(escapeMarkdown(` ${nbsp}edge${nbsp}x${nbsp} \n`), `edge${nbsp}x`, "spaces of every kind go at the ends; a no-break space inside stays");
 });
 
-test("v.escapeMarkdown is the helper, on the View beside v.popup", () => {
-  const rec = new SceneRecorder({ width: 200, height: 100 }).record((v) => v.popup("card", { x: 10, y: 10 }, `### ${v.escapeMarkdown("# *Pub*")}`));
+test("d.escapeMarkdown is the helper, on DrawTools beside d.popup", () => {
+  const rec = new SceneRecorder({ width: 200, height: 100 }).record((d) => d.popup("card", { x: 10, y: 10 }, `### ${d.escapeMarkdown("# *Pub*")}`));
   const spec = rec.html[0]?.spec;
   assert.ok(spec?.kind === "popup");
   assert.equal(spec.markdown, "### \\# \\*Pub\\*");

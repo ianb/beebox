@@ -22,7 +22,7 @@
 // commit is "local". bin/dapple-pin-check refuses to commit or land it; push
 // upstream, then run this again with the pushed commit.
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { PIN_PATH, UPSTREAM_URL, type Pin } from "./dapple-pin-check.js";
@@ -155,7 +155,9 @@ function updateToCheckout(checkout: string): void {
     if (!existsSync(from) || UPSTREAM_ONLY.has(file.split("/")[0] ?? "")) continue; // deleted, or upstream-only
     const to = path.join(COPY, file);
     mkdirSync(path.dirname(to), { recursive: true });
-    copyFileSync(from, to);
+    // Upstream tracks a symlink to a directory (for-agents/skills/dapple); copyFileSync cannot copy one.
+    if (lstatSync(from).isSymbolicLink()) symlinkSync(readlinkSync(from), to);
+    else copyFileSync(from, to);
   }
   // No path in the pin: it is never committed, and a path would trip the path-leak check first.
   writePin({ url: "local", commit: "local", tree: "" });

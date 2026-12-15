@@ -1,6 +1,6 @@
 // Key engagement as a pure reducer (plan:dapple-figure-keys), which also
 // routes the scroll wheel (plan:dapple-wheel-and-pinch). A figure whose
-// sketch declares keys or the wheel is in one of three shown states: "none" (not
+// figure declares keys or the wheel is in one of three shown states: "none" (not
 // running), "wants" (it takes keys, but not now) or "engaged" (keys go to it,
 // and are kept from the page). The ring, the chip and the key claim all read
 // `shownState`, so what the figure shows is where keys go. engage.ts applies
@@ -18,7 +18,7 @@ export interface EngagingInputs {
 }
 
 export interface KeyState {
-  /** The sketch declared `use: "all"`: it engages only by a press or Enter. */
+  /** The figure declared `use: "all"`: it engages only by a press or Enter. */
   readonly all: boolean;
   /** What engaging routes to the figure, for the cue's words. */
   readonly inputs: EngagingInputs;

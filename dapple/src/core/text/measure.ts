@@ -1,11 +1,11 @@
 // Text measurement without drawing: one small throw-away canvas context, its
-// widths cached by font and text. The painter lays out every `v.text` through
+// widths cached by font and text. The painter lays out every `d.text` through
 // it, and `u.textWidth` / `u.textBounds` use the same one, so `update` and
 // `draw` get the same numbers for the same text.
 //
 // Widths depend on the fonts the runtime has: headless and a browser can differ,
 // and a browser web font that loads later changes them (`clear()` on load).
-import type { TextBounds, TextBox, TextOptions, TextRun, TextStyle } from "../paint.js";
+import type { TextBounds, TextBox, TextOptions, TextRun, FontFaceOptions } from "../paint.js";
 import type { Ctx2D, CtxTextBaseline, CtxTransform, MakeLayer } from "../ctx2d.js";
 import { layoutText } from "./layout.js";
 import type { TextLayout } from "./layout.js";
@@ -14,12 +14,12 @@ import { runSpecs, runsText } from "./runs.js";
 export { checkContent, runsText } from "./runs.js";
 
 /** What `text(s, box, options)` uses for options left out. */
-export const TEXT_DEFAULTS = { size: 12, font: "sans-serif", style: "normal", fill: "#000000", align: "left", valign: "top" } as const satisfies TextOptions;
+export const TEXT_DEFAULTS = { fontSize: 12, fontFamily: "sans-serif", fontWeight: 400, fontStyle: "normal", fill: "#000000", align: "left", valign: "top" } as const satisfies TextOptions;
 
 /** Text laid out for one call, ready to draw. */
 export interface LaidText {
   box: TextBox;
-  options: TextOptions & Required<Pick<TextOptions, "size" | "font" | "style" | "fill" | "align" | "valign">>;
+  options: TextOptions & Required<Pick<TextOptions, "fontSize" | "fontFamily" | "fontWeight" | "fontStyle" | "fill" | "align" | "valign">>;
   layout: TextLayout | undefined;
   bounds: TextBounds;
 }
@@ -27,16 +27,23 @@ export interface LaidText {
 /** Width of a halo's band around text of `size`. */
 export const haloWidth = (size: number): number => Math.max(2, size / 4);
 
-/** The CSS font string for a size, family and style. */
-export const fontString = (over: { size: number; font: string; style: TextStyle }): string => `${over.style} ${over.size}px ${over.font}`;
+export type FontSpec = Required<FontFaceOptions> & { fontSize: number; fontFamily: string };
+
+/** Canvas font shorthand, shared by measuring and rasterizing glyphs. */
+export function fontPrefix(face: Required<FontFaceOptions>): string {
+  const { fontWeight, fontStyle } = face;
+  if (fontWeight === 400) return fontStyle;
+  return fontStyle === "normal" ? String(fontWeight) : `${fontWeight} ${fontStyle}`;
+}
+
+export const fontString = (font: FontSpec): string => `${fontPrefix(font)} ${font.fontSize}px ${font.fontFamily}`;
 
 /** One run laid out: its text, its pen offset from the line's start, width, size, style, and baseline move (down is positive). */
-export interface LaidRun {
+export interface LaidRun extends Required<FontFaceOptions> {
   readonly text: string;
   readonly x: number;
   readonly w: number;
-  readonly size: number;
-  readonly style: TextStyle;
+  readonly fontSize: number;
   readonly dy: number;
 }
 
@@ -104,14 +111,15 @@ export class TextMeasurer {
     return typeof content === "string" ? this.measure(content, fontString(o)) : this.runs(content, o).width;
   }
 
-  /** Runs one after another at the call's `size`, `font` and `style`: each in its own font, pen offsets from 0. */
-  runs(content: readonly TextRun[], base: { size: number; font: string; style: TextStyle }): { runs: LaidRun[]; width: number } {
+  /** Runs one after another at the call's font size and family: each in its own font, pen offsets from 0. */
+  runs(content: readonly TextRun[], base: FontSpec): { runs: LaidRun[]; width: number } {
     let x = 0;
     const runs = runSpecs(content).map((r) => {
-      const size = base.size * r.scale;
-      const style = r.style ?? base.style;
-      const w = this.measure(r.text, fontString({ size, font: base.font, style }));
-      const run = { text: r.text, x, w, size, style, dy: base.size * r.shift };
+      const fontSize = base.fontSize * r.scale;
+      const fontWeight = r.fontWeight ?? base.fontWeight;
+      const fontStyle = r.fontStyle ?? base.fontStyle;
+      const w = this.measure(r.text, fontString({ fontSize, fontFamily: base.fontFamily, fontWeight, fontStyle }));
+      const run = { text: r.text, x, w, fontSize, fontWeight, fontStyle, dy: base.fontSize * r.shift };
       x += w;
       return run;
     });
@@ -137,31 +145,31 @@ export class TextMeasurer {
     const options = { ...TEXT_DEFAULTS, ...at.options };
     const { box } = at;
     const text = runsText(content);
-    const measure = (row: string, size: number): number => (typeof content === "string" ? this.measure(row, fontString({ ...options, size })) : this.runs(content, { ...options, size }).width);
+    const measure = (row: string, fontSize: number): number => (typeof content === "string" ? this.measure(row, fontString({ ...options, fontSize })) : this.runs(content, { ...options, fontSize }).width);
     const native = box.w === undefined && box.h === undefined && !text.includes("\n");
-    const layout = native ? undefined : layoutText(text, { size: options.size, box, options: typeof content === "string" ? options : { ...options, wrap: false }, measure });
+    const layout = native ? undefined : layoutText(text, { fontSize: options.fontSize, box, options: typeof content === "string" ? options : { ...options, wrap: false }, measure });
     // A halo widens the ink by half its band on every side.
     const grow = (b: TextBounds): TextBounds => {
-      if (options.halo === undefined) return b;
-      const pad = haloWidth(b.size) / 2;
+      if (options.halo === undefined || options.halo === "none") return b;
+      const pad = haloWidth(b.fontSize) / 2;
       return { ...b, x: b.x - pad, y: b.y - pad, w: b.w + 2 * pad, h: b.h + 2 * pad };
     };
     if (layout !== undefined) {
-      const bounds = { x: layout.x, y: layout.y, w: layout.w, h: layout.h, lines: layout.lines.length, size: layout.size, overflow: layout.overflow };
+      const bounds = { x: layout.x, y: layout.y, w: layout.w, h: layout.h, lines: layout.lines.length, fontSize: layout.fontSize, overflow: layout.overflow };
       return { box, options, layout, bounds: grow(bounds) };
     }
-    const size = options.size;
+    const size = options.fontSize;
     const w = measure(text, size);
     const x = options.align === "center" ? box.x - w / 2 : options.align === "right" ? box.x - w : box.x;
     const h = size * 1.25;
     const top = { top: box.y, middle: box.y - h / 2, bottom: box.y - h, baseline: box.y - size }[options.valign];
-    return { box, options, layout, bounds: grow({ x, y: top, w, h, lines: 1, size, overflow: false }) };
+    return { box, options, layout, bounds: grow({ x, y: top, w, h, lines: 1, fontSize: size, overflow: false }) };
   }
 }
 
 /**
  * The move, in the current coordinates, that brings `b` inside the canvas
- * less a margin. Measured in canvas space, so it holds under `at`. Text
+ * less a margin. Measured in canvas space, so it holds under group transforms. Text
  * larger than the canvas keeps its left/top edge inside. Undefined when no
  * move is needed or the transform cannot be inverted.
  */
@@ -187,7 +195,7 @@ function insideShift(b: TextBounds, where: TextPlace): { x: number; y: number } 
   return { x: (m.d * cx - m.c * cy) / det, y: (-m.b * cx + m.a * cy) / det };
 }
 
-/** Text measuring without drawing, for `Util`. */
+/** Text measuring without drawing, for `UpdateTools`. */
 export interface TextMeasure {
   width(content: string | readonly TextRun[], options?: TextOptions): number;
   bounds(content: string | readonly TextRun[], box: TextBox, options?: TextOptions): TextBounds;

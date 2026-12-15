@@ -1,18 +1,19 @@
 // Triangles for the mesh path (mesh-compile.ts), in a list's own coordinates.
-// A fill is one simple ring (proven by `isSimpleRing`), a fan when convex,
-// else ear clipping; anything else is not meshed. A plain stroke is the
+// Simple rings use a fan when convex, else ear clipping. Compound fills
+// and clips use ringsTris to bridge holes. A plain stroke is the
 // renderer's own stroke pieces (stroke.ts: one quad per segment, a wedge per
 // join, a cap per end, each convex), each point kept as an anchor on the
 // outline plus an offset `hw·u`, so the vertex shader can widen a stroke
 // thinner than a device pixel (the minimum drawn width) about the outline.
-// The anchors come from making the pieces twice, at the weight and at twice
-// the weight with half the flattening scale (round joins and caps get the
+// The anchors come from making the pieces twice, at the stroke width and at twice
+// the stroke width with half the flattening scale (round joins and caps get the
 // same number of points): R₁ = P + hw·u, R₂ = P + 2hw·u.
-import { dashPolys } from "../scene/geometry/dash.js";
-import type { Poly } from "../scene/geometry/flatten.js";
 import { polylines } from "../scene/geometry/flatten.js";
-import { dotRings, strokeRings } from "../scene/geometry/stroke.js";
+import { ringArea } from "../scene/geometry/ring.js";
+import { maxScale, transformPoints } from "../scene/mat.js";
+import { plainStrokeRings } from "../scene/geometry/stroke.js";
 import type { Geom, Mat, ShapeStyle } from "../scene/nodes.js";
+import { isSimpleRing } from "./rings.js";
 import { ringsTris } from "./mesh-fill.js";
 
 /** Triangles over points `pts` (x, y pairs) with offsets `off` (zero for fills): indices into the points. */
@@ -28,26 +29,28 @@ const cross = (r: readonly number[], [a, b, c]: readonly [number, number, number
   return ((r[2 * b] ?? 0) - ax) * ((r[2 * c + 1] ?? 0) - ay) - ((r[2 * b + 1] ?? 0) - ay) * ((r[2 * c] ?? 0) - ax);
 };
 
-function signedArea(r: readonly number[]): number {
-  let a = 0;
-  const n = r.length / 2;
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    a += (r[2 * i] ?? 0) * (r[2 * j + 1] ?? 0) - (r[2 * j] ?? 0) * (r[2 * i + 1] ?? 0);
+/** A surviving point in the ear, excluding doubled bridge corners. Test the three sides
+ * in place: on long flattened curves this loop dominates even offscreen clip checks. */
+function blocked(...[r, left, corners, s]: [readonly number[], readonly number[], readonly [number, number, number], number]): boolean {
+  const [a, b, c] = corners;
+  const ax = r[2 * a] ?? 0, ay = r[2 * a + 1] ?? 0;
+  const bx = r[2 * b] ?? 0, by = r[2 * b + 1] ?? 0;
+  const cx = r[2 * c] ?? 0, cy = r[2 * c + 1] ?? 0;
+  for (const p of left) {
+    const x = r[2 * p] ?? 0, y = r[2 * p + 1] ?? 0;
+    if ((x === ax && y === ay) || (x === bx && y === by) || (x === cx && y === cy)) continue;
+    if (((bx - ax) * (y - ay) - (by - ay) * (x - ax)) * s >= 0 &&
+        ((cx - bx) * (y - by) - (cy - by) * (x - bx)) * s >= 0 &&
+        ((ax - cx) * (y - cy) - (ay - cy) * (x - cx)) * s >= 0) return true;
   }
-  return a / 2;
-}
-
-function inside(r: readonly number[], a: { p: number; t: readonly [number, number, number]; s: number }): boolean {
-  const [i, j, k] = a.t;
-  return cross(r, [i, j, a.p]) * a.s >= 0 && cross(r, [j, k, a.p]) * a.s >= 0 && cross(r, [k, i, a.p]) * a.s >= 0;
+  return false;
 }
 
 /** Triangles over one simple ring (indices into its points); undefined when ear clipping finds no ear. */
 export function triangulate(r: readonly number[]): number[] | undefined {
   const n = r.length / 2;
   if (n < 3) return [];
-  const s = Math.sign(signedArea(r));
+  const s = Math.sign(ringArea(r));
   if (s === 0) return [];
   let convex = true;
   for (let i = 0; i < n && convex; i++) if (cross(r, [i, (i + 1) % n, (i + 2) % n]) * s < 0) convex = false;
@@ -72,9 +75,7 @@ export function triangulate(r: readonly number[]): number[] | undefined {
         break;
       }
       if (turn < 0) continue;
-      // A point at a corner's position (a bridge's doubled vertex) does not block the ear.
-      const same = (p: number, q: number): boolean => r[2 * p] === r[2 * q] && r[2 * p + 1] === r[2 * q + 1];
-      if (left.some((p) => p !== a && p !== b && p !== c && !same(p, a) && !same(p, b) && !same(p, c) && inside(r, { p, t: [a, b, c], s }))) continue;
+      if (blocked(r, left, [a, b, c], s)) continue;
       out.push(a, b, c);
       left.splice(k, 1);
       cut = true;
@@ -86,40 +87,45 @@ export function triangulate(r: readonly number[]): number[] | undefined {
   return out;
 }
 
-/** Points under `m`. */
-export function under(m: Mat, r: readonly number[]): number[] {
-  const o: number[] = [];
-  for (let i = 0; i + 1 < r.length; i += 2) {
-    const x = r[i] ?? 0;
-    const y = r[i + 1] ?? 0;
-    o.push(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
-  }
-  return o;
+// A long outline can clip several layers, or recur in new versions with
+// different paint. Keep one successful triangulation per renderer. Compare
+// the actual list-space coordinates, including flattening and transforms.
+// Skip small clips and bound storage to 8,192 points and 8,190 triangles.
+export interface ClipMemo {
+  last: Tris | undefined;
+}
+
+/** A clip member's triangles under `m` in list coordinates, flattened at `step` times `m`'s scale; compound members use the same faces as fills. */
+export function clipTris(...[g, a]: [Geom, { m: Mat; step: number; clips: ClipMemo | undefined }]): Tris[] | undefined {
+  const rings = polylines(g, a.step * maxScale(a.m)).map((p) => p.pts).filter((r) => r.length >= 6);
+  const ring = rings.length === 1 ? rings[0] : undefined;
+  if (ring === undefined) return ringsTris(rings.map((r) => transformPoints(a.m, r)), g.rule)?.map((t) => ({ ...t, off: undefined }));
+  const pts = transformPoints(a.m, ring);
+  const memo = pts.length >= 2 * 256 && pts.length <= 2 * 8192 ? a.clips : undefined;
+  const hit = memo?.last;
+  if (hit !== undefined && hit.pts.length === pts.length && pts.every((x, i) => Object.is(x, hit.pts[i]))) return [hit];
+  if (!isSimpleRing(pts)) return undefined;
+  const idx = triangulate(pts);
+  if (idx === undefined) return undefined;
+  const tris = { pts, off: undefined, idx };
+  if (memo !== undefined) memo.last = tris;
+  return [tris];
 }
 
 /**
  * A fill under `m` as triangles: a rect, ellipse or arc directly; any other outline through `ringsTris` (simple rings
- * that do not meet, by the nonzero rule, checked by area). Null when there is nothing to fill; undefined when the
+ * that do not meet, by the fill rule, checked by area). Null when there is nothing to fill; undefined when the
  * outline is not such rings (a crossing, rings that touch), so the shape is left to the ordinary path.
  */
 export function fillTris(g: Geom, a: { m: Mat; scale: number }): Tris[] | null | undefined {
-  const rings = polylines(g, a.scale).map((p) => under(a.m, p.pts)).filter((r) => r.length >= 6);
+  const rings = polylines(g, a.scale).map((p) => transformPoints(a.m, p.pts)).filter((r) => r.length >= 6);
   if (rings.length === 0) return null;
   const ring = rings[0];
   if (rings.length === 1 && ring !== undefined && (g.kind === "rect" || g.kind === "ellipse" || g.kind === "arc")) {
     const idx = triangulate(ring);
     return idx === undefined ? undefined : [{ pts: ring, off: undefined, idx }];
   }
-  return ringsTris(rings)?.map((t) => ({ ...t, off: undefined }));
-}
-
-function pieces(polys: readonly Poly[], at: { style: ShapeStyle; scale: number }): number[][] {
-  const s = at.style;
-  return polys.flatMap((p) => {
-    if (s.dash === undefined) return strokeRings(p, at);
-    const { pieces: ps, dots } = dashPolys(p, { dash: s.dash, offset: s.dashOffset });
-    return [...ps.flatMap((q) => strokeRings(q, at)), ...dots.flatMap((d) => dotRings(d, at))];
-  });
+  return ringsTris(rings, g.rule)?.map((t) => ({ ...t, off: undefined }));
 }
 
 /**
@@ -128,27 +134,36 @@ function pieces(polys: readonly Poly[], at: { style: ShapeStyle; scale: number }
  */
 export function strokeTris(...[g, a]: [Geom, { style: ShapeStyle; m: Mat; scale: number }]): Tris[] | undefined {
   const polys = polylines(g, a.scale);
-  const one = pieces(polys, { style: a.style, scale: a.scale });
-  const two = pieces(polys, { style: { ...a.style, weight: a.style.weight * 2 }, scale: a.scale / 2 });
+  const one = plainStrokeRings(polys, { style: a.style, scale: a.scale });
+  const two = plainStrokeRings(polys, { style: { ...a.style, strokeWidth: a.style.strokeWidth * 2 }, scale: a.scale / 2 });
   const same = one.length === two.length && one.every((r, i) => r.length === two[i]?.length);
-  const lin: Mat = [a.m[0], a.m[1], a.m[2], a.m[3], 0, 0];
-  const packable = { ok: true };
-  const out = one.flatMap((r, i): Tris[] => {
-    if (r.length < 6) return [];
-    const idx = Array.from({ length: r.length / 2 - 2 }, (_, k) => [0, k + 1, k + 2]).flat();
+  const out: Tris[] = [];
+  const m = a.m;
+  for (const [i, r] of one.entries()) {
+    if (r.length < 6) continue;
+    const idx: number[] = [];
+    for (let k = 2; k < r.length / 2; k++) idx.push(0, k - 1, k);
     const r2 = two[i];
-    if (!same || r2 === undefined) return [{ pts: under(a.m, r), off: undefined, idx }];
-    // P = 2·R₁ − R₂, hw·u = R₂ − R₁, both under m (the offset under its linear part).
-    const anchor = r.map((v, k) => 2 * v - (r2[k] ?? 0));
-    const off = r.map((v, k) => (r2[k] ?? 0) - v);
-    // Offsets are packed as half floats, as transformed here: one past their range, or a nonzero one too small for its
-    // direction to survive, leaves the stroke to the ordinary path.
-    const packed = under(lin, off);
-    for (let k = 0; k + 1 < packed.length; k += 2) {
-      const [x, y] = [packed[k] ?? 0, packed[k + 1] ?? 0];
-      if (Math.abs(x) > 60_000 || Math.abs(y) > 60_000 || ((x !== 0 || y !== 0) && Math.hypot(x, y) < 1e-4)) packable.ok = false;
+    if (!same || r2 === undefined) {
+      out.push({ pts: transformPoints(m, r), off: undefined, idx });
+      continue;
     }
-    return [{ pts: under(a.m, anchor), off: packed, idx }];
-  });
-  return packable.ok ? out : undefined;
+    // Transform P = 2·R₁ − R₂ and hw·u = R₂ − R₁ in one pass. Only
+    // the anchor takes the translation. Keep the arithmetic order of transformPoints.
+    const pts: number[] = [];
+    const off: number[] = [];
+    for (let k = 0; k + 1 < r.length; k += 2) {
+      const x1 = r[k] ?? 0, y1 = r[k + 1] ?? 0;
+      const x2 = r2[k] ?? 0, y2 = r2[k + 1] ?? 0;
+      const ax = 2 * x1 - x2, ay = 2 * y1 - y2;
+      const dx = x2 - x1, dy = y2 - y1;
+      const x = m[0] * dx + m[2] * dy + 0, y = m[1] * dx + m[3] * dy + 0;
+      // An offset out of half-float range or too small to keep its direction needs the ordinary path.
+      if (Math.abs(x) > 60_000 || Math.abs(y) > 60_000 || ((x !== 0 || y !== 0) && Math.hypot(x, y) < 1e-4)) return undefined;
+      pts.push(m[0] * ax + m[2] * ay + m[4], m[1] * ax + m[3] * ay + m[5]);
+      off.push(x, y);
+    }
+    out.push({ pts, off, idx });
+  }
+  return out;
 }

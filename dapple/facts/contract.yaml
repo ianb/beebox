@@ -1,13 +1,185 @@
-- id: tea-pure-fold
+- id: first-figure
   kind: rule
   tier: core
+  why: "All twelve builds read start.md whole in history/2026-12-14-head-to-head-2.md. Teach the common calls in one runnable figure."
+  source: new
+  text: |
+    Read this file whole before writing a figure. Open a [topic](#index) only when the task needs that feature.
+
+    ## The contract
+
+    Save this [pinwheel](../src/examples/pinwheel/figure.ts) as `figure/figure.ts`.
+    Press the wheel, Space or Blow. Strength sets the next gust's speed.
+
+    ```ts
+    // A gust spins a paper pinwheel until it coasts to rest. See docs/start.md#the-contract.
+    import type { AcceptsDecl, DrawTools, Msg, UpdateTools, Wake } from "@ianb/dapple";
+
+    export const size = { width: 450, height: 300 };
+    export const accepts = {
+      time: "request",
+      pointer: ["down"],
+      keys: [" "], hint: "Space for wind",
+      params: {
+        strength: { type: "number", min: 4, max: 16, step: 1, default: 10 },
+        gust: { type: "button", label: "Blow" },
+      },
+    } as const satisfies AcceptsDecl;
+
+    interface Model { angle: number; speed: number; gusts: number }
+
+    export function init(): Model {
+      return { angle: 0, speed: 0, gusts: 0 };
+    }
+
+    export function update(
+      m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>,
+    ): Model {
+      switch (msg.type) {
+        case "tick":
+          return { ...m, angle: (m.angle + m.speed) % 360, speed: Math.max(0, m.speed - 0.25) };
+        case "pointer":
+        case "key":
+        case "button":
+          if (msg.type === "pointer" && msg.target !== "wheel") return m;
+          if (msg.type === "key" && msg.phase === "up") return m;
+          u.handled("blow");
+          return { ...m, speed: u.params.strength, gusts: m.gusts + 1 };
+      }
+    }
+
+    export function wake(m: Model): Wake {
+      return m.speed > 0 ? "next" : "never";
+    }
+
+    export function summary(m: Model) {
+      return { gusts: m.gusts };
+    }
+
+    const sail = [[0, 0], [-34, -66], [34, -90], [34, -30]] as const;
+    const colors = ["#e34c38", "#ef9820", "#12857e", "#32569b"];
+
+    export function draw(d: DrawTools<typeof accepts>, m: Model) {
+      const paper = d.symbol({ key: "paper" }, () =>
+        [0, 90, 180, 270].map((rotate, i) => d.group({ rotate }, [
+          d.polygon(sail, { fill: colors[i] ?? "gold" }),
+          d.polygon([[0, 0], [-34, -66], [34, -30]], { fill: "#fff", opacity: 0.35 }),
+        ])),
+      );
+      return d.group({ translate: [225, 150] }, [
+        d.rect(-225, -150, 450, 300, { fill: "#fff4da" }),
+        m.speed > 0 && d.curve([[-206, -12], [-172, -32], [-130, -20], [-108, -26]], false, {
+          stroke: "#418f9b", strokeWidth: 4 + m.speed, brush: "ink",
+          gesture: { pressure: "press", wobble: 3, seed: 7 },
+        }),
+        d.rect(-5, 0, 10, 150, { fill: "#764733" }),
+        d.group({ rotate: m.angle, name: "wheel" }, [
+          d.use(paper, 0, 0),
+          d.circle(0, 0, 10, { fill: "#382f42" }),
+          d.circle(0, 0, 5, { fill: "#ffe389" }),
+        ]),
+        d.text(`Gusts: ${m.gusts}`, { x: 0, y: -138 }, {
+          align: "center", fontSize: 18, fill: "#382f42",
+        }),
+      ]);
+    }
+    ```
+
+- id: first-figure-notes
+  kind: feature
+  tier: core
+  why: "Identify the lines to adapt and where to read more."
+  source: new
+  text: |
+    ### How to read it
+
+    - 2–5 · Import types only from the root. Put helpers in `*-tea.ts`. [contract.md](contract.md)
+    - 6–13 · Declare inputs in `accepts`. A slider sets a value. Blow sends a message. [input-params.md](input-params.md)
+    - 15–26 · Keep state in the model. Replace it on change. [contract.md](contract.md)
+    - 27–33 · `Msg<typeof accepts>` narrows by type, then phase. [input-messages.md](input-messages.md#message-types)
+    - 30, 62 · Match the hit by name, even after rotation. [input-hits.md](input-hits.md)
+    - 37–39 · Request the next tick only while moving. [contract.md](contract.md#time-and-sequences)
+    - 32, 41 · `u.handled` sends the host a summary after the input. [embed-html.md](embed-html.md)
+    - 45–51 · `as const` keeps tuples. `??` handles missing entries. [draw-shapes.md](draw-shapes.md)
+    - 49–54, 63 · Record the sails once. Rotate the whole symbol. [draw-symbols.md](draw-symbols.md)
+    - 55–70 · Return every node. Later ones paint on top. Rotation is clockwise in degrees. [draw-layout.md](draw-layout.md)
+    - 57–60 · Pressure varies along the stroke. [brush-gestures.md](brush-gestures.md)
+    - 67–69 · Without a width, alignment anchors the text at x. [draw-text.md](draw-text.md)
+
+- id: first-run
+  kind: rule
+  tier: core
+  why: "Show a script with only the declared input and the shorter path for a still."
+  source: new
+  text: |
+    ## The loop
+
+    Use `npx dapple` or `pnpm dapple`, or `pnpm cli` in a checkout.
+    Save `[{"type":"mousedown","target":"wheel"},{"type":"advance","ticks":10},{"type":"rest"}]` as `figure/inputs.json`.
+    With `pointer: ["down"]`, omit `mouseup`.
+
+    ```sh
+    dapple manifest figure
+    dapple run figure --inputs figure/inputs.json --out out
+    dapple page figure --out page.html
+    ```
+
+    Refresh `dapple.json` after edits. Each run clears `out`.
+    Check `out/transcript.md` for warnings. For several snapshots, run `dapple sheet out`
+    and open `out/sheet.png` (single snapshots only for detail).
+    For a still, open its one image.
+    Replay after fixes. The page has live controls.
+    [Inputs and capture](../USING.md)
+
+    ## A still in five lines
+
+    Refresh the manifest, then `dapple run figure --out out`.
+
+    ```ts
+    import type { DrawTools } from "@ianb/dapple";
+
+    export function draw(d: DrawTools) {
+      return d.circle(d.width / 2, d.height / 2, 40, { fill: "#e34c38" });
+    }
+    ```
+
+- id: first-topics
+  kind: feature
+  tier: core
+  why: "Route the recurring tasks from the second head-to-head before listing individual features."
+  source: new
+  text: |
+    ## What are you making?
+
+    - Still diagram → draw-shapes.md, draw-text.md and [callouts.md](callouts.md) for labels and leaders.
+    - Interactive figure → [input-messages.md](input-messages.md#message-types) (message table), input-hits.md and input-params.md.
+    - Figure inside your own HTML page → [embed-html.md](embed-html.md) for controls, size and an accessible name.
+    - Painted scene → brush-strokes.md and brush-gestures.md.
+    - Sound → sound-voices.md and sound-samples.md.
+    - Map or large scene → regions.md and draw-symbols.md.
+
+    ## Index
+
+    Topics sit beside start.md in docs/. For React and DappleFigure see [USING.md](../USING.md#react-figure-react).
+
+- id: tea-pure-fold
+  kind: rule
+  tier: topic
   why: "inventory core: state lives only in the model and draw returns the drawing (diagnostics-inventory.md:90); a mutable class or module state is the model's default."
   source: TEA.md#writing-a-sketch-tea
   text: |
-    A dapple sketch follows The Elm Architecture (TEA). It is a pure fold:
+    Commands here use `dapple`. In a project with `@ianb/dapple` installed, run
+    `npx dapple` or `pnpm dapple` from the project root. In a checkout, run
+    `pnpm cli` from the repository root. For installed examples, prefix
+    `src/examples/` with `node_modules/@ianb/dapple/` in command arguments.
+
+    A still illustration needs only `draw`. Add `init` for a model and `update`
+    for messages. A figure with state follows The Elm Architecture (TEA).
+    It computes the model with a pure fold,
     `model = msgs.reduce(update, init())`, then `draw` returns the drawing of the
-    model. State changes only when `update` returns a new `Model`. Types, a
-    runtime deep-freeze, a double-run byte-diff and lint enforce this.
+    model. State changes only when `update` returns a new `Model`. Types, deep-freezing
+    and lint help enforce this. `dapple run` runs once. The examples checker
+    runs twice and compares the results.
 
 - id: writing-sketch-run-example
   kind: api
@@ -15,60 +187,157 @@
   source: TEA.md#writing-a-sketch-tea
   text: |
     ```sh
-    pnpm cli run src/examples/orbit-tea.ts \
-      --events src/examples/orbit-tea-events.json --out out
+    dapple run src/examples/orbit \
+      --inputs src/examples/orbit/inputs.json --ticks 120 --out out
     ```
 
 - id: sketch-file-name
   kind: rule
-  tier: core
+  tier: topic
   why: "the TEA lint and the examples key on the -tea.ts suffix; part of the loop (plan, track 2 first chunk)."
   source: TEA.md#writing-a-sketch-tea
   text: |
-    Name sketch files `*-tea.ts`. The TEA lint applies to that suffix. The
-    [USING.md](./USING.md) covers running, the events file and the capture policy.
+    Search docs/ and USING.md for figure guidance and src/examples/ for working code.
+    Put `figure.ts` in its own directory with assets and inputs files. The TEA purity lint
+    covers that entry and `*-tea.ts` helpers. Run `dapple manifest <figure-dir>`
+    to create or refresh `dapple.json`. Pass the directory to all CLI commands.
+    [USING.md](../USING.md) covers running, the inputs file and the capture policy.
+
+    Use an ordered sequence without tick numbers for an untimed figure. For timed runs,
+    `--ticks N` runs ticks 0 through N−1. With `--ticks 41`, tick 40 is last.
+    Its inputs precede any tick message and its snapshot follows it. See [time and sequences](contract.md#time-and-sequences).
+
+- id: lamp-figures
+  kind: api
+  tier: topic
+  source: new
+  text: |
+    ## Two complete figures
+
+    Start with `lamp/figure.ts`. The manifest command below adds the second file.
+
+    ```text
+    lamp/
+      figure.ts
+      dapple.json
+    ```
+
+    Draw a lamp and its label.
+    `accepts` declares the inputs a figure accepts; it receives no others.
+    For a still figure, omit `accepts` as here or write `export const accepts = {}`.
+    The group positions both parts together. The circle takes positional
+    coordinates and a style. Text takes a box and options.
+
+    ```ts
+    import type { DrawTools } from "@ianb/dapple";
+
+    export function draw(d: DrawTools) {
+      return d.group({ translate: [d.width / 2, d.height / 2 - 10] }, [
+        d.circle(0, 0, 22, { fill: "#e89c19" }),
+        d.text("Lamp", { x: 0, y: 26 }, { align: "center", fontSize: 16, fill: "#263047" }),
+      ]);
+    }
+    ```
+
+    Run `dapple manifest lamp`, then
+    `dapple run lamp --out out`. Give each run a dedicated output directory.
+    The command empties it first. Read `out/transcript.md` and inspect the PNG
+    snapshots it links. For another directory use `dapple run <dir> --out out`.
+
+    Replace `figure.ts` with this version to add a panel button. A press starts
+    an eight-tick dip. At four ticks left the lamp is four pixels lower.
+    At zero it is back home and `wake` stops requesting ticks.
+
+    ```ts
+    import type { DrawTools, AcceptsDecl, Msg, Wake } from "@ianb/dapple";
+
+    export const accepts = {
+      time: "request", params: { dip: { type: "button", label: "Dip" } },
+    } as const satisfies AcceptsDecl;
+    export const size = { width: 160, height: 96 };
+
+    export function init() { return 0; }
+
+    export function update(left: number, msg: Msg<typeof accepts>) {
+      return msg.type === "button" ? 8 : Math.max(0, left - 1);
+    }
+
+    export function wake(left: number): Wake {
+      return left > 0 ? "next" : "never";
+    }
+
+    export function draw(d: DrawTools<typeof accepts>, left: number) {
+      const y = Math.min(left, 8 - left);
+      return d.group({ translate: [80, 38 + y] }, [
+        d.circle(0, 0, 22, { fill: "#e89c19" }),
+        d.text("Lamp", { x: 0, y: 26 }, { align: "center", fontSize: 16, fill: "#263047" }),
+      ]);
+    }
+    ```
+
+    Refresh with `dapple manifest lamp`. To see the dip, save this array as
+    `lamp/inputs.json` and run `dapple run lamp --inputs lamp/inputs.json --out out`.
+
+    ```json
+    [{"type":"button","name":"dip"},{"type":"advance","ticks":4,"label":"Low"},{"type":"rest","label":"Home"}]
+    ```
 
 - id: the-loop
   kind: rule
   tier: topic
-  why: "planned core; dapple/AGENTS.md \"The loop\" states it and every agent reads it just before start.md, so start.md leaves it out to stay under 12,000 characters."
+  why: "planned core; dapple/AGENTS.md \"The loop\" states it and every agent reads it just before start.md, so start.md now includes the short run loop and links to the rest."
   source: new
   audience: ["author"]
   text: |
-    1. Write the sketch.
-    2. Render it from the repo root: `pnpm cli run <sketch.ts> --events <events.json> --out out [--seed 42] [--frames 120]`.
-       `--dir` runs the command in `dapple/`, so the paths are relative to it. Each run empties `--out` first.
-       `run` first type-checks the sketch, its imports and its exports; a type error stops the run and is listed in the transcript.
-    3. `Read out/transcript.md`; its inline frame images render in `Read`.
-    4. Fix and re-run. A re-run reproduces the exact pixels.
+    1. Write the figure.
+    2. Generate or refresh `dapple.json` with `dapple manifest <figure-dir>`.
+    3. Render it with `dapple run <figure-dir> --inputs <inputs.json> --out out [--seed 42] [--ticks 120]`.
+       Use a dedicated output directory. Each run empties `--out` before checking
+       the figure. Setup and type errors go in the transcript and exit 1.
+    4. Read `out/transcript.md` and inspect its snapshots. The run prints image paths
+       in write order, showing the first and last four and the count above 12 images.
+       The transcript names every image. Check warnings even on exit 0.
+    5. Fix and re-run with the same inputs to compare snapshots.
 
 - id: contract-exports
   kind: api
-  tier: core
+  tier: topic
   why: "inventory core: the exports and their signatures must be known before the first line (diagnostics-inventory.md:90)."
   needs: ["tea-pure-fold"]
   evidence: ["not-seen: stage C 4 of 4 built without reading the TEA.md Contract section; stage A 3 of 4 read it"]
   source: TEA.md#contract
   text: |
-    A TEA sketch imports **only** `@ianb/dapple` (types only), the
+    A TEA figure imports **only** `@ianb/dapple` (types only), the
     pure helper modules `@ianb/dapple/motion`, `/random`,
-    `/geometry`, `/color`, `/creature` and `/pixel` (values; see
-    [Motion helpers](#motion-helpers) and [Helpers](#helpers)) and, for a large
-    sketch, sibling helper
+    `/geometry`, `/color`, `/creature`, `/pixel` and `/regions` (values, see
+    [Motion helpers](motion.md), [Helpers](helpers.md) and [Regions](regions.md)), sibling images (see [Images](draw-images.md)) and helper
     files named `<name>-tea.ts` (imported as `./<name>-tea.js`; the TEA lint
-    applies to them too). It exports:
+    applies to them too).
+
+    Export `draw` in every figure. Without `init`, the model is `undefined`.
+    Write `draw(d)` or, for settings, `draw(d, _model: undefined, p)`.
+    Export `update` when the figure can receive messages from `time` (except
+    `"none"`), `pointer`, `keys`, `wheel`, `pinch`, `html`, `clock`, a button or a
+    setting with `notify: true`. Other settings, `seed` and `motion` need no
+    `update`.
+
+    Here are the signatures for a figure with a model, ticks and a speed setting.
+    Write the setting inside `accepts.params`.
 
     ```ts
-    import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, Util, View } from "@ianb/dapple";
+    import type { DeepReadonly, AcceptsDecl, Msg, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
-    export const params = { /* … */ } as const satisfies ParamsDecl;   // optional
-    export const canvas = { width: 500, height: 400 };                 // optional (default 400×300)
+    export const accepts = {
+      time: "always",
+      params: { speed: { type: "number", min: 0, max: 5, default: 1 } },
+    } as const satisfies AcceptsDecl;
+    export const size = { width: 500, height: 400 };                   // optional logical size (default 400×300)
 
-    export type Model = { /* your state */ };                          // sketch-defined
+    export type Model = { /* your state */ };                          // figure-defined
 
-    export function init(u: Util<typeof params>): Model;
-    export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model;
-    export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing;
+    export declare function init(u: UpdateTools<typeof accepts>): Model;
+    export declare function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model;
+    export declare function draw(d: DrawTools<typeof accepts>, model: DeepReadonly<Model>, p: ParamValues<typeof accepts.params>): RootDrawing;
     ```
 
 - id: contract-params
@@ -76,37 +345,81 @@
   tier: topic
   source: TEA.md#contract
   text: |
-    A sketch without `params` writes `Util` (no type argument) and leaves out `p`.
+    Keep the literal declaration with `as const satisfies AcceptsDecl`. Use
+    `UpdateTools<typeof accepts>` even without settings and omit `p` in that
+    case.
+    Unknown fields, duplicate or empty lists, conflicting press kinds and
+    separate exports for settings, keys or gestures are errors.
+
+    With `motion: true`, `u.reducedMotion` is the preference at mount, false
+    by default headless. For civil time see [Wall clock](contract.md#wall-clock).
+
+    ## Manifest and moments
+
+    `dapple manifest <figure-dir>` copies the figure’s `accepts` declaration
+    to the top level of `dapple.json`. It also writes the version, size,
+    image names, sound and summary flags and revision digest.
+    It preserves your `title`, `description`, lists of strings
+    `credits` and `sources`, `presentation` (boolean `panel` and `autoplay`),
+    `moments`, `preview`, `renderers` and host-specific data under `hosts`.
+    Unknown top-level fields fail validation.
+
+    Each moment is a recipe a host can replay. A moment’s `inputs` field names
+    the script file. The figure’s `accepts` declaration says which inputs the
+    script may send.
+    For example, add these fields to the manifest.
+
+    ```json
+    {
+      "moments": {
+        "dusk": {
+          "inputs": "tour.json", "at": 60, "seed": 7,
+          "clock": { "date": "2026-12-14" },
+          "params": { "light": 0.2 }, "reducedMotion": true
+        }
+      },
+      "preview": "dusk",
+      "renderers": { "checked": ["gpu", "svg"], "preferred": "gpu" }
+    }
+    ```
+
+    All recipe fields are optional. The inputs file is a sibling. Initial params
+    apply before `init`. A timed `at` includes that tick. Without ticks it counts
+    actions, with zero for the initial drawing. Omit it for the full run.
+    Try `dapple run src/examples/lamps --moment warming --out out`.
+    Use `dapple manifest <figure-dir> --check` to verify the generated fields
+    and render every moment on each checked renderer. SVG reports unsupported
+    features and fails the check unless their kinds appear in `renderers.accepted`
+    (see [renderer coverage](svg.md#renderer-coverage) for the recognized kinds).
 
 - id: contract-cli
   kind: pitfall
   tier: topic
   source: TEA.md#contract
   text: |
-    `cli run` type-checks the sketch and the files it imports, and checks its
-    exports against this contract, before it runs: `update` and `draw` must take
-    the model `init` returns, and `draw` must return a drawing. A type error stops
+    `dapple run` type-checks the figure and the files it imports, and checks its
+    exports against this contract before it runs. The model passed to `update` and
+    `draw` is what `init` returns, or `undefined` if omitted. The figure must
+    export `draw` and return a drawing from it. A type error stops
     the run and is listed in the transcript.
 
 - id: capabilities-injected
   kind: rule
-  tier: core
+  tier: topic
   why: "inventory core: capabilities are injected (diagnostics-inventory.md:90); draw has no randomness."
   needs: ["contract-exports"]
   source: TEA.md#contract
   text: |
-    Capabilities are injected, not ambient — `update` gets `Util` (randomness,
-    params, log, `warn`, `handled`) and no drawing; `draw` gets `View` (drawing, log,
-    `warn`, snapshot) and no randomness. That withholding *is* the enforcement.
+    Injected `UpdateTools` gives `update` declared randomness,
+    params, log, `warn` and `handled`. `DrawTools` gives `draw` drawing, log,
+    `warn` and snapshot.
 
 - id: contract-src
   kind: feature
   tier: topic
   source: TEA.md#contract
   text: |
-    The lint preset caps functions at 2 parameters, except in `src/examples/`.
-    Elsewhere, put this exact comment on `update` and `draw`:
-    `// eslint-disable-next-line max-params -- TEA contract signature`.
+    The recommended figure plugin has no parameter count limit.
 
 - id: contract-label
   kind: feature
@@ -121,9 +434,14 @@
   tier: topic
   source: TEA.md#contract
   text: |
-    `Util` also has `record(keys, value)`: `u.record(IDS, () => 0)` builds a
+    `UpdateTools` also has `record(keys, value)`: `u.record(IDS, () => 0)` builds a
     `Record<Id, number>` for id-keyed state without casts. `DeepReadonly` keeps
     tuples as tuples, so `Vec2` points can live in a `Model`.
+
+    Use `u.log(...args)` in `init` or `update` for a tick-tagged transcript line.
+    With `seed: true`, `u.random()` draws in [0, 1), `u.random(max)` in [0, max) and
+    `u.random(min, max)` in [min, max) for increasing bounds. `u.randomChoice(items)`
+    picks uniformly and throws on an empty array or a selected `undefined`.
 
 - id: contract-today
   kind: feature
@@ -131,71 +449,171 @@
   why: "a box figure that opens in the season for today read the date in page-mount code, outside the sketch, because no doc named a sanctioned way (issues/closed/features/2026-11-29-figure-has-no-sanctioned-way-to-know-todays-date.md)."
   source: new
   text: |
-    `u.today` is today's date as `"YYYY-MM-DD"`, in `init` and `update`
-    (`Date` is disabled in a sketch); `draw` has no `u`, so keep the date in
-    the model. In a browser it is the viewer's local date when the figure
-    mounts, fixed for the figure's life: it does not change at midnight, and
-    a restart keeps it. A host may pin it with `mountSketch`'s `today`.
-    Headless, `cli run --date YYYY-MM-DD` sets it (default `2026-01-01`), so
-    a transcript does not change from day to day; the transcript header names
-    it. A browser recording's first line, `{ "type": "today", "date": "…" }`,
-    is the date it ran on: a replay uses it, and a `--date` that differs is an
-    error.
+    ## Wall clock
+
+    Declare `clock` in `accepts`. In `init` and `update`, `u.clock` is immutable.
+    Each grain includes the previous fields.
+
+    | Grain | Adds |
+    | --- | --- |
+    | `"date"` | `u.clock.date`, Gregorian `"YYYY-MM-DD"` |
+    | `"hour"` | `u.clock.hour`, 0–23 |
+    | `"minute"` | `u.clock.minute`, 0–59 |
+    | `"second"` | `u.clock.second`, 0–59 |
+
+    Copy what `draw` needs into the model. Headless guards block `Date.now()`
+    and argumentless `new Date()` during figure calls. Explicit date arguments
+    work. Module import runs before the guards.
+
+    A browser uses the viewer's zone at mount unless the host gives an IANA
+    `zone`. At the next civil boundary the host replaces the reading, sends one
+    `{ type: "clock" }` and redraws if the visible fields changed. A repeated
+    hour can look identical. A late timer or a resume reports the latest change
+    once. This works even with `time: "none"`. A wall change consumes no tick.
+    A model change can change `wake`. Restart begins with the original reading.
+
+    For a fixed reading, pass `clock` as an ISO instant and optionally `zone` to
+    `mountFigure`, or use `today` alone for UTC midnight. Headless runs freeze
+    time at `2026-01-01T00:00:00Z` in UTC by default. Use
+    `--clock 2026-01-01T05:59:59Z --zone America/Chicago` to start one second
+    before local midnight. Supply Z or a numeric offset. Use `--date YYYY-MM-DD`
+    alone for midnight UTC. A moment accepts `"clock": {"date":"2026-01-01"}`
+    or `"clock": {"instant":"2026-01-01T05:59:59Z","zone":"America/Chicago"}`.
+
+    Add `{"type":"clock","instant":"2026-01-01T06:00:00Z"}` to an inputs
+    sequence to cross midnight in that example. On a timeline include `tick`.
+    Simulated ticks alone never move the wall clock. A recording supplies
+    `clock-start` metadata with the initial instant, zone and reading, then
+    ordered changes with their readings. Replay uses those readings even if zone
+    rules differ. Omit clock flags when replaying. Older `today` lines still work.
+    For a declared clock each snapshot in `captures.json` has a `history` digest
+    of the starting settings, zone, readings and inputs through that position.
 
 - id: frame-n-frame-runtime
   kind: feature
   tier: topic
   source: TEA.md#frame-n-guarantee
   text: |
-    For each frame N, the runtime:
+    Choose time according to what happens if the person does nothing.
+
+    - A static illustration or a map that moves only under a drag uses `time: "none"` (the
+      default in `accepts`). The runtime draws once at the start and again after
+      each action. No ticks arrive, even during a drag.
+    - A pendulum that keeps swinging uses `time: "always"`.
+    - A button that dips briefly after a press uses `time: "request"`. Export
+      `wake` only in this mode. Keep the ticks left in the model. Here a second
+      press starts another dip. In `draw`, lower the button by
+      `Math.min(left, 8 - left)` pixels.
+
+    ```ts
+    import type { AcceptsDecl, Msg, Wake } from "@ianb/dapple";
+
+    export const accepts = {
+      time: "request", params: { dip: { type: "button" } },
+    } as const satisfies AcceptsDecl;
+
+    export function init() { return 0; }
+
+    export function update(left: number, msg: Msg<typeof accepts>) {
+      return msg.type === "button" ? 8 : Math.max(0, left - 1);
+    }
+
+    export function wake(left: number): Wake {
+      return left > 0 ? "next" : "never";
+    }
+    ```
+
+    `wake(model, params)` is pure. The runtime asks at initialization and when
+    the model or params change identity, including a setting edit without a
+    `param` message. `"never"` means wait for input. `"next"` requests the next
+    available tick, which can be the current position after an input.
+
+    For an alarm, start with `armed` true. Return `armed ? { at: 36000 } : "never"`
+    from `wake`. Set `armed` false on the tick or a cancel press. At 60 ticks
+    per second this delivers just tick 36000 with `t` equal to 600. A press at
+    that position can cancel it first. The number is an absolute safe integer.
+    A spent alarm must be cleared or replaced, even if the drawing stays the same.
+    Simulated time passes during visible sleep and freezes while paused or off
+    screen. Sleeping consumes no random numbers.
+
+    An inputs file is one JSON array. Give every action a `tick` for a timeline
+    or omit them all for a sequence. The `clock-start`, `today` and `motion` lines are metadata in either.
+    This sequence shows the middle of the dip, presses again and waits for rest.
+
+    ```json
+    [
+      { "type": "button", "name": "dip" },
+      { "type": "advance", "ticks": 4, "label": "halfway" },
+      { "type": "button", "name": "dip" },
+      { "type": "snapshot", "label": "back up" }
+    ]
+    ```
+
+    Normally a request sequence waits for rest after each action. An immediate
+    `advance` instead runs that many positions including the action's own, then
+    captures. Here the first capture is at tick 3 and the second press at tick 4.
+    A separate `advance` adds more positions. `rest` waits explicitly and captures.
+    `snapshot` observes the current result. All three take an optional `label`.
+    Without time, `rest` captures like `snapshot` with no wait. Omit `advance`.
+
+    A request run ends at rest, including after the last timeline entry.
+    `--rest-limit` bounds each wait at 36000 deliveries by default. Headless
+    jumps straight to alarms. `--ticks N` runs ticks 0 through N−1 and disables
+    implicit waits. Use a timeline to share
+    a position or control overlapping actions. Always runs default to at least
+    120 positions and extend to fit the script. Untimed runs reject `--ticks`.
+
+    At a timed position N the headless runtime
 
 - id: frame-n-param
   kind: feature
   tier: topic
   source: TEA.md#frame-n-guarantee
   text: |
-    1. dispatches every scripted event for frame N, **in file order**, as msgs
-       (a `param` event updates the runtime's param store *and* becomes a `param`
-       msg; a `trigger` event becomes a `trigger` msg),
-    2. then dispatches `{ type: "tick", frame: N }`,
-    3. folding each through `update` in that order,
-    4. then calls `draw` **once** with the resulting model.
+    1. applies scripted inputs for tick N **in file order**
+       (a `param` input changes its value and with `notify: true` sends a `param`
+       message, and a `button` input becomes a `button` message),
+    2. sends `{ type: "tick", tick: N, t: N / tickRate }` only if due,
+    3. folds each message through `update` in that order,
+    4. draws after inputs or a delivered tick and holds the image during sleep.
 
 - id: frame-n-draw
   kind: feature
   tier: topic
   source: TEA.md#frame-n-guarantee
   text: |
-    So the first event of frame N sees the state after frame **N−1**'s draw, and
-    each later event sees the folds before it. `draw` runs exactly once per frame headless. `init` runs once before frame 0.
+    Later inputs at N see earlier changes to the model. All hit the same preceding
+    drawing, starting with the result of `init` at tick 0.
+    A scripted `snapshot` requests capture and sends no message. A browser draws
+    after `init`, may take several ticks between draws and skips unchanged draws.
 
 - id: draw-runs-on-change
   kind: rule
-  tier: core
+  tier: topic
   why: "inventory core: ticking a clock into the model forces a redraw; the top mistake in the h2h builds (diagnostics-inventory.md:91)."
   needs: ["contract-exports"]
   evidence: ["seen: h2h 7 dapple builds stored time every frame"]
   source: TEA.md#frame-n-guarantee
   text: |
-    In a browser, `draw` runs only when the frame's model is a new object, a
-    param changed, or input arrived; otherwise the canvas keeps the last picture.
+    A browser draws after initialization, input, model or param changes,
+    and repaints for resize and font changes.
     So `draw` must read only `model` and `p`: a value from anywhere else (a module
     `let`, the clock) would go stale. To animate, change the model on `tick`. A
-    figure scrolled off screen sleeps: its frames stop until it is back, as when
+    figure scrolled off screen sleeps: its ticks stop until it is back, as when
     paused, and a sound playing when it left is cut off.
 
 - id: contract-functions
   kind: rule
-  tier: core
+  tier: topic
   why: "inventory core: state lives only in the model, update returns a new model, draw is view-only (diagnostics-inventory.md:90, TEA.md:39-46)."
   needs: ["contract-exports"]
   source: TEA.md#contract
   text: |
-    - **`init`** runs once, before frame 0, returning the initial `Model`.
+    - **`init`** runs once, before tick 0, returning the initial `Model`.
     - **`update`** folds one `Msg` into a new `Model`. Pure: same inputs → same
       output. Return a *new* value — never mutate `model` (it is deep-frozen; a
       mutation throws).
-    - **`draw`** returns the drawing of the `Model`. View-only: no randomness, no
+    - **`draw`** returns the drawing of the `Model`. It has no randomness and no
       state store beyond the `p` argument. It cannot change the world.
 
 - id: frame-n-pendulum
@@ -203,14 +621,14 @@
   tier: topic
   source: TEA.md#frame-n-guarantee
   text: |
-    Example: [`pendulum`](./src/examples/pendulum-tea.ts) — physics stepped in `update` at a fixed time step.
+    Example: [`pendulum`](./src/examples/pendulum/figure.ts) — physics advanced in `update` at a fixed tick rate.
 
 - id: events-file-x
   kind: feature
   tier: topic
   source: TEA.md#events-file
   text: |
-    The format is in [USING.md](./USING.md#events-file). A mouse, wheel or pinch entry can aim
+    The format is in [USING.md](./USING.md#inputs-file). A mouse, wheel or pinch entry can aim
     at a named drawing with `"target": "pan-left"` instead of `x` and `y`.
 
 - id: discipline
@@ -229,15 +647,16 @@
       (`mode: { type: "idle" } | { type: "dragging"; index: number }`) + exhaustive
       switch — a statechart's modal part, zero machinery.
     - **No async.** No `async`/`await`/`.then`/`new Promise`; runs are synchronous.
-    - **Exhaustive switch on `msg.type`.** Name every kind; no `default`. A kind the sketch ignores goes in grouped cases that return the model.
+    - **Switching on `msg.type`.** Lint checks existing switches for every kind.
+      A `default` is allowed alongside all cases. Group ignored cases and return the model.
     - **Import only `@ianb/dapple`** (types only), its pure helper
-      modules (`/motion`, `/random`, `/geometry`, `/color`, `/creature`, `/pixel`), and
-      sibling `./<name>-tea.js` helpers.
+      modules (`/motion`, `/random`, `/geometry`, `/color`, `/creature`, `/pixel`, `/regions`), and
+      sibling images and `./<name>-tea.js` helpers.
 
 - id: stated-need
   kind: rule
-  tier: core
-  why: "boxholder: force agents to say what they are looking for when opening a document (plan, stated preferences)."
+  tier: omit
+  why: "A study instrument, not standard practice. The owner asked for it for doc studies (\"force them to say what they are looking for when opening a document\", beebox/docs/implemented-plans/dapple-doc-staging.md) and said on 13 December 2026: \"I think that was for evals or other things, not for standard practice\" and \"I think it's good in evals though, for pushback against the docs themselves\". It was published as a core rule from 22 November to 13 December by an agent's choice. Put this line in an eval's brief, not in the docs."
   evidence: ["seen: protocol misses in stage A music box run 1 (3, one batched heading search) and stage C worksheet runs 1 and 2 (1 heading search each)"]
   source: new
   text: |
@@ -245,7 +664,7 @@
 
 - id: util-record
   kind: api
-  tier: index
+  tier: topic
   why: "inventory unknown unknowns: u.record (diagnostics-inventory.md:115)."
   source: TEA.md#contract
   text: |
@@ -257,40 +676,40 @@
   why: "an agent that needs the date and finds `Date` disabled must find `u.today` from the index (issues/closed/features/2026-11-29-figure-has-no-sanctioned-way-to-know-todays-date.md)."
   source: new
   text: |
-    `u.today` (the date)
+    `u.clock.date` (the date)
 
 - id: examples-index
   kind: feature
-  tier: index
+  tier: topic
   why: "inventory unknown unknowns: agents that start from the nearest example read less prose (diagnostics-inventory.md:123)."
   source: new
   text: |
-    one example per technique, `src/examples/<name>-tea.ts`
+    one example per technique, `src/examples/<name>/figure.ts`
 
 - id: discipline-tea
   kind: feature
   tier: topic
   source: TEA.md#the-discipline-one-list
   text: |
-    Lint enforces most of it on `*-tea.ts` (`tea/no-module-state`,
+    Lint enforces most of it on `figure.ts` and `*-tea.ts` (`tea/no-module-state`,
     `tea/no-model-mutation`, `tea/no-async-sketch`, `tea/no-classes`,
     `no-restricted-imports`, and type-aware `switch-exhaustiveness-check`).
     All are in the plugin's `configs.recommended`; the last needs a type-aware
-    typescript-eslint setup, and a sketch must be in a tsconfig project.
+    typescript-eslint setup, and a figure must be in a tsconfig project.
 
 - id: worked-example-src
   kind: feature
   tier: topic
   source: TEA.md#worked-example
   text: |
-    [`src/examples/orbit-tea.ts`](./src/examples/orbit-tea.ts) +
-    [`src/examples/orbit-tea-events.json`](./src/examples/orbit-tea-events.json): a sun with
+    [`src/examples/orbit/figure.ts`](./src/examples/orbit/figure.ts) +
+    [`src/examples/orbit/inputs.json`](./src/examples/orbit/inputs.json): a sun with
     three orbiting planets. It declares every param type but `text` (`speed-scale` number,
-    `show-orbits` boolean, `focus` select, `reset` trigger), keeps a mode union
+    `show-orbits` boolean, `focus` select, `reset` button), keeps a mode union
     (`{ type: "idle" } | { type: "selected"; name }`), and names each planet, so
     a click on a *moving* planet selects it by name with no position math in
     `update`; ArrowUp and ArrowDown change the selected planet's speed. The
-    events file aims its clicks with `"target": "planet-Venus"`.
+    inputs file aims its clicks with `"target": "planet-Venus"`.
 
 - id: worked-example-draw
   kind: feature
@@ -307,11 +726,11 @@
   text: |
     ```ts
     return [
-      v.background("#0b1020"),
-      p["show-orbits"] && model.planets.map((pl) => v.circle(SUN.x, SUN.y, pl.orbit, { stroke: "#26324f", weight: 1 })),
-      v.circle(SUN.x, SUN.y, 20, { fill: "#fcd34d", effects: { glow: { blur: 18, color: "#f59e0b", strength: 2 } } }),
-      model.planets.map((pl) => drawPlanet(v, { planet: pl, at: position(pl), selected: pl.name === selected })),
-      v.column({ x: 12, y: 12, gap: 4 }, [ /* the readout */ ]),
+      d.background("#0b1020"),
+      p["show-orbits"] && model.planets.map((pl) => d.circle(SUN.x, SUN.y, pl.orbit, { stroke: "#26324f", strokeWidth: 1 })),
+      d.circle(SUN.x, SUN.y, 20, { fill: "#fcd34d", effects: { glow: { blur: 18, color: "#f59e0b", strength: 2 } } }),
+      model.planets.map((pl) => drawPlanet(d, { planet: pl, at: position(pl), selected: pl.name === selected })),
+      d.column({ x: 12, y: 12, gap: 4 }, [ /* the readout */ ]),
     ];
     ```
 
@@ -339,20 +758,20 @@
   text: |
     Note the boundary: `reset` restores the *model* (planets, selection) but leaves
     the *params* (`speed-scale`, `show-orbits`) at their current values — params are
-    the runtime's store, model is the sketch's.
+    the runtime's store, model is the figure's.
 
 - id: root-type-exports
   kind: api
-  tier: index
+  tier: topic
   why: "tier follow-up after A–E: published. 4 builds searched src for these types (C music box 2, E music box 1 and 2, E worksheet 1); no D or E build opened contract.md, so the names go on start.md's contract index line, in the one file every build reads."
   evidence: ["seen: stage C music box 2, 8 src calls for root type exports; stage A music box 1, 1 call", "audit: src/exports/core.ts:8 re-exports src/core/tea.ts; tea.ts:28-40 type exports", "seen: stage E music box 1 (ColorStop), music box 2 (Vec2, ColorStop, Voice, EaseName; 5 calls), worksheet 1 (Vec2, Style) searched src for root type exports", "not-seen: stages D and E, contract.md opened in 0 of 8 builds"]
   source: new
   text: |
     - `@ianb/dapple` (types only, `import type`) exports the
-      contract types (`View`, `Util`, `Msg`, `DeepReadonly`, `ParamsDecl`,
+      contract types (`DrawTools`, `UpdateTools`, `AcceptsDecl`, `Msg`, `DeepReadonly`,
       `ParamValues`, `RootDrawing`, `Drawing`), the drawing data types (`Vec2`,
       `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`,
-      `Lighting`, `Picture`, `TextOptions`, `TextRun`, `Bounds`), sound
+      `Lighting`, `DrawingSymbol`, `TextOptions`, `TextRun`, `Bounds`), sound
       (`Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`) and
       `EaseName`. Type a helper file's arguments with these rather than
       redeclaring them.

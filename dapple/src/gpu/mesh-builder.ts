@@ -3,15 +3,14 @@
 // color, gradients with their stops, images) and commands in paint order.
 // Consecutive shapes share a triangle command of up to GROUP shapes, the
 // unit culling tests.
+import { EMPTY, union } from "../scene/box.js";
 import type { Paint } from "../core/paint.js";
 import type { Box } from "../scene/bounds.js";
 import type { ColorParser } from "../scene/colors.js";
 import { invert } from "../scene/mat.js";
-import type { Mat, PictureVersion, PixelsVersion, SceneNode, TextNode } from "../scene/nodes.js";
+import type { Mat, SymbolVersion, PixelsVersion, SceneNode, TextNode } from "../scene/nodes.js";
 import type { Tris } from "./mesh-geometry.js";
 
-/** Floats per vertex: anchor x, y; offset x, y; paint index (u32); shape id (u32). */
-export const VERTEX_FLOATS = 6;
 /** Bytes per packed vertex. */
 export const VERTEX_BYTES = 20;
 
@@ -42,15 +41,15 @@ export type Cmd =
   | { readonly k: "enter"; readonly first: number; readonly count: number; readonly box: Box; readonly leave: number }
   | { readonly k: "leave"; readonly first: number; readonly count: number }
   /** A `pixels` placement's quad (its paint samples the image). */
-  | { readonly k: "image"; readonly first: number; readonly count: number; readonly box: Box; readonly image: PixelsVersion; readonly m: Mat }
+  | { readonly k: "image"; readonly first: number; readonly count: number; readonly box: Box; readonly image: PixelsVersion; readonly m: Mat | undefined }
   /** Nodes lowered every frame on the ordinary path, wrapped in the `at` and `clip` scopes around them in this list. */
   | { readonly k: "left"; readonly nodes: readonly SceneNode[]; readonly box: Box | undefined }
   /** Text drawn as glyph quads in the batch, under `m` (list coordinates); ids `id` … for its halo's glyphs, then its fill's. */
   | { readonly k: "text"; readonly node: TextNode; readonly m: Mat; readonly id: number; readonly box: Box | undefined }
-  /** `background`: the placed picture's box, filled each frame under its placement. */
+  /** `background`: the placed symbol's box, filled each frame under its placement. */
   | { readonly k: "background"; readonly paint: Paint; readonly id: number }
-  /** A nested meshable picture drawn in place under `m` (list coordinates; its translation snaps on the device). */
-  | { readonly k: "place"; readonly version: PictureVersion; readonly m: Mat; readonly left: readonly SceneNode[] };
+  /** A nested meshable symbol drawn in place under `m` (list coordinates; its translation snaps on the device). */
+  | { readonly k: "use"; readonly version: SymbolVersion; readonly m: Mat; readonly left: readonly SceneNode[] };
 
 /** A chunk's arrays, read only to upload it. */
 export interface ChunkArrays {
@@ -63,7 +62,7 @@ export interface ChunkArrays {
 }
 
 export interface Chunk {
-  /** Its arrays until its upload's frame has validated (mesh-cache.ts), then undefined. */
+  /** Arrays until the upload validates (mesh-cache.ts). A chunk with only commands never needs them. */
   cpu: ChunkArrays | undefined;
   readonly indexCount: number;
   /** Shape ids the chunk uses: 0 … shapes − 1. */
@@ -74,7 +73,12 @@ export interface Chunk {
 }
 
 export class Builder {
-  readonly #v: number[] = [];
+  // Pack straight into the upload layout. Grow by doubling and trim at
+  // finish, so a chunk keeps only the bytes charged to the mesh cache.
+  #n = 0;
+  #f32 = new Float32Array(0);
+  #u16 = new Uint16Array(this.#f32.buffer);
+  #u32 = new Uint32Array(this.#f32.buffer);
   readonly #i: number[] = [];
   readonly #p: number[] = [];
   readonly #s: number[] = [];
@@ -94,21 +98,21 @@ export class Builder {
     return this.#step;
   }
 
-  #paint(...[paint, a]: [Paint, { m: Mat; hw: number }]): number | undefined {
+  #paint(...[paint, a]: [Paint, { m: Mat; hw: number; opacity?: number }]): number | undefined {
     const inv = invert(a.m);
     if (inv === undefined) return undefined;
     const at = this.#p.length / PAINT_FLOATS;
     const base = [inv[0], inv[1], inv[2], inv[3], inv[4], inv[5]];
     if (typeof paint === "string") {
       const [r, g, b, al] = this.#colors(paint);
-      this.#p.push(r * al, g * al, b * al, al, ...base.slice(0, 4), base[4] ?? 0, base[5] ?? 0, 1, a.hw, 0, 0, 0, 0, 0, 0, 0, 1);
+      this.#p.push(r * al, g * al, b * al, al, ...base.slice(0, 4), base[4] ?? 0, base[5] ?? 0, 1, a.hw, 0, 0, 0, 0, 0, 0, 0, a.opacity ?? 1);
       return at;
     }
     const start = this.#s.length / 4;
     for (const [offset, css] of paint.stops) this.#s.push(offset, 0, 0, 0, ...this.#colors(css));
     const linear = paint.kind === "linear-gradient";
     const grad = linear ? [paint.x1, paint.y1, paint.x2, paint.y2] : [paint.x2, paint.y2, paint.r1, paint.r2];
-    this.#p.push(0, 0, 0, 0, ...base.slice(0, 4), base[4] ?? 0, base[5] ?? 0, linear ? 1 : (paint.scaleY ?? 1), a.hw, ...grad, linear ? 1 : 2, start, paint.stops.length, 1);
+    this.#p.push(0, 0, 0, 0, ...base.slice(0, 4), base[4] ?? 0, base[5] ?? 0, linear ? 1 : (paint.scaleY ?? 1), a.hw, ...grad, linear ? 1 : 2, start, paint.stops.length, a.opacity ?? 1);
     return at;
   }
 
@@ -132,15 +136,31 @@ export class Builder {
   /** Write `tris` with `paint` and `id`; returns their index range and box (offsets included). */
   #write(...[tris, a]: [readonly Tris[], { paint: number; id: number }]): { first: number; count: number; box: Box } {
     const first = this.#i.length;
-    const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    const box = { ...EMPTY };
+    let end = this.#n;
+    for (const t of tris) end += t.pts.length / 2;
+    if (end * 5 > this.#f32.length) {
+      const next = new Uint32Array(Math.max(64 * 5, this.#f32.length * 2, end * 5));
+      next.set(this.#u32);
+      this.#u32 = next;
+      this.#f32 = new Float32Array(next.buffer);
+      this.#u16 = new Uint16Array(next.buffer);
+    }
+    const f32 = this.#f32, u16 = this.#u16, u32 = this.#u32;
     for (const t of tris) {
-      const base = this.#v.length / VERTEX_FLOATS;
+      const base = this.#n;
       for (let k = 0; k + 1 < t.pts.length; k += 2) {
         const x = t.pts[k] ?? 0;
         const y = t.pts[k + 1] ?? 0;
         const ox = t.off?.[k] ?? 0;
         const oy = t.off?.[k + 1] ?? 0;
-        this.#v.push(x, y, ox, oy, a.paint, a.id);
+        const i = this.#n++;
+        f32[i * 5] = x;
+        f32[i * 5 + 1] = y;
+        u16[i * 10 + 4] = half(ox);
+        u16[i * 10 + 5] = half(oy);
+        u32[i * 5 + 3] = a.paint;
+        u32[i * 5 + 4] = a.id;
         const r = Math.abs(ox) + Math.abs(oy);
         box.x0 = Math.min(box.x0, x - r);
         box.y0 = Math.min(box.y0, y - r);
@@ -154,10 +174,10 @@ export class Builder {
 
   /** Triangles of one shape (a fill or a stroke) with `paint`, in the open triangle command. */
   shape(...[tris, paint]: [readonly Tris[], number]): void {
-    const o = this.#open ?? { first: this.#i.length, shapes: 0, box: { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity } };
+    const o = this.#open ?? { first: this.#i.length, shapes: 0, box: { ...EMPTY } };
     this.#open = o;
     const { box } = this.#write(tris, { paint, id: this.#shapes++ });
-    o.box = { x0: Math.min(o.box.x0, box.x0), y0: Math.min(o.box.y0, box.y0), x1: Math.max(o.box.x1, box.x1), y1: Math.max(o.box.y1, box.y1) };
+    o.box = union(o.box, box);
     if (++o.shapes >= GROUP) this.#close();
   }
 
@@ -188,26 +208,17 @@ export class Builder {
     return this.#write(tris, { paint: 0, id: 0 });
   }
 
-  paintOf(...[paint, a]: [Paint, { m: Mat; hw: number }]): number | undefined {
+  paintOf(...[paint, a]: [Paint, { m: Mat; hw: number; opacity?: number }]): number | undefined {
     return this.#paint(paint, a);
   }
 
   finish(): Chunk {
     this.#close();
-    const n = this.#v.length / VERTEX_FLOATS;
-    const vertices = new ArrayBuffer(n * VERTEX_BYTES);
-    const f32 = new Float32Array(vertices);
-    const u16 = new Uint16Array(vertices);
-    const u32 = new Uint32Array(vertices);
-    for (let i = 0; i < n; i++) {
-      const v = (k: number): number => this.#v[i * VERTEX_FLOATS + k] ?? 0;
-      f32[i * 5] = v(0);
-      f32[i * 5 + 1] = v(1);
-      u16[i * 10 + 4] = half(v(2));
-      u16[i * 10 + 5] = half(v(3));
-      u32[i * 5 + 3] = v(4);
-      u32[i * 5 + 4] = v(5);
-    }
+    // A run can hold just text, a background, nested placements or left-overs.
+    // They draw from elsewhere, so even the minimum paint and stop tables go unused.
+    if (this.#i.length === 0) return { cpu: undefined, indexCount: 0, shapes: this.#shapes, cmds: this.cmds, bytes: 0 };
+    const n = this.#n;
+    const vertices = this.#f32.buffer.slice(0, n * VERTEX_BYTES);
     const paints = new Float32Array(Math.max(PAINT_FLOATS, this.#p.length));
     const pu = new Uint32Array(paints.buffer);
     for (let i = 0; i < this.#p.length; i++) {

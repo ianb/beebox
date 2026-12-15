@@ -18,7 +18,7 @@ import type { ViewMeta } from "../../../core/views/types.js";
 import { getBoxShape, boxCodePaths, type BoxShape } from "../../../lib/box-shape.js";
 import { importViewMetadata } from "./meta-import.js";
 import { bundleInputs, inputsUnchanged, type BundleInput } from "./box-imports.js";
-import { boxPlugins, type BundleSource } from "./sources.js";
+import { boxPlugins } from "./box-plugins.js";
 import { boxPackageHost, type ViewHostContext } from "../node-view-runtime.js";
 
 /**
@@ -45,7 +45,6 @@ interface CacheEntry {
   output: string;
   /** Every on-disk file the bundle inlined; an edit to any of them is a miss. */
   inputs: BundleInput[];
-  sources: BundleSource[];
 }
 
 /** Cached metadata, keyed by the view file's own path, invalidated by a
@@ -209,14 +208,12 @@ function slugFromFilename(filename: string): string {
  * "browser". `outfile`, for a node build the caller writes to disk and
  * imports (a figure entry), is where it will be written: the inline source
  * map's paths are made relative to it and name the entry by its own file, so
- * a stack maps to the real source. `sources` is every file the build read,
- * by logical id, with the hash of the bytes esbuild got (sources.ts): a
- * figure's stills are keyed by it.
+ * a stack maps to the real source.
  */
 export async function bundleView(
   viewPath: string,
   opts?: { target?: ViewCompileTarget; external?: string[]; cache?: boolean; outfile?: string; images?: boolean }
-): Promise<{ output: string; inputs: BundleInput[]; sources: BundleSource[] }> {
+): Promise<{ output: string; inputs: BundleInput[] }> {
   const target = opts?.target ?? "browser";
   // The mtime+size cache is a freshness heuristic, not a guarantee: it misses a
   // same-length rewrite within one clock tick. It covers imported files too:
@@ -245,7 +242,7 @@ export async function bundleView(
   if (useCache) {
     const cached = cache.get(cacheKey);
     if (cached && cached.mtime === mtime && cached.size === size && (await inputsUnchanged(cached.inputs))) {
-      return { output: cached.output, inputs: cached.inputs, sources: cached.sources };
+      return { output: cached.output, inputs: cached.inputs };
     }
   }
 
@@ -276,8 +273,7 @@ export async function bundleView(
       : { plugins: [reactExternalPlugin, viewWidgetsExternalPlugin], external: extraExternal };
   const sourcefile = target === "node" && opts?.outfile === undefined ? path.join("views", path.basename(viewPath)) : path.basename(viewPath);
 
-  const { plugins: boxCodePlugins, recorder } = await boxPlugins(viewPath, images);
-  recorder.record(await fs.realpath(viewPath), source);
+  const boxCodePlugins = await boxPlugins(viewPath, images);
   const { build } = await import("esbuild");
   const workingDir = process.cwd();
   const result = await build({
@@ -309,9 +305,8 @@ export async function bundleView(
   }
   const output = outputFile.text;
   const inputs = await bundleInputs(result.metafile, workingDir);
-  const sources = recorder.sources();
-  if (useCache) cache.set(cacheKey, { mtime, size, output, inputs, sources });
-  return { output, inputs, sources };
+  if (useCache) cache.set(cacheKey, { mtime, size, output, inputs });
+  return { output, inputs };
 }
 
 /**

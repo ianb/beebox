@@ -1,3 +1,5 @@
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
+
 # Sound: voices and instruments
 <!-- Produced from dapple/facts/sound-voices.yaml at threshold topic; edit the base, not this file. -->
 
@@ -6,11 +8,20 @@ This file covers an optional `sound(model, p)` export returning voices; `note` v
 ## The sound export
 
 An optional `sound(model, p)` export returns the sounds the model holds, as
-voices. The runtime calls it after every tick, in both runtimes.
+voices. Both runtimes ask after `init` and after each batch of inputs and
+any due tick. An untimed action is a batch of its own. A queued voice starts
+even while the model sleeps, without sending it a tick.
+
+For a press, increment `n` in `update`. Return
+`n ? [{ id: String(n), at: "now", kind: "sample", name: "ding" }] : []`
+from `sound`. A new id plays once. Untimed headless runs put the first input
+at zero and space inputs by `--input-ms` (default 1000 milliseconds) for
+audio only. Untimed and until-rest runs include the sound's tail. A fixed
+duration cuts off at the end of the run.
 
 ```ts
 export function sound(model: DeepReadonly<Model>): readonly Voice[] {
-  return model.hits.map((h) => ({ id: `hit-${h.n}`, at: h.frame, kind: "sample", name: "ding", variant: h.n }));
+  return model.hits.map((h) => ({ id: `hit-${h.n}`, at: h.tick, kind: "sample", name: "ding", variant: h.n }));
 }
 ```
 
@@ -34,10 +45,10 @@ when nothing below fits.
 Rules that keep a figure pleasant:
 
 - Make a sound for an event the learner caused or should notice. Never make a
-  sound every frame or on every hover.
+  sound every tick or on every hover.
 - Keep gains low: 0.3–0.5 for one sound, 0.15–0.25 each when sounds overlap.
   Voices add up and clip at ±1.
-- Space repeated sounds at least 4–6 frames apart, and vary `variant` (and a
+- Space repeated sounds at least 4–6 ticks apart, and vary `variant` (and a
   small `rate` change, 0.9–1.1) so a repeated sound does not sound mechanical.
 - Use notes from one scale. `u.scaleNote(step)` gives the pentatonic scale on
   C4, where any notes sound well together.
@@ -46,7 +57,12 @@ Rules that keep a figure pleasant:
 
 ## Voice kinds
 
-Every voice has `id`, `at` (the frame it starts on) and `gain` 0..1 (default 0.5).
+Use `at: "now"` to start a voice when first returned. Untimed figures
+require it. Timed figures can also set `at` to an absolute tick, no
+earlier than the tick that first returns the voice. Give each voice an
+`id` and an optional `gain` from 0 to 1 (default 0.5).
+Use 20–20,000 Hz for `freq` and more than 0 through 10 seconds for
+`duration` and `decay`. Sample `variant` must be a nonnegative integer.
 
 - `sample`: a recorded sound. `name` (in [sound-samples.md](sound-samples.md)), `variant` (which take, default 0;
   wraps around), `rate` 0.5–2 (playback speed: faster is higher and shorter).

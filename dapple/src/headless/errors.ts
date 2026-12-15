@@ -4,25 +4,25 @@
 // class via `super(...)` is allowed, so each class owns its message template and
 // callers pass only structured detail.
 
-/** Thrown when a sketch reaches for a nondeterministic global (Math.random, Date, …) or schedules work (`use` absent). */
+/** Thrown when a figure reaches for a nondeterministic global (Math.random, Date, …) or schedules work (`use` absent). */
 export class DeterminismError extends Error {
   name = "DeterminismError";
   constructor(options: { api: string; use?: string }) {
     super(
       options.use === undefined
-        ? `${options.api}() is unavailable inside dapple sketches: sketch code runs synchronously; it cannot schedule work. Keep what should happen later in the model and do it on a later tick.`
-        : `${options.api}() is unavailable inside dapple sketches — runs are deterministic. Use ${options.use} instead.`,
+        ? `${options.api}() is unavailable inside dapple figures: figure code runs synchronously; it cannot schedule work. Keep what should happen later in the model and do it on a later tick.`
+        : `${options.api}() is unavailable inside dapple figures — runs are deterministic. Use ${options.use} instead.`,
     );
   }
 }
 
 export { SketchUsageError } from "../core/errors.js";
 
-/** Thrown when the events JSON file is missing, malformed, or has an invalid entry. */
-export class EventScriptError extends Error {
-  name = "EventScriptError";
+/** Thrown when the inputs JSON file is missing, malformed, or has an invalid entry. */
+export class InputsFileError extends Error {
+  name = "InputsFileError";
   constructor(options: { detail: string }) {
-    super(`Invalid events script: ${options.detail}`);
+    super(`Invalid inputs file: ${options.detail}`);
   }
 }
 
@@ -37,7 +37,7 @@ export class UnhandledMsgError extends Error {
   }
 }
 
-/** Thrown for bad CLI invocation (unknown command, non-numeric flag, missing sketch, …). */
+/** Thrown for bad CLI invocation (unknown command, non-numeric flag, missing figure, …). */
 export class CliError extends Error {
   name = "CliError";
   constructor(options: { detail: string }) {
@@ -45,7 +45,7 @@ export class CliError extends Error {
   }
 }
 
-/** Thrown when frames cannot be made into an animated WebP: a missing transcript or frame, or an encoder chunk the muxer does not know. */
+/** Thrown when snapshots cannot be made into an animated WebP: a missing transcript or snapshot, or an encoder chunk the muxer does not know. */
 export class AnimationError extends Error {
   name = "AnimationError";
   constructor(options: { detail: string }) {
@@ -53,7 +53,7 @@ export class AnimationError extends Error {
   }
 }
 
-/** Thrown when a run's frames cannot be laid out as a contact sheet: a bad frame list or crop, or a frame the run never reached. */
+/** Thrown when a run's snapshots cannot be laid out as a contact sheet: a bad tick list or crop, or a tick the run never reached. */
 export class SheetError extends Error {
   name = "SheetError";
   constructor(options: { detail: string }) {

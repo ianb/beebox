@@ -1,0 +1,8 @@
+[
+  { "tick": 10, "type": "mousedown", "target": "pan-left" },
+  { "tick": 20, "type": "mousedown", "target": "pan-left" },
+  { "tick": 30, "type": "mousedown", "target": "pan-right" },
+  { "tick": 40, "type": "mousedown", "target": "pan-left" },
+  { "tick": 60, "type": "mousedown", "target": "weight-2" },
+  { "tick": 89, "type": "snapshot", "label": "settled" }
+]

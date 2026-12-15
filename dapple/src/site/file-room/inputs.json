@@ -1,0 +1,131 @@
+[
+  {
+    "tick": 0,
+    "type": "snapshot",
+    "label": "start: dark archive, every lamp off, clerk not yet in"
+  },
+  {
+    "tick": 190,
+    "type": "snapshot",
+    "label": "top level, left stop: taking a card, one card rises out of the row"
+  },
+  {
+    "tick": 222,
+    "type": "snapshot",
+    "label": "top level, left stop: holding the card up to read it"
+  },
+  {
+    "tick": 310,
+    "type": "snapshot",
+    "label": "leaving the left cabinet with the card in front"
+  },
+  {
+    "tick": 320,
+    "type": "param",
+    "name": "variation",
+    "value": "drop"
+  },
+  {
+    "tick": 331,
+    "type": "snapshot",
+    "label": "easter egg: the card slips from the hand and falls, inside the left band"
+  },
+  {
+    "tick": 345,
+    "type": "snapshot",
+    "label": "easter egg: back for the dropped card"
+  },
+  {
+    "tick": 360,
+    "type": "param",
+    "name": "variation",
+    "value": "auto"
+  },
+  {
+    "tick": 596,
+    "type": "snapshot",
+    "label": "top level, right stop: card held over the gap in the row"
+  },
+  {
+    "tick": 619,
+    "type": "snapshot",
+    "label": "top level, right stop: card lowered into the gap"
+  },
+  {
+    "tick": 800,
+    "type": "param",
+    "name": "variation",
+    "value": "stilts"
+  },
+  {
+    "tick": 821,
+    "type": "snapshot",
+    "label": "easter egg: accordion stilts to reach a high drawer at the right"
+  },
+  {
+    "tick": 823,
+    "type": "param",
+    "name": "variation",
+    "value": "hop"
+  },
+  {
+    "tick": 823,
+    "type": "snapshot",
+    "label": "plain version: a wing-flutter hop to the same drawer"
+  },
+  {
+    "tick": 830,
+    "type": "param",
+    "name": "variation",
+    "value": "auto"
+  },
+  {
+    "tick": 990,
+    "type": "snapshot",
+    "label": "climbing down the right ladder with the card tucked in"
+  },
+  {
+    "tick": 1530,
+    "type": "param",
+    "name": "variation",
+    "value": "surprise"
+  },
+  {
+    "tick": 1543,
+    "type": "snapshot",
+    "label": "easter egg: reads the card and is surprised"
+  },
+  {
+    "tick": 1550,
+    "type": "param",
+    "name": "variation",
+    "value": "auto"
+  },
+  {
+    "tick": 1900,
+    "type": "param",
+    "name": "variation",
+    "value": "moth"
+  },
+  {
+    "tick": 1900,
+    "type": "snapshot",
+    "label": "easter egg: a moth circles the lit lamp at the bottom left"
+  },
+  {
+    "tick": 1910,
+    "type": "param",
+    "name": "variation",
+    "value": "auto"
+  },
+  {
+    "tick": 2437,
+    "type": "snapshot",
+    "label": "bottom level, right stop: filing the last card"
+  },
+  {
+    "tick": 2799,
+    "type": "snapshot",
+    "label": "last tick: dark again, same as the start"
+  }
+]

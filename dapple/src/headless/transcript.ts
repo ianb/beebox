@@ -1,31 +1,35 @@
+import type { ClockStart } from "../core/wall-clock.js";
 import { formatValue, longestRun } from "../core/format.js";
 import type { LogLevel } from "../core/types.js";
 
 export type TranscriptEntry =
-  | { kind: "log"; frame: number; level: LogLevel; message: string }
-  | { kind: "param"; frame: number; name: string; value: number | boolean | string }
-  | { kind: "input"; frame: number; event: string; verdict: string }
+  | { kind: "log"; tick: number; level: LogLevel; message: string }
+  | { kind: "param"; tick: number; name: string; value: number | boolean | string }
+  | { kind: "input"; tick: number; input: string; verdict: string }
   | {
       kind: "image";
-      frame: number;
+      history?: string;
+      tick: number;
       labels: string[];
       file: string;
       unchanged: boolean;
       zooms: readonly { file: string; label: string }[];
     }
-  /** A step that threw: the frame (undefined before frame 0), the step, `Name: message`, and the sketch's lines. */
-  | { kind: "error"; frame: number | undefined; step: string; text: string; at: readonly string[] }
-  /** Preformatted text under the frame's image (`--scene`). */
-  | { kind: "block"; frame: number; text: string };
+  /** A step that threw: the tick (undefined before tick 0), the step, `Name: message`, and the figure's lines. */
+  | { kind: "error"; tick: number | undefined; step: string; text: string; at: readonly string[] }
+  /** Preformatted text under the tick's image (`--scene`). */
+  | { kind: "block"; tick: number; text: string };
 
 export interface RunMeta {
   sketchPath: string;
   seed: number;
-  /** The run's `u.today`. */
+  /** The run's `u.clock.date`. */
   today: string;
-  fps: number;
-  frames: number;
-  eventsPath: string | undefined;
+  clock?: ClockStart;
+  tickRate: number;
+  ticks: number;
+  untimed?: boolean;
+  inputsPath: string | undefined;
   width: number;
   height: number;
   /** The device pixel ratio (`--ratio`). */
@@ -38,50 +42,50 @@ function renderHeader(meta: RunMeta): string {
   return [
     "# dapple transcript",
     "",
-    `- sketch: \`${meta.sketchPath}\``,
+    `- figure: \`${meta.sketchPath}\``,
     `- seed: ${meta.seed}`,
     `- today: ${meta.today}`,
-    `- fps: ${meta.fps}`,
-    `- frames: ${meta.frames}`,
-    `- events: ${meta.eventsPath === undefined ? "none" : `\`${meta.eventsPath}\``}`,
-    `- canvas: ${meta.width}x${meta.height}`,
+    ...(meta.clock ? [`- clock: ${meta.clock.instant} ${meta.clock.zone} ${JSON.stringify(meta.clock.reading)}`] : []),
+    ...(meta.untimed ? [`- actions: ${Math.max(0, meta.ticks - 1)}`] : [`- tick rate: ${meta.tickRate}`, `- ticks: ${meta.ticks}`]),
+    `- inputs: ${meta.inputsPath === undefined ? "none" : `\`${meta.inputsPath}\``}`,
+    `- logical size: ${meta.width}x${meta.height}`,
     ...(meta.ratio === undefined ? [] : [`- ratio: ${meta.ratio}`]),
     ...(meta.adapter === undefined ? [] : [`- adapter: ${meta.adapter}`]),
   ].join("\n");
 }
 
 function renderImage(entry: {
-  frame: number;
+  tick: number;
   labels: string[];
   file: string;
   unchanged: boolean;
   zooms: readonly { file: string; label: string }[];
-}): string {
+}, unit: string): string {
   const suffix = entry.labels.length > 0 ? ` — ${entry.labels.join(", ")}` : "";
-  const heading = `### frame ${entry.frame}${suffix}${entry.unchanged ? " (unchanged)" : ""}`;
-  const zooms = entry.zooms.map((z) => `\n\nzoom ${z.label}\n![frame ${entry.frame} zoom ${z.label}](${z.file})`);
-  return `${heading}\n![frame ${entry.frame}${suffix}](${entry.file})${zooms.join("")}`;
+  const heading = `### ${unit} ${entry.tick}${suffix}${entry.unchanged ? " (unchanged)" : ""}`;
+  const zooms = entry.zooms.map((z) => `\n\nzoom ${z.label}\n![${unit} ${entry.tick} zoom ${z.label}](${z.file})`);
+  return `${heading}\n![${unit} ${entry.tick}${suffix}](${entry.file})${zooms.join("")}`;
 }
 
-/** `frame N: error in <step>: Name: message (at the sketch's line)`, the line a failed run ends with; `RunResult.errors` holds the same text. */
-export function errorLine(entry: { frame: number | undefined; step: string; text: string; at: readonly string[] }): string {
+/** `tick N: error in <step>: Name: message (at the figure's line)`, the line a failed run ends with; `RunResult.errors` holds the same text. */
+export function errorLine(entry: { tick: number | undefined; step: string; text: string; at: readonly string[] }, unit?: string): string {
   const at = entry.at[0] === undefined ? "" : ` (at ${entry.at[0]})`;
-  return `${entry.frame === undefined ? "" : `frame ${entry.frame}: `}error in ${entry.step}: ${entry.text}${at}`;
+  return `${entry.tick === undefined ? "" : `${unit ?? "tick"} ${entry.tick}: `}error in ${entry.step}: ${entry.text}${at}`;
 }
 
-function renderEntry(entry: TranscriptEntry): string {
+function renderEntry(entry: TranscriptEntry, unit: string): string {
   switch (entry.kind) {
     case "log":
-      return `**[frame ${entry.frame}]** ${entry.level}: ${entry.message}`;
+      return `**[${unit} ${entry.tick}]** ${entry.level}: ${entry.message}`;
     case "param":
-      return `**[frame ${entry.frame}]** param: ${entry.name} → ${formatValue(entry.value)}`;
+      return `**[${unit} ${entry.tick}]** param: ${entry.name} → ${formatValue(entry.value)}`;
     case "input":
-      return `**[frame ${entry.frame}]** ${entry.event} → ${entry.verdict}`;
+      return `**[${unit} ${entry.tick}]** ${entry.input} → ${entry.verdict}`;
     case "image":
-      return renderImage(entry);
+      return renderImage(entry, unit);
     case "error": {
       const at = entry.at.length === 0 ? "" : `\n\n\`\`\`\n${entry.at.map((line) => `  at ${line}`).join("\n")}\n\`\`\``;
-      return `${errorLine(entry)}${at}`;
+      return `${errorLine(entry, unit)}${at}`;
     }
     case "block": {
       // Longer than any backtick run in the text (a popup's Markdown can hold a fence), so the block cannot end early.
@@ -93,6 +97,6 @@ function renderEntry(entry: TranscriptEntry): string {
 
 /** Render the full transcript.md body: metadata header then chronological entries. */
 export function renderTranscript(meta: RunMeta, entries: readonly TranscriptEntry[]): string {
-  const blocks = [renderHeader(meta), ...entries.map(renderEntry)];
+  const blocks = [renderHeader(meta), ...entries.map(e => renderEntry(e, meta.untimed ? "input" : "tick"))];
   return `${blocks.join("\n\n")}\n`;
 }

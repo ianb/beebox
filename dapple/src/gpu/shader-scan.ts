@@ -1,16 +1,16 @@
 // The shader effects a scene uses, for `prepare` to compile before the frame:
-// every group's and style's `effects.shader`, inside placed pictures too,
+// every group's and style's `effects.shader`, inside placed symbols too,
 // including versions recorded in earlier frames whose bodies did not run this
 // frame. One entry per distinct source (the first place it is found), so a
-// picture placed many times, or nested, adds its shaders once. Memoized per
-// picture version.
+// symbol placed many times, or nested, adds its shaders once. Memoized per
+// symbol version.
 import type { Effects } from "../core/tea.js";
-import type { PictureVersion, Scene, SceneNode } from "../scene/nodes.js";
+import type { SymbolVersion, Scene, SceneNode } from "../scene/nodes.js";
 import { nodeName } from "../scene/outline/describe.js";
 import type { FoundShader } from "./shader-user.js";
 import { shaderUnit } from "./shader-user.js";
 
-const memo = new WeakMap<PictureVersion, readonly FoundShader[]>();
+const memo = new WeakMap<SymbolVersion, readonly FoundShader[]>();
 
 function scan(nodes: readonly SceneNode[], a: { path: string; out: Map<string, FoundShader> }): void {
   for (const [i, n] of nodes.entries()) {
@@ -36,8 +36,8 @@ function scan(nodes: readonly SceneNode[], a: { path: string; out: Map<string, F
         scan(n.body, { path, out: a.out });
         scan(n.mask, { path, out: a.out });
         break;
-      case "place":
-        if (n.picture.kind === "picture") for (const s of pictureShaders(n.picture)) if (!a.out.has(s.source)) a.out.set(s.source, { source: s.source, where: `${path} > ${s.where}` });
+      case "use":
+        if (n.symbol.kind === "symbol") for (const s of symbolShaders(n.symbol)) if (!a.out.has(s.source)) a.out.set(s.source, { source: s.source, where: `${path} > ${s.where}` });
         break;
       case "background":
       case "text":
@@ -48,7 +48,7 @@ function scan(nodes: readonly SceneNode[], a: { path: string; out: Map<string, F
   }
 }
 
-function pictureShaders(v: PictureVersion): readonly FoundShader[] {
+function symbolShaders(v: SymbolVersion): readonly FoundShader[] {
   const hit = memo.get(v);
   if (hit !== undefined) return hit;
   const out = new Map<string, FoundShader>();

@@ -3,33 +3,34 @@ import { test } from "node:test";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import type { TextBounds, TextBox, TextOptions } from "../../src/core/paint.js";
-import type { Util, View } from "../../src/core/tea.js";
+import type { UpdateTools, DrawTools } from "../../src/core/tea.js";
 import { teaRunOptions, tmpDir } from "../helpers.js";
 
 // One wrapped label, one near the right edge with keepInside, one in a fitted box.
 const CASES: readonly (readonly [string, TextBox, TextOptions])[] = [
-  ["Calcium hydroxide reacts with carbon dioxide", { x: 10, y: 10, w: 90 }, { size: 14 }],
-  ["Ca(OH)2", { x: 196, y: 40 }, { size: 16, keepInside: true }],
-  ["mass of the products", { x: 20, y: 70, w: 60, h: 20 }, { size: 18, fit: true, halo: "#ffffff" }],
+  ["Calcium hydroxide reacts with carbon dioxide", { x: 10, y: 10, w: 90 }, { fontSize: 14 }],
+  ["Ca(OH)2", { x: 196, y: 40 }, { fontSize: 16, keepInside: true }],
+  ["mass of the products", { x: 20, y: 70, w: 60, h: 20 }, { fontSize: 18, fit: true, halo: "#ffffff" }],
 ];
 
-test("u.textBounds in update gives what v.text then draws, and u.textWidth what v.textWidth gives", async () => {
+test("u.textBounds in update gives what d.text then draws, and u.textWidth what d.textWidth gives", async () => {
   const measured: { update: TextBounds[]; draw: TextBounds[]; widths: [number, number] } = { update: [], draw: [], widths: [0, 0] };
   const sketch = toTeaModule({
-    canvas: { width: 200, height: 120 },
-    init: (u: Util) => {
+    accepts: { time: "always" },
+    size: { width: 200, height: 120 },
+    init: (u: UpdateTools) => {
       measured.update = CASES.map(([s, box, options]) => u.textBounds(s, box, options));
-      measured.widths[0] = u.textWidth("Ca(OH)2", { size: 16, style: "bold" });
+      measured.widths[0] = u.textWidth("Ca(OH)2", { fontSize: 16, fontWeight: "bold" });
       return {};
     },
     update: (model: object) => model,
-    draw: (v: View) => {
-      measured.draw = CASES.map(([s, box, options]) => v.textBounds(s, box, options));
-      measured.widths[1] = v.textWidth("Ca(OH)2", { size: 16, style: "bold" });
-      return CASES.map(([s, box, options]) => v.text(s, box, options));
+    draw: (d: DrawTools) => {
+      measured.draw = CASES.map(([s, box, options]) => d.textBounds(s, box, options));
+      measured.widths[1] = d.textWidth("Ca(OH)2", { fontSize: 16, fontWeight: "bold" });
+      return CASES.map(([s, box, options]) => d.text(s, box, options));
     },
   });
-  await teaRun(teaRunOptions(sketch, { outDir: tmpDir(), frames: 1, every: 1 }));
+  await teaRun(teaRunOptions(sketch, { outDir: tmpDir(), ticks: 1, every: 1 }));
   assert.deepEqual(measured.update, measured.draw);
   assert.equal(measured.widths[0], measured.widths[1]);
   assert.ok(measured.widths[0] > 30, `a real width: ${measured.widths[0]}`);

@@ -2,6 +2,7 @@
 // hatching, paper, in that order (shader-painterly.ts). Their patterns live in
 // the coordinates where the group is called, so `toLocal` maps device pixels
 // back to them; the paper is the scope's at the end of the group's body (R9).
+import { radians } from "../core/angles.js";
 import type { Effects } from "../core/tea.js";
 import type { ColorParser, Rgba } from "../scene/colors.js";
 import { det } from "../scene/mat.js";
@@ -13,22 +14,14 @@ import { beginPass, effectPass, timed } from "./frame.js";
 import type { R } from "./jobs.js";
 import { heightOf, widthOf } from "./jobs.js";
 import { PAINTERLY_WGSL, TONE_WGSL } from "./shader-painterly.js";
+import { PAPER_PERIOD, paperParams } from "../scene/paper.js";
+import type { PaperParams } from "../scene/paper.js";
 
-/** The row width of the paper's per-pixel hash: a constant, so texture never depends on the canvas size. */
-export const PAPER_ROW = 4096;
+/** The paper's period, which the shaders read where they once read a row width. */
+export const PAPER_ROW = PAPER_PERIOD;
 
-/** A paper in paper pixels (the call's coordinates × the pixel ratio), as the shaders read it. */
-export interface PaperParams {
-  readonly scale: number;
-  readonly lo: number;
-  readonly hi: number;
-  readonly seed: number;
-}
-
-export function paperParams(paper: PaperSettings, ratio: number): PaperParams {
-  const c = paper.contrast;
-  return { scale: paper.scale * ratio, lo: 0.5 - 0.35 * c, hi: 0.5 + 0.15 * (1 - c), seed: paper.seed >>> 0 };
-}
+export type { PaperParams };
+export { paperParams };
 
 export interface PainterlyPlan {
   /** `sigma` is the small blur (edges, abstraction), `wide` the shape-scale one (pooling toward edges), both device pixels. */
@@ -56,7 +49,7 @@ export function painterlyPlanOf(effects: Effects, a: { scale: Sigma; toLocal: Ma
     wash: wash === undefined ? undefined : { granulate: wash.granulate ?? 0.5, edges: wash.edges ?? 0.5, blotch: wash.blotch ?? 0.4, bleed: wash.bleed ?? 0, sigma: times(a.scale, 2), wide: times(a.scale, WIDE) },
     hatching: hatching === undefined ? undefined : {
       amount: hatching.amount,
-      angle: hatching.angle ?? Math.PI / 4,
+      angle: radians(hatching.angle ?? 45),
       spacing: hatching.spacing ?? HATCH_SPACING,
       color: hatching.color === undefined ? undefined : a.colors(hatching.color),
       sigma: times(a.scale, 0.8 * (hatching.spacing ?? HATCH_SPACING)),

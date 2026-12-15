@@ -27,10 +27,12 @@ void test("beebox declares every runtime dependency of dapple at the same versio
   const dapple = await dependencies("../dapple/package.json");
   const beebox = await dependencies("package.json");
   // Read from the file, so the check below cannot pass on an empty list.
-  t.check(Object.keys(dapple).toSorted(), ["@napi-rs/canvas", "marked", "webgpu", "yaml"]);
+  t.check(Object.keys(dapple).toSorted(), ["@napi-rs/canvas", "@typescript/native", "esbuild", "marked", "sharp", "tsx", "webgpu", "yaml"]);
+  // tsx runs only dapple's own `dapple` command (dapple/bin/dapple.js), which the bbx bundle never loads.
+  const { tsx: _tsx, ...bundled } = dapple;
   t.check(
-    Object.fromEntries(Object.keys(dapple).map((name) => [name, beebox[name]])),
-    dapple,
+    Object.fromEntries(Object.keys(bundled).map((name) => [name, beebox[name]])),
+    bundled,
   );
 });
 

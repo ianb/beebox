@@ -1,0 +1,7 @@
+[
+  { "type": "snapshot", "label": "40 px" },
+  { "type": "param", "name": "zoom", "value": 2 },
+  { "type": "snapshot", "label": "80 px, spots" },
+  { "type": "param", "name": "zoom", "value": 5 },
+  { "type": "snapshot", "label": "200 px, dew" }
+]

@@ -1,0 +1,8 @@
+[
+  { "tick": 0, "type": "mousedown", "target": "wheel" },
+  { "tick": 9, "type": "snapshot", "label": "First gust" },
+  { "tick": 45, "type": "param", "name": "strength", "value": 14 },
+  { "tick": 46, "type": "button", "name": "gust" },
+  { "tick": 59, "type": "snapshot", "label": "Stronger gust" },
+  { "tick": 105, "type": "snapshot", "label": "At rest" }
+]

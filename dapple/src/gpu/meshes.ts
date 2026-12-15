@@ -1,18 +1,18 @@
 // The renderer's mesh path, in one place (plan dapple-zoom-and-tile-cost,
 // Track 4): the kept chunks (mesh-cache.ts), the pass that draws batches
 // (mesh-pass.ts), and a placer per frame (mesh-place.ts). Off (`meshes:
-// false`), every picture takes the tile path, for tests of that path.
+// false`), every symbol takes the tile path, for tests of that path.
 import type { ColorParser } from "../scene/colors.js";
-import type { Frame } from "./frame.js";
-import type { Job, R } from "./jobs.js";
+import type { Frame, MeshDestination } from "./frame.js";
+import type { Job } from "./jobs.js";
 import type { GlyphCache, GlyphCell } from "./glyphs.js";
 import { MeshCache } from "./mesh-cache.js";
 import { MeshPass } from "./mesh-pass.js";
 import type { RasterCache } from "./rasters.js";
 import type { ImageCache } from "./images.js";
 import { MeshPlacer } from "./mesh-place.js";
-import type { PlacerMemo } from "./mesh-still.js";
-import { placerMemo } from "./mesh-still.js";
+import type { PlacerMemo } from "./placement-cache.js";
+import { placerMemo } from "./placement-cache.js";
 
 export class Meshes {
   readonly #pass: MeshPass;
@@ -47,13 +47,13 @@ export class Meshes {
     return [...(this.#placer?.cells ?? [])];
   }
 
-  /** The frame's counts: placements drawn from meshes (`still` of them from kept layers, mesh-still.ts), chunks compiled, bytes uploaded. */
+  /** The frame's counts: placements drawn from meshes (`still` of them from kept layers, placement-cache.ts), chunks compiled, bytes uploaded. */
   get stats(): { placements: number; still: number; compiled: number; uploaded: number } {
     return { placements: this.#placer?.stats.placements ?? 0, still: this.#placer?.stats.still ?? 0, compiled: this.#cache.compiled, uploaded: this.#cache.uploaded };
   }
 
   /** Draw mesh batch `job` over `into.tex`, in its place among that layer's items (draws.ts). */
-  inline(...[job, into]: [Job, { f: Frame; tex: GPUTexture; rect: R }]): void {
+  inline(...[job, into]: [Job, MeshDestination & { f: Frame }]): void {
     this.#pass.encodeInto(job, { ...into, cache: this.#cache });
   }
 

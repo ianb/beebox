@@ -2,8 +2,8 @@
 // change, sleeps while its canvas is off screen, and draws at most 2× density.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch, setDensity } from "@ianb/dapple/browser";
-import type { Msg, Util } from "@ianb/dapple";
+import { attachFigure, setDensity } from "@ianb/dapple/browser";
+import type { Msg, UpdateTools } from "@ianb/dapple";
 import type { Runtime } from "../../src/browser/runtime/engine.js";
 import { asPlaygroundModule } from "../../src/browser/sketch-types.js";
 import { FakeElement, asHTMLCanvas, rafState, runFrames, fakeGpu } from "../fake-dom.js";
@@ -27,14 +27,14 @@ interface Model {
   frames: number;
 }
 
-async function sketch(): Promise<{ attached: ReturnType<typeof attachSketch>; runtime: Runtime; counts: { draws: number; ticks: number } }> {
+async function sketch(): Promise<{ attached: ReturnType<typeof attachFigure>; runtime: Runtime; counts: { draws: number; ticks: number } }> {
   const counts = { draws: 0, ticks: 0 };
   const raw = {
-    params: { size: { type: "number", min: 1, max: 10, default: 3 } },
-    canvas: { width: 40, height: 40 },
+    accepts: { time: "always", pointer: ["down", "hover"], params: { size: { type: "number", min: 1, max: 10, default: 3 } } },
+    size: { width: 40, height: 40 },
     init: (): Model => ({ clicks: 0, frames: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
-    update: (model: Model, msg: Msg, _u: Util): Model => {
+    update: (model: Model, msg: Msg, _u: UpdateTools): Model => {
       if (msg.type === "tick") counts.ticks += 1;
       // A still figure: ticks and moves return the same model.
       return msg.type === "pointer" && msg.phase === "down" ? { ...model, clicks: model.clicks + 1 } : model;
@@ -47,7 +47,7 @@ async function sketch(): Promise<{ attached: ReturnType<typeof attachSketch>; ru
   const canvas = new FakeElement("canvas");
   canvas.width = 40;
   canvas.height = 40;
-  const attached = attachSketch(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() });
   const runtime = await attached.ready;
   return { attached, runtime, counts };
 }

@@ -1,0 +1,96 @@
+{"key":"empty-inputs#4","raw":"(1) Yes. (2) Yes. (3) Yes. The library updates state \"in response to what happens,\" and clicks, key presses, and time are the usual events for an interactive drawing.\n"}
+{"key":"empty-inputs#1","raw":"(1) Yes, a click can change what it shows. (2) Yes, a key press can change what it shows. (3) Yes, the passing of time can change what it shows, since the state updates in response to events, and an animation needs a clock.\n"}
+{"key":"empty-inputs#0","raw":"(1) Yes. (2) Yes. (3) Yes. These are the usual inputs for an interactive drawing, and `inputs` is the natural place to declare which ones the figure responds to.\n"}
+{"key":"empty-inputs#2","raw":"**(1) Yes.** (2) **Yes.** (3) **Yes.** I'm guessing from the name `inputs`, which I read as a declaration of the event sources the figure listens to, and clicks, keys, and time are the usual three.\n"}
+{"key":"empty-inputs#3","raw":"(1) Yes. (2) Yes. (3) No: the description names only clicks and keys as \"what happens,\" and a headless render needs the same output every run.\n"}
+{"key":"empty-inputs#5","raw":"(1) Yes. (2) Yes. (3) Yes. The `inputs` object is where a figure declares what events it responds to, and interactive drawings that update state in response to what happens would plausibly cover clicks, keys, and timers alike.\n"}
+{"key":"some-inputs#0","raw":"(1) Yes: `pointer: [\"down\"]` means a press on the figure can change it. (2) No: there is no keyboard input declared. (3) No: no time or tick input is declared. (4) Yes: `speed` is a declared param, so changing it can change the figure.\n"}
+{"key":"some-inputs#1","raw":"Yes for (1) and (4): `pointer: [\"down\"]` declares press input, and `speed` is a declared param. No for (2) and (3), since the inputs include no keyboard and no time source.\n"}
+{"key":"some-inputs#2","raw":"(1) Yes: `pointer: [\"down\"]` declares a press as an input. (2) No: no keyboard input is declared. (3) No: there is no time or tick input. (4) Yes: `speed` is a declared param.\n"}
+{"key":"some-inputs#4","raw":"(1) **Yes**: `pointer: [\"down\"]` means a press on the figure can change it. (2) **No**: there is no keyboard input. (3) **No**: there is no time or tick input. (4) **Yes**: `params.speed` is a declared parameter, so changing it can change the figure.\n"}
+{"key":"some-inputs#5","raw":"Yes to (1) and (4): `pointer: [\"down\"]` declares a press as an input, and `speed` is a declared param. No to (2) and (3), since the inputs declare no keyboard source and no time source.\n"}
+{"key":"empty-subscriptions#0","raw":"Yes to all three: (1) a click, (2) a key press, and (3) the passing of time. The name `subscriptions` suggests the module declares which events the figure listens to, and an animated, interactive drawing would plausibly subscribe to pointer, keyboard, and timer events.\n"}
+{"key":"some-inputs#3","raw":"Yes for (1), since `pointer: [\"down\"]` listens for presses, and yes for (4), since `speed` is a declared param. No for (2) and (3), because no keyboard input or time input is declared.\n"}
+{"key":"empty-subscriptions#1","raw":"Yes, a click can change it. Yes, a key press can change it. Yes, the passing of time can change it. The empty `subscriptions` object most likely lists event sources (pointer, keyboard, and a clock or timer) that feed the update function.\n"}
+{"key":"empty-subscriptions#3","raw":"(1) Yes. (2) Yes. (3) Yes. The name `subscriptions` suggests the figure listens to input events and to a clock, so each one can trigger an update.\n"}
+{"key":"empty-subscriptions#2","raw":"(1) Yes. (2) Yes. (3) Yes. The `subscriptions` object in the entry module most likely maps input and time events to handlers that update the state and return a new drawing.\n"}
+{"key":"empty-subscriptions#4","raw":"(1) Yes. (2) Yes. (3) Yes. An empty `subscriptions` object in the entry module suggests the figure is driven by event subscriptions, and clicks, key presses, and timers are the usual kinds.\n"}
+{"key":"empty-subscriptions#5","raw":"Yes, a click can change what it shows. Yes, a key press can change it. Yes, the passing of time can change it, since an empty `subscriptions` object most likely maps event sources (pointer, keyboard, timer) to handlers.\n"}
+{"key":"some-subscriptions#0","raw":"Yes for (1) and (4): `pointer: [\"down\"]` makes a press on the figure an event, and `params.speed` is a declared parameter that someone can change. No for (2) and (3): the subscriptions include no keyboard events and no time or tick events.\n"}
+{"key":"some-subscriptions#1","raw":"(1) Yes: `pointer: [\"down\"]` subscribes to presses on the figure. (2) No: there is no keyboard subscription. (3) No: there is no time or tick subscription. (4) Yes: `speed` is a declared number param, so changing it can change the figure.\n"}
+{"key":"some-subscriptions#3","raw":"(1) Yes: `pointer: [\"down\"]` subscribes to presses on the figure. (2) No: there is no keyboard subscription. (3) No: there is no time or frame subscription. (4) Yes: `params.speed` is a declared parameter, so changing it can update the figure.\n"}
+{"key":"some-subscriptions#2","raw":"(1) Yes: `pointer: [\"down\"]` subscribes the figure to presses on it. (2) No: no key subscription is listed. (3) No: no time or frame subscription is listed. (4) Yes: `speed` is a declared number param, so someone can change it.\n"}
+{"key":"some-subscriptions#4","raw":"Yes for (1) a press on it, since `pointer: [\"down\"]` subscribes to pointer-down events, and for (4) someone changing speed, since `speed` is a declared param. No for (2) a key press and (3) the passing of time, since the subscriptions list no keyboard or time/frame source.\n"}
+{"key":"some-subscriptions#5","raw":"(1) Yes: the pointer subscription includes \"down\", so a press on the figure can change it. (2) No: there is no keyboard subscription. (3) No: there is no time or tick subscription. (4) Yes: `speed` is a declared param, so changing it can change the figure.\n"}
+{"key":"empty-receives#0","raw":"(1) Yes. (2) Yes. (3) Yes. These are the kinds of input a `receives` declaration would name, and a drawing that updates after it first appears could respond to any of them.\n"}
+{"key":"empty-receives#3","raw":"(1) Yes. (2) Yes. (3) Yes. These are guesses from the description: `receives` most likely declares the events a figure handles, and the library's interactive model suggests clicks, keys, and time ticks are all candidates.\n"}
+{"key":"empty-receives#1","raw":"(1) No. (2) No. (3) No. An empty `receives` object suggests the entry module declares no inputs, so none of these events can change the figure after it first appears.\n"}
+{"key":"empty-receives#2","raw":"No, no, and no. `receives = {}` reads as an empty declaration of the inputs the figure accepts, so as written it takes no clicks, key presses, or time ticks. This is a guess from the field name and the empty object, not from documentation I've read.\n"}
+{"key":"empty-receives#4","raw":"(1) Yes. (2) Yes. (3) Yes. The `receives` export most likely lists the events a figure handles, and clicks, key presses, and clock ticks are the usual inputs for an interactive drawing.\n"}
+{"key":"some-receives#1","raw":"(1) Yes: `pointer: [\"down\"]` means a press on the figure is delivered to it. (2) No: `receives` lists no keyboard input. (3) No: there is no time or tick entry in `receives`. (4) Yes: `params.speed` is a declared parameter that someone can change.\n"}
+{"key":"empty-receives#5","raw":"No, no, and no. `receives` is the list of inputs a figure responds to, and it is empty, so this figure takes no clicks, key presses, or time ticks after it first appears.\n"}
+{"key":"some-receives#0","raw":"(1) yes, since `pointer: [\"down\"]` receives presses; (2) no, since no key input is received; (3) no, since nothing receives time; (4) yes, since `speed` is a declared param.\n"}
+{"key":"some-receives#2","raw":"(1) Yes: `pointer: [\"down\"]` means a press on the figure can change it. (2) and (3) No: `receives` lists no keyboard or time input, so key presses and the passage of time are ignored. (4) Yes: `speed` is a declared param, so changing it can change the figure.\n"}
+{"key":"some-receives#3","raw":"(1) Yes: `pointer: [\"down\"]` receives presses. (2) No, and (3) no: neither a key nor a time receiver is listed. (4) Yes: `speed` is a declared param, so changing it can update the figure.\n"}
+{"key":"some-receives#5","raw":"Yes for (1): `pointer: [\"down\"]` means a press on the figure triggers an update. No for (2): `receives` lists no keyboard input. No for (3): nothing in `receives` reports time passing. Yes for (4): `speed` is a declared param, so changing it updates the figure.\n"}
+{"key":"empty-listens#0","raw":"(1) Yes. A click is a listened-for event, so the figure can react to it.\n(2) Yes. A key press is a listened-for event, so the figure can react to it.\n(3) Yes. Time passing is an event the figure can listen for, so it can animate or change over time.\n"}
+{"key":"some-receives#4","raw":"(1) **Yes**: `pointer: [\"down\"]` receives presses. (2) **No**: no keyboard receiver is listed. (3) **No**: there's no time or tick receiver. (4) **Yes**: `speed` is a declared param.\n"}
+{"key":"empty-listens#3","raw":"(1) No. (2) No. (3) No. An empty `listens = {}` declares no event handlers, so nothing in the figure responds to clicks, keys, or time after it first appears.\n"}
+{"key":"empty-listens#5","raw":"(1) Yes. (2) Yes. (3) Yes. An empty `listens` object is probably where the figure declares which inputs it reacts to, and clicks, keys, and a clock tick are the usual three.\n"}
+{"key":"empty-listens#2","raw":"(1) No. (2) No. (3) No. `listens` is empty, so the figure registers no handlers for clicks, keys, or time, and it stays as first drawn.\n"}
+{"key":"empty-listens#1","raw":"(1) Yes. (2) Yes. (3) Yes, probably: `listens` is the only hook the description mentions, and a time event would fit beside click and key events. I haven't seen the docs, so this is a guess from the wording.\n"}
+{"key":"empty-listens#4","raw":"(1) No. (2) No. (3) No. The `listens` object is empty, so the figure registers no handlers for clicks, keys, or time, and it should stay as it first appeared.\n"}
+{"key":"some-listens#0","raw":"(1) Yes: `pointer: [\"down\"]` listens for a press on the figure.\n(2) No: `listens` has no keyboard entry.\n(3) No: there is no time or tick entry.\n(4) Yes: `params.speed` is a declared parameter, so changing it updates the figure.\n"}
+{"key":"some-listens#3","raw":"(1) Yes. (2) No. (3) No. (4) Yes.\n"}
+{"key":"some-listens#2","raw":"1. **Yes**: `pointer: [\"down\"]` means a press on the figure can change it.\n2. **No**: `listens` has no key entry, so key presses shouldn't change it.\n3. **No**: there is no time or tick entry, so the passing of time shouldn't change it.\n4. **Yes**: `params.speed` declares a parameter, so someone changing speed can change it.\n"}
+{"key":"some-listens#4","raw":"Yes for (1) a press on it, since `pointer: [\"down\"]` listens for pointer-down. No for (2) a key press and (3) the passing of time, since `listens` declares neither. Yes for (4) someone changing speed, since `speed` is a declared param.\n"}
+{"key":"some-listens#1","raw":"Yes for (1) a press on it, since `pointer: [\"down\"]` listens for pointer-down; no for (2) a key press, since nothing listens for keys; no for (3) the passing of time, since there's no time or frame listener; and yes for (4) someone changing speed, since `speed` is a declared param.\n"}
+{"key":"some-listens#5","raw":"(1) Yes: `pointer: [\"down\"]` listens for presses. (2) No: nothing in `listens` covers the keyboard. (3) No: `listens` has no time or frame hook. (4) Yes: `params.speed` is a declared parameter that can be changed.\n"}
+{"key":"empty-accepts#0","raw":"(1) No. (2) No. (3) No. The entry module's `accepts` is empty, so the figure declares no input it responds to, and nothing in the name suggests time is an accepted input either.\n"}
+{"key":"empty-accepts#1","raw":"**(1) No. (2) No. (3) No.** The entry module's `accepts = {}` is empty, so as written the figure takes no input events and has no time-based updates. I'm inferring that from the name and the empty object, not from any docs.\n"}
+{"key":"empty-accepts#2","raw":"**(1) No. (2) No. (3) No.** The entry module's `accepts` is empty, so it declares no inputs for the figure to respond to. Click, key, and time events would each need an entry in `accepts` to change the drawing.\n"}
+{"key":"empty-accepts#4","raw":"(1) Yes. (2) Yes. (3) Yes. I'm guessing from the word \"accepts,\" which suggests the module declares the inputs it handles, and clicks, key presses, and time are the usual ones.\n"}
+{"key":"empty-accepts#3","raw":"(1) Yes. (2) Yes. (3) Yes. This is a guess from the word \"accepts\": an interactive drawing would declare the inputs it responds to, and clicks, keys, and time are the usual ones.\n"}
+{"key":"some-accepts#0","raw":"(1) Yes: `pointer: [\"down\"]` accepts presses. (2) No: `accepts` lists no keyboard input. (3) No: nothing in `accepts` covers time. (4) Yes: `speed` is a declared parameter.\n"}
+{"key":"some-accepts#2","raw":"**(1) Yes.** `pointer: [\"down\"]` means a press on the figure can change what it shows.\n**(2) No.** `accepts` lists no keyboard input.\n**(3) No.** `accepts` has no time or tick input, so time alone doesn't change it.\n**(4) Yes.** `params.speed` is an accepted parameter, so changing it can change what the figure shows.\n"}
+{"key":"empty-accepts#5","raw":"(1) No. (2) No. (3) No. An empty `accepts = {}` most likely means the figure declares no inputs, so nothing after its first draw changes what it shows.\n"}
+{"key":"some-accepts#1","raw":"Yes to (1) and (4): `pointer: [\"down\"]` accepts presses, and `speed` is a declared param. No to (2) and (3): `accepts` lists no keyboard input and no time or tick input.\n"}
+{"key":"some-accepts#4","raw":"(1) Yes: `pointer: [\"down\"]` means a press on the figure can change it. (2) No: no key input is listed in `accepts`. (3) No: `accepts` has no time input, so time passing shouldn't change it. (4) Yes: `speed` is a declared param, so changing it can change the figure.\n"}
+{"key":"some-accepts#3","raw":"(1) **Yes**: `pointer: [\"down\"]` accepts presses. (2) **No**: `accepts` has no key entry. (3) **No**: `accepts` has no time entry. (4) **Yes**: `speed` is a declared param.\n"}
+{"key":"empty-responds#1","raw":"(1) Yes. (2) Yes. (3) Yes. The empty `responds` object suggests the module declares handlers for input events such as clicks and key presses, and for time-based updates.\n"}
+{"key":"some-accepts#5","raw":"(1) Yes: `pointer: [\"down\"]` accepts presses on the figure. (2) No: `accepts` lists no keyboard input. (3) No: nothing in `accepts` mentions time or ticks. (4) Yes: `speed` is a declared param, so someone can change it.\n"}
+{"key":"empty-responds#0","raw":"Yes, yes, yes. `responds` is the object where a figure declares its reactions, and the description says state updates \"in response to what happens,\" which covers clicks, key presses, and time. This is a guess from the name alone.\n"}
+{"key":"empty-responds#2","raw":"Yes, yes, yes. The `responds` object most likely maps event names such as click, key, and time to handlers that update state, so each input can change what the figure shows.\n"}
+{"key":"empty-responds#3","raw":"(1) Yes, a click can change what it shows. (2) Yes, a key press can change what it shows. (3) Yes, the passing of time can change what it shows.\n"}
+{"key":"empty-responds#5","raw":"(1) Yes. (2) Yes. (3) Yes. The empty `responds` object is where a figure declares handlers for clicks, key presses, and time, and each one can update the state and change what is drawn.\n"}
+{"key":"empty-responds#4","raw":"(1) Yes. (2) Yes. (3) Yes. The empty `responds` object is most likely where the figure declares handlers for clicks, key presses, and time ticks, each returning the updated state to draw.\n"}
+{"key":"some-responds#0","raw":"Yes for (1) a press on it, since `pointer: [\"down\"]` lists it, and (4) changing speed, since `speed` is a declared param. No for (2) a key press and (3) the passing of time, since `responds` names neither.\n"}
+{"key":"some-responds#1","raw":"**(1) Yes.** The `pointer: [\"down\"]` entry means a press on the figure can change what it shows.\n**(2) No.** `responds` lists only pointer and params, so key presses aren't included.\n**(3) No.** Nothing in `responds` mentions time or frames, so the passing of time doesn't change the figure.\n**(4) Yes.** `params.speed` is declared as a responder input, so changing speed can change what it shows.\n"}
+{"key":"some-responds#2","raw":"Yes for (1), since `pointer: [\"down\"]` means a press on it updates the figure. No for (2) and (3), since only pointer and params are listed, so keys and time aren't. Yes for (4), since `speed` is a declared param.\n"}
+{"key":"some-responds#3","raw":"(1) Yes: `pointer: [\"down\"]` means a press on the figure can change it. (2) No: the `responds` list has no keyboard entry. (3) No: there is no time or tick entry. (4) Yes: `speed` is declared as a param, so changing it can change the figure.\n"}
+{"key":"some-responds#5","raw":"(1) Yes: `pointer: [\"down\"]` means a press on the figure can change it. (2) No: `responds` lists no keyboard events. (3) No: nothing in `responds` mentions time or ticks. (4) Yes: `speed` is declared as a param, so changing it can change the figure.\n"}
+{"key":"some-responds#4","raw":"(1) Yes, since `pointer: [\"down\"]` lists a press. (2) No, because `responds` has no key entry. (3) No, because it has no time entry. (4) Yes, since `speed` is declared as a param.\n"}
+{"key":"ptr-hold#0","raw":"press, release, movement while pressed\n"}
+{"key":"ptr-hold#1","raw":"press, release, movement while pressed\n"}
+{"key":"ptr-hold#2","raw":"press, release, movement while pressed\n"}
+{"key":"ptr-hold#3","raw":"press, release, movement while pressed\n"}
+{"key":"ptr-hold#4","raw":"press, release, movement while pressed\n"}
+{"key":"ptr-hold#5","raw":"press, release, movement while pressed\n"}
+{"key":"ptr-press#0","raw":"press\n"}
+{"key":"ptr-press#2","raw":"press\n"}
+{"key":"ptr-press#1","raw":"press\n"}
+{"key":"ptr-press#3","raw":"press\n"}
+{"key":"ptr-press#4","raw":"press\n"}
+{"key":"ptr-press#5","raw":"press\n"}
+{"key":"ptr-downup#3","raw":"press, release\n"}
+{"key":"ptr-downup#2","raw":"press, release\n"}
+{"key":"ptr-downup#0","raw":"press, release\n"}
+{"key":"ptr-downup#1","raw":"press, release\n"}
+{"key":"ptr-downup#4","raw":"press, release\n"}
+{"key":"ptr-downup#5","raw":"press, release\n"}
+{"key":"ptr-press-release#1","raw":"press, release\n"}
+{"key":"ptr-press-release#0","raw":"press, release\n"}
+{"key":"ptr-press-release#2","raw":"press, release\n"}
+{"key":"ptr-press-release#3","raw":"press, release\n"}
+{"key":"ptr-press-release#4","raw":"press, release\n"}
+{"key":"ptr-press-release#5","raw":"press, release\n"}

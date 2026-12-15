@@ -1,8 +1,8 @@
 // `cli perf`'s input script: a JSON file of timed steps, in canvas logical
 // pixels, that the tool sends as real browser input (CDP mouse and wheel
-// events) or through the page handle (params, triggers). Each step is one
+// events) or through the page handle (params, buttons). Each step is one
 // labelled phase of the report. Without a script, a default one is built from
-// the sketch's `gestures`: idle, then pinch in, wheel pan, drag, pinch out.
+// the figure's `gestures`: idle, then pinch in, wheel pan, drag, pinch out.
 import { readFileSync } from "node:fs";
 import { CdpError } from "./cdp.js";
 
@@ -20,13 +20,13 @@ export type Step =
   | { readonly do: "click"; readonly at: Point; readonly label?: string; readonly ms?: number }
   /** `setParam` through the page handle, cycling `values` every `every` ms for `ms` (once, without `ms`); `{i}` in a string value is the send's number. */
   | { readonly do: "param"; readonly name: string; readonly values: readonly (number | boolean | string)[]; readonly ms?: number; readonly every?: number; readonly label?: string }
-  | { readonly do: "trigger"; readonly name: string; readonly label?: string; readonly ms?: number };
+  | { readonly do: "press"; readonly name: string; readonly label?: string; readonly ms?: number };
 
 export interface PerfScript {
   readonly steps: readonly Step[];
 }
 
-const KINDS = new Set(["idle", "wheel", "pinch", "drag", "click", "param", "trigger"]);
+const KINDS = new Set(["idle", "wheel", "pinch", "drag", "click", "param", "press"]);
 
 function point(v: unknown, where: string): Point {
   if (!Array.isArray(v) || v.length !== 2 || typeof v[0] !== "number" || typeof v[1] !== "number" || !Number.isFinite(v[0]) || !Number.isFinite(v[1])) throw new CdpError({ detail: `${where} must be [x, y] in canvas pixels` });
@@ -58,6 +58,8 @@ function parseStep(o: unknown, i: number): Step {
   const where = `step ${String(i + 1)}`;
   if (typeof o !== "object" || o === null) throw new CdpError({ detail: `${where} must be an object` });
   const kind: unknown = Reflect.get(o, "do");
+  // MIGRATION-HINT
+  if (kind === "trigger") throw new CdpError({ detail: `${where}: "trigger" was renamed to "press"` });
   if (typeof kind !== "string" || !KINDS.has(kind)) throw new CdpError({ detail: `${where}: "do" must be one of ${[...KINDS].join(", ")}` });
   const g = (k: string): unknown => Reflect.get(o, k);
   const ms = opt(o, { k: "ms", where });
@@ -73,8 +75,8 @@ function parseStep(o: unknown, i: number): Step {
       return { do: "drag", from: point(g("from"), `${where}.from`), to: point(g("to"), `${where}.to`), ...timing(o, where), ...label(o) };
     case "click":
       return { do: "click", at: point(g("at"), `${where}.at`), ...msPart, ...label(o) };
-    case "trigger":
-      return { do: "trigger", name: String(g("name")), ...msPart, ...label(o) };
+    case "press":
+      return { do: "press", name: String(g("name")), ...msPart, ...label(o) };
     default: {
       const values: unknown = g("values") ?? [g("value")];
       if (!Array.isArray(values) || values.some((v) => !["number", "boolean", "string"].includes(typeof v))) throw new CdpError({ detail: `${where}: "values" must be a list of numbers, booleans or strings` });
@@ -100,7 +102,7 @@ export function readScript(path: string): PerfScript {
   return { steps: steps.map((s: unknown, i) => checked(parseStep(s, i), i)) };
 }
 
-/** The default script for a canvas of `size` that takes `gestures` (the sketch's `gestures.use`). */
+/** The default script for a canvas of `size` that takes `gestures` (the figure's `gestures.use`). */
 export function defaultScript(a: { size: { width: number; height: number }; gestures: readonly string[] }): PerfScript {
   const { width: w, height: h } = a.size;
   const c: Point = [w / 2, h / 2];

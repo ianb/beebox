@@ -1,7 +1,9 @@
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
+
 # Gestures, paper and determinism
 <!-- Produced from dapple/facts/brush-gestures.yaml at threshold topic; edit the base, not this file. -->
 
-`gesture: { pressure, wobble, seed }`, `v.paper`.
+`gesture: { pressure, wobble, seed }`, `d.paper`.
 
 ## Gestures
 
@@ -29,25 +31,36 @@ its brushed marks. Without a brush it does nothing.
 
 `--seed` on the command line does not change brush marks.
 
-Example: [`paint`](../src/examples/paint-tea.ts) — pointer strokes on the default taper, each with its own `seed`.
+Example: [`paint`](../src/examples/paint/figure.ts) — pointer strokes on the default taper, each with its own `seed`.
 
 ## Paper
 
-Grainy brushes (pencil most of all) show the paper's tooth. The grain is fixed
-to the coordinates where a mark is drawn, so a shape moved with `at` keeps its
-texture. `v.paper({ scale, contrast, seed }, children)` sets the paper for
-every brushed mark and paper effect in its children: `scale` is the size of
-the tooth in pixels (default 3), `contrast` is 0..1 (default 0.7). Wrap the
-whole drawing to change the paper everywhere; an inner `v.paper` wins inside
-it. A picture uses its own `paper` option (default the default paper), not
-the scope it is placed in; headless runs give a hint when the two differ for a brush or paper effect in
-the picture.
+`grain` controls how the paper affects a brush.
+
+- On `pencil` it varies the graphite tone. On `chalk` it controls how much
+  paper shows in the gaps. At 1 the valleys can stay completely bare.
+  Both sample the paper at fixed positions on the canvas or in the symbol.
+- On `marker`, `wash` and dry `bristle`, a `grain` override has no effect.
+- On `ink`, `airbrush`, paint bodies and custom brushes, grain reduces
+  coverage in the valleys. On `smudge` and `wet` it does this per dab.
+  This texture moves with a shape translated by `d.group`.
+- Changing a stamp's `tip` or adding `hueJitter` or `lightJitter` uses
+  round dabs. In that case `pencil` and `chalk` use the same paper mask
+  as custom stamps.
+
+`d.paper({ scale, contrast, seed }, children)` sets the paper for brushes
+and paper effects in its children. `scale` is the size of the tooth in
+pixels (default 3), `contrast` is 0..1 (default 0.7). Wrap the whole
+drawing to change the paper everywhere. An inner `d.paper` wins inside
+it. A symbol uses its own `paper` option (default the default paper).
+Headless runs give a hint when a brush or paper effect in the symbol
+uses different paper from the container it is placed in.
 
 `effects: { paper: amount }` on a group shows the paper's tooth in what the
 group drew, only where it drew, so flat fills and gradients look printed on
 paper. 0.3–0.6 is a typical range.
 
-Example: [`paint-mixing`](../src/examples/paint-mixing-tea.ts) — one `v.paper` around the whole drawing.
+Example: [`paint-mixing`](../src/examples/paint-mixing/figure.ts) — one `d.paper` around the whole drawing.
 
 ## Determinism
 

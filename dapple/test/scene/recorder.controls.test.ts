@@ -1,4 +1,4 @@
-// `v.control` in the scene recorder (draft section 8, decision 9): placements are a
+// `d.control` in the scene recorder (draft section 8, decision 9): placements are a
 // kept output beside the scene, in call order and canvas coordinates; headless
 // stand-ins are separate top-level nodes drawn above the scene.
 import assert from "node:assert/strict";
@@ -19,17 +19,17 @@ async function recorder(values: () => Record<string, number | string>): Promise<
 
 test("controls are kept in call order with their values, and stand-ins sit above the scene, outside any group", async () => {
   let c1 = 3;
-  const rec = (await recorder(() => ({ reaction: "rust", c1 }))).record((v) => {
+  const rec = (await recorder(() => ({ reaction: "rust", c1 }))).record((d) => {
     const out: Drawing[] = [];
-    out.push(v.at({ translate: [50, 10] }, [
-      v.group({ opacity: 0.5 }, ((): Drawing => {
+    out.push(d.group({ translate: [50, 10] }, [
+      d.group({ opacity: 0.5 }, ((): Drawing => {
         const drawn: Drawing[] = [];
-        drawn.push(v.rect(0, 0, 10, 10, { fill: "#000" }));
-        v.control("c1", { x: 20, y: 30, w: 40, h: 24 });
+        drawn.push(d.rect(0, 0, 10, 10, { fill: "#000" }));
+        d.control("c1", { x: 20, y: 30, w: 40, h: 24 });
         return drawn;
       })()),
     ]));
-    v.control("reaction", { x: 100, y: 0, w: 90 });
+    d.control("reaction", { x: 100, y: 0, w: 90 });
     return out;
   });
   c1 = 7;
@@ -47,31 +47,31 @@ test("controls are kept in call order with their values, and stand-ins sit above
   assert.deepEqual(rec.debugBoxes.map((b) => [b.label, b.corners[0]]), [["control c1", [20, 30]], ["control reaction", [100, 0]]]);
 });
 
-test("a control inside a picture body, or for an undeclared param, is an error", async () => {
+test("a control inside a symbol body, or for an undeclared param, is an error", async () => {
   const r = await recorder(() => ({ reaction: "water", c1: 1 }));
   assert.throws(
     () =>
-      r.record((v) => {
-        v.picture({ key: "p", width: 10, height: 10 }, () => {
-          v.control("c1", { x: 0, y: 0, w: 10 });
+      r.record((d) => {
+        d.symbol({ key: "p", width: 10, height: 10 }, () => {
+          d.control("c1", { x: 0, y: 0, w: 10 });
           return null;
         });
         return null;
       }),
     SketchUsageError,
   );
-  assert.throws(() => r.record((v) => v.control("c9", { x: 0, y: 0, w: 10 })), /no param named "c9"/);
+  assert.throws(() => r.record((d) => d.control("c9", { x: 0, y: 0, w: 10 })), /no param named "c9"/);
   const bare = new SceneRecorder({ width: 10, height: 10 });
-  assert.throws(() => bare.record((v) => v.control("c1", { x: 0, y: 0, w: 10 })), /no param named "c1"/);
+  assert.throws(() => bare.record((d) => d.control("c1", { x: 0, y: 0, w: 10 })), /no param named "c1"/);
 });
 
 test("a stand-in is the bare input, as the browser shows it: a slider's track, thumb and value, a field's value, a checkbox, no param labels", async () => {
   const sliders = { ...decl, c2: { type: "number", min: 0, max: 10, default: 2.5, label: "length", control: "field" }, on: { type: "boolean", default: true, label: "Show" } } as const satisfies ParamsDecl;
   const r = new SceneRecorder({ width: 400, height: 140 }, { text: await openTextMeasurer(), params: { decl: sliders, values: () => ({ reaction: "water", c1: 4, c2: 2.5, on: true }) } });
-  const rec = r.record((v) => {
-    v.control("c1", { x: 10, y: 10, w: 300, h: 24 });
-    v.control("c2", { x: 10, y: 50, w: 300, h: 24 });
-    v.control("on", { x: 10, y: 90, w: 300, h: 24 });
+  const rec = r.record((d) => {
+    d.control("c1", { x: 10, y: 10, w: 300, h: 24 });
+    d.control("c2", { x: 10, y: 50, w: 300, h: 24 });
+    d.control("on", { x: 10, y: 90, w: 300, h: 24 });
     return null;
   });
   const texts = rec.standIns.flatMap((n) => (n.kind === "text" ? [n.content] : []));
@@ -81,7 +81,7 @@ test("a stand-in is the bare input, as the browser shows it: a slider's track, t
   const [track, , thumb] = rec.standIns;
   assert.ok(track?.kind === "shape" && track.geom.kind === "path" && thumb?.kind === "shape" && thumb.geom.kind === "ellipse");
   // The thumb sits (4 - 1) / (12 - 1) of the way along the track.
-  const xs = track.geom.commands.flatMap((c) => (c[0] === "move" || c[0] === "line" ? [c[1]] : []));
+  const xs = track.geom.commands.flatMap((c) => (c[0] === "M" || c[0] === "L" ? [c[1]] : []));
   const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
   assert.ok(Math.abs(thumb.geom.x - (x0 + ((4 - 1) / 11) * (x1 - x0))) < 0.01, `thumb at ${thumb.geom.x}, track ${x0}..${x1}`);
 });

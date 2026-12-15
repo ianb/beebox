@@ -10,7 +10,7 @@ import { test } from "node:test";
 import { AUDIENCES, EVIDENCE, HELD, anchors, identifiers, isKind, kindNames, loadFacts, parseSource, squash, type Tier } from "./facts-base.js";
 import { dappleRoot, interfaceBody, memberNames, read } from "./tea-members.js";
 
-const START_MAX = 15_000;
+const START_MAX = 8_000;
 const TOPIC_MAX = 24_000;
 
 const facts = loadFacts();
@@ -84,7 +84,7 @@ test("every core fact's backticked identifiers appear in start.md", () => {
   }
 });
 
-/** The start file's index lines, by facts file name: `- **<file>**: …`. */
+/** The start file's index lines, by facts file name: `- **<file>** [description](<file>.md)`. */
 function indexLines(): Map<string, string> {
   const lines = new Map<string, string>();
   for (const m of start.matchAll(/^- \*\*([a-z0-9-]+)\*\*.*$/gmu)) {
@@ -114,14 +114,14 @@ test("threshold topic: each index line points at its own topic file", (t) => {
   }
 });
 
-test("v.<name> and u.<name> on index lines are View and Util members", (t) => {
+test("d.<name> and u.<name> on index lines are DrawTools and UpdateTools members", (t) => {
   if (declared === "core") return t.skip("threshold core has no index");
   const tea = read("src/core/tea.ts");
-  const members = { v: new Set(memberNames(interfaceBody(tea, "View"))), u: new Set(memberNames(interfaceBody(tea, "Util"))) };
+  const members = { d: new Set(memberNames(interfaceBody(tea, "DrawTools"))), u: new Set(memberNames(interfaceBody(tea, "UpdateTools"))) };
   for (const [name, line] of indexLines()) {
-    for (const [, side = "", member = ""] of line.matchAll(/\b([vu])\.(\w+)/gu)) {
-      const known = side === "v" ? members.v : members.u;
-      assert.ok(known.has(member), `index line ${name}: ${side}.${member} is not a member of ${side === "v" ? "View" : "Util"}`);
+    for (const [, side = "", member = ""] of line.matchAll(/\b([du])\.(\w+)/gu)) {
+      const known = side === "d" ? members.d : members.u;
+      assert.ok(known.has(member), `index line ${name}: ${side}.${member} is not a member of ${side === "d" ? "DrawTools" : "UpdateTools"}`);
     }
   }
 });
@@ -158,23 +158,64 @@ test("threshold topic: every backticked token in a produced file appears in a pu
 
 test("threshold topic: relative links resolve, and no produced file names a retired or missing doc", (t) => {
   if (declared !== "topic") return t.skip("only at threshold topic");
-  const docsDir = new URL("docs/", dappleRoot);
-  for (const [name, text] of [["start", start], ...topicFiles] as const) {
-    const where = `docs/${name}.md`;
-    for (const [, target = ""] of text.matchAll(/\]\(([^)\s]+)\)/gu)) {
+
+  const manifest: unknown = JSON.parse(read("package.json"));
+  assert.ok(typeof manifest === "object" && manifest !== null && "files" in manifest && Array.isArray(manifest.files));
+  const shipped = new Set<unknown>(manifest.files);
+  assert.ok(!shipped.has("AGENTS.md"), "repository instructions stay in the checkout");
+  const guides = ["README.md", "USING.md", "CHANGELOG.md", "docs/start.md", ...[...topicFiles.keys()].map((name) => `docs/${name}.md`)];
+  for (const where of guides) {
+    const text = read(where);
+    const prose = text.replaceAll(/```[\s\S]*?```|`[^`]*`/gu, "");
+    const here = new URL(where, dappleRoot);
+    for (const [, target = ""] of prose.matchAll(/\]\(([^)\s]+)\)/gu)) {
       if (/^[a-z]+:/u.test(target)) continue;
       const [path = "", anchor] = target.split("#");
-      const file = path === "" ? new URL(`${name}.md`, docsDir) : new URL(path, docsDir);
+      const file = new URL(path, here);
+      const relative = file.pathname.slice(dappleRoot.pathname.length);
+      assert.ok(file.href.startsWith(dappleRoot.href) && shipped.has(relative.split("/")[0] ?? ""), `${where}: link ${target} is not shipped`);
       assert.ok(existsSync(file), `${where}: link ${target} names no file`);
       if (anchor !== undefined && file.pathname.endsWith(".md")) {
         const rel = file.pathname.slice(dappleRoot.pathname.length);
         assert.ok(anchors(read(rel)).has(anchor), `${where}: link ${target} names no heading`);
       }
     }
+    if (!where.startsWith("docs/")) continue;
     assert.doesNotMatch(text, /\b(?:TEA|BRUSHES)\.md\b/u, `${where}: names a retired reference file`);
     // A bare doc name (not a path such as out/transcript.md) must be a produced file.
     for (const [, doc = ""] of text.matchAll(/(?<![\w/.-])([a-z][a-z0-9-]*)\.md\b/gu)) {
       assert.ok(doc === "start" || topicFiles.has(doc), `${where}: names ${doc}.md, which is not a produced file`);
     }
+  }
+});
+
+test("every topic opens with links to the index and contract", () => {
+  for (const [name, text] of topicFiles) assert.equal(text.split("\n")[0], "[Figure index](start.md#index) · [Figure contract](start.md#the-contract)", name);
+});
+
+test("the figure index routes common tasks", (t) => {
+  if (declared !== "topic") return t.skip("only at threshold topic");
+  for (const [name, words] of Object.entries({
+    "draw-layout": ["rotate", "scale", "clip"], "input-messages": ["drag", "hover", "pan", "zoom"],
+    regions: ["pan", "zoom"], perf: ["debugging tools", "--detail", "--tiles"],
+    "animation-principles": ["dapple sheet"], "pixel-art": ["dapple animate"],
+  })) {
+    for (const word of words) assert.ok(indexLines().get(name)?.includes(word), `${name} needs ${word}`);
+  }
+  assert.match(start, /React and DappleFigure[^\n]*\n?\[USING.md\]/u);
+});
+
+test("USING's examples table covers the browser registry", () => {
+  const examples = [...read("USING.md").matchAll(/^\| .*?src\/examples\/([a-z-]+)\/figure\.ts\)/gmu)].map((m) => m[1]);
+  const registered = [...read("src/browser/app/registry.ts").matchAll(/\{ id: "([a-z-]+)"/gu)].map((m) => m[1]);
+  assert.ok(registered.length > 0);
+  assert.deepEqual(examples.toSorted(), registered.toSorted());
+});
+
+test("host examples give a TypeScript import that works without allowImportingTsExtensions", () => {
+  for (const guide of [read("USING.md"), ...(declared === "topic" ? [read("docs/embed-html.md")] : [])]) {
+    assert.ok(guide.includes('import * as figure from "../figure/figure.js"'));
+    assert.match(guide, /TS5097.*allowImportingTsExtensions/u);
+    assert.ok(guide.includes("@ianb/dapple/browser/figure.css"));
   }
 });

@@ -3,6 +3,11 @@
  * transcript so `bbx figure diff` can match two runs by their snapshot
  * labels without reading file names or the transcript
  * (plan:figure-run-compare, Phase 2).
+ *
+ * The field names are format 1's, from before dapple's words changed to
+ * ticks: `frame` holds a capture's tick (an input position for a figure with
+ * no time) and `framesRun` the ticks or inputs run. They stay, so `bbx figure
+ * diff` compares a run made before the change with one made after it.
  */
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -11,12 +16,12 @@ import { isRecord } from "../../../shared/is-record.js";
 
 export const RUN_RECORD = "run.json";
 
-/** One captured image: its frame, the snapshot labels that frame took, and its file in the run's folder. */
+/** One captured image: its tick (`frame`), the snapshot labels taken there, and its file in the run's folder. */
 export interface RunCapture {
   readonly frame: number;
   readonly labels: readonly string[];
   readonly file: string;
-  /** The final frame, captured because no snapshot ran: never matched by label. */
+  /** The last image, captured because no snapshot ran: never matched by label. */
   readonly fallback: boolean;
 }
 
@@ -24,8 +29,9 @@ export interface RunRecord {
   readonly format: 1;
   /** The figure's entry, box-relative. */
   readonly entry: string;
+  /** Ticks run, or inputs run for a figure with no time. */
   readonly framesRun: number;
-  /** No error: the run reached its last frame. */
+  /** No error: the run reached its end. */
   readonly ok: boolean;
   readonly captures: readonly RunCapture[];
 }

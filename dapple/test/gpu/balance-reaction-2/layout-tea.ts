@@ -6,7 +6,7 @@ export const MARGIN = 32;
 
 export const HEADER = { y: 0, h: 64 };
 export const EQUATION = { x: MARGIN, y: 72, w: W - 2 * MARGIN, h: 92 };
-export const PICTURE = { x: MARGIN, y: 176, w: W - 2 * MARGIN, h: 262 };
+export const SYMBOL = { x: MARGIN, y: 176, w: W - 2 * MARGIN, h: 262 };
 export const ARROW_GAP = 56;
 export const TALLY = { x: MARGIN, y: 450, w: W - 2 * MARGIN, h: 196 };
 export const TALLY_ROW = { top: TALLY.y + 44, h: 48 };

@@ -28,8 +28,7 @@ export function watchVisibility(canvas: HTMLCanvasElement, runtime: Sleeper): ()
   let inView: boolean | undefined;
   let awake = true;
   const update = (): void => {
-    if (inView === undefined) return;
-    const next = inView && doc?.visibilityState !== "hidden";
+    const next = inView !== false && doc?.visibilityState !== "hidden";
     if (next === awake) return;
     awake = next;
     if (next) runtime.resume();
@@ -42,6 +41,7 @@ export function watchVisibility(canvas: HTMLCanvasElement, runtime: Sleeper): ()
     update();
   }, { rootMargin: "200px" });
   observer?.observe(canvas);
+  update();
   doc?.addEventListener("visibilitychange", update);
   // A resized canvas (rotation, a narrower pane) redraws, so over-canvas inputs resize with it.
   // Its new size is passed on at once the first time (the figure may have started before layout), then once it settles.

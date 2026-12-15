@@ -2,8 +2,12 @@
 // for its size on screen: `scale` is the device pixels per unit (the largest
 // singular value of the transform), and the chord error stays under TOL
 // device pixels. Ported from the Stage 3 geometry probe (scratch/stage3/geometry/tess.ts).
+import { radians } from "../../core/angles.js";
+import { arcSweep } from "../../core/contours.js";
 import type { PathCommand } from "../../core/paint.js";
 import type { Geom } from "../nodes.js";
+
+export { arcSweep };
 
 /** One connected run of an outline: flat `[x0, y0, x1, y1, …]`. A fill closes every run; a stroke closes only `closed` ones. */
 export interface Poly {
@@ -29,14 +33,6 @@ export function arcPoints(out: number[], a: { cx: number; cy: number; rx: number
   }
 }
 
-/** Canvas2D's clockwise arc sweep: a whole number of turns draws the whole circle; otherwise the end wraps to within a turn of the start. */
-export function arcSweep(start: number, end: number): { sweep: number; full: boolean } {
-  const raw = end - start;
-  const whole = raw !== 0 && Math.abs(raw / TURN - Math.round(raw / TURN)) < 1e-9;
-  if (raw >= TURN - 1e-9 || whole) return { sweep: TURN, full: true };
-  return { sweep: ((raw % TURN) + TURN) % TURN, full: false };
-}
-
 function cubic(out: number[], c: { x0: number; y0: number; c: readonly [number, number, number, number, number, number]; scale: number }): void {
   const [c1x, c1y, c2x, c2y, x, y] = c.c;
   const { x0, y0 } = c;
@@ -54,7 +50,7 @@ function cubic(out: number[], c: { x0: number; y0: number; c: readonly [number, 
   }
 }
 
-/** Path commands as polylines, with Canvas2D's rules for a subpath begun without `move`. */
+/** Path commands as polylines, with Canvas2D's rules for a subpath begun without `M`. */
 function pathPolys(commands: readonly PathCommand[], scale: number): Poly[] {
   const out: Poly[] = [];
   let cur: number[] = [];
@@ -73,28 +69,28 @@ function pathPolys(commands: readonly PathCommand[], scale: number): Poly[] {
   };
   for (const c of commands) {
     switch (c[0]) {
-      case "move":
+      case "M":
         end(false);
         start = [c[1], c[2]];
         cur.push(c[1], c[2]);
         break;
-      case "line":
+      case "L":
         from(c[1], c[2]);
         cur.push(c[1], c[2]);
         break;
-      case "quad": {
+      case "Q": {
         const [x0, y0] = from(c[1], c[2]);
         // Elevate to a cubic so one flattener serves both.
         const k = [x0 + ((c[1] - x0) * 2) / 3, y0 + ((c[2] - y0) * 2) / 3, c[3] + ((c[1] - c[3]) * 2) / 3, c[4] + ((c[2] - c[4]) * 2) / 3, c[3], c[4]] as const;
         cubic(cur, { x0, y0, c: k, scale });
         break;
       }
-      case "bezier": {
+      case "C": {
         const [x0, y0] = from(c[1], c[2]);
         cubic(cur, { x0, y0, c: [c[1], c[2], c[3], c[4], c[5], c[6]], scale });
         break;
       }
-      case "close": {
+      case "Z": {
         const p = start;
         end(true);
         // After close the current point is the subpath's start.
@@ -121,7 +117,8 @@ export function polylines(g: Geom, scale: number): Poly[] {
     case "arc": {
       const { sweep, full } = arcSweep(g.start, g.end);
       const pts: number[] = [];
-      arcPoints(pts, { cx: g.x, cy: g.y, rx: g.r, ry: g.r, a0: g.start, a1: g.start + sweep, scale });
+      const a0 = radians(g.start);
+      arcPoints(pts, { cx: g.x, cy: g.y, rx: g.r, ry: g.r, a0, a1: a0 + radians(sweep), scale });
       if (full) pts.length -= 2;
       return [{ pts, closed: full }];
     }

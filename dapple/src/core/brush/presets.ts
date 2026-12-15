@@ -7,24 +7,24 @@ const INK: InkBrush = { kind: "ink", opacity: 1, grain: 0, thinning: 0.75 };
 
 const PENCIL: StampBrush = {
   kind: "stamp",
-  opacity: 0.95,
-  grain: 0.75,
+  opacity: 1,
+  grain: 1,
   tip: "hard",
-  spacing: 0.3,
-  flow: 0.35,
-  sizeByPressure: 0.5,
-  opacityByPressure: 0.7,
-  scatter: 0.15,
-  sizeJitter: 0.3,
+  spacing: 0.12,
+  flow: 1,
+  sizeByPressure: 0.035,
+  opacityByPressure: 0,
+  scatter: 0.025,
+  sizeJitter: 0.24,
 };
 
 const BRISTLE: BristleBrush = {
   kind: "bristle",
   opacity: 1,
-  grain: 0.35,
-  bristles: 14,
-  flow: 0.75,
-  load: 1,
+  grain: 0,
+  bristles: 12,
+  flow: 1,
+  load: 0.8,
   spread: 0.9,
 };
 
@@ -34,23 +34,23 @@ const BRISTLE: BristleBrush = {
  */
 const PAINT = { kind: "bristle", opacity: 1, grain: 0, bristles: 22, flow: 1, spread: 0.45 } as const;
 const OIL: BristleBrush = { ...PAINT, medium: "oil", load: 1.4, pickup: 0.5 };
-const ACRYLIC: BristleBrush = { ...PAINT, medium: "acrylic", load: 0.9, pickup: 0.1 };
+const ACRYLIC: BristleBrush = { ...PAINT, medium: "acrylic", load: 0.83, pickup: 0 };
 const GOUACHE: BristleBrush = { ...PAINT, medium: "gouache", load: 2, pickup: 0 };
 
-/** Broad, flat, slightly see-through; multiplies over what is under it. */
-const MARKER: InkBrush = { kind: "ink", opacity: 0.7, grain: 0.1, thinning: 0.15, blend: "multiply" };
+/** Alcohol dye from a chisel nib. The draw shader limits build-up. */
+const MARKER: InkBrush = { kind: "ink", opacity: 1, grain: 0, thinning: 0, blend: "multiply" };
 
 const CHALK: StampBrush = {
   kind: "stamp",
   opacity: 1,
-  grain: 0.8,
+  grain: 1,
   tip: "hard",
-  spacing: 0.15,
-  flow: 0.6,
-  sizeByPressure: 0.3,
-  opacityByPressure: 0.5,
-  scatter: 0.25,
-  sizeJitter: 0.4,
+  spacing: 0.1,
+  flow: 1,
+  sizeByPressure: 0.055,
+  opacityByPressure: 0,
+  scatter: 0.055,
+  sizeJitter: 0.105,
 };
 
 /** A soft, even spray with no paper texture: gradients and glows. */
@@ -67,18 +67,18 @@ const AIRBRUSH: StampBrush = {
   sizeJitter: 0,
 };
 
-/** A broad, soft-edged, translucent wash with a little paper texture: shadows and tone. */
+/** A broad, soft-edged, translucent wash for shadows and tone. */
 const WASH: StampBrush = {
   kind: "stamp",
-  opacity: 0.8,
-  grain: 0.25,
+  opacity: 0.4,
+  grain: 0,
   tip: "soft",
   spacing: 0.08,
-  flow: 0.3,
+  flow: 1,
   sizeByPressure: 0.25,
   opacityByPressure: 0.4,
-  scatter: 0.05,
-  sizeJitter: 0.15,
+  scatter: 0,
+  sizeJitter: 0,
 };
 
 /** Drags the drawing under it along the stroke; lays down no color of its own. */
@@ -193,6 +193,14 @@ function checkField(kind: BrushKind, entry: readonly [string, unknown]): void {
   }
 }
 
+// The named nib travels with the resolved brush, including in structural
+// cache keys. Attach it only after validating the author's fields.
+export const NIB = { marker: 1, pencil: 2, chalk: 3, wash: 4, bristle: 5 } as const;
+
+export function nibOf(brush: Brush): number {
+  return "nib" in brush && typeof brush.nib === "number" ? brush.nib : 0;
+}
+
 /** Resolve `brush(name | Brush, overrides?)` to a validated brush. */
 export function resolveBrush(base: BrushName | Brush, overrides: BrushOverrides | undefined): Brush {
   let brush: Brush;
@@ -203,11 +211,23 @@ export function resolveBrush(base: BrushName | Brush, overrides: BrushOverrides 
     if (!Object.hasOwn(KIND_FIELDS, base.kind)) throw new SketchUsageError({ detail: `unknown brush kind "${String(base.kind)}"` });
     brush = base;
   }
-  // A copy: a whole brush object the sketch changes later does not change a stroke already recorded.
+  // A copy: a whole brush object the figure changes later does not change a stroke already recorded.
   const merged: Brush = { ...brush, ...overrides };
   for (const entry of Object.entries(merged)) checkField(merged.kind, entry);
   if (merged.kind === "bristle" && merged.medium === undefined && (merged.pickup ?? 0) > 0) {
     throw new SketchUsageError({ detail: `brush pickup needs a medium (${MEDIA_LIST}), or a paint preset: "oil", "acrylic" or "gouache"` });
+  }
+  // Like spread on a paint body, grain is valid for the kind but has
+  // no effect on these presets. Keep the same rule in SVG.
+  if (base === "marker" || (base === "bristle" && !overrides?.medium)) {
+    return Object.assign(merged, { grain: 0, nib: NIB[base] });
+  }
+  if (base === "wash") Object.assign(merged, { grain: 0 });
+  // A color-jittered dab needs all three color channels. A change
+  // of tip also asks for ordinary round hard or soft dabs.
+  if ((base === "pencil" || base === "chalk" || base === "wash") && merged.kind === "stamp" &&
+      !merged.hueJitter && !merged.lightJitter && merged.tip === BRUSH_PRESETS[base].tip) {
+    return Object.assign(merged, { nib: NIB[base] });
   }
   return merged;
 }

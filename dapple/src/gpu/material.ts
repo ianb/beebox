@@ -19,7 +19,7 @@ export type MaterialLayer = 0 | 1 | 2;
 /** How a subtree draws into a material layer. */
 export interface MatMode {
   readonly layer: MaterialLayer;
-  /** From `place(…, { material })`: for the picture's shapes that have none. */
+  /** From `use(…, { material })`: for the symbol's shapes that have none. */
   readonly fallback: Material | undefined;
   /** Device pixels per unit of the lit group's coordinates, where caster heights are measured. */
   readonly unit: number;

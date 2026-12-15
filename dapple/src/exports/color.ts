@@ -1,4 +1,5 @@
-// dapple OKLCH color (the "./color" export): pure, importable as values
-// by sketches (docs/helpers.md).
-
+/**
+ * Pure OKLCH color helpers for figures.
+ * @see docs/helpers.md
+ */
 export { mix, oklch, shift, toSrgb, type Oklch } from "../core/color.js";

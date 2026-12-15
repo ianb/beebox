@@ -1,6 +1,6 @@
 // Text on the GPU, run by renderer.gpu.test.ts: labels against the Skia painter's
 // render of the same calls (frozen in test/fixtures/scene-parity/). Glyph rasterization may differ by eye; where each label's ink
-// sits and how big it is must match (within a pixel), and `v.text` must return
+// sits and how big it is must match (within a pixel), and `d.text` must return
 // today's bounds.
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
@@ -13,17 +13,17 @@ import { parity } from "./compare.js";
 import { renderOnce } from "./render.js";
 
 export const LABELS: readonly (readonly [string, TextBox, TextOptions])[] = [
-  ["Hello world", { x: 20, y: 20 }, { size: 12 }],
-  ["Centred label", { x: 320, y: 50 }, { size: 18, align: "center" }],
-  ["Right, middle", { x: 620, y: 100 }, { size: 14, align: "right", valign: "middle" }],
-  ["Baseline Ag", { x: 20, y: 150 }, { size: 24, valign: "baseline" }],
-  ["Bottom edge", { x: 220, y: 150 }, { size: 16, valign: "bottom" }],
-  ["Wrapped text in a box that wraps over several lines", { x: 20, y: 180, w: 200, h: 90 }, { size: 14 }],
-  ["Bold teal", { x: 330, y: 190 }, { size: 20, style: "bold", fill: "#2a9d8f" }],
-  ["Halo", { x: 330, y: 250 }, { size: 28, fill: "#ffffff", halo: "#1d3557" }],
-  ["Italic serif", { x: 20, y: 300 }, { size: 18, font: "serif", style: "italic" }],
-  ["0123456789 small", { x: 330, y: 320 }, { size: 10 }],
-  ["Centred in a box", { x: 400, y: 360, w: 200, h: 60 }, { size: 16, align: "center", valign: "middle" }],
+  ["Hello world", { x: 20, y: 20 }, { fontSize: 12 }],
+  ["Centred label", { x: 320, y: 50 }, { fontSize: 18, align: "center" }],
+  ["Right, middle", { x: 620, y: 100 }, { fontSize: 14, align: "right", valign: "middle" }],
+  ["Baseline Ag", { x: 20, y: 150 }, { fontSize: 24, valign: "baseline" }],
+  ["Bottom edge", { x: 220, y: 150 }, { fontSize: 16, valign: "bottom" }],
+  ["Wrapped text in a box that wraps over several lines", { x: 20, y: 180, w: 200, h: 90 }, { fontSize: 14 }],
+  ["Bold teal", { x: 330, y: 190 }, { fontSize: 20, fontWeight: "bold", fill: "#2a9d8f" }],
+  ["Halo", { x: 330, y: 250 }, { fontSize: 28, fill: "#ffffff", halo: "#1d3557" }],
+  ["Italic serif", { x: 20, y: 300 }, { fontSize: 18, fontFamily: "serif", fontStyle: "italic" }],
+  ["0123456789 small", { x: 330, y: 320 }, { fontSize: 10 }],
+  ["Centred in a box", { x: 400, y: 360, w: 200, h: 60 }, { fontSize: 16, align: "center", valign: "middle" }],
 ];
 
 export const BG = "#fdfcf8";
@@ -54,16 +54,16 @@ export async function textParity(handle: GpuHandle, a: { t: TestContext; text: T
   // The painter's bounds for LABELS and its render of them, frozen before it was deleted.
   const refBounds: readonly TextBounds[] = JSON.parse(readFileSync(new URL("../fixtures/scene-parity/text-bounds.json", import.meta.url), "utf8"));
   const sceneBounds: unknown[] = [];
-  const gpu = await renderOnce(handle, { size, text: a.text, draw: (v) => {
+  const gpu = await renderOnce(handle, { size, text: a.text, draw: (d) => {
     const out: Drawing[] = [];
-    out.push(v.background(BG));
+    out.push(d.background(BG));
     for (const [s, box, o] of LABELS) {
-      sceneBounds.push(v.textBounds(s, box, o));
-      out.push(v.text(s, box, o));
+      sceneBounds.push(d.textBounds(s, box, o));
+      out.push(d.text(s, box, o));
     }
     return out;
   } });
-  assert.deepEqual(sceneBounds, refBounds, "v.textBounds gives today's bounds");
+  assert.deepEqual(sceneBounds, refBounds, "d.textBounds gives today's bounds");
   const refPx = await frozen("text", size);
   const worst = { shift: 0, size: 0 };
   for (const [i, b] of refBounds.entries()) {
@@ -85,10 +85,10 @@ export async function textParity(handle: GpuHandle, a: { t: TestContext; text: T
 
 export async function rotatedText(handle: GpuHandle, text: TextMeasurer): Promise<void> {
   const size = { width: 120, height: 80 };
-  const px = await renderOnce(handle, { size, text, ratio: 2, draw: (v) => {
+  const px = await renderOnce(handle, { size, text, ratio: 2, draw: (d) => {
     return [
-      v.background(BG),
-      v.at({ translate: [20, 20], rotate: 0.5 }, v.text("turned", { x: 0, y: 0 }, { size: 16 })),
+      d.background(BG),
+      d.group({ translate: [20, 20], rotate: 0.5 * (180 / Math.PI) }, d.text("turned", { x: 0, y: 0 }, { fontSize: 16 })),
     ];
   } });
   const box = inkBox(px.data, { width: px.width, rect: [0, 0, px.width, px.height] });
@@ -98,8 +98,8 @@ export async function rotatedText(handle: GpuHandle, text: TextMeasurer): Promis
 /** A sub run (plan:dapple-layout-text-hits.subplan, C2) draws smaller and lower than the same glyph in plain text; its base run lands where plain text does. */
 export async function subRun(handle: GpuHandle, text: TextMeasurer): Promise<void> {
   const size = { width: 120, height: 200 };
-  const o = { size: 40, valign: "baseline" } as const;
-  const px = await renderOnce(handle, { size, text, draw: (v) => [v.background(BG), v.text(["H", { text: "2", sub: true }], { x: 20, y: 60 }, o), v.text("H2", { x: 20, y: 150 }, o)] });
+  const o = { fontSize: 40, valign: "baseline" } as const;
+  const px = await renderOnce(handle, { size, text, draw: (d) => [d.background(BG), d.text(["H", { text: "2", sub: true }], { x: 20, y: 60 }, o), d.text("H2", { x: 20, y: 150 }, o)] });
   const split = Math.round(20 + text.width("H", o));
   const ink = (rect: readonly [number, number, number, number]): readonly [number, number, number, number] => {
     const box = inkBox(px.data, { width: size.width, rect });
@@ -111,4 +111,35 @@ export async function subRun(handle: GpuHandle, text: TextMeasurer): Promise<voi
   const [sub, two] = [ink([split, 0, size.width - split, 100]), ink([split, 100, size.width - split, 100])];
   assert.ok(sub[3] - sub[1] < 0.8 * (two[3] - two[1]), `smaller: ${sub.join(",")} against ${two.join(",")}`);
   assert.ok(sub[3] - 60 > two[3] - 150 + 5, `lower: ${sub.join(",")} against ${two.join(",")}`);
+}
+
+/**
+ * Small text turned a little keeps the strength of level text: its glyphs are rasterized turned and copied, not
+ * resampled (a resampled 1 px stem spreads over two pixels at half strength, and small turned labels went gray).
+ */
+export async function turnedTextStrength(handle: GpuHandle, text: TextMeasurer): Promise<void> {
+  const size = { width: 160, height: 120 };
+  const label = "Illinois Ave 1234";
+  const px = await renderOnce(handle, { size, text, draw: (d) => [
+    d.background(BG),
+    d.text(label, { x: 10, y: 10 }, { fontSize: 9 }),
+    d.group({ translate: [10, 50], rotate: 0.005 * (180 / Math.PI) }, d.text(label, { x: 0, y: 0 }, { fontSize: 9 })),
+    d.group({ translate: [10, 72], rotate: 0.3 * (180 / Math.PI) }, d.text(label, { x: 0, y: 0 }, { fontSize: 9 })),
+  ] });
+  // Pixels at least half inked (luminance under 128 on a near-white ground), in each label's band.
+  const inked = (y0: number, y1: number): number => {
+    let n = 0;
+    for (let y = y0; y < y1; y++) for (let x = 0; x < size.width; x++) {
+      const i = (y * size.width + x) * 4;
+      if (0.3 * (px.data[i] ?? 0) + 0.59 * (px.data[i + 1] ?? 0) + 0.11 * (px.data[i + 2] ?? 0) < 128) n++;
+    }
+    return n;
+  };
+  const level = inked(5, 30);
+  assert.ok(level > 40, `level text inks: ${level}`);
+  for (const [name, y0, y1] of [["0.3°", 45, 66], ["17°", 68, 120]] as const) {
+    const turned = inked(y0, y1);
+    // Measured: 62-73% turned (a canvas draws turned text a little lighter), 15% when the cells were resampled.
+    assert.ok(turned > 0.5 * level, `text turned ${name} keeps its strength: ${turned} half-inked pixels against ${level} level`);
+  }
 }

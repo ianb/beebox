@@ -72,7 +72,7 @@ export function fxPlanOf(effects: Effects | undefined, a: { matrix: Mat; colors:
   return { plan: { ...plan, blur, glow, shadow }, reach: Math.ceil(reach) + 1, clamped };
 }
 
-/** A blur's σ per device axis: a round one by the scope's scale, two radii each along its own axis. */
+/** A blur's σ per device axis: a round one by the scope's scale, two standard deviations each along its own axis. */
 function blurSigma(blur: Effects["blur"], a: { matrix: Mat; where: string; scale: Sigma }): Sigma {
   const round = roundBlur(blur ?? 0);
   if (round !== undefined || blur === undefined || typeof blur === "number") return times(a.scale, round ?? 0);

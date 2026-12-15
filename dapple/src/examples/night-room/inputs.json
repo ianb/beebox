@@ -1,0 +1,12 @@
+[
+  { "tick": 6, "type": "snapshot", "label": "flicker" },
+  { "tick": 12, "type": "snapshot", "label": "flicker" },
+  { "tick": 18, "type": "param", "name": "heights", "value": "all 32" },
+  { "tick": 18, "type": "snapshot", "label": "every caster at 32" },
+  { "tick": 24, "type": "param", "name": "heights", "value": "varied" },
+  { "tick": 24, "type": "param", "name": "tone", "value": "clip" },
+  { "tick": 24, "type": "snapshot", "label": "no tone curve" },
+  { "tick": 30, "type": "param", "name": "tone", "value": "film" },
+  { "tick": 30, "type": "param", "name": "lampX", "value": 480 },
+  { "tick": 30, "type": "snapshot", "label": "lamp moved right" }
+]

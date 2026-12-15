@@ -14,14 +14,6 @@ import type { SurfaceRenderer } from "../src/browser/scene/surface.js";
 
 type Listener = (event: unknown) => void;
 
-/** How a fake `<img>` loads once its `src` is set: at once, unless a test holds or fails it (`loadWith`); then it fires `load` or `error`. */
-let loader: (img: FakeElement) => Promise<void> = async () => {};
-
-/** Make each fake image's load call `fn` (undefined: load at once again). */
-export function loadWith(fn: ((img: FakeElement) => Promise<void>) | undefined): void {
-  loader = fn ?? (async () => {});
-}
-
 export class FakeElement {
   tagName: string;
   className = "";
@@ -60,6 +52,11 @@ export class FakeElement {
       getPropertyValue: { value: (property: string): string => style[camel(property)] ?? "" },
       setProperty: { value: (property: string, value: string): void => void (style[camel(property)] = value) },
     });
+  }
+  get childNodes(): FakeElement[] { return this.children; }
+  insertBefore(kid: FakeElement, before: FakeElement | null): void {
+    kid.parent = this;
+    this.children.splice(before === null ? this.children.length : this.children.indexOf(before), 0, kid);
   }
   append(...kids: FakeElement[]): void {
     for (const kid of kids) {
@@ -103,34 +100,9 @@ export class FakeElement {
   scrollIntoView(): void {
     this.calls.push("scrollIntoView");
   }
-  #src = "";
-  /** An `<img>`'s source: setting it loads the image through `loadWith`'s function and fires `load` or `error`. */
-  get src(): string {
-    return this.#src;
-  }
-  set src(value: string) {
-    this.#src = value;
-    if (this.tagName === "img") void loader(this).then(() => this.fire("load", {}), (error: unknown) => this.fire("error", error));
-  }
-  /** Insert `kid` as this element's first child. */
-  prepend(kid: FakeElement): void {
-    kid.remove();
-    kid.parent = this;
-    this.children.unshift(kid);
-  }
   get parentElement(): FakeElement | null {
     return this.parent;
   }
-  /** The element's classes, as `className` holds them. */
-  readonly classList = {
-    contains: (name: string): boolean => this.className.split(" ").includes(name),
-    add: (name: string): void => {
-      if (!this.classList.contains(name)) this.className = `${this.className} ${name}`.trim();
-    },
-    remove: (name: string): void => {
-      this.className = this.className.split(" ").filter((c) => c !== "" && c !== name).join(" ");
-    },
-  };
   /** Insert `kid` right after this element in its parent. */
   after(kid: FakeElement): void {
     const parent = this.parent;
@@ -205,7 +177,7 @@ export function asHTMLElement(el: FakeElement): HTMLElement {
 }
 
 export function asHTMLCanvas(el: FakeElement): HTMLCanvasElement {
-  // eslint-disable-next-line no-restricted-syntax -- test boundary: the fake element stands in for the canvas element attachSketch duck-types against
+  // eslint-disable-next-line no-restricted-syntax -- test boundary: the fake element stands in for the canvas element attachFigure duck-types against
   return el as unknown as HTMLCanvasElement;
 }
 
@@ -225,7 +197,10 @@ export const rafState: {
 const documentEvents = new FakeElement("#document");
 
 Object.assign(globalThis, {
+  HTMLElement: FakeElement,
+  Element: FakeElement,
   document: {
+    createTextNode: (s: string) => Object.assign(new FakeElement("#text"), { textContent: s }),
     createElement: (tag: string) => new FakeElement(tag),
     createElementNS: (_ns: string, tag: string) => new FakeElement(tag),
     activeElement: null,
@@ -281,8 +256,8 @@ const stubRenderer = (present?: () => Promise<void>) => (): SurfaceRenderer => (
   release: () => {},
   destroy: () => {},
   held: { textures: 0, bytes: 0, inUse: 0, images: 0, imageBytes: 0, strokes: 0, geometry: 0, tiles: 0, tileBytes: 0, arenaBytes: 0, arenaCpu: 0, meshBuffers: 0, meshTargets: 0, meshCpu: 0, meshChunks: 0 },
-  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs, work counters and refused tiles of the stats it passes through
-  stats: { pictures: [], work: emptyWork(), turns: { tilesRefused: 0 } } as unknown as SurfaceRenderer["stats"],
+  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-symbol costs and work counters of the stats it passes through
+  stats: { symbols: [], work: emptyWork() } as unknown as SurfaceRenderer["stats"],
 });
 
 const text = await openTextMeasurer();
@@ -362,14 +337,14 @@ export const decl = {
   speed: { type: "number", min: 0, max: 5, default: 1 },
   glow: { type: "boolean", default: true },
   tone: { type: "select", options: ["sky", "ember"], default: "sky" },
-  reset: { type: "trigger" },
+  reset: { type: "button" },
 } as const satisfies ParamsDecl;
 
 export function makeModule(): { module: Record<string, unknown>; counters: { draws: number } } {
   const counters = { draws: 0 };
   const module = {
-    params: decl,
-    canvas: { width: 120, height: 90 },
+    accepts: { time: "always", pointer: ["drag", "hover"], params: decl },
+    size: { width: 120, height: 90 },
     init: () => ({ t: 0 }),
     // A moving sketch: each tick is a new model, so each frame draws (a still one draws once).
     update: (model: { t: number }) => ({ t: model.t + 1 }),

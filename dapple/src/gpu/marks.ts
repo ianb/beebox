@@ -3,11 +3,12 @@
 // ink or bristle stroke becomes a mark whose dabs, capsules or strips the GPU
 // lays (brush-pass.ts); smudge and wet become a smear that reads the target
 // (smear.ts), its dabs written on the GPU. Grain is cut against paper
-// anchored to the picture or the scene (`toPaper`), then the brush opacity
+// anchored to the symbol or the scene (`toPaper`), then the brush opacity
 // applies once.
 import type { BrushExpander, GpuSet, SmearSet } from "../scene/brush/expand.js";
 import { brushGrowth } from "../scene/brush-reach.js";
 import type { ColorParser } from "../scene/colors.js";
+import { transformed } from "../scene/bounds.js";
 import { invert } from "../scene/mat.js";
 import type { Mat, ShapeNode } from "../scene/nodes.js";
 import type { BrushRec, PaperRec, R, SmearRec, TexMark } from "./jobs.js";
@@ -31,17 +32,6 @@ export type BrushDraw =
   | { readonly k: "mark"; readonly mark: TexMark; readonly tinted: boolean; readonly paint: PaintRec; readonly brush: BrushRec; readonly box: R }
   | { readonly k: "smear"; readonly smear: SmearRec; readonly box: R };
 
-const map = (...[e, x, y]: [Mat, number, number]): [number, number] => [e[0] * x + e[2] * y + e[4], e[1] * x + e[3] * y + e[5]];
-
-/** Box `b` (brush space) grown by `g` on each side and mapped by `e`: the box of its four corners, unrounded. */
-function mappedBox(b: { x0: number; y0: number; x1: number; y1: number }, a: { e: Mat; g: number }): R {
-  const { e, g } = a;
-  const corners = [map(e, b.x0 - g, b.y0 - g), map(e, b.x1 + g, b.y0 - g), map(e, b.x0 - g, b.y1 + g), map(e, b.x1 + g, b.y1 + g)];
-  const xs = corners.map((c) => c[0]);
-  const ys = corners.map((c) => c[1]);
-  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
-}
-
 /** How far past the prepared box (brush space) a stroke's marks reach before the quad or strip edge: see `gpuBox`. */
 function growth(set: GpuSet): number {
   return brushGrowth(set.brush, set.prepared.width);
@@ -62,7 +52,7 @@ export function gpuBox(set: GpuSet, e: Mat): R | undefined {
   const p = set.prepared;
   if (!p.contours.some((c) => c.count > 0)) return undefined;
   const edge = set.kind === "bristle" ? 2 : 1;
-  const b = mappedBox(p.box, { e, g: growth(set) });
+  const b = transformed(e, pad(p.box, growth(set)));
   return { x0: Math.floor(b.x0 - edge), y0: Math.floor(b.y0 - edge), x1: Math.ceil(b.x1 + edge), y1: Math.ceil(b.y1 + edge) };
 }
 
@@ -87,7 +77,7 @@ function smear(set: SmearSet, a: { e: Mat; ratio: number; visible: R; paper: Pap
   checkContours(p, a.limit);
   checkSmear(p, a.limit);
   if (!p.contours.some((c) => c.count > 0)) return undefined;
-  const reach = mappedBox(p.box, { e: a.e, g: 0 });
+  const reach = transformed(a.e, p.box);
   const size = 2 * Math.ceil((p.width * a.ratio) / 2) + 4;
   const r = size + 2;
   const box = inter({ x0: Math.floor(reach.x0 - r), y0: Math.floor(reach.y0 - r), x1: Math.ceil(reach.x1 + r), y1: Math.ceil(reach.y1 + r) }, pad(a.visible, 2));
@@ -102,14 +92,14 @@ function smear(set: SmearSet, a: { e: Mat; ratio: number; visible: R; paper: Pap
 export function brushDraw(n: ShapeNode, a: { frame: BrushFrame; matrix: Mat; visible: R; under?: number | undefined }): BrushDraw | undefined {
   const stroke = n.style.brush;
   const paint = n.style.stroke;
-  if (stroke === undefined || paint === undefined || n.style.weight <= 0) return undefined;
+  if (stroke === undefined || paint === undefined || n.style.strokeWidth <= 0) return undefined;
   const { ratio, colors } = a.frame;
   const m = a.matrix;
-  const ex = a.frame.expander.expand({ geom: n.geom, weight: n.style.weight, stroke, paint, linear: [m[0] / ratio, m[1] / ratio, m[2] / ratio, m[3] / ratio, 0, 0], colors, under: a.under });
+  const ex = a.frame.expander.expand({ geom: n.geom, strokeWidth: n.style.strokeWidth, stroke, paint, linear: [m[0] / ratio, m[1] / ratio, m[2] / ratio, m[3] / ratio, 0, 0], colors, under: a.under });
   if (ex === undefined) return undefined;
   const q = ex.q;
   const e: Mat = [ratio * q[0], ratio * q[1], ratio * q[2], ratio * q[3], m[4], m[5]];
-  // Paper pixels are the call's own coordinates times the pixel ratio, so grain moves with the stroke (draft 2.4).
+  // The paper mask moves with the call. Graphite and chalk sample the canvas directly (records.ts).
   const inv = invert(m);
   if (inv === undefined) return undefined;
   const toPaper: Mat = [inv[0] * ratio, inv[1] * ratio, inv[2] * ratio, inv[3] * ratio, inv[4] * ratio, inv[5] * ratio];

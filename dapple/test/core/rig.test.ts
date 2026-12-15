@@ -28,7 +28,7 @@ test("an empty pose leaves every piece where it is", () => {
 });
 
 test("a child turns with its parent, about its own pivot", () => {
-  const q = Math.PI / 2;
+  const q = 90;
   const m = poseRig(ARM, { angles: { upper: q, fore: q }, offset: [100, 0] });
   // the upper arm turns a quarter clockwise about the shoulder: the elbow (0, 10) swings to (-10, 0)
   near(rigPoint(of(m, "upper"), [0, 10]), [90, 0], "elbow");
@@ -38,7 +38,7 @@ test("a child turns with its parent, about its own pivot", () => {
 });
 
 test("a root turned in place carries everything about its own pivot", () => {
-  const m = poseRig(ARM, { angles: { body: Math.PI } });
+  const m = poseRig(ARM, { angles: { body: 180 } });
   near(rigPoint(of(m, "fore"), [0, 20]), [0, -60], "half a turn about (0, -20)");
 });
 
@@ -49,8 +49,8 @@ test("a broken rig is refused", () => {
 });
 
 test("blending goes the shorter way round", () => {
-  const mid = blendPose({ angles: { a: 3, b: 0 }, offset: [0, 0] }, { angles: { a: -3, c: 1 }, offset: [10, 20] }, 0.5);
-  assert.ok(Math.abs(Math.abs(mid.angles?.a ?? 0) - Math.PI) < 1e-9, "3 and -3 meet at π, not 0");
+  const mid = blendPose({ angles: { a: 170, b: 0 }, offset: [0, 0] }, { angles: { a: -170, c: 1 }, offset: [10, 20] }, 0.5);
+  assert.ok(Math.abs(Math.abs(mid.angles?.a ?? 0) - 180) < 1e-9, "170 and -170 meet at 180, not 0");
   assert.equal(mid.angles?.b, 0);
   assert.equal(mid.angles?.c, 0.5);
   assert.deepEqual(mid.offset, [5, 10]);

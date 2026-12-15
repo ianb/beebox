@@ -1,7 +1,8 @@
 // How far a brushed stroke's marks reach past its centerline, in the units of
 // its width: the GPU's mark boxes (gpu/marks.ts) and the scene's conservative
-// boxes (bounds.ts) both use it, so a picture that sizes itself from its
+// boxes (bounds.ts) both use it, so a symbol that sizes itself from its
 // drawing holds every mark the GPU lays.
+import { NIB, nibOf } from "../core/brush/presets.js";
 import type { BristleBrush, Brush } from "../core/brush/types.js";
 
 /** How far a bristle wanders sideways, as a fraction of the brush's half-width (the `bristles` entry, shader-bristle.ts). */
@@ -27,6 +28,9 @@ export function paintBristles(brush: BristleBrush, width: number): number {
 export function bristleReach(width: number, brush: BristleBrush): number {
   const n = paintBristles(brush, width);
   if (brush.medium !== undefined) return ((1 + 0.5 / n + 0.145) * 1.12 * width) / 2 + (width / n) * 1.1;
+  // A dry hair drifts by up to 1.77 / n half-widths. Its nominal
+  // center is at most 1 - 1 / n, with another spread / n of jitter.
+  if (nibOf(brush) === NIB.bristle) return (1 + (0.77 + brush.spread + 2.09) / n) * width / 2;
   const offset = 1 + (brush.spread * 2) / n + BRISTLE_DRIFT;
   const thickest = (width / n) * 2.2 * (1 + brush.spread / 2);
   return (offset * width) / 2 + thickest / 2;

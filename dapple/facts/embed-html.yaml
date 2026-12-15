@@ -1,11 +1,133 @@
-- id: embed-controls-index
+- id: embed-pinwheel
+  kind: api
+  tier: topic
+  why: "The second head-to-head found 35 host lookups in ten builds. Keep a complete host with its type check."
+  evidence: ["seen: history/2026-12-14-head-to-head-2.md", "audit: src/browser/mount.ts, presentation.ts, density.ts and runtime/engine-types.ts"]
+  source: new
+  text: |
+    ## A page you can copy
+
+    Start in a project with `@ianb/dapple` installed. Copy
+    [the pinwheel](../src/examples/pinwheel/figure.ts) to `figure/figure.ts`.
+    It has a numeric setting, a button, a Space shortcut and a gust count.
+    The page below fits the picture and controls in 900 × 600 CSS pixels.
+
+    **index.html**
+
+    ```html
+    <!doctype html>
+    <html lang="en">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Paper pinwheel</title>
+    <link rel="stylesheet" href="dist/main.css">
+    <style>
+      body { margin: 0; width: min(100%, 900px); }
+      #picture { width: min(100%, 810px); margin: auto; }
+      footer { display: flex; align-items: center; justify-content: center; gap: 1em; height: 60px; }
+    </style>
+    <body>
+    <div id="picture"></div>
+    <footer>
+      <label>Strength <input id="strength" type="range" min="4" max="16" value="10"></label>
+      <button id="blow">Blow</button>
+      <output id="count">Gusts: 0</output>
+    </footer>
+    <script type="module" src="dist/main.js"></script>
+    </body>
+    </html>
+    ```
+
+    **src/main.ts**
+
+    ```ts
+    import { mountFigure, type EmittedEvent, type MountHandle } from "@ianb/dapple/browser";
+    import "@ianb/dapple/browser/figure.css";
+    import * as figure from "../figure/figure.js";
+
+    const picture = document.querySelector<HTMLElement>("#picture")!;
+    const strength = document.querySelector<HTMLInputElement>("#strength")!;
+    const count = document.querySelector<HTMLOutputElement>("#count")!;
+
+    const handle: MountHandle = mountFigure(picture, {
+      module: figure,
+      renderer: "svg",
+      panel: false,
+      engage: "press",
+      initialParams: { strength: strength.valueAsNumber },
+      onEvent(event: EmittedEvent) {
+        const gusts = event.summary?.gusts;
+        if (typeof gusts === "number") count.value = `Gusts: ${gusts}`;
+      },
+    });
+
+    const canvas = picture.querySelector("canvas")!;
+    canvas.setAttribute("aria-label", "Paper pinwheel. Press the wheel or Space to spin.");
+    strength.oninput = () => handle.setParam("strength", strength.valueAsNumber);
+    document.querySelector<HTMLButtonElement>("#blow")!.onclick = () => handle.press("gust");
+    ```
+
+    **tsconfig.json**
+
+    ```json
+    {
+      "compilerOptions": {
+        "target": "ES2023", "module": "ESNext", "moduleResolution": "Bundler",
+        "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": ["@webgpu/types"],
+        "strict": true, "noUncheckedIndexedAccess": true, "exactOptionalPropertyTypes": true,
+        "noUncheckedSideEffectImports": true, "noEmit": true, "skipLibCheck": true
+      },
+      "include": ["src/main.ts"]
+    }
+    ```
+
+    Run `npm install -D typescript esbuild @webgpu/types` once in the project
+    root. Type-check, then bundle and open the local server URL.
+
+    ```sh
+    npx tsc -p tsconfig.json
+    npx esbuild src/main.ts --bundle --format=esm --outdir=dist --servedir=.
+    ```
+
+    - esbuild emits both files linked in the HTML. The package ships the CSS
+      type declaration. The figure uses only named exports. The host imports
+      the module as a namespace. This figure works with SVG. Omit
+      `renderer` for automatic selection (a timed figure then needs WebGPU).
+    - The pinwheel's logical size is 450 × 300. At 900 × 600 the host leaves
+      60 px for its own controls. The stage fits 810 × 540 and shrinks to
+      the host width or 90% of viewport height. For another aspect ratio,
+      multiply the available height by the figure's width divided by its height.
+    - The canvas exists as soon as `mountFigure` returns. Give it an
+      `aria-label` even if you pass a manifest. Its `description` supplies
+      `aria-description`. For a still, also set `role="img"` on the canvas.
+    - With `engage: "press"`, click the wheel or Tab to the figure before
+      pressing Space. Esc releases keys. Use `engage: "page"` for a figure
+      that owns the whole page. See [Keys](#keys).
+    - Import `MountFigureOptions`, `MountHandle` and `EmittedEvent` from
+      `@ianb/dapple/browser`. The event is a recorded input
+      (`TeaScriptInput` from `@ianb/dapple/headless`) with optional fields
+      `handled?: readonly string[]`, `changed?: boolean`, `targets?: readonly string[]`
+      and `summary?: Record<string, unknown>`. Narrow the values before use.
+      A param edit or an input acknowledged with `u.handled` carries the
+      figure's [summary](input-messages.md#summary) after the edit.
+      Ticks do not stream. Call `handle.dispose()` when removing the figure.
+
+- id: embed-html-route
   kind: api
   tier: index
-  why: "inventory: embedding with mountSketch for reflow and HTML prose (diagnostics-inventory.md:104, 120). Planned core; held at index to keep start.md under 12,000 characters (the harness template already mounts with it)."
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `mountFigure`
+
+- id: embed-controls-index
+  kind: api
+  tier: topic
+  why: "inventory: embedding with mountFigure for reflow and HTML prose (diagnostics-inventory.md:104, 120). Planned core; held at index to keep start.md under 15,000 characters (the harness template already mounts with it)."
   evidence: ["seen: stages A and C music box 4 of 4 searched src for key focus (keydown, tabindex); A run 1 and C run 1 forwarded page keys through figure.runtime.key, which no doc states"]
   source: TEA.md#dual-export-entries-embedding-as-a-figure
   text: |
-    `mountSketch(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `trigger(name)`; the `keys` and `gestures` engagement cues
+    `mountFigure(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `press(name)`; the `accepts.keys` and `accepts.wheel` engagement cues
 
 - id: dual-export-default
   kind: feature
@@ -21,8 +143,13 @@
   source: TEA.md#dual-export-entries-embedding-as-a-figure
   text: |
     ```ts
-    export default (cl, { mount, figure }) =>
-      cl.mountSketch(mount, { module: { params, canvas, init, update, draw }, initialParams: figure.params });
+    type FigureParams = Record<string, string | number | boolean>;
+    type Host<Mount, Result> = {
+      mountFigure(mount: Mount, options: { module: object; initialParams: FigureParams }): Result;
+    };
+    export default <Mount, Result>(cl: Host<Mount, Result>,
+      { mount, figure }: { mount: Mount; figure: { params: FigureParams } }) =>
+      cl.mountFigure(mount, { module: { accepts, size, init, update, draw }, initialParams: figure.params });
     ```
 
 - id: dual-export-default-cli
@@ -30,34 +157,73 @@
   tier: topic
   source: TEA.md#dual-export-entries-embedding-as-a-figure
   text: |
-    The CLI reads only the contract exports and ignores `default`, so one file is
-    both the headless sketch and the figure entry.
+    The CLI type-checks the whole file, including the factory. A run calls
+    the named figure exports and ignores `default`.
 
 - id: dual-export-mountsketch
   kind: cost
   tier: topic
   source: TEA.md#dual-export-entries-embedding-as-a-figure
   text: |
-    `mountSketch(mount, opts)` lives at `@ianb/dapple/browser` — the
-    React-free twin of `<SketchFigure>` (which delegates to the same runtime
+    A mount is one running instance of a figure. To use an existing canvas,
+    call `attachFigure(canvas, opts)`. It returns a `FigureAttachment` with
+    `ready`, `runtime` and `teardown()`.
+
+    `mountFigure(mount, opts)` lives at `@ianb/dapple/browser` — the
+    React-free twin of `<DappleFigure>` (which delegates to the same runtime
     attach). Its opts: `module` (validated TEA module object), `seed?`,
-    `today?` (`u.today`; default: the viewer's local date),
+    `clock?` (a pinned ISO instant), `zone?` (default local), or `today?` alone (UTC midnight),
     `autoplay?`, `panel?` (declaration-generated controls; default on when the
     module declares params), `transport?` (play/pause/restart; default off —
     embeds are frameless), `initialParams?` (validated against the declaration;
     unknown names or mismatched types warn and fall back to defaults),
-    `onParamsChange?`, `onEvent?`, `onError?`. It draws with WebGPU: a browser
+    `onParamsChange?`, `onEvent?`, `onError?`. Pass `manifest` for the accessible
+    description, presentation defaults and renderer preference. An explicit
+    `renderer` (`"gpu"` or `"svg"`) takes precedence over `renderers.preferred`.
+    Otherwise an untimed figure starts in SVG if the first drawing is supported.
+    Timed figures and those needing GPU features use WebGPU. Declare keys to
+    make the figure keyboard focusable. Named SVG drawings have a title and
+    an accessible label. With `motion: true`, the host can set `reducedMotion`
+    or let the browser supply the viewer's preference at mount. With WebGPU, a browser
     without it reports `NoWebGpuError` through `onError`, and one with no GPU
     adapter `NoGpuAdapterError`. It injects no styles — hosts import
     `@ianb/dapple/browser/figure.css` (CSP-clean by construction).
+
+    In a TypeScript host (the page's `main.ts`, for example), use
+    `import * as figure from "../figure/figure.js"` for `figure/figure.ts`.
+    TypeScript resolves the source file. A literal `.ts` import can cause
+    TS5097 unless the host enables `allowImportingTsExtensions`. Run the
+    host's type check from its project root with the DOM library enabled.
+    The package declares `import "@ianb/dapple/browser/figure.css"` for
+    side effects. The host bundler must load CSS.
+
+    If the GPU device is lost, the figure tries to get a new one when it
+    comes back into view. If a shader had run on the page, shader effects
+    stay off until you reload the page.
+
+    On a live page use `?renderer=svg&s=<figure-key>` to choose live SVG and
+    a figure. See [renderer coverage](svg.md#renderer-coverage) for supported
+    filters, brush differences and the omissions reported in SVG.
+    Compare renderers with `dapple perf --renderer gpu` or `dapple perf --renderer svg`.
 
 - id: dual-export-setparam
   kind: cost
   tier: topic
   source: TEA.md#dual-export-entries-embedding-as-a-figure
   text: |
-    It returns the figure's teardown, which also carries the host's controls:
-    `setParam(name, value)`, `trigger(name)` and `dispose()`. Each call counts as
+    `mountFigure` returns a `MountHandle`. Read its `accepts` property for the input declaration.
+    Once running, `nextWake` is `"never"`, `"next"` or an alarm. `asleepUntil`
+    gives the absolute tick for an alarm and otherwise `undefined`. `atRest`
+    means no pending inputs or model wake. Audio can still play at rest.
+    `suspended` reports pause or off-screen suspension. A suspended figure can
+    still have a pending alarm. Before startup `nextWake` is `undefined` and
+    `atRest` is false. `clockExpiresAt` gives the next observable live wall change
+    in milliseconds since the Unix epoch. It is `undefined` with no clock or a
+    pinned one. Recheck after resume before reusing a live preview.
+
+    Call the handle to tear down the mount, or call
+    `dispose()`. To edit a param or press a button, use
+    `setParam(name, value)` or `press(name)`. Each call counts as
     a user gesture (it unlocks sound) and is checked like a panel edit: an
     unknown name, a mismatched value or a number off a whole-number `step` warns
     and is ignored, an out-of-range number is clamped. A call before the figure runs applies when it starts, but
@@ -71,9 +237,13 @@
   source: TEA.md#dual-export-entries-embedding-as-a-figure
   text: |
     ```ts
-    const figure = mountSketch(el, { module: sketch, panel: false, onParamsChange: (v) => (slider.value = String(v.size)) });
-    slider.addEventListener("input", () => figure.setParam("size", slider.valueAsNumber));
-    chime.addEventListener("click", () => figure.trigger("ring")); // a button outside the figure plays the sketch's sound
+    const handle = mountFigure(el, {
+      module: figure,
+      panel: false,
+      onParamsChange: (values) => (slider.value = String(values.size)),
+    });
+    slider.addEventListener("input", () => handle.setParam("size", slider.valueAsNumber));
+    chime.addEventListener("click", () => handle.press("ring")); // a button outside the figure plays the figure's sound
     ```
 
 - id: live-page-handle
@@ -83,23 +253,25 @@
   evidence: ["seen: (2026-11-27) the picture-book map exhibit's page script found a hidden param's panel input by its label text and dispatched an input event, for want of a handle", "audit: (2026-11-27) src/browser/live-page.ts exposeFigure; test/browser/live-page.test.ts"]
   source: new
   text: |
-    On a `cli page` page, script added to the page drives the figure through
-    the `.dapple-figure` element's `figure` property: a frozen object with that
-    figure's `setParam(name, value)` and `trigger(name)`, checked as above, and
+    The controls and diagnostics on a `dapple page` preview can make the document
+    taller than the viewport. For a fixed size use `mountFigure` in your own layout.
+    On a preview, script added to the page drives the figure through
+    the `.dapple-figure` element's `dappleHandle` property: a frozen object with that
+    figure's `setParam(name, value)` and `press(name)`, checked as above, and
     no `dispose`. It is set as the figure mounts, before it runs, and the
-    element then dispatches a bubbling `dapple-figure-ready` event whose `detail`
+    element then dispatches a bubbling `dapple-handle-ready` event whose `detail`
     is the same object. Both say the handle exists, not that the figure runs:
     a figure that fails to start ignores the calls. A call that passes the
-    checks is recorded as a `param` or `trigger` event at the frame it applies
-    on, the same as a panel edit, so an events file of the recorded session
+    checks is recorded as a `param` or `button` input in order, with a tick
+    only for timed figures. An inputs file of the recorded session
     replays it. Do not drive the param panel's inputs: their markup is not an
     interface.
 
     ```js
     const use = (figure) => button.addEventListener("click", () => figure.setParam("camera", "2 120 80"));
     const el = document.querySelector(".dapple-figure");
-    if (el?.figure) use(el.figure);
-    else document.addEventListener("dapple-figure-ready", (e) => use(e.detail), { once: true });
+    if (el?.dappleHandle) use(el.dappleHandle);
+    else document.addEventListener("dapple-handle-ready", (e) => use(e.detail), { once: true });
     ```
 
 - id: dual-export-log
@@ -107,8 +279,8 @@
   tier: topic
   source: TEA.md#dual-export-entries-embedding-as-a-figure
   text: |
-    A figure's log (`v.log`, `u.warn`/`v.warn` and warnings) goes to the browser
-    console as `[dapple] frame N: …`. The figure shrinks to fit a narrow column; the
+    A figure's log (`d.log`, `u.warn`/`d.warn` and warnings) goes to the browser
+    console as `[dapple] tick N: …` or `[dapple] input N: …` for untimed figures. The figure shrinks to fit a narrow column; the
     canvas keeps its aspect ratio and pointer input stays accurate.
 
 - id: embed-key-focus
@@ -118,16 +290,19 @@
   evidence: ["seen: stage A and C music box, 4 of 4 searched src for key focus; A 1 and C 1 forwarded keys with figure.runtime.key", "audit: (2026-11-24, plan:dapple-figure-keys) src/browser/keys/engage.ts wires keys from the keys export, src/browser/keys/state.ts decides the state", "audit: (before 2026-11-24) src/browser/canvas-dom.ts:33 focus on pointerdown, :56-62 keydown/keyup, :123 tabIndex = 0; src/browser/scene/figure/start.ts:37 SceneFigure.runtime", "seen: stage D music box 1 and 2, E music box 1 and 2 read embed-html.md, then searched src for keydown or focus; C music box 3 searched src first; each of these 5 wrote its own page key listener"]
   source: new
   text: |
-    - `keys.use` lists exact `KeyboardEvent.key` values: space is `" "`, and
+    - `accepts.keys` accepts `"all"` or a nonempty array of exact `KeyboardEvent.key`
+      values. Each entry is one Unicode code point or one of ArrowUp, ArrowDown,
+      ArrowLeft, ArrowRight, Enter, Backspace, Delete, Home, End, PageUp,
+      PageDown, Shift, Alt and F1 through F12. For example, space is `" "`, and
       `"r"` and `"R"` are different keys. Esc, Tab, Control and Meta belong to
       the page and cannot be declared. `hint` (at most 48 characters) shows
       over the canvas while engaged; `hintCorner` (`"bottom-left"` by default,
       or `"bottom-right"`, `"top-left"`, `"top-right"`) moves it off a
-      `v.control` input in that corner.
-    - A sketch with no `keys` export and no `gestures` export gets no key or
+      `d.control` input in that corner.
+    - A figure with no `accepts.keys` or `accepts.wheel` gets no key or
       wheel input, no tab stop and no engagement state: a press or Tab does
       nothing keyboard-related.
-    - A sketch with `keys`, or with `"wheel"` in `gestures`, shows one of two
+    - A figure with `accepts.keys` or `accepts.wheel`, shows one of two
       states over its canvas (`data-dapple-keys`): `"wants"` (thin, dim corner
       brackets and a pill with a keyboard icon and a cue; a press on the pill
       engages) or `"engaged"` (bright, longer brackets; the pill shows the hint
@@ -140,7 +315,7 @@
       only "Click to scroll the figure", both "Click to use keys and scroll"
       ("Tap" on a coarse pointer, a finger). Engaged without a hint, the pill
       says "Keys on", "Scroll on" or "Keys and scroll on". The hint and its
-      corner are written once, in `keys` or in `gestures`.
+      corner are written once, in `accepts`.
     - A figure that takes only the wheel is focusable by a press but is not a
       tab stop. A pinch needs no engagement: it goes to a figure that declares
       `"pinch"` whenever it runs, and shows no overlay when that is all the
@@ -151,12 +326,12 @@
       `keyup`. With a card that has a close button open, Esc closes it first
       ([html-layer.md](html-layer.md)). Ctrl and Meta combinations stay with the
       browser.
-    - `use: "all"` engages only by a press or Enter (the pill says "Enter to
-      start" when tabbed to), draws its brackets in its own color, and Esc
-      stops it while keeping focus.
-    - `mountSketch(mount, { engage: "page" })` engages once at start, for a
-      figure that is the whole page (`cli page` does this); anything the
-      person does first cancels it.
+    - A figure with `keys: "all"` in `accepts` engages only by a press or Enter.
+      The pill says "Enter to start" when tabbed to, the brackets have their
+      own color, and Esc stops engagement while keeping focus.
+    - `mountFigure(mount, { module: figure, engage: "page" })` engages once at
+      start for a figure that is the whole page (`dapple page` does this).
+      Anything the person does first cancels it.
     - Theme the states with CSS variables: colors `--dapple-keys-wants`,
       `--dapple-keys-ring`, `--dapple-keys-ring-all`, `--dapple-keys-pill-ink`,
       `--dapple-keys-pill-paper`; sizes `--dapple-keys-bracket`,

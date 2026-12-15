@@ -1,0 +1,32 @@
+{
+  "title": "Scale",
+  "description": "Click a pan to add a weight or a weight to remove it. Watch the balance settle.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json",
+      "at": 89
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "gpu",
+      "svg"
+    ]
+  },
+  "inputVersion": 1,
+  "accepts": {
+    "time": "request",
+    "pointer": [
+      "down"
+    ]
+  },
+  "size": {
+    "width": 480,
+    "height": 340
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "0ec80c563cf76b9b3ad722a4105e7f713828f0ecb59655262e0ac0b99013b2d1"
+}

@@ -1,6 +1,7 @@
 // Points and outlines: distances and angles, points on circles and boxes, and
-// the hand-drawn wobble the dapple pieces copied between folders (kept
-// exactly, so a piece that switches to it draws the same pixels).
+// the hand-drawn wobble the dapple figures copied between folders (kept
+// exactly, so a figure that switches to it draws the same pixels).
+import { degrees, radians } from "./angles.js";
 import { SketchUsageError } from "./errors.js";
 import type { Vec2 } from "./paint.js";
 import { noise1 } from "./random.js";
@@ -10,9 +11,9 @@ export function dist(a: Vec2, b: Vec2): number {
   return Math.hypot(b[0] - a[0], b[1] - a[1]);
 }
 
-/** The direction from `a` to `b`, in radians (`atan2`; y points down, so positive turns clockwise on screen). */
+/** The direction from `a` to `b`, in degrees (`atan2`; y points down, so positive turns clockwise on screen). */
 export function angle(a: Vec2, b: Vec2): number {
-  return Math.atan2(b[1] - a[1], b[0] - a[0]);
+  return degrees(Math.atan2(b[1] - a[1], b[0] - a[0]));
 }
 
 /** The point `u` of the way from `a` to `b`; `u` is not clamped. */
@@ -21,16 +22,45 @@ export function lerpPoint(...args: [a: Vec2, b: Vec2, u: number]): Vec2 {
   return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
 }
 
-/** The point `r` from `center` in direction `a` (radians). */
+/**
+ * The point `u` of the way from `a` to `b` along a circular arc, at an even
+ * pace; `u` is not clamped, so ease it first. `bend` is how far the arc's
+ * middle stands off the straight line, as a fraction of the distance: 0 is
+ * `lerpPoint`, 0.5 a half circle. A positive bend bows to the left of the
+ * direction of travel (up, for a move to the right; y points down).
+ */
+export function arcPoint(...args: [a: Vec2, b: Vec2, u: number, bend: number]): Vec2 {
+  const [a, b, u, bend] = args;
+  if (!Number.isFinite(bend)) throw new SketchUsageError({ detail: `arcPoint: bend must be a finite number (got ${bend})` });
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const d = Math.hypot(dx, dy);
+  if (bend === 0 || d === 0) return lerpPoint(a, b, u);
+  // The arc's sagitta s and radius r (both signed by the bend), and its
+  // center: from the chord's middle, along the left normal [dy, -dx] / d.
+  const s = bend * d;
+  const r = (d * d / 4 + s * s) / (2 * s);
+  const k = (s - r) / d;
+  const cx = (a[0] + b[0]) / 2 + dy * k;
+  const cy = (a[1] + b[1]) / 2 - dx * k;
+  // The central angle is 4·atan(2·bend); positive turns clockwise on screen.
+  const th = 4 * Math.atan(2 * bend) * u;
+  const ox = a[0] - cx;
+  const oy = a[1] - cy;
+  return [cx + ox * Math.cos(th) - oy * Math.sin(th), cy + ox * Math.sin(th) + oy * Math.cos(th)];
+}
+
+/** The point `r` from `center` in direction `a` (degrees). */
 export function polar(...args: [center: Vec2, r: number, a: number]): Vec2 {
-  const [c, r, a] = args;
+  const [c, r, direction] = args;
+  const a = radians(direction);
   return [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r];
 }
 
-/** `n` points evenly round a circle (or an ellipse, with `ry`), starting at angle `start` (radians, default 0). */
+/** `n` points evenly round a circle (or an ellipse, with `ry`), starting at angle `start` (degrees, default 0). */
 export function ring(center: Vec2, a: { readonly r: number; readonly n: number; readonly start?: number; readonly ry?: number }): Vec2[] {
   return Array.from({ length: a.n }, (_, i): Vec2 => {
-    const th = (a.start ?? 0) + (i / a.n) * Math.PI * 2;
+    const th = radians(a.start ?? 0) + (i / a.n) * Math.PI * 2;
     return [center[0] + Math.cos(th) * a.r, center[1] + Math.sin(th) * (a.ry ?? a.r)];
   });
 }

@@ -8,6 +8,7 @@
 // stamps'. A mark's draw then reads its slot (src 3 or 4 in the draw shader),
 // so a mark's opacity applies once however many dabs, capsules or strips
 // overlap.
+import { NIB, nibOf } from "../core/brush/presets.js";
 import type { BufferArena } from "./arena.js";
 import type { BindGroups } from "./bind-groups.js";
 import type { BristleBrush } from "../core/brush/types.js";
@@ -77,7 +78,9 @@ function pageRanges(pages: readonly (number | undefined)[], strokes: readonly Sa
 export class MarkAtlas {
   readonly #device: GPUDevice;
   readonly #dab: GPURenderPipeline;
+  readonly #glaze: GPURenderPipeline;
   readonly #run: GPURenderPipeline;
+  readonly #dry: GPURenderPipeline;
   readonly #capsule: GPURenderPipeline;
   /** Each draw pipeline's group 0 layout (an auto layout's groups bind only with its own pipeline). */
   readonly #layouts = new Map<GPURenderPipeline, GPUBindGroupLayout>();
@@ -96,11 +99,21 @@ export class MarkAtlas {
       stepMode: step,
       attributes: Array.from({ length: count }, (_, shaderLocation) => ({ shaderLocation, offset: shaderLocation * 16, format: "float32x4" as const })),
     });
-    this.#dab = device.createRenderPipeline({ layout: "auto", vertex: { module, entryPoint: "dabVs", buffers: [attrs("instance", DAB_FLOATS / 4)] }, fragment: { module, entryPoint: "dabFs", targets: [target] } });
-    this.#run = device.createRenderPipeline({ layout: "auto", primitive: { topology: "triangle-list", cullMode: "none" }, vertex: { module, entryPoint: "runVs", buffers: [attrs("vertex", RUN_FLOATS / 4)] }, fragment: { module, entryPoint: "runFs", targets: [target] } });
-    // The capsule union: each channel keeps the larger value (WebGPU's max takes factors "one").
     const most: GPUBlendComponent = { operation: "max", srcFactor: "one", dstFactor: "one" };
-    this.#capsule = device.createRenderPipeline({ layout: "auto", vertex: { module, entryPoint: "capVs", buffers: [attrs("instance", DAB_FLOATS / 4)] }, fragment: { module, entryPoint: "capFs", targets: [{ format: "rgba8unorm", blend: { color: most, alpha: most } }] } });
+    const union: GPUColorTargetState = { format: "rgba8unorm", blend: { color: most, alpha: most } };
+    const pipeline = (kind: "dab" | "cap" | "run", output: GPUColorTargetState): GPURenderPipeline => {
+      const strip = kind === "run";
+      const layout = strip ? attrs("vertex", RUN_FLOATS / 4) : attrs("instance", DAB_FLOATS / 4);
+      return device.createRenderPipeline({ layout: "auto", vertex: { module, entryPoint: kind + "Vs", buffers: [layout] }, fragment: { module, entryPoint: kind + "Fs", targets: [output] } });
+    };
+    this.#dab = pipeline("dab", target);
+    this.#run = pipeline("run", target);
+    // Count new marker visits in red while retaining union coverage in
+    // alpha. Ordinary ink writes zero to RGB in either pipeline.
+    const add: GPUBlendComponent = { srcFactor: "one", dstFactor: "one" };
+    this.#capsule = pipeline("cap", { ...union, blend: { color: add, alpha: most } });
+    this.#glaze = pipeline("dab", union);
+    this.#dry = pipeline("run", union);
   }
 
   #layoutOf(pipe: GPURenderPipeline): GPUBindGroupLayout {
@@ -170,17 +183,27 @@ export class MarkAtlas {
       const dots = bristleDots(job, m.gpu.brush);
       return dots === undefined ? [] : [{ m, job: dots }];
     });
-    const ink = (it: { job: BrushJob }): number => (it.job.brush.kind === "ink" ? 1 : 0);
-    const sorted = items.toSorted((a, b) => ink(a) - ink(b) || a.m.slot.page - b.m.slot.page);
+    // Both stamp groups must precede capsules (BrushPass.#encode).
+    const group = (it: { job: BrushJob }): number => {
+      const brush = it.job.brush;
+      if (brush.kind === "ink") return 2;
+      return nibOf(brush) ? 1 : 0;
+    };
+    const sorted = items.toSorted((a, b) => group(a) - group(b) || a.m.slot.page - b.m.slot.page);
     let draws: BatchDraws["draws"] | undefined;
     const drawsOf = (strokes: readonly SampleRange[]): BatchDraws["draws"] => {
-      const at = (k: number): (number | undefined)[] => sorted.map((it) => (ink(it) === k ? it.m.slot.page : undefined));
-      return [{ pipe: this.#dab, ranges: pageRanges(at(0), strokes), instanced: true }, { pipe: this.#capsule, ranges: pageRanges(at(1), strokes), instanced: true }];
+      const at = (k: number): (number | undefined)[] => sorted.map((it) => (group(it) === k ? it.m.slot.page : undefined));
+      return [this.#dab, this.#glaze, this.#capsule].map((pipe, k) => ({ pipe, ranges: pageRanges(at(k), strokes), instanced: true }));
     };
     const out = sorted.length === 0 ? { batches: 0, ms: 0 } : this.brushes.encodeMarks(sorted.map((it) => it.job), { ...f, each: (batch, strokes) => f.each({ batch, draws: (draws ??= drawsOf(strokes)) }) });
-    const bristles = placed.filter((m) => m.gpu.brush.kind === "bristle").toSorted((a, b) => a.slot.page - b.slot.page);
+    // Cap coverage where dry hairs cross. Per-hair color and paint
+    // shading still need source-over to keep RGB and alpha together.
+    const dry = (m: GpuMark): number => nibOf(m.gpu.brush) === NIB.bristle && m.gpu.prepared.base === undefined ? 1 : 0;
+    const bristles = placed.filter((m) => m.gpu.brush.kind === "bristle").toSorted((a, b) => dry(a) - dry(b) || a.slot.page - b.slot.page);
     let runs: BatchDraws["draws"] | undefined;
-    const strips = bristles.length === 0 ? { batches: 0, ms: 0 } : this.brushes.encodeBristles(bristles.map(brushJob), { ...f, each: (batch, strokes) => f.each({ batch, draws: (runs ??= [{ pipe: this.#run, ranges: pageRanges(bristles.map((m) => m.slot.page), strokes), instanced: false }]) }) });
+    const runsOf = (strokes: readonly SampleRange[]): BatchDraws["draws"] =>
+      [this.#run, this.#dry].map((pipe, k) => ({ pipe, ranges: pageRanges(bristles.map((m) => dry(m) === k ? m.slot.page : undefined), strokes), instanced: false }));
+    const strips = bristles.length === 0 ? { batches: 0, ms: 0 } : this.brushes.encodeBristles(bristles.map(brushJob), { ...f, each: (batch, strokes) => f.each({ batch, draws: (runs ??= runsOf(strokes)) }) });
     return { batches: out.batches + strips.batches, ms: out.ms + strips.ms };
   }
 

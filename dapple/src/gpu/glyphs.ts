@@ -1,11 +1,11 @@
 // The glyph atlas (draft section 7): each glyph is rasterized once by the
-// runtime's own 2D canvas, at its device size, baseline, halo width and
-// quarter-pixel offset, and its coverage kept on the CPU. Each frame packs the
-// glyphs it uses onto r8 pages. Headless testing mode also asks the same
+// runtime's own 2D canvas, at its device size, baseline, halo width,
+// quarter-pixel offset and turn, and its coverage kept on the CPU. The
+// frame reads it from resident R8 pages. Headless testing mode also asks the same
 // rasterizer which characters a font has no glyph for (`GlyphWatch`).
 import type { MakeRaster, RasterCtx } from "../device/open.js";
 import type { AtlasPage } from "./atlas.js";
-import { shelfPack } from "./atlas.js";
+import { ResidentGlyphs } from "./glyph-pages.js";
 import type { R, Slot } from "./jobs.js";
 import type { TexturePool } from "./pool.js";
 
@@ -19,7 +19,15 @@ export interface GlyphKey {
   /** Where the pen sits inside its pixel, in quarters (0..0.75). */
   readonly fx: number;
   readonly fy: number;
+  /** The glyph's turn in radians, a multiple of `TURN_STEP`; 0 for level text. */
+  readonly turn: number;
 }
+
+/**
+ * Turned text is rasterized turned, to this step (0.25°: a 200 px line's ends move under half a pixel), so its cells
+ * are copied, not resampled: a resampled cell spreads a one-pixel stem over two pixels at half strength.
+ */
+export const TURN_STEP = Math.PI / 720;
 
 /** A rasterized glyph: its cell, the pen position inside it, and its coverage row by row. */
 export interface GlyphCell {
@@ -36,6 +44,7 @@ export interface GlyphCell {
 const CACHE_LIMIT = 20_000;
 
 export class GlyphCache {
+  readonly #resident = new ResidentGlyphs();
   readonly #make: MakeRaster;
   #ctx: RasterCtx | undefined;
   #cap = 0;
@@ -45,8 +54,22 @@ export class GlyphCache {
     this.#make = make;
   }
 
-  /** Forget every rasterized glyph and the 2D canvas they were drawn on (sleep). */
-  clear(): void {
+  get pageCount(): number {
+    return this.#resident.count;
+  }
+
+  get pageBytes(): number {
+    return this.#resident.bytes;
+  }
+
+  endFrame(ok: boolean): void {
+    this.#resident.endFrame(ok);
+  }
+
+  /** Always drop GPU slots, even when keeping rasterized cells. */
+  release(options?: { keepCpu?: boolean }): void {
+    this.endFrame(false);
+    if (options?.keepCpu === true) return;
     this.#cells.clear();
     this.#ctx = undefined;
     this.#cap = 0;
@@ -63,7 +86,7 @@ export class GlyphCache {
 
   /** The glyph's cell, or undefined for one that leaves no ink (a space). */
   cell(key: GlyphKey): GlyphCell | undefined {
-    const id = `${key.font}\n${key.ch}\n${key.baseline}\n${key.halo}\n${key.fx}\n${key.fy}`;
+    const id = `${key.font}\n${key.ch}\n${key.baseline}\n${key.halo}\n${key.fx}\n${key.fy}\n${key.turn}`;
     const hit = this.#cells.get(id);
     if (hit !== undefined) return hit ?? undefined;
     if (this.#cells.size >= CACHE_LIMIT) this.#cells.clear();
@@ -82,41 +105,48 @@ export class GlyphCache {
     setup(ctx);
     const m = ctx.measureText(key.ch);
     const pad = 2 + Math.ceil(key.halo / 2);
-    const [left, right, up, down] = [m.actualBoundingBoxLeft, m.actualBoundingBoxRight, m.actualBoundingBoxAscent, m.actualBoundingBoxDescent].map((v) => Math.ceil(v));
-    if (left === undefined || right === undefined || up === undefined || down === undefined || left + right <= 0 || up + down <= 0) return undefined;
+    const [l0, r0, u0, d0] = [m.actualBoundingBoxLeft, m.actualBoundingBoxRight, m.actualBoundingBoxAscent, m.actualBoundingBoxDescent].map((v) => Math.ceil(v));
+    if (l0 === undefined || r0 === undefined || u0 === undefined || d0 === undefined || l0 + r0 <= 0 || u0 + d0 <= 0) return undefined;
+    // The ink box around the pen, turned: the cell holds the turned box.
+    const [cos, sin] = [Math.cos(key.turn), Math.sin(key.turn)];
+    const turned = ([[-l0, -u0], [r0, -u0], [-l0, d0], [r0, d0]] as const).map(([x, y]) => [x * cos - y * sin, x * sin + y * cos] as const);
+    const left = Math.ceil(-Math.min(...turned.map((p) => p[0])));
+    const up = Math.ceil(-Math.min(...turned.map((p) => p[1])));
+    const right = Math.ceil(Math.max(...turned.map((p) => p[0])));
+    const down = Math.ceil(Math.max(...turned.map((p) => p[1])));
     const w = left + right + 2 * pad + 1;
     const h = up + down + 2 * pad + 1;
     ctx = this.#canvas(w, h);
     setup(ctx);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const ax = pad + left + key.fx;
     const ay = pad + up + key.fy;
-    if (key.halo > 0) {
-      ctx.lineWidth = key.halo;
-      ctx.lineJoin = "round";
-      ctx.strokeStyle = "#000000";
-      ctx.strokeText(key.ch, ax, ay);
-    } else {
-      ctx.fillStyle = "#000000";
-      ctx.fillText(key.ch, ax, ay);
-    }
+    ctx.setTransform(cos, sin, -sin, cos, ax, ay);
+    this.#ink(ctx, key);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     const rgba = ctx.getImageData(0, 0, w, h).data;
     const alpha = new Uint8Array(w * h);
     for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[i * 4 + 3] ?? 0;
     return { w, h, ax, ay, alpha, box: { x0: 0, y0: 0, x1: w, y1: h } };
   }
 
-  /** Pack this frame's cells onto r8 pages and upload them (pool textures the caller releases). */
+  /** The glyph (or its halo) at the context's origin. */
+  #ink(ctx: RasterCtx, key: GlyphKey): void {
+    if (key.halo > 0) {
+      ctx.lineWidth = key.halo;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#000000";
+      ctx.strokeText(key.ch, 0, 0);
+    } else {
+      ctx.fillStyle = "#000000";
+      ctx.fillText(key.ch, 0, 0);
+    }
+  }
+
+  /** Update slots before encoding ordinary and mesh text draws. */
   build(cells: readonly GlyphCell[], f: { device: GPUDevice; pool: TexturePool }): AtlasPage[] {
-    const sizes = shelfPack(cells, Math.max(1024, ...cells.map((c) => c.w + 1)));
-    return sizes.map((size, page) => {
-      const tex = f.pool.acquire({ w: size.w, h: size.h, format: "r8unorm", exact: true });
-      for (const c of cells) {
-        if (c.slot?.page !== page) continue;
-        f.device.queue.writeTexture({ texture: tex, origin: [c.slot.x, c.slot.y] }, c.alpha, { bytesPerRow: c.w }, [c.w, c.h]);
-      }
-      return { tex, width: tex.width, height: tex.height };
-    });
+    return this.#resident.build(cells, f);
   }
 }
 

@@ -1,7 +1,7 @@
 // A select param drawn as a row of toggle buttons: one per option, native
 // radios underneath, so arrow keys and screen readers treat it as one choice.
-// The panel gives the row a caption; over the canvas (`v.control`) the row
-// fills the sketch's box, each button at its text's width plus an equal share
+// The panel gives the row a caption; over the canvas (`d.control`) the row
+// fills the figure's box, each button at its text's width plus an equal share
 // of the rest (the headless stand-in in scene/recorder/controls.ts matches).
 import type { ControlModel } from "../controls-model.js";
 

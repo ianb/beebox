@@ -1,4 +1,4 @@
-// Note names and scales. A sketch names notes ("C4", "F#5", "Bb3") so its
+// Note names and scales. A figure names notes ("C4", "F#5", "Bb3") so its
 // sounds stay in tune; `scaleNote` maps a step count onto a scale.
 import { SketchUsageError } from "../errors.js";
 

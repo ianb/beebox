@@ -3,7 +3,7 @@
 // the atlas draws for the same rectangles turned by 1e-7 rad (a hair off the axes, so through the atlas).
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
-import type { Drawing, View } from "../../src/core/tea.js";
+import type { Drawing, DrawTools } from "../../src/core/tea.js";
 import type { GpuHandle } from "../../src/device/open.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
 import { sharedGpu } from "../../src/headless/scene/surface.js";
@@ -14,15 +14,15 @@ before(async () => {
   gpu = await sharedGpu();
 });
 
-const scene = (v: View, turn: number): Drawing => {
-  const at = (...[cx, cy, d]: [number, number, Drawing]): Drawing => v.at({ rotate: turn, pivot: [cx, cy] }, d);
+const scene = (d: DrawTools, turn: number): Drawing => {
+  const at = (...[cx, cy, drawing]: [number, number, Drawing]): Drawing => d.group({ rotate: (turn) * (180 / Math.PI), pivot: [cx, cy] }, drawing);
   return [
-    v.background("#fdfcf8"),
-    at(100, 60, v.rect(-20, -20, 240, 160, { fill: "#e8e4d8" })),
-    at(40, 30, v.rect(10.3, 12.7, 60.45, 33.2, { fill: "rgba(200,40,40,0.8)" })),
-    at(130, 40, v.rect(101.5, 20.25, 0.6, 40.1, { fill: "#123" })),
-    at(60, 90, v.rect(20.125, 80.875, 80.5, 0.375, { fill: "#08f" })),
-    at(150, 90, v.clip([[120.4, 70.6], [180.7, 70.6], [180.7, 101.5], [120.4, 101.5]], v.circle(150, 90, 34, { fill: "#3a3" }))),
+    d.background("#fdfcf8"),
+    at(100, 60, d.rect(-20, -20, 240, 160, { fill: "#e8e4d8" })),
+    at(40, 30, d.rect(10.3, 12.7, 60.45, 33.2, { fill: "rgba(200,40,40,0.8)" })),
+    at(130, 40, d.rect(101.5, 20.25, 0.6, 40.1, { fill: "#123" })),
+    at(60, 90, d.rect(20.125, 80.875, 80.5, 0.375, { fill: "#08f" })),
+    at(150, 90, d.clip([[120.4, 70.6], [180.7, 70.6], [180.7, 101.5], [120.4, 101.5]], d.circle(150, 90, 34, { fill: "#3a3" }))),
   ];
 };
 
@@ -34,9 +34,9 @@ test("a rectangle's analytic coverage matches the atlas's within one level, usin
   const rec = new SceneRecorder({ width: 200, height: 120 });
   const r = new GpuRenderer(gpu);
   try {
-    const flat = await r.render(rec.record((v) => scene(v, 0)).scene, 2);
+    const flat = await r.render(rec.record((d) => scene(d, 0)).scene, 2);
     assert.equal(r.stats.pieces, 1, "only the clipped circle takes an atlas cell");
-    const turned = await r.render(rec.record((v) => scene(v, 1e-7)).scene, 2);
+    const turned = await r.render(rec.record((d) => scene(d, 1e-7)).scene, 2);
     assert.ok(r.stats.pieces > 1, "turned a hair, the rectangles go through the atlas");
     let worst = 0;
     let off = 0;

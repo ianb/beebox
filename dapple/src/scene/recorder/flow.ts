@@ -1,4 +1,4 @@
-// `v.row` and `v.column`: each child placed by its layout box (layout-box.ts),
+// `d.row` and `d.column`: each child placed by its layout box (layout-box.ts),
 // in order, `gap` apart. A child is moved by `cursor − box.x` (or `box.y`), so
 // one drawn at its own origin and one drawn at (240, 80) land the same. A
 // child that draws nothing a layout can place keeps its place in the list but

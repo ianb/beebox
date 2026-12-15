@@ -230,8 +230,8 @@ user content.
 Housekeeping (`src/core/housekeeping.ts`) removes entries a week old; its
 header says which areas age per file, per directory, or are left to their
 owner. A new sweep that deletes inside a directory checks it with `lstat`
-first, as the `_tmp/figure-stills/` branch does, so it never deletes through a
-symbolic link; the `_tmp/browser/` sweep has no such check yet. `bbx figure run`
+first, so it never deletes through a symbolic link; the `_tmp/browser/` sweep
+has no such check yet. `bbx figure run`
 replaces a card's previous `out/` under `_tmp/figure-run/` once the new run
 writes its transcript; output kept across runs goes in a new folder elsewhere
 under `_tmp/` (`--out`), staged beside it and published by one rename

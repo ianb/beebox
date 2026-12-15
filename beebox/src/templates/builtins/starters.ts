@@ -1,7 +1,9 @@
 // Runnable starter sketches for figure cards — one complete, working `entry`
-// module per runtime, scaffolded into `attach/sketch.ts` by the figure
-// template. Split from figure.ts to keep the schema file under the line cap.
-import type { FigureRuntimeType } from "../../schemas/figure.js";
+// module per runtime, scaffolded into the attach scope by the figure template
+// (`attach/figure.ts` with its inputs file and manifest for dapple,
+// `attach/sketch.ts` otherwise). Split from figure.ts to keep the schema file
+// under the line cap.
+import { FIGURE_ENTRY_FILE, type FigureRuntimeType } from "../../schemas/figure.js";
 
 /**
  * Runnable starter sketches per runtime. Each one is a complete, working
@@ -9,8 +11,8 @@ import type { FigureRuntimeType } from "../../schemas/figure.js";
  * and cleans up on teardown. The p5/three/d3 starters size themselves from
  * the mount container (a `ResizeObserver`-driven fit, not a `size` param —
  * see the schema instructions' "Fit the container" guidance) so they render
- * correctly at any embed width, phone included. Scaffolded into
- * `attach/sketch.ts` by the figure template so a freshly created figure renders
+ * correctly at any embed width, phone included. Scaffolded into the attach
+ * scope (`FIGURE_ENTRY_FILE`) by the figure template so a freshly created figure renders
  * immediately and is ready to edit.
  */
 const FIGURE_STARTERS: Record<FigureRuntimeType, string> = {
@@ -151,69 +153,130 @@ export default function (d3, { mount, figure }) {
   };
 }
 `,
-  "dapple": `// dapple figure: a TEA sketch (named exports) plus the figure factory
-// (default export). Check it with \`bbx figure run <card>\` and an events file
-// beside this one (card-figure.md, "Checking a dapple figure"); the
-// drawing API is in dapple.md. Import dapple TYPES only; the browser API arrives as
-// the factory's \`cl\` argument.
-import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, Util, View } from "@ianb/dapple";
+  "dapple": `// A dapple figure. Its directory holds this entry, inputs.json (the scripted
+// inputs \`bbx figure run <card>\` replays) and dapple.json (the manifest;
+// \`bbx figure run <card> --manifest\` rewrites its generated fields). Check it
+// with \`bbx figure run <card>\` (card-figure.md, "Checking a dapple figure");
+// the drawing API is in dapple.md. Import dapple TYPES only; the browser API
+// arrives as the factory's \`dapple\` argument.
+import type { AcceptsDecl, DeepReadonly, DrawTools, Msg, ParamValues, RootDrawing, UpdateTools, Wake } from "@ianb/dapple";
 
-export const params = {
-  speed: { type: "number", min: 0, max: 5, default: 1 },
-  "show-ring": { type: "boolean", default: true },
-  tone: { type: "select", options: ["sky", "ember", "moss"], default: "sky" },
-  reset: { type: "trigger" },
-} as const satisfies ParamsDecl;
+export const size = { width: 400, height: 300 };
 
-export const canvas = { width: 400, height: 300 };
+// A push (the Push button, or a press on the dot) sets the dot circling; it
+// slows to rest, and the figure sleeps until the next push. With reduced
+// motion a push moves the dot a quarter turn at once and nothing animates.
+export const accepts = {
+  time: "request",
+  pointer: ["down"],
+  motion: true,
+  params: {
+    speed: { type: "number", min: 1, max: 10, default: 4, label: "Push strength" },
+    "show-ring": { type: "boolean", default: true },
+    tone: { type: "select", options: ["sky", "ember", "moss"], default: "sky" },
+    spin: { type: "button", label: "Push" },
+  },
+} as const satisfies AcceptsDecl;
 
 const TONES: Record<string, string> = { sky: "#7dd3fc", ember: "#fb923c", moss: "#86efac" };
+/** Degrees per tick the dot loses each tick. */
+const FRICTION = 0.1;
 
-export type Model = { angle: number };
+export type Model = { angle: number; speed: number };
 
 export function init(): Model {
-  return { angle: 0 };
+  return { angle: 0, speed: 0 };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
     case "tick":
-      return { angle: model.angle + 0.03 * u.params.speed };
-    case "trigger":
-      return msg.name === "reset" ? init() : model;
-    case "param":
+      return { angle: (model.angle + model.speed) % 360, speed: Math.max(0, model.speed - FRICTION) };
     case "pointer":
-    case "key":
-    case "wheel":
-    case "pinch":
-    case "html":
-      return model;
+      if (msg.target !== "dot") return model;
+      u.handled("push");
+      return pushed(model, u);
+    case "button":
+      return pushed(model, u);
   }
 }
 
-export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
-  const cx = v.width / 2;
-  const cy = v.height / 2;
+function pushed(model: DeepReadonly<Model>, u: UpdateTools<typeof accepts>): Model {
+  if (u.reducedMotion) return { angle: (model.angle + 90) % 360, speed: 0 };
+  return { ...model, speed: model.speed + u.params.speed };
+}
+
+// Awake while the dot moves; asleep at rest.
+export function wake(model: DeepReadonly<Model>): Wake {
+  return model.speed > 0 ? "next" : "never";
+}
+
+export function draw(d: DrawTools<typeof accepts>, model: DeepReadonly<Model>, p: ParamValues<typeof accepts.params>): RootDrawing {
+  const cx = d.width / 2;
+  const cy = d.height / 2;
   const orbit = 90;
+  const radians = (model.angle * Math.PI) / 180;
   // draw returns its drawing. Each call takes its style; nothing carries over between calls.
   return [
-    v.background("#0b0e17"),
-    p["show-ring"] && v.circle(cx, cy, orbit, { stroke: "#334155" }),
-    v.circle(cx + orbit * Math.cos(model.angle), cy + orbit * Math.sin(model.angle), 12, { fill: TONES[p.tone] ?? "#7dd3fc" }),
+    d.background("#0b0e17"),
+    p["show-ring"] && d.circle(cx, cy, orbit, { stroke: "#334155" }),
+    d.circle(cx + orbit * Math.cos(radians), cy + orbit * Math.sin(radians), 12, { fill: TONES[p.tone] ?? "#7dd3fc", name: "dot" }),
   ];
 }
 
-// A reader who asked for reduced motion gets the paused first frame.
-export default (cl, { mount, figure }) =>
-  cl.mountSketch(mount, {
-    module: { params, canvas, init, update, draw },
-    initialParams: figure.params,
-    autoplay: !matchMedia("(prefers-reduced-motion: reduce)").matches,
-  });
+export default (dapple, { mount, figure }) => dapple.mountFigure(mount, { initialParams: figure.params });
 `,
 };
 
 /** The runnable starter sketch source for a runtime (for the \`entry\` file). */
 export function figureStarterSketch(runtime: FigureRuntimeType): string {
   return FIGURE_STARTERS[runtime];
+}
+
+/**
+ * The dapple starter's \`inputs.json\`: a push by the button and one by a press
+ * on the dot, each param changed, and a snapshot after each step and at rest.
+ */
+const DAPPLE_STARTER_INPUTS = [
+  { tick: 0, type: "snapshot", label: "at rest" },
+  { tick: 1, type: "button", name: "spin" },
+  { tick: 20, type: "snapshot", label: "pushed by the button" },
+  { tick: 21, type: "param", name: "tone", value: "ember" },
+  { tick: 22, type: "param", name: "show-ring", value: false },
+  { tick: 23, type: "param", name: "speed", value: 8 },
+  { tick: 24, type: "mousedown", target: "dot" },
+  { tick: 40, type: "snapshot", label: "pushed by a press, ember, no ring" },
+  { tick: 200, type: "snapshot", label: "at rest again" },
+];
+
+/**
+ * The dapple starter's generated manifest fields, as \`bbx figure run <card> --manifest\`
+ * writes them for the starter entry (the starter test runs it and fails on a stale one).
+ */
+const DAPPLE_STARTER_FACTS = {
+  inputVersion: 1,
+  accepts: {
+    time: "request",
+    pointer: ["down"],
+    params: {
+      speed: { type: "number", min: 1, max: 10, default: 4, label: "Push strength" },
+      "show-ring": { type: "boolean", default: true },
+      tone: { type: "select", options: ["sky", "ember", "moss"], default: "sky" },
+      spin: { type: "button", label: "Push" },
+    },
+    motion: true,
+  },
+  size: { width: 400, height: 300 },
+  images: [],
+  sound: false,
+  summary: false,
+};
+
+/** The starter's files for a runtime, relative to the card's attach scope: the entry, and for dapple its inputs file and manifest. */
+export function figureStarterFiles(input: { runtime: FigureRuntimeType; title?: string }): Array<{ relPath: string; content: string }> {
+  const entry = { relPath: FIGURE_ENTRY_FILE[input.runtime], content: FIGURE_STARTERS[input.runtime] };
+  if (input.runtime !== "dapple") return [entry];
+  const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
+  const title = input.title === undefined || input.title.trim() === "" ? "Orbiting dot" : input.title;
+  return [entry, { relPath: "inputs.json", content: json(DAPPLE_STARTER_INPUTS) }, { relPath: "dapple.json", content: json({ title, ...DAPPLE_STARTER_FACTS }) }];
 }

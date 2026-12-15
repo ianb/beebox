@@ -1,0 +1,62 @@
+{
+  "title": "Orbit",
+  "description": "Adjust the orbit and watch the moving bodies.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json",
+      "at": 119
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "gpu",
+      "svg"
+    ]
+  },
+  "inputVersion": 1,
+  "accepts": {
+    "time": "request",
+    "pointer": [
+      "down"
+    ],
+    "params": {
+      "speed-scale": {
+        "type": "number",
+        "min": 0,
+        "max": 3,
+        "default": 1,
+        "step": 0.1
+      },
+      "show-orbits": {
+        "type": "boolean",
+        "default": true
+      },
+      "focus": {
+        "type": "select",
+        "options": [
+          "Mercury",
+          "Venus",
+          "Earth"
+        ],
+        "default": "Mercury"
+      },
+      "reset": {
+        "type": "button"
+      }
+    },
+    "keys": [
+      "ArrowUp",
+      "ArrowDown"
+    ],
+    "hint": "↑ ↓ change a selected planet's speed"
+  },
+  "size": {
+    "width": 500,
+    "height": 400
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "a1d2843bcaa0baa6b17abc65b4dfb9c7bff01ea250c7d9a3bd834efa2def37df"
+}

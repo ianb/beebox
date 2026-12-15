@@ -40,7 +40,7 @@ export class SmearPass {
     return { x0, y0, x1, y1 };
   }
 
-  encode(s: SmearRec, a: { f: Frame; tex: GPUTexture; rect: R; clip: ClipMask | undefined }): void {
+  encode(s: SmearRec, a: { opacity: number; f: Frame; tex: GPUTexture; rect: R; clip: ClipMask | undefined }): void {
     const { f, tex, rect } = a;
     const reg = SmearPass.region(s, rect);
     const rw = widthOf(reg);
@@ -75,6 +75,7 @@ export class SmearPass {
     // The clip's box relative to the layer, and its slot on its clip page.
     const c = a.clip;
     if (c !== undefined) ui.set([c.box.x0 - rect.x0, c.box.y0 - rect.y0, widthOf(c.box), heightOf(c.box), c.slot?.x ?? 0, c.slot?.y ?? 0], 36);
+    uf[42] = a.opacity;
     const u = this.#buffer(f, { size: 176, usage: GPUBufferUsage.UNIFORM, data: ub });
     const buffers = [pix, fb, before, load, dabs.buffer, u];
     const entries: GPUBindGroupEntry[] = [...buffers.map((buffer, binding) => ({ binding, resource: { buffer } })), { binding: 6, resource: (a.clip?.page ?? f.pipes.dummy).createView() }];

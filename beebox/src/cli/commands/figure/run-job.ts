@@ -10,23 +10,14 @@ import * as path from "node:path";
 import { isRecord } from "../../../shared/is-record.js";
 import type { BoxMemoryOptions } from "./box-memory.js";
 import { admissionRefusal, spawnGuarded, stopError } from "./guarded-child.js";
-import { publishOut } from "./out-path.js";
+import { settleManifest } from "./manifest.js";
+import { holdsFiles, publishOut } from "./out-path.js";
 import type { FigureJob, FigureRunResult, FigureSnapshot } from "./run.js";
 
 export { admissionRefusal, JOB_TOKEN_ENV } from "./guarded-child.js";
 
 /** The job file as written for the child: the job plus its parent's token. */
 export type FigureJobFile = FigureJob & { token: string };
-
-/** Lines the transcript logged at warn level (`**[frame N]** warn:`), for the summary. */
-async function transcriptWarnings(transcript: string): Promise<string[]> {
-  const text = await fs.readFile(transcript, "utf8").catch(() => "");
-  const warning = /^\*\*\[frame (\d+)\]\*\* warn: /u;
-  return text.split("\n").flatMap((line) => {
-    const m = warning.exec(line);
-    return m === null ? [] : [`frame ${m[1] ?? "?"}: ${line.slice(m[0].length)}`];
-  });
-}
 
 /**
  * Run one prepared job in a child `bbx figure run-one`, killed after `timeoutMs` or when the box nears its memory limit.
@@ -45,8 +36,17 @@ export async function runFigureJob(args: { boxRoot: string; cardRel: string; job
   try {
     const refusal = admissionRefusal(args.memory);
     if (refusal !== null) return { card: cardRel, ok: false, errors: [refusal], warnings: [] };
-    const { result, ran, guardOff } = await spawnJob({ ...args, staging });
+    const { result: spawned, ran, guardOff, facts } = await spawnJob({ ...args, staging });
     const notes: string[] = guardOff ? ["memory guard off: no cgroup limit"] : [];
+    // A run that failed in setup leaves only dapple's stub transcript ("error in setup"), with no transcript in its
+    // result: discard it, so it does not replace the previous output (or fill a reserved `--out` folder).
+    if (ran && spawned.transcript === undefined && existsSync(path.join(staging, "transcript.md"))) {
+      await fs.rm(staging, { recursive: true, force: true });
+      notes.push("the run failed in setup, so the previous output is unchanged");
+    }
+    const manifest = facts === undefined ? {} : await settleManifest({ entry: path.resolve(args.boxRoot, job.sketchPath), cardRel, facts, write: job.manifest });
+    if (manifest.note !== undefined) notes.push(manifest.note);
+    const result = withManifest(spawned, manifest);
     if (job.staging !== undefined) {
       const { error, note } = await settleOut();
       if (note !== undefined) notes.push(note);
@@ -56,7 +56,8 @@ export async function runFigureJob(args: { boxRoot: string; cardRel: string; job
     } else if (ran) {
       // A run stopped before it wrote its transcript must not replace a complete previous output: its partial staging is discarded with the job directory.
       if (existsSync(path.join(staging, "transcript.md"))) await publishOutput(staging, job.outDir);
-      else if (existsSync(staging)) notes.push("partial output discarded: the run wrote no transcript, so the previous output is unchanged");
+      // dapple creates its output folder before the first image: an empty one is no output.
+      else if (await holdsFiles(staging)) notes.push("partial output discarded: the run wrote no transcript, so the previous output is unchanged");
     }
     const publishedPath = (file: string): string => path.relative(args.boxRoot, path.join(job.outDir, file));
     const published = result.transcript === undefined ? {} : { transcript: publishedPath(path.relative(staging, path.resolve(args.boxRoot, result.transcript))) };
@@ -88,8 +89,20 @@ export async function publishOutput(staging: string, stable: string): Promise<vo
   }
 }
 
+/** A run's result with the manifest's error (which fails the run) or warning added. */
+function withManifest(result: FigureRunResult, outcome: { error?: string; warning?: string }): FigureRunResult {
+  const { error, warning } = outcome;
+  return {
+    ...result,
+    ...(error === undefined ? {} : { ok: false, errors: [...result.errors, error] }),
+    ...(warning === undefined ? {} : { warnings: [...result.warnings, warning] }),
+  };
+}
+
 interface SpawnOutcome {
   result: FigureRunResult;
+  /** The generated fields of the figure's manifest, as the child computed them from the module. */
+  facts?: unknown;
   /** The child was started, so `staging` may hold output. */
   ran: boolean;
   /** No cgroup limit applied at the start or at any poll. */
@@ -109,10 +122,10 @@ async function spawnJob(args: { boxRoot: string; cardRel: string; job: FigureJob
   const { guardOff } = child;
   // Stopped by the parent: the child printed no peak, so the last Linux sample stands in.
   const sampled = child.sampled === undefined ? {} : { peak: { bytes: child.sampled, source: "sampled" as const } };
-  const stopped = stopError(child, { verb: "figure run", timeout: `stopped after ${String(timeoutMs / 1000)} s: an endless loop in init, update or draw, or rendering too slow here (each captured frame is rendered; try fewer frames, fewer snapshots, or --timeout)` });
+  const stopped = stopError(child, { verb: "figure run", timeout: `stopped after ${String(timeoutMs / 1000)} s: an endless loop in init, update or draw, or rendering too slow here (each captured image is rendered; try fewer ticks, fewer snapshots, or --timeout)` });
   if (stopped !== undefined) return { result: { card: cardRel, ok: false, errors: [stopped], warnings: [], ...sampled }, ran: true, guardOff };
-  const result = await childResult({ boxRoot, cardRel, child });
-  return { result: result.peak === undefined ? { ...result, ...sampled } : result, ran: true, guardOff };
+  const { facts, ...result } = childResult({ boxRoot, cardRel, child });
+  return { result: result.peak === undefined ? { ...result, ...sampled } : result, ran: true, guardOff, ...(facts === undefined ? {} : { facts }) };
 }
 
 interface ChildExit {
@@ -122,8 +135,8 @@ interface ChildExit {
   stderr: string;
 }
 
-/** The result a child that ended on its own printed, with its exit status and stderr kept in any error. */
-async function childResult(args: { boxRoot: string; cardRel: string; child: ChildExit }): Promise<FigureRunResult> {
+/** The result a child that ended on its own printed, with its exit status and stderr kept in any error, and the manifest facts it computed. */
+function childResult(args: { boxRoot: string; cardRel: string; child: ChildExit }): FigureRunResult & { facts?: unknown } {
   const { boxRoot, cardRel, child } = args;
   const fail = (error: string): FigureRunResult => ({ card: cardRel, ok: false, errors: [error], warnings: [] });
   const last = child.stdout.trim().split("\n").at(-1) ?? "";
@@ -141,22 +154,21 @@ async function childResult(args: { boxRoot: string; cardRel: string; child: Chil
     card: cardRel,
     ok: errors.length === 0,
     ...(transcript === undefined ? {} : { transcript: path.relative(boxRoot, transcript) }),
-    ...(typeof parsed["framesRun"] === "number" ? { framesRun: parsed["framesRun"] } : {}),
+    ...(typeof parsed["ticksRun"] === "number" ? { ticksRun: parsed["ticksRun"] } : {}),
+    ...(typeof parsed["inputsRun"] === "number" ? { inputsRun: parsed["inputsRun"] } : {}),
     ...(typeof parsed["imageCount"] === "number" ? { imageCount: parsed["imageCount"] } : {}),
     ...(Array.isArray(parsed["captures"]) ? { snapshots: parsed["captures"].flatMap(toSnapshot) } : {}),
     ...(typeof parsed["peakBytes"] === "number" ? { peak: { bytes: parsed["peakBytes"], source: "child" as const } } : {}),
     errors,
-    warnings: [
-      ...(Array.isArray(parsed["warnings"]) ? parsed["warnings"].map(String) : []),
-      ...(transcript === undefined ? [] : await transcriptWarnings(transcript)),
-    ],
+    warnings: Array.isArray(parsed["warnings"]) ? parsed["warnings"].map(String) : [],
+    ...(parsed["facts"] === undefined ? {} : { facts: parsed["facts"] }),
   };
 }
 
 /** One of the child's `captures`, its `file` still relative to staging; a malformed one is dropped. */
 function toSnapshot(value: unknown): FigureSnapshot[] {
   if (!isRecord(value)) return [];
-  const { frame, labels, file, unchanged, fallback } = value;
-  if (typeof frame !== "number" || typeof file !== "string" || typeof unchanged !== "boolean" || !Array.isArray(labels)) return [];
-  return [{ frame, labels: labels.map(String), file, unchanged, ...(fallback === true ? { fallback } : {}) }];
+  const { tick, labels, file, unchanged, fallback } = value;
+  if (typeof tick !== "number" || typeof file !== "string" || typeof unchanged !== "boolean" || !Array.isArray(labels)) return [];
+  return [{ tick, labels: labels.map(String), file, unchanged, ...(fallback === true ? { fallback } : {}) }];
 }

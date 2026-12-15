@@ -1,0 +1,20 @@
+[
+ {"id":"figure-doc","q":"A Dapple figure lives in a directory; its manifest describes it. — What is a 'figure' here?"},
+ {"id":"figure-bare","q":"Error: figure \"harbor\" failed to load. — What is a 'figure' here?"},
+ {"id":"figure-mixed","q":"Give each figure in the crowd its own walk cycle. — What is a 'figure' here?"},
+ {"id":"mount","q":"Each mount has its own model, parameters and input history. — What is a 'mount' here?"},
+ {"id":"instance","q":"Each instance has its own model, parameters and input history. — What is an 'instance' here (an instance of what)?"},
+ {"id":"picture","q":"`const tree = v.picture({ key: \"tree\" }, drawTree)` — What does this do, and write the call you would guess shows the result at (10, 20)."},
+ {"id":"symbol","q":"`const tree = v.symbol({ key: \"tree\" }, drawTree)` — What does this do, and write the call you would guess shows the result at (10, 20)."},
+ {"id":"region","q":"`regions({ key: \"town\" }, [{ key: \"market\", bounds: { x: 100, y: 80, w: 300, h: 220 }, draw: drawMarket }])` — What is a region here? Then answer yes, no or unsure: (1) can drawMarket draw outside its bounds? (2) are its bounds used to detect clicks? (3) is drawMarket skipped when its bounds are off screen?"},
+ {"id":"frame-file","q":"The run wrote `frame-0040.png`. — What is frame 40?"},
+ {"id":"frame-event","q":"`{ \"frame\": 40, \"type\": \"click\", \"x\": 10, \"y\": 20 }` — What does \"frame\": 40 mean?"},
+ {"id":"step-event","q":"`{ \"step\": 40, \"type\": \"click\", \"x\": 10, \"y\": 20 }` — What does \"step\": 40 mean?"},
+ {"id":"activity","q":"`export function activity(model) { … }` — What do you think this optional export is for, and what does it return?"},
+ {"id":"summarize","q":"`export function summarize(model) { … }` — What do you think this optional export is for, and what does it return?"},
+ {"id":"canvas","q":"`export const canvas = { width: 500, height: 400 }` — What is this, and if the page shows the drawing 750 pixels wide, what is `canvas.width`?"},
+ {"id":"logicalSize","q":"`export const logicalSize = { width: 500, height: 400 }` — What is this, and if the page shows the drawing 750 pixels wide, what is `logicalSize.width`?"},
+ {"id":"trigger","q":"`params = { reset: { type: \"trigger\" } }` — What is a param of type \"trigger\"?"},
+ {"id":"button","q":"`params = { reset: { type: \"button\" } }` — What is a param of type \"button\"?"},
+ {"id":"group-plain","q":"`v.group({}, [a, b])` — Does wrapping a and b this way change what is drawn compared with returning [a, b] directly? Answer yes, no or unsure, with one reason."}
+]

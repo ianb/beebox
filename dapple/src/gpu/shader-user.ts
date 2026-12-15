@@ -132,7 +132,7 @@ export class ShaderPasses {
     const results = await Promise.all(made.map(async (m) => ({ ...m, result: await this.#compile(m) })));
     for (const r of results) this.#cache.set(r.source, { result: r.result, used: this.#frame });
     if (tick) this.#trim();
-    for (const r of results) if (this.#o.drop && "error" in r.result) console.warn(`dapple: the shader in ${r.where} did not compile here, so it draws without it: ${r.result.error.join("; ")}`);
+    for (const r of results) if (this.#o.drop && "error" in r.result) console.warn(`dapple: the shader in ${r.where} did not compile here, so it draws without it: ${r.result.error.join("; ")} (docs/effect-shader.md#pixels-inputs-and-limits)`);
     if (this.#o.drop) return warnings;
     for (const s of found) {
       const hit = this.#cache.get(s.source);
@@ -163,7 +163,7 @@ export class ShaderPasses {
     const last = fresh.at(-1);
     if (this.#run < CHURN_FRAMES || this.#churned || last === undefined) return [];
     this.#churned = true;
-    return [`shader text keeps changing (new text in ${this.#run} frames in a row, the latest in ${last.where}). Each new text compiles a pipeline, which stalls a frame: pass changing values as \`inputs\`, not in \`code\``];
+    return [`shader text keeps changing (new text in ${this.#run} frames in a row, the latest in ${last.where}). Each new text compiles a pipeline, which stalls a frame: pass changing values as \`inputs\`, not in \`code\` (docs/effect-shader.md#pixels-inputs-and-limits)`];
   }
 
   /** Drop sources idle for `IDLE_AFTER` frames, least recently used first, while more than `KEEP_IDLE` are idle. */

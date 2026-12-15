@@ -6,7 +6,7 @@
 // a bristle whose strip exceeds it (`checkBristles`) and a smear that cannot be
 // one batch (`checkSmear`). A bristle stroke's batches are cut between
 // bristles (`bristleUnits`, then `planBatches` over whole units).
-import { PAINT_MEDIA } from "../core/brush/presets.js";
+import { nibOf, PAINT_MEDIA } from "../core/brush/presets.js";
 import type { BristleBrush, Envelope, InkBrush, SmearBrush, StampBrush } from "../core/brush/types.js";
 import type { Prepared, PreparedContour } from "../scene/brush/expand.js";
 import { POINT_WORDS } from "../scene/brush/expand.js";
@@ -55,8 +55,8 @@ function envelopeWords(env: Envelope): EnvelopeWords {
 /** A stroke's record (shader-brush.ts lists the words). */
 function strokeWords(j: BrushJob): number[] {
   const b = j.brush;
-  // Word 4: a bristle dot (no dab skipped). Word 5 is unused: each contour's offset is in its own record (`pack`).
-  const head = [...j.lin, j.dot === true ? 1 : 0, 0, ...j.slot, j.prepared.width, j.ratio];
+  // Word 4: a bristle dot (no dab skipped). Word 5 is the nib (presets.ts).
+  const head = [...j.lin, j.dot === true ? 1 : 0, nibOf(b), ...j.slot, j.prepared.width, j.ratio];
   if (b.kind === "ink") return [...head, b.thinning, b.opacityByPressure ?? 0];
   if (b.kind === "smear") return [...head, b.sizeByPressure, b.flow, b.opacityByPressure];
   const base = j.prepared.base;

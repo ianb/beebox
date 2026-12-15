@@ -19,7 +19,7 @@ test("a walker is at the first stop before, moves between, stands at stops facin
   const before = walkAt(w, -5);
   assert.deepEqual(before.p, [0, 0]);
   assert.equal(before.moving, false);
-  assert.equal(before.heading, Math.PI / 2, "before it starts it faces its first leg");
+  assert.equal(before.heading, 90, "before it starts it faces its first leg");
   const mid = walkAt(w, 0.5);
   assert.deepEqual(mid.p, [0, 50]);
   assert.equal(mid.moving, true);
@@ -28,7 +28,7 @@ test("a walker is at the first stop before, moves between, stands at stops facin
   const waiting = walkAt(w, 1.5);
   assert.deepEqual(waiting.p, [0, 100]);
   assert.equal(waiting.moving, false);
-  assert.equal(waiting.heading, Math.PI / 2, "it keeps facing the way it arrived");
+  assert.equal(waiting.heading, 90, "it keeps facing the way it arrived");
   assert.equal(waiting.distance, 100, "distance does not grow while standing");
   const end = walkAt(w, 99);
   assert.deepEqual(end.p, [100, 100]);

@@ -1,10 +1,10 @@
-// How a scripted input engaged the sketch, shared by the headless runner and
+// How a scripted input engaged the figure, shared by the headless runner and
 // the browser replay: the verdict text, and folding repeated "(unhandled)"
-// lines so a stream of moves the sketch ignores does not bury the rest.
-import type { Msg, PointerMsg } from "./tea.js";
+// lines so a stream of moves the figure ignores does not bury the rest.
+import type { Msg, PointerMsg, ClickMsg } from "./tea.js";
 
-/** The Msg an interaction folds as: the Msg union minus tick and param. */
-export type InteractionMsg = Exclude<Msg, { type: "tick" } | { type: "param" }>;
+/** The Msg an interaction folds as: the Msg union minus tick, clock and param. */
+export type InteractionMsg = ClickMsg | Exclude<Msg, { type: "clock" } | { type: "tick" } | { type: "param" }>;
 
 /** The input's kind as the transcript names it: its type, and its phase when it has one (`pointer move`). */
 const kindOf = (msg: InteractionMsg): string => ("phase" in msg ? `${msg.type} ${msg.phase}` : msg.type);
@@ -29,7 +29,7 @@ function onText(msg: InteractionMsg): string {
 
 /**
  * Shows the first "(unhandled)" per input type and target path, and counts
- * the rest. The path is part of the key so that a named click the sketch did
+ * the rest. The path is part of the key so that a named click the figure did
  * not handle still shows after an earlier miss in empty space.
  */
 export class UnhandledFold {
@@ -58,12 +58,11 @@ export class UnhandledFold {
 }
 
 /** A pointer message's details that differ from the defaults, each with a space before it: ` shift right ×2`. */
-function detailText(msg: Exclude<PointerMsg, { phase: "leave" }>): string {
+function detailText(msg: ClickMsg | Exclude<PointerMsg, { phase: "leave" }>): string {
   const words: string[] = (["shift", "alt", "ctrl", "meta"] as const).filter((k) => msg[k] === true);
   if (msg.pointerType !== undefined && msg.pointerType !== "mouse") words.push(msg.pointerType);
   if (msg.phase !== "move") {
     if (msg.button !== undefined && msg.button !== "left") words.push(msg.button);
-    if (msg.clicks !== undefined && msg.clicks > 1) words.push(`×${msg.clicks}`);
   }
   if (msg.phase === "up" && msg.cancelled === true) words.push("cancelled");
   return words.map((w) => ` ${w}`).join("");
@@ -75,7 +74,7 @@ const short = (n: number, none: number): string => {
   return rounded === none && n !== none ? String(n) : String(rounded);
 };
 
-/** Human description of an interaction for the transcript (`pointer down (297,288) shift ×2 on weight-2 in pan-left`, `wheel (400,300) dy 120 on park`, `key down ArrowUp`, `trigger reset`). */
+/** Human description of an interaction for the transcript (`pointer down (297,288) shift ×2 on weight-2 in pan-left`, `wheel (400,300) dy 120 on park`, `key down ArrowUp`, `button reset`). */
 export function describeInput(msg: InteractionMsg): string {
   switch (msg.type) {
     case "pointer":
@@ -88,8 +87,8 @@ export function describeInput(msg: InteractionMsg): string {
       return `pinch (${msg.x},${msg.y}) ×${short(msg.scale, 1)}${onText(msg)}`;
     case "key":
       return `key ${msg.phase} ${msg.key}`;
-    case "trigger":
-      return `trigger ${msg.name}`;
+    case "button":
+      return `button ${msg.name}`;
     case "html":
       return msg.event === "link" ? `html link ${msg.key} ${JSON.stringify(msg.msg)}` : `html ${msg.event} ${msg.key}`;
   }
