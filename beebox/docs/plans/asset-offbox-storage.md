@@ -45,7 +45,7 @@ separate, later decision that this plan makes safe to take.
 
 ## Why now — the measured exposure
 
-prod boxes on `bbx.ianbicking.org`:
+Measured 2026-07-30 across the six prod boxes on `bbx.ianbicking.org`:
 
 | box | attach assets | bytes |
 |---|---|---|
@@ -66,7 +66,8 @@ Three findings shape the design:
 2. **Everything captured since the migration is single-copy.** 38 files
    / 149 MB in estate exist only on the server disk, all dated
    2026-07-29. This number grows with every capture.
-   assets and zero manifest entries. Any design that reads the manifest
+3. **Manifest coverage is not universal.** A box can hold assets and
+   zero manifest entries. Any design that reads the manifest
    as an inventory inherits this hole — see Track A.
 
 Operational context: the prod disk is at 93% (5.6 GB free of 75 GB),
@@ -220,6 +221,8 @@ is intact (read-only scan, no auto-claim)"* — and runs
 `bbx attachments verify` (`:252`), whose unclaimed-asset path is a
 non-blocking summary note (`src/core/commands/attachments.ts:107`:
 ``notes.push(`${unclaimed} unclaimed asset(s) — \`bbx attachments
+migrate\` claims them`)``). A box in that state reports its unclaimed
+assets on every run and never claims one.
 
 Until this is fixed, "the manifest is the inventory" is false, and a
 push built on the manifest silently skips exactly the files nobody knew
@@ -242,6 +245,8 @@ rewrite in `install-validation-hooks.ts` already handles that.
 **First implementation chunk.** Change the generated hook body to call
 a new `bbx attachments claim` (write-mode scan, blocking on errors,
 staging modified manifests), add its doctest, regenerate hooks on
+`test1`, and run `bbx attachments migrate` where a backlog of unclaimed
+files exists. No open questions inside this chunk.
 
 ### Track B — the AssetStore service
 
@@ -528,6 +533,7 @@ absolute box path — a bare `--box test1` resolves inside the monorepo.)
 
 1. **A1** — hook auto-claims; `bbx attachments claim`; doctest.
 2. **A2** — regenerate hooks on `test1` and prod boxes; run `bbx
+   attachments migrate` on any backlog. *Depends on A1.*
 3. **B1** — `AssetStore` interface + fake + doctest.
 4. **B2** — real R2 adapter (SigV4), marked UNVERIFIED. *Depends on B1.*
 5. **C1** — `bbx attachments push --dry-run` + filesystem doctests.
@@ -564,6 +570,7 @@ tool. Named up front:
 **Done-when**, as checkable assertions: (a) those four doctests pass;
 (b) `bbx attachments fsck` on prod `estate` reports zero
 `missing-from-remote` across all 1,184 assets; (c) `bbx attachments
+verify` reports zero unclaimed on every box.
 
 **Migration.** No on-disk data shape changes — manifests keep their
 current schema (`asset-manifest.ts:24-38`), so no `bbx migrate` step and

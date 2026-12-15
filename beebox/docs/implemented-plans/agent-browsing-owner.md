@@ -207,6 +207,7 @@ the capture-list issue. Fold in the small fix from the issue regardless:
 
 - **Mint an owner `bbx_session` in `bin/browse` (the `prod-curl` shape).** One
   script, no server change. Fails on the boxholder's stated fence: the session
+  is machine-wide and would make *every* local box
   — writable by any agent-driven browser, and it also satisfies the router's
   owner-only control routes. The fuller plan buys a per-box fence and leaves
   the router untouched (#6: defend at the boundary that has the fact).

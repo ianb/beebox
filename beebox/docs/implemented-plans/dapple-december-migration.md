@@ -51,6 +51,7 @@ manifest in the host, (4) box guidance and docs, (5) local box figures,
   `docs/box-layout.md`, audits, retired plans moved).
 - Generated output: the `dapple/` copy (1,100 files changed upstream),
   `doc-graph`, box docs.
+- Box figures (outside this repository): 31 local figures, about 21,000
   lines of TypeScript touched mechanically, and 5 production figures.
 
 Size is driven by deletion and by renames that have no aliases. The
@@ -366,9 +367,12 @@ and `export const inputs` (now `accepts`). `picture`/`place` are now
 
 ### Track 5: local box figures
 
+- **What.** Migrate 31 figures: 29 in the courseware box (1 in trash), 2 in
+  the Powderhorn box. Names stay out of this
   repository; the worklist is in the session scratch and, if it must
   persist, in `private-issues/`.
 - **Why.** Every one uses `canvas`, separate input exports and `frame`
+  scripts; five also use message names retired on 27 November and do not
   type-check on the current pin.
 - **Direction.**
   0. *Rehearsal.* Before handing figures to workers: one small courseware
@@ -415,6 +419,7 @@ and `export const inputs` (now `accepts`). `picture`/`place` are now
      whose script exercises no interaction it handles gets one added, with
      the resulting state checked by eye.
   5. *Eye-check list for the boxholder* (local exhibit, not committed):
+     the two `bristle` figures, the five without a "before", and any
      figure with an accepted difference, each with before and after images.
   6. *Powderhorn.* The picture book tiles itself with `picture`/`place`
      grids. Keep that structure: the grids become `symbol`/`use`, so the
@@ -660,6 +665,8 @@ reachable in an ordinary box. The production write is authorized: the
 boxholder chose the option whose text said so.
 
 Carried out on 14 December 2026 after the merge (`539e491d2`) and deploy:
+the migrated files were applied to the local boxes (no file had
+changed since the baseline; every figure runs clean on main's engine) and
 committed in each; the three production figures were written to their two
 boxes, run clean there with each box's engine, and committed. The Powderhorn
 box's two figures reach the server by that box's own update. A Mac `tar`

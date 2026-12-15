@@ -1,4 +1,5 @@
 ---
+title: "dapple: messages and gaps met while migrating 33 box figures to the December 2026 API"
 workstream: unattached
 area: dapple
 labels: [dapple]
@@ -7,6 +8,7 @@ discovered-by: agent
 discovered-in: worktree-dapple-migration — figure migration workers, 2026-12-14
 ---
 
+Findings from five agents that migrated 33 figures. Each is a place where an agent lost time or could have shipped a wrong figure. None was fixed here; dapple changes are made upstream.
 
 Silent changes with no diagnostic:
 
