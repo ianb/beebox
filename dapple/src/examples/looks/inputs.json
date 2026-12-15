@@ -1,0 +1,8 @@
+[
+  { "type": "param", "name": "look", "value": "plain" },
+  { "type": "snapshot", "label": "plain" },
+  { "type": "param", "name": "look", "value": "wash" },
+  { "type": "snapshot", "label": "wash" },
+  { "type": "param", "name": "look", "value": "hatching" },
+  { "type": "snapshot", "label": "hatching" }
+]

@@ -134,10 +134,10 @@ test("with the buffer limit forced small, a smear stays one batch and the frame 
 test("a smear larger than one buffer fails, naming its call", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const scene = new SceneRecorder({ width: 600, height: 40 }).record((v) => {
+  const scene = new SceneRecorder({ width: 600, height: 40 }).record((d) => {
     return [
-      v.line(4, 10, 12, 10, { stroke: "#000", weight: 6, brush: "smudge" }),
-      v.line(10, 20, 590, 30, { stroke: "#000", weight: 6, brush: "smudge" }),
+      d.line(4, 10, 12, 10, { stroke: "#000", strokeWidth: 6, brush: "smudge" }),
+      d.line(10, 20, 590, 30, { stroke: "#000", strokeWidth: 6, brush: "smudge" }),
     ];
   }).scene;
   const renderer = new GpuRenderer(handle, { brushLimit: 4096 });
@@ -157,13 +157,13 @@ test("a smear larger than one buffer fails, naming its call", async (t) => {
 test("two large smears and bristles share one sample buffer and one output buffer, within two of the limit", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const scene = new SceneRecorder({ width: 400, height: 120 }).record((v) => {
+  const scene = new SceneRecorder({ width: 400, height: 120 }).record((d) => {
     return [
-      v.background("#f4efe2"),
-      v.line(10, 30, 390, 40, { stroke: "#000", weight: 2, brush: "smudge" }),
-      v.line(10, 70, 390, 60, { stroke: "#f2f2f2", weight: 2, brush: "wet" }),
-      v.curve([[10, 100], [30, 95], [50, 105]], false, { stroke: "#3b5d8a", weight: 12, brush: "bristle" }),
-      v.line(70, 100, 70, 100, { stroke: "#3b5d8a", weight: 12, brush: "bristle" }),
+      d.background("#f4efe2"),
+      d.line(10, 30, 390, 40, { stroke: "#000", strokeWidth: 2, brush: "smudge" }),
+      d.line(10, 70, 390, 60, { stroke: "#f2f2f2", strokeWidth: 2, brush: "wet" }),
+      d.curve([[10, 100], [30, 95], [50, 105]], false, { stroke: "#3b5d8a", strokeWidth: 12, brush: "bristle" }),
+      d.line(70, 100, 70, 100, { stroke: "#3b5d8a", strokeWidth: 12, brush: "bristle" }),
     ];
   }).scene;
   const expander = new BrushExpander({ enabled: false });

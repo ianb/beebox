@@ -1,16 +1,16 @@
-// A sketch's `images` export, checked and decoded once before `init`, in
+// A figure's `images` export, checked and decoded once before `init`, in
 // both runtimes (docs/draw-images.md). Every check lives here, so a direct
-// `attachSketch` or `teaRun` caller gets them too: the export's shape, the
-// per-sketch limits (read from each header before anything decodes), and a
+// `attachFigure` or `teaRun` caller gets them too: the export's shape, the
+// per-figure limits (read from each header before anything decodes), and a
 // decode that must give the header's size. Images decode one at a time.
-// Each becomes one asset-owned `PixelsVersion`, which `v.image(name)` wraps
-// in a frame's Picture.
+// Each becomes one asset-owned `PixelsVersion`, which `d.image(name)` wraps
+// in a frame's DrawingSymbol.
 import { SketchUsageError } from "../../core/errors.js";
 import type { PixelsVersion } from "../nodes.js";
 import { readImageHeader } from "./header.js";
 import type { ImageHeader } from "./header.js";
 
-/** The decoded images of a sketch, by declared name. */
+/** The decoded images of a figure, by declared name. */
 export type DecodedImages = ReadonlyMap<string, PixelsVersion>;
 
 /** What a runtime's decoder returns: straight-alpha 8-bit sRGB RGBA. */
@@ -36,10 +36,10 @@ export class DecodedSizeError extends Error {
   }
 }
 
-/** The per-sketch limits: the declared files' bytes in all, a side in pixels, and the decoded RGBA kept in all. */
+/** The per-figure limits: the declared files' bytes in all, a side in pixels, and the decoded RGBA kept in all. */
 export const IMAGE_LIMITS = { totalBytes: 4_000_000, side: 2048, decodedBytes: 32 * 1024 * 1024 } as const;
 
-/** The `images` export, checked: a plain object of non-empty names to `Uint8Array`s; undefined when the sketch has none. */
+/** The `images` export, checked: a plain object of non-empty names to `Uint8Array`s; undefined when the figure has none. */
 export function readImagesExport(raw: unknown): { images: Readonly<Record<string, Uint8Array>> | undefined } | { problem: string } {
   if (raw === undefined) return { images: undefined };
   const proto: unknown = typeof raw === "object" && raw !== null ? Object.getPrototypeOf(raw) : undefined;
@@ -62,9 +62,9 @@ const mib = (bytes: number): string => `${(bytes / 1024 / 1024).toFixed(1)} MiB`
 function checkedHeaders(images: Readonly<Record<string, Uint8Array>>): [string, Uint8Array, ImageHeader][] {
   const entries = Object.entries(images);
   const total = entries.reduce((n, [, bytes]) => n + bytes.length, 0);
-  if (total > IMAGE_LIMITS.totalBytes) throw new SketchUsageError({ detail: `the declared images are ${mb(total)} in all, over the ${mb(IMAGE_LIMITS.totalBytes)} a sketch may declare` });
+  if (total > IMAGE_LIMITS.totalBytes) throw new SketchUsageError({ detail: `the declared images are ${mb(total)} in all, over the ${mb(IMAGE_LIMITS.totalBytes)} a figure may declare` });
   let decoded = 0;
-  // A copy of each array, read for its header and then decoded: the sketch's own array could change while an earlier image decodes.
+  // A copy of each array, read for its header and then decoded: the figure's own array could change while an earlier image decodes.
   return entries.map(([name, declared]) => {
     const bytes = declared.slice();
     const header = readImageHeader(bytes);
@@ -78,7 +78,7 @@ function checkedHeaders(images: Readonly<Record<string, Uint8Array>>): [string, 
 }
 
 /**
- * Check a sketch's raw `images` export and decode each image with `decode`,
+ * Check a figure's raw `images` export and decode each image with `decode`,
  * one at a time. Throws `SketchUsageError` naming the image (never its
  * bytes) for a bad export, a limit, a header that does not parse, a decode
  * that fails, or a decode of another size than its header gives. Resolves

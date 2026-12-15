@@ -1,0 +1,9 @@
+[
+  { "type": "wheel", "x": 240, "y": 160, "dy": 120 },
+  { "type": "wheel", "x": 240, "y": 160, "dx": -80, "dy": 0 },
+  { "type": "pinch", "target": "park", "scale": 1.5 },
+  { "type": "pinch", "target": "park", "scale": 1.25 },
+  { "type": "mousedown", "target": "park" },
+  { "type": "mouseup", "target": "park" },
+  { "type": "snapshot", "label": "zoomed on the park" }
+]

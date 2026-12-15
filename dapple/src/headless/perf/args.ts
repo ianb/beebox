@@ -1,3 +1,5 @@
+import { readManifest } from "../moments.js";
+import { join } from "node:path";
 // `cli perf`'s arguments, and the command's console output: the text summary
 // and where the files went.
 import { parseArgs } from "node:util";
@@ -5,7 +7,7 @@ import { COMMANDS } from "../help.js";
 import { CliError } from "../errors.js";
 import { perfCommand } from "./run.js";
 import { report } from "./report.js";
-import { runToday } from "../events-file.js";
+import { clockOptions } from "../inputs-file.js";
 
 const USAGE = `usage: ${COMMANDS.perf.usage}`;
 
@@ -38,6 +40,9 @@ export async function perfCli(argv: readonly string[]): Promise<void> {
       "no-panel": { type: "boolean" },
       headed: { type: "boolean" },
       date: { type: "string" },
+      clock: { type: "string" },
+      zone: { type: "string" },
+      renderer: { type: "string" },
     },
   });
   const sketch = positionals[0];
@@ -45,8 +50,10 @@ export async function perfCli(argv: readonly string[]): Promise<void> {
   const repeat = positive({ value: values.repeat, fallback: 3, name: "repeat" });
   if (!Number.isInteger(repeat) || repeat < 1) throw new CliError({ detail: `--repeat must be a whole number at least 1, got "${values.repeat ?? ""}"` });
   const out = values.out ?? "perf-out";
+  if (values.renderer !== undefined && values.renderer !== "svg" && values.renderer !== "gpu") throw new CliError({ detail: `--renderer is gpu or svg, got "${values.renderer}"` });
+  readManifest(sketch);
   const result = await perfCommand({
-    sketch,
+    sketch: join(sketch, "figure.ts"),
     script: values.script,
     viewport: viewport(values.viewport),
     dpr: positive({ value: values.dpr, fallback: 2, name: "dpr" }),
@@ -57,7 +64,8 @@ export async function perfCli(argv: readonly string[]): Promise<void> {
     dev: values.dev === true,
     panel: values["no-panel"] !== true,
     headed: values.headed === true,
-    today: runToday({ date: values.date, recorded: undefined }),
+    ...clockOptions({ date: values.date, instant: values.clock, zone: values.zone }, { today: undefined }),
+    renderer: values.renderer === "svg" ? "svg" : "gpu",
   });
   console.log(report(result));
   console.log(`${out}/perf.json, ${out}/summary.txt${result.options.trace ? `, ${out}/trace-<n>.json` : ""}`);

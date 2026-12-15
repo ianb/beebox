@@ -1,0 +1,9 @@
+[
+  {"tick": 60, "type": "snapshot", "label": "dawn ends at 1 s in"},
+  {"tick": 210, "type": "snapshot", "label": "ducks set off, waddling"},
+  {"tick": 300, "type": "mousedown", "target": "bell"},
+  {"tick": 312, "type": "snapshot", "label": "the bell swings out"},
+  {"tick": 327, "type": "snapshot", "label": "and back"},
+  {"tick": 420, "type": "snapshot", "label": "ducks rest at the pond"},
+  {"tick": 690, "type": "snapshot", "label": "rest"}
+]

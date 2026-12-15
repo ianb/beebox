@@ -11,7 +11,7 @@ import { guardParams, startParams } from "../../src/headless/tea-runtime/guards.
 
 const decl = {
   level: { type: "number", min: 0, max: 10, default: 2 },
-  go: { type: "trigger" },
+  go: { type: "button" },
 } as const satisfies ParamsDecl;
 
 test("starting params: defaults, an in-range value, and each refusal", () => {
@@ -26,10 +26,10 @@ test("starting params: defaults, an in-range value, and each refusal", () => {
     }
   };
   assert.deepEqual([refusal({ level: 20 }), refusal({ level: "3" }), refusal({ go: "1" }), refusal({ lvl: 1 })], [
-    'Sketch API misuse: initial param "level": refused, since it would be clamped 20 to the declared [0, 10]',
-    'Sketch API misuse: initial param "level": "3" is not a number',
-    'Sketch API misuse: initial param "go": a trigger param takes no value',
-    'Sketch API misuse: initial param "lvl": the sketch declares no such param',
+    'Figure API misuse: initial param "level": refused, since it would be clamped 20 to the declared [0, 10]',
+    'Figure API misuse: initial param "level": "3" is not a number',
+    'Figure API misuse: initial param "go": a button param takes no value',
+    'Figure API misuse: initial param "lvl": the figure declares no such param',
   ]);
 });
 
@@ -37,7 +37,7 @@ test("reading an undeclared param is an error, including names an object inherit
   const p = guardParams({ size: { type: "number", min: 1, max: 10, default: 4 } }, { size: 4 });
   assert.equal(p["size"], 4);
   for (const name of ["speed", "toString", "valueOf", "constructor"]) {
-    assert.throws(() => p[name], (e: unknown) => e instanceof SketchUsageError && e.message.includes(`params.${name}: the sketch declares no param`), name);
+    assert.throws(() => p[name], (e: unknown) => e instanceof SketchUsageError && e.message.includes(`params.${name}: the figure declares no param`), name);
   }
   assert.deepEqual({ ...p }, { size: 4 }, "spreading reads only the declared values");
   assert.equal(JSON.stringify(p), '{"size":4}');

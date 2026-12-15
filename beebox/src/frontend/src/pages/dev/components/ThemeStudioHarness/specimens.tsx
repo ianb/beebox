@@ -40,7 +40,7 @@ export function QuoteSpecimens() {
 
 /** Matches dapple/src/react/SketchFigure/figure/view.tsx error markup; mounting its owner would require a throwing sketch. */
 export function FigureErrorSpecimen() {
-  return <div className="bbx-figure-mount"><div className="dapple-error" role="alert">Sketch error: a sample value could not be drawn.</div></div>;
+  return <div className="bbx-figure-mount"><div className="dapple-error" role="alert">Figure error: a sample value could not be drawn.</div></div>;
 }
 
 /** Matches FileView/AgentViewRenderer.tsx's view host; mounting its owner would execute a box-authored module. */

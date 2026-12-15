@@ -43,7 +43,8 @@
       "@ianb/dapple/geometry": ["../dapple/src/exports/geometry", "./dist/dapple/src/exports/geometry"],
       "@ianb/dapple/color": ["../dapple/src/exports/color", "./dist/dapple/src/exports/color"],
       "@ianb/dapple/creature": ["../dapple/src/exports/creature", "./dist/dapple/src/exports/creature"],
-      "@ianb/dapple/pixel": ["../dapple/src/exports/pixel", "./dist/dapple/src/exports/pixel"]
+      "@ianb/dapple/pixel": ["../dapple/src/exports/pixel", "./dist/dapple/src/exports/pixel"],
+      "@ianb/dapple/regions": ["../dapple/src/exports/regions", "./dist/dapple/src/exports/regions"]
     }
   },
   // An image import (PNG, WebP, AVIF, JPEG) is its bytes in box code, so shared

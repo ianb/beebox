@@ -5,7 +5,7 @@
 // same bytes.
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
-import type { Drawing, View } from "../../src/core/tea.js";
+import type { Drawing, DrawTools } from "../../src/core/tea.js";
 import type { GpuHandle } from "../../src/device/open.js";
 import { openTextMeasurer } from "../../src/device/open.js";
 import { ImageCache } from "../../src/gpu/images.js";
@@ -36,11 +36,11 @@ for (const asset of [true, false]) test(`${asset ? "an asset" : "a pixels"} imag
   const images = new Map([["photo", photo("photo", true)]]);
   const rec = new SceneRecorder({ width: 200, height: 120 }, { text: await openTextMeasurer(), images });
   const src = photo("p", false);
-  const image = (v: View): Drawing => v.place(asset ? v.image("photo") : v.pixels({ key: "p", width: 16, height: 16 }, (im) => im.data.set(src.data)), 0, 0);
-  // 2,100 nodes: a large picture, whose still frames reuse a kept layer (mesh-still.ts).
-  const body = (v: View): Drawing => [Array.from({ length: 2100 }, (_, i) => v.circle((i * 37) % 200, (i * 53) % 120, 2, { fill: "#5a4" })), v.at({ translate: [40, 20], scale: 4 }, image(v))];
-  const at = (x: number) => rec.record((v) => [v.background("#fff"), v.at({ translate: [x, 0] }, v.place(v.picture({ key: "map", width: 200, height: 120 }, () => body(v)), 0, 0))]).scene;
-  const empty = rec.record((v) => v.background("#fff")).scene;
+  const image = (d: DrawTools): Drawing => d.use(asset ? d.image("photo") : d.pixels({ key: "p", width: 16, height: 16 }, (im) => im.data.set(src.data)), 0, 0);
+  // 2,100 nodes: a large symbol, whose still frames reuse a kept layer (placement-cache.ts).
+  const body = (d: DrawTools): Drawing => [Array.from({ length: 2100 }, (_, i) => d.circle((i * 37) % 200, (i * 53) % 120, 2, { fill: "#5a4" })), d.group({ translate: [40, 20], scale: 4 }, image(d))];
+  const at = (x: number) => rec.record((d) => [d.background("#fff"), d.group({ translate: [x, 0] }, d.use(d.symbol({ key: "map", width: 200, height: 120 }, () => body(d)), 0, 0))]).scene;
+  const empty = rec.record((d) => d.background("#fff")).scene;
   const fresh = async (x: number): Promise<Pixels> => {
     const other = new GpuRenderer(handle);
     try {

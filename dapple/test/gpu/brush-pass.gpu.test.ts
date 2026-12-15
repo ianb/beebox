@@ -12,6 +12,8 @@
 // `release()` and wake, split and unsplit, and warm, cold and with caches
 // off. One Dawn device for the file; skipped, with a message, where Dawn
 // finds no adapter.
+import { NIB, nibOf } from "../../src/core/brush/presets.js";
+import { GOLDEN } from "../brushes/golden-brushes.js";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -36,13 +38,13 @@ import type { Mat } from "../../src/scene/nodes.js";
 import type { Drawing } from "../../src/core/tea.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import { GpuRenderError } from "../../src/scene/errors.js";
-import * as walkerSheet from "./intra-walk-styles/sketch-tea.js";
+import * as walkerSheet from "./intra-walk-styles/figure.js";
 import { FOCUSED_SIZE, drawFocused } from "../brushes/focused.js";
 import { brushRequests } from "../brushes/requests.js";
 import type { GoldenSample } from "../brushes/golden.js";
 import { goldenDabs, goldenSamples } from "../brushes/golden.js";
 import { STAMPS_SIZE, drawExtremes, drawJitter } from "./stamps.js";
-import { drawSheet, drawSmear } from "./brush-sheet.js";
+import { drawGoldenSheet, drawSheet, drawSmear } from "./brush-sheet.js";
 import { THIN_SIZE, drawThin } from "./ink-sheet.js";
 import { portFrames, sameWarmColdOff } from "./cache-cases.js";
 import { kindScenes, walkerHashes } from "./walker-frame.js";
@@ -143,8 +145,8 @@ function report(t: TestContext, a: { w: Worst; what: string }): void {
 test("the sample pass places the brush sheet's samples as the CPU sampling did", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const sheet = new SceneRecorder({ width: 640, height: 480 }).record((v) => drawSheet(v)).scene;
-  const smear = new SceneRecorder({ width: 320, height: 160 }).record((v) => drawSmear(v)).scene;
+  const sheet = new SceneRecorder({ width: 640, height: 480 }).record(drawGoldenSheet).scene;
+  const smear = new SceneRecorder({ width: 320, height: 160 }).record((d) => drawSmear(d)).scene;
   const reqs = [...brushRequests(sheet, handle.colors), ...brushRequests(smear, handle.colors)];
   report(t, { w: await compareSamples(handle, { reqs, golden: [...goldenSamples("sheet"), ...goldenSamples("smear")] }), what: "brush sheet and smear sheet" });
 });
@@ -162,12 +164,22 @@ test("the sample pass places focused contours as the CPU sampling did", async (t
   assert.deepEqual(counts.slice(-3), [[17], [0], [1]], "the corner path, the empty contour, the closed dot");
 });
 
+// The walker uses the three named stamp tips with opacity overrides.
+// Replay their original dab settings only for comparisons to frozen data.
+function walkerRequest(req: ExpandRequest): ExpandRequest {
+  const id = nibOf(req.stroke.brush);
+  const stamp = id === NIB.pencil ? GOLDEN.pencil : id === NIB.chalk ? GOLDEN.chalk : id === NIB.wash ? GOLDEN.wash : undefined;
+  if (!stamp) return req;
+  const brush = { ...stamp, opacity: req.stroke.brush.opacity };
+  return { ...req, stroke: { ...req.stroke, brush } };
+}
+
 test("the sample pass places the walker's first frame as the CPU sampling did, and repeats exactly", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined || text === undefined) return;
   const [scene] = portFrames(walkerSheet, { at: [0], text });
   assert.ok(scene !== undefined);
-  const reqs = brushRequests(scene, handle.colors);
+  const reqs = brushRequests(scene, handle.colors).map(walkerRequest);
   report(t, { w: await compareSamples(handle, { reqs, golden: goldenSamples("walker") }), what: `walker frame 0 (${reqs.length} strokes)` });
   const [a, b] = [await gpuSamples(handle, reqs), await gpuSamples(handle, reqs)];
   assert.ok(Buffer.from(a.f.buffer).equals(Buffer.from(b.f.buffer)), "a second run writes the same bytes");
@@ -318,12 +330,14 @@ function reportDabs(t: TestContext, a: { w: DabWorst; what: string }): void {
 test("the dabs entry lays the brush sheet's, focused and walker stamp dabs as the CPU did, at ratio 1 and 2", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined || text === undefined) return;
-  const sheet = new SceneRecorder({ width: 640, height: 480 }).record((v) => drawSheet(v)).scene;
+  const sheet = new SceneRecorder({ width: 640, height: 480 }).record(drawGoldenSheet).scene;
   const focused = new SceneRecorder(FOCUSED_SIZE).record(drawFocused).scene;
   const [walker] = portFrames(walkerSheet, { at: [0], text });
   assert.ok(walker !== undefined);
   for (const [what, scene, golden] of [["brush sheet", sheet, "sheet"], ["focused", focused, "focused"], ["walker frame 0", walker, "walker"]] as const) {
-    for (const ratio of [1, 2]) reportDabs(t, { w: await compareDabs(handle, { reqs: brushRequests(scene, handle.colors), ratio, golden }), what: `${what}, ratio ${ratio}` });
+    const requests = brushRequests(scene, handle.colors);
+    const reqs = golden === "walker" ? requests.map(walkerRequest) : requests;
+    for (const ratio of [1, 2]) reportDabs(t, { w: await compareDabs(handle, { reqs, ratio, golden }), what: `${what}, ratio ${ratio}` });
   }
 });
 
@@ -382,8 +396,8 @@ test("a stamp far from the origin, translated back, lands where the CPU puts it 
   const handle = needGpu(t);
   if (handle === undefined) return;
   // At x = 16777217, f32 cannot hold the point: rounded to 16777216, the dab would land one device pixel off.
-  const scene = new SceneRecorder({ width: 40, height: 20 }).record((v) => {
-    return v.at({ translate: [-16777207, 0] }, v.line(16777217, 10, 16777217, 10, { stroke: "#000", weight: 4, brush: { preset: "pencil", scatter: 0, sizeJitter: 0 }, gesture: { pressure: 1 } }));
+  const scene = new SceneRecorder({ width: 40, height: 20 }).record((d) => {
+    return d.group({ translate: [-16777207, 0] }, d.line(16777217, 10, 16777217, 10, { stroke: "#000", strokeWidth: 4, brush: { ...GOLDEN.pencil, scatter: 0, sizeJitter: 0 }, gesture: { pressure: 1 } }));
   }).scene;
   const reqs = brushRequests(scene, handle.colors);
   const [p] = placeStamps(reqs, { ratio: 1, golden: "far", translate: [-16777207, 0] });
@@ -402,8 +416,8 @@ test("a far contour of the same stamp stroke does not move a near one (per-conto
   const handle = needGpu(t);
   if (handle === undefined) return;
   // At x = 67108864, f32 steps by 8: a near contour stored relative to it would land up to 4 px off.
-  const scene = new SceneRecorder({ width: 40, height: 40 }).record((v) => {
-    return v.path([["move", 67108864, 20], ["line", 67108864, 20], ["move", 10.25, 20], ["line", 10.25, 20]], { stroke: "#000", weight: 4, brush: { preset: "pencil", scatter: 0, sizeJitter: 0 }, gesture: { pressure: 1 } });
+  const scene = new SceneRecorder({ width: 40, height: 40 }).record((d) => {
+    return d.path([["M", 67108864, 20], ["L", 67108864, 20], ["M", 10.25, 20], ["L", 10.25, 20]], { stroke: "#000", strokeWidth: 4, brush: { preset: "pencil", scatter: 0, sizeJitter: 0 }, gesture: { pressure: 1 } });
   }).scene;
   const reqs = brushRequests(scene, handle.colors);
   const [p] = placeStamps(reqs, { ratio: 1, translate: [0, 0] });
@@ -441,8 +455,8 @@ function smallLimit(prepared: readonly Prepared[], strips?: "strips"): number {
 /** Scenes with stamps and ink, long and short contours: the brush sheet, the thin ink sheet and the focused contours. */
 function batchScenes(): { what: string; scene: ReturnType<SceneRecorder["record"]>["scene"] }[] {
   return [
-    { what: "brush sheet", scene: new SceneRecorder({ width: 640, height: 480 }).record((v) => drawSheet(v)).scene },
-    { what: "thin ink", scene: new SceneRecorder(THIN_SIZE).record((v) => drawThin(v)).scene },
+    { what: "brush sheet", scene: new SceneRecorder({ width: 640, height: 480 }).record((d) => drawSheet(d)).scene },
+    { what: "thin ink", scene: new SceneRecorder(THIN_SIZE).record((d) => drawThin(d)).scene },
     { what: "focused", scene: new SceneRecorder(FOCUSED_SIZE).record(drawFocused).scene },
   ];
 }
@@ -450,7 +464,7 @@ function batchScenes(): { what: string; scene: ReturnType<SceneRecorder["record"
 test("with the buffer limit forced small, the sample pass splits inputs and batches and writes the same bytes", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const smear = new SceneRecorder({ width: 320, height: 160 }).record((v) => drawSmear(v)).scene;
+  const smear = new SceneRecorder({ width: 320, height: 160 }).record((d) => drawSmear(d)).scene;
   const reqs = [...batchScenes().flatMap((s) => brushRequests(s.scene, handle.colors)), ...brushRequests(smear, handle.colors)];
   const prepared = reqs.map((r) => prepare(r)).filter((p) => p !== undefined);
   const limit = smallLimit(prepared);
@@ -560,7 +574,7 @@ test("stats.cpu.brush counts brush work inside lowering and the atlas, and none 
   if (handle === undefined || text === undefined) return;
   const [scene] = portFrames(walkerSheet, { at: [0], text });
   assert.ok(scene !== undefined);
-  const plain = new SceneRecorder({ width: 64, height: 64 }).record((v) => v.line(4, 4, 60, 60, { stroke: "#000", weight: 2 })).scene;
+  const plain = new SceneRecorder({ width: 64, height: 64 }).record((d) => d.line(4, 4, 60, 60, { stroke: "#000", strokeWidth: 2 })).scene;
   const renderer = new GpuRenderer(handle);
   try {
     await renderer.render(scene, 2);
@@ -578,10 +592,10 @@ test("a brushed contour larger than one buffer fails, naming its call", async (t
   const handle = needGpu(t);
   if (handle === undefined) return;
   const points = Array.from({ length: 400 }, (_, i) => [10 + i * 0.5, 20 + (i % 2)] as const);
-  const scene = new SceneRecorder({ width: 240, height: 40 }).record((v) => {
+  const scene = new SceneRecorder({ width: 240, height: 40 }).record((d) => {
     return [
-      v.line(4, 4, 30, 4, { stroke: "#000", weight: 2, brush: "ink" }),
-      v.curve(points, false, { stroke: "#000", weight: 2, brush: "ink" }),
+      d.line(4, 4, 30, 4, { stroke: "#000", strokeWidth: 2, brush: "ink" }),
+      d.curve(points, false, { stroke: "#000", strokeWidth: 2, brush: "ink" }),
     ];
   }).scene;
   const renderer = new GpuRenderer(handle, { brushLimit: 4096 });
@@ -639,11 +653,11 @@ test("with the buffer limit forced small, marks over several atlas pages draw th
   const handle = needGpu(t);
   if (handle === undefined) return;
   // Six marks about 2,900 px square: an 8,192 px page holds few of them, so the batches draw into several pages, later passes loading what an earlier batch drew.
-  const scene = new SceneRecorder({ width: 3000, height: 3000 }).record((v) => {
+  const scene = new SceneRecorder({ width: 3000, height: 3000 }).record((d) => {
     const out: Drawing[] = [];
     for (let i = 0; i < 6; i++) {
-      const style = { stroke: "#1d2a44", weight: 3 + i, brush: i % 2 === 0 ? "pencil" : "ink" } as const;
-      out.push(v.line(40 + i * 10, 40, 2950 - i * 10, 2950, style));
+      const style = { stroke: "#1d2a44", strokeWidth: 3 + i, brush: i % 2 === 0 ? "pencil" : "ink" } as const;
+      out.push(d.line(40 + i * 10, 40, 2950 - i * 10, 2950, style));
     }
     return out;
   }).scene;

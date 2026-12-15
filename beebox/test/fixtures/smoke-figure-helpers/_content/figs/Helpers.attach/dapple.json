@@ -1,0 +1,19 @@
+{
+  "title": "Helpers",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always"
+  },
+  "size": {
+    "width": 60,
+    "height": 40
+  },
+  "images": [
+    "bar",
+    "checker",
+    "photo",
+    "stripe"
+  ],
+  "sound": false,
+  "summary": false
+}

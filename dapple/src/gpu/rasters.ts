@@ -1,22 +1,22 @@
-// Kept picture rasters (draft section 6, 2.6). A placed picture renders in
+// Kept symbol rasters (draft section 6, 2.6). A placed symbol renders in
 // raster space: its device transform with the translation snapped to whole
 // device pixels and taken out, so every placement of a version under one
 // linear transform shares one raster, and a placement that moves (a panning
 // camera) reuses it. Raster space is cut into a fixed grid of 2048 px tiles
-// aligned to the corner of what the picture draws (a picture that reads its
-// surroundings: its origin), so a small picture drawn across its origin is
+// aligned to the corner of what the symbol draws (a symbol that reads its
+// surroundings: its origin), so a small symbol drawn across its origin is
 // one tile and its placements batch; a tile's pixels depend only on the
 // version, the linear transform, the pixel ratio and the tile, so a kept tile, a fresh
-// one and one drawn after waking agree byte for byte. A picture whose content
+// one and one drawn after waking agree byte for byte. A symbol whose content
 // reads its surroundings (smudge, wet, wash, hatching, lighting) is one layer
-// over its whole extent instead (picture-reads.ts). Tiles not placed in the
+// over its whole extent instead (symbol-reads.ts). Tiles not placed in the
 // last two frames stay kept while they and the recordings they hold fit in
 // 32 MB, least recently placed destroyed first, so a pose a walk cycle shows again is reused; past the
 // budget in all (view-budget.ts: six views' worth, at most 256 MB), the least recently placed go first,
 // never one placed in the frame just drawn. No texture is held outside that count.
-import type { PictureVersion } from "../scene/nodes.js";
+import type { SymbolVersion, PixelsVersion } from "../scene/nodes.js";
 import type { MarkPeak } from "./peaks.js";
-import { weightOf } from "../scene/weight.js";
+import { recordingOf } from "../scene/weight.js";
 import type { R } from "./jobs.js";
 import { heightOf, widthOf } from "./jobs.js";
 import { GpuRenderError } from "../scene/errors.js";
@@ -24,11 +24,11 @@ import { viewBudget } from "./view-budget.js";
 
 /** Tile side in device pixels (a renderer's `rasterTile` option sets its own). */
 export const TILE = 2048;
-/** The largest side of a texture: a picture drawn as one layer must fit. */
+/** The largest side of a texture: a symbol drawn as one layer must fit. */
 const TILE_MAX = 8192;
 
 /**
- * The one layer of a picture that reads its surroundings: the grid tiles the
+ * The one layer of a symbol that reads its surroundings: the grid tiles the
  * placement can be seen in (`grid`, raster space, the visible area grown by
  * enclosing effects' reach), joined. The layer's region, and so its pixels,
  * depends only on which tiles those are, so it is kept under them; a layer
@@ -39,15 +39,15 @@ export function wholeLayer(grid: readonly R[], a: { raster: string; name: string
   const y0 = Math.min(...grid.map((t) => t.y0));
   const x1 = Math.max(...grid.map((t) => t.x1));
   const y1 = Math.max(...grid.map((t) => t.y1));
-  if (x1 - x0 > TILE_MAX || y1 - y0 > TILE_MAX) throw new GpuRenderError({ detail: `picture "${a.name}" reads its surroundings (smudge, wet, wash, hatching or lighting), so it draws as one layer, and the ${x1 - x0}×${y1 - y0} device px it can be seen in is larger than ${TILE_MAX}` });
+  if (x1 - x0 > TILE_MAX || y1 - y0 > TILE_MAX) throw new GpuRenderError({ detail: `symbol "${a.name}" reads its surroundings (smudge, wet, wash, hatching or lighting), so it draws as one layer, and the ${x1 - x0}×${y1 - y0} device px it can be seen in is larger than ${TILE_MAX}` });
   return { key: `${a.raster}|whole ${x0},${y0},${x1},${y1}`, tile: { x0, y0, x1, y1 } };
 }
 
-/** Device pixels the grid starts before a picture's reach when the reach does not fit one tile. */
+/** Device pixels the grid starts before a symbol's reach when the reach does not fit one tile. */
 const PHASE_MARGIN = 16;
 
 /**
- * The tile grid's phase for a picture drawing over `reach` (raster space), modulo `tile` (a renderer's raster tile side); [0, 0] when it draws nothing.
+ * The tile grid's phase for a symbol drawing over `reach` (raster space), modulo `tile` (a renderer's raster tile side); [0, 0] when it draws nothing.
  * A reach that fits one tile is centered in it, so the lowered raster, which reaches past `versionReach` by effects'
  * rounding, a blur's widest axis and glyph overshoot, keeps the most room either side; a larger one starts
  * `PHASE_MARGIN` before its corner.
@@ -98,7 +98,7 @@ export interface KeptTile {
 export class RasterCache {
   readonly #device: GPUDevice;
   readonly #enabled: boolean;
-  readonly #tiles = new Map<PictureVersion, Map<string, KeptTile>>();
+  readonly #tiles = new Map<SymbolVersion, Map<string, KeptTile>>();
   #frame = 0;
   #budget = CEILING;
   hits = 0;
@@ -127,7 +127,7 @@ export class RasterCache {
   }
 
   /** The kept tile, marked as placed this frame. */
-  kept(version: PictureVersion, key: string): KeptTile | undefined {
+  kept(version: SymbolVersion, key: string): KeptTile | undefined {
     if (!this.#enabled) return undefined;
     const t = this.#tiles.get(version)?.get(key);
     if (t === undefined) return undefined;
@@ -142,7 +142,7 @@ export class RasterCache {
   }
 
   /** Keep a drawn tile (its texture now belongs to the cache, replacing any tile under its key); disabled, the texture is destroyed once the frame's work is done. */
-  store(version: PictureVersion, a: { key: string; rect: R; tex: GPUTexture | undefined }): void {
+  store(version: SymbolVersion, a: { key: string; rect: R; tex: GPUTexture | undefined }): void {
     this.drawn++;
     if (!this.#enabled) {
       a.tex?.destroy();
@@ -156,13 +156,13 @@ export class RasterCache {
   }
 
   /** Keep the marks' strengths measured in a tile drawn this frame beside it, for frames that reuse it. */
-  notePeaks(version: PictureVersion, a: { key: string; peaks: readonly MarkPeak[] }): void {
+  notePeaks(version: SymbolVersion, a: { key: string; peaks: readonly MarkPeak[] }): void {
     const t = this.#tiles.get(version)?.get(a.key);
     if (t !== undefined) t.peaks = a.peaks;
   }
 
-  /** Drop a kept tile now (a still mesh layer whose placement moved, mesh-still.ts). */
-  forget(version: PictureVersion, key: string): void {
+  /** Drop a kept tile now (a still mesh layer whose placement moved, placement-cache.ts). */
+  forget(version: SymbolVersion, key: string): void {
     this.#drop(version, key);
   }
 
@@ -173,24 +173,44 @@ export class RasterCache {
 
   /** After a frame: destroy the least recently placed tiles while those not placed in the last two frames pass `IDLE_BUDGET`, or all of them pass the budget; never one placed this frame. */
   endFrame(): void {
-    const all: { version: PictureVersion; key: string; tile: KeptTile }[] = [];
-    for (const [version, map] of this.#tiles) for (const [key, tile] of map) all.push({ version, key, tile });
-    const idle = (t: KeptTile): boolean => t.frame < this.#frame - 1;
-    let bytes = all.reduce((n, e) => n + tileBytes(e.tile), 0);
-    // A kept tile keeps its version's recording alive (the recorder may have dropped it): it counts with the tile.
-    const idleCost = (e: { version: PictureVersion; tile: KeptTile }): number => (idle(e.tile) ? tileBytes(e.tile) + weightOf(e.version) : 0);
-    let idleBytes = all.reduce((n, e) => n + idleCost(e), 0);
-    const budget = this.#budget;
-    if (bytes <= budget && idleBytes <= IDLE_BUDGET) return;
-    for (const e of all.toSorted((a, b) => a.tile.frame - b.tile.frame)) {
-      if ((bytes <= budget && idleBytes <= IDLE_BUDGET) || e.tile.frame === this.#frame) break;
-      bytes -= tileBytes(e.tile);
-      idleBytes -= idleCost(e);
-      this.#drop(e.version, e.key);
+    const all: { version: SymbolVersion; key: string; tile: KeptTile }[] = [];
+    let total = 0;
+    let hasIdle = false;
+    for (const [version, map] of this.#tiles) for (const [key, tile] of map) {
+      total += tileBytes(tile);
+      if (tile.frame < this.#frame - 1) hasIdle = true;
+      all.push({ version, key, tile });
+    }
+    if (!hasIdle && total <= this.#budget) return;
+    // Visit newest first. A recording costs space only at its newest tile,
+    // including when several parents retain the same child. Recent tiles
+    // already pin their recordings, so those don't use the idle allowance.
+    const seen = new Set<SymbolVersion | PixelsVersion>();
+    const charge = (v: SymbolVersion | PixelsVersion): number => {
+      if (seen.has(v)) return 0;
+      seen.add(v);
+      const { weight, nested } = recordingOf(v);
+      let bytes = weight;
+      for (const child of nested) bytes += charge(child);
+      return bytes;
+    };
+    let bytes = 0;
+    let idleBytes = 0;
+    // Reverse a stable oldest-first sort to preserve eviction order on ties.
+    all.sort((a, b) => a.tile.frame - b.tile.frame);
+    for (let i = all.length - 1; i >= 0; i--) {
+      const e = all[i];
+      if (e === undefined) continue;
+      const { version, key, tile } = e;
+      const texture = tileBytes(tile);
+      bytes += texture;
+      const recording = hasIdle ? charge(version) : 0;
+      if (tile.frame < this.#frame - 1) idleBytes += texture + recording;
+      if (tile.frame !== this.#frame && (bytes > this.#budget || idleBytes > IDLE_BUDGET)) this.#drop(version, key);
     }
   }
 
-  #drop(version: PictureVersion, key: string): void {
+  #drop(version: SymbolVersion, key: string): void {
     const map = this.#tiles.get(version);
     const t = map?.get(key);
     if (map === undefined || t === undefined) return;

@@ -1,5 +1,5 @@
 // Pixel art (docs/pixel-art.md): hue-shifted color ramps, one per material, and
-// the WGSL for two shader effects. A material layer's shader maps the gray drawn
+// the WGSL for two shader effects. A material group's shader maps the gray drawn
 // inside its group to steps of its ramp, with speckle and a fine dither between
 // neighboring steps. A snap shader maps every pixel of its group to the nearest
 // palette color. Both are plain strings for `effects: { shader: { code } }`;
@@ -25,7 +25,7 @@ export interface RampSpec {
   readonly warmHue?: number;
 }
 
-/** A material layer's shader options. */
+/** A material group's shader options. */
 export interface RampShaderOptions {
   /** The share of pixels moved one step up or down, fixed to their position (default 0). */
   readonly speckle?: number;
@@ -68,7 +68,7 @@ export function ramp(spec: RampSpec): Oklch[] {
   });
 }
 
-/** A CSS gray for drawing inside a material layer: `l` is the lighting, 0 (darkest step) to 1 (lightest). */
+/** A CSS gray for drawing inside a material group: `l` is the lighting, 0 (darkest step) to 1 (lightest). */
 export function gray(...args: [l: number, alpha?: number]): string {
   const [l, alpha] = args;
   const v = Math.round(Math.min(1, Math.max(0, l)) * 255);
@@ -95,7 +95,7 @@ function sized(name: string, code: string): string {
 }
 
 /**
- * The shader for one material layer. Draw the material in grays inside the group
+ * The shader for one material group. Draw the material in grays inside the group
  * (`gray(l)`; shadows as translucent black, highlights as translucent white): the
  * shader adds `light`, maps the result to `r`'s steps, moves a `speckle` share of
  * pixels a step, and dithers near each step's edge. Pixels are fixed to their

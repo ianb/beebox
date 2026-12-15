@@ -1,0 +1,28 @@
+{
+  "title": "Paint mixing",
+  "description": "Compare the colors made by mixing paints.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json"
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "preferred": "gpu",
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "accepts": {
+    "time": "none"
+  },
+  "size": {
+    "width": 420,
+    "height": 280
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "5572381e16f44891f0847063adf40515d03a4a21cc470b4472f2d01f906e3103"
+}

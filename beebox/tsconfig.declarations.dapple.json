@@ -23,6 +23,7 @@
     "../dapple/src/exports/geometry.ts",
     "../dapple/src/exports/color.ts",
     "../dapple/src/exports/creature.ts",
-    "../dapple/src/exports/pixel.ts"
+    "../dapple/src/exports/pixel.ts",
+    "../dapple/src/exports/regions.ts"
   ]
 }

@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import type { TestContext } from "node:test";
-import type { Drawing, View } from "../../src/core/tea.js";
+import type { Drawing, DrawTools } from "../../src/core/tea.js";
 import type { GpuHandle } from "../../src/device/open.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
 import type { Pixels } from "../../src/gpu/renderer.js";
@@ -23,19 +23,19 @@ const SIZE = { width: 160, height: 120 };
 interface Case {
   readonly name: string;
   readonly ratio: number;
-  readonly draw: (v: View, dx: number) => Drawing;
+  readonly draw: (d: DrawTools, dx: number) => Drawing;
 }
 
-const disc = (v: View, at: { x: number; y: number }): Drawing => v.circle(at.x, at.y, 14, { fill: "#3a6ff0" });
+const disc = (d: DrawTools, at: { x: number; y: number }): Drawing => d.circle(at.x, at.y, 14, { fill: "#3a6ff0" });
 
 const CASES: readonly Case[] = [
-  { name: "glow σ 6 (half)", ratio: 1, draw: (v, dx) => v.group({ effects: { glow: { blur: 6, color: "#ffd84a", strength: 3 } } }, disc(v, { x: 80 + dx, y: 60 })) },
-  { name: "glow σ 20 (quarter)", ratio: 1, draw: (v, dx) => v.group({ effects: { glow: { blur: 20, color: "#ffd84a", strength: 3 } } }, disc(v, { x: 80 + dx, y: 60 })) },
-  { name: "shadow σ 10 at ratio 2 (quarter)", ratio: 2, draw: (v, dx) => v.group({ effects: { shadow: { x: 5, y: 7, blur: 10, color: "rgba(0,0,0,0.6)" } } }, v.rect(50 + dx, 35, 40, 30, { fill: "#f0f0e0" })) },
-  { name: "blur σ 5 at ratio 2, odd origin", ratio: 2, draw: (v, dx) => v.group({ effects: { blur: 5 } }, v.rect(41.5 + dx, 33.5, 27, 31, { fill: "#d0402a" })) },
-  { name: "glow off the top left (negative origin)", ratio: 1, draw: (v, dx) => v.group({ effects: { glow: { blur: 9, color: "#7fffd4" } } }, disc(v, { x: 3 + dx, y: 5 })) },
-  { name: "x at ½, y full (scale 3 × 1)", ratio: 1, draw: (v, dx) => v.at({ scale: [3, 1], translate: [80 + dx, 60] }, v.group({ effects: { glow: { blur: 3, color: "#ff66cc", strength: 2 } } }, v.circle(0, 0, 6, { fill: "#222" }))) },
-  { name: "x at ¼, y at ½ (scale 2 × 0.5)", ratio: 2, draw: (v, dx) => v.at({ scale: [2, 0.5], translate: [80 + dx, 60] }, v.group({ effects: { shadow: { x: 2, y: 4, blur: 9, color: "rgba(20,0,60,0.7)" } } }, v.rect(-12, -40, 24, 80, { fill: "#88aa22" }))) },
+  { name: "glow σ 6 (half)", ratio: 1, draw: (d, dx) => d.group({ effects: { glow: { blur: 6, color: "#ffd84a", strength: 3 } } }, disc(d, { x: 80 + dx, y: 60 })) },
+  { name: "glow σ 20 (quarter)", ratio: 1, draw: (d, dx) => d.group({ effects: { glow: { blur: 20, color: "#ffd84a", strength: 3 } } }, disc(d, { x: 80 + dx, y: 60 })) },
+  { name: "shadow σ 10 at ratio 2 (quarter)", ratio: 2, draw: (d, dx) => d.group({ effects: { shadow: { x: 5, y: 7, blur: 10, color: "rgba(0,0,0,0.6)" } } }, d.rect(50 + dx, 35, 40, 30, { fill: "#f0f0e0" })) },
+  { name: "blur σ 5 at ratio 2, odd origin", ratio: 2, draw: (d, dx) => d.group({ effects: { blur: 5 } }, d.rect(41.5 + dx, 33.5, 27, 31, { fill: "#d0402a" })) },
+  { name: "glow off the top left (negative origin)", ratio: 1, draw: (d, dx) => d.group({ effects: { glow: { blur: 9, color: "#7fffd4" } } }, disc(d, { x: 3 + dx, y: 5 })) },
+  { name: "x at ½, y full (scale 3 × 1)", ratio: 1, draw: (d, dx) => d.group({ scale: [3, 1], translate: [80 + dx, 60] }, d.group({ effects: { glow: { blur: 3, color: "#ff66cc", strength: 2 } } }, d.circle(0, 0, 6, { fill: "#222" }))) },
+  { name: "x at ¼, y at ½ (scale 2 × 0.5)", ratio: 2, draw: (d, dx) => d.group({ scale: [2, 0.5], translate: [80 + dx, 60] }, d.group({ effects: { shadow: { x: 2, y: 4, blur: 9, color: "rgba(20,0,60,0.7)" } } }, d.rect(-12, -40, 24, 80, { fill: "#88aa22" }))) },
 ];
 
 /** Subpixel steps the drawing moves by, in logical pixels. */
@@ -75,7 +75,7 @@ test("reduced-resolution glow, shadow and blur stay close to full resolution", a
       let max = 0;
       let mean = 0;
       for (const dx of STEPS) {
-        const scene = new SceneRecorder(SIZE).record((v) => c.draw(v, dx)).scene;
+        const scene = new SceneRecorder(SIZE).record((d) => c.draw(d, dx)).scene;
         const a = await full.render(scene, c.ratio);
         assert.deepEqual(full.stats.downBlurs, { f2: 0, f4: 0 }, "fullBlur draws everything at full resolution");
         const b = await down.render(scene, c.ratio);

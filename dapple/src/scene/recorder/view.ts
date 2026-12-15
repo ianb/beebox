@@ -1,142 +1,137 @@
-// The recorder: a draft 2.11 `View` whose drawing calls return nodes, and
-// whose scopes take their children as values; `draw` returns the frame's
-// drawing. Arguments are captured by value at the call, and a scope copies its
+// The recorder: a draft 2.11 `DrawTools` whose drawing calls return nodes, and
+// whose containers take their children as values; `draw` returns the frame's
+// drawing. Arguments are captured by value at the call, and a container copies its
 // children into a list it owns. Each node is stamped with its frame; a node
 // from an earlier frame is refused. Checks that need a node's ancestors (its
 // transform, paper, lit groups) run in the resolve walk (resolve.ts) once
-// `draw` returns, or once a picture body records. Picture versions live across
+// `draw` returns, or once a symbol body records. Symbol versions live across
 // frames; in testing mode (`audit`) each asked-for version is recorded again
-// and compared, and a difference warns. Warnings name the sketch's line (each
+// and compared, and a difference warns. Warnings name the figure's line (each
 // node keeps its call's stack in testing mode) and are given once per run each;
 // testing mode also warns of a node made and never returned.
+import { calloutsFor } from "./callouts.js";
+import { placeLabels } from "../../core/callouts/layout.js";
 import { curveCommands } from "../../core/contours.js";
 import { SketchUsageError } from "../../core/errors.js";
 import { formatArgs } from "../../core/format.js";
 import { MADE_IN } from "../../core/paint.js";
-import type { Bounds, ClipShape, Drawing, DrawingNode, FlowOptions, Paint, PathCommand, TextBounds, TextBox, TextOptions, TextRun, Vec2 } from "../../core/paint.js";
+import type { Bounds, ClipOptions, ClipShape, ImageBox, Drawing, DrawingNode, FlowOptions, Paint, PathCommand, TextBounds, TextBox, TextOptions, TextRun, Vec2 } from "../../core/paint.js";
 import type { TextMeasurer } from "../../core/text/measure.js";
 import { checkContent } from "../../core/text/measure.js";
 import type { ButtonItem, ButtonsAnchor, ControlBox, CursorKind, PopupOptions, Vec2Like } from "../../core/tea.js";
-import type { AtOptions, GroupOptions, Light, Paper, Picture, PictureOptions, PlaceOptions, Style, View } from "../../core/tea.js";
+import type { GroupOptions, Light, Paper, DrawingSymbol, DrawingSymbolOptions, UseOptions, Style, DrawTools } from "../../core/tea.js";
 import { RemovedCallError, STATEMENT_DRAW, UnsupportedCallError } from "../errors.js";
 import { IDENTITY, matrixOf } from "../mat.js";
 import type { ColorParser } from "../colors.js";
-import { checkAt, checkColors, checkGeom, checkNumbers, checkPoints } from "./checks.js";
-import type { Geom, PaperSettings, SceneNode, ShapeNode, TextNode } from "../nodes.js";
+import { fitImage } from "./fit-image.js";
+import { checkColors, checkNumbers, checkPoints } from "./checks.js";
+import type { Geom, PaperSettings, SymbolVersion, PixelsVersion, SceneNode, ShapeNode, TextNode } from "../nodes.js";
 import type { CallSite } from "../call-site.js";
 import { DEFAULT_PAPER } from "../nodes.js";
 import { resolvePaper } from "./brush-style.js";
-import { PictureTable, placedVersion, sizeToRead } from "./pictures.js";
-import { recordImage, recordPicture, recordPixels } from "./picture-calls.js";
+import { SymbolTable, placedVersion, sizeToRead } from "./symbols.js";
+import { type SymbolScope, regionLayers, recordImage, recordSymbol, recordPixels } from "./symbol-calls.js";
 import type { DecodedImages } from "../images/preload.js";
-import type { PictureScope } from "./picture-calls.js";
-import { RecorderNotes } from "./notes/record.js";
-import type { NoteSink } from "./notes/record.js";
-import { clipGeoms, copyCommands, copyPaint, copyPoints, resolveGroup, resolvePlace, resolveStyle, roundRectCommands } from "./style.js";
+import { RecorderNotes, type NoteSink } from "./notes/record.js";
+import { captureGeom, clipGeoms, copyPaint, resolveGroup, resolveUse, resolveStyle, roundRectCommands, withRule } from "./style.js";
 import { HtmlCollector, buttonsSpec, escapeMarkdown, popupSpec, type HtmlMade } from "./html.js";
 import { debugBoxesOf } from "./debug.js";
 import { recordText } from "./text.js";
 import type { GlyphMissing } from "./text-checks.js";
-import { Audit, type MarkSite } from "./audit.js";
+import { Audit, regionCheck, type RegionAudit, type MarkSite } from "./audit.js";
 import { PureHelpers } from "./helpers.js";
 import { holdsNonReceiving, resolveLight } from "./light.js";
-import { Resolver } from "./resolve.js";
-import type { ResolveContext, TextFacts } from "./resolve.js";
+import { Resolver, type ResolveContext, type TextFacts } from "./resolve.js";
 import { valueNoise } from "./noise.js";
-import { controlBoxes, drawStandIns, placeControl } from "./controls.js";
-import type { ControlParams } from "./controls.js";
+import { controlBoxes, drawStandIns, placeControl, type ControlParams } from "./controls.js";
 import type { FrameOutputs, FrameRecord } from "./frame.js";
 import { Children } from "./children.js";
 import { layoutBox } from "../layout-box.js";
 import { flowChildren } from "./flow.js";
-import { checkHitPad, checkName } from "./options.js";
-import { StillTable } from "./stills.js";
-import { underShape } from "../stills/under-shape.js";
-import type { StillsDecl } from "../../core/tea.js";
+import { checkHitPad, checkKeys, checkName } from "./options.js";
 
-/** Deep equality of recorded nodes, picture versions by identity: what the same-drawing watch compares frames with. */
-export { sameData } from "./pictures.js";
+/** Deep equality of recorded nodes, symbol versions by identity: what the same-drawing watch compares frames with. */
+export { sameData } from "./symbols.js";
 
-export class SceneRecorder extends PureHelpers implements View {
+export class SceneRecorder extends PureHelpers implements DrawTools {
+  readonly auditRegion?: RegionAudit;
+  readonly regionLayer = regionLayers(() => this.#scope("regions"));
   readonly #canvas: { width: number; height: number };
   readonly #text: TextMeasurer | undefined;
   /** Testing mode's checks (audit.ts); undefined when not testing. */
   readonly #audit: Audit | undefined;
   readonly #seed: number;
   readonly #params: ControlParams | undefined;
-  readonly #table = new PictureTable();
+  readonly #table = new SymbolTable();
   readonly #colors: ColorParser | undefined;
-  /** The sketch's decoded images, for `image`; read at each call, so a runtime may fill the map before the first `draw`. */
+  /** The figure's decoded images, for `image`; read at each call, so a runtime may fill the map before the first `draw`. */
   readonly #images: DecodedImages;
   readonly #notes: RecorderNotes;
   readonly #resolver: Resolver;
   /** Each text node's facts for the walk: kept for `keepInside`, and in testing mode for its checks. */
   readonly #texts = new WeakMap<TextNode, TextFacts>();
-  /** The paper of each `v.paper` scope: an identity `at` node the walk replaces with its children. */
+  /** The paper of each `d.paper` container: an identity `at` node the walk replaces with its children. */
   readonly #papers = new WeakMap<SceneNode, PaperSettings>();
   /** HTML nodes (`popup`, `buttons`): their specs, and the frame's gathered list (html.ts). */
   readonly #html = new HtmlCollector();
   readonly #children: Children;
-  /** `v.still`: the sketch's stills, and the placements under the canvas (stills.ts). */
-  readonly #stills: StillTable;
-  /** Testing mode: the stack of the call that made each node, for the walk's warnings; one map for the recorder's life (`#frameSites`: a cached picture's nodes keep their sites), none in a re-record. */
+  /** Testing mode: the stack of the call that made each node, for the walk's warnings; one map for the recorder's life (`#frameSites`: a cached symbol's nodes keep their sites), none in a re-record. */
   #sites: WeakMap<SceneNode, CallSite> | undefined;
   #frameSites: WeakMap<SceneNode, CallSite> | undefined;
-  /** Testing mode: the nodes made this frame and not yet put in a scope, a picture body or the root, with their call. */
+  /** Testing mode: the nodes made this frame and not yet put in a container, a symbol body or the root, with their call. */
   #made: Map<SceneNode, string> | undefined;
-  /** How many testing-mode re-records of kept pictures are running: their nodes are not counted as made, but may still take nodes that were. */
+  /** How many testing-mode re-records of kept symbols are running: their nodes are not counted as made, but may still take nodes that were. */
   #again = 0;
   #size: { width: number; height: number } | undefined;
-  /** The picture whose body is recording, for messages; undefined at the top level. */
-  #picture: string | undefined;
+  /** The symbol whose body is recording, for messages; undefined at the top level. */
+  #symbol: string | undefined;
   /** The frame's outputs that are not drawing (section 8). */
-  #out: FrameOutputs = { logs: [], snapshots: [], cursor: undefined, controls: [], pictures: [] };
+  #out: FrameOutputs = { logs: [], snapshots: [], cursor: undefined, controls: [], symbols: [] };
 
   /**
    * `seed` is the run's seed, which `noise` uses (draft 2.3 section 15); default 0. `params` resolve `control` calls.
    * With `colors`, colors are parsed at the call (an unparsable one is an error there); with `fontKnown`, text in a
    * font family the runtime does not have warns; with `glyphMissing`, a character the font has no glyph for warns. With `onNote`, each log, warning and hint is also given to it as it
    * happens, including in a `draw` that then throws. `images` are what `image` draws (preloaded, scene/images/preload.ts).
-   * `stills` are what `still` draws; a still named in `stillImages` (read at each placement) is shown by the host as an
-   * image, so its under placement takes an empty version.
    */
-  constructor(size: { width: number; height: number }, options?: { text?: TextMeasurer; audit?: boolean; seed?: number; params?: ControlParams; colors?: ColorParser; fontKnown?: (family: string) => boolean; glyphMissing?: GlyphMissing; onNote?: NoteSink; images?: DecodedImages; stills?: StillsDecl; stillImages?: ReadonlySet<string> }) {
+  constructor(size: { width: number; height: number }, options?: { text?: TextMeasurer; audit?: boolean; seed?: number; params?: ControlParams; colors?: ColorParser; fontKnown?: (family: string) => boolean; glyphMissing?: GlyphMissing; onNote?: NoteSink; images?: DecodedImages }) {
     super();
     this.#notes = new RecorderNotes(options?.onNote);
     this.#canvas = size;
     this.#size = size;
     this.#text = options?.text;
-    this.#audit = options?.audit === true ? new Audit(size, { glyphMissing: options.glyphMissing, fontKnown: options.fontKnown, warn: (once, a) => this.#notes.warnAt(once, a) }) : undefined;
+    this.#audit = options?.audit === true ? new Audit(size, { glyphMissing: options.glyphMissing, fontKnown: options.fontKnown, warn: (once, a) => this.#notes.warnAt(once, { ...a, message: `${a.message} (docs/draw-text.md#measuring-and-overlap)` }) }) : undefined;
     this.#seed = options?.seed ?? 0;
     this.#params = options?.params;
     this.#colors = options?.colors;
     this.#images = options?.images ?? new Map();
     this.#children = new Children({ frame: () => this.#notes.frame, taken: (node) => this.#made?.delete(node) });
-    this.#stills = new StillTable({ decl: options?.stills, images: options?.stillImages, scope: () => this.#scope("still"), view: this, look: (d) => this.#children.look("still", d) });
+    if (this.#audit) this.auditRegion = regionCheck(this.#children, this.#notes);
     this.#resolver = new Resolver({ notes: this.#notes, audit: this.#audit, text: this.#text, texts: this.#texts, papers: this.#papers, sites: () => this.#sites, html: this.#html });
   }
 
-  /** The canvas size, or the picture's inside a sized picture's body (section 5); a self-sizing picture's body has none, and `sizeToRead` refuses it. */
+  /** The logical size, or the symbol's inside a sized symbol's body (section 5); a self-sizing symbol's body has none, and `sizeToRead` refuses it. */
   get width(): number {
-    return sizeToRead(this.#size, { call: "v.width", picture: this.#picture }).width;
+    return sizeToRead(this.#size, { call: "d.width", symbol: this.#symbol }).width;
   }
   get height(): number {
-    return sizeToRead(this.#size, { call: "v.height", picture: this.#picture }).height;
+    return sizeToRead(this.#size, { call: "d.height", symbol: this.#symbol }).height;
   }
 
   /** After a run (testing mode): drawings off the canvas, or unboxed text crossing its edge, on every frame. */
   readonly offCanvasWarnings = (): string[] => this.#audit?.offCanvas.warnings() ?? [];
 
-  /** Testing mode: where the sketch drew brushed mark `node`, when the faint-mark check judges it (audit.ts). */
+  /** Testing mode: where the figure drew brushed mark `node`, when the faint-mark check judges it (audit.ts). */
   readonly markSite = (node: ShapeNode): MarkSite | undefined => this.#audit?.markSite(node);
 
-  /** Forget every picture version, so each body records again (a web font finished loading, draft section 20). */
-  readonly forgetPictures = (): void => this.#table.clear();
+  /** Forget every symbol version, so each body records again (a web font finished loading, draft section 20); or keep findable those a renderer holds (`SymbolTable.holdWhile`). */
+  readonly forgetSymbols = (): void => this.#table.clear();
+  readonly holdSymbols = (held: (v: SymbolVersion | PixelsVersion) => boolean): void => this.#table.holdWhile(held);
 
   /** Run `draw`, resolve the drawing it returns, and return the frame. A `draw` that returns `undefined` is the retired statement form. */
-  record(draw: (v: View) => unknown): FrameRecord {
-    const out: FrameOutputs = { logs: [], snapshots: [], cursor: undefined, controls: [], pictures: [] };
-    ({ size: this.#size, picture: this.#picture, out: this.#out } = { size: this.#canvas, picture: undefined, out });
+  record(draw: (d: DrawTools<{ seed: true }>) => unknown): FrameRecord {
+    const out: FrameOutputs = { logs: [], snapshots: [], cursor: undefined, controls: [], symbols: [] };
+    ({ size: this.#size, symbol: this.#symbol, out: this.#out } = { size: this.#canvas, symbol: undefined, out });
     this.#sites = this.#frameSites = this.#audit === undefined ? undefined : (this.#frameSites ?? new WeakMap());
     this.#made = this.#audit === undefined ? undefined : new Map();
     this.#again = 0;
@@ -147,13 +142,12 @@ export class SceneRecorder extends PureHelpers implements View {
     let root: readonly SceneNode[];
     let standIns: readonly SceneNode[];
     let notes: { warnings: string[]; hints: string[] };
-    let under: ReturnType<typeof underShape>;
-    const top: ResolveContext = { matrix: IDENTITY, size: this.#canvas, picture: undefined, lit: 0, inMask: false, paper: DEFAULT_PAPER };
+    const top: ResolveContext = { matrix: IDENTITY, size: this.#canvas, symbol: undefined, lit: 0, inMask: false, paper: DEFAULT_PAPER };
     try {
       const drawn = draw(this);
+      // MIGRATION-HINT
       if (drawn === undefined) throw new RemovedCallError(STATEMENT_DRAW);
       const list = this.#children.list("draw", drawn);
-      under = underShape(list, { under: this.#stills.under, html: (n) => this.#html.has(n) });
       root = this.#resolver.resolve(list, top);
       this.#notes.warnUnreturned(this.#made, this.#sites);
       this.#audit?.end();
@@ -164,7 +158,7 @@ export class SceneRecorder extends PureHelpers implements View {
       this.#sites = undefined;
       this.#made = undefined;
     }
-    return { scene: { ...this.#canvas, children: root }, ...out, html: this.#html.take(), debugBoxes: [...debugBoxesOf(root), ...controlBoxes(out.controls)], standIns, ...notes, sites: this.#frameSites, ...(under === undefined ? {} : { under }) };
+    return { scene: { ...this.#canvas, children: root }, ...out, html: this.#html.take(), debugBoxes: [...debugBoxesOf(root), ...controlBoxes(out.controls)], standIns, ...notes, sites: this.#frameSites };
   }
 
   /** `node`, stamped with this frame, its colors checked, and in testing mode its call site kept (not in a re-record) and it counted as made. */
@@ -175,24 +169,25 @@ export class SceneRecorder extends PureHelpers implements View {
     if (this.#again === 0) this.#made?.set(made, call);
     return made;
   }
-  #shape(call: string, args: { geom: Geom; style: Style }): ShapeNode & DrawingNode {
+  #shape(call: string, args: { geom: Geom | string; style: Style }): ShapeNode & DrawingNode {
     this.#notes.live(call);
-    checkGeom(call, args.geom);
+    const outline = captureGeom(call, args.geom);
+    const geom = args.style.fillRule === undefined ? outline : withRule(outline, args.style.fillRule, `${call} fillRule`);
     const style = resolveStyle(args.style, { call, paper: DEFAULT_PAPER });
-    return this.#stamp({ kind: "shape", call, name: checkName(args.style.name, call), hitPad: checkHitPad(args.style.hitPad, call), geom: args.geom, style }, call);
+    return this.#stamp({ kind: "shape", call, name: checkName(args.style.name, call), hitPad: checkHitPad(args.style.hitPad, call), geom, style }, call);
   }
-  /** The frame's outputs, for a call that is not drawing: only while `draw` runs, and never in a picture body. */
+  /** The frame's outputs, for a call that is not drawing: only while `draw` runs, and never in a symbol body. */
   #output(call: string): FrameOutputs {
     this.#notes.live(call);
-    if (this.#picture !== undefined) throw new SketchUsageError({ detail: `v.${call} inside the body of ${this.#picture}: a body runs only when its version records, so ${call} would come and go with the cache (draft section 8)` });
+    if (this.#symbol !== undefined) throw new SketchUsageError({ detail: `d.${call} inside the body of ${this.#symbol}: a body runs only when its version records, so ${call} would come and go with the cache (draft section 8)` });
     return this.#out;
   }
 
   // ── shapes ──
   background(paint: Paint): DrawingNode {
     this.#notes.live("background");
-    sizeToRead(this.#size, { call: "v.background (it fills the picture's box)", picture: this.#picture });
-    return this.#stamp({ kind: "background", paint: copyPaint(paint, "background") }, "background");
+    sizeToRead(this.#size, { call: "d.background (it fills the symbol's box)", symbol: this.#symbol });
+    return this.#stamp({ kind: "background", paint: copyPaint(paint, "background") ?? "transparent" }, "background");
   }
   readonly rect = (...[x, y, w, h, style]: [number, number, number, number, Style]): DrawingNode => this.#shape("rect", { geom: { kind: "rect", x, y, w, h }, style });
   roundRect(...[x, y, w, h, radius, style]: [number, number, number, number, number | readonly number[], Style]): DrawingNode {
@@ -201,10 +196,10 @@ export class SceneRecorder extends PureHelpers implements View {
   readonly circle = (...[x, y, radius, style]: [number, number, number, Style]): DrawingNode => this.#shape("circle", { geom: { kind: "ellipse", x, y, rx: radius, ry: radius }, style });
   readonly ellipse = (...[x, y, rx, ry, style]: [number, number, number, number, Style]): DrawingNode => this.#shape("ellipse", { geom: { kind: "ellipse", x, y, rx, ry }, style });
   readonly line = (...[x1, y1, x2, y2, style]: [number, number, number, number, Style]): DrawingNode => this.#shape("line", { geom: { kind: "poly", points: [[x1, y1], [x2, y2]], closed: false }, style });
-  readonly triangle = (...[x1, y1, x2, y2, x3, y3, style]: [number, number, number, number, number, number, Style]): DrawingNode => this.#shape("triangle", { geom: { kind: "poly", points: [[x1, y1], [x2, y2], [x3, y3]], closed: true }, style });
   readonly arc = (...[x, y, r, start, end, style]: [number, number, number, number, number, Style]): DrawingNode => this.#shape("arc", { geom: { kind: "arc", x, y, r, start, end }, style });
-  readonly polygon = (points: readonly Vec2[], style: Style): DrawingNode => this.#shape("polygon", { geom: { kind: "poly", points: copyPoints(points), closed: true }, style });
-  readonly path = (commands: readonly PathCommand[], style: Style): DrawingNode => this.#shape("path", { geom: { kind: "path", commands: copyCommands(commands) }, style });
+  readonly polyline = (points: readonly Vec2[], style: Style): DrawingNode => this.#shape("polyline", { geom: { kind: "poly", points, closed: false }, style });
+  readonly polygon = (points: readonly Vec2[], style: Style): DrawingNode => this.#shape("polygon", { geom: { kind: "poly", points, closed: true }, style });
+  readonly path = (commands: string | readonly PathCommand[], style: Style): DrawingNode => this.#shape("path", { geom: typeof commands === "string" ? commands : { kind: "path", commands }, style });
   curve(...[points, closed, style]: [readonly Vec2[], boolean, Style]): DrawingNode {
     checkPoints("curve", points);
     return this.#shape("curve", { geom: { kind: "path", commands: curveCommands(points, closed) }, style });
@@ -212,31 +207,31 @@ export class SceneRecorder extends PureHelpers implements View {
 
   // ── text (section 7) ──
   #measurer(call: string): TextMeasurer {
-    this.#stills.refuse(call);
-    if (this.#text === undefined) throw new UnsupportedCallError({ call: `v.${call}`, detail: "this recorder was made without the runtime's text measurer" });
+    if (this.#text === undefined) throw new UnsupportedCallError({ call: `d.${call}`, detail: "this recorder was made without the runtime's text measurer" });
     return this.#text;
   }
-  /** `content` laid out where no transform moves it, kept inside the canvas or the picture's box (only keepInside reads that size). */
+  /** `content` laid out where no transform moves it, kept inside the canvas or the symbol's box (only keepInside reads that size). */
   #layText(content: string | readonly TextRun[], at: { box: TextBox; options: TextOptions | undefined; call: string }): ReturnType<typeof recordText> {
     checkContent(content, at);
-    const canvas = at.options?.keepInside === true ? sizeToRead(this.#size, { call: `${at.call} with keepInside`, picture: this.#picture }) : (this.#size ?? this.#canvas);
+    const canvas = at.options?.keepInside === true ? sizeToRead(this.#size, { call: `${at.call} with keepInside`, symbol: this.#symbol }) : (this.#size ?? this.#canvas);
     return recordText(content, { box: at.box, options: at.options ?? {}, measurer: this.#measurer(at.call.slice(2)), matrix: IDENTITY, canvas });
   }
   /** Text laid out where no transform moves it; a `keepInside` node is laid out again by the walk under its transform. */
   text(...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]): DrawingNode {
     this.#notes.live("text");
-    this.#stills.refuse("text");
-    const { node, bounds } = this.#layText(content, { box, options, call: "v.text" });
+    const { node, bounds } = this.#layText(content, { box, options, call: "d.text" });
     const made = this.#stamp(node, "text");
     const keepInside = options?.keepInside === true;
     if (keepInside || this.#audit !== undefined) this.#texts.set(made, { bounds, unboxed: box.w === undefined && !keepInside, overlay: options?.overlay === true, keep: keepInside ? { content: structuredClone(content), box: { ...box }, options: structuredClone({ ...options }) } : undefined });
     return made;
   }
+  readonly placeLabels = placeLabels;
+  readonly callouts = calloutsFor(this, (key, message) => this.#notes.warn(key, message));
   textBounds(...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]): TextBounds {
-    return this.#layText(content, { box, options, call: "v.textBounds" }).bounds;
+    return this.#layText(content, { box, options, call: "d.textBounds" }).bounds;
   }
   textWidth(content: string | readonly TextRun[], options?: TextOptions): number {
-    checkContent(content, { call: "v.textWidth", options });
+    checkContent(content, { call: "d.textWidth", options });
     return this.#measurer("textWidth").width(content, options);
   }
   bounds(drawing: Drawing): Bounds | null {
@@ -244,23 +239,28 @@ export class SceneRecorder extends PureHelpers implements View {
     return layoutBox(this.#children.look("bounds", drawing));
   }
 
-  // ── scopes ──
-  at(options: AtOptions, children: unknown): DrawingNode {
-    this.#notes.live("at");
-    const kids = this.#children.list("at", children);
-    checkAt(options);
-    return this.#stamp({ kind: "at", name: checkName(options.name, "at"), hitPad: checkHitPad(options.hitPad, "at"), matrix: matrixOf(options), children: kids }, "at");
-  }
+  // ── containers ──
   group(options: GroupOptions, children: unknown): DrawingNode {
     this.#notes.live("group");
     const kids = this.#children.list("group", children);
     const g = resolveGroup(options);
-    return this.#stamp({ kind: "group", ...g, nonReceiving: g.lighting !== undefined && holdsNonReceiving(kids), paper: DEFAULT_PAPER, children: kids }, "group");
+    const matrix = matrixOf(options);
+    // R3 alone unless R5 is needed. False means automatic, so opacity still
+    // applies once to the result, even when the children overlap.
+    const isolate = options.isolate === true || g.opacity < 1 || g.blend !== "normal" || g.effects !== undefined || g.lighting !== undefined || g.clip !== undefined;
+    if (!isolate) return this.#stamp({ kind: "at", name: g.name, hitPad: g.hitPad, matrix, children: kids }, "group");
+
+    // R3 outside R5: lighting, effects and the final clip all see the
+    // transform. Only R5 carries the name and hit padding.
+    const group = this.#stamp({ kind: "group", ...g, nonReceiving: g.lighting !== undefined && holdsNonReceiving(kids), paper: DEFAULT_PAPER, children: kids }, "group");
+    if (matrix === IDENTITY) return group;
+    return this.#stamp({ kind: "at", name: undefined, hitPad: 0, matrix, children: this.#children.list("group", group) }, "group");
   }
-  clip(shape: ClipShape | readonly ClipShape[], children: unknown): DrawingNode {
+  clip(...[shape, children, options]: [ClipShape | readonly ClipShape[], unknown, ClipOptions?]): DrawingNode {
     this.#notes.live("clip");
+    if (options !== undefined) checkKeys("clip", { options, keys: ["clipRule"], what: "option" });
     const kids = this.#children.list("clip", children);
-    return this.#stamp({ kind: "clip", shapes: clipGeoms(shape), children: kids }, "clip");
+    return this.#stamp({ kind: "clip", shapes: clipGeoms(shape, { where: "clip", rule: options?.clipRule }), children: kids }, "clip");
   }
   mask(maskArt: unknown, children: unknown): DrawingNode {
     this.#notes.live("mask");
@@ -278,7 +278,8 @@ export class SceneRecorder extends PureHelpers implements View {
   /** R9 (draft 2.11): the paper for every brushed stroke and effect in `children`. */
   paper(...args: [Paper, unknown] | [Paper]): DrawingNode {
     this.#notes.live("paper");
-    if (args.length === 1) throw new RemovedCallError({ call: "v.paper(settings) as a statement", replacement: "v.paper(settings, children) sets the paper for the drawing it holds" });
+    // MIGRATION-HINT
+    if (args.length === 1) throw new RemovedCallError({ call: "d.paper(settings) as a statement", replacement: "d.paper(settings, children) sets the paper for the drawing it holds" });
     const [settings, children] = args;
     const kids = this.#children.list("paper", children);
     const node = this.#stamp({ kind: "at", name: undefined, hitPad: 0, matrix: IDENTITY, children: kids }, "paper");
@@ -286,45 +287,48 @@ export class SceneRecorder extends PureHelpers implements View {
     return node;
   }
 
-  // ── pictures (section 5, R7) ──
-  /** Record `body` as a picture's nodes, then resolve them: its own coordinates, box and paper. A re-record (testing mode) keeps no call sites and counts no node as made. */
+  // ── symbols (section 5, R7) ──
+  /** Record `body` as a symbol's nodes, then resolve them: its own coordinates, box and paper. A re-record (testing mode) keeps no call sites and counts no node as made. */
   #recordBody(name: string, a: { size: { width: number; height: number } | undefined; paper: PaperSettings; body: () => unknown; again: boolean }): readonly SceneNode[] {
-    const saved = { size: this.#size, picture: this.#picture, sites: this.#sites, again: this.#again };
-    // A re-record is compared and dropped: its nodes keep no stack (one per node was most of a picture-heavy run's time) and are not counted as made.
+    const saved = { size: this.#size, symbol: this.#symbol, sites: this.#sites, again: this.#again };
+    // A re-record is compared and dropped: its nodes keep no stack (one per node was most of a symbol-heavy run's time) and are not counted as made.
     // A new version is kept, even one first asked for inside a re-record: its nodes get both.
-    ({ size: this.#size, picture: this.#picture, sites: this.#sites, again: this.#again } = { size: a.size, picture: name, sites: a.again ? undefined : this.#frameSites, again: a.again ? this.#again + 1 : 0 });
+    ({ size: this.#size, symbol: this.#symbol, sites: this.#sites, again: this.#again } = { size: a.size, symbol: name, sites: a.again ? undefined : this.#frameSites, again: a.again ? this.#again + 1 : 0 });
     try {
       const recorded = this.#children.list(`the body of ${name}`, a.body());
-      this.#stills.refuseUnderIn(recorded, name);
-      const ctx: ResolveContext = { matrix: IDENTITY, size: a.size, picture: name, lit: 0, inMask: false, paper: a.paper };
+      const ctx: ResolveContext = { matrix: IDENTITY, size: a.size, symbol: name, lit: 0, inMask: false, paper: a.paper };
       return this.#audit?.text.body(() => this.#resolver.resolve(recorded, ctx)) ?? this.#resolver.resolve(recorded, ctx);
     } finally {
-      ({ size: this.#size, picture: this.#picture, sites: this.#sites, again: this.#again } = saved);
+      ({ size: this.#size, symbol: this.#symbol, sites: this.#sites, again: this.#again } = saved);
     }
   }
-  /** What a picture call needs from the recorder; `call` must be made while `draw` runs. */
-  #scope(call: string): PictureScope {
+  /** What a symbol call needs from the recorder; `call` must be made while `draw` runs. */
+  #scope(call: string): SymbolScope {
     this.#notes.live(call);
-    return { table: this.#table, audit: this.#audit !== undefined, frame: this.#notes.frame, recordBody: (name, a) => this.#recordBody(name, a), warn: (once, message) => this.#notes.warn(once, message), recorded: (key, ms) => this.#out.pictures.push({ key, ms }) };
+    return { table: this.#table, audit: this.#audit !== undefined, frame: this.#notes.frame, recordBody: (name, a) => this.#recordBody(name, a), warn: (once, message) => this.#notes.warn(once, message), recorded: (key, ms) => this.#out.symbols.push({ key, ms }) };
   }
-  picture(options: PictureOptions, body: () => unknown): Picture {
-    return recordPicture(this.#scope("picture"), { options, body });
+  symbol(options: DrawingSymbolOptions, body: () => unknown): DrawingSymbol {
+    return recordSymbol(this.#scope("symbol"), { options, body });
   }
-  pixels(options: PictureOptions & { readonly width: number; readonly height: number }, fill: (image: { data: Uint8ClampedArray; width: number; height: number }) => void): Picture {
+  pixels(options: DrawingSymbolOptions & { readonly width: number; readonly height: number }, fill: (image: { data: Uint8ClampedArray; width: number; height: number }) => void): DrawingSymbol {
     return recordPixels(this.#scope("pixels"), { options, fill });
   }
-  image(name: string): Picture {
-    return recordImage(this.#images, { name, frame: this.#scope("image").frame });
+  image(name: string): DrawingSymbol;
+  image(name: string, box: ImageBox): DrawingNode;
+  image(name: string, box?: ImageBox): DrawingSymbol | DrawingNode {
+    const frame = this.#scope("image").frame;
+    const pic = recordImage(this.#images, { name, frame });
+    if (box === undefined) return pic;
+    const fit = fitImage(pic, box);
+    const placed = this.#stamp({ kind: "use", symbol: placedVersion(pic, frame), x: 0, y: 0, fitted: true, ...resolveUse(undefined) }, "image");
+    const image = this.group(fit.at, placed);
+    return fit.clip === undefined ? image : this.clip(fit.clip, image);
   }
-  still(name: string): Picture {
-    this.#notes.live("still");
-    return this.#stills.handle(name, this.#notes.frame);
-  }
-  place(...[picture, x, y, options]: [Picture, number, number, PlaceOptions?]): DrawingNode {
-    this.#notes.live("place");
-    const v = this.#stills.version(picture, { options, frame: this.#notes.frame, picture: this.#picture }) ?? placedVersion(picture, this.#notes.frame);
-    if (!(Number.isFinite(x) && Number.isFinite(y))) checkNumbers("place", { values: { x, y } });
-    return this.#stills.placed(this.#stamp({ kind: "place", picture: v, x, y, ...resolvePlace(options) }, "place"), { picture, options });
+  use(...[symbol, x, y, options]: [DrawingSymbol, number, number, UseOptions?]): DrawingNode {
+    this.#notes.live("use");
+    const v = placedVersion(symbol, this.#notes.frame);
+    if (!(Number.isFinite(x) && Number.isFinite(y))) checkNumbers("use", { values: { x, y } });
+    return this.#stamp({ kind: "use", symbol: v, x, y, ...resolveUse(options) }, "use");
   }
 
   // ── outputs that are not drawing ──
@@ -345,13 +349,13 @@ export class SceneRecorder extends PureHelpers implements View {
     return this.#stamp({ kind: "debug", label, x, y, w, h }, "debugBox");
   }
 
-  /** R8: a light for the nearest enclosing lit group, here or wherever this picture is placed. */
+  /** R8: a light for the nearest enclosing lit group, here or wherever this symbol is placed. */
   light(light: Light): DrawingNode {
     this.#notes.live("light");
     return this.#stamp({ kind: "light", light: resolveLight(light) }, "light");
   }
   noise(...[x, y, z]: [number, number?, number?]): number {
-    return valueNoise(this.#stills.inBody ? 0 : this.#seed, { x, y: y ?? 0, z: z ?? 0 });
+    return valueNoise(this.#seed, { x, y: y ?? 0, z: z ?? 0 });
   }
 
   // ── HTML over the canvas (html.ts): an empty `at` node the resolve walk gathers with its canvas anchor ──
@@ -365,7 +369,7 @@ export class SceneRecorder extends PureHelpers implements View {
     return node;
   }
 
-  /** Section 8: a kept placement, in canvas coordinates whatever scope it is called in; headless stand-ins draw above the scene. */
+  /** Section 8: a kept placement, in canvas coordinates whatever container it is called in; headless stand-ins draw above the scene. */
   control(name: string, box: ControlBox): void {
     this.#output("control").controls.push(placeControl(name, box, this.#params));
   }

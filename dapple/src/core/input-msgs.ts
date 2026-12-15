@@ -1,10 +1,10 @@
 // Events-file lines to messages (plan:dapple-wheel-and-pinch, "Message
-// categories"): events files and browser recordings keep their line names
+// categories"): inputs files and browser recordings keep their line names
 // (`mousedown`, `keyup`, …); both runtimes build the `pointer` and `key`
 // messages `update` receives here, so the translation is written once.
 import type { GesturePoint, KeyMsg, PinchMsg, Pointer, PointerMsg, Press, WheelMsg } from "./tea.js";
 
-/** An events line that becomes a pointer message with a position. */
+/** An input line that becomes a pointer message with a position. */
 export type MouseLine = "mousedown" | "mouseup" | "mousemove";
 
 /** The pointer message for a mouse line: its place and hit, its filled details, and for a release whether it was cancelled. */
@@ -16,7 +16,7 @@ export function pointerMsg(type: MouseLine, a: { at: Pointer & Press; cancelled:
     case "mouseup":
       return { type: "pointer", phase: "up", ...at, ...(a.cancelled ? { cancelled: true } : {}) };
     case "mousemove": {
-      const { button: _button, clicks: _clicks, ...move } = at;
+      const { button: _button, ...move } = at;
       return { type: "pointer", phase: "move", ...move };
     }
   }

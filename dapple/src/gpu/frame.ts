@@ -3,7 +3,7 @@
 // pass, buffers to free after submit, and counts.
 import type { BufferArena } from "./arena.js";
 import type { BindGroups } from "./bind-groups.js";
-import type { PixelsVersion, Scene } from "../scene/nodes.js";
+import type { PixelsVersion } from "../scene/nodes.js";
 import type { AtlasPage } from "./atlas.js";
 import type { LightPass } from "./light.js";
 import type { PainterlyPasses } from "./painterly.js";
@@ -39,7 +39,7 @@ export interface FrameStats {
   /** Kept coverage geometry and linear marks: reused, and made this frame. */
   keptHits: number;
   keptMisses: number;
-  /** Picture tiles reused, and drawn this frame. */
+  /** Symbol tiles reused, and drawn this frame. */
   tileHits: number;
   tilesDrawn: number;
   /**
@@ -51,16 +51,24 @@ export interface FrameStats {
    * in `encode`.
    */
   cpu: { lower: number; atlas: number; encode: number; submit: number; brush: number };
-  /** Per picture key: tiles lowered afresh (a new version, or a new scale) and their CPU milliseconds, part of `cpu.lower`. */
-  pictures: { key: string; tiles: number; ms: number }[];
+  /** Per symbol key: tiles lowered afresh (a new version, or a new scale) and their CPU milliseconds, part of `cpu.lower`. */
+  symbols: { key: string; tiles: number; ms: number }[];
   /** Work counters (work.ts), by drawing: what the cost warning judges. */
   work: Work;
   /** Glow, shadow and blur stages drawn at reduced resolution, by the larger axis factor (fx.ts). */
   downBlurs: { f2: number; f4: number };
-  /** Turned pictures' canonical layers (turns.ts): drawn afresh, reused, target pixels composited through them, and placements refused one. */
-  turns: { drawn: number; reused: number; pixels: number; refused: number; fixed: number; tilesRefused: number };
+  /** Turned symbols' canonical layers (turns.ts): drawn afresh, reused, target pixels composited through them, and placements refused one. */
+  turns: { drawn: number; reused: number; pixels: number; refused: number; fixed: number };
   /** The mesh path (meshes.ts): placements drawn from meshes, chunks compiled and bytes uploaded this frame. */
   meshes: { placements: number; still: number; compiled: number; uploaded: number };
+}
+
+/** A batch normally draws over earlier items. With replace it supplies
+ * the entire isolated layer, with the same rectangle as the batch. */
+export interface MeshDestination {
+  readonly tex: GPUTexture;
+  readonly rect: R;
+  readonly replace?: boolean;
 }
 
 export interface Frame {
@@ -94,11 +102,11 @@ export interface Frame {
   /** Tests: every glow, shadow and blur at full resolution (fx.ts), to compare the reduced-resolution path with. */
   readonly fullBlur: boolean;
   /** Draws a mesh batch over a layer, in its place among the layer's items (meshes.ts). */
-  readonly mesh: (job: Job, into: { tex: GPUTexture; rect: R }) => void;
+  readonly mesh: (job: Job, into: MeshDestination) => void;
 }
 
 export function emptyStats(): FrameStats {
-  return { jobs: 0, pieces: 0, atlasPages: 0, passes: 0, effectPasses: 0, copies: 0, draws: 0, strokes: 0, expanded: 0, cacheHits: 0, markPages: 0, brushBatches: 0, brushScratch: 0, smears: 0, glyphs: 0, keptHits: 0, keptMisses: 0, tileHits: 0, tilesDrawn: 0, cpu: { lower: 0, atlas: 0, encode: 0, submit: 0, brush: 0 }, pictures: [], work: emptyWork(), downBlurs: { f2: 0, f4: 0 }, turns: { drawn: 0, reused: 0, pixels: 0, refused: 0, fixed: 0, tilesRefused: 0 }, meshes: { placements: 0, still: 0, compiled: 0, uploaded: 0 } };
+  return { jobs: 0, pieces: 0, atlasPages: 0, passes: 0, effectPasses: 0, copies: 0, draws: 0, strokes: 0, expanded: 0, cacheHits: 0, markPages: 0, brushBatches: 0, brushScratch: 0, smears: 0, glyphs: 0, keptHits: 0, keptMisses: 0, tileHits: 0, tilesDrawn: 0, cpu: { lower: 0, atlas: 0, encode: 0, submit: 0, brush: 0 }, symbols: [], work: emptyWork(), downBlurs: { f2: 0, f4: 0 }, turns: { drawn: 0, reused: 0, pixels: 0, refused: 0, fixed: 0 }, meshes: { placements: 0, still: 0, compiled: 0, uploaded: 0 } };
 }
 
 /** A read-only storage binding holding `data`: a slice of the frame's arena (arena.ts). */
@@ -122,15 +130,4 @@ export function effectPass(f: Frame, a: { w: number; h: number; taps: number }):
 export function beginPass(f: Frame, a: { tex: GPUTexture; clear: boolean; kind: PassKind }): GPURenderPassEncoder {
   f.stats.passes++;
   return f.enc.beginRenderPass({ colorAttachments: [{ view: a.tex.createView(), loadOp: a.clear ? "clear" : "load", clearValue: [0, 0, 0, 0], storeOp: "store" }], ...timed(f, a.kind) });
-}
-
-/**
- * A presented frame's work, just submitted to the GPU queue (`present`'s `submitted`): its scene, the canvas
- * texture's size in device pixels, and the device pixels per logical pixel it was drawn at.
- */
-export interface SubmittedFrame {
-  readonly scene: Scene;
-  readonly width: number;
-  readonly height: number;
-  readonly ratio: number;
 }

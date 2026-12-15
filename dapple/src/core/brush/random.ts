@@ -19,16 +19,6 @@ export function rand(seed: number, at: { channel: number; index: number }): numb
   return mix(seed ^ mix(at.channel * 0x9e3779b1 + mix(at.index))) / 4294967296;
 }
 
-/** FNV-1a over a string, as an unsigned 32-bit seed. */
-export function hashString(text: string, basis: number): number {
-  let h = basis >>> 0 || 0x811c9dc5;
-  for (let i = 0; i < text.length; i += 1) {
-    h ^= text.codePointAt(i) ?? 0;
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;
-}
-
 /** Hash numbers (rounded to 1/1000) into a seed, continuing from `basis`. */
 export function hashNumbers(values: readonly number[], basis: number): number {
   let h = basis >>> 0 || 0x811c9dc5;

@@ -1,5 +1,5 @@
 /**
- * `eslint-plugin-tea` — the dapple TEA (Elm-Architecture) sketch discipline
+ * `eslint-plugin-tea` — the dapple TEA (Elm-Architecture) figure discipline
  * as a real ESLint plugin (the package's `./eslint` export). Plain TypeScript,
  * no build step: ESLint 9 bundles jiti and loads `.ts` config/plugin files
  * through it directly, so there is nothing to compile the rules through.
@@ -16,12 +16,12 @@
  * `configs.recommended` is a flat-config block bundling those four rules, the
  * `no-restricted-imports` framework-import restriction, and the type-aware
  * `@typescript-eslint/switch-exhaustiveness-check` (exhaustive `Msg` switch),
- * scoped to `*-tea.ts` files. The last needs a type-aware typescript-eslint
+ * scoped to `figure.ts` and `*-tea.ts` files. The last needs a type-aware typescript-eslint
  * setup (the `@typescript-eslint` plugin and parser registered); the block sets
- * `parserOptions.projectService`, so a sketch must be in a tsconfig project.
+ * `parserOptions.projectService`, so a figure must be in a tsconfig project.
  *
  * `no-classes` is a custom rule rather than a config-level `no-restricted-syntax`
- * entry on purpose: adding a second `no-restricted-syntax` for the sketch dirs
+ * entry on purpose: adding a second `no-restricted-syntax` for the figure dirs
  * would replace (not extend) the vibe-check preset's own selectors there,
  * silently weakening the shared config. A standalone rule composes cleanly.
  */
@@ -62,11 +62,11 @@ const MUTATORS: ReadonlySet<string> = new Set([
 const noModuleState: Rule.RuleModule = {
   meta: {
     type: "problem",
-    docs: { description: "Disallow top-level let/var in sketch modules; all state lives in Model." },
+    docs: { description: "Disallow top-level let/var in figure modules; all state lives in Model." },
     schema: [],
     messages: {
       moduleState:
-        "No module-level `{{kind}}` in a sketch — all mutable state must live in Model and change only via `update`. Use `const` for fixed data/functions.",
+        "No module-level `{{kind}}` in a figure — all mutable state must live in Model and change only via `update`. Use `const` for fixed data/functions.",
     },
   },
   create(context) {
@@ -118,10 +118,10 @@ const noModelMutation: Rule.RuleModule = {
 const noAsyncSketch: Rule.RuleModule = {
   meta: {
     type: "problem",
-    docs: { description: "Disallow async/await/.then/new Promise in sketch modules." },
+    docs: { description: "Disallow async/await/.then/new Promise in figure modules." },
     schema: [],
     messages: {
-      async: "No async in a sketch — {{what}}. Runs are synchronous and deterministic.",
+      async: "No async in a figure — {{what}}. Runs are synchronous and deterministic.",
     },
   },
   create(context) {
@@ -154,10 +154,10 @@ const noAsyncSketch: Rule.RuleModule = {
 const noClasses: Rule.RuleModule = {
   meta: {
     type: "problem",
-    docs: { description: "Disallow class declarations/expressions in sketch modules." },
+    docs: { description: "Disallow class declarations/expressions in figure modules." },
     schema: [],
     messages: {
-      noClass: "No classes in a sketch — model state as plain data and modes as a discriminated-union field.",
+      noClass: "No classes in a figure — model state as plain data and modes as a discriminated-union field.",
     },
   },
   create(context) {
@@ -172,24 +172,24 @@ const noClasses: Rule.RuleModule = {
 export { noModuleState, noModelMutation, noAsyncSketch, noClasses };
 
 /**
- * Sketches may import ONLY the dapple framework — the bare package name —
+ * Figures may import ONLY the dapple framework — the bare package name —
  * and its pure `/motion` helpers. Bans npm packages, node builtins, relative
- * reaches into framework internals, and other subpaths: the sketch's
- * capabilities arrive through Msg/Util/View. Shared here so `configs.recommended` and any hand-rolled block use
+ * reaches into framework internals, and other subpaths: the figure's
+ * capabilities arrive through Msg/UpdateTools/DrawTools. Shared here so `configs.recommended` and any hand-rolled block use
  * the identical pattern.
  */
 export const teaImportRestriction: { patterns: Array<{ regex: string; message: string }> } = {
   patterns: [
     {
       // Sibling `*-tea.ts` helpers are allowed (boxholder-approved 2026-11-11: animated
-      // sketches were forced into single 1,500-line files); the helpers carry the same
+      // figures were forced into single 1,500-line files); the helpers carry the same
       // TEA discipline because the lint applies to them by name.
       // The pure helper subpaths are allowed too (boxholder-approved 2026-11-21): functions
-      // with no capability, which sketches need at module level and in helper code that gets
-      // no View or Util. The list is helper-modules.ts's.
+      // with no capability, which figures need at module level and in helper code that gets
+      // no DrawTools or UpdateTools. The list is helper-modules.ts's.
       // A sibling image file is allowed too (boxholder-approved 2026-11-21): its import is its bytes (docs/draw-images.md).
       regex: `^(?!${SKETCH_IMPORT_PATTERN.slice(1, -1)}$|\\./[\\w.-]+-tea\\.js$|\\./[\\w.-]+${IMAGE_FILE_PATTERN}).+`,
-      message: `Sketches may import only the dapple framework types (@ianb/dapple), its pure helpers (@ianb/dapple/${HELPERS.join(", /")}), sibling ./<name>-tea.js helpers and sibling image files (./<name>.${IMAGE_EXTENSIONS.join(", .")}, in lower or upper case).`,
+      message: `Figures may import only the dapple framework types (@ianb/dapple), its pure helpers (@ianb/dapple/${HELPERS.join(", /")}), sibling ./<name>-tea.js helpers and sibling image files (./<name>.${IMAGE_EXTENSIONS.join(", .")}, in lower or upper case).`,
     },
   ],
 };
@@ -212,15 +212,15 @@ const plugin = {
 
 /**
  * The TEA discipline as a ready-to-spread flat-config block, scoped to the
- * `*-tea.ts` files, with type-aware exhaustiveness on the `Msg` switch (Elm's
+ * `figure.ts` and `*-tea.ts` files, with type-aware exhaustiveness on the `Msg` switch (Elm's
  * exhaustive `case`): a bare `default:` does not count, so a new message type
  * fails lint until the switch names it. Needs a type-aware typescript-eslint
- * setup; a sketch must be in a tsconfig project. Spread this after your base
+ * setup; a figure must be in a tsconfig project. Spread this after your base
  * config; its exhaustiveness options match the shared preset's, so the shared
  * config is never weakened.
  */
 const recommended = {
-  files: ["**/*-tea.ts"],
+  files: ["**/figure.ts", "**/*-tea.ts"],
   plugins: { tea: plugin },
   languageOptions: { parserOptions: { projectService: true } },
   rules: {

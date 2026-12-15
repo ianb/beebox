@@ -1,11 +1,12 @@
 // Runtime messages and source comments cite the produced sketch docs by name:
-// a message as "(dapple docs, draw-pictures)" (the same text reaches box
-// authors, whose copy is dapple-draw-pictures.md), a comment as
-// docs/draw-pictures.md. Each cited name must be a produced file, and nothing
+// a message as "(dapple docs, draw-symbols)" (the same text reaches box
+// authors, whose copy is dapple-draw-symbols.md), a comment as
+// docs/draw-symbols.md. Each cited name must be a produced file, and nothing
 // in src/ may cite the retired TEA.md or BRUSHES.md.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import { test } from "node:test";
+import { anchors } from "./facts-base.js";
 import { dappleRoot, read } from "./tea-members.js";
 
 const sources = readdirSync(new URL("src/", dappleRoot), { recursive: true, encoding: "utf8" })
@@ -38,4 +39,12 @@ test("every docs/<name>.md a source comment names exists", () => {
 test("no source cites the retired TEA.md or BRUSHES.md", () => {
   const stale = sources.filter(({ text }) => /\b(?:TEA|BRUSHES)\.md\b/u.test(text)).map(({ path }) => path);
   assert.deepEqual(stale, []);
+});
+
+test("doc sections named in help, warnings and source comments exist", () => {
+  for (const { path, text } of sources) {
+    for (const [, file = "", anchor = ""] of text.matchAll(/\b(docs\/[a-z-]+\.md|USING\.md)#([a-z0-9-]+)/gu)) {
+      assert.ok(anchors(read(file)).has(anchor), path + " cites missing section " + file + "#" + anchor);
+    }
+  }
 });

@@ -1,10 +1,10 @@
-// Where the package names a sketch may import live, for sketches outside this
+// Where the package names a figure may import live, for figures outside this
 // package (dapple-pieces and other exhibits), which cannot find
 // `@ianb/dapple` by walking up to a node_modules. Types-only
 // imports never needed this at run time; the pure `/motion` helpers do. The
 // type check (sketch-types.ts), the CLI's loader (`registerSketchImports`)
 // and the page bundler (browser/bundle.ts) all map the names here. The
-// loader also turns a sketch's relative image import into the file's bytes
+// loader also turns a figure's relative image import into the file's bytes
 // (image-file.ts), checked to lie beside its importer.
 import { registerHooks } from "node:module";
 import { dirname } from "node:path";
@@ -26,7 +26,7 @@ const IMAGE_FILE = new RegExp(IMAGE_FILE_PATTERN);
 /** Each image module the hook resolved, by URL, and the directory it must lie in (its importer's). */
 const imageRoots = new Map<string, string>();
 
-/** Make Node resolve the sketch-facing names wherever the sketch file lives. Call before importing a sketch; later calls do nothing. */
+/** Make Node resolve the figure-facing names wherever the figure file lives. Call before importing a figure; later calls do nothing. */
 export function registerSketchImports(): void {
   if (registered) return;
   registered = true;

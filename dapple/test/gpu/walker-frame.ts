@@ -10,12 +10,12 @@ import type { Scene } from "../../src/scene/nodes.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import { drawSheet } from "./brush-sheet.js";
 import { SMEARS_SIZE, drawSmears } from "./smears.js";
-import * as walkerSheet from "./intra-walk-styles/sketch-tea.js";
+import * as walkerSheet from "./intra-walk-styles/figure.js";
 import { portFrames } from "./cache-cases.js";
 
 /** Every brush kind: the brush sheet (ink, marker, pencil, chalk, airbrush, wash, bristle) and the smear case (smudge, wet). */
 export function kindScenes(): Scene[] {
-  return [new SceneRecorder({ width: 640, height: 480 }).record((v) => drawSheet(v)).scene, new SceneRecorder(SMEARS_SIZE).record(drawSmears).scene];
+  return [new SceneRecorder({ width: 640, height: 480 }).record((d) => drawSheet(d)).scene, new SceneRecorder(SMEARS_SIZE).record(drawSmears).scene];
 }
 
 /** The walker's first frame, then each of `kindScenes`, at ratio 1 and 2, each frame's bytes hashed, on `gpu`. */

@@ -91,8 +91,8 @@ export class FieldTally {
     return top.map(([p, n]) => `\`${p}\` (${of === undefined ? n : `${n} of ${of} idle redraws`})`).join(", ");
   }
 
-  /** Whether a changing field counts time (ends in `t` or `frame`): the model keeps the clock instead of when something started. */
+  /** Whether a changing field counts time (ends in `t` or `tick`): the model keeps the clock instead of when something started. */
   countsTime(): boolean {
-    return [...this.fields.keys()].some((p) => /(?:^|\.)(?:t|frame)$/u.test(p));
+    return [...this.fields.keys()].some((p) => /(?:^|\.)(?:t|tick)$/u.test(p));
   }
 }

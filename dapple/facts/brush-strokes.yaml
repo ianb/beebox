@@ -1,3 +1,11 @@
+- id: brush-strokes-route
+  kind: api
+  tier: index
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `brush`
+
 - id: brushes-paper-dapple-draw
   kind: feature
   tier: topic
@@ -13,21 +21,21 @@
   source: BRUSHES.md#brushes-paper-effects-light
   text: |
     ```ts
-    import type { RootDrawing, Style, View } from "@ianb/dapple";
+    import type { RootDrawing, Style, DrawTools } from "@ianb/dapple";
 
     const INK: Style = {
       stroke: "#1d2a44",
-      weight: 4,                                   // stroke width in pixels, at full pressure
+      strokeWidth: 4,                                   // stroke width in pixels, at full pressure
       brush: "ink",                                // strokes are ink marks
       gesture: { pressure: "taper", wobble: 1 },
     };
 
-    export function draw(v: View): RootDrawing {
+    export function draw(d: DrawTools): RootDrawing {
       return [
-        v.background("#f6f2e7"),
-        v.curve([[40, 80], [120, 40], [200, 90]], false, INK),        // a smooth curve through the points
-        v.circle(260, 70, 20, INK),                                   // any stroked shape takes the brush
-        v.line(40, 120, 300, 120, { stroke: "#1d2a44", weight: 4 }),  // no brush: a plain stroke
+        d.background("#f6f2e7"),
+        d.curve([[40, 80], [120, 40], [200, 90]], false, INK),        // a smooth curve through the points
+        d.circle(260, 70, 20, INK),                                   // any stroked shape takes the brush
+        d.line(40, 120, 300, 120, { stroke: "#1d2a44", strokeWidth: 4 }),  // no brush: a plain stroke
       ];
     }
     ```
@@ -37,12 +45,13 @@
   tier: topic
   source: BRUSHES.md#brushes-paper-effects-light
   text: |
-    [TEA.md](./TEA.md#styles) lists every style key and how `draw` returns its
-    drawing.
+    See [draw-styles.md](draw-styles.md) for paint styles,
+    [input-hits.md](input-hits.md) for `name` and `hitPad`, and
+    [draw-basics.md](draw-basics.md) for how `draw` returns its drawing.
 
 - id: brushes-index
   kind: api
-  tier: index
+  tier: topic
   why: "inventory unknown unknowns: brushes for painterly work (diagnostics-inventory.md:118)."
   source: BRUSHES.md#brushes
   text: |
@@ -60,18 +69,18 @@
   tier: topic
   source: BRUSHES.md#brushes
   text: |
-    | Name | Kind | Looks like | Typical `weight` |
+    | Name | Kind | Looks like | Typical `strokeWidth` |
     | --- | --- | --- | --- |
     | `ink` | ink | smooth ink line; pressure thins it | 2–8 |
-    | `marker` | ink | broad, flat, translucent; multiplies over what is under it | 8–24 |
-    | `pencil` | stamp | graphite: grainy, light; build tone with several strokes | 2–5 |
-    | `chalk` | stamp | coarse, broken by the paper grain | 8–20 |
+    | `marker` | ink | alcohol marker with a chisel tip and a faint rim. Overlaps darken to a limit | 8–24 |
+    | `pencil` | stamp | graphite that darkens with pressure. Wide strokes shade like the side of the lead | 2–5 |
+    | `chalk` | stamp | chalk that leaves gaps in the paper's valleys. Press harder to fill more of them | 8–20 |
     | `airbrush` | stamp | soft, even spray with no texture: glows and gradients | 20–80 |
-    | `wash` | stamp | broad, soft-edged, translucent tone with a little paper texture: shadows | 20–80 |
-    | `bristle` | bristle | a loaded paint brush; separate bristle lines that dry out on long strokes | 12–40 |
+    | `wash` | stamp | smooth, translucent color with feathered edges for broad soft tone and shadows | 20–80 |
+    | `bristle` | bristle | a dry brush whose hairs wander and leave separate tracks as they run dry | 12–40 |
     | `oil` | bristle | thick opaque paint: soft raised rims, grooves, a gloss on the ridges; drags the color under its start | 6–40 |
-    | `acrylic` | bristle | the same body with crisp rims, little gloss, and paint that runs dry sooner | 6–40 |
-    | `gouache` | bristle | flat, matte, opaque paint with almost no relief | 6–40 |
+    | `acrylic` | bristle | opaque paint with faint brush lines and a slight sheen. Runs dry sooner than oil | 6–40 |
+    | `gouache` | bristle | flat, matte, opaque paint that tapers smoothly as the brush lifts | 6–40 |
     | `smudge` | smear | drags the paint already under it along the stroke; adds no color | 10–40 |
     | `wet` | smear | wet paint: lays down the stroke color mixed with the paint it crosses | 10–40 |
 
@@ -88,8 +97,10 @@
   tier: topic
   source: BRUSHES.md#brushes
   text: |
-    To stop a marker multiplying, set the blend: `brush: { preset: "marker", blend: "normal" }`,
-    or `blend: "normal"` in the style.
+    By default, `marker` multiplies over the drawing. The dye reaches its limit
+    in about three full passes of the same color, including crossings within
+    one stroke. To turn off this build-up, use
+    `brush: { preset: "marker", blend: "normal" }` or `blend: "normal"` in the style.
 
 - id: brushes-texture-needs-size
   kind: feature
@@ -118,8 +129,8 @@
   text: |
     | Field | Kinds | Meaning |
     | --- | --- | --- |
-    | `opacity` | all | opacity of the whole mark, 0..1. A mark does not darken where it crosses itself. A smear brush applies it to each dab instead. |
-    | `grain` | all | how much the paper texture shows through, 0..1 |
+    | `opacity` | all | opacity of the whole mark, 0..1. Marker dye builds up even at self-crossings. A smear brush applies opacity to each dab. |
+    | `grain` | all | strength of the paper texture, 0..1. Ignored by `marker`, `wash` and dry `bristle` |
     | `blend` | all | blend with the drawing underneath, e.g. `"multiply"` |
     | `thinning` | ink | how much low pressure thins the line, 0..1 |
     | `tip` | stamp | `"hard"` or `"soft"` |
@@ -132,7 +143,7 @@
     | `load` | bristle | paint per bristle, as a fraction of the mark's length; lower is drier |
     | `spread` | bristle | random variation between bristle lines; a paint body (`medium`) keeps its own |
     | `medium` | bristle | `"oil"`, `"acrylic"` or `"gouache"`: one opaque paint body with that medium's relief, rims and sheen; absent, separate bristle lines |
-    | `pickup` | bristle | with a `medium`: how much of the color under the stroke's start it drags along, 0..1 (`oil` 0.5, `acrylic` 0.1, `gouache` 0) |
+    | `pickup` | bristle | with a `medium`: how much of the color under the stroke's start it drags along, 0..1 (`oil` 0.5, `acrylic` 0, `gouache` 0) |
     | `hueJitter` | stamp, bristle | each dab or bristle shifts its hue by up to ± this many degrees, 0..180 |
     | `lightJitter` | stamp, bristle | each dab or bristle shifts its lightness by up to ± this much, 0..1 |
     | `tip`, `spacing`, `flow`, `sizeByPressure`, `opacityByPressure` | smear | as for stamp brushes |
@@ -144,29 +155,28 @@
   tier: topic
   source: BRUSHES.md#brushes
   text: |
-    Example: [`brushes`](./src/examples/brushes-tea.ts) — every preset under every pressure, chosen with params.
+    Example: [`brushes`](../src/examples/brushes/figure.ts) — ten brush presets and five pressure profiles, chosen with params.
 
 - id: paint-media
   kind: feature
   tier: topic
-  evidence: ["seen: scratch/oil-impl/sheet (the preset sheet): oil dabs 6-16 px wide show a lit upper rim, a dark lower rim and grooves at 4x; gouache dabs are flat and matte", "diagnostic: test/gpu/mark-atlas.paint.gpu.test.ts, a 24 px stroke: alpha 230 or more on every body pixel for oil, none for bristle lines; the top rim 23 levels lighter than the middle and the bottom rim 41 darker for oil, 6 and 3 for gouache"]
+  evidence: ["seen: scratch/oil-impl/sheet (the preset sheet): oil dabs 6-16 px wide show a lit upper rim, a dark lower rim and grooves at 4x; gouache dabs are flat and matte", "diagnostic: test/gpu/mark-atlas.paint.gpu.test.ts, a 24 px stroke: alpha 230 or more on every body pixel for oil, none for bristle lines; the top rim 23 levels lighter than the middle and the bottom rim 41 darker for oil, 6 and 3 for gouache", "audit: src/gpu/shader-bristle.ts and src/gpu/shader-paint.ts, oil lift and dry streaks; seen: EXPERIMENTS.md, 14 December 2026 oil lift-off comparison"]
   source: new
   text: |
-    `oil`, `acrylic` and `gouache` are paint: each stroke is one opaque body
-    of paint with raised rims along its edges, grooves left by the bristles,
-    a loaded start and a ragged, cut end. A fixed light from the upper left
-    lights the rims, so each mark reads as raised paint at any size. Detail
-    scales with the mark: a 10 px dab shows a lit rim and a dark rim, a 40 px
-    stroke shows its grooves.
+    `oil`, `acrylic` and `gouache` lay opaque paint. As pressure eases to zero,
+    individual bristles taper away.
 
-    - `oil` invites wet blending and glazing: soft rims, a gloss on the
-      ridges, and strokes that drag the color under their start.
-    - `acrylic` invites layering and hard edges: crisp rims, little gloss,
-      and paint that runs dry and breaks up sooner.
-    - `gouache` invites flat, opaque shapes: matte, almost no relief, no drag.
+    - `oil` has raised rims, grooves and glossy ridges. A light from the upper
+      left brings out the detail. A 10 px dab shows a lit rim and a dark rim,
+      a 40 px stroke shows its grooves. Oil drags the color under its start
+      and leaves fine, dry streaks as the brush lifts.
+    - `acrylic` has a smoother surface, a narrow sheen along the edges and
+      faint bristle lines. It runs dry sooner than oil.
+    - `gouache` gives flat, matte shapes. Like `acrylic`, it leaves the color
+      underneath alone unless you set `pickup`.
 
     ```ts
-    v.curve([[40, 80], [90, 70], [140, 84]], false, { stroke: "#e8a030", weight: 14, brush: "oil" })
+    d.curve([[40, 80], [90, 70], [140, 84]], false, { stroke: "#e8a030", strokeWidth: 14, brush: "oil" })
     ```
 
 - id: paint-pickup
@@ -179,13 +189,13 @@
     lanes, in streaks that fade within one or two widths: leaves pull the sky
     into their starts, dabs pick up their neighbors. The renderer chooses
     that color: the color of the latest earlier brushed stroke whose center
-    line passes within its half width of the start, in the same picture (or
+    line passes within its half width of the start, in the same symbol (or
     at the top level). Lower it with `pickup`:
     `brush: { preset: "oil", pickup: 0.2 }`; `pickup: 0` turns it off.
 
     - Only brushed strokes are picked up. Paint an underpainting meant to be
       dragged with a brush; a flat fill or a background is not picked up.
-    - A stroke inside a clip, a mask, or a group with a `clip` or opacity 0
+    - A stroke at `opacity: 0` or inside a clip, a mask, or a group with a `clip` or opacity 0
       is never picked up, and an eraser does not stop it.
     - One drawing picks up one color, at its first point, for all its
       contours.
@@ -197,14 +207,13 @@
   source: new
   text: |
     - A paint brush needs a solid stroke color, not a gradient.
-    - The light is fixed, from the upper left, and baked into the stroke's
-      color, so a kept picture that is turned turns its light with it. It
+    - On `oil` and `acrylic` the light is fixed, from the upper left, and baked into the stroke's
+      color, so a kept symbol that is turned turns its light with it. It
       is not a lit group's light, and `material.relief` is a different
       setting that works only inside a lit group.
     - A mark shorter than one sample step (an eighth of its width, at most
       3 px) draws as a flat dot.
-    - Each stroke has its own relief: a stroke over another hides the rims
-      under it.
+    - Opaque paint covers the rims of strokes underneath.
 
 - id: paint-approach
   kind: rule
@@ -212,7 +221,7 @@
   evidence: ["seen: scratch/oil-plan/round5/final-b.png against final-a.png, the night canal painted with the same brush: a dark underpainting with gaps, slabs under dabs and dark accents gave the largest visible change"]
   source: new
   text: |
-    How the marks are laid matters more than the brush. To paint a scene in
+    How the marks are laid matters more than the brush. To paint a landscape in
     oil or acrylic:
 
     1. Lay a dark, flat underpainting and leave 10–15% of it showing, in
@@ -251,15 +260,15 @@
   source: new
   text: |
     Marks shorter than about 1.5 of their width read as dots, not strokes.
-    Headless runs warn once when 30% or more of a frame's brushed marks (at
-    least 30 of them) are that short and they cover at least 2% of the
+    Headless runs warn once when a tick has at least 30 brushed marks in
+    total, at least 30% are that short and those dots cover at least 2% of the
     canvas: `dotting: 100% of 1800 brushed marks are shorter than 1.5× their
     width and cover 77% of the canvas`.
 
 - id: brushes-fading-trail
   kind: feature
   tier: topic
-  evidence: ["diagnostic: test/gpu/mark-atlas.ink.gpu.test.ts, a 200 px ink line with opacityByPressure 1 and pressure [[0, 0], [1, 1]]: atlas alpha 10, 59, 133, 204, 250 at 10% to 90% of its length; where it crosses itself the atlas keeps the brighter pass (244 against passes of 30 and 243.5)", "diagnostic: headless run --timing --frames 200 of a 110-point figure-eight trail (scratch/batch-trail-hit/trail.ts): 1 scene draw a frame in --timing's count (the mark atlas prepares the stroke in a draw of its own), brush CPU p50 0.13 ms", "seen: the same run: a smooth fade and taper to the tail, the bright head crossing the faint tail with no darker seam", "audit: src/scene/hit/areas.ts bandParts, a brushed stroke hits on a band of weight / 2 along its whole length"]
+  evidence: ["diagnostic: test/gpu/mark-atlas.ink.gpu.test.ts, a 200 px ink line with opacityByPressure 1 and pressure [[0, 0], [1, 1]]: atlas alpha 10, 59, 133, 204, 250 at 10% to 90% of its length; where it crosses itself the atlas keeps the brighter pass (244 against passes of 30 and 243.5)", "diagnostic: headless run --timing --frames 200 of a 110-point figure-eight trail (scratch/batch-trail-hit/trail.ts): 1 scene draw a frame in --timing's count (the mark atlas prepares the stroke in a draw of its own), brush CPU p50 0.13 ms", "seen: the same run: a smooth fade and taper to the tail, the bright head crossing the faint tail with no darker seam", "audit: src/scene/hit/areas.ts bandParts, a brushed stroke hits on a band of strokeWidth / 2 along its whole length"]
   source: new
   text: |
     A fading trail is one ink stroke along a moving point's history, oldest
@@ -268,26 +277,26 @@
     ```ts
     const [first, ...rest] = model.history; // oldest first
     first !== undefined && rest.length > 0 &&
-      v.path([["move", ...first], ...rest.map(([x, y]) => ["line", x, y] as const)], {
-        stroke: "#ffb040", weight: 4,
+      d.path([["M", ...first], ...rest.map(([x, y]) => ["L", x, y] as const)], {
+        stroke: "#ffb040", strokeWidth: 4,
         brush: { preset: "ink", thinning: 0, opacityByPressure: 1 },
         gesture: { pressure: [[0, 0], [1, 1]] },
       })
     ```
 
     - The guard keeps an empty or one-point history from throwing.
-      `v.curve(history, false, style)` with the same style draws a smoothed
+      `d.curve(history, false, style)` with the same style draws a smoothed
       trail. `thinning` above 0 also thins the tail. Without `pressure`, an
       open mark tapers at both ends, so it also fades at both ends.
     - It is one stroke: one draw in `--timing`'s count. Where the trail
       crosses itself, the brighter, newer part shows, with no darkening. Its
-      ends and corners are round: `cap`, `join` and `miterLimit` on a fading
+      ends and corners are round: `strokeLinecap`, `strokeLinejoin` and `strokeMiterlimit` on a fading
       ink stroke are errors.
     - `opacity` fades the whole mark; `opacityByPressure` fades it where the
       pressure is low.
     - Keep the history in the model and cap its length: sampling it is the
-      sketch's job.
-    - A click hits a brushed stroke on a band of `weight / 2` along its whole
+      figure's job.
+    - A click hits a brushed stroke on a band of `strokeWidth / 2` along its whole
       length, faint tail included. Name a trail only when a click on its tail
       should count.
 
@@ -308,7 +317,7 @@
   source: BRUSHES.md#colour-variation
   text: |
     ```ts
-    v.curve(STEM, false, { stroke: "#4f7a3a", weight: 24, brush: { preset: "bristle", hueJitter: 12, lightJitter: 0.1 } })
+    d.curve(STEM, false, { stroke: "#4f7a3a", strokeWidth: 24, brush: { preset: "bristle", hueJitter: 12, lightJitter: 0.1 } })
     ```
 
 - id: color-variation-paint
@@ -316,7 +325,7 @@
   tier: topic
   source: BRUSHES.md#colour-variation
   text: |
-    Example: [`paint-mixing`](./src/examples/paint-mixing-tea.ts) — jittered bristle hills and pencil grass.
+    Example: [`paint-mixing`](./src/examples/paint-mixing/figure.ts) — jittered bristle hills and pencil grass.
 
 - id: smudge-wet-smudge-wet-move
   kind: feature
@@ -340,7 +349,8 @@
     - A smudge keeps dragging what it has already smeared, so one long zigzag
       stroke along an edge blends it better than many short ones. Wet paint mixes
       only with the paint that was there before the stroke.
-    - Inside a `group`, they only move that group's paint.
+    - Inside an isolated `group`, they only move that group's paint. In a
+      plain group they can also move earlier paint beneath it.
     - They cannot erase, use a blend mode or take `effects`; `wet` needs a solid
       stroke color.
 
@@ -350,8 +360,8 @@
   source: BRUSHES.md#smudge-and-wet-paint
   text: |
     ```ts
-    v.curve(ZIGZAG_ALONG_EDGE, false, { stroke: "#000", weight: 14, brush: "smudge" }), // blend two areas
-    v.curve(SKY_STREAK, false, { stroke: "#f1c40f", weight: 18, brush: "wet" }),       // a glaze that mixes in
+    d.curve(ZIGZAG_ALONG_EDGE, false, { stroke: "#000", strokeWidth: 14, brush: "smudge" }), // blend two areas
+    d.curve(SKY_STREAK, false, { stroke: "#f1c40f", strokeWidth: 18, brush: "wet" }),       // a glaze that mixes in
     ```
 
 - id: smudge-wet-paint
@@ -359,4 +369,4 @@
   tier: topic
   source: BRUSHES.md#smudge-and-wet-paint
   text: |
-    Example: [`paint-mixing`](./src/examples/paint-mixing-tea.ts) — a zigzag smudge softens a seam; a wet glaze mixes into the sky.
+    Example: [`paint-mixing`](./src/examples/paint-mixing/figure.ts) — a zigzag smudge softens a seam; a wet glaze mixes into the sky.

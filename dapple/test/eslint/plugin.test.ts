@@ -55,7 +55,7 @@ describe("tea/no-async-sketch", () => {
     tester.run("no-async-sketch", plugin.rules["no-async-sketch"], {
       valid: [
         "function update(model) { return model; }",
-        "const draw = (v) => { v.circle(1, 2, 3); };",
+        "const draw = (v) => { d.circle(1, 2, 3); };",
       ],
       invalid: [
         { code: "async function f() {}", errors: [{ messageId: "async" }] },
@@ -96,7 +96,7 @@ describe("configs.recommended", () => {
     const whole = readFileSync(fixture, "utf8");
     const [clean] = await eslint.lintText(whole, { filePath: fixture });
     assert.deepEqual(clean?.messages, []);
-    const hidden = whole.replace(/ {4}case "key":\n {6}return \{ down: msg\.phase === "down" \};\n/u, "").replace(/ {4}case "trigger":\n/u, '    case "trigger":\n    default:\n');
+    const hidden = whole.replace(/ {4}case "key":\n {6}return \{ down: msg\.phase === "down" \};\n/u, "").replace(/ {4}case "button":\n/u, '    case "button":\n    default:\n');
     assert.notEqual(hidden, whole);
     const [broken] = await eslint.lintText(hidden, { filePath: fixture });
     assert.deepEqual(broken?.messages.map((m) => m.ruleId), ["@typescript-eslint/switch-exhaustiveness-check"]);

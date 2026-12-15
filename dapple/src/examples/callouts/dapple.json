@@ -1,0 +1,27 @@
+{
+  "title": "Inside a plant cell",
+  "description": "A labelled cross-section of a plant cell. The cell wall and cell membrane surround the cytoplasm. A large central vacuole sits beside the nucleus and its nucleolus. A chloroplast, a mitochondrion and the Golgi apparatus are also labelled.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json"
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "svg"
+    ]
+  },
+  "inputVersion": 1,
+  "accepts": {
+    "time": "none"
+  },
+  "size": {
+    "width": 840,
+    "height": 500
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "98b03fd09f8a01e3fa29549c5d3e5addb506127fc915069eb65a1c537cc330a5"
+}

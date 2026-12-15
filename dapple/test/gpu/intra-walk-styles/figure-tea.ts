@@ -1,7 +1,7 @@
 // Drawing a person from a gait: one continuous outline per limb (no jointed
 // segments), a trunk with a back and a belly, a face in profile, and clothes that
 // hang from their own small skeletons, which follow the legs a moment late.
-import type { Drawing, Vec2, View } from "@ianb/dapple";
+import type { Drawing, Vec2, DrawTools } from "@ianb/dapple";
 import { INK, blob, stroke, wobble } from "./ink-tea.js";
 import { pose } from "./gait-tea.js";
 import { REFERENCE } from "./body-tea.js";
@@ -50,20 +50,20 @@ export interface Place {
 
 type BlobOpts = Parameters<typeof blob>[2];
 /** A filled shape: hand-inked, or (fast) a wobbly flat fill with a plain outline. */
-function shape(v: View, o: Outfit, pts: readonly Vec2[], a: BlobOpts): Drawing {
+function shape(d: DrawTools, o: Outfit, pts: readonly Vec2[], a: BlobOpts): Drawing {
   const out: Drawing[] = [];
   if (o.fast !== true) {
-    out.push(blob(v, pts, a));
+    out.push(blob(d, pts, a));
     return out;
   }
-  out.push(v.curve(wobble(pts, { seed: a.seed, amp: a.amp ?? 1.4, step: 24 }), true, { fill: a.fill, stroke: INK, weight: (a.line ?? 2.2) * 0.75 }));
+  out.push(d.curve(wobble(pts, { seed: a.seed, amp: a.amp ?? 1.4, step: 24 }), true, { fill: a.fill, stroke: INK, strokeWidth: (a.line ?? 2.2) * 0.75 }));
   return out;
 }
 type StrokeOpts = Parameters<typeof stroke>[2];
-function line(v: View, o: Outfit, pts: readonly Vec2[], a: StrokeOpts): Drawing {
+function line(d: DrawTools, o: Outfit, pts: readonly Vec2[], a: StrokeOpts): Drawing {
   const out: Drawing[] = [];
-  if (o.fast !== true) out.push(stroke(v, pts, a));
-  else out.push(v.curve(pts, false, { stroke: a.color ?? INK, weight: a.weight ?? 2 }));
+  if (o.fast !== true) out.push(stroke(d, pts, a));
+  else out.push(d.curve(pts, false, { stroke: a.color ?? INK, strokeWidth: a.strokeWidth ?? 2 }));
   return out;
 }
 
@@ -80,7 +80,7 @@ const norm = (a: Vec): Vec => {
 /** The angle of a limb bone hanging from a: 0 straight down, positive forward. */
 const hang = (a: Vec, b: Vec): number => Math.atan2(b[0] - a[0], a[1] - b[1]);
 const dirOf = (ang: number): Vec => [Math.sin(ang), -Math.cos(ang)];
-/** A point in a frame tipped by `ang` (positive tips forward), from (forward, up) offsets. */
+/** A point in a tick tipped by `ang` (positive tips forward), from (forward, up) offsets. */
 const tipped = (o: Vec, ang: number, f: number, u: number): Vec => [o[0] + f * Math.cos(ang) + u * Math.sin(ang), o[1] - f * Math.sin(ang) + u * Math.cos(ang)];
 
 /** A smooth center line through a, b, c with the corner at b rounded off. */
@@ -295,22 +295,22 @@ function coatSkirt(ps: Pose, lag: Pose, speed: number, b: Build): { front: Vec[]
 
 // --- Head --------------------------------------------------------------------------------
 
-function head(v: View, ps: Pose, lag: Pose, o: Outfit, P: (v: Vec) => Vec2, speed: number, b: Build): Drawing {
+function head(d: DrawTools, ps: Pose, lag: Pose, o: Outfit, P: (v: Vec) => Vec2, speed: number, b: Build): Drawing {
   const out: Drawing[] = [];
   const R = b.head / 2, c = ps.head, nod = ps.nod;
   // Local (forward, up) in head units, tipped by the nod.
   const at = (f: number, u: number): Vec => tipped(c, nod, f * R, u * R);
   const face: Vec[] = [[-0.95, 0.1], [-0.82, 0.68], [-0.25, 1.05], [0.45, 0.95], [0.82, 0.5], [0.86, 0.15], [1.12, -0.18], [0.9, -0.3], [0.94, -0.5], [0.82, -0.78], [0.42, -0.98], [-0.05, -0.75], [-0.5, -0.5], [-0.85, -0.25]].map(([f, u]) => at(f ?? 0, u ?? 0));
-  out.push(shape(v, o, face.map(P), { fill: o.skin, light: light(o.skin, 0.18), seed: o.seed + 50, line: 1.7, amp: 0.35 }));
+  out.push(shape(d, o, face.map(P), { fill: o.skin, light: light(o.skin, 0.18), seed: o.seed + 50, line: 1.7, amp: 0.35 }));
   // Ear, eye with a lid, brow.
-  out.push(shape(v, o, [at(-0.18, 0.12), at(-0.02, 0.1), at(0.0, -0.22), at(-0.18, -0.25)].map(P), { fill: dark(o.skin, 0.1), seed: o.seed + 51, line: 1.1, amp: 0.2 }));
+  out.push(shape(d, o, [at(-0.18, 0.12), at(-0.02, 0.1), at(0.0, -0.22), at(-0.18, -0.25)].map(P), { fill: dark(o.skin, 0.1), seed: o.seed + 51, line: 1.1, amp: 0.2 }));
   const [ex, ey] = P(at(0.6, 0.1));
-  out.push(v.circle(ex, ey, Math.max(1.3, R * 0.07 * Math.abs(P([1, 0])[0] - P([0, 0])[0])), { fill: "#1a1010" }));
-  out.push(line(v, o, [at(0.45, 0.28), at(0.75, 0.3)].map(P), { seed: o.seed + 52, weight: 1.6, color: dark(o.hair, 0.2), amp: 0.2 }));
+  out.push(d.circle(ex, ey, Math.max(1.3, R * 0.07 * Math.abs(P([1, 0])[0] - P([0, 0])[0])), { fill: "#1a1010" }));
+  out.push(line(d, o, [at(0.45, 0.28), at(0.75, 0.3)].map(P), { seed: o.seed + 52, strokeWidth: 1.6, color: dark(o.hair, 0.2), amp: 0.2 }));
   // Hair: a cap over the crown and the back; a bun or a ponytail that swings.
   const cap: Vec[] = [at(-0.98, -0.2), at(-0.95, 0.4), at(-0.6, 0.95), at(0, 1.18), at(0.6, 1.0), at(0.88, 0.55), at(0.5, 0.62), at(0.1, 0.48), at(-0.25, 0.3), at(-0.55, -0.1)];
-  out.push(shape(v, o, cap.map(P), { fill: o.hair, light: light(o.hair, 0.15), seed: o.seed + 53, line: 1.3, amp: 0.35 }));
-  if (o.hairdo === "bun") out.push(shape(v, o, [at(-1.25, 0.55), at(-1.0, 0.9), at(-0.7, 0.85), at(-0.75, 0.4), at(-1.1, 0.3)].map(P), { fill: o.hair, seed: o.seed + 54, line: 1.3, amp: 0.3 }));
+  out.push(shape(d, o, cap.map(P), { fill: o.hair, light: light(o.hair, 0.15), seed: o.seed + 53, line: 1.3, amp: 0.35 }));
+  if (o.hairdo === "bun") out.push(shape(d, o, [at(-1.25, 0.55), at(-1.0, 0.9), at(-0.7, 0.85), at(-0.75, 0.4), at(-1.1, 0.3)].map(P), { fill: o.hair, seed: o.seed + 54, line: 1.3, amp: 0.3 }));
   if (o.hairdo === "ponytail") {
     // The tail follows the head's bob a moment late, and streams back with speed.
     const bob = (ps.pelvis[1] - lag.pelvis[1]) * 9;
@@ -318,12 +318,12 @@ function head(v: View, ps: Pose, lag: Pose, o: Outfit, P: (v: Vec) => Vec2, spee
     const tail = chain(root, 0.3, -0.25 - Math.min(1.1, speed * 0.3) - bob, 0.1 - bob * 0.5, 4);
     const left = tail.map((p, i) => add(p, [0, 0.022 * (1 - i / 5)]));
     const right = tail.map((p, i) => add(p, [0, -0.022 * (1 - i / 5)]));
-    out.push(shape(v, o, [...left, ...right.reverse()].map(P), { fill: o.hair, seed: o.seed + 55, line: 1.2, amp: 0.3 }));
+    out.push(shape(d, o, [...left, ...right.reverse()].map(P), { fill: o.hair, seed: o.seed + 55, line: 1.2, amp: 0.3 }));
   }
   return out;
 }
 
-function clothRig(v: View, ps: Pose, lag: Pose, speed: number, o: Outfit, P: (v: Vec) => Vec2, b: Build): Drawing {
+function clothRig(d: DrawTools, ps: Pose, lag: Pose, speed: number, o: Outfit, P: (v: Vec) => Vec2, b: Build): Drawing {
   const out: Drawing[] = [];
   const chains: Vec[][] = [];
   if (o.coat !== undefined) {
@@ -335,10 +335,10 @@ function clothRig(v: View, ps: Pose, lag: Pose, speed: number, o: Outfit, P: (v:
     chains.push(k.front, k.back);
   }
   for (const c of chains) {
-    out.push(v.curve(c.map(P), false, { stroke: "#e0306a", weight: 2 }));
+    out.push(d.curve(c.map(P), false, { stroke: "#e0306a", strokeWidth: 2 }));
     for (const p of c) {
       const [x, y] = P(p);
-      out.push(v.circle(x, y, 3, { fill: "#e0306a" }));
+      out.push(d.circle(x, y, 3, { fill: "#e0306a" }));
     }
   }
   return out;
@@ -346,7 +346,7 @@ function clothRig(v: View, ps: Pose, lag: Pose, speed: number, o: Outfit, P: (v:
 
 // --- The person --------------------------------------------------------------------------
 
-function crease(v: View, o: Outfit, a: Vec, b: Vec, c: Vec, P: (v: Vec) => Vec2, seed: number, color: string): Drawing {
+function crease(d: DrawTools, o: Outfit, a: Vec, b: Vec, c: Vec, P: (v: Vec) => Vec2, seed: number, color: string): Drawing {
   const out: Drawing[] = [];
   const bend = Math.abs(hang(a, b) - hang(b, c));
   if (bend < 0.35) return out;
@@ -355,37 +355,37 @@ function crease(v: View, o: Outfit, a: Vec, b: Vec, c: Vec, P: (v: Vec) => Vec2,
   for (let i = 0; i < n; i++) {
     const s = add(b, scl(back, 0.03 + i * 0.012));
     const side: Vec = [-back[1] * 0.025, back[0] * 0.025];
-    out.push(line(v, o, [add(s, side), add(s, scl(side, -1))].map(P), { seed: seed + i, weight: 1, color, amp: 0.2 }));
+    out.push(line(d, o, [add(s, side), add(s, scl(side, -1))].map(P), { seed: seed + i, strokeWidth: 1, color, amp: 0.2 }));
   }
   return out;
 }
 
-export function person(v: View, g: Gait, phase: number, speed: number, q: Place, o: Outfit, b: Build = REFERENCE): Drawing {
+export function person(d: DrawTools, g: Gait, phase: number, speed: number, q: Place, o: Outfit, b: Build = REFERENCE): Drawing {
   const out: Drawing[] = [];
   const ps = pose(g, phase, b), lag = pose(g, phase - 0.07, b);
   const P = (p: Vec): Vec2 => [q.x + p[0] * q.s * q.facing, q.y - p[1] * q.s];
   const far = 0.28;
   const skinFar = dark(o.skin, 0.22);
   const sleeve = o.coat ?? o.top;
-  out.push(v.ellipse(q.x + ps.pelvis[0] * q.s * q.facing, q.y, 0.24 * q.s, 0.045 * q.s, { fill: `rgba(0,0,0,${(0.35 - ps.pelvis[1] * 0.1).toFixed(2)})` }));
+  out.push(d.ellipse(q.x + ps.pelvis[0] * q.s * q.facing, q.y, 0.24 * q.s, 0.045 * q.s, { fill: `rgba(0,0,0,${(0.35 - ps.pelvis[1] * 0.1).toFixed(2)})` }));
   const coat = o.coat === undefined ? undefined : coatSkirt(ps, lag, speed, b);
 
   // Far side: arm, leg, shoe; then the back of a coat.
-  if (o.limbless !== true) out.push(shape(v, o, armOutline(ps.farArm, b).map(P), { fill: dark(sleeve, far), seed: o.seed + 1, line: 1.4, amp: 0.4 }));
-  out.push(shape(v, o, handOutline(ps.farArm, b).map(P), { fill: skinFar, seed: o.seed + 2, line: 1.2, amp: 0.25 }));
-  if (o.limbless !== true) out.push(shape(v, o, legOutline(ps.far, b).map(P), { fill: dark(o.legs, far), seed: o.seed + 3, line: 1.5, amp: 0.4 }));
-  out.push(shape(v, o, shoeOutline(ps.far, b).map(P), { fill: dark(o.shoes, 0.2), seed: o.seed + 4, line: 1.2, amp: 0.25 }));
+  if (o.limbless !== true) out.push(shape(d, o, armOutline(ps.farArm, b).map(P), { fill: dark(sleeve, far), seed: o.seed + 1, line: 1.4, amp: 0.4 }));
+  out.push(shape(d, o, handOutline(ps.farArm, b).map(P), { fill: skinFar, seed: o.seed + 2, line: 1.2, amp: 0.25 }));
+  if (o.limbless !== true) out.push(shape(d, o, legOutline(ps.far, b).map(P), { fill: dark(o.legs, far), seed: o.seed + 3, line: 1.5, amp: 0.4 }));
+  out.push(shape(d, o, shoeOutline(ps.far, b).map(P), { fill: dark(o.shoes, 0.2), seed: o.seed + 4, line: 1.2, amp: 0.25 }));
 
   // Trunk, then the near leg.
-  out.push(shape(v, o, trunkOutline(ps, b, coat ? 0.12 : 0).map(P), { fill: sleeve, light: light(sleeve, 0.2), dark: dark(sleeve, 0.3), shadeSide: q.facing > 0 ? "left" : "right", seed: o.seed + 6, line: 1.9, amp: 0.5 }));
+  out.push(shape(d, o, trunkOutline(ps, b, coat ? 0.12 : 0).map(P), { fill: sleeve, light: light(sleeve, 0.2), dark: dark(sleeve, 0.3), shadeSide: q.facing > 0 ? "left" : "right", seed: o.seed + 6, line: 1.9, amp: 0.5 }));
   if (o.limbless !== true) {
-    out.push(shape(v, o, legOutline(ps.near, b).map(P), { fill: o.legs, light: light(o.legs, 0.15), seed: o.seed + 7, line: 1.6, amp: 0.4 }));
-    out.push(crease(v, o, ps.near.hip, ps.near.knee, ps.near.ankle, P, o.seed + 8, dark(o.legs, 0.45)));
+    out.push(shape(d, o, legOutline(ps.near, b).map(P), { fill: o.legs, light: light(o.legs, 0.15), seed: o.seed + 7, line: 1.6, amp: 0.4 }));
+    out.push(crease(d, o, ps.near.hip, ps.near.knee, ps.near.ankle, P, o.seed + 8, dark(o.legs, 0.45)));
   }
-  out.push(shape(v, o, shoeOutline(ps.near, b).map(P), { fill: o.shoes, light: light(o.shoes, 0.25), seed: o.seed + 9, line: 1.3, amp: 0.25 }));
+  out.push(shape(d, o, shoeOutline(ps.near, b).map(P), { fill: o.shoes, light: light(o.shoes, 0.25), seed: o.seed + 9, line: 1.3, amp: 0.25 }));
 
   // Garments over the legs.
-  if (o.skirt !== undefined) out.push(shape(v, o, skirtShape(ps, lag, speed, b).map(P), { fill: o.skirt, light: light(o.skirt, 0.2), dark: dark(o.skirt, 0.3), shadeSide: "bottom", seed: o.seed + 10, line: 1.7, amp: 0.5 }));
+  if (o.skirt !== undefined) out.push(shape(d, o, skirtShape(ps, lag, speed, b).map(P), { fill: o.skirt, light: light(o.skirt, 0.2), dark: dark(o.skirt, 0.3), shadeSide: "bottom", seed: o.seed + 10, line: 1.7, amp: 0.5 }));
   if (coat && o.coat !== undefined) {
     // One cloth over both legs: shoulders, down the front panel, along the hem,
     // up the back panel.
@@ -393,41 +393,41 @@ export function person(v: View, g: Gait, phase: number, speed: number, q: Place,
     const hemF = coat.front.at(-1) ?? sh, hemB = coat.back.at(-1) ?? sh;
     const sag = add(lerp(hemB, hemF, 0.5), [0, 0.02]);
     const body: Vec[] = [tipped(sh, ps.lean, 0.0, 0.08), tipped(sh, ps.lean, 0.11, 0.0), tipped(sh, ps.lean, 0.135, -0.18), ...coat.front, sag, ...[...coat.back].reverse(), tipped(sh, ps.lean, -0.135, -0.16), tipped(sh, ps.lean, -0.1, 0.02)];
-    out.push(shape(v, o, body.map(P), { fill: o.coat, light: light(o.coat, 0.18), dark: dark(o.coat, 0.3), shadeSide: q.facing > 0 ? "left" : "right", seed: o.seed + 11, line: 1.9, amp: 0.5 }));
+    out.push(shape(d, o, body.map(P), { fill: o.coat, light: light(o.coat, 0.18), dark: dark(o.coat, 0.3), shadeSide: q.facing > 0 ? "left" : "right", seed: o.seed + 11, line: 1.9, amp: 0.5 }));
     // The back vent: a fold line up from the hem.
-    out.push(line(v, o, [hemB, lerp(hemB, coat.back[1] ?? hemB, 0.9)].map(P), { seed: o.seed + 18, weight: 1.1, color: dark(o.coat, 0.5), amp: 0.3 }));
+    out.push(line(d, o, [hemB, lerp(hemB, coat.back[1] ?? hemB, 0.9)].map(P), { seed: o.seed + 18, strokeWidth: 1.1, color: dark(o.coat, 0.5), amp: 0.3 }));
     // Lapel and buttons.
-    out.push(line(v, o, [tipped(sh, ps.lean, 0.08, 0.05), tipped(sh, ps.lean, 0.02, -0.2), tipped(ps.pelvis, ps.lean, 0.11, 0.12)].map(P), { seed: o.seed + 12, weight: 1.2, color: dark(o.coat, 0.5), amp: 0.3 }));
+    out.push(line(d, o, [tipped(sh, ps.lean, 0.08, 0.05), tipped(sh, ps.lean, 0.02, -0.2), tipped(ps.pelvis, ps.lean, 0.11, 0.12)].map(P), { seed: o.seed + 12, strokeWidth: 1.2, color: dark(o.coat, 0.5), amp: 0.3 }));
     for (const u of [0.05, 0.18]) {
       const [bx, by] = P(tipped(ps.pelvis, ps.lean, 0.125, u));
-      out.push(v.circle(bx, by, 0.012 * q.s, { fill: "#d8c890" }));
+      out.push(d.circle(bx, by, 0.012 * q.s, { fill: "#d8c890" }));
     }
   }
-  if (o.collar !== undefined && !coat) out.push(shape(v, o, [tipped(ps.shoulder, ps.lean, -0.07, 0.07), tipped(ps.shoulder, ps.lean, 0.06, 0.07), tipped(ps.shoulder, ps.lean, 0.08, -0.01), tipped(ps.shoulder, ps.lean, -0.08, -0.01)].map(P), { fill: o.collar, seed: o.seed + 13, line: 1.2, amp: 0.25 }));
-  if (o.skirt === undefined && !coat) out.push(line(v, o, [tipped(ps.pelvis, ps.lean, -0.12, 0.09), tipped(ps.pelvis, ps.lean, 0.11, 0.1)].map(P), { seed: o.seed + 14, weight: 2.4, color: "#2a2420", amp: 0.2 }));
+  if (o.collar !== undefined && !coat) out.push(shape(d, o, [tipped(ps.shoulder, ps.lean, -0.07, 0.07), tipped(ps.shoulder, ps.lean, 0.06, 0.07), tipped(ps.shoulder, ps.lean, 0.08, -0.01), tipped(ps.shoulder, ps.lean, -0.08, -0.01)].map(P), { fill: o.collar, seed: o.seed + 13, line: 1.2, amp: 0.25 }));
+  if (o.skirt === undefined && !coat) out.push(line(d, o, [tipped(ps.pelvis, ps.lean, -0.12, 0.09), tipped(ps.pelvis, ps.lean, 0.11, 0.1)].map(P), { seed: o.seed + 14, strokeWidth: 2.4, color: "#2a2420", amp: 0.2 }));
 
-  out.push(head(v, ps, lag, o, P, speed, b));
-  if (o.rig === true) out.push(clothRig(v, ps, lag, speed, o, P, b));
+  out.push(head(d, ps, lag, o, P, speed, b));
+  if (o.rig === true) out.push(clothRig(d, ps, lag, speed, o, P, b));
 
   // Near arm on top.
   if (o.limbless !== true) {
-    out.push(shape(v, o, armOutline(ps.nearArm, b).map(P), { fill: sleeve, light: light(sleeve, 0.15), seed: o.seed + 15, line: 1.5, amp: 0.4 }));
-    out.push(crease(v, o, ps.nearArm.shoulder, ps.nearArm.elbow, ps.nearArm.wrist, P, o.seed + 16, dark(sleeve, 0.45)));
+    out.push(shape(d, o, armOutline(ps.nearArm, b).map(P), { fill: sleeve, light: light(sleeve, 0.15), seed: o.seed + 15, line: 1.5, amp: 0.4 }));
+    out.push(crease(d, o, ps.nearArm.shoulder, ps.nearArm.elbow, ps.nearArm.wrist, P, o.seed + 16, dark(sleeve, 0.45)));
   }
-  out.push(shape(v, o, handOutline(ps.nearArm, b).map(P), { fill: o.skin, seed: o.seed + 17, line: 1.2, amp: 0.25 }));
+  out.push(shape(d, o, handOutline(ps.nearArm, b).map(P), { fill: o.skin, seed: o.seed + 17, line: 1.2, amp: 0.25 }));
   return out;
 }
 
 /** The pose's bones, for checking the drawing against the rig. */
-export function bones(v: View, g: Gait, phase: number, q: Place, color: string): Drawing {
+export function bones(d: DrawTools, g: Gait, phase: number, q: Place, color: string): Drawing {
   const ps = pose(g, phase);
   const P = (p: Vec): Vec2 => [q.x + p[0] * q.s * q.facing, q.y - p[1] * q.s];
   const chainOf = (pts: readonly Vec[]): Drawing => {
     const drawn: Drawing[] = [];
-    drawn.push(v.curve(pts.map(P), false, { stroke: color, weight: 1.2 }));
+    drawn.push(d.curve(pts.map(P), false, { stroke: color, strokeWidth: 1.2 }));
     for (const p of pts) {
       const [x, y] = P(p);
-      drawn.push(v.circle(x, y, 1.8, { fill: color }));
+      drawn.push(d.circle(x, y, 1.8, { fill: color }));
     }
     return drawn;
   };
@@ -449,26 +449,26 @@ function band(a: Vec, b: Vec, c: Vec, ra: number, rb: number, rc: number): Vec[]
   return sausage(center(a, b, c), w, w);
 }
 
-/** The person standing and looking out of the picture: the middle frame of a turn. */
-export function personFront(v: View, q: Place, o: Outfit, b: Build = REFERENCE): Drawing {
+/** The person standing and looking out of the symbol: the middle tick of a turn. */
+export function personFront(d: DrawTools, q: Place, o: Outfit, b: Build = REFERENCE): Drawing {
   const out: Drawing[] = [];
   const s = b.height / 1.65, k = b.limb;
   const P = (p: Vec): Vec2 => [q.x + p[0] * q.s, q.y - p[1] * q.s];
   const hipY = b.thigh + b.shank + b.ankleHigh, shY = hipY + b.torso, R = b.head / 2;
   const headY = shY + b.neck + R * 0.95;
   const stance = 0.085 * s;
-  out.push(v.ellipse(q.x, q.y, 0.26 * q.s * s, 0.045 * q.s, { fill: "rgba(0,0,0,0.3)" }));
+  out.push(d.ellipse(q.x, q.y, 0.26 * q.s * s, 0.045 * q.s, { fill: "rgba(0,0,0,0.3)" }));
   const sleeve = o.coat ?? o.top;
   for (const side of [-1, 1]) {
     const hip: Vec = [side * b.hips * 0.5, hipY - 0.03 * s], ankle: Vec = [side * stance, b.ankleHigh];
     const knee = lerp(hip, ankle, 0.5);
-    if (o.limbless !== true) out.push(shape(v, o, band(hip, knee, ankle, Math.max(0.07 * k, b.hips * 0.5), 0.05 * k, 0.035 * k).map(P), { fill: side < 0 ? dark(o.legs, 0.12) : o.legs, seed: o.seed + 70 + side, line: 1.5, amp: 0.4 }));
+    if (o.limbless !== true) out.push(shape(d, o, band(hip, knee, ankle, Math.max(0.07 * k, b.hips * 0.5), 0.05 * k, 0.035 * k).map(P), { fill: side < 0 ? dark(o.legs, 0.12) : o.legs, seed: o.seed + 70 + side, line: 1.5, amp: 0.4 }));
     // A shoe seen toe-on: a rounded toe cap under the ankle.
-    out.push(shape(v, o, [[side * stance - 0.055 * s, 0], [side * stance + 0.055 * s, 0], [side * stance + 0.05 * s, 0.05 * s], [side * stance, 0.075 * s], [side * stance - 0.05 * s, 0.05 * s]].map((p): Vec2 => P([p[0] ?? 0, p[1] ?? 0])), { fill: o.shoes, seed: o.seed + 72 + side, line: 1.2, amp: 0.25 }));
+    out.push(shape(d, o, [[side * stance - 0.055 * s, 0], [side * stance + 0.055 * s, 0], [side * stance + 0.05 * s, 0.05 * s], [side * stance, 0.075 * s], [side * stance - 0.05 * s, 0.05 * s]].map((p): Vec2 => P([p[0] ?? 0, p[1] ?? 0])), { fill: o.shoes, seed: o.seed + 72 + side, line: 1.2, amp: 0.25 }));
   }
   if (o.skirt !== undefined) {
     const top = hipY + 0.1 * s, hem = top - 0.52 * s;
-    out.push(shape(v, o, ([[-b.waist, top], [b.waist, top], [b.hips * 1.55, hem], [0, hem - 0.02], [-b.hips * 1.55, hem]] satisfies Vec[]).map(P), { fill: o.skirt, light: light(o.skirt, 0.2), dark: dark(o.skirt, 0.3), shadeSide: "left", seed: o.seed + 74, line: 1.7, amp: 0.5 }));
+    out.push(shape(d, o, ([[-b.waist, top], [b.waist, top], [b.hips * 1.55, hem], [0, hem - 0.02], [-b.hips * 1.55, hem]] satisfies Vec[]).map(P), { fill: o.skirt, light: light(o.skirt, 0.2), dark: dark(o.skirt, 0.3), shadeSide: "left", seed: o.seed + 74, line: 1.7, amp: 0.5 }));
   }
   // Trunk: hips, waist, chest, shoulders, a neck.
   const coatHem = 0.3 * s;
@@ -478,36 +478,36 @@ export function personFront(v: View, q: Place, o: Outfit, b: Build = REFERENCE):
   const bottom: Vec[] = o.coat === undefined ? [[-b.hips, hipY - 0.03 * s], [-b.hips * 0.4, hipY - 0.1 * s], [0, hipY - 0.13 * s], [b.hips * 0.4, hipY - 0.1 * s], [b.hips, hipY - 0.03 * s]] : [[-flare, low], [flare, low]];
   const flank = (x: number): Vec[] => [[x * b.hips, hipY + 0.04 * s], [x * b.waist, hipY + 0.17 * s], [x * (b.shoulders * 0.86 + b.chest * 0.3), shY - 0.17 * s], [x * b.shoulders * 0.98, shY - 0.08 * s], [x * b.shoulders * 0.8, shY - 0.005 * s], [x * 0.06 * s, shY + 0.03 * s]];
   const trunk: Vec[] = [...bottom, ...flank(1), ...flank(-1).reverse()];
-  out.push(shape(v, o, trunk.map(P), { fill: sleeve, light: light(sleeve, 0.2), dark: dark(sleeve, 0.3), shadeSide: "left", seed: o.seed + 75, line: 1.9, amp: 0.5 }));
+  out.push(shape(d, o, trunk.map(P), { fill: sleeve, light: light(sleeve, 0.2), dark: dark(sleeve, 0.3), shadeSide: "left", seed: o.seed + 75, line: 1.9, amp: 0.5 }));
   if (o.coat !== undefined) {
-    out.push(line(v, o, [P([0, shY - 0.05 * s]), P([0, coatHem])], { seed: o.seed + 78, weight: 1.3, color: dark(o.coat, 0.5), amp: 0.3 }));
+    out.push(line(d, o, [P([0, shY - 0.05 * s]), P([0, coatHem])], { seed: o.seed + 78, strokeWidth: 1.3, color: dark(o.coat, 0.5), amp: 0.3 }));
     for (const u of [0.15, 0.3, 0.45]) {
       const [bx, by] = P([0.025 * s, hipY + u * s - 0.1 * s]);
-      out.push(v.circle(bx, by, 0.012 * q.s, { fill: "#d8c890" }));
+      out.push(d.circle(bx, by, 0.012 * q.s, { fill: "#d8c890" }));
     }
-  } else if (o.skirt === undefined) out.push(line(v, o, [P([-b.waist * 1.02, hipY + 0.08 * s]), P([b.waist * 1.02, hipY + 0.08 * s])], { seed: o.seed + 79, weight: 2.4, color: "#2a2420", amp: 0.2 }));
-  if (o.collar !== undefined && o.coat === undefined) out.push(shape(v, o, [P([-0.1 * s, shY + 0.01 * s]), P([0.1 * s, shY + 0.01 * s]), P([0.05 * s, shY - 0.07 * s]), P([0, shY - 0.03 * s]), P([-0.05 * s, shY - 0.07 * s])], { fill: o.collar, seed: o.seed + 80, line: 1.2, amp: 0.25 }));
+  } else if (o.skirt === undefined) out.push(line(d, o, [P([-b.waist * 1.02, hipY + 0.08 * s]), P([b.waist * 1.02, hipY + 0.08 * s])], { seed: o.seed + 79, strokeWidth: 2.4, color: "#2a2420", amp: 0.2 }));
+  if (o.collar !== undefined && o.coat === undefined) out.push(shape(d, o, [P([-0.1 * s, shY + 0.01 * s]), P([0.1 * s, shY + 0.01 * s]), P([0.05 * s, shY - 0.07 * s]), P([0, shY - 0.03 * s]), P([-0.05 * s, shY - 0.07 * s])], { fill: o.collar, seed: o.seed + 80, line: 1.2, amp: 0.25 }));
   // Arms hang clear of the hips.
   for (const side of [-1, 1]) {
     const x0 = side * b.shoulders * 0.88, x1 = side * Math.max(b.shoulders * 0.98, b.hips * 1.05 + 0.04 * k);
     const sh: Vec = [x0, shY - 0.06 * s], el: Vec = [x1, shY - b.upperArm], wr: Vec = [x1 - side * 0.01, shY - b.upperArm - b.forearm];
-    if (o.limbless !== true) out.push(shape(v, o, band(sh, el, wr, 0.05 * k, 0.04 * k, 0.032 * k).map(P), { fill: side < 0 ? dark(sleeve, 0.1) : sleeve, seed: o.seed + 82 + side, line: 1.5, amp: 0.4 }));
-    out.push(shape(v, o, ellipsePts2(P([wr[0], wr[1] - 0.045 * s]), 0.032 * q.s * s, 0.05 * q.s * s), { fill: o.skin, seed: o.seed + 84 + side, line: 1.2, amp: 0.25 }));
+    if (o.limbless !== true) out.push(shape(d, o, band(sh, el, wr, 0.05 * k, 0.04 * k, 0.032 * k).map(P), { fill: side < 0 ? dark(sleeve, 0.1) : sleeve, seed: o.seed + 82 + side, line: 1.5, amp: 0.4 }));
+    out.push(shape(d, o, ellipsePts2(P([wr[0], wr[1] - 0.045 * s]), 0.032 * q.s * s, 0.05 * q.s * s), { fill: o.skin, seed: o.seed + 84 + side, line: 1.2, amp: 0.25 }));
   }
   // Head: oval face, ears, eyes, a nose and a small mouth, hair framing it.
   const [hx, hy] = P([0, headY]);
   const r = R * q.s;
-  out.push(shape(v, o, [P([-0.05 * s, shY + 0.04 * s]), P([0.05 * s, shY + 0.04 * s]), P([0.045 * s, headY - R * 0.6]), P([-0.045 * s, headY - R * 0.6])], { fill: dark(o.skin, 0.12), seed: o.seed + 86, line: 1.2, amp: 0.2 }));
-  if (o.hairdo === "bun") out.push(shape(v, o, ellipsePts2([hx, hy - r * 1.05], r * 0.42, r * 0.32), { fill: o.hair, seed: o.seed + 87, line: 1.3, amp: 0.3 }));
-  for (const side of [-1, 1]) out.push(shape(v, o, ellipsePts2([hx + side * r * 0.8, hy + r * 0.05], r * 0.14, r * 0.22), { fill: dark(o.skin, 0.08), seed: o.seed + 88 + side, line: 1.1, amp: 0.2 }));
-  out.push(shape(v, o, [[-0.78, -0.2], [-0.8, 0.35], [-0.5, 0.85], [0, 0.98], [0.5, 0.85], [0.8, 0.35], [0.78, -0.2], [0.55, -0.7], [0, -0.98], [-0.55, -0.7]].map(([fx, fy]): Vec2 => [hx + (fx ?? 0) * r, hy - (fy ?? 0) * r]), { fill: o.skin, light: light(o.skin, 0.18), seed: o.seed + 90, line: 1.7, amp: 0.35 }));
-  out.push(shape(v, o, [[-0.86, 0.1], [-0.82, 0.62], [-0.45, 1.02], [0.1, 1.08], [0.6, 0.95], [0.86, 0.55], [0.84, 0.1], [0.65, 0.42], [0.2, 0.62], [-0.35, 0.58], [-0.68, 0.4]].map(([fx, fy]): Vec2 => [hx + (fx ?? 0) * r, hy - (fy ?? 0) * r]), { fill: o.hair, light: light(o.hair, 0.15), seed: o.seed + 91, line: 1.3, amp: 0.35 }));
+  out.push(shape(d, o, [P([-0.05 * s, shY + 0.04 * s]), P([0.05 * s, shY + 0.04 * s]), P([0.045 * s, headY - R * 0.6]), P([-0.045 * s, headY - R * 0.6])], { fill: dark(o.skin, 0.12), seed: o.seed + 86, line: 1.2, amp: 0.2 }));
+  if (o.hairdo === "bun") out.push(shape(d, o, ellipsePts2([hx, hy - r * 1.05], r * 0.42, r * 0.32), { fill: o.hair, seed: o.seed + 87, line: 1.3, amp: 0.3 }));
+  for (const side of [-1, 1]) out.push(shape(d, o, ellipsePts2([hx + side * r * 0.8, hy + r * 0.05], r * 0.14, r * 0.22), { fill: dark(o.skin, 0.08), seed: o.seed + 88 + side, line: 1.1, amp: 0.2 }));
+  out.push(shape(d, o, [[-0.78, -0.2], [-0.8, 0.35], [-0.5, 0.85], [0, 0.98], [0.5, 0.85], [0.8, 0.35], [0.78, -0.2], [0.55, -0.7], [0, -0.98], [-0.55, -0.7]].map(([fx, fy]): Vec2 => [hx + (fx ?? 0) * r, hy - (fy ?? 0) * r]), { fill: o.skin, light: light(o.skin, 0.18), seed: o.seed + 90, line: 1.7, amp: 0.35 }));
+  out.push(shape(d, o, [[-0.86, 0.1], [-0.82, 0.62], [-0.45, 1.02], [0.1, 1.08], [0.6, 0.95], [0.86, 0.55], [0.84, 0.1], [0.65, 0.42], [0.2, 0.62], [-0.35, 0.58], [-0.68, 0.4]].map(([fx, fy]): Vec2 => [hx + (fx ?? 0) * r, hy - (fy ?? 0) * r]), { fill: o.hair, light: light(o.hair, 0.15), seed: o.seed + 91, line: 1.3, amp: 0.35 }));
   for (const side of [-1, 1]) {
-    out.push(v.circle(hx + side * r * 0.34, hy - r * 0.05, Math.max(1.3, r * 0.08), { fill: "#1a1010" }));
-    out.push(line(v, o, [[hx + side * r * 0.2, hy - r * 0.25], [hx + side * r * 0.5, hy - r * 0.27]], { seed: o.seed + 93 + side, weight: 1.4, color: dark(o.hair, 0.2), amp: 0.15 }));
+    out.push(d.circle(hx + side * r * 0.34, hy - r * 0.05, Math.max(1.3, r * 0.08), { fill: "#1a1010" }));
+    out.push(line(d, o, [[hx + side * r * 0.2, hy - r * 0.25], [hx + side * r * 0.5, hy - r * 0.27]], { seed: o.seed + 93 + side, strokeWidth: 1.4, color: dark(o.hair, 0.2), amp: 0.15 }));
   }
-  out.push(line(v, o, [[hx, hy + r * 0.05], [hx - r * 0.06, hy + r * 0.3], [hx + r * 0.05, hy + r * 0.33]], { seed: o.seed + 95, weight: 1.2, color: dark(o.skin, 0.45), amp: 0.1 }));
-  out.push(line(v, o, [[hx - r * 0.2, hy + r * 0.55], [hx, hy + r * 0.6], [hx + r * 0.2, hy + r * 0.55]], { seed: o.seed + 96, weight: 1.3, color: dark(o.skin, 0.5), amp: 0.1 }));
+  out.push(line(d, o, [[hx, hy + r * 0.05], [hx - r * 0.06, hy + r * 0.3], [hx + r * 0.05, hy + r * 0.33]], { seed: o.seed + 95, strokeWidth: 1.2, color: dark(o.skin, 0.45), amp: 0.1 }));
+  out.push(line(d, o, [[hx - r * 0.2, hy + r * 0.55], [hx, hy + r * 0.6], [hx + r * 0.2, hy + r * 0.55]], { seed: o.seed + 96, strokeWidth: 1.3, color: dark(o.skin, 0.5), amp: 0.1 }));
   return out;
 }
 

@@ -3,8 +3,8 @@
 // (browser/perf-page.ts) fill it, the tool (headless/perf/) reads it over the
 // DevTools protocol. Times are the page's `performance.now()` milliseconds.
 
-/** A picture key recorded (its body ran) or lowered (its tiles drawn) in a frame. */
-export interface PerfPicture {
+/** A symbol key recorded (its body ran) or lowered (its tiles drawn) in a frame. */
+export interface PerfSymbol {
   readonly key: string;
   readonly ms: number;
   readonly tiles?: number;
@@ -18,8 +18,8 @@ export interface PerfLoop {
   /** Phase milliseconds in this callback, by name (`update:tick`, `freeze`, `draw.record`, …), and how many times each ran. */
   readonly spans: Readonly<Record<string, number>>;
   readonly calls: Readonly<Record<string, number>>;
-  /** Picture versions recorded in this callback's draws. */
-  readonly recorded: readonly PerfPicture[];
+  /** Symbol versions recorded in this callback's draws. */
+  readonly recorded: readonly PerfSymbol[];
   /** The draw this callback made, if any (matches a `PerfPresent.draw`). */
   readonly draw: number | undefined;
 }
@@ -34,8 +34,8 @@ export interface PerfPresent {
   readonly submitted: number;
   gpuDone: number | undefined;
   readonly spans: Record<string, number>;
-  /** Picture tiles lowered afresh, by key. */
-  readonly lowered: readonly PerfPicture[];
+  /** Symbol tiles lowered afresh, by key. */
+  readonly lowered: readonly PerfSymbol[];
   readonly tilesDrawn: number;
   readonly tileHits: number;
 }

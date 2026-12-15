@@ -3,9 +3,9 @@ import { test } from "node:test";
 import { dateOption, sceneArgs } from "../../../src/headless/cli/args.js";
 import { CliError } from "../../../src/headless/errors.js";
 
-test("--scene alone outlines every captured frame; --scene first only the first", () => {
-  assert.deepEqual(sceneArgs(["s.ts", "--scene", "--frames", "4"]), ["s.ts", "--scene=all", "--frames", "4"]);
-  assert.deepEqual(sceneArgs(["s.ts", "--scene", "first", "--frames", "4"]), ["s.ts", "--scene=first", "--frames", "4"]);
+test("--scene alone outlines every captured tick; --scene first only the first", () => {
+  assert.deepEqual(sceneArgs(["s.ts", "--scene", "--ticks", "4"]), ["s.ts", "--scene=all", "--ticks", "4"]);
+  assert.deepEqual(sceneArgs(["s.ts", "--scene", "first", "--ticks", "4"]), ["s.ts", "--scene=first", "--ticks", "4"]);
 });
 
 test("--date takes a YYYY-MM-DD calendar date; anything else is an error", () => {

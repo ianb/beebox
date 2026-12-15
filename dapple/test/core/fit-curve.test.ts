@@ -9,9 +9,9 @@ function sample(cmds: readonly PathCommand[]): { pts: Vec2[]; ends: Vec2[]; bezi
   const pts: Vec2[] = [], ends: Vec2[] = [];
   let cur: Vec2 = [0, 0], beziers = 0;
   for (const c of cmds) {
-    if (c[0] === "move") { cur = [c[1], c[2]]; pts.push(cur); ends.push(cur); }
-    if (c[0] === "line") { cur = [c[1], c[2]]; pts.push(cur); ends.push(cur); }
-    if (c[0] === "bezier") {
+    if (c[0] === "M") { cur = [c[1], c[2]]; pts.push(cur); ends.push(cur); }
+    if (c[0] === "L") { cur = [c[1], c[2]]; pts.push(cur); ends.push(cur); }
+    if (c[0] === "C") {
       beziers++;
       for (let k = 1; k <= 600; k++) {
         const t = k / 600, u = 1 - t;
@@ -42,6 +42,13 @@ test("a noisy circle becomes a few curves that keep every point within the toler
   for (const p of pts) assert.ok(nearest(p, curve) <= 2.2, `point ${p} is ${nearest(p, curve)} from the curve`);
 });
 
+test("cornerAngle compares the turn in degrees", () => {
+  const points = square(5, 5);
+  const fit = (cornerAngle: number) => sample(fitCurve(points, { closed: true, cornerAngle, tolerance: 100 })).beziers;
+  assert.equal(fit(80), 4);
+  assert.ok(fit(100) < 4);
+});
+
 test("a square keeps its four corners, evenly or unevenly sampled", () => {
   for (const [step, step2] of [[2, 2], [1, 6]] as const) {
     const { ends } = sample(fitCurve(square(step, step2), { closed: true }));
@@ -54,7 +61,7 @@ test("a closed shape with a single corner keeps it and goes all the way round", 
   const pts: Vec2[] = Array.from({ length: 200 }, (_, i) => { const a = (i / 200) * Math.PI * 2, k = Math.abs(Math.sin(a / 2)); return [Math.sin(a) * 60 * k, -Math.cos(a) * 80]; });
   const cmds = fitCurve(pts, { closed: true });
   const { ends, pts: curve } = sample(cmds);
-  assert.equal(cmds.at(-1)?.[0], "close");
+  assert.equal(cmds.at(-1)?.[0], "Z");
   assert.ok(nearest([0, -80], ends) < 1e-6, "the tip is a segment end");
   for (const p of pts) assert.ok(nearest(p, curve) <= 2.7, `point ${p} is on the curve`);
 });
@@ -62,10 +69,10 @@ test("a closed shape with a single corner keeps it and goes all the way round", 
 test("a smooth closed outline stays smooth where it starts", () => {
   const pts: Vec2[] = Array.from({ length: 120 }, (_, i) => { const a = 0.7 + (i / 120) * Math.PI * 2; return [Math.cos(a) * 50, Math.sin(a) * 30]; });
   const cmds = fitCurve(pts, { closed: true });
-  const first = cmds.find((c) => c[0] === "bezier"), last = cmds.findLast((c) => c[0] === "bezier");
-  assert.ok(first?.[0] === "bezier" && last?.[0] === "bezier");
+  const first = cmds.find((c) => c[0] === "C"), last = cmds.findLast((c) => c[0] === "C");
+  assert.ok(first?.[0] === "C" && last?.[0] === "C");
   const start = cmds[0];
-  assert.ok(start?.[0] === "move");
+  assert.ok(start?.[0] === "M");
   const out = Math.atan2(first[2] - start[2], first[1] - start[1]), back = Math.atan2(start[2] - last[4], start[1] - last[3]);
   assert.ok(Math.abs(Math.atan2(Math.sin(out - back), Math.cos(out - back))) < 0.05, "the tangent leaving the start matches the one arriving");
 });
@@ -92,7 +99,7 @@ test("a fit never strays far from its points, even when a refining step goes wro
 test("degenerate input gives no commands or a straight segment, never NaN", () => {
   assert.deepEqual(fitCurve([]), []);
   assert.deepEqual(fitCurve([[3, 3], [3, 3], [3, 3]], { closed: true }), []);
-  assert.deepEqual(fitCurve([[0, 0], [0, 0], [10, 0]]), [["move", 0, 0], ["line", 10, 0]]);
+  assert.deepEqual(fitCurve([[0, 0], [0, 0], [10, 0]]), [["M", 0, 0], ["L", 10, 0]]);
   const odd = fitCurve([[0, 0], [5, 5], [5, 5], [Number.NaN, 1], [10, 0]]);
   for (const c of odd) for (const v of c.slice(1)) assert.ok(typeof v === "number" && Number.isFinite(v));
 });

@@ -9,7 +9,7 @@ import { tmpDir } from "../../helpers.js";
 import type { DevLoopCase, Model } from "./cases.js";
 
 export interface CaseOutput {
-  /** The run's error line (`frame N: error in <step>: Name: message`), or undefined when the run finished. */
+  /** The run's error line (`tick N: error in <step>: Name: message`), or undefined when the run finished. */
   readonly error: string | undefined;
   readonly transcript: string;
   /** The transcript's warning lines. */
@@ -21,13 +21,13 @@ const tick = (m: Model, msg: Msg): Model => (msg.type === "tick" ? { ...m, t: m.
 export async function runCase(c: DevLoopCase): Promise<CaseOutput> {
   const outDir = tmpDir();
   const module = toTeaModule({
-    canvas: c.canvas ?? { width: 80, height: 60 },
-    params: c.params ?? {},
+    size: c.size ?? { width: 80, height: 60 },
+    accepts: { time: "always", params: c.params ?? {} },
     init: (): Model => ({ t: 0, color: "#2a9d8f" }),
     update: c.update ?? tick,
     draw: c.draw,
   });
-  const result = await teaRun({ sketchPath: `dev-loop/${c.id}`, module, outDir, frames: c.frames ?? 1, every: 1, seed: 1, fps: 60, ratio: 1, scene: true, events: [], eventsPath: undefined });
+  const result = await teaRun({ sketchPath: `dev-loop/${c.id}`, module, outDir, ticks: c.ticks ?? 1, every: 1, seed: 1, tickRate: 60, ratio: 1, scene: true, inputs: [], inputsPath: undefined });
   const file = join(outDir, "transcript.md");
   const transcript = existsSync(file) ? readFileSync(file, "utf8") : "";
   return { error: result.errors[0], transcript, warnings: transcript.split("\n").filter((l) => l.includes("** warn: ")) };

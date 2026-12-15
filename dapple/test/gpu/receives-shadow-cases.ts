@@ -7,7 +7,7 @@ import type { TestContext } from "node:test";
 import type { GpuHandle } from "../../src/device/open.js";
 import type { Pixels } from "../../src/gpu/renderer.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
-import type { Drawing, Material, View } from "../../src/core/tea.js";
+import type { Drawing, Material, DrawTools } from "../../src/core/tea.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import { renderOnce, rgbaAt } from "./render.js";
 
@@ -24,22 +24,22 @@ function linear(px: Pixels, at: readonly [number, number]): number {
 }
 
 /** A lit group with one low lamp at the left, hard shadows; `body` draws everything else. */
-function lit(body: (v: View) => Drawing) {
-  return (v: View): Drawing => v.group({ lighting: { ambient: "#202020", shadows: "hard" } }, [
-    body(v),
-    v.light({ kind: "point", at: [30, 60], height: 60, energy: 2, reach: 600 }),
+function lit(body: (d: DrawTools) => Drawing) {
+  return (d: DrawTools): Drawing => d.group({ lighting: { ambient: "#202020", shadows: "hard" } }, [
+    body(d),
+    d.light({ kind: "point", at: [30, 60], height: 60, energy: 2, reach: 600 }),
   ]);
 }
 
-const caster = (v: View): Drawing => v.rect(70, 30, 20, 60, { fill: "#606060", material: CASTER });
+const caster = (d: DrawTools): Drawing => d.rect(70, 30, 20, 60, { fill: "#606060", material: CASTER });
 
 /** A sky (upper part, non-receiving) over a floor (lower part, receiving), and a caster across both. */
 export async function skyKeepsLight(handle: GpuHandle, t: TestContext): Promise<void> {
-  const scene = (a: { sky: Material | undefined; caster: boolean }) => lit((v) => {
+  const scene = (a: { sky: Material | undefined; caster: boolean }) => lit((d) => {
     const out: Drawing[] = [];
-    out.push(v.rect(0, 0, 200, 60, { fill: "#a0a0a0", ...(a.sky === undefined ? {} : { material: a.sky }) }));
-    out.push(v.rect(0, 60, 200, 60, { fill: "#a0a0a0" }));
-    if (a.caster) out.push(caster(v));
+    out.push(d.rect(0, 0, 200, 60, { fill: "#a0a0a0", ...(a.sky === undefined ? {} : { material: a.sky }) }));
+    out.push(d.rect(0, 60, 200, 60, { fill: "#a0a0a0" }));
+    if (a.caster) out.push(caster(d));
     return out;
   });
   const open = await renderOnce(handle, { size, draw: scene({ sky: SKY, caster: false }) });
@@ -61,10 +61,10 @@ export async function skyKeepsLight(handle: GpuHandle, t: TestContext): Promise<
  * its antialiased edge included; the same disc receiving does.
  */
 export async function translucentNonReceiver(handle: GpuHandle): Promise<void> {
-  const scene = (a: { material: Material | undefined; caster: boolean }) => lit((v) => {
+  const scene = (a: { material: Material | undefined; caster: boolean }) => lit((d) => {
     const out: Drawing[] = [];
-    out.push(v.circle(140, 60, 30.5, { fill: "rgba(160,160,160,0.5)", ...(a.material === undefined ? {} : { material: a.material }) }));
-    if (a.caster) out.push(caster(v));
+    out.push(d.circle(140, 60, 30.5, { fill: "rgba(160,160,160,0.5)", ...(a.material === undefined ? {} : { material: a.material }) }));
+    if (a.caster) out.push(caster(d));
     return out;
   });
   const open = await renderOnce(handle, { size, draw: scene({ material: SKY, caster: false }) });
@@ -84,11 +84,11 @@ export async function translucentNonReceiver(handle: GpuHandle): Promise<void> {
 
 /** The same half-transparent non-receiving shape over an opaque receiving floor receives half the shadow. */
 export async function halfOverReceiver(handle: GpuHandle, t: TestContext): Promise<void> {
-  const scene = (a: { material: Material | undefined; caster: boolean }) => lit((v) => {
+  const scene = (a: { material: Material | undefined; caster: boolean }) => lit((d) => {
     const out: Drawing[] = [];
-    out.push(v.rect(0, 0, 200, 120, { fill: "#a0a0a0" }));
-    out.push(v.rect(110, 20, 60, 80, { fill: "rgba(160,160,160,0.5)", ...(a.material === undefined ? {} : { material: a.material }) }));
-    if (a.caster) out.push(caster(v));
+    out.push(d.rect(0, 0, 200, 120, { fill: "#a0a0a0" }));
+    out.push(d.rect(110, 20, 60, 80, { fill: "rgba(160,160,160,0.5)", ...(a.material === undefined ? {} : { material: a.material }) }));
+    if (a.caster) out.push(caster(d));
     return out;
   });
   const u = linear(await renderOnce(handle, { size, draw: scene({ material: SKY, caster: false }) }), BEHIND);
@@ -99,28 +99,28 @@ export async function halfOverReceiver(handle: GpuHandle, t: TestContext): Promi
   assert.ok(Math.abs(h - (u + f) / 2) < 0.05 * u, "half the pixel's material receives no shadow: half the shadow");
 }
 
-/** A placement's `material` supplies `receivesShadow` to the picture's shapes that have none. */
+/** A placement's `material` supplies `receivesShadow` to the symbol's shapes that have none. */
 export async function placedNonReceiver(handle: GpuHandle): Promise<void> {
-  const scene = (a: { material: Material | undefined; caster: boolean }) => lit((v) => {
+  const scene = (a: { material: Material | undefined; caster: boolean }) => lit((d) => {
     const out: Drawing[] = [];
-    const sky = v.picture({ key: "sky", width: 200, height: 120 }, () => v.rect(0, 0, 200, 120, { fill: "#a0a0a0" }));
-    out.push(v.place(sky, 0, 0, a.material === undefined ? {} : { material: a.material }));
-    if (a.caster) out.push(caster(v));
+    const sky = d.symbol({ key: "sky", width: 200, height: 120 }, () => d.rect(0, 0, 200, 120, { fill: "#a0a0a0" }));
+    out.push(d.use(sky, 0, 0, a.material === undefined ? {} : { material: a.material }));
+    if (a.caster) out.push(caster(d));
     return out;
   });
   const open = await renderOnce(handle, { size, draw: scene({ material: SKY, caster: false }) });
   const kept = await renderOnce(handle, { size, draw: scene({ material: SKY, caster: true }) });
   const shaded = await renderOnce(handle, { size, draw: scene({ material: undefined, caster: true }) });
-  assert.ok(linear(shaded, BEHIND) < 0.3 * linear(open, BEHIND), "placed without it, the picture takes the shadow");
+  assert.ok(linear(shaded, BEHIND) < 0.3 * linear(open, BEHIND), "placed without it, the symbol takes the shadow");
   assert.deepEqual(rgbaAt(kept, BEHIND), rgbaAt(open, BEHIND), "placed with receivesShadow: false, it keeps its lit pixels");
 }
 
 /** A non-receiving caster still casts onto a receiving floor. */
 export async function nonReceivingCaster(handle: GpuHandle): Promise<void> {
-  const scene = (material: Material | undefined) => lit((v) => {
+  const scene = (material: Material | undefined) => lit((d) => {
     const out: Drawing[] = [];
-    out.push(v.rect(0, 0, 200, 120, { fill: "#a0a0a0" }));
-    if (material !== undefined) out.push(v.rect(70, 30, 20, 60, { fill: "#606060", material }));
+    out.push(d.rect(0, 0, 200, 120, { fill: "#a0a0a0" }));
+    if (material !== undefined) out.push(d.rect(70, 30, 20, 60, { fill: "#606060", material }));
     return out;
   });
   const open = await renderOnce(handle, { size, draw: scene(undefined) });
@@ -133,10 +133,10 @@ export async function materialLayerCount(handle: GpuHandle): Promise<void> {
   const jobs = async (material: Material | undefined): Promise<number> => {
     const renderer = new GpuRenderer(handle);
     try {
-      const scene = new SceneRecorder(size).record(lit((v) => {
+      const scene = new SceneRecorder(size).record(lit((d) => {
         return [
-          v.rect(0, 0, 200, 120, { fill: "#a0a0a0", ...(material === undefined ? {} : { material }) }),
-          caster(v),
+          d.rect(0, 0, 200, 120, { fill: "#a0a0a0", ...(material === undefined ? {} : { material }) }),
+          caster(d),
         ];
       })).scene;
       await renderer.render(scene, 1);

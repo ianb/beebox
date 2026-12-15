@@ -147,7 +147,7 @@ importers:
         specifier: ^3.4.8
         version: 3.4.8
       esbuild:
-        specifier: ^0.25.12
+        specifier: 0.25.12
         version: 0.25.12
       execa:
         specifier: ^9.6.1
@@ -213,7 +213,7 @@ importers:
         specifier: ^1.6.3
         version: 1.6.4
       sharp:
-        specifier: ^0.35.3
+        specifier: 0.35.3
         version: 0.35.3(@types/node@24.13.3)
       simple-git:
         specifier: ^3.32.3
@@ -592,9 +592,21 @@ importers:
       '@napi-rs/canvas':
         specifier: 1.1.0
         version: 1.1.0
+      '@typescript/native':
+        specifier: npm:typescript@7.0.2
+        version: typescript@7.0.2
+      esbuild:
+        specifier: 0.25.12
+        version: 0.25.12
       marked:
         specifier: 18.2.1
         version: 18.2.1
+      sharp:
+        specifier: 0.35.3
+        version: 0.35.3(@types/node@24.13.3)
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
       webgpu:
         specifier: 0.6.2
         version: 0.6.2
@@ -614,15 +626,9 @@ importers:
       '@types/react-dom':
         specifier: ^18.3.0
         version: 18.3.7(@types/react@18.3.29)
-      '@typescript/native':
-        specifier: npm:typescript@7.0.2
-        version: typescript@7.0.2
       '@webgpu/types':
         specifier: 0.1.74
         version: 0.1.74
-      esbuild:
-        specifier: 0.25.12
-        version: 0.25.12
       eslint:
         specifier: 9.39.4
         version: 9.39.4(jiti@2.7.0)
@@ -662,12 +668,6 @@ importers:
       react-dom:
         specifier: ^18.3.1
         version: 18.3.1(react@18.3.1)
-      sharp:
-        specifier: 0.35.3
-        version: 0.35.3(@types/node@24.13.3)
-      tsx:
-        specifier: ^4.23.15
-        version: 4.23.15
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'

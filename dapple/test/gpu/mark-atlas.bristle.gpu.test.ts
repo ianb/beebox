@@ -8,6 +8,7 @@
 // limit fails naming its call. `brushStability` (renderer.gpu.test.ts) moves a
 // bristle stroke. One Dawn device for the file; skipped, with a message, where
 // Dawn finds no adapter.
+import { GOLDEN } from "../brushes/golden-brushes.js";
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import type { TestContext } from "node:test";
@@ -31,7 +32,7 @@ import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import { brushRequests } from "../brushes/requests.js";
 import type { GoldenBristleContour, GoldenRun } from "../brushes/golden.js";
 import { goldenBristles } from "../brushes/golden.js";
-import { drawSheet } from "./brush-sheet.js";
+import { drawGoldenSheet, drawSheet } from "./brush-sheet.js";
 import { BRISTLES_SIZE, drawBristleJitter, drawBristles } from "./bristles.js";
 
 let gpu: GpuHandle | undefined;
@@ -247,10 +248,48 @@ function reportStrips(t: TestContext, a: { w: StripWorst; what: string }): void 
 
 const scene = (size: { width: number; height: number }, draw: Parameters<SceneRecorder["record"]>[0]): Scene => new SceneRecorder(size).record(draw).scene;
 
+test("paint tapers at lift-off and oil leaves a recovered dip alone", async (t) => {
+  const handle = needGpu(t);
+  if (handle === undefined) return;
+  // At width 11 the stroke has six bristles. Bristle 1 runs dry at 78.6%,
+  // well before the short release starts at 92%, then makes contact again.
+  const release = [[0, 1], [0.92, 1], [1, 0]] as const;
+  const dip = [[0, 1], [0.2, 1], [0.5, 0.1], [0.8, 1], [1, 1]] as const;
+  const renderer = new GpuRenderer(handle);
+  try {
+    for (const [brush, pressure] of [["oil", release], ["oil", "taper"], ["oil", dip], ["gouache", release], ["acrylic", release]] as const) {
+      const stroke = scene({ width: 446, height: 40 }, (d) => d.line(20, 20, 426, 20, { brush, strokeWidth: 11, stroke: "#b0563a", gesture: { seed: 5, pressure } }));
+      const [placed] = placeBristles(brushRequests(stroke, handle.colors), 1);
+      assert.ok(placed);
+      assert.equal(placed.brush.bristles, 6);
+      const { data, count } = await renderer.bristleStrips([placed.job]);
+      const length = count / placed.brush.bristles * RUN_FLOATS;
+      const strip = new Float32Array(data).subarray(length, 2 * length);
+      // Each vertex carries alpha at 7, film at 27, width taper at 28 and
+      // either end distance or negative lift at 29 (shader-bristle.ts).
+      const start = strip.findIndex((v, i) => i % RUN_FLOATS === 7 && v > 0) - 7;
+      assert.ok(start >= 0);
+      if (pressure === dip) {
+        assert.ok(strip.every((v, i) => i % RUN_FLOATS !== 29 || v >= 0), "no lift on the control");
+        continue;
+      }
+      assert.equal(strip[start + 28] === 0, pressure === "taper", "only a light entry starts at zero width");
+      for (let i = start; i < length; i += RUN_VERTICES * RUN_FLOATS) {
+        assert.ok((strip[i + 7] ?? 0) > 0, "one continuous strip through the dry gaps");
+      }
+      const tip = strip.subarray(-RUN_FLOATS);
+      assert.ok((tip[29] ?? 0) < -0.99, "lift reaches the tip");
+      assert.ok((tip[28] ?? 1) < 0.001, "the tip closes");
+    }
+  } finally {
+    renderer.destroy();
+  }
+});
+
 test("the bristles entry writes the brush sheet's and the focused bristle strips as the CPU did, at ratio 1 and 2", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const cases = [["brush sheet", scene({ width: 640, height: 480 }, (v) => drawSheet(v)), "sheet"], ["focused", scene(BRISTLES_SIZE, drawBristles), "focused"]] as const;
+  const cases = [["brush sheet", scene({ width: 640, height: 480 }, drawGoldenSheet), "sheet"], ["focused", scene(BRISTLES_SIZE, drawBristles), "focused"]] as const;
   for (const [what, s, golden] of cases) {
     for (const ratio of [1, 2]) {
       const w = await compareStrips(handle, { reqs: brushRequests(s, handle.colors), ratio, golden: `${golden}-r${ratio}` });
@@ -279,7 +318,7 @@ function bristleLimit(jobs: readonly BrushJob[]): number {
 test("with the buffer limit forced small, bristle batches split only between bristles and write the same bytes", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const reqs = [...brushRequests(scene({ width: 640, height: 480 }, (v) => drawSheet(v)), handle.colors), ...brushRequests(scene(BRISTLES_SIZE, drawBristles), handle.colors)];
+  const reqs = [...brushRequests(scene({ width: 640, height: 480 }, (d) => drawSheet(d)), handle.colors), ...brushRequests(scene(BRISTLES_SIZE, drawBristles), handle.colors)];
   for (const ratio of [1, 2]) {
     const jobs = placeBristles(reqs, ratio).map((p) => p.job);
     const limit = bristleLimit(jobs);
@@ -318,7 +357,7 @@ test("with the buffer limit forced small, bristle batches split only between bri
 test("with the buffer limit forced small, bristle frames draw the same pixels over several batches", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const cases = [["brush sheet", scene({ width: 640, height: 480 }, (v) => drawSheet(v))], ["focused", scene(BRISTLES_SIZE, drawBristles)], ["jitter", scene(BRISTLES_SIZE, drawBristleJitter)]] as const;
+  const cases = [["brush sheet", scene({ width: 640, height: 480 }, (d) => drawSheet(d))], ["focused", scene(BRISTLES_SIZE, drawBristles)], ["jitter", scene(BRISTLES_SIZE, drawBristleJitter)]] as const;
   for (const [what, s] of cases) {
     const reqs = brushRequests(s, handle.colors);
     const limit = Math.max(bristleLimit(placeBristles(reqs, 2).map((p) => p.job)), 1024);
@@ -343,10 +382,10 @@ test("with the buffer limit forced small, bristle frames draw the same pixels ov
 test("a bristle larger than one buffer fails, naming its call", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const s = scene({ width: 600, height: 40 }, (v) => {
+  const s = scene({ width: 600, height: 40 }, (d) => {
     return [
-      v.line(4, 10, 12, 10, { stroke: "#000", weight: 4, brush: "bristle" }),
-      v.line(10, 20, 590, 30, { stroke: "#000", weight: 4, brush: "bristle" }),
+      d.line(4, 10, 12, 10, { stroke: "#000", strokeWidth: 4, brush: "bristle" }),
+      d.line(10, 20, 590, 30, { stroke: "#000", strokeWidth: 4, brush: "bristle" }),
     ];
   });
   const renderer = new GpuRenderer(handle, { brushLimit: 16384 });
@@ -367,7 +406,7 @@ test("a one-sample bristle dot far below 0.05 brush px is drawn at a high pixel 
   const handle = needGpu(t);
   if (handle === undefined) return;
   // Weight 0.1, even pressure: radius 0.05 brush px, 1.6 device px at ratio 32. The stamp rule would skip it.
-  const draw = (v: Parameters<Parameters<SceneRecorder["record"]>[0]>[0]): Drawing => v.line(5, 5, 5, 5, { stroke: "#000", weight: 0.1, brush: "bristle", gesture: { pressure: "even" } });
+  const draw = (d: Parameters<Parameters<SceneRecorder["record"]>[0]>[0]): Drawing => d.line(5, 5, 5, 5, { stroke: "#000", strokeWidth: 0.1, brush: GOLDEN.bristle, gesture: { pressure: "even" } });
   const s = scene({ width: 10, height: 10 }, draw);
   const w = await compareStrips(handle, { reqs: brushRequests(s, handle.colors), ratio: 32, golden: "dot-r32" });
   reportStrips(t, { w, what: "dot, ratio 32" });

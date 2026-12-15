@@ -72,18 +72,18 @@ test("pink and brown noise are as loud as white at their peaks and duller; an at
   assert.ok(level([0, 0.05]) < 0.05 && level([0.45, 0.55]) > 4 * level([0, 0.05]) && level([0.95, 1]) < 0.05, "silent at both ends, loudest at the attack's end");
 });
 
-test("mix places voices at their frame, cuts at the end, and never clips", () => {
+test("mix places voices at their tick, cuts at the end, and never clips", () => {
   const voices: Voice[] = [
     { id: "x", at: 30, kind: "tone", freq: 440, duration: 1, gain: 1 },
     { id: "y", at: 30, kind: "tone", freq: 440, duration: 1, gain: 1 },
     { id: "late", at: 600, kind: "noise", duration: 0.1 },
   ];
-  const out = mix(voices, { frames: 120, fps: 60, sampleRate: SAMPLE_RATE });
+  const out = mix(voices, { ticks: 120, tickRate: 60, sampleRate: SAMPLE_RATE });
   assert.equal(out.length, 2 * SAMPLE_RATE);
   assert.equal(
     Math.max(...out.slice(0, SAMPLE_RATE / 2 - 1).map(Math.abs)),
     0,
-    "silent before frame 30",
+    "silent before tick 30",
   );
   assert.ok(Math.max(...out.map(Math.abs)) <= 1);
 });

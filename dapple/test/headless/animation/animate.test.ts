@@ -17,14 +17,14 @@ type Px = readonly (readonly [number, number, number, number])[];
 function runDir(...args: [frames: number, fps: number, pngs: Readonly<Record<number, Px>>]): string {
   const [frames, fps, pngs] = args;
   const dir = mkdtempSync(join(tmpdir(), "dapple-animate-"));
-  writeFileSync(join(dir, "transcript.md"), `# dapple transcript\n\n- sketch: \`x.ts\`\n- seed: 42\n- fps: ${fps}\n- frames: ${frames}\n- canvas: 3x2\n`);
+  writeFileSync(join(dir, "transcript.md"), `# dapple transcript\n\n- sketch: \`x.ts\`\n- seed: 42\n- tick rate: ${fps}\n- ticks: ${frames}\n- logical size: 3x2\n`);
   for (const [n, px] of Object.entries(pngs)) {
     const c = new Canvas(3, 2);
     const ctx = c.getContext("2d");
     const image = ctx.createImageData(3, 2);
     for (const [i, p] of px.entries()) image.data.set(p, i * 4);
     ctx.putImageData(image, 0, 0);
-    writeFileSync(join(dir, `frame-${n.padStart(4, "0")}.png`), c.encodeSync("png"));
+    writeFileSync(join(dir, `tick-${n.padStart(4, "0")}.png`), c.encodeSync("png"));
   }
   return dir;
 }
@@ -36,7 +36,7 @@ const at = (data: Uint8ClampedArray, [x, y, w]: readonly [number, number, number
 
 test("timeline: frames with no PNG of their own hold the newest one before them, through the last frame", () => {
   assert.deepEqual(timeline([0, 2, 3], 6), [{ file: 0, count: 2 }, { file: 2, count: 1 }, { file: 3, count: 3 }]);
-  assert.throws(() => timeline([1, 2], 4), /frame-0000\.png not found/u);
+  assert.throws(() => timeline([1, 2], 4), /tick-0000\.png not found/u);
 });
 
 test("durations are rounded so their sum stays on frames ÷ fps", () => {
@@ -97,12 +97,12 @@ test("animate refuses a fractional nearest scale and a directory without a trans
 
 test("animate refuses a failed run, and frames that change size", async () => {
   const failed = runDir(120, 10, { 0: [R, R, R, R, R, R] });
-  writeFileSync(join(failed, "transcript.md"), `${readFileSync(join(failed, "transcript.md"), "utf8")}\nframe 2: error in draw: TypeError: x is undefined\n`);
+  writeFileSync(join(failed, "transcript.md"), `${readFileSync(join(failed, "transcript.md"), "utf8")}\ntick 2: error in draw: TypeError: x is undefined\n`);
   await assert.rejects(animate({ dir: failed, out: join(failed, "a.webp") }), /the run failed/u);
   const dir = runDir(2, 10, { 0: [R, R, R, R, R, R] });
   const wide = new Canvas(4, 2);
   wide.getContext("2d").fillRect(0, 0, 4, 2);
-  writeFileSync(join(dir, "frame-0001.png"), wide.encodeSync("png"));
+  writeFileSync(join(dir, "tick-0001.png"), wide.encodeSync("png"));
   await assert.rejects(animate({ dir, out: join(dir, "a.webp") }), /4x2 after scaling, but the first frame is 3x2/u);
 });
 
@@ -126,7 +126,7 @@ test("the alpha flag is set only when a frame carries alpha", async () => {
 
 test("a logged message that mentions an error does not count as a failed run", async () => {
   const dir = runDir(1, 10, { 0: [R, R, R, R, R, R] });
-  writeFileSync(join(dir, "transcript.md"), `${readFileSync(join(dir, "transcript.md"), "utf8")}\n**[frame 0]** log: parser output:\nerror in draw: sample diagnostic\n`);
+  writeFileSync(join(dir, "transcript.md"), `${readFileSync(join(dir, "transcript.md"), "utf8")}\n**[tick 0]** log: parser output:\nerror in draw: sample diagnostic\n`);
   const r = await animate({ dir, out: join(dir, "a.webp") });
   assert.equal(r.shown, 1);
 });

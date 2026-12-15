@@ -94,6 +94,11 @@ export async function reserveOut(boxRoot: string, out: string): Promise<{ target
   }
 }
 
+/** True when `dir` exists and is not empty: dapple creates its output folder before the first image, so an empty one is no output. */
+export async function holdsFiles(dir: string): Promise<boolean> {
+  return existsSync(dir) && (await fs.readdir(dir)).length > 0;
+}
+
 /**
  * Publish a finished `--out` run: rename `staging/out` onto the empty reserved `target`, then remove the empty
  * staging folder. A run that wrote no transcript (or never started) removes its staging folder and the empty
@@ -104,7 +109,7 @@ export async function publishOut(boxRoot: string, dirs: { staging: string; targe
   const written = path.join(staging, "out");
   const rel = (p: string): string => path.relative(boxRoot, p);
   if (!existsSync(path.join(written, "transcript.md"))) {
-    const wrote = existsSync(written);
+    const wrote = await holdsFiles(written);
     // Both are this run's own: the staging folder was created exclusively, and the target is removed only while empty.
     const [, emptied] = await Promise.allSettled([fs.rm(staging, { recursive: true, force: true }), fs.rmdir(target)]);
     const kept = emptied.status === "rejected" && existsSync(target);

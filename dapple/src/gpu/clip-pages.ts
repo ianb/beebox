@@ -39,7 +39,7 @@ function drawPage(clips: readonly ClipMask[], a: { f: Frame; tex: GPUTexture }):
     const parent = c.parent === null ? undefined : { box: c.parent.box, slot: c.parent.slot };
     const self = { box: c.box, slot: c.slot };
     if (c.piece !== undefined) return { box, src: c.piece.rect === undefined ? 0 : 7, cov: { o: rectO(c.piece.box), slot: [c.piece.slot?.x ?? 0, c.piece.slot?.y ?? 0] }, rect: c.piece.rect, clip: self, parent };
-    return { box, src: 1, rings: c.rings, clip: self, parent };
+    return { box, src: c.evenodd === true ? 2 : 1, shapes: c.shapes, clip: self, parent };
   });
   const packed = pack(recs, { rect: { x0: 0, y0: 0, x1: tex.width, y1: tex.height }, tex });
   const g0 = f.groups.get(f.pipes.g0, [storage(f, packed.draws), storage(f, packed.stops), storage(f, packed.edges)]);

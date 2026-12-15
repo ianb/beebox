@@ -1,5 +1,5 @@
 // The path of the node being lowered (draft section 10), for render errors:
-// `group "room" > place picture "citizen" > circle #4`. Lowering keeps one
+// `group "room" > use symbol "citizen" > circle #4`. Lowering keeps one
 // name per open node; an error raised inside a node that does not fit the
 // renderer becomes a `GpuRenderError` naming the path (the innermost node,
 // where it was raised), with the original as its cause.
@@ -26,16 +26,16 @@ export class NodePath {
     return this.#open.map((o) => o.index).join(".");
   }
 
-  /** Every open placed picture's key, outermost first. */
-  get pictures(): string[] {
-    return this.#open.flatMap((o) => (o.n?.kind === "place" ? [o.n.picture.key] : []));
+  /** Every open placed symbol's key, outermost first. */
+  get symbols(): string[] {
+    return this.#open.flatMap((o) => (o.n?.kind === "use" ? [o.n.symbol.key] : []));
   }
 
-  /** The innermost open placed picture's key, if any. */
-  get picture(): string | undefined {
+  /** The innermost open placed symbol's key, if any. */
+  get symbol(): string | undefined {
     for (let i = this.#open.length - 1; i >= 0; i--) {
       const n = this.#open[i]?.n;
-      if (n?.kind === "place") return n.picture.key;
+      if (n?.kind === "use") return n.symbol.key;
     }
     return undefined;
   }

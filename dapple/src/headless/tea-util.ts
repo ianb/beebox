@@ -1,14 +1,15 @@
-// The `Util` a headless run hands to `init` and `update`: the run's seeded
-// random stream, a live view of the params, the run's date (`u.today`), `log`,
+// The `UpdateTools` a headless run hands to `init` and `update`: the run's seeded
+// random stream, a live view of the params, the run's date (`u.clock.date`), `log`,
 // engagement names (`u.handled`), and text measured as the run's `draw` lays it
 // out. No drawing surface and no GPU object: `update` cannot paint.
+import { placeLabels } from "../core/callouts/layout.js";
 import type { TextBounds, TextBox, TextOptions, TextRun } from "../core/paint.js";
 import { checkContent } from "../core/text/measure.js";
 import type { SeededRandom } from "../core/prng.js";
 import { recordOf } from "../core/records.js";
 import { scaleNote } from "../core/sound/notes.js";
 import type { ScaleName } from "../core/sound/notes.js";
-import type { ParamsDecl, ParamValues, Util } from "../core/tea.js";
+import type { ParamsDecl, ParamValues } from "../core/tea.js";
 import { SketchUsageError } from "./errors.js";
 import { atSketchLine } from "../scene/call-site.js";
 
@@ -18,7 +19,7 @@ export interface UtilText {
   bounds(...args: [string | readonly TextRun[], TextBox, TextOptions?]): TextBounds;
 }
 
-export class TeaUtil<D extends ParamsDecl> implements Util<D> {
+export class TeaUtil<D extends ParamsDecl> {
   readonly #random: SeededRandom;
   readonly #getParams: () => ParamValues<D>;
   readonly #onHandled: (name: string) => void;
@@ -82,8 +83,9 @@ export class TeaUtil<D extends ParamsDecl> implements Util<D> {
     return this.#text.width(content, options);
   }
 
+  readonly placeLabels = placeLabels;
   textBounds(...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]): TextBounds {
-    checkContent(content, { call: "u.textBounds", options });
+    checkContent(content, { call: "u.textBounds", box, options });
     return this.#text.bounds(content, box, options);
   }
 }

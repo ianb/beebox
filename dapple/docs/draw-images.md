@@ -1,44 +1,57 @@
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
+
 # Images
 <!-- Produced from dapple/facts/draw-images.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `import photo from "./photo.png"`, `export const images = { photo }`, `v.image(name)`.
+Covers `import photo from "./photo.png"`, `export const images = { photo }`, `d.image(name)`, `preserveAspectRatio`.
 
 ## Drawing an image file
 
-A sketch draws a PNG, WebP, AVIF or JPEG file that sits beside it: a photo
+A figure draws a PNG, WebP, AVIF or JPEG file that sits beside it: a photo
 background, a sprite, a texture. The import is the file's bytes; the runtime decodes each
-declared image once, before `init`, and `v.image(name)` hands it back as a
-`Picture`.
+declared image once, before `init`, and `d.image(name)` hands it back as a
+`DrawingSymbol`.
 
 ```ts
 import photo from "./photo.png";
 
 export const images = { photo };
 
-export function draw(v: View): RootDrawing {
-  const pic = v.image("photo");
+export function draw(d: DrawTools): RootDrawing {
+  const pic = d.image("photo");
   // Fit the canvas width, keeping its shape.
-  const s = v.width / pic.width;
-  return [v.at({ scale: s }, [v.place(pic, 0, 0)])];
+  const s = d.width / pic.width;
+  return [d.group({ scale: s }, [d.use(pic, 0, 0)])];
 }
 ```
 
-- **Import** a file beside the sketch: `import photo from "./photo.png"`
+- **Import** a file beside the figure: `import photo from "./photo.png"`
   (a `Uint8Array`; `.webp`, `.avif`, `.jpg` and `.jpeg` alike, in lower
   or upper case, so a camera's `IMG_1.JPG` works; mixed case such as
   `.Jpg` does not). In a Bee Box figure, a file elsewhere in the box works
   too: `import photo from "@/files/photo.png"`. Nothing is fetched at run
   time.
 - **Declare** each image in `export const images = { name: bytes }`. Only
-  declared images can be drawn; `v.image` with another name is an error
+  declared images can be drawn; `d.image` with another name is an error
   that lists the declared names. A Bee Box figure lists `images` in the
-  module it hands to `mountSketch`, beside `init`, `update` and `draw`.
-- **Draw** with `v.place(v.image(name), x, y, options?)`, like any picture:
-  its `width` and `height` are the file's pixels, `at` scales and rotates
+  module it hands to `mountFigure`, beside `init`, `update` and `draw`.
+- **Draw** with `d.use(d.image(name), x, y, options?)`, like any symbol:
+  its `width` and `height` are the file's pixels, `d.group` scales and rotates
   it (scaled up, it blurs), and `opacity`, `tint` and `blend` apply.
-  Call `v.image` in each `draw`; the decoded image is kept for the run.
+  Call `d.image` in each `draw`; the decoded image is kept for the run.
+- **Fit in a box** with `d.image("photo", { x: 10, y: 20, width: 80, height: 80, preserveAspectRatio: "xMidYMin slice" })`.
+  This returns a drawing. Give the box a `name` for hits and optionally
+  a `hitPad`. The top left defaults to (0, 0). A zero width or height
+  draws nothing. Negative sizes are errors.
+- The SVG default `"xMidYMid meet"` centers the whole image at the largest
+  scale that fits. Blank margins miss the image. Use `slice` after the
+  alignment to cover the box and crop the excess, including for hits.
+  For the nine alignments combine `xMin`, `xMid` or `xMax` (left, center,
+  right) with `YMin`, `YMid` or `YMax` (top, middle, bottom). For example,
+  `"xMaxYMin"` means `"xMaxYMin meet"`. Use `"none"` to stretch the two
+  axes independently.
 - **Decoding.** Pixels are converted to sRGB (a file with no color
-  profile is taken as sRGB) with straight alpha, as `v.pixels` gives them.
+  profile is taken as sRGB) with straight alpha, as `d.pixels` gives them.
   The browser and headless runs decode with different libraries, so a
   color can differ by a level or two between them; each run is the same
   every time. An animated PNG or WebP draws its default image when
@@ -67,13 +80,13 @@ export function draw(v: View): RootDrawing {
   is damaged but whole is not detected: both runtimes draw the same wrong
   pixels, or gray for rows that are missing.
 - **Limits**, checked before anything decodes: each file at most 4 MB;
-  a sketch's declared files at most 4 MB in all; at most 2048 px a side;
+  a figure's declared files at most 4 MB in all; at most 2048 px a side;
   at most 32 MiB of decoded pixels in all (width × height × 4 bytes per
-  image). A file that is missing, too large or outside the sketch's
+  image). A file that is missing, too large or outside the figure's
   directory (a box figure: outside the box) fails the build naming the
   import; one that is over a limit or does not decode fails before `init`
   naming the image.
 - **Editing** only the image file, with no code change, needs the figure
   reloaded to show the new pixels.
 
-Example: [`images`](../src/examples/images-tea.ts) — a badge drawn at several sizes, faded, tinted and spun.
+Example: [`images`](../src/examples/images/figure.ts) — a badge drawn at several sizes, faded, tinted and spun.

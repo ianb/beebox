@@ -1,32 +1,37 @@
 /**
- * The beebox side of a dapple figure's `lib.mountSketch(mount, opts)`
- * call (plan `plan:figure-check`). FigureMount hands the sketch a copy
- * of the dapple browser namespace whose `mountSketch`:
+ * The beebox side of a dapple figure's `dapple.mountFigure(mount, opts)`
+ * call (plan `plan:figure-check`). FigureMount hands the figure's factory a
+ * copy of the dapple browser namespace whose `mountFigure`:
  *
- * - console-warns once per card param that the module declares with a type
- *   the card's type cannot map to. A card param the module does not declare
+ * - mounts the entry's own named exports (`accepts`, `size`, `images`,
+ *   `init`, `update`, `draw`, `wake`, `sound`, `summary`), whatever `module`
+ *   the factory passes: `bbx figure run` loads the same named exports, so
+ *   the browser and the run see one figure (plan:dapple-december-migration);
+ * - passes the figure's manifest (the route's `figureManifest`) and draws on
+ *   the GPU unless the manifest prefers another renderer; the factory's own
+ *   `manifest` and `renderer` are dropped, since the host supplies both;
+ * - console-warns once per card param that the figure declares with a type
+ *   the card's type cannot map to. A card param the figure does not declare
  *   is quiet: a factory may read it from `figure.params`, and `bbx figure
  *   run` names such params for the agent;
- * - chains the sketch's own `onEvent` and reports learner activity as
+ * - chains the figure's own `onEvent` and reports learner activity as
  *   `explored`: declared param values, handled names and the named drawing
  *   a handled pointer input landed on; never coordinates, raw keys or model
- *   state. Each report also goes to the activity log with the sketch's `activity(model)` value when it has one;
- * - hands every failure after mount to the card first, then to the sketch's
+ *   state. Each report also goes to the activity log with the figure's
+ *   `summary(model)` value when it has one. Wheel and pinch inputs are not
+ *   activity: a pan or zoom is a coordinate, one per wheel event;
+ * - hands every failure after mount to the card first, then to the figure's
  *   own `onError`, so the card can show it in the figure's place
  *   (`figureNotice`);
  * - drops the `inspect` and `gpu` options, which hand over or replace the
- *   page's shared GPU device: sketch code builds scenes and never holds the
- *   device (FigureMount also leaves `attachSketch` out of the library);
- * - sets the module's `keys` and `gestures` from the sketch's named
- *   exports, so the factory's module literal need not repeat them (a literal
- *   that disagrees is an error), and drops `engage`: a card figure never
- *   takes keys or the wheel on load (plan:dapple-figure-keys,
- *   plan:dapple-wheel-and-pinch). Wheel and pinch inputs are not
- *   activity: a pan or zoom is a coordinate, one per wheel event.
+ *   page's shared GPU device: figure code builds scenes and never holds the
+ *   device (FigureMount also leaves `attachFigure` out of the library); and
+ *   drops `engage`: a card figure never takes keys or the wheel on load
+ *   (plan:dapple-figure-keys, plan:dapple-wheel-and-pinch).
  */
 
 import type * as DappleBrowser from "@ianb/dapple/browser";
-import type { EmittedEvent } from "@ianb/dapple/browser";
+import type { EmittedEvent, MountFigureOptions } from "@ianb/dapple/browser";
 import type { ReportActivity } from "@core/chat/card-activity.js";
 import { errorMessage } from "@shared/error-guards";
 import { isRecord } from "@shared/is-record";
@@ -43,7 +48,7 @@ const MODULE_TYPES_FOR: Record<FigureParamType, readonly string[]> = { string: [
 /**
  * The activity detail for one recorded input, or null when it says nothing
  * the agent should hear: a param change names the param and its value; any
- * other input counts only when the sketch marked it handled, and a pointer
+ * other input counts only when the figure marked it handled, and a pointer
  * input adds the innermost named drawing it landed on.
  */
 function figureActivityDetail(event: EmittedEvent): string | null {
@@ -58,120 +63,103 @@ function figureActivityDetail(event: EmittedEvent): string | null {
 }
 
 /**
- * One warning per card param the dapple module declares with a type the
- * card type does not map to. A param the module does not declare is no
- * mismatch: the factory reads it from `figure.params`, and `bbx figure run`
- * names it. `module` is the sketch's untrusted `opts.module`.
+ * One warning per card param the figure declares with a type the card type
+ * does not map to. A param the figure does not declare is no mismatch: the
+ * factory reads it from `figure.params`, and `bbx figure run` names it.
+ * `module` is the entry's untrusted namespace; its params are
+ * `accepts.params`.
  */
 function paramMismatches(declared: readonly FigureParamDecl[], module: unknown): string[] {
-  const moduleParams = isRecord(module) && isRecord(module.params) ? module.params : {};
+  const accepts = isRecord(module) && isRecord(module.accepts) ? module.accepts : {};
+  const moduleParams = isRecord(accepts.params) ? accepts.params : {};
   const out: string[] = [];
   for (const decl of declared) {
     const entry = moduleParams[decl.name];
     const moduleType = isRecord(entry) && typeof entry.type === "string" ? entry.type : null;
     if (moduleType !== null && !MODULE_TYPES_FOR[decl.type].includes(moduleType)) {
-      out.push(`figure params: card param "${decl.name}" is ${decl.type}, but the module declares it ${moduleType} (card string→select or text, number→number, boolean→boolean)`);
+      out.push(`figure params: card param "${decl.name}" is ${decl.type}, but the figure declares it ${moduleType} (card string→select or text, number→number, boolean→boolean)`);
     }
   }
   return out;
 }
 
-type MountSketch = DappleLib["mountSketch"];
-
-/** The declarations the wrapper sets on the module from the sketch's named exports. */
-type DeclName = "keys" | "gestures";
-
-/** A factory's module literal carries `keys` or `gestures` the sketch's named export does not: `bbx figure run` would not see them. */
-class FigureKeysMismatchError extends Error {
-  name = "FigureKeysMismatchError";
-  constructor(options: { exported: boolean; name: DeclName }) {
-    const { name } = options;
-    super(options.exported
-      ? `the module literal's ${name} differ from the sketch's ${name} export: drop ${name} from the literal, the export is enough`
-      : `the module literal has ${name} but the sketch exports none: move them to export const ${name}, which bbx figure run reads`);
-  }
+/** The manifest fields the figure route sends (`figureManifest`) and `mountFigure` reads. */
+export interface FigureManifest {
+  description?: string;
+  presentation?: { panel?: boolean; autoplay?: boolean };
+  renderers?: { preferred?: "gpu" | "svg" };
 }
 
-/** A keys or gestures declaration as a comparable string: `use` in order (a key set; every gesture entry, so a repeat the validator refuses still differs), the hint and its corner. */
-function declIdentity(decl: unknown, name: DeclName): string {
-  if (!isRecord(decl)) return JSON.stringify(decl);
-  // Entries as JSON, so a number is never taken for the string the export declares.
-  const entries = Array.isArray(decl.use) ? decl.use.map((k: unknown) => JSON.stringify(k)) : undefined;
-  const use = entries === undefined ? decl.use : (name === "keys" ? [...new Set(entries)] : entries).toSorted();
-  return JSON.stringify({ use, hint: decl.hint, hintCorner: decl.hintCorner });
-}
+/** What a figure's factory passes: `mountFigure`'s options, any `module` (ignored). */
+type FactoryOptions = Omit<MountFigureOptions, "module"> & { module?: unknown };
 
-/** The module with the sketch's named `name` export set on it (see the module comment). */
-function withDecl(module: unknown, a: { name: DeclName; exported: unknown }): unknown {
-  if (!isRecord(module)) return module;
-  const { name, exported } = a;
-  if (module[name] !== undefined && exported === undefined) throw new FigureKeysMismatchError({ exported: false, name });
-  if (exported === undefined) return module;
-  if (module[name] !== undefined && declIdentity(module[name], name) !== declIdentity(exported, name)) throw new FigureKeysMismatchError({ exported: true, name });
-  return { ...module, [name]: exported };
-}
+type MountFigure = DappleLib["mountFigure"];
 
-/** Return `lib` with its `mountSketch` wrapped for this figure (see the module comment). */
-export function wrapDappleLib<L extends Pick<DappleLib, "mountSketch">>(lib: L, harness: {
+/** The library a figure's factory receives: `mountFigure` takes its options without a module. */
+type WrappedLib<L> = Omit<L, "mountFigure"> & { mountFigure: (mount: HTMLElement, opts: FactoryOptions) => ReturnType<MountFigure> };
+
+/** Return `lib` with its `mountFigure` wrapped for this figure (see the module comment). */
+export function wrapDappleLib<L extends Pick<DappleLib, "mountFigure">>(lib: L, harness: {
   declared: readonly FigureParamDecl[];
+  /** The entry's module namespace: its named exports are the figure. */
+  module: unknown;
+  /** The figure's manifest, when it has a `dapple.json`. */
+  manifest?: FigureManifest;
   /** Logs the figure's actions (`useCardActivityReporter`); absent means none. */
   report?: ReportActivity;
-  /** The card's error handler: hears every mount failure, before the sketch's own `onError`. */
+  /** The card's error handler: hears every mount failure, before the figure's own `onError`. */
   onError: (error: unknown) => void;
-  /** The dev build: the figure logs dapple's cost warnings (a frame whose work passes its budget). */
+  /** The dev build: the figure logs dapple's cost warnings (a tick whose work passes its budget). */
   costWarnings?: boolean;
-  /** The sketch module's named `keys` export, if any. */
-  moduleKeys?: unknown;
-  /** The sketch module's named `gestures` export, if any. */
-  moduleGestures?: unknown;
-}): L {
+}): WrappedLib<L> {
   const warned = new Set<string>();
-  const { report } = harness;
-  // Each handler in its own `try`: the host always hears the error, whatever the sketch's callback does.
-  const onErrorFor = (sketchOnError: ((error: unknown) => void) | undefined) => (error: unknown) => {
+  const { report, manifest } = harness;
+  // Each handler in its own `try`: the host always hears the error, whatever the figure's callback does.
+  const onErrorFor = (figureOnError: ((error: unknown) => void) | undefined) => (error: unknown) => {
     try {
       harness.onError(error);
     } catch (e) {
       console.error("figure host onError threw", e);
     }
-    if (sketchOnError === undefined) return;
+    if (figureOnError === undefined) return;
     try {
-      sketchOnError(error);
+      figureOnError(error);
     } catch (e) {
-      console.error("figure sketch onError threw", e);
+      console.error("figure onError threw", e);
     }
   };
-  const wrap = (inner: MountSketch): MountSketch => (mount, opts) => {
-    for (const warning of paramMismatches(harness.declared, opts.module)) {
+  const wrap = (inner: MountFigure) => (mount: HTMLElement, opts: FactoryOptions): ReturnType<MountFigure> => {
+    for (const warning of paramMismatches(harness.declared, harness.module)) {
       if (warned.has(warning)) continue;
       warned.add(warning);
       console.warn(warning);
     }
-    const sketchOnEvent = opts.onEvent;
-    const onEvent = report === undefined ? sketchOnEvent : (event: EmittedEvent) => {
-      sketchOnEvent?.(event);
+    const figureOnEvent = opts.onEvent;
+    const onEvent = report === undefined ? figureOnEvent : (event: EmittedEvent) => {
+      figureOnEvent?.(event);
       const detail = figureActivityDetail(event);
       if (detail === null) return;
-      report("explored", detail, event.activity);
+      report("explored", detail, event.summary);
     };
-    const { inspect: _inspect, gpu: _gpu, engage: _engage, ...sketchOpts } = opts;
-    const declared = withDecl(withDecl(opts.module, { name: "keys", exported: harness.moduleKeys }), { name: "gestures", exported: harness.moduleGestures });
+    const { inspect: _inspect, gpu: _gpu, engage: _engage, module: _module, manifest: _manifest, renderer: _renderer, ...figureOpts } = opts;
     return inner(mount, {
-      ...sketchOpts,
-      module: declared,
+      ...figureOpts,
+      module: harness.module,
+      ...(manifest === undefined ? {} : { manifest }),
+      renderer: manifest?.renderers?.preferred ?? "gpu",
       ...(onEvent !== undefined ? { onEvent } : {}),
       ...(harness.costWarnings === true ? { costWarnings: true } : {}),
       onError: onErrorFor(opts.onError),
     });
   };
-  return { ...lib, mountSketch: wrap(lib.mountSketch) };
+  return { ...lib, mountFigure: wrap(lib.mountFigure) };
 }
 
 /** What the card shows in a figure's place when it cannot draw (dapple box figures plan, C3). */
 export interface FigureNotice {
   /** `outdated`: written for the earlier dapple; `no-webgpu`, `no-adapter`: this device cannot draw it; `error`: anything else. */
   kind: "outdated" | "no-webgpu" | "no-adapter" | "error";
-  /** The technical line: for `outdated`, `<call> was removed: <replacement>`. */
+  /** The technical line: for `outdated`, the retired spelling (`<call> was removed: <replacement>`, `<name> was renamed to <name>`). */
   detail: string;
 }
 

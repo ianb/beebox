@@ -7,7 +7,7 @@ export interface Pixels {
   data: Uint8ClampedArray;
 }
 
-/** Content hash of a raw pixel buffer, used to skip re-encoding unchanged frames. */
+/** Content hash of a raw pixel buffer, used to skip re-encoding unchanged images. */
 export function hashPixels(pixels: Pixels): string {
   return createHash("sha1").update(Buffer.from(pixels.data.buffer, pixels.data.byteOffset, pixels.data.byteLength)).digest("hex");
 }
@@ -22,7 +22,7 @@ export function encodePng(pixels: Pixels): Buffer {
   return canvas.toBuffer("image/png");
 }
 
-/** Zero-padded frame filename, e.g. frame-0042.png. */
-export function frameFileName(frame: number): string {
-  return `frame-${String(frame).padStart(4, "0")}.png`;
+/** Zero-padded tick filename, e.g. tick-0042.png. */
+export function tickFileName(tick: number): string {
+  return `tick-${String(tick).padStart(4, "0")}.png`;
 }

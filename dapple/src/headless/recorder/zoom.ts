@@ -1,6 +1,6 @@
-// Zoomed crops: an enlarged view of one region of a frame, with nearest-pixel
+// Zoomed crops: an enlarged view of one region of an image, with nearest-pixel
 // scaling so texture, grain and antialiasing show as they are. Drawers cannot
-// judge brush texture from a whole frame at 1×; a crop at 3× shows it.
+// judge brush texture from a whole image at 1×; a crop at 3× shows it.
 import { Canvas } from "@napi-rs/canvas";
 import { CliError } from "../errors.js";
 import type { Pixels } from "./capture.js";
@@ -35,9 +35,9 @@ export function parseZoom(spec: string): Zoom {
   return { x, y, w, h, scale };
 }
 
-/** `cli zoom`'s file name for a crop of `frame` (`frame-0000.png`): named by its rectangle, so another call with other rectangles keeps it. */
-export function cropName(frame: string, zoom: Zoom): string {
-  return `${frame.replace(/\.png$/, "")}-crop-${zoom.x},${zoom.y},${zoom.w},${zoom.h}.png`;
+/** `cli zoom`'s file name for a crop of `image` (`tick-0000.png`): named by its rectangle, so another call with other rectangles keeps it. */
+export function cropName(image: string, zoom: Zoom): string {
+  return `${image.replace(/\.png$/, "")}-crop-${zoom.x},${zoom.y},${zoom.w},${zoom.h}.png`;
 }
 
 /** A short label for transcripts: `90,80 160×120 ×3`. */
@@ -65,7 +65,7 @@ export function encodeZoomPng(pixels: Pixels, crop: { zoom: Zoom; ratio: number 
   return out.toBuffer("image/png");
 }
 
-/** `frame-0012-zoom1.png` for the first zoom of frame 12. */
-export function zoomFileName(frame: number, index: number): string {
-  return `frame-${String(frame).padStart(4, "0")}-zoom${index + 1}.png`;
+/** `tick-0012-zoom1.png` for the first zoom of tick 12. */
+export function zoomFileName(tick: number, index: number): string {
+  return `tick-${String(tick).padStart(4, "0")}-zoom${index + 1}.png`;
 }

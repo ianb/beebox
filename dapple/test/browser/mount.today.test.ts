@@ -1,9 +1,9 @@
-// mountSketch passes a host's `today` to the sketch's `u.today`; without one the
+// mountFigure passes a host's `today` to the sketch's `u.clock.date`; without one the
 // sketch sees the viewer's local date. Own process, so the fake DOM stays contained.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mountSketch } from "@ianb/dapple/browser";
-import type { Util } from "@ianb/dapple";
+import { mountFigure } from "@ianb/dapple/browser";
+import type { UpdateTools } from "@ianb/dapple";
 import { localToday } from "../../src/core/today.js";
 import { FakeElement, asHTMLElement, fakeGpu, settle } from "../fake-dom.js";
 
@@ -11,19 +11,20 @@ function mount(today: string | undefined): { dates: string[]; errors: unknown[];
   const dates: string[] = [];
   const errors: unknown[] = [];
   const module = {
-    canvas: { width: 20, height: 20 },
-    init: (u: Util) => {
-      dates.push(u.today);
+    size: { width: 20, height: 20 },
+    accepts: { clock: "date" },
+    init: (u: UpdateTools<{ clock: "date" }>) => {
+      dates.push(u.clock.date);
       return {};
     },
     update: (model: object) => model,
     draw: () => null,
   };
-  const teardown = mountSketch(asHTMLElement(new FakeElement("div")), { module, gpu: fakeGpu(), onError: (e) => errors.push(e), ...(today === undefined ? {} : { today }) });
+  const teardown = mountFigure(asHTMLElement(new FakeElement("div")), { module, gpu: fakeGpu(), onError: (e) => errors.push(e), ...(today === undefined ? {} : { today }) });
   return { dates, errors, teardown };
 }
 
-test("mountSketch: today reaches init; without it, the viewer's local date; a bad one fails the mount", async () => {
+test("mountFigure: today reaches init; without it, the viewer's local date; a bad one fails the mount", async () => {
   const given = mount("2026-11-29");
   await settle();
   assert.deepEqual(given.dates, ["2026-11-29"]);
@@ -35,6 +36,6 @@ test("mountSketch: today reaches init; without it, the viewer's local date; a ba
   const bad = mount("tomorrow");
   await settle();
   assert.deepEqual(bad.dates, [], "init does not run");
-  assert.match(String(bad.errors[0]), /SketchUsageError: Sketch API misuse: today: a date must be "YYYY-MM-DD", got "tomorrow"/u);
+  assert.match(String(bad.errors[0]), /SketchUsageError: Figure API misuse: today: a date must be "YYYY-MM-DD", got "tomorrow"/u);
   bad.teardown();
 });

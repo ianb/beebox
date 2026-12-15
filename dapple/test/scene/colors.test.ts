@@ -52,3 +52,11 @@ test("a malformed perceptual color is an error, and the 2D context still parses 
   }
   near(parse("teal"), { is: [0, 128 / 255, 128 / 255, 1], label: "a named color" });
 });
+
+test("animated colors eventually evict old entries without changing their values", () => {
+  const first = parse("#abcdef");
+  assert.equal(parse("#abcdef"), first);
+  for (let i = 0; i < 5000; i++) parse("#" + i.toString(16).padStart(6, "0"));
+  assert.notEqual(parse("#abcdef"), first);
+  assert.deepEqual(parse("#abcdef"), first);
+});

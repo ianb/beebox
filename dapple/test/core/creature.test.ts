@@ -29,6 +29,15 @@ test("on a walk, the stride grows after setting off and shrinks before arriving"
   assert.equal(walkGait(w, 1, { stepLength: 30 }).pose.distance, 100);
 });
 
+test("walkGait headings are degrees, including diagonal steps in either direction", () => {
+  for (const sign of [-1, 1]) {
+    const w = walk([{ at: [0, 0] }, { at: [sign * 50, 50 * Math.sqrt(3)] }], { start: 0, speed: 50 });
+    const { heading } = walkGait(w, 1, { stepLength: 18 }).pose;
+    near(heading, sign === 1 ? 60 : 120, "heading");
+    near(Math.cos(heading * (Math.PI / 180)), sign / 2, "horizontal component");
+  }
+});
+
 test("blinks are brief, irregular, sometimes double, and differ between faces", () => {
   const shut = (seed: number) => Array.from({ length: 6000 }, (_, i) => blink(i / 60, { seed }));
   const a = shut(1);

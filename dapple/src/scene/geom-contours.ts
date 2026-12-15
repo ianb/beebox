@@ -10,7 +10,7 @@ export function geomContours(g: Geom, step: number): Contour[] {
     case "rect":
       return [{ points: [[g.x, g.y], [g.x + g.w, g.y], [g.x + g.w, g.y + g.h], [g.x, g.y + g.h]], closed: true }];
     case "ellipse":
-      return [ellipseContour({ x: g.x, y: g.y, rx: g.rx, ry: g.ry, start: 0, end: Math.PI * 2, step })];
+      return [ellipseContour({ x: g.x, y: g.y, rx: g.rx, ry: g.ry, start: 0, end: 360, step })];
     case "arc":
       return [ellipseContour({ x: g.x, y: g.y, rx: g.r, ry: g.r, start: g.start, end: g.end, step })];
     case "poly":

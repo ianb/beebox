@@ -1,9 +1,9 @@
 // A run's sound as files: the mixed WAV, and a waveform strip an agent can
-// read like a frame (one column per slice of time, a red mark at each voice
+// read like a tick (one column per slice of time, a red mark at each voice
 // start, a gray tick each second).
-import { SAMPLE_RATE, encodeWav, mix } from "../../core/sound/synth.js";
+import { SAMPLE_RATE, encodeWav, mix, renderVoice } from "../../core/sound/synth.js";
 import { bundledLibrary } from "../../core/sound/library/bundled.generated.js";
-import type { Voice } from "../../core/sound/voice.js";
+import type { ScheduledVoice } from "../../core/sound/voice.js";
 import { encodePng } from "./capture.js";
 
 const WIDTH = 1200;
@@ -54,23 +54,27 @@ function waveform(
 
 /** `sound.wav` and `sound.png` for a run's voices, or nothing when it made no sound. */
 export function soundFiles(
-  voices: readonly Voice[],
-  timing: { frames: number; fps: number },
+  voices: readonly ScheduledVoice[],
+  timing: { ticks: number; tickRate: number; tail?: boolean },
 ): Map<string, Uint8Array> {
   const files = new Map<string, Uint8Array>();
   if (voices.length === 0) return files;
   const library = voices.some((voice) => voice.kind === "sample") ? bundledLibrary() : undefined;
+  if (timing.tail) {
+    const end = voices.reduce((n, voice) => Math.max(n, voice.at + renderVoice(voice, { sampleRate: SAMPLE_RATE, library }).length * timing.tickRate / SAMPLE_RATE), timing.ticks);
+    timing = { ...timing, ticks: end };
+  }
   const samples = mix(voices, { ...timing, sampleRate: SAMPLE_RATE, library });
   files.set("sound.wav", encodeWav(samples, SAMPLE_RATE));
   const starts = voices
-    .filter((voice) => voice.at < timing.frames)
-    .map((voice) => voice.at / timing.frames);
+    .filter((voice) => voice.at < timing.ticks)
+    .map((voice) => voice.at / timing.ticks);
   files.set(
     "sound.png",
     encodePng({
       width: WIDTH,
       height: HEIGHT,
-      data: waveform(samples, { starts, seconds: timing.frames / timing.fps }),
+      data: waveform(samples, { starts, seconds: timing.ticks / timing.tickRate }),
     }),
   );
   return files;

@@ -1,179 +1,174 @@
-# Writing a dapple sketch
+# Writing a dapple figure
 <!-- Produced from dapple/facts/ at threshold topic; edit the base, not this file. -->
 
-Read this file whole before writing a sketch; the [Index](#index) lists the rest.
-
-Before each read or search of the dapple docs, write a line `Looking for: <what you need>`.
-
-## Sketches
-
-A dapple sketch follows The Elm Architecture (TEA). It is a pure fold:
-`model = msgs.reduce(update, init())`, then `draw` returns the drawing of the
-model. State changes only when `update` returns a new `Model`. Types, a
-runtime deep-freeze, a double-run byte-diff and lint enforce this.
-
-Name sketch files `*-tea.ts`. The TEA lint applies to that suffix. The
-[USING.md](../USING.md) covers running, the events file and the capture policy.
+Read this file whole before writing a figure. Open a [topic](#index) only when the task needs that feature.
 
 ## The contract
 
-A TEA sketch imports **only** `@ianb/dapple` (types only), the
-pure helper modules `@ianb/dapple/motion`, `/random`,
-`/geometry`, `/color`, `/creature` and `/pixel` (values; see
-[Motion helpers](motion.md) and [Helpers](helpers.md)) and, for a large
-sketch, sibling helper
-files named `<name>-tea.ts` (imported as `./<name>-tea.js`; the TEA lint
-applies to them too). It exports:
+Save this [pinwheel](../src/examples/pinwheel/figure.ts) as `figure/figure.ts`.
+Press the wheel, Space or Blow. Strength sets the next gust's speed.
 
 ```ts
-import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, Util, View } from "@ianb/dapple";
+// A gust spins a paper pinwheel until it coasts to rest. See docs/start.md#the-contract.
+import type { AcceptsDecl, DrawTools, Msg, UpdateTools, Wake } from "@ianb/dapple";
 
-export const params = { /* … */ } as const satisfies ParamsDecl;   // optional
-export const canvas = { width: 500, height: 400 };                 // optional (default 400×300)
+export const size = { width: 450, height: 300 };
+export const accepts = {
+  time: "request",
+  pointer: ["down"],
+  keys: [" "], hint: "Space for wind",
+  params: {
+    strength: { type: "number", min: 4, max: 16, step: 1, default: 10 },
+    gust: { type: "button", label: "Blow" },
+  },
+} as const satisfies AcceptsDecl;
 
-export type Model = { /* your state */ };                          // sketch-defined
+interface Model { angle: number; speed: number; gusts: number }
 
-export function init(u: Util<typeof params>): Model;
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model;
-export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing;
+export function init(): Model {
+  return { angle: 0, speed: 0, gusts: 0 };
+}
+
+export function update(
+  m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>,
+): Model {
+  switch (msg.type) {
+    case "tick":
+      return { ...m, angle: (m.angle + m.speed) % 360, speed: Math.max(0, m.speed - 0.25) };
+    case "pointer":
+    case "key":
+    case "button":
+      if (msg.type === "pointer" && msg.target !== "wheel") return m;
+      if (msg.type === "key" && msg.phase === "up") return m;
+      u.handled("blow");
+      return { ...m, speed: u.params.strength, gusts: m.gusts + 1 };
+  }
+}
+
+export function wake(m: Model): Wake {
+  return m.speed > 0 ? "next" : "never";
+}
+
+export function summary(m: Model) {
+  return { gusts: m.gusts };
+}
+
+const sail = [[0, 0], [-34, -66], [34, -90], [34, -30]] as const;
+const colors = ["#e34c38", "#ef9820", "#12857e", "#32569b"];
+
+export function draw(d: DrawTools<typeof accepts>, m: Model) {
+  const paper = d.symbol({ key: "paper" }, () =>
+    [0, 90, 180, 270].map((rotate, i) => d.group({ rotate }, [
+      d.polygon(sail, { fill: colors[i] ?? "gold" }),
+      d.polygon([[0, 0], [-34, -66], [34, -30]], { fill: "#fff", opacity: 0.35 }),
+    ])),
+  );
+  return d.group({ translate: [225, 150] }, [
+    d.rect(-225, -150, 450, 300, { fill: "#fff4da" }),
+    m.speed > 0 && d.curve([[-206, -12], [-172, -32], [-130, -20], [-108, -26]], false, {
+      stroke: "#418f9b", strokeWidth: 4 + m.speed, brush: "ink",
+      gesture: { pressure: "press", wobble: 3, seed: 7 },
+    }),
+    d.rect(-5, 0, 10, 150, { fill: "#764733" }),
+    d.group({ rotate: m.angle, name: "wheel" }, [
+      d.use(paper, 0, 0),
+      d.circle(0, 0, 10, { fill: "#382f42" }),
+      d.circle(0, 0, 5, { fill: "#ffe389" }),
+    ]),
+    d.text(`Gusts: ${m.gusts}`, { x: 0, y: -138 }, {
+      align: "center", fontSize: 18, fill: "#382f42",
+    }),
+  ]);
+}
 ```
 
-Capabilities are injected, not ambient — `update` gets `Util` (randomness,
-params, log, `warn`, `handled`) and no drawing; `draw` gets `View` (drawing, log,
-`warn`, snapshot) and no randomness. That withholding *is* the enforcement.
+### How to read it
 
-- **`init`** runs once, before frame 0, returning the initial `Model`.
-- **`update`** folds one `Msg` into a new `Model`. Pure: same inputs → same
-  output. Return a *new* value — never mutate `model` (it is deep-frozen; a
-  mutation throws).
-- **`draw`** returns the drawing of the `Model`. View-only: no randomness, no
-  state store beyond the `p` argument. It cannot change the world.
+- 2–5 · Import types only from the root. Put helpers in `*-tea.ts`. [contract.md](contract.md)
+- 6–13 · Declare inputs in `accepts`. A slider sets a value. Blow sends a message. [input-params.md](input-params.md)
+- 15–26 · Keep state in the model. Replace it on change. [contract.md](contract.md)
+- 27–33 · `Msg<typeof accepts>` narrows by type, then phase. [input-messages.md](input-messages.md#message-types)
+- 30, 62 · Match the hit by name, even after rotation. [input-hits.md](input-hits.md)
+- 37–39 · Request the next tick only while moving. [contract.md](contract.md#time-and-sequences)
+- 32, 41 · `u.handled` sends the host a summary after the input. [embed-html.md](embed-html.md)
+- 45–51 · `as const` keeps tuples. `??` handles missing entries. [draw-shapes.md](draw-shapes.md)
+- 49–54, 63 · Record the sails once. Rotate the whole symbol. [draw-symbols.md](draw-symbols.md)
+- 55–70 · Return every node. Later ones paint on top. Rotation is clockwise in degrees. [draw-layout.md](draw-layout.md)
+- 57–60 · Pressure varies along the stroke. [brush-gestures.md](brush-gestures.md)
+- 67–69 · Without a width, alignment anchors the text at x. [draw-text.md](draw-text.md)
 
-In a browser, `draw` runs only when the frame's model is a new object, a
-param changed, or input arrived; otherwise the canvas keeps the last picture.
-So `draw` must read only `model` and `p`: a value from anywhere else (a module
-`let`, the clock) would go stale. To animate, change the model on `tick`. A
-figure scrolled off screen sleeps: its frames stop until it is back, as when
-paused, and a sound playing when it left is cut off.
+## The loop
 
-## Messages
+Use `npx dapple` or `pnpm dapple`, or `pnpm cli` in a checkout.
+Save `[{"type":"mousedown","target":"wheel"},{"type":"advance","ticks":10},{"type":"rest"}]` as `figure/inputs.json`.
+With `pointer: ["down"]`, omit `mouseup`.
 
-Time is a message; input, param edits, and triggers are the rest. Switch on
-`msg.type`, naming every kind (the type-aware lint enforces it); a kind the
-sketch ignores goes in grouped cases that return the model. `pointer` and
-`key` messages also have a `phase` to switch on:
+```sh
+dapple manifest figure
+dapple run figure --inputs figure/inputs.json --out out
+dapple page figure --out page.html
+```
+
+Refresh `dapple.json` after edits. Each run clears `out`.
+Check `out/transcript.md` for warnings. For several snapshots, run `dapple sheet out`
+and open `out/sheet.png` (single snapshots only for detail).
+For a still, open its one image.
+Replay after fixes. The page has live controls.
+[Inputs and capture](../USING.md)
+
+## A still in five lines
+
+Refresh the manifest, then `dapple run figure --out out`.
 
 ```ts
-type Msg =
-  | { type: "tick"; frame: number; t: number }
-  | { type: "pointer"; phase: "down" | "up" | "move"; x: number; y: number; target: string | undefined; targets: readonly string[] }
-  | { type: "pointer"; phase: "leave" }
-  | { type: "key"; phase: "down" | "up"; key: string }
-  | { type: "wheel"; x: number; y: number; target: string | undefined; targets: readonly string[]; dx: number; dy: number }
-  | { type: "pinch"; x: number; y: number; target: string | undefined; targets: readonly string[]; scale: number }
-  | { type: "param"; name: string; value: number | boolean | string }
-  | { type: "trigger"; name: string }
-  | { type: "html"; event: "press" | "link" | "close"; key: string; msg?: string };
+import type { DrawTools } from "@ianb/dapple";
+
+export function draw(d: DrawTools) {
+  return d.circle(d.width / 2, d.height / 2, 40, { fill: "#e34c38" });
+}
 ```
 
-A `key` `down` is one per press: a held key does not repeat. For a held action,
-keep the key down from `down` to `up` and act on tick.
-An events file sends exactly the `keydown` lines it lists.
+## What are you making?
 
-A sketch that reads keys exports them:
-`export const keys: KeysDecl = { use: [" ", "ArrowUp"], hint: "Hold Space to fly" }`.
-In a page only these reach `update`, while its figure is engaged; `cli
-run` warns about others.
-
-Time comes on every `tick` twice: `frame` counts steps, and `t` is seconds
-since the run began (`frame / 60` in a browser; `frame / fps` headless, so a
-`--fps 30` run plays motion at real speed). Write durations, periods and
-speeds in seconds and px per second, and store `t` in the model on each tick
-while something moves (once nothing moves, return the same model).
-Per-step simulation (`vy += GRAVITY` each tick) stays per step;
-`TICKS_PER_SECOND` converts.
-
-## Drawing
-
-Each drawing call on `v` returns a node and draws nothing by itself. `draw`
-returns the frame's drawing, and the renderer draws it on a clear canvas.
-Later items draw over earlier ones. Nothing on `View` sets state that a later
-call reads: each call says how it paints. The calls keep the Canvas2D and p5
-names and argument order.
-
-- A **`Drawing`** is a node, a list of drawings (nested lists are flattened),
-  or `null`, `undefined` or `false` for nothing. A component is a function
-  that returns one. `draw` returns a **`RootDrawing`**: the same without
-  `undefined`. An empty frame returns `null` or `[]`.
-
-## Pictures
-
-A picture records a drawing once and places it any number of times. Use one
-for anything that does not change every frame: a background, a character
-drawn in a few poses, a sign. A picture's drawing is reused across frames, so
-a still part costs nothing to keep.
-
-- `v.picture({ key, width?, height?, deps?, paper? }, body)` returns a
-  `Picture`. `body` returns the picture's drawing in the picture's own
-  coordinates. `v.place(picture, x, y, { opacity?, blend?, erase?,
-  material?, tint?, multiply? }?)` puts the body's (0, 0) at (x, y), under
-  the scopes around it.
-- Call `v.picture` in every `draw` that places it: it returns the kept
-  version without running `body`. A `Picture` from an earlier frame is
-  refused at `place`. Versions not asked for stay kept for a while (within a
-  memory budget), so poses that come back are not recorded again.
-
-## Performance
-
-[perf.md](perf.md) has the rest.
-
-- Return the same `model` from `tick` once nothing moves (snap an ease to its
-  target when it is close). Otherwise the browser draws the unchanged scene
-  every frame: an idle worksheet spent 13 ms a frame in `draw` (headless).
-  `cli run` warns after 10 redraws for new models or params with the same
-  drawing, naming the model fields that changed; a development page after 60.
-- Keep static art in a [picture](#pictures): otherwise it is rebuilt and
-  redrawn every frame. Two fixed paragraphs in one picture cut a worksheet's
-  `draw` from 13 to 8 ms a frame; a glowing sun in a picture cut a scene's
-  GPU time from 2.5 to 1.4 ms a frame, because its glow is drawn once.
-  `cli run` warns when parts of 100 nodes, glyphs and points stay the same for
-  30 redraws while the rest moves; a development page at 400 for 60.
-
-## Names and hits
-
-Give a drawing a `name`, and a `pointer` message says when the pointer is on it.
-`update` reads the name instead of repeating `draw`'s position math. `name`
-goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
-`v.place`, `v.row` and `v.column`; it adds no layer.
+- Still diagram → draw-shapes.md, draw-text.md and [callouts.md](callouts.md) for labels and leaders.
+- Interactive figure → [input-messages.md](input-messages.md#message-types) (message table), input-hits.md and input-params.md.
+- Figure inside your own HTML page → [embed-html.md](embed-html.md) for controls, size and an accessible name.
+- Painted scene → brush-strokes.md and brush-gestures.md.
+- Sound → sound-voices.md and sound-samples.md.
+- Map or large scene → regions.md and draw-symbols.md.
 
 ## Index
 
-- **contract**: type checks, `Util` details, each frame, the events file, its lint, an example, the types helpers `import type` from `@ianb/dapple` (`View`, `Util`, `Msg`, `DeepReadonly`, `ParamsDecl`, `ParamValues`, `RootDrawing`, `Drawing`, `Vec2`, `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`, `Lighting`, `Picture`, `TextOptions`, `TextRun`, `Bounds`, `Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`, `EaseName`). Names: `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice` in `update`; `u.today` (the date); one example per technique, `src/examples/<name>-tea.ts` → [contract.md](contract.md), [Examples](../USING.md#examples)
-- **input-messages**: pointer, wheel and pinch messages, the `gestures` export, activity, engagement. Names: `gestures` export (`use: ["wheel", "pinch"]`); `wheel` and `pinch` messages; `u.handled(name)`, `activity(model)` → [input-messages.md](input-messages.md)
-- **input-params**: each param kind with its options; inputs drawn over the canvas. Names: `params` kinds `number`, `boolean`, `select`, `text`, `trigger`; `panel: false`; `u.params`; `v.control` → [input-params.md](input-params.md)
-- **input-hits**: which frame a click hits, naming a clip, headless vs browser. Names: `msg.targets`, where a shape hits, `hitPad`, names from model ids, `v.clip` and `v.mask` named through `v.at`, `--scene` names, `--hits` → [input-hits.md](input-hits.md)
-- **embed-html**: the default export, mounting, page controls, the log, key states. Names: `mountSketch(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `trigger(name)`; the `keys` and `gestures` engagement cues → [embed-html.md](embed-html.md)
-- **html-layer**: Markdown popups and buttons, their messages, headless readout. Names: `v.popup`, `v.buttons`; `html` messages; `#msg:` links → [html-layer.md](html-layer.md)
-- **draw-basics**: what a drawing may hold, common mistakes, other `View` members. Names: `v.tween`, `v.ease`, `v.noise`, `v.toCanvas`, `v.cursor`, `v.debugBox`, `v.log` → [draw-basics.md](draw-basics.md)
-- **draw-styles**: the `Style` keys, color strings, gradients and transforms. Names: `Style` keys `fill`, `stroke`, `weight`, `dash`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()` → [draw-styles.md](draw-styles.md)
-- **draw-shapes**: shape signatures, path commands, gradient stops, marks, outlines with `v.tube` and `v.offset`. Names: `v.background`, `v.rect`, `v.roundRect`, `v.circle`, `v.ellipse`, `v.arc`, `v.line`, `v.polygon`, `v.path`, `v.curve`; `v.linearGradient`, `v.radialGradient` → [draw-shapes.md](draw-shapes.md)
-- **draw-text**: options, text with and without `w`, measuring, the overlap check, runs. Names: `v.text`, `v.textBounds`, `u.textWidth`; `wrap`, `fit`, `halo`, `keepInside`; runs with `sub` and `sup` → [draw-text.md](draw-text.md)
-- **draw-layout**: `v.at` transforms; groups, masks, clips, `ClipShape`; layout boxes, rows, columns. Names: scopes `v.at`, `v.group`, `v.mask`, `v.clip`, `v.paper`; layout `v.bounds(drawing)`, `v.row`, `v.column` → [draw-layout.md](draw-layout.md)
-- **draw-pictures**: before animating pictures or when a warning names one: size, version cost, raw pixels, moving one, recipes. Names: `tint` and `multiply` on `v.place`, `v.pixels` for raw RGBA, `figure.surface.pictureCosts()` → [draw-pictures.md](draw-pictures.md)
-- **draw-images**: image files beside the sketch: formats and limits. Names: `import photo from "./photo.png"`, `export const images = { photo }`, `v.image(name)` → [draw-images.md](draw-images.md)
-- **stills**: when a large still backdrop is slow: frame shape, contents, image. Names: `stills` export, `v.still`, `under: true` → [stills.md](stills.md)
-- **motion**: closed-form motion in seconds, springs, `TICKS_PER_SECOND`, easing names, animating from a click. Names: `@ianb/dapple/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit`, `poseTo` → [motion.md](motion.md)
-- **animation-principles**: work in progress: lively motion, settles, hops, loops, review. Names: `cli sheet`; the liveliness rubric → [animation-principles.md](animation-principles.md)
-- **helpers**: value modules and signatures. Names: `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`, vectors, point-in-shape tests, `segmentIntersection`, `fitCurve`, `poseRig`; `/color`: `oklch`, `mix`, `shift`, `toSrgb`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail` → [helpers.md](helpers.md)
-- **references**: familiar figures from image-model pictures: when, the method, checks, requests, posing. Names: `cli partmap` (pieces, outlines and a rig from a part map); prompts for the image model → [references.md](references.md)
-- **sound-voices**: which sound suits an event, voice kinds and fields, instruments. Names: an optional `sound(model, p)` export returning voices; `note` voices on `marimba`, `bell`, `kalimba`, `epiano`, `pad`; `u.scaleNote(step, { root, scale })`; `pluck`, `tone`, `noise` → [sound-voices.md](sound-voices.md)
-- **sound-samples**: recorded sound names; voice rules: ids, start frames, the budget, headless `sound.wav`. Names: `sample` voices by `name` (`ding`, `click`, `open`, `knock`, about 30 more); voice `id` and `at` → [sound-samples.md](sound-samples.md)
-- **perf**: open it when a run is slow or a cost warning prints: timing, work counters, same-drawing warnings, effect cost, faint marks, debug flags. Names: `--timing --ratio 2`, `--scene`, `--outline`, `--zoom`, `cli diff`, `cli perf` → [perf.md](perf.md)
-- **brush-strokes**: each brush's look, paint bodies, color variation, smudge and wet paint, trails. Names: `brush`: `ink`, `marker`, `pencil`, `chalk`, `airbrush`, `wash`, `bristle`, `oil`, `acrylic`, `gouache`, `smudge`, `wet` → [brush-strokes.md](brush-strokes.md)
-- **brush-gestures**: paper grain; what keeps marks identical across runs. Names: `gesture: { pressure, wobble, seed }`, `v.paper` → [brush-gestures.md](brush-gestures.md)
-- **effects**: each effect's options, their cost at scale. Names: `effects`: `blur`, `glow`, `shadow`, `saturation`, `wash`, `hatching`, `paper`, `shader`; group `opacity`, `blend`, `erase` → [effects.md](effects.md)
-- **effect-shader**: a WGSL effect, its inputs and limits. Names: `effects: { shader }`: your own WGSL per pixel → [effect-shader.md](effect-shader.md)
-- **pixel-art**: pixel art; any run as an animated WebP. Names: `/pixel`: `ramp`, `rampShader`, `snapShader`; `cli animate` → [pixel-art.md](pixel-art.md)
-- **print-styles**: printed looks: screen print, risograph, offset. Names: one `effects: { shader }` for worn ink and paper → [print-styles.md](print-styles.md)
-- **effect-glow**: which tool makes a glow, its strength, a lit lamp. Names: `effects: { glow }`, `material: { emissive: 1 }`, `v.light` → [effect-glow.md](effect-glow.md)
-- **light**: lit groups, light kinds and starting values, materials. Names: `lighting` on a group, `v.light`, `material` (`bevel`, `shine`, `castsShadow`) → [light.md](light.md)
+Topics sit beside start.md in docs/. For React and DappleFigure see [USING.md](../USING.md#react-figure-react).
+
+- **contract** [exports, types, lint, time, `u.clock.date`, moments](contract.md)
+- **input-messages** [messages, drag, hover, pan, zoom, `u.handled(name)`, `summary(model)`](input-messages.md)
+- **input-params** [settings, buttons, `d.control`](input-params.md)
+- **input-hits** [targets, `hitPad`, `--hits`](input-hits.md)
+- **embed-html** [`mountFigure`, CSS, events, keys](embed-html.md)
+- **html-layer** [`d.popup`, `d.buttons`, `html`, `#msg:` links](html-layer.md)
+- **draw-basics** [nodes, angles, mistakes and `d.tween`](draw-basics.md)
+- **draw-styles** [paint, `opacity`, `strokeDasharray`](draw-styles.md)
+- **draw-shapes** [shapes, gradients, `d.path`](draw-shapes.md)
+- **draw-text** [measure, wrap, fit, `sub` and `sup`](draw-text.md)
+- **callouts** [leaders, `d.callouts`, `d.placeLabels`, `u.placeLabels`](callouts.md)
+- **draw-layout** [rotate, scale, `d.clip`, masks, rows](draw-layout.md)
+- **draw-symbols** [reuse, tint, `d.pixels`, cost](draw-symbols.md)
+- **regions** [pan, zoom, `cullBox`, detail](regions.md)
+- **draw-images** [import and fit `d.image(name)`](draw-images.md)
+- **motion** [seconds, springs, `ease`, poses](motion.md)
+- **animation-principles** [timing, loops, `dapple sheet`](animation-principles.md)
+- **helpers** [`/random`, `/geometry`, `/color`, `/creature`](helpers.md)
+- **references** [rigs from images, `dapple partmap`](references.md)
+- **sound-voices** [`sound(model, p)`, notes, instruments](sound-voices.md)
+- **sound-samples** [recordings and voice `id` and `at`](sound-samples.md)
+- **perf** [debugging tools, slow runs, warnings, `--tiles`, `--scene`, `--detail`](perf.md)
+- **brush-strokes** [`brush` presets, mixing and trails](brush-strokes.md)
+- **brush-gestures** [`gesture: { pressure, wobble, seed }`, `d.paper`](brush-gestures.md)
+- **svg** [`dapple svg`, `--moment`, `run --svg`, `renderers.checked`, `renderers.accepted`](svg.md)
+- **effects** [blur, shadow, `blend` and `erase`](effects.md)
+- **effect-shader** [WGSL `effects: { shader }`](effect-shader.md)
+- **pixel-art** [pixel ramps and `dapple animate`](pixel-art.md)
+- **print-styles** [worn ink, `effects: { shader }`](print-styles.md)
+- **effect-glow** [`effects: { glow }`, `material: { emissive: 1 }`, `d.light`](effect-glow.md)
+- **light** [`lighting`, materials and shadows](light.md)

@@ -1,12 +1,12 @@
 // The frame's buffer arena (plan:dapple-memory, Track 10): once a scene
-// is warm, a frame of shapes, gradients, a clip, an effect, a mesh picture and
+// is warm, a frame of shapes, gradients, a clip, an effect, a mesh symbol and
 // text makes no GPU buffers but its readback; a frame needing more than a page
 // grows the arena once; and its pixels match a renderer that keeps nothing. A
 // large page ages out under small slices, and a page the device failed to
 // allocate is not used again.
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
-import type { Drawing, View } from "../../src/core/tea.js";
+import type { Drawing, DrawTools } from "../../src/core/tea.js";
 import type { GpuHandle } from "../../src/device/open.js";
 import { openTextMeasurer } from "../../src/device/open.js";
 import { BufferArena } from "../../src/gpu/arena.js";
@@ -20,12 +20,12 @@ before(async () => {
   gpu = await sharedGpu();
 });
 
-const scene = (v: View, x: number): Drawing => [
-  v.background("#fff"),
-  v.rect(10 + x, 10, 80, 50, { fill: { kind: "linear-gradient", x1: 10, y1: 0, x2: 90, y2: 0, stops: [[0, "#f00"], [1, "#00f"]] }, stroke: "#000", weight: 2 }),
-  v.group({ effects: { blur: 3 } }, v.circle(150 + x, 40, 20, { fill: "#3a3" })),
-  v.clip([[0, 70], [200, 70], [200, 110], [0, 110]], v.circle(60 + x, 90, 30, { fill: "#a3a" })),
-  v.at({ translate: [x, 0] }, v.place(v.picture({ key: "map", width: 200, height: 120 }, () => [v.rect(120, 70, 60, 40, { fill: "#cc8" }), v.text("Main St", { x: 150, y: 95 }, { size: 12, fill: "#222" })]), 0, 0)),
+const scene = (d: DrawTools, x: number): Drawing => [
+  d.background("#fff"),
+  d.rect(10 + x, 10, 80, 50, { fill: { kind: "linear-gradient", x1: 10, y1: 0, x2: 90, y2: 0, stops: [[0, "#f00"], [1, "#00f"]] }, stroke: "#000", strokeWidth: 2 }),
+  d.group({ effects: { blur: 3 } }, d.circle(150 + x, 40, 20, { fill: "#3a3" })),
+  d.clip([[0, 70], [200, 70], [200, 110], [0, 110]], d.circle(60 + x, 90, 30, { fill: "#a3a" })),
+  d.group({ translate: [x, 0] }, d.use(d.symbol({ key: "map", width: 200, height: 120 }, () => [d.rect(120, 70, 60, 40, { fill: "#cc8" }), d.text("Main St", { x: 150, y: 95 }, { fontSize: 12, fill: "#222" })]), 0, 0)),
 ];
 
 test("a warm frame makes no GPU buffers but its readback, and draws what an uncached renderer draws", async (t) => {
@@ -47,11 +47,11 @@ test("a warm frame makes no GPU buffers but its readback, and draws what an unca
     const perFrame: number[] = [];
     for (let i = 0; i < 6; i++) {
       made = 0;
-      // The camera moves a whole device pixel each frame (ratio 2): the mesh picture's chunks stay, its batch's uniforms change.
-      const px = await warm.render(rec.record((v) => scene(v, i * 0.5)).scene, 2);
+      // The camera moves a whole device pixel each frame (ratio 2): the mesh symbol's chunks stay, its batch's uniforms change.
+      const px = await warm.render(rec.record((d) => scene(d, i * 0.5)).scene, 2);
       perFrame.push(made);
       device.createBuffer = make;
-      assert.deepEqual(px.data, (await cold.render(rec.record((v) => scene(v, i * 0.5)).scene, 2)).data, `frame ${String(i)} as an uncached renderer draws it`);
+      assert.deepEqual(px.data, (await cold.render(rec.record((d) => scene(d, i * 0.5)).scene, 2)).data, `frame ${String(i)} as an uncached renderer draws it`);
       device.createBuffer = (d: GPUBufferDescriptor): GPUBuffer => {
         if ((d.usage & GPUBufferUsage.MAP_READ) === 0) made++;
         return make(d);
@@ -129,12 +129,12 @@ test("a frame whose arena page failed to allocate draws correctly on the next fr
       failed++;
       return make({ ...d, usage: d.usage | GPUBufferUsage.MAP_READ });
     };
-    await assert.rejects(r.render(rec.record((v) => scene(v, 0)).scene, 2), (e: unknown) => e instanceof GpuRenderError, "the frame on the invalid page fails");
+    await assert.rejects(r.render(rec.record((d) => scene(d, 0)).scene, 2), (e: unknown) => e instanceof GpuRenderError, "the frame on the invalid page fails");
     assert.equal(failed, 1, "the arena's page was the buffer that failed");
     device.createBuffer = make;
     assert.equal(r.held.arenaBytes, 0, "the failed frame's pages are dropped");
-    const px = await r.render(rec.record((v) => scene(v, 0)).scene, 2);
-    assert.deepEqual(px.data, (await cold.render(rec.record((v) => scene(v, 0)).scene, 2)).data, "the next frame draws what an uncached renderer draws");
+    const px = await r.render(rec.record((d) => scene(d, 0)).scene, 2);
+    assert.deepEqual(px.data, (await cold.render(rec.record((d) => scene(d, 0)).scene, 2)).data, "the next frame draws what an uncached renderer draws");
   } finally {
     device.createBuffer = make;
     r.destroy();
@@ -161,12 +161,12 @@ test("a page allocation failure in a frame whose encoding then throws still drop
       failed++;
       return make({ ...d, usage: d.usage | GPUBufferUsage.MAP_READ });
     };
-    await assert.rejects(r.present(rec.record((v) => scene(v, 0)).scene, { ratio: 2, target }), (e: unknown) => e instanceof GpuRenderError && e.message.includes("COPY_DST"), "encoding throws at the target check");
+    await assert.rejects(r.present(rec.record((d) => scene(d, 0)).scene, { ratio: 2, target }), (e: unknown) => e instanceof GpuRenderError && e.message.includes("COPY_DST"), "encoding throws at the target check");
     assert.equal(failed, 1, "the arena's page was the buffer that failed");
     device.createBuffer = make;
     assert.equal(r.held.arenaBytes, 0, "the invalid page is dropped although encoding threw first");
-    const px = await r.render(rec.record((v) => scene(v, 0)).scene, 2);
-    assert.deepEqual(px.data, (await cold.render(rec.record((v) => scene(v, 0)).scene, 2)).data, "the next valid frame draws what an uncached renderer draws");
+    const px = await r.render(rec.record((d) => scene(d, 0)).scene, 2);
+    assert.deepEqual(px.data, (await cold.render(rec.record((d) => scene(d, 0)).scene, 2)).data, "the next valid frame draws what an uncached renderer draws");
   } finally {
     device.createBuffer = make;
     target.destroy();

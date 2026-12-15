@@ -1,6 +1,6 @@
 // The generated control panel as React: the same declaration → control mapping
 // the browser DOM panel uses (controlModels, shared), rendered as plain HTML
-// inputs. A widget edit calls `onParam`/`onTrigger` — the runtime's dispatch
+// inputs. A widget edit calls `onParam`/`onPress` — the runtime's dispatch
 // path — so widgets never touch model state. Display values come from `values`
 // (the controlled/uncontrolled resolution is the caller's job), so this
 // component is fully presentational: no runtime reference, no effects.
@@ -14,10 +14,10 @@ export interface ParamControlsProps {
   decl: ParamsDecl;
   values: ParamValues<ParamsDecl>;
   onParam: (name: string, value: number | boolean | string) => void;
-  onTrigger: (name: string) => void;
+  onPress: (name: string) => void;
   /** Every input disabled (the figure's runtime is not ready yet). */
   disabled?: boolean;
-  /** Params whose inputs sit over the canvas instead (`v.control`): left out of the panel. */
+  /** Params whose inputs sit over the canvas instead (`d.control`): left out of the panel. */
   exclude?: ReadonlySet<string>;
 }
 
@@ -141,14 +141,14 @@ function SelectRow(props: { model: Extract<ControlModel, { kind: "select" }>; on
   );
 }
 
-type TriggerModel = Extract<ControlModel, { kind: "trigger" }>;
+type ButtonModel = Extract<ControlModel, { kind: "button" }>;
 
-/** Neighboring triggers as one wrapping row of buttons at their natural width (not in the label column). */
-function TriggerRow(props: { models: readonly TriggerModel[]; onTrigger: ParamControlsProps["onTrigger"]; disabled: boolean }): JSX.Element {
+/** Neighboring buttons as one wrapping row of buttons at their natural width (not in the label column). */
+function ButtonRow(props: { models: readonly ButtonModel[]; onPress: ParamControlsProps["onPress"]; disabled: boolean }): JSX.Element {
   return (
-    <div className="dapple-trigger-row">
+    <div className="dapple-button-row">
       {props.models.map((model) => (
-        <button key={model.name} type="button" className="dapple-trigger-btn" disabled={props.disabled} title={model.hint} onClick={() => props.onTrigger(model.name)}>
+        <button key={model.name} type="button" className="dapple-param-button" disabled={props.disabled} title={model.hint} onClick={() => props.onPress(model.name)}>
           {model.label}
         </button>
       ))}
@@ -156,11 +156,11 @@ function TriggerRow(props: { models: readonly TriggerModel[]; onTrigger: ParamCo
   );
 }
 
-/** The models in order, with each run of neighboring triggers gathered into one group. */
-function groupTriggers(models: readonly ControlModel[]): (Exclude<ControlModel, TriggerModel> | TriggerModel[])[] {
-  const out: (Exclude<ControlModel, TriggerModel> | TriggerModel[])[] = [];
+/** The models in order, with each run of neighboring buttons gathered into one group. */
+function groupButtons(models: readonly ControlModel[]): (Exclude<ControlModel, ButtonModel> | ButtonModel[])[] {
+  const out: (Exclude<ControlModel, ButtonModel> | ButtonModel[])[] = [];
   for (const model of models) {
-    if (model.kind !== "trigger") out.push(model);
+    if (model.kind !== "button") out.push(model);
     else {
       const last = out.at(-1);
       if (Array.isArray(last)) last.push(model);
@@ -170,7 +170,7 @@ function groupTriggers(models: readonly ControlModel[]): (Exclude<ControlModel, 
   return out;
 }
 
-function ControlRow(props: { model: Exclude<ControlModel, TriggerModel>; onParam: ParamControlsProps["onParam"]; disabled: boolean }): JSX.Element {
+function ControlRow(props: { model: Exclude<ControlModel, ButtonModel>; onParam: ParamControlsProps["onParam"]; disabled: boolean }): JSX.Element {
   const { model } = props;
   switch (model.kind) {
     case "number":
@@ -184,18 +184,18 @@ function ControlRow(props: { model: Exclude<ControlModel, TriggerModel>; onParam
   }
 }
 
-/** The panel of param widgets for a sketch declaration — presentational only. */
+/** The panel of param widgets for a figure declaration — presentational only. */
 export function ParamControls(props: ParamControlsProps): JSX.Element {
   const models = controlModels({ decl: props.decl, values: props.values }).filter((model) => props.decl[model.name]?.panel !== false && props.exclude?.has(model.name) !== true);
   if (models.length === 0) {
     if (Object.keys(props.decl).length > 0) return <div className="dapple-params" />;
-    return <p className="dapple-muted">This sketch declares no params.</p>;
+    return <p className="dapple-muted">This figure declares no params.</p>;
   }
   return (
     <div className="dapple-params">
-      {groupTriggers(models).map((item) =>
+      {groupButtons(models).map((item) =>
         Array.isArray(item) ? (
-          <TriggerRow key={`triggers-${item[0]?.name ?? ""}`} models={item} onTrigger={props.onTrigger} disabled={props.disabled ?? false} />
+          <ButtonRow key={`buttons-${item[0]?.name ?? ""}`} models={item} onPress={props.onPress} disabled={props.disabled ?? false} />
         ) : (
           <ControlRow key={item.name} model={item} onParam={props.onParam} disabled={props.disabled ?? false} />
         ),

@@ -7,14 +7,14 @@ import { checkpointPage } from "../../../src/headless/checkpoint/page.js";
 import { saveCheckpoint } from "../../../src/headless/checkpoint/save.js";
 import { tmpDir } from "../../helpers.js";
 
-test("each run saves a numbered checkpoint with sources, frames and note; the page steps through them", async () => {
+test("each run saves a numbered checkpoint with sources, ticks and note; the page steps through them", async () => {
   const root = tmpDir();
   const sketchDir = join(root, "sketch");
   const outDir = join(root, "out");
   const checkpoints = join(root, "checkpoints");
   mkdirSync(sketchDir);
   mkdirSync(outDir);
-  writeFileSync(join(outDir, "frame-0000.png"), new Canvas(4, 4).toBuffer("image/png"));
+  writeFileSync(join(outDir, "tick-0000.png"), new Canvas(4, 4).toBuffer("image/png"));
   const sketchPath = join(sketchDir, "sketch.ts");
   writeFileSync(sketchPath, "a\nb\n");
   writeFileSync(join(sketchDir, "photo.png"), new Canvas(2, 2).toBuffer("image/png"));
@@ -23,11 +23,11 @@ test("each run saves a numbered checkpoint with sources, frames and note; the pa
   writeFileSync(join(sketchDir, "huge.png"), new Uint8Array(4_000_001));
   writeFileSync(join(root, "outside.png"), new Canvas(2, 2).toBuffer("image/png"));
   symlinkSync(join(root, "outside.png"), join(sketchDir, "linked.png"));
-  saveCheckpoint(checkpoints, { sketchPath, eventsPath: undefined, outDir, args: ["run"], note: "first", errors: [] });
+  saveCheckpoint(checkpoints, { sketchPath, inputsPath: undefined, outDir, args: ["run"], note: "first", errors: [] });
   writeFileSync(sketchPath, "a\nc\nd\n");
-  const second = saveCheckpoint(checkpoints, { sketchPath, eventsPath: undefined, outDir, args: ["run"], note: "second", errors: [] });
+  const second = saveCheckpoint(checkpoints, { sketchPath, inputsPath: undefined, outDir, args: ["run"], note: "second", errors: [] });
   assert.ok(second.endsWith("0002"));
-  assert.ok(existsSync(join(second, "sources", "sketch.ts")) && existsSync(join(second, "frames", "frame-0000.png")));
+  assert.ok(existsSync(join(second, "sources", "sketch.ts")) && existsSync(join(second, "snapshots", "tick-0000.png")));
   assert.ok(existsSync(join(second, "sources", "photo.png")), "a sibling image is kept, so the checkpoint runs again");
   assert.ok(existsSync(join(second, "sources", "IMG_1.JPG")), "an upper-case extension is an image too");
   assert.ok(!existsSync(join(second, "sources", "huge.png")) && !existsSync(join(second, "sources", "linked.png")), "invalid siblings are skipped");

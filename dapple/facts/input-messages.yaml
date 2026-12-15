@@ -1,45 +1,81 @@
+- id: msg-table
+  kind: api
+  tier: topic
+  why: "The second head-to-head found repeated searches for message fields. See src/core/tea.ts."
+  source: new
+  text: |
+    Import types from `@ianb/dapple`. Use `Msg<typeof accepts>` in `update`.
+    The first column gives `msg.type` and the helper type where one exists.
+    For a single variant use e.g. `Extract<Msg<typeof accepts>, { type: "param" }>`.
+
+    | Message | When delivered | In `accepts` | Other fields |
+    | --- | --- | --- | --- |
+    | `tick` | Every tick or when due | `time: "always"` or `time: "request"` | `tick` (from 0), `t` (seconds) |
+    | `clock` | Wall reading changes | `clock: "minute"` (or date, hour, second) | None. Read `u.clock`. |
+    | `pointer` · `PointerMsg` | Press, release or both | `pointer: ["down", "up"]` or either alone | `phase` (down/up), point, `button?`, on up `cancelled?: true` |
+    | `pointer` · `PointerMsg` | Press, moves while held, release | `pointer: ["drag"]` | As above, plus `phase: "move"` with point |
+    | `pointer` · `PointerMsg` | Move or leave | `pointer: ["hover"]` | `phase: "move"` with point or `phase: "leave"` alone |
+    | `pointer` · `ClickMsg` | Completed activation | `pointer: ["click"]` | `phase: "click"`, point, `button?` |
+    | `key` · `KeyMsg` | Press or release while engaged | `keys: [" ", "ArrowUp"]` or `keys: "all"` | `key`, `phase` (down/up) |
+    | `wheel` · `WheelMsg` | Scroll while engaged | `wheel: true` | point, `dx`, `dy` in canvas pixels |
+    | `pinch` · `PinchMsg` | Pinch, even without engagement | `pinch: true` | point, `scale` since last pinch |
+    | `param` | After an edit | `params: { fast: { type: "boolean", default: false, notify: true } }` | `name`, `value` of the declared type |
+    | `button` | Button press | `params: { go: { type: "button" } }` | `name` |
+    | `html` · `HtmlMsg` | Action on a drawn button or popup | `html: ["press", "link", "close"]` (choose the events you use) | `event`, `key`, on link also `msg` |
+
+    A **point** means fields directly on the message, `x`, `y`, `target`
+    (name or `undefined`) and `targets` (names, innermost first). Pointer
+    points also carry optional `pointerType`, `shift`, `alt`, `ctrl` and `meta`.
+
+    In an [inputs file](../USING.md#inputs-file), script only `mousedown` for
+    `pointer: ["down"]`. For `["click"]` script both `mousedown` and `mouseup`.
+
 - id: msg-union
   kind: api
-  tier: core
+  tier: topic
   why: "update switches on every Msg; the union is the input surface every sketch handles."
   needs: ["contract-exports"]
   evidence: ["not-seen: stage C 4 of 4 built without reading the TEA.md Msg union section; stage A 3 of 4 read it"]
   source: TEA.md#the-msg-union
   text: |
-    Time is a message; input, param edits, and triggers are the rest. Switch on
-    `msg.type`, naming every kind (the type-aware lint enforces it); a kind the
-    sketch ignores goes in grouped cases that return the model. `pointer` and
-    `key` messages also have a `phase` to switch on:
+    `Msg<typeof accepts>` narrows to declared messages or `never`. Lint checks
+    `msg.type` switches.
+    An empty or omitted `accepts` means a still figure with no inputs.
 
-    ```ts
-    type Msg =
-      | { type: "tick"; frame: number; t: number }
-      | { type: "pointer"; phase: "down" | "up" | "move"; x: number; y: number; target: string | undefined; targets: readonly string[] }
-      | { type: "pointer"; phase: "leave" }
-      | { type: "key"; phase: "down" | "up"; key: string }
-      | { type: "wheel"; x: number; y: number; target: string | undefined; targets: readonly string[]; dx: number; dy: number }
-      | { type: "pinch"; x: number; y: number; target: string | undefined; targets: readonly string[]; scale: number }
-      | { type: "param"; name: string; value: number | boolean | string }
-      | { type: "trigger"; name: string }
-      | { type: "html"; event: "press" | "link" | "close"; key: string; msg?: string };
-    ```
+    - Omit `time` or use `"none"` for no ticks. `"always"` delivers every `tick`.
+      With `time: "request"`, export `wake(model, params)` returning `"never"`,
+      `"next"` or an absolute tick such as `{ at: 120 }`.
+    - `pointer: ["down", "up"]` delivers presses and releases, including
+      cancelled releases. Use `["down"]` for presses alone or `["up"]` for
+      releases alone. Use `["drag"]` for both plus moves while pressed,
+      or `["click"]` for completed activations. Add `"hover"` to any of
+      these for move and leave.
+    - `wheel: true`, `pinch: true` and `html: ["press", "link", "close"]`
+      opt into gestures and HTML actions.
+    - Put settings and buttons in `accepts.params`. Add `notify: true` to a
+      setting for a `param` message after the edit. A button has no value
+      in `params`. Pressing it sends a `button` message.
+    - `seed: true` enables `u.random`, `u.randomChoice` and `d.noise`.
+      `motion: true` enables `u.reducedMotion`. Use `clock: "date"`, `"hour"`, `"minute"` or
+      `"second"` for [wall time](contract.md#wall-clock). A `clock` message signals a new reading.
 
+# MIGRATION-HINT Old message names.
 - id: msg-union-migrate
   kind: feature
   tier: topic
   why: "plan:dapple-wheel-and-pinch: the old names are gone, and the type check says where to look."
-  evidence: ["audit: migrations/msg-categories.md; src/core/tea.ts PointerMsg, KeyMsg, WheelMsg, PinchMsg"]
+  evidence: ["audit: history/2026-11-27-migration-msg-categories.md; src/core/tea.ts PointerMsg, KeyMsg, WheelMsg, PinchMsg"]
   needs: ["msg-union"]
   source: new
   text: |
     The helper types are `PointerMsg`, `KeyMsg`, `WheelMsg` and `PinchMsg`. A
-    sketch still written for the old `mousedown` and `keydown` names fails its
+    figure still written for the old `mousedown` and `keydown` names fails its
     type check with a line such as `msg.type "mousedown" was removed: …`, which
-    points to [the migration guide](../migrations/msg-categories.md).
+    points to [the migration guide](../history/2026-11-27-migration-msg-categories.md).
 
 - id: keydown-one-per-press
   kind: rule
-  tier: core
+  tier: topic
   why: "seen in the physics builds (hand-written repeat guards); TEA.md at 5025fb690 did not state it; the diagnostics plan then added it to TEA.md, now its source. Boxholder: no repeat field."
   needs: ["msg-union"]
   evidence: ["seen: h2h physics, repeat guard written by hand", "not-seen: stage C music box run 2 relied on it (one note per held key)"]
@@ -47,20 +83,19 @@
   text: |
     A `key` `down` is one per press: a held key does not repeat. For a held action,
     keep the key down from `down` to `up` and act on tick.
-    An events file sends exactly the `keydown` lines it lists.
+    An inputs file sends exactly the `keydown` lines it lists.
 
 - id: keys-export
   kind: api
-  tier: core
+  tier: topic
   why: "the cavern saucer game (2026-11-24): space paged the screen down, and no fact said how keys reach a figure in a page. From that date a sketch must declare its keys (plan:dapple-figure-keys); an undeclared key never reaches update in a page, so a sketch that reads keys without this export silently gets none."
   needs: ["msg-union"]
   evidence: ["seen: cavern saucer, space scrolled the exhibit page during play", "seen: stages A–E music boxes searched src for key focus (embed-key-focus evidence)"]
   source: new
   text: |
-    A sketch that reads keys exports them:
-    `export const keys: KeysDecl = { use: [" ", "ArrowUp"], hint: "Hold Space to fly" }`.
-    In a page only these reach `update`, while its figure is engaged; `cli
-    run` warns about others.
+    Declare exact keys with `keys: [" ", "ArrowUp"], hint: "Hold Space to fly"`
+    inside `accepts`. A page sends them while engaged. An inputs file that
+    sends an undeclared action fails the run.
 
 - id: msg-union-mouse
   kind: rule
@@ -68,42 +103,39 @@
   source: TEA.md#the-msg-union
   text: |
     In a browser, mouse, touch and pen all arrive as `pointer` messages, so
-    one sketch serves a phone too. A drag that starts on the canvas does not scroll
-    the page, and a press always ends with a `pointer` `up`, even when the finger
-    leaves the canvas or the browser cancels the touch. An `up` for a press that
+    one figure serves a phone too. Declare `pointer: ["down", "up"]` for press
+    and release. With `pointer: ["up"]` alone, the browser tracks a press on the
+    canvas but delivers only its release. Script just a `mouseup` in that case.
+    Use `["drag"]` for press, moves while pressed and release. Combining `"drag"`
+    with `"down"` or `"up"` is an error. Each of `"drag"` and `"click"` can combine
+    only with `"hover"`, which adds move and leave to any declaration.
+    A drag that starts on the canvas does not scroll the page. With `"up"` or
+    `"drag"`, the release arrives even outside the canvas. An `up` for a press that
     ended without a lift (the browser took the touch, or capture was lost) has
-    `cancelled: true`: a sketch that acts on a release does not take it for a click. A finger has no hover: a touch
-    sketch gets `move` only while pressed. Hit areas a fingertip must land
+    `cancelled: true`: a figure that acts on a release does not take it for a click. A finger has no hover: a touch
+    figure gets `move` only while pressed. Hit areas a fingertip must land
     on want to be about 40 pixels across.
 
     Every `pointer` message but `leave` also has `shift`, `alt`, `ctrl` and
     `meta` (the keys held) and `pointerType` (`"mouse"`, `"touch"` or `"pen"`);
     `down` and `up` add `button` (`"left"`, `"middle"`, `"right"`, `"back"` or
-    `"forward"`) and `clicks`. The runtimes always set them, and the type marks
-    them optional, so read them plainly: `if (msg.shift)`, `msg.clicks === 2`,
+    `"forward"`). The runtimes always set them, and the type marks
+    them optional, so read them plainly: `if (msg.shift)`,
     `msg.button === "right"`.
 
 - id: msg-clicks
   kind: rule
   tier: topic
-  why: "track G of plan:dapple-small-api-additions: double-click needs a count that replays; a sketch counting by the clock would break replay."
-  evidence: ["audit: src/core/clicks.ts nextClicks; test/core/clicks.test.ts"]
+  why: "A completed click is independent of simulated time."
+  evidence: ["audit: src/headless/input-gate.ts"]
   source: new
   text: |
-    `clicks` counts quick presses on one spot. A press continues a series when
-    the series' last press came at most 30 frames earlier and was released
-    within 6 canvas pixels of where it went down, this press is within 6 pixels
-    of it, and the button and pointer type are the same; otherwise `clicks` is 1.
-    A `pointer` `up` carries its press's count. Frames are simulation frames, so a
-    `--fps 30` replay of a browser recording keeps the counts, and presses made
-    while a figure is paused (its frames stop) join one series when they are
-    near each other. Only a press's ends count toward `clicks`: a
-    drag that ends where it started counts, and so does a press the browser
-    cancelled where it began (a sketch that acts on release checks
-    `cancelled`). A transcript prints the details that differ
-    from the defaults before the target, `pointer down (40,60) shift right ×2 on
-    knob`; a folded repeat of an unhandled line does not show its modifiers or
-    button.
+    With `pointer: ["click"]`, script a `mousedown` and `mouseup`. The
+    `click` phase arrives on release over the same target, with the same
+    button and pointer type, if the pointer stayed within 6 canvas pixels
+    of the press and the gesture was never cancelled. No tick-based click
+    count is supplied. A `down` declaration alone acts immediately and
+    takes no release.
 
 - id: msg-button-menu
   kind: rule
@@ -112,7 +144,7 @@
   evidence: ["audit: src/browser/canvas-dom.ts onDown takes every press of the primary pointer and leaves contextmenu alone"]
   source: new
   text: |
-    Every press reaches the sketch, whatever its button; `button` tells them
+    A declared press reaches the figure, whatever its button; `button` tells them
     apart. A right press also opens the browser's menu over the figure, so put
     a second action on a modifier (`msg.alt`, `msg.ctrl`), not on the right
     button.
@@ -122,13 +154,15 @@
   tier: topic
   source: TEA.md#the-msg-union
   text: |
-    A `pointer` `leave` says the pointer is gone: the mouse moved off the canvas, or a
-    finger lifted (after its `up`). Clear hover state on it. A press that
-    slides off the canvas keeps sending `move` until its `up`; the
-    `leave` comes after. An events file keeps the old line names: it sends
-    this as `{ "frame": 90, "type": "mouseleave" }`, with no position, and a
-    `mousedown`, `mouseup`, `mousemove`, `keydown` or `keyup` line becomes the
-    matching `pointer` or `key` message. A `mouseup` line may hold
+    With `"hover"`, a `pointer` `leave` says the mouse moved off the canvas
+    or a finger lifted. Clear hover state on it. If you also declare `"up"`
+    or `"drag"`, a press that slides off the canvas keeps sending `move` until
+    its `up`. The `leave` comes after. With `"up"` alone you get only the release.
+
+    Script a leave as `{ "type": "mouseleave" }` in a sequence or
+    `{ "tick": 90, "type": "mouseleave" }` on a timeline, with no position.
+    The other raw inputs are `mousedown`, `mouseup`, `mousemove`, `keydown`
+    and `keyup`. A `mouseup` line may hold
     `"cancelled": true`, for a press that ended without a lift.
 
 - id: msg-union-bounce
@@ -136,7 +170,7 @@
   tier: topic
   source: TEA.md#the-msg-union
   text: |
-    Example: [`bounce`](./src/examples/bounce-tea.ts) — a drag as a mode on the model, from `pointer` `down` to `up`.
+    Example: [`bounce`](./src/examples/bounce/figure.ts) — a drag as a mode on the model, from `pointer` `down` to `up`.
 
 - id: gesture-msgs
   kind: api
@@ -161,9 +195,9 @@
   needs: ["gesture-msgs"]
   source: new
   text: |
-    A sketch that takes the wheel or a pinch exports them:
-    `export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Scroll to move, pinch to zoom" }`.
-    Without the export neither reaches the sketch. In a page:
+    Declare gestures independently in `accepts`, for example
+    `{ wheel: true, pinch: true, hint: "Scroll to move, pinch to zoom" }`.
+    Without those fields neither reaches the figure. In a page:
 
     - A pinch goes to a figure that declares `"pinch"` whenever it runs. A
       trackpad pinch arrives as Ctrl-wheel, so Ctrl-wheel over a figure that
@@ -172,10 +206,9 @@
       engaged, as keys are (after a click or tap); otherwise the page scrolls.
       A figure that takes the wheel shows the same brackets and pill as one
       that takes keys; until a click its pill reads "Click to scroll the figure".
-    - The `hint` and `hintCorner` are written once, in `keys` or in
-      `gestures`; setting `hint` in both, or `hintCorner` in both, is an error.
+    - Write `hint` and `hintCorner` once in `accepts`.
 
-    Example: [`pan-zoom`](../src/examples/pan-zoom-tea.ts) — a map panned by the wheel and zoomed by a pinch about its point.
+    Example: [`pan-zoom`](../src/examples/pan-zoom/figure.ts) — a map panned by the wheel and zoomed by a pinch about its point.
 
 - id: gesture-events
   kind: rule
@@ -185,38 +218,40 @@
   needs: ["gestures-export"]
   source: new
   text: |
-    An events file sends a wheel as `{ "frame": 40, "type": "wheel", "x": 400, "y": 300, "dy": 120 }`
-    and a pinch as `{ "frame": 60, "type": "pinch", "target": "park", "scale": 1.25 }`.
+    In an untimed sequence like Pan Zoom's, send a wheel as
+    `{ "type": "wheel", "x": 240, "y": 160, "dy": 120 }`
+    and a pinch as `{ "type": "pinch", "target": "park", "scale": 1.25 }`.
+    For a timed figure using a timeline, add `"tick": 40` to the wheel
+    and `"tick": 60` to the pinch to schedule them at those ticks.
     Aim with both `x` and `y`, or with a `target`; one coordinate alone, or
     both forms, is an error. `dx` and `dy` are finite and default to 0, but not
     both 0; `scale` is finite, above 0 and not 1. An aimed gesture does not
-    move the scripted pointer. A wheel or pinch line the sketch's `gestures`
-    export does not declare fails the run (a key line it does not declare only
-    warns). Transcript lines read `wheel (400,300) dy 120 on park → pan` and
+    move the scripted pointer. An undeclared wheel, pinch or key line
+    fails the run. Transcript lines read `wheel (400,300) dy 120 on park → pan` and
     `pinch (410,110) ×1.5 on park → zoom`.
 
 - id: wheel-pinch-index
   kind: feature
-  tier: index
+  tier: topic
   why: "plan:dapple-wheel-and-pinch: a sketch that does not know the export never gets the gesture."
   source: new
   text: |
-    `gestures` export (`use: ["wheel", "pinch"]`); `wheel` and `pinch` messages
+    `accepts.wheel`, `accepts.pinch`; `wheel` and `pinch` messages
 
 - id: activity-index
   kind: feature
   tier: index
-  why: "inventory unknown unknowns: activity and u.handled (diagnostics-inventory.md:122)."
+  why: "inventory unknown unknowns: summary and u.handled (diagnostics-inventory.md:122)."
   source: TEA.md#activity
   text: |
-    `u.handled(name)`, `activity(model)`
+    `u.handled(name)`, `summary(model)`
 
 - id: activity-optional-activity-model
   kind: feature
   tier: topic
   source: TEA.md#activity
   text: |
-    An optional `activity(model)` export turns the state into a small data
+    An optional `summary(model)` export turns the state into a small data
     object, the way `draw` turns it into pixels:
 
 - id: activity-activity-example
@@ -225,7 +260,7 @@
   source: TEA.md#activity
   text: |
     ```ts
-    export function activity(model: DeepReadonly<Model>): Record<string, unknown> {
+    export function summary(model: DeepReadonly<Model>): Record<string, unknown> {
       return { molecules: model.molecules.map(formula), openBonds: openBonds(model) };
     }
     ```
@@ -236,29 +271,30 @@
   source: TEA.md#activity
   text: |
     After an input `update` handled (it called `u.handled`) or a param change,
-    the runtime calls it on the new model and adds the result as `activity` to
+    the runtime calls it on the new model and adds the result as `summary` to
     the event it streams to the host (`onEvent`). Headless transcripts show it as
-    an `activity {…}` line. Keep it pure and small: what the state means, not
+    a `summary {…}` line. Keep it pure and small: what the state means, not
     the whole model. If it throws or returns a non-object, the event goes without
-    it and the console warns once; the sketch keeps running. What the host does
+    it and the console warns once; the figure keeps running. What the host does
     with it is the host's business: a beebox figure logs it as the person's
-    activity for the chat agent.
+    actions for the chat agent.
 
 - id: activity-answer
   kind: feature
   tier: topic
   source: TEA.md#activity
   text: |
-    Example: [`answer-box`](./src/examples/answer-box-tea.ts) — `activity` after each handled input.
+    Example: [`answer-box`](./src/examples/answer-box/figure.ts) — `summary` after each handled input.
 
 - id: engagement-verdicts-tick
   kind: feature
   tier: topic
   source: TEA.md#engagement-verdicts
   text: |
-    Every scripted **interaction** event (pointer, key, wheel, pinch, trigger — not `tick`, not
-    `param`, not `snapshot`) gets an engagement verdict on its transcript line, so
-    an events file reads as a test of whether each input connected:
+    Each scripted pointer, key, wheel, pinch, button or HTML message delivered
+    to `update` gets an engagement verdict. Repeated unhandled messages of
+    the same kind and target path fold into a summary. Check the counts
+    when testing a sequence.
 
 - id: engagement-verdicts
   kind: api
@@ -266,9 +302,9 @@
   source: TEA.md#engagement-verdicts
   text: |
     ```
-    **[frame 30]** pointer down (180,216) on pan-left → add-weight
-    **[frame 40]** key down ArrowUp → Δmodel
-    **[frame 55]** pointer down (200,150) → (unhandled)
+    **[tick 30]** pointer down (180,216) on pan-left → add-weight
+    **[tick 40]** key down ArrowUp → Δmodel
+    **[tick 55]** pointer down (200,150) → (unhandled)
     ```
 
 - id: engagement-verdicts-update
@@ -286,10 +322,13 @@
   tier: topic
   source: TEA.md#engagement-verdicts
   text: |
-    A `tick` changes everything and handles nothing; an absorbed click (a toggle
-    already in its target state) handles and changes nothing. Call `u.handled`
-    when `Δmodel` is too coarse. A scripted click aimed at a moving target that
-    has drifted reads `(unhandled)`, so the miss shows in the transcript. `param`
-    changes keep their own `param: name → value` line. The browser runtime
+    With `pointer: ["click"]`, the press gets no verdict. If the target
+    changes before release, the pointer moves too far or the gesture is
+    cancelled, no `click` reaches `update` and the release gets no verdict
+    either. A missing named `target` or a center that misses it stops the run
+    with an inputs-file error. Only a delivered message can read `(unhandled)`.
+
+    Call `u.handled` when `Δmodel` is too coarse. A `tick` gets no verdict.
+    `param` changes keep their own `param: name → value` line. The browser runtime
     streams the same signal on its `onEvent` entries as `handled?: readonly
     string[]` and `changed?: boolean`.

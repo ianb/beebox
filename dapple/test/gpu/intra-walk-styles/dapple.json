@@ -1,0 +1,107 @@
+{
+  "title": "intra-walk-styles",
+  "moments": {
+    "initial": {
+      "at": 0
+    }
+  },
+  "preview": "initial",
+  "renderers": {
+    "preferred": "gpu",
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "params": {
+      "sheet": {
+        "type": "select",
+        "options": [
+          "styles",
+          "clothes",
+          "bodies",
+          "play"
+        ],
+        "default": "styles",
+        "notify": true,
+        "label": "Sheet"
+      },
+      "outfit": {
+        "type": "select",
+        "options": [
+          "jumpsuit",
+          "skirt",
+          "coat"
+        ],
+        "default": "jumpsuit",
+        "notify": true,
+        "label": "Outfit (play)"
+      },
+      "body": {
+        "type": "select",
+        "options": [
+          "woman",
+          "man",
+          "child"
+        ],
+        "default": "woman",
+        "notify": true,
+        "label": "Body (play)"
+      },
+      "height": {
+        "type": "number",
+        "min": -1,
+        "max": 1,
+        "default": 0,
+        "step": 0.1,
+        "notify": true,
+        "label": "Height"
+      },
+      "weight": {
+        "type": "number",
+        "min": -1,
+        "max": 1,
+        "default": 0,
+        "step": 0.1,
+        "notify": true,
+        "label": "Weight"
+      },
+      "chest": {
+        "type": "number",
+        "min": -1,
+        "max": 1,
+        "default": 0,
+        "step": 0.1,
+        "notify": true,
+        "label": "Chest"
+      },
+      "quality": {
+        "type": "select",
+        "options": [
+          "ink",
+          "fast"
+        ],
+        "default": "ink",
+        "notify": true,
+        "label": "Drawing"
+      }
+    },
+    "keys": [
+      "ArrowLeft",
+      "ArrowRight",
+      "a",
+      "d"
+    ],
+    "hint": "← → or A D to walk; tap twice to run"
+  },
+  "size": {
+    "width": 1280,
+    "height": 1000
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "fb6d66cae434009cd8dd47a62540710954b3b3d35af6f84048cd978b1f4e1c40"
+}

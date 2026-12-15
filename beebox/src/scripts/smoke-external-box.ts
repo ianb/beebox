@@ -304,7 +304,7 @@ async function validate(boxDir: string): Promise<void> {
  *  declarations, and the figure check, bundler and runner resolve and decode them outside the workspace. */
 async function figureUsesHelpers(boxDir: string): Promise<void> {
   await cp(path.join(PACKAGE_ROOT, "test", "fixtures", "smoke-figure-helpers"), boxDir, { recursive: true, filter: (f) => !f.endsWith("README.md") });
-  await step("bbx figure run (dapple helper subpaths and images)", { file: "node_modules/.bin/bbx", args: ["figure", "run", "_content/figs/Helpers.figure.card", "--frames", "10"], cwd: boxDir });
+  await step("bbx figure run (dapple helper subpaths and images)", { file: "node_modules/.bin/bbx", args: ["figure", "run", "_content/figs/Helpers.figure.card", "--ticks", "10"], cwd: boxDir });
   await step("pnpm exec tsc (shared box code that imports dapple helpers and an image)", { file: "pnpm", args: ["exec", "tsc", "-p", "."], cwd: boxDir });
 }
 

@@ -6,10 +6,10 @@
 
 /**
  * A counter: texel reads by effect passes (output pixels × enabled inputs or kernel taps), effect passes (pass
- * boundaries), brushed strokes prepared afresh, device pixels of brush dabs drawn, device pixels of picture tiles
+ * boundaries), brushed strokes prepared afresh, device pixels of brush dabs drawn, device pixels of symbol tiles
  * redrawn, edge tests by clips that are not one simple shape (each pixel of the clip's box tests every edge of its
  * outline), a lit group's reads (its bevels' blurs and rims, and its shading: layer pixels × lights), and pixels
- * composited from layers (groups, picture tiles and turned pictures laid onto their target; a blend that reads the
+ * composited from layers (groups, symbol tiles and turned symbols laid onto their target; a blend that reads the
  * backdrop counts its copy too): overdraw a raster cache does not save.
  */
 export type Counter = "effectReads" | "effectPasses" | "brushMisses" | "brushArea" | "tileArea" | "clipEdges" | "lightReads" | "composited";
@@ -20,9 +20,9 @@ export const COUNTERS: readonly Counter[] = ["effectReads", "effectPasses", "bru
 export interface Source {
   readonly key: string;
   readonly label: string;
-  /** The picture whose tile the work draws, if any (the innermost), and every picture it is drawn inside: a picture's first paint is judged apart (budget.ts). */
-  readonly picture?: string | undefined;
-  readonly pictures?: readonly string[] | undefined;
+  /** The symbol whose tile the work draws, if any (the innermost), and every symbol it is drawn inside: a symbol's first paint is judged apart (budget.ts). */
+  readonly symbol?: string | undefined;
+  readonly symbols?: readonly string[] | undefined;
   /** Its effects were cut to the device-space ceiling (effects.ts): reported when its layer is drawn. */
   readonly clamped?: true;
 }
@@ -33,17 +33,15 @@ export interface Share {
   readonly amount: number;
 }
 
-/** A turned picture that kept its exact transform because its canonical layer was refused (turns.ts), and why. */
+/** A turned symbol that kept its exact transform because its canonical layer was refused (turns.ts), and why. */
 export interface RefusedTurn {
-  readonly picture: string;
+  readonly symbol: string;
   readonly detail: string;
-  /** `raster`: a new tile on the grid path past the frame's budget, not drawn (turns.ts `fits`); `late`: one a complete frame drew anyway, which a browser would draw on a later present. */
-  readonly kind?: "raster" | "late";
 }
 
 /**
  * A frame's work: totals per counter, each counter's drawings largest first, clip pages drawn, the drawings whose
- * effects were cut to the device-space ceiling (effects.ts), and turned pictures refused a canonical layer.
+ * effects were cut to the device-space ceiling (effects.ts), and turned symbols refused a canonical layer.
  */
 export interface Work {
   readonly totals: Readonly<Record<Counter, number>>;

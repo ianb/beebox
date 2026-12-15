@@ -1,6 +1,7 @@
 // A seeded particle emitter as a closed form of time: `emit(config, t)` gives
-// the particles alive at `t`, each from its birth index alone, so a sketch
+// the particles alive at `t`, each from its birth index alone, so a figure
 // keeps no particles in its model and `draw` stays a function of `t`.
+import { degrees, radians } from "../angles.js";
 import { SketchUsageError } from "../errors.js";
 import type { Vec2 } from "../paint.js";
 import { hash } from "../random.js";
@@ -23,9 +24,9 @@ export interface Emitter {
   readonly life: number | readonly [number, number];
   /** Pixels a second at birth: a number, or `[min, max]` picked per particle. */
   readonly speed: number | readonly [number, number];
-  /** Direction, radians (y points down); default -π/2, up. */
+  /** Direction, degrees (y points down); default -90, up. */
   readonly angle?: number;
-  /** The full cone of directions around `angle`, radians; default 2π, every way. */
+  /** The full cone of directions around `angle`, degrees; default 360, every way. */
   readonly spread?: number;
   /** Pixels a second², added to every particle's velocity; default `[0, 0]`. */
   readonly gravity?: Vec2;
@@ -35,7 +36,7 @@ export interface Emitter {
 
 /** One particle alive at `t`. */
 export interface Particle {
-  /** The birth index: the same particle has the same `id` in every frame, for keys and names. */
+  /** The birth index: the same particle has the same `id` in every tick, for keys and names. */
   readonly id: number;
   readonly x: number;
   readonly y: number;
@@ -43,7 +44,7 @@ export interface Particle {
   readonly age: number;
   /** `age / life`, 0..1: fade or shrink by it. */
   readonly u: number;
-  /** The direction it is moving now, radians. */
+  /** The direction it is moving now, degrees. */
   readonly heading: number;
   /** A fixed random 0..1 for this particle: its size, its color pick. */
   readonly r: number;
@@ -122,8 +123,8 @@ const pick = (range: readonly [number, number], u: number): number => range[0] +
 export function emit(config: Emitter, t: number): Particle[] {
   const p = planOf(config, t);
   const seed = config.seed;
-  const angle = checkNumber("angle", config.angle ?? -Math.PI / 2, -Infinity);
-  const spread = checkNumber("spread", config.spread ?? 2 * Math.PI, 0);
+  const angle = radians(checkNumber("angle", config.angle ?? -90, -Infinity));
+  const spread = radians(checkNumber("spread", config.spread ?? 360, 0));
   const [gx, gy] = checkPoint("gravity", config.gravity ?? [0, 0]);
   const radius = checkNumber("radius", config.radius ?? 0, 0);
   const stop = config.stop;
@@ -147,7 +148,7 @@ export function emit(config: Emitter, t: number): Particle[] {
       y: oy + Math.sin(th) * d + vy * age + 0.5 * gy * age * age,
       age,
       u: age / life,
-      heading: Math.atan2(vy + gy * age, vx + gx * age),
+      heading: degrees(Math.atan2(vy + gy * age, vx + gx * age)),
       r: hash(i, 6, seed),
     });
   }

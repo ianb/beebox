@@ -34,7 +34,7 @@ test("a straight tube is as wide as asked and closed", () => {
     ],
     { width: 20 },
   );
-  assert.deepEqual(cmds.at(-1), ["close"]);
-  const ys = cmds.flatMap((c) => (c[0] === "line" || c[0] === "move" ? [c[2]] : []));
+  assert.deepEqual(cmds.at(-1), ["Z"]);
+  const ys = cmds.flatMap((c) => (c[0] === "L" || c[0] === "M" ? [c[2]] : []));
   assert.ok(Math.abs(Math.min(...ys) - 40) < 0.5 && Math.abs(Math.max(...ys) - 60) < 0.5, `y range ${Math.min(...ys)}..${Math.max(...ys)}`);
 });

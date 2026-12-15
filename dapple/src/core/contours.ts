@@ -1,7 +1,8 @@
 // Shape geometry as data for brushes. A brush cannot read a Canvas2D path back,
 // so every stroked primitive also describes itself as contours: polylines with
-// a `closed` flag. A path with two `move` commands is two contours, so a brush
+// a `closed` flag. A path with two `M` commands is two contours, so a brush
 // never bridges the gap between them.
+import { radians } from "./angles.js";
 import { SketchUsageError } from "./errors.js";
 import type { PathCommand, Vec2 } from "./paint.js";
 
@@ -20,7 +21,7 @@ function segmentsFor(length: number, step: number): number {
 /**
  * The Catmull-Rom curve through `points` as bezier commands: the curve p5's
  * `curveVertex` draws. An open curve starts and ends at the end points; a
- * closed one wraps around and ends with `close`.
+ * closed one wraps around and ends with `Z`.
  */
 export function curveCommands(points: readonly Vec2[], closed: boolean): PathCommand[] {
   const n = points.length;
@@ -45,7 +46,7 @@ export function curveCommands(points: readonly Vec2[], closed: boolean): PathCom
     }
     return get(i);
   };
-  const commands: PathCommand[] = [["move", first[0], first[1]]];
+  const commands: PathCommand[] = [["M", first[0], first[1]]];
   const segments = closed ? n : n - 1;
   for (let i = 0; i < segments; i += 1) {
     const p0 = at(i - 1);
@@ -53,7 +54,7 @@ export function curveCommands(points: readonly Vec2[], closed: boolean): PathCom
     const p2 = at(i + 1);
     const p3 = at(i + 2);
     commands.push([
-      "bezier",
+      "C",
       p1[0] + (p2[0] - p0[0]) / 6,
       p1[1] + (p2[1] - p0[1]) / 6,
       p2[0] - (p3[0] - p1[0]) / 6,
@@ -62,7 +63,7 @@ export function curveCommands(points: readonly Vec2[], closed: boolean): PathCom
       p2[1],
     ]);
   }
-  if (closed) commands.push(["close"]);
+  if (closed) commands.push(["Z"]);
   return commands;
 }
 
@@ -98,12 +99,12 @@ export function pathContours(commands: readonly PathCommand[], step: number): Co
   };
   for (const cmd of commands) {
     switch (cmd[0]) {
-      case "move":
+      case "M":
         finish(false);
         start = [cmd[1], cmd[2]];
         current = [start];
         break;
-      case "line":
+      case "L":
         if (start === undefined) {
           start = [cmd[1], cmd[2]];
           current = [start];
@@ -112,7 +113,7 @@ export function pathContours(commands: readonly PathCommand[], step: number): Co
         if (current.length === 0) current = [start];
         current.push([cmd[1], cmd[2]]);
         break;
-      case "quad": {
+      case "Q": {
         const from = last([cmd[1], cmd[2]]);
         start ??= from;
         if (current.length === 0) current = [from];
@@ -122,14 +123,14 @@ export function pathContours(commands: readonly PathCommand[], step: number): Co
         flattenBezier(current, { from, c1, c2, to: [cmd[3], cmd[4]], step });
         break;
       }
-      case "bezier": {
+      case "C": {
         const from = last([cmd[1], cmd[2]]);
         start ??= from;
         if (current.length === 0) current = [from];
         flattenBezier(current, { from, c1: [cmd[1], cmd[2]], c2: [cmd[3], cmd[4]], to: [cmd[5], cmd[6]], step });
         break;
       }
-      case "close":
+      case "Z":
         finish(true);
         current = [];
         break;
@@ -137,6 +138,15 @@ export function pathContours(commands: readonly PathCommand[], step: number): Co
   }
   finish(false);
   return contours;
+}
+
+/** Clockwise sweep in degrees. Whole nonzero turns in either direction close the circle. */
+export function arcSweep(start: number, end: number): { sweep: number; full: boolean } {
+  const turn = 360;
+  const raw = end - start;
+  const turns = Math.round(raw / turn);
+  if (raw >= turn || (turns !== 0 && Math.abs(raw / turn - turns) < 1e-9)) return { sweep: turn, full: true };
+  return { sweep: raw < 0 ? (raw % turn) + turn : raw, full: false };
 }
 
 /** An elliptical arc (or the full ellipse) as one contour. */
@@ -149,19 +159,14 @@ export function ellipseContour(args: {
   end: number;
   step: number;
 }): Contour {
-  // Canvas2D's clockwise arc: a sweep of a full turn or more is the whole
-  // ellipse; otherwise the end wraps forward to within one turn of the start.
-  const turn = Math.PI * 2;
-  const raw = args.end - args.start;
-  // A nonzero whole number of turns (either direction) draws the whole ellipse, as Skia does.
-  const wholeTurns = raw !== 0 && Math.abs(raw / turn - Math.round(raw / turn)) < 1e-9;
-  const full = raw >= turn - 1e-9 || wholeTurns;
-  const sweep = full ? turn : ((raw % turn) + turn) % turn;
-  const n = Math.max(8, segmentsFor(Math.abs(sweep) * Math.max(args.rx, args.ry), args.step));
+  const { sweep, full } = arcSweep(args.start, args.end);
+  const start = radians(args.start);
+  const span = radians(sweep);
+  const n = Math.max(8, segmentsFor(Math.abs(span) * Math.max(args.rx, args.ry), args.step));
   const points: Vec2[] = [];
   const count = full ? n : n + 1;
   for (let i = 0; i < count; i += 1) {
-    const a = args.start + (sweep * i) / n;
+    const a = start + (span * i) / n;
     points.push([args.x + args.rx * Math.cos(a), args.y + args.ry * Math.sin(a)]);
   }
   return { points, closed: full };

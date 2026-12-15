@@ -1,4 +1,4 @@
-// The drawing-data types of the View: styles, effects, light, pictures, text
+// The drawing-data types used by DrawTools: styles, effects, light, symbols, text
 // options. Everything here is DATA, not calls on a live context: point arrays,
 // a tagged path mini-language, and gradient handles, which the scene recorder
 // copies at the call.
@@ -10,19 +10,23 @@ import type { Brush, BrushOverrides, Gesture, Paper } from "./brush/types.js";
 export { BLEND_MODES, compositeOp } from "./compose.js";
 export type { BlendMode, Effects, Hatching, Shadow, ShaderEffect, Wash } from "./compose.js";
 
-/** Text weight and slant, as p5's `textStyle`. */
-export type TextStyle = "normal" | "italic" | "bold" | "bold italic";
+/** Text and runs choose weight and slant independently. Runs inherit each omitted field. */
+export interface FontFaceOptions {
+  /** CSS weight from 1 to 1000, or "bold" (700). Default 400. */
+  fontWeight?: "bold" | number;
+  fontStyle?: "italic" | "normal";
+}
 
 /**
  * One piece of a one-line text: a string, or a run that is a subscript, a
  * superscript (0.7 × the call's size, moved 0.22 × size down or 0.38 × size
- * up), or in another `style`. The whole text has one box, one baseline, one fill.
+ * up), or with its own weight or slant. The whole text has one box, one baseline, one fill.
  */
-export type TextRun = string | { text: string; sub?: boolean; sup?: boolean; style?: TextStyle };
+export type TextRun = string | ({ text: string; sub?: boolean; sup?: boolean } & FontFaceOptions);
 
 /**
  * Where `text` writes. Without `w`, `align` places the text about `x`; without
- * `h`, `valign` places it about `y`. With `w`, lines wrap to it.
+ * `h`, `valign` places it about `y`. With `w`, `x` is the left edge of the box.
  */
 export interface TextBox {
   x: number;
@@ -32,19 +36,18 @@ export interface TextBox {
 }
 
 /** How `text` lays out and styles one call. Keys left out take the defaults: size 12, sans-serif, normal, black, left, top. */
-export interface TextOptions {
+export interface TextOptions extends FontFaceOptions {
   align?: "left" | "center" | "right";
   /** Default "top". "baseline": `y` is the first line's alphabetic baseline. */
   valign?: "top" | "middle" | "bottom" | "baseline";
   /** Wrap at word breaks to the box width (default: on when `w` is set). */
   wrap?: boolean;
-  /** Shrink the size until the text fits the box (never grows it). */
+  /** Shrink to fit, down to min(4 px, requested size). Overflow is still possible before halo expansion. */
   fit?: boolean;
   /** Line spacing as a multiple of the size (default 1.25). */
   lineHeight?: number;
-  size?: number;
-  font?: string;
-  style?: TextStyle;
+  fontSize?: number;
+  fontFamily?: string;
   /** Default black. */
   fill?: Paint;
   /** Slide the text back inside the canvas (4px margin) when it would cross an edge; alignment holds otherwise. */
@@ -55,28 +58,28 @@ export interface TextOptions {
   overlay?: boolean;
   blend?: BlendMode;
   erase?: boolean;
-  /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
+  /** Names the drawing: pointer messages report the names under the pointer, and warnings and `--scene` outlines show it. Draws nothing; need not be unique. */
   name?: string;
   /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
   hitPad?: number;
 }
 
-/** What `text` drew: the ink box in logical pixels, the line count, and the size used. */
+/** What `text` drew: the layout box in logical pixels, the line count, and the size used. */
 export interface TextBounds {
   x: number;
   y: number;
   w: number;
   h: number;
   lines: number;
-  size: number;
+  fontSize: number;
   /** True when the text overflows the box at that size. */
   overflow: boolean;
 }
 
 /**
- * A drawing's layout box (`v.bounds`), in the coordinates where it is
+ * A drawing's layout box (`d.bounds`), in the coordinates where it is
  * returned: shape geometry plus half the stroke, text's line boxes, a placed
- * picture's declared size. `baseline` is the first text's alphabetic baseline
+ * symbol's declared size. `baseline` is the first text's alphabetic baseline
  * y, or null when it holds no text or a rotation or skew moves it.
  */
 export interface Bounds {
@@ -88,7 +91,7 @@ export interface Bounds {
 }
 
 /**
- * Where `v.row` and `v.column` put their children: in order, `gap` apart,
+ * Where `d.row` and `d.column` put their children: in order, `gap` apart,
  * about (x, y) (default 0, 0). In a row, `align` places the whole row about
  * `x` and `valign` lines each child up at `y`; in a column, `align` lines each
  * child up at `x` and `valign` places the whole column about `y`.
@@ -100,22 +103,35 @@ export interface FlowOptions {
   readonly align?: "left" | "center" | "right";
   /** "baseline" (rows only): each child's first text baseline on `y`; a child with none by its bottom. */
   readonly valign?: "top" | "middle" | "bottom" | "baseline";
-  /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
+  /** Names the drawing: pointer messages report the names under the pointer, and warnings and `--scene` outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
   /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
   readonly hitPad?: number;
 }
 
+export type FillRule = "nonzero" | "evenodd";
+
+export interface ClipOptions {
+  /** SVG clip-rule, applied to each member before taking their union. */
+  readonly clipRule?: FillRule;
+}
+
 /**
  * How one drawing call paints: plain data, held in variables and spread to
  * vary (`{ ...ink, stroke: "red" }`). A key left out means none (no fill, no
- * stroke, no brush) or the default (weight 1, blend "normal").
+ * stroke, no brush) or the default (strokeWidth 1, blend "normal").
  */
 export interface Style {
+  /** Fade the finished shape once, after fill, stroke and effects, before blend or erase (0..1, default 1). */
+  readonly opacity?: number;
+  /** Omitted or "none" leaves the interior unpainted. "transparent" still takes hits. */
   readonly fill?: Paint;
+  /** SVG fill-rule for points and paths. Defaults to nonzero. */
+  readonly fillRule?: FillRule;
+  /** Omitted or "none" draws no stroke. */
   readonly stroke?: Paint;
   /** Stroke width in logical pixels (default 1). */
-  readonly weight?: number;
+  readonly strokeWidth?: number;
   /** Strokes become brushed marks: a preset name, a preset with fields changed (`{ preset: "pencil", opacity: 0.6 }`), or a Brush. */
   readonly brush?: BrushName | BrushPreset | Brush;
   /** How the hand moves for brushed marks (pressure, wobble, seed). */
@@ -123,21 +139,21 @@ export interface Style {
   readonly blend?: BlendMode;
   /** Remove pixels instead of adding them. */
   readonly erase?: boolean;
-  /** Dash a plain stroke: lengths on, off, on, … in logical pixels (`[6, 4]`). Brushed strokes cannot be dashed. */
-  readonly dash?: readonly number[];
-  /** Where the dash pattern starts, as Canvas2D `lineDashOffset`: a positive offset moves the pattern back along the path (default 0). Needs `dash`. */
-  readonly dashOffset?: number;
-  /** How long a miter corner may grow, in stroke widths, before it is cut to a bevel, as Canvas2D `miterLimit` (default 10). */
-  readonly miterLimit?: number;
-  /** Line ends of a plain stroke, as Canvas2D `lineCap`. */
-  readonly cap?: "butt" | "round" | "square";
-  /** Corners of a plain stroke, as Canvas2D `lineJoin`. */
-  readonly join?: "miter" | "round" | "bevel";
+  /** Dash a plain stroke: lengths on, off, on, … in logical pixels (`[6, 4]`). All zeros draw solid. Brushed strokes cannot be dashed. */
+  readonly strokeDasharray?: readonly number[];
+  /** Where the dash pattern starts, as SVG `stroke-dashoffset`: a positive offset moves the pattern back along the path (default 0). Needs `strokeDasharray`. */
+  readonly strokeDashoffset?: number;
+  /** How long a miter corner may grow, in stroke widths, before it is cut to a bevel, as SVG `stroke-miterlimit` (default 4). */
+  readonly strokeMiterlimit?: number;
+  /** Line ends of a plain stroke, as SVG `stroke-linecap`. */
+  readonly strokeLinecap?: "butt" | "round" | "square";
+  /** Corners of a plain stroke, as SVG `stroke-linejoin`. */
+  readonly strokeLinejoin?: "miter" | "round" | "bevel";
   /** How the shape takes light (only inside a lit group). */
   readonly material?: Material;
-  /** Effects on this shape alone: it draws into its own layer, the effects apply, then the layer composites with `blend` or `erase`. */
+  /** Effects on this shape alone: the shape draws separately, the effects apply, then the result composites with `blend` or `erase`. */
   readonly effects?: Effects;
-  /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
+  /** Names the drawing: pointer messages report the names under the pointer, and warnings and `--scene` outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
   /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
   readonly hitPad?: number;
@@ -146,18 +162,19 @@ export interface Style {
 /** A brush preset with some fields changed, as plain data. */
 export type BrushPreset = { readonly preset: BrushName } & BrushOverrides;
 
-/** A transform scope for `at`: applied as matrix, then translate, rotate, skew, scale; `pivot` is the point rotate, skew and scale keep in place. */
+/** Transform fields of a group, composed as matrix, translate, rotate, skew, scale. `pivot` is the point rotate, skew and scale keep in place. */
 export interface AtOptions {
   readonly translate?: readonly [number, number];
-  /** The point, in this scope's own coordinates, that `rotate`, `skew` and `scale` turn and stretch about (CSS `transform-origin`); `translate` still moves it. */
+  /** The point, in this container's own coordinates, that `rotate`, `skew` and `scale` turn and stretch about (CSS `transform-origin`); `translate` still moves it. */
   readonly pivot?: readonly [number, number];
+  /** Clockwise degrees. */
   readonly rotate?: number;
   readonly scale?: number | readonly [number, number];
-  /** Shear angles in radians, `[x, y]`, as CSS `skew()`. */
+  /** Shear angles in degrees, `[x, y]`, as CSS `skew()`. */
   readonly skew?: readonly [number, number];
   /** `[a, b, c, d, e, f]` as Canvas2D `transform()` and CSS `matrix()`. */
   readonly matrix?: readonly [number, number, number, number, number, number];
-  /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
+  /** Names the drawing: pointer messages report the names under the pointer, and warnings and `--scene` outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
   /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
   readonly hitPad?: number;
@@ -170,24 +187,23 @@ export type Vec2 = readonly [number, number];
  * One step of a `path`, a tagged tuple so the whole path is a JSON array literal
  * (the discriminant is element 0, so a switch narrows cleanly):
  *
- *   [["move", x, y], ["line", x, y], ["quad", cx, cy, x, y],
- *    ["bezier", c1x, c1y, c2x, c2y, x, y], ["close"]]
+ *   [["M", x, y], ["L", x, y], ["Q", cx, cy, x, y],
+ *    ["C", c1x, c1y, c2x, c2y, x, y], ["Z"]]
  */
 export type PathCommand =
-  | readonly ["move", number, number]
-  | readonly ["line", number, number]
-  | readonly ["quad", number, number, number, number]
-  | readonly ["bezier", number, number, number, number, number, number]
-  | readonly ["close"];
+  | readonly ["M", number, number]
+  | readonly ["L", number, number]
+  | readonly ["Q", number, number, number, number]
+  | readonly ["C", number, number, number, number, number, number]
+  | readonly ["Z"];
 
 /** A gradient color stop, `[offset0to1, cssColor]`. */
 export type ColorStop = readonly [number, string];
 
 /**
- * A linear gradient handle. Opaque to sketch code — you get it from
- * `linearGradient(...)` and hand it back to `fill`/`stroke`/`background`; the
- * engine builds the real `CanvasGradient` at paint time. Plain data, so it
- * serializes.
+ * A linear gradient handle. Opaque to figure code — you get it from
+ * `linearGradient(...)` and use it for a fill, background or stroke.
+ * Wet strokes require a plain color.
  */
 export interface LinearGradient {
   readonly kind: "linear-gradient";
@@ -198,11 +214,7 @@ export interface LinearGradient {
   readonly stops: readonly ColorStop[];
 }
 
-/**
- * A radial gradient handle. Stored in the general two-circle form (so the data
- * is fully expressive and serializable) even though `radialGradient(x, y, r,
- * stops)` only exposes the concentric glow/sky case.
- */
+/** A concentric radial gradient, optionally scaled on the vertical axis. */
 export interface RadialGradient {
   readonly kind: "radial-gradient";
   readonly x1: number;
@@ -222,24 +234,22 @@ export function linearGradient(...args: [number, number, number, number, readonl
   return { kind: "linear-gradient", x1, y1, x2, y2, stops };
 }
 
-/** A circular radial gradient around (x, y). */
-export function radialGradient(...args: [number, number, number, readonly ColorStop[]]): RadialGradient {
-  const [x, y, radius, stops] = args;
-  return { kind: "radial-gradient", x1: x, y1: y, r1: 0, x2: x, y2: y, r2: radius, stops };
+/** One radius for a circle, horizontal and vertical radii for an ellipse. */
+export function radialGradient(...args: [x: number, y: number, r: number, stops: readonly ColorStop[]] | [x: number, y: number, rx: number, ry: number, stops: readonly ColorStop[]]): RadialGradient {
+  const [x, y, rx] = args;
+  const stops = args.length === 4 ? args[3] : args[4];
+  const circle: RadialGradient = { kind: "radial-gradient", x1: x, y1: y, r1: 0, x2: x, y2: y, r2: rx, stops };
+  if (args.length === 4 || args[3] === rx) return circle;
+  const ry = args[3];
+  // A collapsed ellipse is a zero-radius gradient. Keep invalid radii visible to the recorder.
+  if (rx === 0 && Number.isFinite(ry) && ry >= 0) return circle;
+  return { ...circle, scaleY: ry / rx };
 }
 
-/** A radial gradient filling an ellipse with radii `rx` and `ry` around (x, y), like `ellipse`. */
-export function ellipseGradient(...args: [number, number, number, number, readonly ColorStop[]]): RadialGradient {
-  const [x, y, rx, ry, stops] = args;
-  return { kind: "radial-gradient", x1: x, y1: y, r1: 0, x2: x, y2: y, r2: rx, scaleY: ry / rx, stops };
-}
-
-/** Options for `group`: opacity applied once to the finished group, its blend mode, clip, effects and lighting. */
-export interface GroupOptions {
-  /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
-  readonly name?: string;
-  /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
-  readonly hitPad?: number;
+/** A group transforms its children and composites them together only when needed. */
+export interface GroupOptions extends AtOptions, ClipOptions {
+  /** Force isolation even at full opacity. False leaves the decision to the other options. */
+  readonly isolate?: boolean;
   readonly opacity?: number;
   readonly blend?: BlendMode;
   readonly effects?: Effects;
@@ -269,28 +279,29 @@ export interface Material {
   readonly castsShadow?: boolean | number;
   /**
    * `false`: no light's shadow falls on this shape, for a backdrop in a side
-   * view (a sky behind a figure). It is still lit, and still casts if it has
+   * view (a sky behind a character). It is still lit, and still casts if it has
    * `castsShadow`. Default `true`.
    */
   readonly receivesShadow?: boolean;
 }
 
-export interface Light {
-  readonly kind: "point" | "spot" | "directional";
-  /** Position (point, spot) in the current coordinates. */
-  readonly at?: Vec2;
-  /** Height above the picture plane in logical pixels: higher gives a wider, softer pool and shorter shadows; low lights rake across relief. */
+/** Point and spot lights need a position in the current coordinates. */
+export type Light = (
+  | { readonly kind: "point" | "spot"; readonly at: Vec2 }
+  | { readonly kind: "directional"; readonly at?: Vec2 }
+) & {
+  /** Height above the drawing plane in logical pixels: higher gives a wider, softer pool and shorter shadows; low lights rake across relief. */
   readonly height?: number;
   readonly color?: string;
   /** Brightness, 0.. (1 is a normal lamp). */
   readonly energy?: number;
   /** Distance where it fades out, logical pixels. */
   readonly reach?: number;
-  /** Spot and directional: the direction it points, radians from +x, clockwise (y down), as `arc`. */
+  /** Spot and directional: the direction it points, degrees from +x, clockwise (y down), as `arc`. */
   readonly direction?: number;
-  /** Spot: half-angle of the cone, radians. */
+  /** Spot: half-angle of the cone, degrees. */
   readonly cone?: number;
-}
+};
 
 /** A group with `lighting` lights everything inside it with its lights. */
 export interface Lighting {
@@ -313,62 +324,75 @@ export interface Lighting {
 /** The key under which a drawing node keeps the frame that made it; a node from an earlier frame is refused. */
 export const MADE_IN: unique symbol = Symbol("dapple frame");
 
-/** What a drawing call returns: one node of this frame's drawing, opaque to the sketch. Return it from `draw`, or put it in a scope's children. */
+/** What a drawing call returns: one node of this frame's drawing, opaque to the figure. Return it from `draw`, or put it in a container's children. */
 export interface DrawingNode {
   readonly [MADE_IN]: object;
 }
 
-/** A scope's children, or a component's result: a node, a list (nested lists are flattened), or `null`, `undefined` or `false` for nothing. */
+/** A container's children, or a component's result: a node, a list (nested lists are flattened), or `null`, `undefined` or `false` for nothing. */
 export type Drawing = DrawingNode | readonly Drawing[] | null | undefined | false;
 
 /** What `draw` returns: a `Drawing`, but not `undefined`, so a `draw` that forgets to return its drawing is an error. */
 export type RootDrawing = DrawingNode | readonly Drawing[] | null | false;
 
-// ── Pictures ─────────────────────────────────────────────────────────
+// ── Symbols ─────────────────────────────────────────────────────────
 
-/** A reusable drawing, recorded once and placed any number of times. */
-export interface Picture {
-  readonly pictureBrand: never;
-  /** The left and top of its box in its own coordinates: 0 for a sized picture, where its drawing starts for one that sizes itself. */
+/** A recording, loaded image or block of pixels. Draw it with `d.use`. */
+export interface DrawingSymbol {
+  readonly symbolBrand: never;
+  /** The left and top of its box in its own coordinates: 0 for a sized symbol, where its drawing starts for one that sizes itself. */
   readonly x: number;
   readonly y: number;
   readonly width: number;
   readonly height: number;
 }
 
-export interface PictureOptions {
-  /** With width, height and deps, identifies a version; an existing version is reused without running `body`. */
+type Alignment = "Min" | "Mid" | "Max";
+export type PreserveAspectRatio = `${"none" | `x${Alignment}Y${Alignment}`}${"" | " meet" | " slice"}`;
+
+/** The viewport for a declared image, in logical pixels. */
+export interface ImageBox {
+  readonly x?: number;
+  readonly y?: number;
+  readonly width: number;
+  readonly height: number;
+  /** SVG preserveAspectRatio, default "xMidYMid meet". */
+  readonly preserveAspectRatio?: PreserveAspectRatio;
+  readonly name?: string;
+  readonly hitPad?: number;
+}
+
+export interface DrawingSymbolOptions {
+  /** With width, height and deps, identifies a version; headless audits may rerun `body` while reusing the cached version. */
   readonly key: string;
   /** Everything the body reads that can change. Omitted: never changes. Testing mode re-records to catch missing deps. */
   readonly deps?: readonly unknown[];
   /**
-   * The picture's layout box (0..width, 0..height); drawing outside it is kept.
-   * Leave both out and the picture sizes itself: its box is the box around
+   * The symbol's layout box (0..width, 0..height); drawing outside it is kept.
+   * Leave both out and the symbol sizes itself: its box is the box around
    * everything its drawing paints (strokes, brush marks, effects), and inside
-   * its body `v.width`, `v.height`, `v.background` and `keepInside` are errors.
+   * its body `d.width`, `d.height`, `d.background` and `keepInside` are errors.
    */
   readonly width?: number;
   readonly height?: number;
-  /** The paper its brushed strokes and effects use (part of the version); default the default paper. A picture never takes the paper of where it is placed. */
+  /** The paper its brushed strokes and effects use (part of the version); default the default paper. A symbol never takes the paper of where it is placed. */
   readonly paper?: Paper;
 }
 
-export interface PlaceOptions {
-  /** A material for the picture's shapes that have none (used only inside a lit group). */
+export interface UseOptions {
+  /** A material for the symbol's shapes that have none (used only inside a lit group). */
   readonly material?: Material;
   readonly opacity?: number;
   readonly blend?: BlendMode;
   readonly erase?: boolean;
-  /** A color the picture's colors move toward, by the color's alpha (`"oklch(0.85 0.04 240 / 0.4)"`: 40% of the way); the picture's alpha is kept. Applied as the kept image is laid down, so it costs no new version. */
+  /** A color the symbol's colors move toward, by the color's alpha (`"oklch(0.85 0.04 240 / 0.4)"`: 40% of the way); the symbol's alpha is kept. Applied as the kept image is laid down, so it costs no new version. */
   readonly tint?: string;
-  /** A color each color channel of the picture is multiplied by, by the color's alpha (`"#ffb070"`: all the way); darks stay dark and the alpha is kept. Applied before `tint`, and like it costs no new version. */
+  /** A color each color channel of the symbol is multiplied by, by the color's alpha (`"#ffb070"`: all the way); darks stay dark and the alpha is kept. Applied before `tint`, and like it costs no new version. */
   readonly multiply?: string;
-  /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
+  /** Names the drawing: pointer messages report the names under the pointer, and warnings and `--scene` outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
   /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
   readonly hitPad?: number;
-  /** A still (`v.still`) placed beneath everything the canvas draws; the frame then has one fixed shape (docs/stills.md). */
-  readonly under?: boolean;
 }
 
 /** Any gradient handle. */
@@ -377,16 +401,10 @@ export type Gradient = LinearGradient | RadialGradient;
 /** What `fill`/`stroke`/`background` accept: a CSS color string or a gradient handle. */
 export type Paint = string | Gradient;
 
-/**
- * A clip region: either a polygon (point array) or a path (command array). The
- * two are distinguishable at compile time (a `PathCommand`'s element 0 is a
- * string, a `Vec2`'s is a number) and at runtime the same way.
- */
-export type ClipShape = readonly Vec2[] | readonly PathCommand[];
+/** A clip region is a polygon, SVG path data or computed path commands. */
+export type ClipShape = readonly Vec2[] | string | readonly PathCommand[];
 
-// ── data → ctx (the one crossing point) ──────────────────────────────
-/** A `ClipShape` whose first element is a `PathCommand` (its element 0 is a string). */
-export function isPathShape(shape: ClipShape): shape is readonly PathCommand[] {
-  const first = shape[0];
-  return first !== undefined && typeof first[0] === "string";
+/** A path has a string or a command letter where a polygon has a coordinate. */
+export function isPathShape(shape: ClipShape): shape is string | readonly PathCommand[] {
+  return typeof shape === "string" || typeof shape[0]?.[0] === "string";
 }

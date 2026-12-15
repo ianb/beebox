@@ -1,6 +1,7 @@
 // Walks: someone going from stop to stop at a speed, waiting at some, with
 // the times they arrive and leave known in advance, so a story can be timed
 // off them (`arrival(w, 3).start`). Plain data: a walk can live in a Model.
+import { degrees } from "../angles.js";
 import type { Vec2 } from "../paint.js";
 import { SketchUsageError } from "../errors.js";
 import { type Span, before, span } from "./span.js";
@@ -21,7 +22,7 @@ export interface Walk {
   readonly leave: readonly number[];
   /** Distance walked (px) on reaching each stop. */
   readonly distance: readonly number[];
-  /** The heading (radians) of the leg into each stop; the first stop takes the first leg that moves. */
+  /** The heading (degrees) of the leg into each stop; the first stop takes the first leg that moves. */
   readonly heading: readonly number[];
   /** From reaching the first stop to leaving the last. */
   readonly span: Span;
@@ -30,7 +31,7 @@ export interface Walk {
 /** Where a walker is at a moment. `distance` grows only while moving: drive a gait from it, so feet don't skate. */
 export interface WalkPose {
   readonly p: Vec2;
-  /** Radians, `atan2` of the direction of travel; held while standing. */
+  /** Degrees, `atan2` of the direction of travel; held while standing. */
   readonly heading: number;
   /** px/s; 0 while standing. */
   readonly speed: number;
@@ -63,7 +64,7 @@ export function walk(stops: readonly Stop[], a: { readonly start: number; readon
         if (!(speed > 0)) throw new SketchUsageError({ detail: `walk: the leg into stop ${i} needs a positive speed (got ${speed})` });
         t += len / speed;
         d += len;
-        h = Math.atan2(s.at[1] - p[1], s.at[0] - p[0]);
+        h = degrees(Math.atan2(s.at[1] - p[1], s.at[0] - p[0]));
       }
     }
     points.push(s.at);

@@ -151,7 +151,8 @@ export interface SpringState {
  * One step of a spring that keeps its state in the model, for targets that
  * move: something following the pointer, a card let go mid-fling, a value
  * re-aimed before it settles. Call it on each tick with the step's length in
- * seconds (`1 / TICKS_PER_SECOND`); it keeps the velocity it has, so a
+ * seconds (`1 / TICKS_PER_SECOND` in the browser, `1 / tickRate` for a run
+ * with `--tick-rate`). The velocity comes from `s.v`, so a
  * change of target never jolts. Each step is the spring's exact motion over
  * `dt`, so the result does not drift with the step size.
  */

@@ -17,6 +17,8 @@
 // dabs, its `capsules` entry draws ink as a union of capsules, its `bristles`
 // entry writes bristle strips and its `smears` entry a smudge's or wet
 // stroke's dabs (dapple-gpu-brushes.subplan.md).
+import { radians } from "../../core/angles.js";
+import { EMPTY, pad } from "../box.js";
 import type { Contour } from "../../core/contours.js";
 import { SketchUsageError } from "../../core/errors.js";
 import type { Paint } from "../../core/paint.js";
@@ -66,8 +68,6 @@ export interface Expanded {
   readonly key: string;
   /** Brush space → the stroke's logical coordinates (linear part only; orthogonal). */
   readonly q: Mat;
-  /** The stroke prepared for the GPU sample pass, kept with the expansion. */
-  readonly prepared: () => Prepared;
 }
 
 export { POINT_WORDS } from "./prepare.js";
@@ -116,7 +116,7 @@ export interface Prepared {
 
 export interface ExpandRequest {
   readonly geom: Geom;
-  readonly weight: number;
+  readonly strokeWidth: number;
   readonly stroke: BrushStroke;
   readonly paint: Paint;
   /** The logical transform of the call (no pixel ratio); only its linear part matters. */
@@ -147,7 +147,8 @@ function geomNumbers(g: Geom): number[] {
     case "ellipse":
       return [2, g.x, g.y, g.rx, g.ry];
     case "arc":
-      return [3, g.x, g.y, g.r, g.start, g.end];
+      // Keep the historical seed for the same arc after changing angle units.
+      return [3, g.x, g.y, g.r, radians(g.start), radians(g.end)];
     case "poly":
       return [4, g.closed ? 1 : 0, ...g.points.flat()];
     case "path":
@@ -189,7 +190,7 @@ function brushLocal(req: ExpandRequest, b: Mat): { local: { contour: Contour; se
   checkFinite(local);
   const { gesture } = req.stroke;
   const seed = gesture.seed === undefined ? hashNumbers(geomNumbers(req.geom), 0x811c9dc5) : gesture.seed >>> 0;
-  return { local: local.map((contour, i) => ({ contour, seed: hashNumbers([i], seed) })), width: req.weight * s };
+  return { local: local.map((contour, i) => ({ contour, seed: hashNumbers([i], seed) })), width: req.strokeWidth * s };
 }
 
 /** The stroke prepared for the GPU sample pass (brush space, as `expand`); undefined for a degenerate transform. */
@@ -201,10 +202,10 @@ function prepareIn(req: ExpandRequest, b: Mat): Prepared | undefined {
   const c = brushLocal(req, b);
   if (c === undefined) return undefined;
   const { brush, gesture } = req.stroke;
-  const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  const box = { ...EMPTY };
   const contours = c.local.map((k) => prepareContour(k, { b, brush, gesture, width: c.width, box }));
   const wobble = gesture.wobble ?? 0;
-  const grown = { x0: box.x0 - wobble, y0: box.y0 - wobble, x1: box.x1 + wobble, y1: box.y1 + wobble };
+  const grown = pad(box, wobble);
   const base = bakesColor(brush) ? baseColor(req.paint, { colors: req.colors, brush }) : undefined;
   const under = brush.kind === "bristle" && (brush.pickup ?? 0) > 0 ? req.under : undefined;
   return { kind: brush.kind, contours, width: c.width, wobble, base, under, box: grown };
@@ -250,9 +251,9 @@ export class BrushExpander {
     const { b, q } = brushSpace(req.linear);
     const { brush, gesture } = req.stroke;
     // The geometry, brush and gesture by their structural keys (hashed when first asked for); the paint and under color only where they are expanded in.
-    const paint = bakesColor(brush) || brush.kind === "smear" ? JSON.stringify(req.paint) : "";
+    const paint = bakesColor(brush) ? JSON.stringify(req.paint) : "";
     const under = brush.kind === "bristle" && (brush.pickup ?? 0) > 0 ? (req.under ?? -1) : "";
-    const key = `${geomKey(req.geom)}|${req.weight}|${keyOf(brush)}|${gestureKey(gesture)}|${linearKey(b)}|${paint}|${under}`;
+    const key = `${geomKey(req.geom)}|${req.strokeWidth}|${keyOf(brush)}|${gestureKey(gesture)}|${linearKey(b)}|${paint}|${under}`;
     this.stats.strokes++;
     let entry = this.#enabled ? this.#cache.get(key) : undefined;
     if (entry === undefined) {
@@ -265,7 +266,7 @@ export class BrushExpander {
     }
     if (entry.set === undefined) return undefined;
     const { set } = entry;
-    return { set, key, q, prepared: () => set.prepared };
+    return { set, key, q };
   }
 
   /** Strokes kept between frames. */

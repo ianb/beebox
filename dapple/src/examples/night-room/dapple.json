@@ -1,0 +1,57 @@
+{
+  "title": "Night room",
+  "description": "Change the lighting in a room at night.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json",
+      "at": 30
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "params": {
+      "heights": {
+        "type": "select",
+        "options": [
+          "varied",
+          "all 32"
+        ],
+        "default": "varied",
+        "label": "Caster heights"
+      },
+      "tone": {
+        "type": "select",
+        "options": [
+          "film",
+          "clip"
+        ],
+        "default": "film",
+        "label": "Tone curve"
+      },
+      "lampX": {
+        "type": "number",
+        "min": 330,
+        "max": 500,
+        "default": 400,
+        "step": 1,
+        "label": "Lamp x"
+      }
+    },
+    "seed": true
+  },
+  "size": {
+    "width": 640,
+    "height": 380
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "5881b4dd69700a5713353a437fa610cce094cc6a9b87ae322424b2c026b1fc25"
+}

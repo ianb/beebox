@@ -34,6 +34,6 @@ test("reflect normalizes a non-unit normal", () => {
 });
 
 test("rotate turns clockwise on screen, about the origin or a point", () => {
-  near(rotate([1, 0], Math.PI / 2), [0, 1]);
-  near(rotate([20, 0], Math.PI / 2, [10, 0]), [10, 10]);
+  near(rotate([1, 0], 90), [0, 1]);
+  near(rotate([20, 0], 90, [10, 0]), [10, 10]);
 });

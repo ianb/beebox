@@ -1,7 +1,7 @@
 // Thin ink lines for mark-atlas.ink.gpu.test.ts
 // (dapple-gpu-brushes.subplan.md, chunk 4): one row per width and
 // pressure, each a straight line, a diagonal and a curve, at widths 0.6 and
-// 1.0 px (ratio 1). Drawn through today's View to freeze the Skia reference
+// 1.0 px (ratio 1). Drawn through today's DrawTools to freeze the Skia reference
 // (test/fixtures/scene-parity/ink-thin.png) and through the draft's for the
 // GPU render; a row's tone is compared by its mean.
 import type { Drawing } from "../../src/core/paint.js";
@@ -15,15 +15,15 @@ const LINES = [[0.6, "even"], [1, "even"], [0.6, "taper"], [1, "taper"]] as cons
 /** Each row's band and what it holds. */
 export const THIN_ROWS: readonly { name: string; y: number; h: number }[] = LINES.map(([w, p], r) => ({ name: `width ${w}, ${p}`, y: r * ROW, h: ROW }));
 
-export function drawThin(v: SheetView): Drawing {
+export function drawThin(d: SheetView): Drawing {
   const out: Drawing[] = [];
-  out.push(v.background(PAPER));
+  out.push(d.background(PAPER));
   for (const [r, [weight, pressure]] of LINES.entries()) {
     const cy = r * ROW + ROW / 2;
-    const style = { stroke: "#1d2a44", weight, brush: "ink", gesture: { pressure, wobble: 0 } } as const;
-    out.push(v.curve([[10, cy + 0.25], [100, cy + 0.25]], false, style));
-    out.push(v.curve([[110, cy - 8], [200, cy + 7]], false, style));
-    out.push(v.curve([[210, cy + 6], [250, cy - 8], [310, cy + 5]], false, style));
+    const style = { stroke: "#1d2a44", strokeWidth: weight, brush: "ink", gesture: { pressure, wobble: 0 } } as const;
+    out.push(d.curve([[10, cy + 0.25], [100, cy + 0.25]], false, style));
+    out.push(d.curve([[110, cy - 8], [200, cy + 7]], false, style));
+    out.push(d.curve([[210, cy + 6], [250, cy - 8], [310, cy + 5]], false, style));
   }
   return out;
 }

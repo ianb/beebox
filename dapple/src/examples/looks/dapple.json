@@ -1,0 +1,41 @@
+{
+  "title": "Looks",
+  "description": "Compare printed treatments of the same drawing.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json"
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "preferred": "gpu",
+    "checked": [
+      "gpu",
+      "svg"
+    ]
+  },
+  "inputVersion": 1,
+  "accepts": {
+    "time": "none",
+    "params": {
+      "look": {
+        "type": "select",
+        "options": [
+          "plain",
+          "wash",
+          "hatching"
+        ],
+        "default": "wash",
+        "label": "Look"
+      }
+    }
+  },
+  "size": {
+    "width": 560,
+    "height": 380
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "5890f57c0f5b344873adb009d2865e5c2509160fff6962b8a498d1b4b4aa7cfd"
+}

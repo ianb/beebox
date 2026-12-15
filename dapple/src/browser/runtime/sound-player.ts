@@ -1,6 +1,6 @@
 // Plays a figure's voices. Each voice is rendered by the same synth the
 // headless WAV uses, so a voice sounds the same in both. A voice starts when
-// the runtime reaches its frame; nothing is scheduled ahead, so pause and
+// the runtime reaches its tick. Nothing is scheduled ahead, so pause and
 // catch-up cannot drift. Browsers allow audio only after a user gesture:
 // `enable()` runs on the first pointer or key press, before that input is
 // dispatched, so its own sound plays. Voices before it are skipped.

@@ -1,4 +1,4 @@
-// `cli perf <sketch.ts>`: measure a sketch in a real browser. Builds the perf
+// `cli perf <figure-dir>`: measure a figure in a real browser. Builds the perf
 // page (page.ts), starts a Chrome of its own (chrome.ts) at a fixed viewport
 // and device pixel ratio, and for each repeat loads the page fresh, waits for
 // the first frame, idles through a warm-up, then plays the input script
@@ -37,8 +37,11 @@ export interface PerfOptions {
   readonly dev: boolean;
   readonly panel: boolean;
   readonly headed: boolean;
-  /** `u.today` (`--date`). */
-  readonly today: string;
+  /** `u.clock.date` (`--date`). */
+  readonly today?: string;
+  readonly clock?: { instant: string; zone: string };
+  /** What draws (`--renderer`): the GPU, or live SVG (history/2026-12-12-svg-plan.md stage 3). */
+  readonly renderer: "gpu" | "svg";
 }
 
 export interface PerfResult {
@@ -53,7 +56,7 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 /** Functions listed by self and by total time from a trace's CPU samples. */
 const CPU_FUNCTIONS = 25;
 
-/** After the last step: the next fixed step and its present, with room for a slow frame. */
+/** After the last script step, wait for the next tick and its presentation, allowing for a slow frame. */
 const DRAIN_MS = 250;
 
 /** The page's JavaScript heap in bytes: as the run left it, and after a forced collection. */
@@ -93,7 +96,7 @@ async function load(page: Page, a: { url: string; options: PerfOptions }): Promi
       return { box: { left: n("left"), top: n("top"), width: n("width"), height: n("height"), logicalWidth: n("logicalWidth"), logicalHeight: n("logicalHeight") }, gestures: Array.isArray(gestures) ? gestures.map(String) : [] };
     }
   }
-  throw new CdpError({ detail: "the figure drew no first frame within 60 s" });
+  throw new CdpError({ detail: "the figure drew no first image within 60 s" });
 }
 
 function isRun(v: unknown): v is PerfRun {
@@ -103,7 +106,7 @@ function isRun(v: unknown): v is PerfRun {
 export async function perfCommand(options: PerfOptions): Promise<PerfResult> {
   const out = resolve(options.out);
   mkdirSync(out, { recursive: true });
-  const html = await perfPageHtml({ sketch: options.sketch, costWarnings: options.dev, panel: options.panel, marks: options.trace, today: options.today });
+  const html = await perfPageHtml({ sketch: options.sketch, costWarnings: options.dev, panel: options.panel, marks: options.trace, today: options.today, clock: options.clock, renderer: options.renderer });
   const server = await serve(html);
   const browser = await launchChrome({ headed: options.headed }).catch(async (error: unknown) => {
     await server.close();

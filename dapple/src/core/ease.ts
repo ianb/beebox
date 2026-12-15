@@ -1,5 +1,5 @@
-// Easing and keyframes for animation: pure functions of a number, so a sketch
-// computes a moving value from `model.frame` (or any 0..1 progress) in `draw`.
+// Easing and keyframes for animation: pure functions of a number, so a figure
+// computes a moving value from `model.tick` (or any 0..1 progress) in `draw`.
 import { SketchUsageError } from "./errors.js";
 
 /** The easing families, each with an `in-`, `out-` and `in-out-` form (Robert Penner's equations, as easings.net draws them). */
@@ -79,7 +79,7 @@ export type TweenValue = number | readonly number[];
 /**
  * A keyframe: `[time, value]`, or `[time, value, ease]` to ease the span that
  * starts at this keyframe differently from the rest. Times are in whatever
- * unit you pass as `t` (seconds, frames, 0..1).
+ * unit you pass as `t` (seconds, ticks, 0..1).
  */
 export type Keyframe<V extends TweenValue> = readonly [number, V] | readonly [number, V, EaseName];
 
@@ -128,7 +128,7 @@ function locate(keys: readonly Keyframe<TweenValue>[], args: { t: number; ease: 
 
 /**
  * A number at time `t` between keyframes sorted by time, eased within each
- * span: `tween([[0, 20], [30, 200]], frame, "out")`. Before the first keyframe
+ * span: `tween([[0, 20], [30, 200]], tick, "out")`. Before the first keyframe
  * it holds the first value; after the last, the last.
  */
 export function tween(...args: [readonly Keyframe<number>[], number, EaseName?]): number {

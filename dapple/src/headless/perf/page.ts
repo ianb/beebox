@@ -1,4 +1,4 @@
-// The perf page for one sketch: type-checked as `cli page` checks it, bundled
+// The perf page for one figure: type-checked as `cli page` checks it, bundled
 // with its identifiers kept (so attributions name functions), the probe's
 // config set before anything else in the bundle runs, and served from a local
 // HTTP server on a port the system picks, so a run needs no dev router.
@@ -18,14 +18,14 @@ html, body { margin: 0; background: #fff; }
 `;
 
 /** The page's HTML: `sketch` mounted by perf-page.ts with these options. */
-export async function perfPageHtml(a: { sketch: string; costWarnings: boolean; panel: boolean; marks: boolean; today: string }): Promise<string> {
+export async function perfPageHtml(a: { sketch: string; costWarnings: boolean; panel: boolean; marks: boolean; today: string | undefined; clock?: { instant: string; zone: string } | undefined; renderer: "gpu" | "svg" }): Promise<string> {
   const sketch = resolve(a.sketch);
   const errors = await checkSketchTypes([sketch], { dom: true });
-  if (errors.length > 0) throw new CliError({ detail: `the sketch does not type-check:\n${errors.map((e) => formatSketchTypeError(e, process.cwd())).join("\n")}` });
+  if (errors.length > 0) throw new CliError({ detail: `the figure does not type-check:\n${errors.map((e) => formatSketchTypeError(e, process.cwd())).join("\n")}` });
   const temp = mkdtempSync(join(tmpdir(), "dapple-perf-page-"));
   try {
     const entry = join(temp, "entry.ts");
-    const options = JSON.stringify({ costWarnings: a.costWarnings, panel: a.panel, today: a.today });
+    const options = JSON.stringify({ costWarnings: a.costWarnings, panel: a.panel, today: a.today, clock: a.clock, renderer: a.renderer });
     writeFileSync(entry, [`import { perfPage } from ${JSON.stringify(join(BROWSER, "perf-page.ts"))};`, `import * as sketch from ${JSON.stringify(sketch)};`, `perfPage(sketch, ${options});`, ""].join("\n"));
     // The probe reads its config as the bundle starts (perf-probe.ts): it goes first.
     const config = `globalThis.__dapplePerf = ${JSON.stringify({ marks: a.marks })};\n`;

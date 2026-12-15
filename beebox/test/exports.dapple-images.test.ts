@@ -11,8 +11,8 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { PACKAGE_ROOT } from "../src/lib/package-root.js";
 
-/** The declarations without their comments. */
-const declarations = (text: string): string => text.split("\n").filter((l) => !l.startsWith("//")).join("\n").trim();
+/** The declarations without their comments (line comments and `/** … *\/` blocks). */
+const declarations = (text: string): string => text.replace(/\/\*[\s\S]*?\*\//gu, "").split("\n").filter((l) => !l.startsWith("//")).join("\n").trim();
 
 void test("the box image declarations equal dapple's", async (t) => {
   const box = await readFile(join(PACKAGE_ROOT, "dapple-images.d.ts"), "utf8");

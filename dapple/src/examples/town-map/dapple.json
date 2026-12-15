@@ -1,0 +1,39 @@
+{
+  "title": "Town map",
+  "description": "Explore the streets and buildings of a town at different scales.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json"
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "gpu",
+      "svg"
+    ]
+  },
+  "inputVersion": 1,
+  "accepts": {
+    "time": "none",
+    "pointer": [
+      "drag"
+    ],
+    "html": [
+      "press",
+      "link",
+      "close"
+    ],
+    "wheel": true,
+    "pinch": true,
+    "hint": "Drag or scroll to move, pinch to zoom"
+  },
+  "size": {
+    "width": 480,
+    "height": 320
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "4ce9dad4f42b290667fcb34e538679fbe8859596ad332c4736551731c773659b"
+}

@@ -4,7 +4,7 @@
 // global fakes stay contained.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch, mountSketch } from "@ianb/dapple/browser";
+import { attachFigure, mountFigure } from "@ianb/dapple/browser";
 import { asPlaygroundModule } from "../../src/browser/sketch-types.js";
 import { FakeElement, asHTMLCanvas, asHTMLElement, rafState, makeModule, fakeGpu, settle } from "../fake-dom.js";
 
@@ -36,11 +36,11 @@ test("a throw during listener wiring reports once, leaves no running rAF loop, a
   };
   const errors: unknown[] = [];
   const pendingBefore = rafState.pending.size;
-  const attached = attachSketch(asHTMLCanvas(canvas), {
+  const attached = attachFigure(asHTMLCanvas(canvas), {
     module: asPlaygroundModule(module),
     seed: 42,
     paused: false,
-    onFrame: () => {
+    onCompletedTicks: () => {
       // Frame progress is irrelevant here: the mount must fail first.
     },
     onError: (e) => errors.push(e),
@@ -66,7 +66,7 @@ test("a throw while building figure chrome stops the loop and reports once; tear
   const pendingBefore = rafState.pending.size;
   let teardown: () => void = () => {};
   try {
-    teardown = mountSketch(asHTMLElement(mount), { module, transport: true, panel: false, gpu: fakeGpu(), onError: (e) => errors.push(e) });
+    teardown = mountFigure(asHTMLElement(mount), { module, transport: true, panel: false, gpu: fakeGpu(), onError: (e) => errors.push(e) });
     // The transport is built from <button> elements once the figure is ready; poison them
     // to force a throw after the runtime has started.
     document.createElement = (tag: string) => {

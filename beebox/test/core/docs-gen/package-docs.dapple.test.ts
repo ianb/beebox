@@ -3,7 +3,7 @@
 // Plans: `plan:dapple-examples.subplan`, Track F, and
 // `plan:dapple-doc-staging`, track 5. dapple's `docs/start.md` ships
 // as `dapple.md` and each topic file `docs/<topic>.md` as
-// `dapple-<topic>.md`, except the dev-only embed-html; only `dapple.md`
+// `dapple-<topic>.md`, except the dev-only references; only `dapple.md`
 // gets a row in the box-docs index, and every shipped topic file goes to the
 // public export with a `readWhen`.
 // `dapple-examples.md` holds a section for every example, and every
@@ -27,17 +27,17 @@ import {
 import { engineDocEntries, engineDocs } from "../../../src/core/docs-gen/package-docs/core.js";
 
 /** The topics a box does not get (dapple-doc.ts, DEV_ONLY_TOPICS). */
-const DEV_ONLY: (typeof DAPPLE_TOPICS)[number][] = ["embed-html", "references"];
+const DEV_ONLY: (typeof DAPPLE_TOPICS)[number][] = ["references"];
 
 const DAPPLE = path.join(PACKAGE_ROOT, "..", "dapple");
-const EXAMPLE_LINK = /]\((?:\.\.?\/)+src\/examples\/([\w-]+?)-tea(?:-events\.json|\.ts)\)/g;
+const EXAMPLE_LINK = /]\((?:\.\.?\/)+src\/examples\/([\w-]+)\/(?:figure\.ts|inputs\.json)\)/g;
 const BOX_LINK = /]\(dapple-examples\.md#([\w-]+)\)/g;
 const LINK = /]\(([^\s)]+)\)/g;
 
 const linked = (text: string, pattern: RegExp): string[] => [...text.matchAll(pattern)].map((m) => m[1] ?? "");
 const distinct = (names: readonly string[]): string[] => [...new Set(names)].toSorted();
 const read = (rel: string): string => fs.readFileSync(path.join(DAPPLE, rel), "utf8");
-const EXAMPLES = ["answer-box", "backdrop", "bounce", "brushes", "creature", "effects", "images", "lamps", "looks", "motion", "night-room", "orbit", "paint", "paint-mixing", "pan-zoom", "pendulum", "scale", "shader", "sound", "town-map"];
+const EXAMPLES = ["answer-box", "bounce", "brushes", "callouts", "creature", "effects", "images", "lamps", "looks", "motion", "night-room", "orbit", "paint", "paint-mixing", "pan-zoom", "pendulum", "pinwheel", "regions", "scale", "shader", "sound", "town-map"];
 const produced = (): string[] => fs.readdirSync(path.join(DAPPLE, "docs")).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -".md".length));
 
 /** The dapple box docs, by box-docs file name. */
@@ -61,7 +61,7 @@ void test("the examples doc has a section for every example, in name order", asy
 // show which examples the docs link.
 void test("every example link in docs/ and README.md names an example that exists", async (t) => {
   const inDocs = distinct(produced().flatMap((n) => linked(read(`docs/${n}.md`), EXAMPLE_LINK)));
-  t.check(inDocs, ["answer-box", "backdrop", "bounce", "brushes", "creature", "effects", "images", "lamps", "looks", "motion", "night-room", "orbit", "paint", "paint-mixing", "pan-zoom", "pendulum", "scale", "shader", "sound", "town-map"]);
+  t.check(inDocs, EXAMPLES);
   t.check(distinct(linked(read("README.md"), EXAMPLE_LINK)).filter((n) => !EXAMPLES.includes(n)), []);
 });
 
@@ -81,8 +81,8 @@ void test("in the box docs, every link lands on a box doc and heading that exist
     const source = file === "dapple.md" ? "start" : file.slice("dapple-".length, -".md".length);
     // A link into the checkout (README.md, src/) becomes plain text by design; any other lost link is a bug.
     // The box's dapple.md leaves out the dev-only topics' index lines and their links.
-    const sourceText = read(`docs/${source}.md`).split("\n").filter((l) => !DEV_ONLY.some((topic) => l.startsWith(`- **${topic}**: `))).join("\n");
-    const kept = linked(sourceText, LINK).filter((l) => !l.startsWith("../") || l.startsWith("../src/examples/") || l === "../README.md#events-file");
+    const sourceText = read(`docs/${source}.md`).split("\n").filter((l) => !DEV_ONLY.some((topic) => l.startsWith(`- **${topic}** [`))).join("\n");
+    const kept = linked(sourceText, LINK).filter((l) => !l.startsWith("../") || l.startsWith("../src/examples/"));
     if (kept.length !== linked(content, LINK).length) dropped.push(file);
   }
   t.check({ broken, dropped }, { broken: [], dropped: [] });
@@ -101,12 +101,11 @@ void test("only dapple.md is indexed; each topic file is exported with its index
   const entries = new Map(engineDocEntries().map((e) => [e.doc.filename, e.readWhen]));
   const start = generateDappleDoc();
   const fromIndex = DAPPLE_TOPICS.filter((topic) => {
-    const holds = /: (.+?)\. Names: /u.exec(start.split("\n").find((l) => l.startsWith(`- **${topic}**: `)) ?? "")?.[1];
+    const holds = /\[(.+)\]\(/u.exec(start.split("\n").find((l) => l.startsWith(`- **${topic}** [`)) ?? "")?.[1];
     return holds !== undefined && entries.get(dappleBoxDoc(topic)) === `dapple topic file, indexed in dapple.md: ${holds}.`;
   });
-  // The dev-only topics: embed-html (a box figure is mounted by its factory, not by a page) and references (it needs a
-  // checkout's cli and an image model); dapple-doc.ts, DEV_ONLY_TOPICS.
+  // The dev-only topic: references (it needs a checkout's cli and an image model); dapple-doc.ts, DEV_ONLY_TOPICS.
   t.check(DAPPLE_TOPICS.filter((topic) => !fromIndex.includes(topic)), DEV_ONLY);
   t.check([...entries.keys()].filter((f) => DEV_ONLY.some((topic) => f.includes(topic))), []);
-  t.check(linked(start, /(embed-html|references\.md)/g), []);
+  t.check(linked(start, /(references\.md)/g), []);
 });

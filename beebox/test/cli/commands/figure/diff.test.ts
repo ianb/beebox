@@ -2,7 +2,7 @@
 //
 // plan:figure-run-compare, Phase 2. Snapshots match by exact label from each
 // run's run.json; a label on two images in one run, an unlabeled capture and
-// the final-frame fallback are not matched. "Pixel-identical" means every
+// the last-image fallback are not matched. "Pixel-identical" means every
 // channel is equal; any other pair gets diff views.
 
 import { test } from "tap";
@@ -14,7 +14,7 @@ import { DIFF_DIR, figureDiff, labelFiles } from "../../../../src/cli/commands/f
 import { RUN_RECORD, type RunRecord } from "../../../../src/cli/commands/figure/run-record.js";
 import { makeTmpBox } from "../../../helpers/test-helpers.js";
 
-const run = (captures: RunRecord["captures"], a?: { failed: true }): RunRecord => ({ format: 1, entry: "_content/figs/Dot.attach/sketch-tea.ts", framesRun: 60, ok: a?.failed !== true, captures });
+const run = (captures: RunRecord["captures"], a?: { failed: true }): RunRecord => ({ format: 1, entry: "_content/figs/Dot.attach/figure.ts", framesRun: 60, ok: a?.failed !== true, captures });
 
 void test("labelFiles maps each label to its one image; a label on two images, unlabeled captures and the fallback are left out", async (t) => {
   const record = run([
@@ -57,6 +57,8 @@ async function folder(box: string, a: { rel: string; record: RunRecord; images: 
   for (const [file, [color, dot]] of Object.entries(images)) await png(path.join(dir, file), { color, dot });
 }
 
+// The "before" run's names are an old engine's (frame-0004.png), the "after" run's the current one's (tick-0004.png):
+// both records are format 1, so a run made before dapple's tick vocabulary compares with one made after it.
 void test("figureDiff: identical pairs, changed pairs with their views, and what was not compared", async (t) => {
   const tmp = await makeTmpBox();
   t.teardown(() => tmp.cleanup());
@@ -68,11 +70,11 @@ void test("figureDiff: identical pairs, changed pairs with their views, and what
     { frame: 12, labels: ["gone"], file: "frame-0012.png", fallback: false },
   ]), images: { "frame-0004.png": ["#336699"], "frame-0008.png": ["#336699"], "frame-0009.png": ["#336699"], "frame-0012.png": ["#000000"] } });
   await folder(box, { rel: "_tmp/cmp/after", record: run([
-    { frame: 4, labels: ["legend"], file: "frame-0004.png", fallback: false },
-    { frame: 8, labels: ["zoomed"], file: "frame-0008.png", fallback: false },
-    { frame: 9, labels: ["faint"], file: "frame-0009.png", fallback: false },
-    { frame: 14, labels: ["new"], file: "frame-0014.png", fallback: false },
-  ]), images: { "frame-0004.png": ["#336699"], "frame-0008.png": ["#336699", "#ff0000"], "frame-0009.png": ["#336699", "#33669c"], "frame-0014.png": ["#000000"] } });
+    { frame: 4, labels: ["legend"], file: "tick-0004.png", fallback: false },
+    { frame: 8, labels: ["zoomed"], file: "tick-0008.png", fallback: false },
+    { frame: 9, labels: ["faint"], file: "tick-0009.png", fallback: false },
+    { frame: 14, labels: ["new"], file: "tick-0014.png", fallback: false },
+  ]), images: { "tick-0004.png": ["#336699"], "tick-0008.png": ["#336699", "#ff0000"], "tick-0009.png": ["#336699", "#33669c"], "tick-0014.png": ["#000000"] } });
   const result = await figureDiff({ boxRoot: box, before: "_tmp/cmp/before", after: "_tmp/cmp/after" });
   t.check(result, {
     pairs: [

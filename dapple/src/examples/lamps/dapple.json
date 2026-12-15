@@ -1,0 +1,40 @@
+{
+  "title": "Lamps",
+  "description": "Click the lamps to see their light dip and return.",
+  "moments": {
+    "dip": {
+      "inputs": "inputs.json",
+      "at": 20
+    },
+    "warming": {
+      "inputs": "inputs.json",
+      "at": 60
+    },
+    "lit": {
+      "inputs": "inputs.json",
+      "at": 119
+    }
+  },
+  "preview": "warming",
+  "renderers": {
+    "checked": [
+      "gpu",
+      "svg"
+    ]
+  },
+  "inputVersion": 1,
+  "accepts": {
+    "time": "request",
+    "pointer": [
+      "down"
+    ]
+  },
+  "size": {
+    "width": 520,
+    "height": 320
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "d49384b821e08a0580afdfbb189bcaabc5a26db138bc7be5addbe1c6635f4a00"
+}

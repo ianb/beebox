@@ -1,11 +1,11 @@
 // The renderer's plan for one frame: a tree of jobs. A job is one layer (the
 // canvas, a group, a mask body or artwork, a shape with effects, a placed
-// picture) in canvas device pixels; its items draw into it in order.
+// symbol) in canvas device pixels; its items draw into it in order.
 // Rectangles are integer device pixels with exclusive ends.
 import type { BristleBrush, InkBrush, SmearBrush, StampBrush } from "../core/brush/types.js";
 import type { Prepared } from "../scene/brush/expand.js";
 import type { Rgba } from "../scene/colors.js";
-import type { Mat, PictureVersion, ShapeNode } from "../scene/nodes.js";
+import type { Mat, SymbolVersion, ShapeNode } from "../scene/nodes.js";
 import type { FxPlan } from "./effects.js";
 import type { LightPlan } from "./light.js";
 import type { BevelPlan } from "./material.js";
@@ -14,19 +14,10 @@ import type { PaintRec } from "./paint.js";
 import type { MarkPeak } from "./peaks.js";
 import type { Source } from "./work.js";
 import type { MeshDraws } from "./mesh-pass.js";
+import { inter, noPixels as isEmpty, pad, type Box as R } from "../scene/box.js";
 
-export interface R {
-  readonly x0: number;
-  readonly y0: number;
-  readonly x1: number;
-  readonly y1: number;
-}
-
-export const EMPTY: R = { x0: 0, y0: 0, x1: 0, y1: 0 };
-export const isEmpty = (r: R): boolean => r.x1 <= r.x0 || r.y1 <= r.y0;
-export const inter = (a: R, b: R): R => ({ x0: Math.max(a.x0, b.x0), y0: Math.max(a.y0, b.y0), x1: Math.min(a.x1, b.x1), y1: Math.min(a.y1, b.y1) });
-export const union = (a: R, b: R): R => (isEmpty(a) ? b : isEmpty(b) ? a : { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) });
-export const pad = (a: R, p: number): R => ({ x0: a.x0 - p, y0: a.y0 - p, x1: a.x1 + p, y1: a.y1 + p });
+export { inter, isEmpty, pad, type R };
+export { EMPTY_PIXELS as EMPTY, pixelUnion as union } from "../scene/box.js";
 export const widthOf = (r: R): number => r.x1 - r.x0;
 export const heightOf = (r: R): number => r.y1 - r.y0;
 
@@ -135,6 +126,7 @@ export interface GlyphQuad {
 }
 
 interface Common {
+  readonly opacity?: number | undefined;
   readonly box: R;
   readonly mode: number;
   readonly erase: boolean;
@@ -149,8 +141,8 @@ interface Mat4 {
 export type Item =
   | (Common & Mat4 & { readonly k: "shape"; readonly piece: Piece; readonly paint: PaintRec })
   /**
-   * A layer; `shift` (whole device pixels) moves a picture tile from raster space to the target's. `warp`: a turned
-   * picture's canonical layer (turns.ts), sampled bilinearly at `inverse · (target pixel center − at)` in raster space,
+   * A layer; `shift` (whole device pixels) moves a symbol tile from raster space to the target's. `warp`: a turned
+   * symbol's canonical layer (turns.ts), sampled bilinearly at `inverse · (target pixel center − at)` in raster space,
    * where `at` is the placement's snapped translation (whole device pixels, subtracted first so a move by whole pixels
    * samples the same texel positions to the last bit).
    */
@@ -163,12 +155,13 @@ export type Item =
 /**
  * A clip region in its job's device pixels, times its parent clip: one shape's
  * coverage from the atlas (`piece`, exact area as a fill), or for a union of
- * shapes their rings (each oriented positive), inside where the summed winding
- * is not zero. Every clip of a frame is drawn once, inside its own `box`, on a
+ * shapes their rings grouped by shape, inside where any shape's winding
+ * passes its rule. Every clip of a frame is drawn once, inside its own `box`, on a
  * shared clip page per nesting depth (clip-pages.ts): `slot` and `page`.
  */
 export interface ClipMask {
-  readonly rings: readonly (readonly number[])[];
+  readonly evenodd?: boolean;
+  readonly shapes: readonly (readonly (readonly number[])[])[];
   readonly piece: Piece | undefined;
   readonly parent: ClipMask | null;
   readonly depth: number;
@@ -188,27 +181,27 @@ export interface Job {
   readonly items: Item[];
   readonly clips: ClipMask[];
   readonly fx: FxPlan | undefined;
-  /** Where the job's drawing can be seen (device px; the canvas, or a picture's tile): a wash reads its layer as continuous past it. */
+  /** Where the job's drawing can be seen (device px; the canvas, or a symbol's tile): a wash reads its layer as continuous past it. */
   readonly seen?: R | undefined;
   /** A lit group (R8): shaded from its material layers before its effects (the third only where a shape receives no shadow). */
   light?: { readonly plan: LightPlan; readonly mats: Mats } | undefined;
   /** A bevelled shape in material layer 0: its coverage becomes rim normals. */
   bevel?: BevelPlan | undefined;
-  /** The finished layer once encoded; texel (0, 0) is device pixel (rect.x0, rect.y0). Set when lowered for a kept picture tile. */
+  /** The finished layer once encoded; texel (0, 0) is device pixel (rect.x0, rect.y0). Set when lowered for a kept symbol tile. */
   tex?: GPUTexture | undefined;
-  /** A kept picture tile reused this frame: its marks' strengths relative to the tile, measured when it was drawn (testing mode, peaks.ts). */
+  /** A kept symbol tile reused this frame: its marks' strengths relative to the tile, measured when it was drawn (testing mode, peaks.ts). */
   keptPeaks?: readonly MarkPeak[] | undefined;
-  /** The picture key a tile or canonical layer draws, drawn now or kept (work.ts composited pixels). */
-  picture?: string | undefined;
-  /** A picture tile to keep once drawn (rasters.ts), in raster space. */
-  keep?: { readonly version: PictureVersion; readonly key: string } | undefined;
+  /** The symbol key a tile or canonical layer draws, drawn now or kept (work.ts composited pixels). */
+  symbol?: string | undefined;
+  /** A symbol tile to keep once drawn (rasters.ts), in raster space. */
+  keep?: { readonly version: SymbolVersion; readonly key: string } | undefined;
   /** The group or shape whose effects or lighting this layer draws, for the work counters (work.ts). */
   src?: Source | undefined;
   /** Spike: a layer drawn from kept meshes (mesh-pass.ts) instead of items. */
   readonly mesh?: MeshDraws | undefined;
 }
 
-/** Every job below `j` (children first, each once: a picture tile may be placed twice), so a job's sources are encoded before it. */
+/** Every job below `j` (children first, each once: a symbol tile may be placed twice), so a job's sources are encoded before it. */
 export function postOrder(j: Job, out: Job[]): Job[] {
   visit(j, { out, seen: new Set() });
   return out;

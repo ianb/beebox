@@ -19,7 +19,7 @@
 //   a file cut before its EOI (headless draws the missing rows transparent,
 //   Chrome fails); four-component (CMYK, YCCK) files: with an ICC profile the
 //   two differ by up to 6 levels, and without one they are print files a
-//   sketch should not need.
+//   figure should not need.
 // - Also refused: lossless (SOF3) and hierarchical files, which are not
 //   checked in every browser a figure runs in (Chrome 150 and headless decode
 //   lossless alike; Safari is not checked); a deferred height (0 in the SOF,

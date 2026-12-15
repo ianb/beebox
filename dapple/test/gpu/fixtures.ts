@@ -1,11 +1,11 @@
 // Compositing fixtures from the Stage 3 probe (scratch/stage3/compositing/fixtures.ts),
-// as data, drawn with the scene View's calls. The Skia painter's render of them is
+// as data, drawn with DrawTools. The Skia painter's render of them is
 // frozen in test/fixtures/scene-parity/compositing.png.
 import { BLEND_MODES } from "../../src/core/compose.js";
 import { SketchUsageError } from "../../src/core/errors.js";
 import type { BlendMode, LinearGradient, Vec2 } from "../../src/core/paint.js";
 import type { Drawing, Effects } from "../../src/core/tea.js";
-import type { View as DraftView } from "../../src/core/tea.js";
+import type { DrawTools as DraftView } from "../../src/core/tea.js";
 
 type Fill = string | LinearGradient;
 type Geom = { k: "rect"; x: number; y: number; w: number; h: number } | { k: "circle"; x: number; y: number; r: number } | { k: "poly"; pts: readonly Vec2[] };
@@ -82,24 +82,24 @@ export function fixtures(names: readonly string[], cols: number): Fixture[] {
 
 export const CASE_NAMES = Object.keys(CASES);
 
-function draftShape(v: DraftView, n: Extract<FxNode, { t: "shape" }>): Drawing {
+function draftShape(d: DraftView, n: Extract<FxNode, { t: "shape" }>): Drawing {
   const out: Drawing[] = [];
   const { g, s } = n;
   const style = { fill: s.fill, ...(s.blend === undefined ? {} : { blend: s.blend }), ...(s.erase === true ? { erase: true } : {}), ...(s.effects === undefined ? {} : { effects: s.effects }) };
-  if (g.k === "rect") out.push(v.rect(g.x, g.y, g.w, g.h, style));
-  else if (g.k === "circle") out.push(v.circle(g.x, g.y, g.r, style));
-  else out.push(v.polygon(g.pts, style));
+  if (g.k === "rect") out.push(d.rect(g.x, g.y, g.w, g.h, style));
+  else if (g.k === "circle") out.push(d.circle(g.x, g.y, g.r, style));
+  else out.push(d.polygon(g.pts, style));
   return out;
 }
 
 /** Draft 2.2 calls: shape effects, the group clip option, and erase with effects are native. */
-export function drawDraft(v: DraftView, nodes: readonly FxNode[]): Drawing {
+export function drawDraft(d: DraftView, nodes: readonly FxNode[]): Drawing {
   const out: Drawing[] = [];
   for (const n of nodes) {
-    if (n.t === "shape") out.push(draftShape(v, n));
-    else if (n.t === "group") out.push(v.group({ ...(n.opacity === undefined ? {} : { opacity: n.opacity }), ...(n.blend === undefined ? {} : { blend: n.blend }), ...(n.effects === undefined ? {} : { effects: n.effects }), ...(n.clip === undefined ? {} : { clip: n.clip }) }, drawDraft(v, n.body)));
-    else if (n.t === "clip") out.push(v.clip(n.shapes, drawDraft(v, n.body)));
-    else out.push(v.mask(drawDraft(v, n.mask), drawDraft(v, n.body)));
+    if (n.t === "shape") out.push(draftShape(d, n));
+    else if (n.t === "group") out.push(d.group({ ...(n.opacity === undefined ? {} : { opacity: n.opacity }), ...(n.blend === undefined ? {} : { blend: n.blend }), ...(n.effects === undefined ? {} : { effects: n.effects }), ...(n.clip === undefined ? {} : { clip: n.clip }), isolate: true }, drawDraft(d, n.body)));
+    else if (n.t === "clip") out.push(d.clip(n.shapes, drawDraft(d, n.body)));
+    else out.push(d.mask(drawDraft(d, n.mask), drawDraft(d, n.body)));
   }
   return out;
 }

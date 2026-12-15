@@ -14,12 +14,12 @@ export function teaRunOptions(module: LoadedTeaModule, overrides: Partial<TeaRun
   return {
     module,
     sketchPath: "test.ts",
-    frames: 10,
+    ...(module.accepts?.time !== "none" && { ticks: 10 }),
     seed: 42,
-    fps: 60,
+    tickRate: 60,
     every: 30,
-    events: [],
-    eventsPath: undefined,
+    inputs: [],
+    inputsPath: undefined,
     ...overrides,
   };
 }

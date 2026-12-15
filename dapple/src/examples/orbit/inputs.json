@@ -1,0 +1,11 @@
+[
+  { "tick": 30, "type": "mousedown", "target": "planet-Venus" },
+  { "tick": 40, "type": "keydown", "key": "ArrowUp" },
+  { "tick": 45, "type": "snapshot", "label": "Venus selected, faster" },
+  { "tick": 55, "type": "param", "name": "focus", "value": "Venus" },
+  { "tick": 70, "type": "param", "name": "speed-scale", "value": 2.5 },
+  { "tick": 85, "type": "param", "name": "show-orbits", "value": false },
+  { "tick": 100, "type": "mousedown", "target": "planet-Earth" },
+  { "tick": 110, "type": "button", "name": "reset" },
+  { "tick": 119, "type": "snapshot", "label": "after reset: params kept" }
+]

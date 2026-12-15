@@ -1,8 +1,8 @@
 // The figure canvas in the DOM: its device-pixel sizing, pointer and key
-// input wired into a runtime (shared by `attachSketch` and the playground), and
-// what `mountSketch` builds around the canvas: the stage, the lost-device
+// input wired into a runtime (shared by `attachFigure` and the playground), and
+// what `mountFigure` builds around the canvas: the stage, the lost-device
 // notice and the transport toolbar.
-import type { MouseButton, PointerType } from "../core/tea.js";
+import type { AcceptsDecl, MouseButton, PointerType } from "../core/tea.js";
 import type { Runtime } from "./runtime/engine.js";
 import { fillWidth, logicalSizeOf, setDensity } from "./density.js";
 
@@ -15,15 +15,22 @@ const buttonName = (n: number): MouseButton => BUTTONS[n] ?? "left";
 /**
  * Wire pointer listeners on the canvas straight into the runtime's input
  * methods — the same dispatch path scripted events take. Keys are wired by
- * `wireKeys` (keys/engage.ts), from the sketch's `keys` export. Pointer events cover
- * mouse, touch and pen; each reaches the sketch as `mousedown`/`mousemove`/
- * `mouseup`/`mouseleave`, so sketches and events files are the same for every
+ * `wireKeys` (keys/engage.ts), from `accepts.keys`. Pointer events cover
+ * mouse, touch and pen; each reaches the figure as `mousedown`/`mousemove`/
+ * `mouseup`/`mouseleave`, so figures and inputs files are the same for every
  * device.
  * Returns a teardown that removes every listener.
  */
-export function wireInput(canvas: HTMLCanvasElement, runtime: Runtime): () => void {
-  // A drag that starts on the canvas belongs to the sketch, not to page scrolling.
-  canvas.style.touchAction = "none";
+export function wireInput(canvas: HTMLCanvasElement, opts: { runtime: Runtime; accepts: AcceptsDecl; sound: boolean }): () => void {
+  const { runtime, accepts, sound } = opts;
+  const modes = accepts.pointer ?? [];
+  const hover = modes.includes("hover");
+  const follow = modes.includes("drag") || modes.includes("click");
+  // Even an up-only figure needs capture to hear a release outside the canvas.
+  const capture = follow || modes.includes("up");
+  const down = follow || modes.includes("down");
+  const previous = canvas.style.touchAction;
+  if (accepts.pinch || capture) canvas.style.touchAction = "none";
   // The one pointer (finger or mouse) that pressed, with its button; others are ignored until it lifts.
   let pressedId: number | undefined;
   let pressedButton: MouseButton = "left";
@@ -35,16 +42,17 @@ export function wireInput(canvas: HTMLCanvasElement, runtime: Runtime): () => vo
   const onDown = (e: PointerEvent): void => {
     if (!e.isPrimary || pressedId !== undefined) return;
     runtime.enableSound();
-    pressedId = e.pointerId;
+    if (!down && !capture) return;
     pressedButton = buttonName(e.button);
-    // Keep this pointer's moves and its release even when it slides off the canvas.
-    canvas.setPointerCapture(e.pointerId);
-    send("mousedown", e);
+    if (capture) {
+      pressedId = e.pointerId;
+      canvas.setPointerCapture(e.pointerId);
+    }
+    if (down) send("mousedown", e);
   };
-  // Every move of the primary pointer is sent, pressed or not (as in a scripted
-  // events file), so a sketch can react to hover; a finger only moves while down.
+  // Without hover, moves only matter during a drag or potential click.
   const onMove = (e: PointerEvent): void => {
-    if (!e.isPrimary || (pressedId !== undefined && e.pointerId !== pressedId)) return;
+    if (!e.isPrimary || (pressedId === undefined ? !hover : e.pointerId !== pressedId)) return;
     send("mousemove", e);
   };
   // A lift, a cancel (the browser took the touch) and a lost capture all end the press once, with the press's button; the last two as `cancelled: true`:
@@ -62,16 +70,15 @@ export function wireInput(canvas: HTMLCanvasElement, runtime: Runtime): () => vo
     if (!e.isPrimary || pressedId !== undefined) return;
     runtime.pointer({ type: "mouseleave" });
   };
-  const listeners = [
-    ["pointerdown", onDown],
-    ["pointermove", onMove],
-    ["pointerup", release],
-    ["pointercancel", release],
-    ["lostpointercapture", release],
-    ["pointerleave", onLeave],
-  ] as const;
+  const listeners: ["pointerdown" | "pointermove" | "pointerup" | "pointercancel" | "lostpointercapture" | "pointerleave", (e: PointerEvent) => void][] = [];
+  if (down || capture || sound) listeners.push(["pointerdown", onDown]);
+  if (hover || follow) listeners.push(["pointermove", onMove]);
+  if (capture || sound) listeners.push(["pointerup", release]);
+  if (capture) listeners.push(["pointercancel", release], ["lostpointercapture", release]);
+  if (hover) listeners.push(["pointerleave", onLeave]);
   for (const [type, fn] of listeners) canvas.addEventListener(type, fn);
   return () => {
+    if (accepts.pinch || capture) canvas.style.touchAction = previous;
     for (const [type, fn] of listeners) canvas.removeEventListener(type, fn);
   };
 }
@@ -86,7 +93,7 @@ export function sizeCanvas(canvas: HTMLCanvasElement, size: { width: number; hei
   canvas.style.width = `${size.width}px`;
 }
 
-/** The canvas as shown: its CSS box, and logical (sketch) pixels per CSS pixel on each axis, from the declared size (the backing store's is rounded). */
+/** The canvas as shown: its CSS box, and logical (figure) pixels per CSS pixel on each axis, from the declared size (the backing store's is rounded). */
 export function shownScale(canvas: HTMLCanvasElement): { left: number; top: number; cssHeight: number; scaleX: number; scaleY: number } {
   const rect = canvas.getBoundingClientRect();
   const size = logicalSizeOf(canvas);
@@ -104,13 +111,13 @@ export interface Shell {
   readonly container: HTMLElement;
   readonly stage: HTMLElement;
   readonly canvas: HTMLCanvasElement;
-  readonly frameLabel: HTMLElement;
+  readonly tickLabel: HTMLElement;
 }
 
 export function buildShell(size: { width: number; height: number }): Shell {
   const container = document.createElement("div");
   container.className = "dapple-figure";
-  // The stage is exactly as wide as the canvas, so over-canvas inputs (`v.control`) position against it.
+  // The stage is exactly as wide as the canvas, so over-canvas inputs (`d.control`) position against it.
   // It fills the host's width, but no wider than keeps the canvas within 90% of the viewport's height.
   const stage = document.createElement("div");
   stage.className = "dapple-stage";
@@ -123,10 +130,10 @@ export function buildShell(size: { width: number; height: number }): Shell {
   setDensity(canvas, size);
   stage.append(canvas);
   container.append(stage);
-  const frameLabel = document.createElement("span");
-  frameLabel.className = "dapple-frame";
-  frameLabel.textContent = "frame 0";
-  return { container, stage, canvas, frameLabel };
+  const tickLabel = document.createElement("span");
+  tickLabel.className = "dapple-ticks";
+  tickLabel.textContent = "completed ticks: 0";
+  return { container, stage, canvas, tickLabel };
 }
 
 /** A notice over the canvas (a lost device); clicking it tries to draw again. */
@@ -148,7 +155,7 @@ export function buildNotice(stage: HTMLElement, onRetry: () => void): (message: 
 }
 
 /** The transport toolbar: frame readout + play/pause + restart. */
-export function buildTransport(deps: { runtime: Runtime; frameLabel: HTMLElement; renderPanel: () => void }): HTMLElement {
+export function buildTransport(deps: { runtime: Runtime; tickLabel: HTMLElement; renderPanel: () => void }): HTMLElement {
   const { runtime } = deps;
   const toolbar = document.createElement("div");
   toolbar.className = "dapple-toolbar";
@@ -168,6 +175,6 @@ export function buildTransport(deps: { runtime: Runtime; frameLabel: HTMLElement
     runtime.restart(runtime.seed);
     deps.renderPanel();
   });
-  toolbar.append(deps.frameLabel, playPause, restart);
+  toolbar.append(deps.tickLabel, playPause, restart);
   return toolbar;
 }

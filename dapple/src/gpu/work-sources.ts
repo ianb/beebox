@@ -28,23 +28,23 @@ export class WorkSources {
   }
 
   /**
-   * The drawing being lowered: its key is its owning picture, structural path, call and name (two drawings named
+   * The drawing being lowered: its key is its owning symbol, structural path, call and name (two drawings named
    * alike stay apart); its label, its name or else where it is. `box` (device px) places an unnamed one (inside a
-   * picture, in its raster). `clamped`: its effects were cut to the device-space ceiling, which the watch reports.
+   * symbol, in its raster). `clamped`: its effects were cut to the device-space ceiling, which the watch reports.
    */
   of(a: { name: string | undefined; call: string; box: R; clamped?: boolean }): Source {
-    const picture = this.#path.picture;
-    const inside = picture === undefined ? "" : ` in picture ${JSON.stringify(picture)}`;
-    const key = JSON.stringify([picture ?? null, this.#path.indices, a.call, a.name ?? null]);
+    const symbol = this.#path.symbol;
+    const inside = symbol === undefined ? "" : ` in symbol ${JSON.stringify(symbol)}`;
+    const key = JSON.stringify([symbol ?? null, this.#path.indices, a.call, a.name ?? null]);
     const r = this.#ratio;
     const at = isEmpty(a.box) ? "" : ` at (${Math.round((a.box.x0 + a.box.x1) / 2 / r)}, ${Math.round((a.box.y0 + a.box.y1) / 2 / r)})`;
     const label = a.name !== undefined ? `${a.call} ${JSON.stringify(a.name)}${inside}` : `unnamed ${a.call}${at}${inside}`;
-    return { key, label, picture, pictures: this.#path.pictures, ...(a.clamped === true ? { clamped: true } : {}) };
+    return { key, label, symbol, symbols: this.#path.symbols, ...(a.clamped === true ? { clamped: true } : {}) };
   }
 
   /** A clip, with the drawing its edge tests are charged to when it is drawn from its rings (`chargeDrawn`). */
   clip(c: ClipMask): ClipMask {
-    if (c.rings.length > 0) c.src = this.of({ name: undefined, call: "clip", box: c.box });
+    if (c.shapes.length > 0) c.src = this.of({ name: undefined, call: "clip", box: c.box });
     return c;
   }
 
@@ -88,7 +88,7 @@ export function chargeDrawn(...[jobs, work]: [readonly Job[], WorkTally]): void 
     if (j.src?.clamped === true && j.fx !== undefined) work.clamped.push(j.src);
     for (const it of drawnItems(j)) if (it.k === "mark" || it.k === "smear") work.charge("brushArea", dabArea(it), it.src);
     for (const c of j.clips) {
-      const edges = c.rings.reduce((n, r) => n + r.length / 2, 0);
+      const edges = c.shapes.reduce((total, rings) => rings.reduce((n, r) => n + r.length / 2, total), 0);
       if (edges > 0 && !isEmpty(c.box)) work.charge("clipEdges", widthOf(c.box) * heightOf(c.box) * edges, c.src);
     }
   }

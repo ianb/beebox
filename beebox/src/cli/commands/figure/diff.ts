@@ -27,8 +27,8 @@ export interface FigureDiffResult {
 }
 
 /**
- * Label → image file, for labels the run took once; a label taken on two
- * frames is ambiguous even when both frames reused one image. Two labels on
+ * Label → image file, for labels the run took once; a label taken at two
+ * captures is ambiguous even when both reused one image. Two labels on
  * one image both match.
  */
 export function labelFiles(record: RunRecord): { files: Map<string, string>; ambiguous: string[] } {
@@ -92,8 +92,8 @@ export async function figureDiff(a: { boxRoot: string; before: string; after: st
   const was = labelFiles(before.record);
   const now = labelFiles(after.record);
   const unmatched = [
-    ...was.ambiguous.map((l) => `"${l}": on more than one frame in ${a.before}`),
-    ...now.ambiguous.map((l) => `"${l}": on more than one frame in ${a.after}`),
+    ...was.ambiguous.map((l) => `"${l}": at more than one capture in ${a.before}`),
+    ...now.ambiguous.map((l) => `"${l}": at more than one capture in ${a.after}`),
     ...[...was.files.keys()].filter((l) => !now.files.has(l) && !now.ambiguous.includes(l)).map((l) => `"${l}": only in ${a.before}`),
     ...[...now.files.keys()].filter((l) => !was.files.has(l) && !was.ambiguous.includes(l)).map((l) => `"${l}": only in ${a.after}`),
   ];

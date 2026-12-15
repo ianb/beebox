@@ -25,8 +25,8 @@ function png(...args: [paint: (ctx: SKRSContext2D) => void, size?: readonly [num
 function runDir(...args: [frames: number, fps: number, pngs: Readonly<Record<number, Uint8Array>>]): string {
   const [frames, fps, pngs] = args;
   const dir = mkdtempSync(join(tmpdir(), "dapple-lossy-"));
-  writeFileSync(join(dir, "transcript.md"), `# dapple transcript\n\n- sketch: \`x.ts\`\n- seed: 42\n- fps: ${fps}\n- frames: ${frames}\n`);
-  for (const [n, bytes] of Object.entries(pngs)) writeFileSync(join(dir, `frame-${n.padStart(4, "0")}.png`), bytes);
+  writeFileSync(join(dir, "transcript.md"), `# dapple transcript\n\n- sketch: \`x.ts\`\n- seed: 42\n- tick rate: ${fps}\n- ticks: ${frames}\n`);
+  for (const [n, bytes] of Object.entries(pngs)) writeFileSync(join(dir, `tick-${n.padStart(4, "0")}.png`), bytes);
   return dir;
 }
 

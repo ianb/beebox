@@ -1,0 +1,28 @@
+{
+  "title": "Shader",
+  "description": "A custom shader changes the picture over time.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json",
+      "at": 119
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "accepts": {
+    "time": "request"
+  },
+  "size": {
+    "width": 480,
+    "height": 320
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "93cfe6a9bcfdc996d3c8145f0a4740f7bd3096229e73850723e68efa9a3fb6a8"
+}

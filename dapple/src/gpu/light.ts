@@ -1,6 +1,7 @@
 // Lit groups (R8) on the GPU: the lights a group gathered while lowering, in
 // device pixels, and the passes that shade its color layer from its
 // material layers (shader-light.ts) and give a bevelled shape its normals.
+import { radians } from "../core/angles.js";
 import type { ColorParser, Rgba } from "../scene/colors.js";
 import { apply, applyLinear, det } from "../scene/mat.js";
 import type { LightRec, LightingRec, Mat } from "../scene/nodes.js";
@@ -48,9 +49,9 @@ export function lightPlanOf(outs: readonly LightOut[], a: { lighting: LightingRe
   const lights = outs.map(({ light: l, matrix: m }) => {
     const s = Math.sqrt(Math.abs(det(m)));
     const [x, y] = apply(m, l.at);
-    const [dx, dy] = applyLinear(m, [Math.cos(l.direction), Math.sin(l.direction)]);
+    const [dx, dy] = applyLinear(m, [Math.cos(radians(l.direction)), Math.sin(radians(l.direction))]);
     const c = a.colors(l.color);
-    return [x, y, l.height * s, KIND[l.kind], c[0], c[1], c[2], l.energy * c[3], l.reach * s, Math.atan2(dy, dx), l.cone, l.height / 100];
+    return [x, y, l.height * s, KIND[l.kind], c[0], c[1], c[2], l.energy * c[3], l.reach * s, Math.atan2(dy, dx), radians(l.cone), l.height / 100];
   });
   const amb = a.colors(a.lighting.ambient);
   return {

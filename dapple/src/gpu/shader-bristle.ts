@@ -5,13 +5,15 @@
 // chunk 9 (test/fixtures/brush-golden/ holds their numbers). It uses that module's prelude
 // (the uniform, records, hash), its samples (binding 2) and output (binding 3),
 // `placed`'s stroke-record readers and `shiftColor`; its units are binding 1.
+import { TRACKS } from "./shader-tracks.js";
+import { OIL_WGSL } from "./shader-tail.js";
 
 /**
  * Floats per bristle run vertex (mark-atlas.ts's run layout), and the vertices per sample segment of one bristle (two triangles).
  * Floats 0-20 as written by `emitRun`; a paint body (plan:dapple-oil-paint-effects) also writes 3 its seed (low 24 bits),
  * 21 its medium, 22 its pickup amount, 23 its under color, and per corner 24-27 the drifted offset, the half width (device
- * px), t (arc length in stroke widths), the film, and 28-31 the width taper, the distance from the run's end (device px),
- * the stroke width (device px), the bristle count. Bristle lines write 0 in all of these; shader-mark.ts `runFs` reads them.
+ * px), t (arc length in stroke widths), the film, and 28-31 the width taper, the end distance (device px) or negative lift,
+ * the stroke width (device px), the bristle count. Dry bristles use 27 and 28 for contact; shader-mark.ts `runFs` reads them.
  */
 export const RUN_FLOATS = 32;
 export const RUN_VERTICES = 6;
@@ -56,6 +58,7 @@ fn noiseCh(seed: u32, ch: u32, x: f32) -> f32 {
 fn isPaint(st: u32) -> bool { return sf(st, 16u) > 0.0; }
 // Sideways drift as a share of the half width: a paint body's bristles drift with their strand of four, outer ones more.
 fn driftAt(w: Walk, s: f32) -> f32 {
+  if (continuousTrack(w.st)) { return trackDrift(w, s); }
   if (!isPaint(w.st)) { return DRIFT * noiseCh(w.seed, 60u + w.b, s / 45.0); }
   let L = max(12.0, w.width * 1.5);
   let outer = smooth01(0.6, 0.95, abs(w.br.offset));
@@ -66,13 +69,19 @@ struct Bristle { offset: f32, strength: f32, thickness: f32, dryAt: f32, start: 
 // A bristle point: its position mapped by the stroke's linear part (relative to the contour's
 // origin; the contour's offset is added when written), its level, and its width (brush space).
 struct BPoint { p: vec2f, level: f32, width: f32 };
-struct Walk { st: u32, s0: u32, seed: u32, b: u32, width: f32, br: Bristle, n: u32 };
+struct Walk {
+  st: u32, s0: u32, seed: u32, b: u32, width: f32, br: Bristle, n: u32,
+  // Oil: last sample before lift (n - 1 without lift), first bridged cut (n without one),
+  // and the ratio of the strip's width at lift to its loaded width.
+  lift: u32, cut: u32, tailScale: f32,
+};
 // Where a unit writes: its first vertex in this batch's output, the contour's offset, the brush flow.
 struct RunAt { vo: u32, off: vec2f, flow: f32 };
 // A paint body's film at arc length s, pressure p: full at the start, thinning as the paint runs out
 // (with slow noise), less under a light hand, and to nothing over the last stretch before the bristle
 // lifts. Above about 0.5 it is opaque.
 fn film(w: Walk, s: f32, p: f32) -> f32 {
+  if (continuousTrack(w.st)) { return levelFilm(w, s, p); }
   var f = 1.6 * (1.0 - s / w.br.dryAt) + 0.15 * noiseCh(w.seed, 360u + w.b, s / max(4.0, 0.6 * w.width));
   let reach = abs(w.br.offset) * 0.7;
   f *= smooth01(reach - 0.2, reach + 0.1, p) * (0.6 + 0.4 * p);
@@ -87,12 +96,14 @@ fn paintOn(w: Walk, c: Sample) -> f32 {
   return select(1.0, 0.0, thin || c.s < w.br.start || c.s > w.br.end);
 }
 // A paint body swells a little where it touches down: the loaded start.
-fn swellAt(w: Walk, s: f32) -> f32 { return 1.0 + 0.12 * exp(-max(s - w.br.start, 0.0) / (0.3 * w.width)); }
+fn swellAt(w: Walk, s: f32) -> f32 { if (continuousTrack(w.st)) { return 1.0; } return 1.0 + 0.12 * exp(-max(s - w.br.start, 0.0) / (0.3 * w.width)); }
 fn bpoint(w: Walk, j: u32) -> BPoint {
   let c = smp[w.s0 + j];
   let paint = isPaint(w.st);
   var alpha = 0.0;
-  if (paint) {
+  if (continuousTrack(w.st)) {
+    alpha = 1.0;
+  } else if (paint) {
     alpha = paintOn(w, c);
   } else {
     let reach = abs(w.br.offset) * 0.7;
@@ -106,7 +117,9 @@ fn bpoint(w: Walk, j: u32) -> BPoint {
   let drift = driftAt(w, c.s);
   let swell = select(1.0, swellAt(w, c.s), paint);
   let spread = ((w.br.offset + drift) * w.width * (0.35 + 0.65 * c.p)) / 2.0 * swell;
-  var q = vec2f(c.x + c.nx * spread, c.y + c.ny * spread);
+  var normal = vec2f(c.nx, c.ny);
+  if (paint || dryBrush(w.st)) { normal = stripNormal(w, j); }
+  var q = vec2f(c.x, c.y) + normal * spread;
   // A paint-body bristle may reach past the path's ends (start < 0, end > total): its first or last
   // point moves out along the path's end direction by that much.
   if (paint && w.n > 1u && j == 0u && w.br.start < 0.0) {
@@ -142,9 +155,13 @@ fn miter(p: vec2f, q: vec2f, r: vec2f, ends: vec2<bool>, e: f32) -> vec2f {
 }
 // What a paint-body strip corner at sample j carries (floats 24-31): the drifted offset, the half width
 // (device px), t, the film; the width taper (thinning paint, ragged outer bristles, run ends), the end
-// distance (set by \`emitRun\`), the stroke width (device px), the bristle count. Zeros for bristle lines.
+// distance or negative lift, the stroke width (device px), the bristle count. Dry bristles store contact in iw.x.
 struct Corner { iv: vec4f, iw: vec4f };
+
+${TRACKS}${OIL_WGSL}
+
 fn cornerAt(w: Walk, j: u32, run: vec2u) -> Corner {
+  if (dryBrush(w.st)) { return lineCorner(w, j); }
   if (!isPaint(w.st)) { return Corner(vec4f(0.0), vec4f(0.0)); }
   let c = smp[w.s0 + j];
   let f = film(w, c.s, c.p);
@@ -157,7 +174,17 @@ fn cornerAt(w: Walk, j: u32, run: vec2u) -> Corner {
   // offset is mirrored too: every strip then reconstructs the same position across (runFs: o = offset − u / half).
   let e = sv(w.st, 0u);
   let flip = select(1.0, -1.0, e.x * e.w - e.z * e.y < 0.0);
-  return Corner(vec4f(flip * (w.br.offset + driftAt(w, c.s)) * swellAt(w, c.s), px / 2.0 * (0.35 + 0.65 * c.p), c.s / w.width, f), vec4f(taper, 0.0, px, sf(w.st, 12u)));
+  let corner = Corner(vec4f(flip * (w.br.offset + driftAt(w, c.s)) * swellAt(w, c.s), px / 2.0 * (0.35 + 0.65 * c.p), c.s / w.width, f), vec4f(taper, 0.0, px, sf(w.st, 12u)));
+  if (continuousTrack(w.st)) {
+    // Stay solid through the body, then narrow individual depleted tracks
+    // before the last film is gone. Do not round a closed contour's seam.
+    let supply = film(w, c.s, 1.0);
+    var clean = corner;
+    clean.iw.x = smooth01(0.0, 0.94, supply) * (0.7 + 0.3 * c.p);
+    if (closedWalk(w)) { return clean; }
+    return oilCorner(w, j, run, clean);
+  }
+  return oilCorner(w, j, run, corner);
 }
 fn putVertex(o: u32, v: array<f32, ${RUN_FLOATS}>) {
   var held = v;
@@ -189,11 +216,15 @@ fn emitRun(w: Walk, run: vec2u, level: f32, wavg: f32, at: RunAt) {
   var cur = prev;
   var next = bpoint(w, a + 1u).p;
   var side = miter(cur, prev, next, vec2<bool>(true, false), e);
+  let joined = closedWalk(w);
+  if (joined) { side = miter(cur, bpoint(w, z - 1u).p, next, vec2<bool>(false), e); }
+  let seam = side;
   var ca = cornerAt(w, a, run);
   for (var i = a; i < z; i++) {
     var after = next;
     if (i + 2u <= z) { after = bpoint(w, i + 2u).p; }
-    let side1 = miter(next, cur, after, vec2<bool>(false, i + 1u == z), e);
+    var side1 = miter(next, cur, after, vec2<bool>(false, i + 1u == z), e);
+    if (joined && i + 1u == z) { side1 = seam; }
     let cb = cornerAt(w, i + 1u, run);
     // Each corner's distance (device px) from the run's ends, for antialiasing along the strip: exact on a
     // run's first and last segment, large elsewhere; a one-segment run is not faded. Zero for bristle lines.
@@ -202,8 +233,11 @@ fn emitRun(w: Walk, run: vec2u, level: f32, wavg: f32, at: RunAt) {
     var dB = select(99.0, 0.0, i + 1u == z);
     if (i == a) { dB = min(dB, segL); }
     if (i + 1u == z) { dA = min(dA, segL); }
-    if (z == a + 1u) { dA = 99.0; dB = 99.0; }
+    if (z == a + 1u || joined) { dA = 99.0; dB = 99.0; }
     if (!paint) { dA = 0.0; dB = 0.0; }
+    // Lift replaces the end distance at each lifted corner. runVs separates them.
+    if (ca.iw.y < 0.0) { dA = ca.iw.y; }
+    if (cb.iw.y < 0.0) { dB = cb.iw.y; }
     // The strip corners in the mark's own pixels: L_i, R_i, L_i+1, R_i+1.
     let l0 = cur + off + side;
     let r0 = cur + off - side;
@@ -240,24 +274,6 @@ fn shiftedInk(w: Walk) -> vec3f {
   let light = sf(w.st, 19u) * (2.0 * rand1(w.seed, 14u, w.b) - 1.0);
   return shiftColor(vec3f(sf(w.st, 20u), sf(w.st, 21u), sf(w.st, 22u)), hue, light) / 255.0;
 }
-// A paint-body bristle (k: its offset, the stroke width, the bristle count, the contour's length): by strand
-// of four and by bristle, from the seed, its paint share, strip thickness (overlapping its neighbors),
-// where its paint runs out, and its start and end. Outer bristles touch down later (a soft, rounded entry);
-// lift-off is a slant across the width plus a length per strand and bristle, so the end is cut ragged.
-// Ends reach up to 0.25 of the width past the path.
-fn paintBristle(k: vec4f, seed: u32, b: u32, load: f32) -> Bristle {
-  let offset = k.x; let width = k.y; let total = k.w;
-  let share = (0.8 + 0.4 * rand1(seed, 700u, b / 4u)) * (0.88 + 0.24 * rand1(seed, 701u, b));
-  let dryAt = (load * total + width * 2.0) * share * (1.0 - 0.25 * offset * offset);
-  let thick = (width / k.z) * 1.6 * (0.75 + 0.6 * rand1(seed, 702u, b));
-  let span = min(width, total);
-  let reach = 0.25 * span;
-  let start = min(0.25 * total, span * (0.22 * offset * offset + 0.05 * rand1(seed, 703u, b))) - reach;
-  let re = 0.65 * rand1(seed, 704u, b / 4u) + 0.35 * rand1(seed, 705u, b);
-  let slant = select(-1.0, 1.0, rand1(seed, 706u, 0u) > 0.5);
-  let end = total + reach - min(0.3 * total + reach, span * (0.06 * (1.0 + slant * offset) + 0.12 * offset * offset + 0.18 * re * re));
-  return Bristle(offset, 1.0, thick, dryAt, start, end);
-}
 @compute @workgroup_size(${BRISTLES_WORKGROUP}) fn bristles(@builtin(global_invocation_id) gid: vec3u) {
   if (gid.x >= u.count) { return; }
   let un = units[u.first + gid.x];
@@ -279,16 +295,28 @@ fn paintBristle(k: vec4f, seed: u32, b: u32, load: f32) -> Bristle {
   let strength = 0.55 + 0.45 * rand1(seed, 24u, b);
   var br = Bristle(offset, strength, (width / nb) * 2.2 * (1.0 + spread * (r2 - 0.5)), (sf(st, 14u) * total + width * 8.0) * (0.7 + 0.6 * r3) * (1.0 - 0.35 * abs(offset)), -1.0, total + 1.0);
   if (paint) { br = paintBristle(vec4f(offset, width, nb, total), seed, b, sf(st, 14u)); }
-  let w = Walk(st, s0, seed, b, width, br, n);
+  var w = Walk(st, s0, seed, b, width, br, n, liftStart(st, s0, n), n, 1.0);
   let at = RunAt(un.z - u.base, vec2f(cf(c, 14u), cf(c, 15u)), sf(st, 13u));
+  if (continuousTrack(st)) {
+    w.br = makeTrack(w);
+    if (closedWalk(w)) { w.lift = n - 1u; }
+    emitRun(w, vec2u(0u, n - 1u), LEVELS, w.br.thickness, at);
+    return;
+  }
   var a = 0u;
   var p = bpoint(w, 0u);
   var level = p.level;
   var sum = p.width;
+  let descent = lastDescent(w);
   for (var j = 1u; j < n; j++) {
     p = bpoint(w, j);
     if (p.level != level) {
-      emitRun(w, vec2u(a, j), level, (sum + p.width) / f32(j - a + 1u), at);
+      let avg = (sum + p.width) / f32(j - a + 1u);
+      if (level > 0.0 && (j > w.lift || j > descent)) {
+        emitOilTail(w, vec2u(a, j), level, avg, at);
+        return;
+      }
+      emitRun(w, vec2u(a, j), level, avg, at);
       a = j;
       level = p.level;
       sum = p.width;

@@ -195,18 +195,18 @@ A p5.js sketch figure. Describe what it demonstrates here; the runnable code liv
 });
 
 // The dapple template declares embed params that match its starter's
-// value-bearing module params — `speed`/`show-ring`/`tone`, NOT `size` (which no
-// dapple module param would match, warning on every mount). Its `reset`
-// trigger is not embed-controllable, so it is omitted; the select `tone` maps to a
-// card `string`:
+// value-bearing accepts.params — `speed`/`show-ring`/`tone`, NOT `size` (which no
+// dapple param would match, warning on every mount). Its `spin`
+// button is not embed-controllable, so it is omitted; the select `tone` maps to a
+// card `string`. Its entry is the figure directory's `figure.ts`:
 void test("The dapple template declares embed params that match its starter's value...", async (t) => {
   await t.checkText(createFigureTemplate({ runtime: "dapple" }), `---
 runtime: dapple
-entry: attach/sketch.ts
+entry: attach/figure.ts
 params:
   - name: speed
     type: number
-    default: 1
+    default: 4
   - name: show-ring
     type: boolean
     default: true
@@ -214,7 +214,7 @@ params:
     type: string
     default: sky
 ---
-A dapple TEA sketch figure. Describe what it demonstrates here; the runnable code lives in \`attach/sketch.ts\`.`);
+A dapple figure. Describe what it demonstrates here; the runnable code lives in \`attach/figure.ts\`.`);
 });
 
 // The generated card validates against the schema:

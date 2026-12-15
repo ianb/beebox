@@ -9,6 +9,7 @@
 // solid (premultiplied), linear and radial gradients read in the shape's own
 // coordinates through the paint's inverse, stops mixed unpremultiplied, and
 // `pixels` images sampled bilinearly with their edges clamped.
+import { GRADIENT_WGSL } from "./shader-gradient.js";
 
 /** Distinct shape ids in one batch; depth is 1 − (id + 1) / IDS. */
 export const IDS = 2 ** 22;
@@ -48,7 +49,7 @@ fn mapLin(v: vec2f) -> vec2f { return vec2f(u.lin.x * v.x + u.lin.z * v.y, u.lin
   if (lo > 0.0 && hw > 0.0) {
     // The offset in the shape's own coordinates (the paint's inverse undoes the at scopes baked into the list), its
     // perpendicular there, and that tangent back in the list: the half-width across the segment under the whole
-    // transform, whatever shear lies inside or outside the picture.
+    // transform, whatever shear lies inside or outside the symbol.
     let q = paints[paint].inv0;
     let ns = vec2f(q.x * o.x + q.z * o.y, q.y * o.x + q.w * o.y);
     let ls = length(ns);
@@ -76,33 +77,16 @@ fn mapLin(v: vec2f) -> vec2f { return vec2f(u.lin.x * v.x + u.lin.z * v.y, u.lin
   return out;
 }
 
+${GRADIENT_WGSL}
 fn local(q: Paint, l: vec2f) -> vec2f {
   return vec2f(q.inv0.x * l.x + q.inv0.z * l.y + q.inv1.x, q.inv0.y * l.x + q.inv0.w * l.y + q.inv1.y);
 }
 
 @fragment fn fs(i: O) -> @location(0) vec4f {
   let q = paints[i.paint];
-  if (q.kinds.x == 0u) { return q.color * i.fade; }
-  var l = local(q, i.l);
-  var t: f32;
-  if (q.kinds.x == 1u) {
-    let v = q.grad.zw - q.grad.xy; let vv = dot(v, v);
-    t = select(0.0, dot(l - q.grad.xy, v) / vv, vv > 0.0);
-  } else {
-    l.y = q.grad.y + (l.y - q.grad.y) / q.inv1.z;
-    t = (length(l - q.grad.xy) - q.grad.z) / max(q.grad.w - q.grad.z, 1e-6);
-  }
-  t = clamp(t, 0.0, 1.0);
-  let s0 = q.kinds.y; let n = q.kinds.z;
-  var c = stops[s0 + 1u];
-  for (var k = 1u; k < n; k++) {
-    let o0 = stops[s0 + 2u * (k - 1u)].x; let o1 = stops[s0 + 2u * k].x;
-    if (t >= o0) {
-      let c0 = stops[s0 + 2u * (k - 1u) + 1u]; let c1 = stops[s0 + 2u * k + 1u];
-      c = select(c1, mix(c0, c1, (t - o0) / max(o1 - o0, 1e-6)), t <= o1);
-    }
-  }
-  return vec4f(c.rgb * c.a, c.a) * i.fade;
+  let fade = i.fade * bitcast<f32>(q.kinds.w);
+  if (q.kinds.x == 0u) { return q.color * fade; }
+  return gradient(local(q, i.l), q.kinds.x, q.grad, q.inv1.z, q.kinds.y, q.kinds.z) * fade;
 }
 
 struct G {

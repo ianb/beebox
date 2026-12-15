@@ -1,10 +1,11 @@
-// Pose a figure made of pieces on a parent tree: each piece turns about its pivot on its parent, and its
-// children turn with it. Pure forward kinematics, for a figure cut from a drawing (`cli partmap`) or built
-// by hand; the sketch keeps the drawing, draw order and any decoration (pins, tabs) to itself.
+// Pose a character made of pieces on a parent tree: each piece turns about its pivot on its parent, and its
+// children turn with it. Pure forward kinematics, for a character cut from a drawing (`cli partmap`) or built
+// by hand; the figure keeps the drawing, draw order and any decoration (pins, tabs) to itself.
+import { radians } from "./angles.js";
 import { SketchUsageError } from "./errors.js";
 import type { Vec2 } from "./paint.js";
 
-/** A 2D transform in the `[a, b, c, d, e, f]` form `v.at({ matrix })` takes: x' = a·x + c·y + e, y' = b·x + d·y + f. */
+/** A 2D transform in the `[a, b, c, d, e, f]` form `d.group({ matrix })` takes: x' = a·x + c·y + e, y' = b·x + d·y + f. */
 export type RigMatrix = readonly [number, number, number, number, number, number];
 
 /** One piece of a rig: its parent (null for the root) and the point, in source pixels, it turns about. */
@@ -14,7 +15,7 @@ export interface RigPiece {
   readonly pivot: Vec2;
 }
 
-/** Angles in radians, each relative to the piece's parent (the root's about its own pivot), and a move for the whole figure. */
+/** Angles in degrees, each relative to the piece's parent (the root's about its own pivot), and a move for the whole character. */
 export interface RigPose {
   readonly angles?: Readonly<Record<string, number>>;
   readonly offset?: Vec2;
@@ -26,17 +27,17 @@ const compose = (m: RigMatrix, n: RigMatrix): RigMatrix => [
   m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
   m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5],
 ];
-/** A turn by `a` radians about point `p`. */
+/** A turn by `a` degrees about point `p`. */
 const turnAbout = (p: Vec2, a: number): RigMatrix => {
-  const c = Math.cos(a), s = Math.sin(a);
+  const c = Math.cos(radians(a)), s = Math.sin(radians(a));
   return [c, s, -s, c, p[0] - c * p[0] + s * p[1], p[1] - s * p[0] - c * p[1]];
 };
 
 /**
  * Each piece's transform for a pose, as the rig's pieces in the rig's order, each with a matrix from
  * source pixels to posed source pixels: draw the piece (its outline, or its cutout placed at its box
- * corner) inside `v.at({ matrix })`. A piece turns by its angle about its pivot after its parent's
- * transform; the root turns about its own pivot, then the whole figure moves by `offset`. An empty pose
+ * corner) inside `d.group({ matrix })`. A piece turns by its angle about its pivot after its parent's
+ * transform; the root turns about its own pivot, then the whole character moves by `offset`. An empty pose
  * leaves every piece where the source has it. A missing parent, a cycle or other than one root is an error.
  */
 export function poseRig<P extends RigPiece>(rig: readonly P[], pose: RigPose): { piece: P; matrix: RigMatrix }[] {
@@ -83,8 +84,8 @@ const angleOf = (pose: RigPose, id: string): number => {
 /** The angle between `a` and `b`, `t` of the way, going the shorter way round. */
 const blendAngle = (...args: [a: number, b: number, t: number]): number => {
   const [a, b, t] = args;
-  const d = Math.atan2(Math.sin(b - a), Math.cos(b - a));
-  return a + d * t;
+  const d = (b - a) % 360;
+  return a + (d > 180 ? d - 360 : d < -180 ? d + 360 : d) * t;
 };
 
 /** The pose `t` of the way from `a` to `b` (0 gives `a`, 1 gives `b`): each angle the shorter way round, the offset in a straight line. An angle missing from one pose counts as 0. */

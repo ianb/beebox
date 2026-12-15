@@ -1,13 +1,13 @@
-// The `keys` export, validated (plan:dapple-figure-keys). Shared by the
-// loader (`toTeaModule`), the browser attach boundary, and the replay warning
-// for an events file that sends a key the sketch does not declare.
+// The keyboard declaration, validated (plan:dapple-figure-keys). Shared by the
+// loader (`toTeaModule`), the browser attach boundary, and host diagnostics
+// for an inputs file that sends a key the figure does not declare.
 import { CliError } from "./errors.js";
 import type { KeysCorner, KeysDecl } from "../core/tea.js";
 
 /** Longest hint: it shows on one line in a corner over the figure. */
 export const HINT_MAX = 48;
 
-/** The named (multi-character) keys a sketch may declare. */
+/** The named (multi-character) keys a figure may declare. */
 const NAMED_KEYS: ReadonlySet<string> = new Set([
   "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Backspace", "Delete",
   "Home", "End", "PageUp", "PageDown", "Shift", "Alt",
@@ -18,7 +18,7 @@ const CORNER_OF: Readonly<Record<string, KeysCorner>> = { "bottom-left": "bottom
 const CORNERS = Object.values(CORNER_OF);
 const isCorner = (v: unknown): v is KeysCorner => typeof v === "string" && Object.hasOwn(CORNER_OF, v);
 
-/** Keys the page keeps: a sketch cannot declare them. */
+/** Keys the page keeps: a figure cannot declare them. */
 const SITE_KEYS: ReadonlySet<string> = new Set(["Escape", "Tab", "Control", "Meta"]);
 
 function keyProblem(key: unknown): string | undefined {
@@ -27,18 +27,18 @@ function keyProblem(key: unknown): string | undefined {
   if (SITE_KEYS.has(key)) return `"${key}" belongs to the page (Esc leaves a figure, Tab moves focus, Ctrl and Meta are browser shortcuts)`;
   // One character: a letter, digit, symbol or " ". `[...key]` counts code points, so "é" is one.
   if ([...key].length === 1 || NAMED_KEYS.has(key)) return undefined;
-  return `"${key}" is not a key value a sketch can use; use one character or one of ${[...NAMED_KEYS].join(", ")}`;
+  return `"${key}" is not a key value a figure can use; use one character or one of ${[...NAMED_KEYS].join(", ")}`;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-/** Validate a `keys` export; `undefined` means the sketch uses no keys. */
-export function parseKeysDecl(raw: unknown): KeysDecl | undefined {
+/** Validate normalized keys; `undefined` means the figure uses no keys. */
+export function parseKeysDecl(raw: unknown, where?: string): KeysDecl | undefined {
   if (raw === undefined) return undefined;
   const fail = (detail: string): never => {
-    throw new CliError({ detail: `the "keys" export: ${detail}` });
+    throw new CliError({ detail: `${where ?? "accepts.keys"}: ${detail}` });
   };
   if (!isRecord(raw) || Array.isArray(raw)) return fail('must be { use: [...keys] | "all", hint?: string }');
   const { use, hint, hintCorner } = raw;
@@ -46,7 +46,7 @@ export function parseKeysDecl(raw: unknown): KeysDecl | undefined {
   if (hintCorner !== undefined && !isCorner(hintCorner)) fail(`"hintCorner" must be one of ${CORNERS.join(", ")}`);
   const out = (u: KeysDecl["use"]): KeysDecl => ({ use: u, ...(typeof hint === "string" ? { hint } : {}), ...(isCorner(hintCorner) ? { hintCorner } : {}) });
   if (use === "all") return out("all");
-  if (!Array.isArray(use) || use.length === 0) return fail('"use" must be "all" or a non-empty array of key values');
+  if (!Array.isArray(use) || use.length === 0) return fail('expected "all" or a non-empty array of key values');
   const keys: string[] = [];
   for (const key of use) {
     const problem = keyProblem(key);
@@ -59,27 +59,26 @@ export function parseKeysDecl(raw: unknown): KeysDecl | undefined {
 /** Whether `key` is one the declaration takes. */
 export function declaresKey(keys: KeysDecl | undefined, key: string): boolean {
   if (keys === undefined) return false;
-  return keys.use === "all" || keys.use.includes(key);
+  return key !== "" && !SITE_KEYS.has(key) && (keys.use === "all" || keys.use.includes(key));
 }
 
 /**
- * One warning per key an events file sends that the sketch does not declare:
- * replay delivers it, but in a page it would never reach the sketch.
+ * Host diagnostics, one per undeclared key. Replay rejects these before dispatch.
  */
-export function undeclaredKeyEvents(events: readonly { type: string; key?: string }[], keys: KeysDecl | undefined): string[] {
+export function undeclaredKeyInputs(inputs: readonly { type: string; key?: string }[], keys: KeysDecl | undefined): string[] {
   const seen = new Set<string>();
   const warnings: string[] = [];
-  for (const event of events) {
-    if ((event.type !== "keydown" && event.type !== "keyup") || event.key === undefined) continue;
-    const site = SITE_KEYS.has(event.key);
-    if ((!site && declaresKey(keys, event.key)) || seen.has(event.key)) continue;
-    seen.add(event.key);
+  for (const input of inputs) {
+    if ((input.type !== "keydown" && input.type !== "keyup") || input.key === undefined) continue;
+    const site = SITE_KEYS.has(input.key);
+    if ((!site && declaresKey(keys, input.key)) || seen.has(input.key)) continue;
+    seen.add(input.key);
     if (site) {
-      warnings.push(`${event.type} ${JSON.stringify(event.key)}: this key belongs to the page (Esc leaves a figure, Tab moves focus), so in a page it never reaches the sketch`);
+      warnings.push(`${input.type} ${JSON.stringify(input.key)}: this key belongs to the page (Esc leaves a figure, Tab moves focus), so in a page it never reaches the figure (docs/embed-html.md#keys)`);
       continue;
     }
-    const why = keys === undefined ? "the sketch exports no keys" : `the sketch's keys do not include it (${JSON.stringify(keys.use)})`;
-    warnings.push(`${event.type} ${JSON.stringify(event.key)}: ${why}, so in a page this key would not reach the sketch; add it to the "keys" export`);
+    const why = keys === undefined ? "the figure declares no keys" : `accepts.keys does not include it (${JSON.stringify(keys.use)})`;
+    warnings.push(`${input.type} ${JSON.stringify(input.key)}: ${why}, so in a page this key would not reach the figure; add it to accepts.keys (docs/embed-html.md#keys)`);
   }
   return warnings;
 }

@@ -1,4 +1,4 @@
-// cli partmap: a part map read into pieces, outlines and a rig, from synthetic pictures.
+// cli partmap: a part map read into pieces, outlines and a rig, from synthetic images.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -32,7 +32,7 @@ function png(...args: [size: [number, number], draw: Draw]): Buffer {
   return canvas.encodeSync("png");
 }
 
-/** A temp directory with a picture, its map and a labels file. */
+/** A temp directory with an image, its map and a labels file. */
 function fixture(...args: [size: [number, number], parts: { image: Draw; map: Draw; labels: Labels | string }]): Made {
   const [size, { image, map, labels }] = args;
   const dir = mkdtempSync(join(tmpdir(), "dapple-partmap-"));
@@ -70,10 +70,10 @@ function filledPixels(...args: [path: readonly PathCommand[], size: [number, num
   const ctx = canvas.getContext("2d");
   const p = new Path2D();
   for (const c of path) {
-    if (c[0] === "move") p.moveTo(c[1], c[2]);
-    else if (c[0] === "line") p.lineTo(c[1], c[2]);
-    else if (c[0] === "bezier") p.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]);
-    else if (c[0] === "close") p.closePath();
+    if (c[0] === "M") p.moveTo(c[1], c[2]);
+    else if (c[0] === "L") p.lineTo(c[1], c[2]);
+    else if (c[0] === "C") p.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]);
+    else if (c[0] === "Z") p.closePath();
   }
   ctx.fillStyle = "#000";
   ctx.fill(p, "nonzero");
@@ -207,7 +207,7 @@ test("bad labels files: an id that cannot name a file, an unknown parent, a cycl
   await assert.rejects(run(far), /"c" names "a" as its parent but no pixel of "c" is within 2 px of "a"/u);
 });
 
-test("the summary warns when the map and the picture do not line up", async () => {
+test("the summary warns when the map and the image do not line up", async () => {
   const m = fixture([200, 200], { image: rects([["#c08060", 0, 0, 100, 100]]), map: rects([["#0000ff", 60, 60, 100, 100]]), labels: { body: { color: "#0000ff" } } });
   const text = summary(await run(m)).join("\n");
   assert.match(text, /warning: the map's silhouette and the image's differ/u);
@@ -228,10 +228,10 @@ test("a one-pixel hole stays in the outline", async () => {
   const ctx = canvas.getContext("2d");
   const p = new Path2D();
   for (const c of path) {
-    if (c[0] === "move") p.moveTo(c[1], c[2]);
-    else if (c[0] === "line") p.lineTo(c[1], c[2]);
-    else if (c[0] === "bezier") p.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]);
-    else if (c[0] === "close") p.closePath();
+    if (c[0] === "M") p.moveTo(c[1], c[2]);
+    else if (c[0] === "L") p.lineTo(c[1], c[2]);
+    else if (c[0] === "C") p.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]);
+    else if (c[0] === "Z") p.closePath();
   }
   ctx.fill(p, "nonzero");
   assert.equal(ctx.getImageData(20, 20, 1, 1).data[3], 0, "the hole is empty");
@@ -267,7 +267,7 @@ test("a piece keeps the source pixel's alpha", async () => {
   assert.equal(c.getContext("2d").getImageData(5, 5, 1, 1).data[3], 255);
 });
 
-test("an opaque subject touching the corner of a transparent picture still matches its map", async () => {
+test("an opaque subject touching the corner of a transparent image still matches its map", async () => {
   const map = rects([["#0000ff", 0, 0, 20, 20]]);
   const m = fixture([60, 60], { image: map, map, labels: { sq: { color: "#0000ff" } } });
   const img = new Canvas(60, 60);
@@ -301,10 +301,10 @@ function outlineAlphas(...args: [path: readonly PathCommand[], size: [number, nu
   const ctx = new Canvas(w, h).getContext("2d");
   const p = new Path2D();
   for (const c of path) {
-    if (c[0] === "move") p.moveTo(c[1], c[2]);
-    else if (c[0] === "line") p.lineTo(c[1], c[2]);
-    else if (c[0] === "bezier") p.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]);
-    else if (c[0] === "close") p.closePath();
+    if (c[0] === "M") p.moveTo(c[1], c[2]);
+    else if (c[0] === "L") p.lineTo(c[1], c[2]);
+    else if (c[0] === "C") p.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]);
+    else if (c[0] === "Z") p.closePath();
   }
   ctx.fill(p, "nonzero");
   return (x, y) => ctx.getImageData(x, y, 1, 1).data[3] ?? 0;

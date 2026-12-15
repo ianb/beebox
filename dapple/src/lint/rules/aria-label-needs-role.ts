@@ -5,7 +5,7 @@
  * paragraph), and browsers do not expose an accessible name on a generic
  * element, so a screen reader never reads the label. Give the element a role
  * that takes a name (`group` for a labelled cluster, `status` for a loading
- * placeholder, `img` for a drawn picture) or drop the label. Found by the
+ * placeholder, `img` for a drawn image) or drop the label. Found by the
  * `accessible-names` guide in GoogleChrome/modern-web-guidance (Apache-2.0).
  *
  * Deliberately not reported:

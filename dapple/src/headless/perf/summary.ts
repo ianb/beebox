@@ -1,5 +1,5 @@
 // Turn one measured run (core/perf-data.ts) into numbers: animation-frame
-// intervals, presents, input-to-submit latency, runtime phases, picture
+// intervals, presents, input-to-submit latency, runtime phases, symbol
 // costs and long animation frames with what ran in them, for the whole run
 // and for each script step.
 import type { PerfLongFrame, PerfLoop, PerfPresent, PerfRun } from "../../core/perf-data.js";
@@ -36,7 +36,7 @@ export interface WindowSummary {
   readonly longFrames: { readonly n: number; readonly total: number; readonly blocking: number };
 }
 
-export interface PictureTotal {
+export interface SymbolTotal {
   readonly key: string;
   readonly versions: number;
   readonly recordMs: number;
@@ -60,7 +60,7 @@ export interface LongFrameNote {
 export interface RunSummary {
   readonly whole: WindowSummary;
   readonly phases: readonly WindowSummary[];
-  readonly pictures: readonly PictureTotal[];
+  readonly symbols: readonly SymbolTotal[];
   readonly longFrames: readonly LongFrameNote[];
 }
 
@@ -120,7 +120,7 @@ function windowSummary(run: PerfRun, w: { label: string; from: number; to: numbe
   };
 }
 
-function pictureTotals(run: PerfRun): PictureTotal[] {
+function symbolTotals(run: PerfRun): SymbolTotal[] {
   const by = new Map<string, { versions: number; recordMs: number; tiles: number; lowerMs: number }>();
   const entry = (key: string): { versions: number; recordMs: number; tiles: number; lowerMs: number } => {
     const e = by.get(key) ?? { versions: 0, recordMs: 0, tiles: 0, lowerMs: 0 };
@@ -168,7 +168,7 @@ export function summarize(run: PerfRun): RunSummary {
   return {
     whole: windowSummary(run, { label: "whole run", from: run.phases[0]?.start ?? run.begin, to: run.end }),
     phases,
-    pictures: pictureTotals(run),
+    symbols: symbolTotals(run),
     longFrames: run.longFrames.toSorted((a, b) => b.duration - a.duration).map((f) => longFrameNote(run, f)),
   };
 }

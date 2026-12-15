@@ -81,17 +81,17 @@ test("a renderer's own frames trim too: 40 frames of new text keep at most 32 id
   assert.ok(p.kept <= 35, `kept ${p.kept}`);
 });
 
-test("a picture placed twice at each of 30 levels yields its one shader once", () => {
+test("a symbol placed twice at each of 30 levels yields its one shader once", () => {
   const rec = new SceneRecorder({ width: 10, height: 10 });
-  const scene = rec.record((v) => {
-    let p = v.picture({ key: "p0", width: 4, height: 4 }, () => v.group({ effects: { shader: { code: "fn shade(px: Pixel) -> vec3f { return px.color.rgb; }" } } }, v.rect(0, 0, 4, 4, { fill: "#fff" })));
+  const scene = rec.record((d) => {
+    let p = d.symbol({ key: "p0", width: 4, height: 4 }, () => d.group({ effects: { shader: { code: "fn shade(px: Pixel) -> vec3f { return px.color.rgb; }" } } }, d.rect(0, 0, 4, 4, { fill: "#fff" })));
     for (let level = 1; level < 30; level++) {
       const inner = p;
-      p = v.picture({ key: `p${level}`, width: 4, height: 4 }, () => [v.place(inner, 0, 0), v.place(inner, 1, 1)]);
+      p = d.symbol({ key: `p${level}`, width: 4, height: 4 }, () => [d.use(inner, 0, 0), d.use(inner, 1, 1)]);
     }
-    return v.place(p, 0, 0);
+    return d.use(p, 0, 0);
   }).scene;
   const shaders = sceneShaders(scene);
   assert.equal(shaders.length, 1);
-  assert.match(shaders[0]?.where ?? "", /^place picture "p29" > place picture "p28" > /);
+  assert.match(shaders[0]?.where ?? "", /^use symbol "p29" > use symbol "p28" > /);
 });

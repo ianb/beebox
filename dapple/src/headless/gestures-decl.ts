@@ -1,9 +1,9 @@
-// The `gestures` export, validated (plan:dapple-wheel-and-pinch). Shared
+// The gesture declaration, validated (plan:dapple-wheel-and-pinch). Shared
 // by the loader (`toTeaModule`), the browser attach boundary, the browser
-// runtime's enqueue check, and `teaRun`'s check of an events file's gesture
+// runtime's enqueue check, and `teaRun`'s check of an inputs file's gesture
 // lines against the declaration.
-import { CliError, EventScriptError } from "./errors.js";
-import { HINT_MAX, parseKeysDecl } from "./keys-decl.js";
+import { CliError } from "./errors.js";
+import { HINT_MAX } from "./keys-decl.js";
 import type { GestureName, GesturesDecl, KeysCorner, KeysDecl } from "../core/tea.js";
 
 const GESTURE_OF: Readonly<Record<string, GestureName>> = { wheel: "wheel", pinch: "pinch" };
@@ -17,11 +17,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-/** Validate a `gestures` export; `undefined` means the sketch takes no gestures. */
-export function parseGesturesDecl(raw: unknown): GesturesDecl | undefined {
+/** Validate normalized gestures; `undefined` means the figure takes no gestures. */
+export function parseGesturesDecl(raw: unknown, where?: string): GesturesDecl | undefined {
   if (raw === undefined) return undefined;
   const fail = (detail: string): never => {
-    throw new CliError({ detail: `the "gestures" export: ${detail}` });
+    throw new CliError({ detail: `${where ?? "accepts"}: ${detail}` });
   };
   if (!isRecord(raw) || Array.isArray(raw)) return fail('must be { use: ["wheel", "pinch"], hint?: string }');
   const { use, hint, hintCorner } = raw;
@@ -42,19 +42,9 @@ export function declaresGesture(gestures: GesturesDecl | undefined, name: Gestur
   return gestures?.use.includes(name) === true;
 }
 
-/** The one hint and corner a figure shows, from `keys` or `gestures`; an error when both set the hint or both set the corner. */
+/** The declaration has a single hint and corner, shared by keys and gestures. */
 export function parseEngagement(keys: KeysDecl | undefined, gestures: GesturesDecl | undefined): { hint: string | undefined; corner: KeysCorner } {
-  if (keys?.hint !== undefined && gestures?.hint !== undefined) throw new CliError({ detail: 'the "keys" and "gestures" exports both set "hint": the figure shows one hint; write it once, in keys or in gestures' });
-  if (keys?.hintCorner !== undefined && gestures?.hintCorner !== undefined) throw new CliError({ detail: 'the "keys" and "gestures" exports both set "hintCorner": write it once, in keys or in gestures' });
   return { hint: keys?.hint ?? gestures?.hint, corner: keys?.hintCorner ?? gestures?.hintCorner ?? "bottom-left" };
-}
-
-/** The `keys` and `gestures` exports validated together, and whether the figure engages (it takes keys or the wheel). */
-export function parseFigureInputs(rawKeys: unknown, rawGestures: unknown): { keys: KeysDecl | undefined; gestures: GesturesDecl | undefined; engages: boolean } {
-  const keys = parseKeysDecl(rawKeys);
-  const gestures = parseGesturesDecl(rawGestures);
-  parseEngagement(keys, gestures);
-  return { keys, gestures, engages: keys !== undefined || declaresGesture(gestures, "wheel") };
 }
 
 /** Why a wheel sample cannot be a message (non-finite, or no movement), or undefined. */
@@ -67,21 +57,4 @@ export function wheelProblem(s: { dx: number; dy: number }): string | undefined 
 export function pinchProblem(scale: number): string | undefined {
   if (!Number.isFinite(scale) || scale <= 0) return '"scale" must be a finite number above 0';
   return scale === 1 ? '"scale" is 1: a pinch line zooms (above 1 in, below 1 out)' : undefined;
-}
-
-/**
- * One error per gesture type an events file sends that the sketch does not
- * declare, at its first frame. In a page it would never reach the sketch, so
- * a replay that delivered it would test what never happens: the run fails.
- */
-export function gestureEventProblems(events: readonly { frame: number; type: string }[], gestures: GesturesDecl | undefined): EventScriptError[] {
-  const out: EventScriptError[] = [];
-  const seen = new Set<string>();
-  for (const event of events) {
-    if (!isGesture(event.type) || declaresGesture(gestures, event.type) || seen.has(event.type)) continue;
-    seen.add(event.type);
-    const why = gestures === undefined ? "the sketch exports no gestures" : `the sketch's gestures do not include it (${JSON.stringify(gestures.use)})`;
-    out.push(new EventScriptError({ detail: `${event.type} at frame ${event.frame}: ${why}, so in a page this never reaches it; add "${event.type}" to export const gestures = { use: [...] }` }));
-  }
-  return out;
 }

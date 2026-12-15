@@ -1,4 +1,4 @@
-// Member names of the sketch's `View` and `Util`, parsed from src/core/tea.ts,
+// Member names of the sketch's `DrawTools` and `UpdateTools`, parsed from src/core/tea.ts,
 // for the doc checks (view-members.test.ts, facts.test.ts).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -8,9 +8,11 @@ export const dappleRoot = new URL("../../", import.meta.url);
 /** A file under dapple/, as text. */
 export const read = (path: string): string => readFileSync(new URL(path, dappleRoot), "utf8");
 
-/** The body of `export interface <name> … {` in `source`, to its closing brace at column 0. */
+/** The public tools are assembled from the shared and conditional members. */
 export function interfaceBody(source: string, name: string): string {
-  const start = source.indexOf(`\nexport interface ${name}`);
+  if (name === "DrawTools") return interfaceBody(source, "DrawingTools") + interfaceBody(source, "NoiseTools");
+  if (name === "UpdateTools") return interfaceBody(source, "RuntimeTools") + interfaceBody(source, "EnvironmentTools");
+  const start = source.indexOf(`\ninterface ${name}`);
   assert.ok(start !== -1, `interface ${name} in core/tea.ts`);
   const end = source.indexOf("\n}", start);
   return source.slice(start, end);

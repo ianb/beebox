@@ -1,20 +1,21 @@
 // The capability handed to `init`/`update` in the browser: seeded randomness
 // (the same mulberry32 stream the CLI uses, so a recorded session replays
 // byte-for-byte headless), a live view of the resolved param values, the
-// figure's date (`u.today`), and `log`.
+// figure's date (`u.clock.date`), and `log`.
 // No drawing surface — `update` cannot paint, exactly as in the headless runtime.
+import { placeLabels } from "../../core/callouts/layout.js";
 import type { RuntimeLog } from "./engine-types.js";
 import { scaleNote } from "../../core/sound/notes.js";
 import type { ScaleName } from "../../core/sound/notes.js";
 import { recordOf } from "../../core/records.js";
 import { SketchUsageError } from "../../headless/errors.js";
 import type { SeededRandom } from "../../core/prng.js";
-import type { ParamsDecl, ParamValues, Util } from "../../core/tea.js";
+import type { ParamsDecl, ParamValues } from "../../core/tea.js";
 import type { TextBounds, TextBox, TextOptions, TextRun } from "../../core/paint.js";
 import { checkContent } from "../../core/text/measure.js";
 import type { TextMeasure } from "../../core/text/measure.js";
 
-export class BrowserUtil<D extends ParamsDecl> implements Util<D> {
+export class BrowserUtil<D extends ParamsDecl> {
   #random: SeededRandom;
   #getParams: () => ParamValues<D>;
   #log: (args: readonly unknown[]) => void;
@@ -31,7 +32,7 @@ export class BrowserUtil<D extends ParamsDecl> implements Util<D> {
     /** Where a warning goes: the host, which gives each key once. */
     warn: (...a: [key: string, message: string]) => void;
     onHandled: (name: string) => void;
-    /** The view's text measuring (the view is made after this Util). */
+    /** The view's text measuring (the view is made after this UpdateTools). */
     text: () => TextMeasure;
   }) {
     this.#text = deps.text;
@@ -81,8 +82,9 @@ export class BrowserUtil<D extends ParamsDecl> implements Util<D> {
     return this.#text().width(content, options);
   }
 
+  readonly placeLabels = placeLabels;
   textBounds(...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]): TextBounds {
-    checkContent(content, { call: "u.textBounds", options });
+    checkContent(content, { call: "u.textBounds", box, options });
     return this.#text().bounds(content, box, options);
   }
 

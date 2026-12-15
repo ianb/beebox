@@ -43,8 +43,7 @@ export function showAbout(host: HTMLElement, source: string | undefined): void {
 
 /**
  * Frames per second, from the figure's presented frames, written to `readout`
- * once a second while `live()` holds. A figure that draws nothing new (it is
- * at rest) presents nothing, so its rate reads 0.
+ * once a second while `live()` holds. Show the model's request during sleep.
  */
 export function meterFps(figure: SceneFigure, io: { readout: HTMLElement; live: () => boolean }): void {
   let last = { at: performance.now(), presents: figure.surface.presents };
@@ -53,7 +52,8 @@ export function meterFps(figure: SceneFigure, io: { readout: HTMLElement; live: 
     const now = performance.now();
     const presents = figure.surface.presents;
     const fps = (presents - last.presents) / ((now - last.at) / 1000);
-    io.readout.textContent = fps < 0.5 ? "0 frames/s (at rest)" : `${fps.toFixed(0)} frames/s`;
+    const { atRest, asleepUntil } = figure.runtime;
+    io.readout.textContent = atRest ? "At rest" : asleepUntil !== undefined ? `Next at tick ${asleepUntil}` : `${fps.toFixed(0)} frames/s`;
     last = { at: now, presents };
     setTimeout(tick, 1000);
   };

@@ -1,5 +1,5 @@
 // Spans: stretches of time in seconds, made only by these helpers, so a
-// schedule is typed data (`day.supper.start`) and not a list of frame
+// schedule is typed data (`day.supper.start`) and not a list of tick
 // numbers. A span is half-open: it holds `t` from its start up to, not
 // including, its end, so where two spans meet the later one owns the instant
 // (as `tween` gives a shared keyframe time to the later key).
@@ -14,7 +14,7 @@ export type Span = { readonly start: number; readonly dur: number; readonly end:
 
 /**
  * How far below a boundary `t` must be to count as before it. Times built
- * from frame counts and sums of decimals (`0.1 + 0.2`) miss their exact value
+ * from tick counts and sums of decimals (`0.1 + 0.2`) miss their exact value
  * in the last bit; every boundary test uses this one tolerance, so a sample
  * is never inside a span by `within` and outside it by `progress`.
  */

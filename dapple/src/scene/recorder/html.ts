@@ -1,10 +1,10 @@
-// HTML nodes (plan:dapple-html-layer, track A): `v.popup` and
-// `v.buttons` return an empty `at` node whose spec sits in a side map, as a
-// paper scope's does. The resolve walk meets the node where the sketch
+// HTML nodes (plan:dapple-html-layer, track A): `d.popup` and
+// `d.buttons` return an empty `at` node whose spec sits in a side map, as a
+// paper scope's does. The resolve walk meets the node where the figure
 // returned it, maps its anchor through the `at` scopes around it into canvas
 // pixels, adds it to the frame's HTML list and leaves it out of the scene, so
 // no renderer or hit test sees it. The checks run on that real occurrence: a
-// node returned inside a picture body or mask artwork, returned twice, or
+// node returned inside a symbol body or mask artwork, returned twice, or
 // sharing a key is refused there.
 import { SketchUsageError } from "../../core/errors.js";
 import type { Vec2 } from "../../core/paint.js";
@@ -26,9 +26,9 @@ export interface HtmlMade {
 const SIDES: readonly PopupSide[] = ["top", "bottom", "left", "right"];
 const CORNERS: readonly KeysCorner[] = ["top-left", "top-right", "bottom-left", "bottom-right"];
 const DEFAULT_MAX_WIDTH = 280;
-/** Elements (popups, button groups and their buttons) one frame may hold. */
+/** Elements (popups, button groups and their buttons) one draw may hold. */
 export const MOST_ELEMENTS = 64;
-/** Markdown characters one frame may hold. */
+/** Markdown characters one draw may hold. */
 export const MOST_MARKDOWN = 65_536;
 const MOST_LABEL = 80;
 
@@ -45,7 +45,7 @@ function checkAnchor(call: string, anchor: unknown): Vec2 {
   return [x, y];
 }
 
-/** The spec and local anchor for `v.popup(key, anchor, markdown, options)`, checked at the call. */
+/** The spec and local anchor for `d.popup(key, anchor, markdown, options)`, checked at the call. */
 export function popupSpec(...[key, anchor, markdown, options]: [unknown, Vec2Like, unknown, PopupOptions | undefined]): { spec: PopupSpec; at: Vec2 } {
   const call = "popup";
   const k = checkKey(call, key);
@@ -61,7 +61,7 @@ export function popupSpec(...[key, anchor, markdown, options]: [unknown, Vec2Lik
   return { spec: { kind: "popup", key: k, markdown, side, maxWidth, close: o.close === true }, at };
 }
 
-/** The spec and local anchor for `v.buttons(key, anchor, items)`, checked at the call. */
+/** The spec and local anchor for `d.buttons(key, anchor, items)`, checked at the call. */
 export function buttonsSpec(...[key, anchor, items]: [unknown, ButtonsAnchor, unknown]): { spec: ButtonsSpec; at: Vec2 } {
   const call = "buttons";
   const k = checkKey(call, key);
@@ -89,7 +89,7 @@ export function buttonsSpec(...[key, anchor, items]: [unknown, ButtonsAnchor, un
 /** Where the resolve walk is when it meets an HTML node. */
 export interface HtmlAt {
   readonly matrix: Mat;
-  readonly picture: string | undefined;
+  readonly symbol: string | undefined;
   readonly inMask: boolean;
 }
 
@@ -105,11 +105,6 @@ export class HtmlCollector {
   /** Keep `node`'s spec for the walk. */
   made(node: SceneNode, made: HtmlMade): void {
     this.#specs.set(node, made);
-  }
-
-  /** Whether `node` is an HTML node (`v.popup`, `v.buttons`). */
-  has(node: SceneNode): boolean {
-    return this.#specs.has(node);
   }
 
   /** Start a frame. */
@@ -132,19 +127,19 @@ export class HtmlCollector {
     if (made === undefined) return false;
     const { spec } = made;
     const call = `${spec.kind}("${spec.key}")`;
-    if (where.picture !== undefined) throw new SketchUsageError({ detail: `${call} inside the body of ${where.picture}: an HTML node sits over the canvas, not in a picture; return it from draw outside the picture` });
+    if (where.symbol !== undefined) throw new SketchUsageError({ detail: `${call} inside the body of ${where.symbol}: an HTML node sits over the canvas, not in a symbol; return it from draw outside the symbol` });
     if (where.inMask) throw new SketchUsageError({ detail: `${call} in mask artwork: an HTML node is not drawing; return it outside the mask` });
-    if (this.#seen.has(node)) throw new SketchUsageError({ detail: `${call} returned twice in one frame: make one node per card` });
+    if (this.#seen.has(node)) throw new SketchUsageError({ detail: `${call} returned twice in one draw: make one node per card` });
     this.#seen.add(node);
     const keys = spec.kind === "popup" ? [spec.key] : [spec.key, ...spec.items.map((i) => i.key)];
     for (const key of keys) {
-      if (this.#keys.has(key)) throw new SketchUsageError({ detail: `${call}: key "${key}" is used twice in this frame; HTML node and button keys are unique` });
+      if (this.#keys.has(key)) throw new SketchUsageError({ detail: `${call}: key "${key}" is used twice in this draw; HTML node and button keys are unique` });
       this.#keys.add(key);
     }
     this.#elements += keys.length;
     if (spec.kind === "popup") this.#markdown += spec.markdown.length;
-    if (this.#elements > MOST_ELEMENTS) throw new SketchUsageError({ detail: `${call}: more than ${MOST_ELEMENTS} HTML elements (popups, button groups and buttons) in one frame` });
-    if (this.#markdown > MOST_MARKDOWN) throw new SketchUsageError({ detail: `${call}: more than ${MOST_MARKDOWN} characters of popup Markdown in one frame` });
+    if (this.#elements > MOST_ELEMENTS) throw new SketchUsageError({ detail: `${call}: more than ${MOST_ELEMENTS} HTML elements (popups, button groups and buttons) in one draw` });
+    if (this.#markdown > MOST_MARKDOWN) throw new SketchUsageError({ detail: `${call}: more than ${MOST_MARKDOWN} characters of popup Markdown in one draw` });
     this.#placed.push({ spec, anchor: apply(where.matrix, made.at) });
     return true;
   }

@@ -41,7 +41,7 @@ test("sample voices are checked against the catalog, and need the library to ren
   assert.throws(() => assertVoice(buzz), /voice "s1" "name" must be a library sound \(got "bee-buzz"\); the sounds are: ding, chime/u);
   assert.throws(() => assertVoice({ id: "s2", at: 0, kind: "sample", name: "pop", rate: 3 }), /voice "s2" "rate" must be 0.5..2/u);
   assert.throws(() => assertVoice({ id: "s3", at: 0, kind: "sample", name: "pop", variant: -1 }), /voice "s3" "variant"/u);
-  assert.throws(() => mix([{ id: "s4", at: 0, kind: "sample", name: "pop" }], { frames: 10, fps: 60, sampleRate: SAMPLE_RATE }), MissingLibraryError);
+  assert.throws(() => mix([{ id: "s4", at: 0, kind: "sample", name: "pop" }], { ticks: 10, tickRate: 60, sampleRate: SAMPLE_RATE }), MissingLibraryError);
 });
 
 test("docs/sound-samples.md lists every sample name", () => {

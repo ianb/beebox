@@ -29,25 +29,24 @@ export default function (p5, mount, figure) {
 // The dapple import is TYPE-ONLY — the package resolves nowhere inside a
 // box, and esbuild erases type-only imports without attempting resolution.
 const DAPPLE_SKETCH = `
-import type { Msg, View } from "@ianb/dapple";
+import type { AcceptsDecl } from "@ianb/dapple";
 
-export const params = { speed: { type: "number", min: 0, max: 5, default: 1 } };
+export const accepts = { time: "always", params: { speed: { type: "number", min: 0, max: 5, default: 1 } } };
 export function init() { return { angle: 0 }; }
 export function update(model, msg, u) {
   return msg.type === "tick" ? { angle: model.angle + 0.03 * u.params.speed } : model;
 }
-export function draw(v, model, p) {
-  return [v.background("#0b0e17"), v.circle(200 + 90 * Math.cos(model.angle), 150 + 90 * Math.sin(model.angle), 12, { fill: "#7dd3fc" })];
+export function draw(d, model, p) {
+  return [d.background("#0b0e17"), d.circle(200 + 90 * Math.cos(model.angle), 150 + 90 * Math.sin(model.angle), 12, { fill: "#7dd3fc" })];
 }
 
-export default (cl, { mount, figure }) =>
-  cl.mountSketch(mount, { module: { params, init, update, draw }, initialParams: figure.params });
+export default (dapple, { mount, figure }) => dapple.mountFigure(mount, { initialParams: figure.params });
 `;
 
 // The same import as a VALUE import — the instructive failure case.
 const VALUE_IMPORT_SKETCH = `
-import { mountSketch } from "@ianb/dapple/browser";
-export default () => { mountSketch; };
+import { mountFigure } from "@ianb/dapple/browser";
+export default () => { mountFigure; };
 `;
 
 // Seed a figure card with one sketch in its attach scope (a card's attach scope
@@ -126,22 +125,22 @@ export {
     statusCode: 200,
     contentType: "application/javascript",
     payload: `// ${sourcePath(ctx, "_content/inbox/Orbit.attach/sketch.ts")}
-var params = { speed: { type: "number", min: 0, max: 5, default: 1 } };
+var accepts = { time: "always", params: { speed: { type: "number", min: 0, max: 5, default: 1 } } };
 function init() {
   return { angle: 0 };
 }
 function update(model, msg, u) {
   return msg.type === "tick" ? { angle: model.angle + 0.03 * u.params.speed } : model;
 }
-function draw(v, model, p) {
-  return [v.background("#0b0e17"), v.circle(200 + 90 * Math.cos(model.angle), 150 + 90 * Math.sin(model.angle), 12, { fill: "#7dd3fc" })];
+function draw(d, model, p) {
+  return [d.background("#0b0e17"), d.circle(200 + 90 * Math.cos(model.angle), 150 + 90 * Math.sin(model.angle), 12, { fill: "#7dd3fc" })];
 }
-var sketch_default = (cl, { mount, figure }) => cl.mountSketch(mount, { module: { params, init, update, draw }, initialParams: figure.params });
+var sketch_default = (dapple, { mount, figure }) => dapple.mountFigure(mount, { initialParams: figure.params });
 export {
+  accepts,
   sketch_default as default,
   draw,
   init,
-  params,
   update
 };
 `,
@@ -373,15 +372,40 @@ export {
 // ## A dapple figure is type-checked first
 //
 // esbuild strips types, so the route checks a dapple figure's entry
-// against dapple's sketch contract before it compiles it, as `bbx figure
+// against dapple's figure contract before it compiles it, as `bbx figure
 // run` does (`core/figure-sketch-check.ts`). The starter passes. A type error
 // in a file the entry imports comes back through `figureError`, with the
-// helper's line. A call the scene API removed also sets `figureOutdated`,
+// helper's line. A spelling dapple retired also sets `figureOutdated`,
 // which the card shows as "This figure is being updated". Figures in other
 // runtimes are not checked (the untyped sketches above compile).
-const DAPPLE_CARD = "---\nruntime: dapple\nentry: attach/sketch.ts\n---\n";
+const DAPPLE_CARD = "---\nruntime: dapple\nentry: attach/figure.ts\n---\n";
 
-void test("A dapple figure's entry is type-checked against the sketch contract before it compiles", async (t) => {
+// A typed figure that passes the check; the tests below change one line of it.
+const DAPPLE_FIGURE = `import type { AcceptsDecl, DeepReadonly, DrawTools, Msg, RootDrawing } from "@ianb/dapple";
+
+export const accepts = { time: "always" } as const satisfies AcceptsDecl;
+export function init(): number { return 0; }
+export function update(m: DeepReadonly<number>, msg: Msg<typeof accepts>): number { return msg.type === "tick" ? m + 0.03 : m; }
+export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<number>): RootDrawing {
+  const orbit = 90;
+  return [
+    d.background("#0b0e17"),
+    d.circle(200 + orbit * Math.cos(m), 150 + orbit * Math.sin(m), 12, { fill: "#7dd3fc" }),
+  ];
+}
+export default (dapple, { mount, figure }) => dapple.mountFigure(mount, { initialParams: figure.params });
+`;
+
+/** Seed a dapple figure card with `source` as its entry; return the route's answer. */
+async function seedDappleFigure(ctx: TestServer, figure: { name: string; source: string; manifest?: string }) {
+  const { name, source, manifest } = figure;
+  await ctx.seed(`_content/figures/${name}.figure.card`, DAPPLE_CARD);
+  await ctx.seed(`_content/figures/${name}.attach/figure.ts`, source);
+  if (manifest !== undefined) await ctx.seed(`_content/figures/${name}.attach/dapple.json`, manifest);
+  return page(await moduleFor(ctx, `_content/figures/${name}.attach/figure.ts`));
+}
+
+void test("A dapple figure's entry is type-checked against the figure contract before it compiles", async (t) => {
   t.teardown(async () => {
     try {
       await ctx.cleanup();
@@ -390,30 +414,68 @@ void test("A dapple figure's entry is type-checked against the sketch contract b
     }
   });
   const ctx = await makeTestServer();
-  const seedFigure = async (name: string, source: string) => {
-    await ctx.seed(`_content/figures/${name}.figure.card`, DAPPLE_CARD);
-    await ctx.seed(`_content/figures/${name}.attach/sketch.ts`, source);
-    return page(await moduleFor(ctx, `_content/figures/${name}.attach/sketch.ts`));
-  };
+  const seedFigure = async (name: string, source: string) => seedDappleFigure(ctx, { name, source });
 
   const starter = await seedFigure("Starter", figureStarterSketch("dapple"));
   t.check({ statusCode: starter.statusCode, compiled: starter.payload.startsWith("// ") }, { statusCode: 200, compiled: true });
 
   await ctx.seed("_content/figures/Helped.attach/radius.ts", "export function radius(): number {\n  const r: number = \"4\";\n  return r;\n}\n");
-  const helped = await seedFigure("Helped", figureStarterSketch("dapple").replace("const orbit = 90;", "const orbit = radius();").replace("export const params", "import { radius } from \"./radius.js\";\n\nexport const params"));
+  const helped = await seedFigure("Helped", DAPPLE_FIGURE.replace("const orbit = 90;", "const orbit = radius();").replace("export const accepts", "import { radius } from \"./radius.js\";\n\nexport const accepts"));
   t.check(helped, {
     statusCode: 200,
     contentType: "application/javascript",
-    payload: `export const figureError = ${JSON.stringify("_content/figures/Helped.attach/sketch.ts: the sketch does not type-check:\n_content/figures/Helped.attach/radius.ts:2:9 - error TS2322: Type 'string' is not assignable to type 'number'.")};\n`,
+    payload: `export const figureError = ${JSON.stringify("_content/figures/Helped.attach/figure.ts: the figure does not type-check:\n_content/figures/Helped.attach/radius.ts:2:9 - error TS2322: Type 'string' is not assignable to type 'number'.")};\n`,
   });
 
   // Shared box code imported with `@/` resolves from the box root, as the bundler resolves it.
   await ctx.seed("src/lib/orbit.ts", "export function orbitOf(n: number): number {\n  return 80 + n;\n}\n");
-  const shared = await seedFigure("Shared", figureStarterSketch("dapple").replace("const orbit = 90;", "const orbit = orbitOf(10);").replace("export const params", "import { orbitOf } from \"@/src/lib/orbit\";\n\nexport const params"));
+  const shared = await seedFigure("Shared", DAPPLE_FIGURE.replace("const orbit = 90;", "const orbit = orbitOf(10);").replace("export const accepts", "import { orbitOf } from \"@/src/lib/orbit\";\n\nexport const accepts"));
   t.check({ statusCode: shared.statusCode, compiled: shared.payload.startsWith("// ") }, { statusCode: 200, compiled: true });
 
-  const cached = await seedFigure("Cached", figureStarterSketch("dapple").replace("v.background(\"#0b0e17\"),", "v.background(\"#0b0e17\"),\n    v.cache(\"ring\", 10, 10, () => null),"));
+  const cached = await seedFigure("Cached", DAPPLE_FIGURE.replace("d.background(\"#0b0e17\"),", "d.background(\"#0b0e17\"),\n    d.cache(\"ring\", 10, 10, () => null),"));
   t.check(cached.payload.split("\n").filter((line) => line.startsWith("export const figureOutdated")), [
-    `export const figureOutdated = ${JSON.stringify("v.cache was removed: use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (dapple docs, draw-pictures)")};`,
+    `export const figureOutdated = ${JSON.stringify("d.cache was removed: use d.symbol({ key, width, height, deps }, body) and d.use(symbol, x, y) (dapple docs, draw-symbols)")};`,
   ]);
+});
+
+// ## A dapple figure's manifest rides along with its module
+//
+// `dapple.json` beside the entry is the figure's manifest. The route
+// validates it with dapple's own check and sends the fields the mount reads
+// (the description, the presentation defaults, the preferred renderer) as the
+// `figureManifest` export. A figure without one is normal and gets none. An
+// invalid manifest is a figure error carrying dapple's message, shown as a
+// compile error is.
+void test("A dapple figure's manifest is validated and its mount fields ride along", async (t) => {
+  t.teardown(async () => {
+    try {
+      await ctx.cleanup();
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const ctx = await makeTestServer();
+  const lastLine = (res: { payload: string }) => res.payload.trimEnd().split("\n").at(-1);
+
+  const described = await seedDappleFigure(ctx, {
+    name: "Described",
+    source: DAPPLE_FIGURE,
+    manifest: JSON.stringify({ title: "Orbit", description: "A dot circles the center.", presentation: { panel: false }, renderers: { preferred: "svg", checked: [] }, inputVersion: 1, size: { width: 400, height: 300 } }),
+  });
+  t.check(lastLine(described), "export const figureManifest = {\"description\":\"A dot circles the center.\",\"presentation\":{\"panel\":false},\"renderers\":{\"preferred\":\"svg\"}};");
+
+  const bare = await seedDappleFigure(ctx, { name: "Bare", source: DAPPLE_FIGURE });
+  t.check(bare.payload.split("\n").filter((line) => line.includes("figureManifest")), []);
+
+  const invalid = await seedDappleFigure(ctx, { name: "Invalid", source: DAPPLE_FIGURE, manifest: JSON.stringify({ description: "" }) });
+  t.check(invalid.payload, `export const figureError = ${JSON.stringify("_content/figures/Invalid.attach/dapple.json: dapple: dapple.json: description must be nonempty text")};\n`);
+
+  const broken = await seedDappleFigure(ctx, { name: "Broken", source: DAPPLE_FIGURE, manifest: "{ not json" });
+  t.check(broken.payload, `export const figureError = ${JSON.stringify("_content/figures/Broken.attach/dapple.json: Expected property name or '}' in JSON at position 2 (line 1 column 3)")};\n`);
+
+  // The manifest is held to the entry's constraints: a `dapple.json` that is a
+  // symlink out of the figure's directory is refused, its target unread.
+  await seedDappleFigure(ctx, { name: "Escaped", source: DAPPLE_FIGURE });
+  await symlink(join(ctx.boxRoot, "_content/figures/Described.attach/dapple.json"), join(ctx.boxRoot, "_content/figures/Escaped.attach/dapple.json"));
+  t.check(page(await moduleFor(ctx, "_content/figures/Escaped.attach/figure.ts")).payload, `export const figureError = ${JSON.stringify("_content/figures/Escaped.attach/dapple.json: the manifest must stay inside the figure")};\n`);
 });

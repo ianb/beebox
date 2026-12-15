@@ -1,6 +1,6 @@
 // Development checkpoints. With DAPPLE_CHECKPOINTS=<dir> set, every
-// `cli run` also saves what the agent just looked at: the sketch's source files,
-// the events file, the rendered frames and transcript, and an optional `--note`.
+// `cli run` also saves what the agent just looked at: the figure's source files,
+// the inputs file, the rendered images and transcript, and an optional `--note`.
 // `cli checkpoints <dir>` turns the saved runs into one page you can step through.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -24,7 +24,7 @@ export interface CheckpointMeta {
   readonly seq: number;
   readonly at: string;
   readonly sketch: string;
-  readonly events: string | undefined;
+  readonly inputs: string | undefined;
   readonly args: readonly string[];
   readonly note: string | undefined;
   readonly errors: readonly string[];
@@ -39,28 +39,28 @@ function nextSeq(dir: string): number {
 }
 
 /**
- * Save one checkpoint: the sketch directory's `.ts` files (the sketch and its
- * helpers) and image files (what it imports as `./photo.png`), so the copy runs again, the events file, every file in the run's out directory, and `meta.json`.
+ * Save one checkpoint: the figure directory's `.ts` files (the figure and its
+ * helpers) and image files (what it imports as `./photo.png`), so the copy runs again, the inputs file, every file in the run's out directory, and `meta.json`.
  */
-export function saveCheckpoint(dir: string, run: { sketchPath: string; eventsPath: string | undefined; outDir: string; args: readonly string[]; note: string | undefined; errors: readonly string[] }): string {
+export function saveCheckpoint(dir: string, run: { sketchPath: string; inputsPath: string | undefined; outDir: string; args: readonly string[]; note: string | undefined; errors: readonly string[] }): string {
   const seq = nextSeq(dir);
   const target = join(dir, String(seq).padStart(4, "0"));
   const sources = join(target, "sources");
-  const frames = join(target, "frames");
+  const snapshots = join(target, "snapshots");
   mkdirSync(sources, { recursive: true });
-  mkdirSync(frames, { recursive: true });
+  mkdirSync(snapshots, { recursive: true });
   const sketchDir = dirname(run.sketchPath);
   // eslint-disable-next-line security/detect-non-literal-regexp -- built from helper-modules.ts's fixed list, not from input
   const image = new RegExp(IMAGE_FILE_PATTERN);
-  for (const name of readdirSync(sketchDir).filter((n) => n.endsWith(".ts"))) copyFileSync(join(sketchDir, name), join(sources, name));
+  for (const name of readdirSync(sketchDir).filter((n) => n.endsWith(".ts") || n === "dapple.json")) copyFileSync(join(sketchDir, name), join(sources, name));
   for (const name of readdirSync(sketchDir).filter((n) => image.test(n))) copyImage(join(sketchDir, name), { root: sketchDir, to: join(sources, name) });
-  if (run.eventsPath !== undefined && existsSync(run.eventsPath)) copyFileSync(run.eventsPath, join(sources, basename(run.eventsPath)));
-  if (existsSync(run.outDir)) for (const name of readdirSync(run.outDir)) copyFileSync(join(run.outDir, name), join(frames, name));
+  if (run.inputsPath !== undefined && existsSync(run.inputsPath)) copyFileSync(run.inputsPath, join(sources, basename(run.inputsPath)));
+  if (existsSync(run.outDir)) for (const name of readdirSync(run.outDir)) copyFileSync(join(run.outDir, name), join(snapshots, name));
   const meta: CheckpointMeta = {
     seq,
     at: new Date().toISOString(),
     sketch: run.sketchPath,
-    events: run.eventsPath,
+    inputs: run.inputsPath,
     args: run.args,
     note: run.note,
     errors: run.errors,

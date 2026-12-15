@@ -3,6 +3,7 @@
 // a stretch where its error is worst until every point is within a tolerance (after Schneider, "An
 // Algorithm for Automatically Fitting Digitized Curves", Graphics Gems, 1990). Small bumps fall under the
 // tolerance and never become lines.
+import { radians } from "./angles.js";
 import type { PathCommand, Vec2 } from "./paint.js";
 
 type Cubic = readonly [Vec2, Vec2, Vec2, Vec2];
@@ -182,29 +183,29 @@ export interface FitCurveOptions {
   readonly tolerance?: number;
   /** How far before and after a point to look when judging whether it is a corner, in pixels along the outline. Default 14. */
   readonly reach?: number;
-  /** The least turn, in radians, that makes a corner. Default 0.9. */
+  /** The least turn, in degrees, that makes a corner. Default about 51.57°. */
   readonly cornerAngle?: number;
 }
 
 /**
- * Few smooth cubic curves through dense points, as path commands for `v.path` or a clip: a `move`, then
- * `bezier`s, then `close` for a closed outline. Every input point ends within `tolerance` of the curve.
+ * Few smooth cubic curves through dense points, as path commands for `d.path` or a clip: an `M`, then
+ * `C`s, then `Z` for a closed outline. Every input point ends within `tolerance` of the curve.
  * Unusable and repeated points are dropped first; fewer than two points left give no commands, two give a
  * straight segment.
  */
 export function fitCurve(points: readonly Vec2[], options?: FitCurveOptions): PathCommand[] {
-  const closed = options?.closed ?? false, tol = options?.tolerance ?? 2.5, reach = options?.reach ?? 14, cornerAngle = options?.cornerAngle ?? 0.9;
+  const closed = options?.closed ?? false, tol = options?.tolerance ?? 2.5, reach = options?.reach ?? 14, cornerAngle = options?.cornerAngle === undefined ? 0.9 : radians(options.cornerAngle);
   const p = cleanPoints(points, closed);
   if (p.length < 2) return [];
   const a = pt(p, 0), b = pt(p, 1);
-  if (p.length === 2) return closed ? [["move", a[0], a[1]], ["line", b[0], b[1]], ["close"]] : [["move", a[0], a[1]], ["line", b[0], b[1]]];
+  if (p.length === 2) return closed ? [["M", a[0], a[1]], ["L", b[0], b[1]], ["Z"]] : [["M", a[0], a[1]], ["L", b[0], b[1]]];
   const cs = corners(p, closed, reach, cornerAngle);
   // a closed outline with no corner has a seam where it starts: give both ends the same tangent so it stays smooth there
   const seam = unit(sub(pt(p, 1), pt(p, p.length - 1)));
   const cubics = closed && cs.length === 0 ? fitRun([...p, a], tol, seam, mul(seam, -1)) : runsBetween(p, closed, cs).flatMap((r) => fitRun(r, tol));
   const start = cubics[0]?.[0] ?? a;
-  const cmds: PathCommand[] = [["move", start[0], start[1]]];
-  for (const c of cubics) cmds.push(["bezier", c[1][0], c[1][1], c[2][0], c[2][1], c[3][0], c[3][1]]);
-  if (closed) cmds.push(["close"]);
+  const cmds: PathCommand[] = [["M", start[0], start[1]]];
+  for (const c of cubics) cmds.push(["C", c[1][0], c[1][1], c[2][0], c[2][1], c[3][0], c[3][1]]);
+  if (closed) cmds.push(["Z"]);
   return cmds;
 }

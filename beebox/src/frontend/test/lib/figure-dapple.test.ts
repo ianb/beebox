@@ -1,8 +1,9 @@
 // # dapple figure harness
 //
-// FigureMount hands a dapple sketch a `mountSketch` that warns about
-// card/module param drift and reports learner activity (plan
-// plan:figure-check, Track C). The activity
+// FigureMount hands a dapple figure's factory a `mountFigure` that mounts the
+// entry's own named exports with the figure's manifest, warns about
+// card/figure param drift and reports learner activity (plan
+// plan:figure-check, Track C; plan:dapple-december-migration). The activity
 // detail is an allowlist: declared param values, handled names and the named
 // drawing a handled pointer input landed on, capped at 200 characters; never
 // coordinates, raw keys or model state.
@@ -11,17 +12,20 @@
 import "../helpers/dom-globals.js";
 import { test, type Test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { NoGpuAdapterError, NoWebGpuError, RemovedCallError, SketchMountError, type EmittedEvent, type MountedSketch, type MountSketchOptions } from "@ianb/dapple/browser";
+import { NoGpuAdapterError, NoWebGpuError, RemovedCallError, SketchMountError, type EmittedEvent, type MountFigureOptions, type MountHandle } from "@ianb/dapple/browser";
 import { figureNotice, wrapDappleLib } from "../../src/lib/figure-dapple.js";
 
-/** A stand-in dapple namespace that records each `mountSketch` call's options. */
 /** The host's error handler, for the tests that raise no error. */
 const onError = (_error: unknown): void => {};
 
+/** A stand-in dapple namespace that records each `mountFigure` call's options. */
 function fakeLib() {
-  const calls: MountSketchOptions[] = [];
-  const handle: MountedSketch = Object.assign(() => {}, { setParam: () => {}, trigger: () => {}, dispose: () => {} });
-  return { calls, lib: { mountSketch: (_mount: HTMLElement, opts: MountSketchOptions) => { calls.push(opts); return handle; } } };
+  const calls: MountFigureOptions[] = [];
+  const handle: MountHandle = Object.assign(() => {}, {
+    accepts: { time: "none" as const }, nextWake: undefined, asleepUntil: undefined, clockExpiresAt: undefined, atRest: false, suspended: true,
+    setParam: () => {}, press: () => {}, dispose: () => {},
+  });
+  return { calls, lib: { mountFigure: (_mount: HTMLElement, opts: MountFigureOptions) => { calls.push(opts); return handle; } } };
 }
 
 const mount = document.createElement("div");
@@ -34,49 +38,78 @@ function captureWarnings(t: Test): string[] {
   return warnings;
 }
 
+// The headless run (`bbx figure run`) loads the entry's named exports, so the
+// browser mounts the same ones: a factory's own `module` literal is ignored,
+// even one that leaves out `wake` (plan:dapple-december-migration, Track 2).
+void test("the entry's named exports are mounted, whatever module the factory passes", async (t) => {
+  const { calls, lib } = fakeLib();
+  const draw = () => null;
+  const wake = () => "never";
+  const entry = { accepts: { time: "request" }, size: { width: 60, height: 40 }, draw, wake, default: () => {} };
+  wrapDappleLib(lib, { onError, declared: [], module: entry }).mountFigure(mount, { module: { accepts: { time: "request" }, draw } });
+  t.check(calls[0]?.module, entry);
+});
+
+// Box figures draw on the GPU: the acceptance rule compares GPU frames, and
+// dapple would otherwise pick SVG for a figure without time. A manifest's
+// `renderers.preferred` decides instead, and the manifest itself reaches the
+// mount. The factory supplies neither.
+void test("the renderer is the GPU unless the manifest prefers one; the host's manifest replaces the factory's", async (t) => {
+  const plain = fakeLib();
+  wrapDappleLib(plain.lib, { onError, declared: [], module: {} }).mountFigure(mount, { renderer: "svg", manifest: { description: "from the factory" } });
+  const preferring = fakeLib();
+  const manifest = { description: "A seed tray.", renderers: { preferred: "svg" as const } };
+  wrapDappleLib(preferring.lib, { onError, declared: [], module: {}, manifest }).mountFigure(mount, { renderer: "gpu" });
+  t.check([plain.calls[0], preferring.calls[0]].map((c) => ({ renderer: c?.renderer, manifest: c?.manifest })), [
+    { renderer: "gpu", manifest: undefined },
+    { renderer: "svg", manifest },
+  ]);
+});
+
 // Card types map string→select, number→number, boolean→boolean. A param whose
-// type cannot map warns once per mount wrapper. A param the module lacks is
+// type cannot map warns once per mount wrapper. A param the figure lacks is
 // quiet: the factory may read it from figure.params (bbx figure run names it).
-void test("card params the module declares with another type warn once each; undeclared ones are quiet", async (t) => {
+// The figure's params are its `accepts.params`.
+void test("card params the figure declares with another type warn once each; undeclared ones are quiet", async (t) => {
   const warnings = captureWarnings(t);
   const { lib } = fakeLib();
-  const wrapped = wrapDappleLib(lib, { onError, declared: [
+  const module = { accepts: { params: { mode: { type: "select" }, formula: { type: "text" }, mass: { type: "number" }, tare: { type: "button" } } } };
+  const wrapped = wrapDappleLib(lib, { onError, module, declared: [
     { name: "mode", type: "string" },
     { name: "formula", type: "string" },
     { name: "mass", type: "number" },
     { name: "tare", type: "boolean" },
     { name: "ghost", type: "number" },
   ] });
-  const module = { params: { mode: { type: "select" }, formula: { type: "text" }, mass: { type: "number" }, tare: { type: "trigger" } } };
-  wrapped.mountSketch(mount, { module });
-  wrapped.mountSketch(mount, { module });
+  wrapped.mountFigure(mount, {});
+  wrapped.mountFigure(mount, {});
   t.check(warnings, [
-    "figure params: card param \"tare\" is boolean, but the module declares it trigger (card string→select or text, number→number, boolean→boolean)",
+    "figure params: card param \"tare\" is boolean, but the figure declares it button (card string→select or text, number→number, boolean→boolean)",
   ]);
 });
 
-// The sketch's own onEvent runs first, then the report. A param event reports
-// its value (it carries no handled names); a pointer event reports only the
-// names the sketch handled, and an unhandled one reports nothing.
-void test("activity reports params and handled names after the sketch's onEvent", async (t) => {
+// The figure's own onEvent runs first, then the report. A param input reports
+// its value (it carries no handled names); a pointer input reports only the
+// names the figure handled, and an unhandled one reports nothing.
+void test("activity reports params and handled names after the figure's onEvent", async (t) => {
   const log: string[] = [];
   const { calls, lib } = fakeLib();
-  const wrapped = wrapDappleLib(lib, { onError, declared: [], report: (kind, detail) => { log.push(`report ${kind}: ${detail ?? ""}`); } });
-  wrapped.mountSketch(mount, { module: {}, onEvent: (event) => { log.push(`sketch ${event.type}`); } });
+  const wrapped = wrapDappleLib(lib, { onError, declared: [], module: {}, report: (kind, detail) => { log.push(`report ${kind}: ${detail ?? ""}`); } });
+  wrapped.mountFigure(mount, { onEvent: (event) => { log.push(`figure ${event.type}`); } });
   const events: EmittedEvent[] = [
-    { frame: 1, type: "param", name: "mass", value: 2.5 },
-    { frame: 2, type: "mousedown", x: 40, y: 12, handled: ["tare button", "pan"], changed: true },
-    { frame: 3, type: "keydown", key: "q", handled: [], changed: false },
-    { frame: 4, type: "mousemove", x: 41, y: 12 },
+    { tick: 1, type: "param", name: "mass", value: 2.5 },
+    { tick: 2, type: "mousedown", x: 40, y: 12, handled: ["tare button", "pan"], changed: true },
+    { tick: 3, type: "keydown", key: "q", handled: [], changed: false },
+    { tick: 4, type: "mousemove", x: 41, y: 12 },
   ];
   for (const event of events) calls[0]?.onEvent?.(event);
   t.check(log, [
-    "sketch param",
+    "figure param",
     "report explored: set mass = 2.5",
-    "sketch mousedown",
+    "figure mousedown",
     "report explored: pressed tare button, pan",
-    "sketch keydown",
-    "sketch mousemove",
+    "figure keydown",
+    "figure mousemove",
   ]);
 });
 
@@ -85,12 +118,12 @@ void test("activity reports params and handled names after the sketch's onEvent"
 void test("a handled pointer input adds the named drawing it landed on", async (t) => {
   const details: string[] = [];
   const { calls, lib } = fakeLib();
-  const wrapped = wrapDappleLib(lib, { onError, declared: [], report: (_kind, detail) => { details.push(detail ?? ""); } });
-  wrapped.mountSketch(mount, { module: {} });
-  calls[0]?.onEvent?.({ frame: 1, type: "mousedown", x: 180, y: 216, handled: ["add-weight"], changed: true, targets: ["pan-left"] });
-  calls[0]?.onEvent?.({ frame: 2, type: "mousedown", x: 170, y: 200, handled: ["remove-weight"], changed: true, targets: ["weight-2", "pan-left"] });
-  calls[0]?.onEvent?.({ frame: 3, type: "mousedown", x: 10, y: 10, handled: [], changed: false, targets: ["pan-right"] });
-  calls[0]?.onEvent?.({ frame: 4, type: "mousedown", x: 10, y: 10, handled: ["reset"], changed: true, targets: [] });
+  const wrapped = wrapDappleLib(lib, { onError, declared: [], module: {}, report: (_kind, detail) => { details.push(detail ?? ""); } });
+  wrapped.mountFigure(mount, {});
+  calls[0]?.onEvent?.({ tick: 1, type: "mousedown", x: 180, y: 216, handled: ["add-weight"], changed: true, targets: ["pan-left"] });
+  calls[0]?.onEvent?.({ tick: 2, type: "mousedown", x: 170, y: 200, handled: ["remove-weight"], changed: true, targets: ["weight-2", "pan-left"] });
+  calls[0]?.onEvent?.({ tick: 3, type: "mousedown", x: 10, y: 10, handled: [], changed: false, targets: ["pan-right"] });
+  calls[0]?.onEvent?.({ tick: 4, type: "mousedown", x: 10, y: 10, handled: ["reset"], changed: true, targets: [] });
   t.check(details, ["pressed add-weight on pan-left", "pressed remove-weight on weight-2", "pressed reset"]);
 });
 
@@ -98,50 +131,62 @@ void test("a handled pointer input adds the named drawing it landed on", async (
 void test("a long detail is capped at 200 characters", async (t) => {
   const details: string[] = [];
   const { calls, lib } = fakeLib();
-  const wrapped = wrapDappleLib(lib, { onError, declared: [], report: (_kind, detail) => { details.push(detail ?? ""); } });
-  wrapped.mountSketch(mount, { module: {} });
-  calls[0]?.onEvent?.({ frame: 1, type: "trigger", name: "x", handled: ["n".repeat(300)] });
+  const wrapped = wrapDappleLib(lib, { onError, declared: [], module: {}, report: (_kind, detail) => { details.push(detail ?? ""); } });
+  wrapped.mountFigure(mount, {});
+  calls[0]?.onEvent?.({ tick: 1, type: "button", name: "x", handled: ["n".repeat(300)] });
   t.check(details, [`pressed ${"n".repeat(191)}…`]);
 });
 
-// The sketch's `activity(model)` value rides along as the third argument.
-// Events with nothing handled report nothing.
-void test("reports carry the sketch's activity", async (t) => {
+// The figure's `summary(model)` value rides along as the third argument.
+// Inputs with nothing handled report nothing.
+void test("reports carry the figure's summary", async (t) => {
   const reported: unknown[][] = [];
   const { calls, lib } = fakeLib();
-  const wrapped = wrapDappleLib(lib, { onError, declared: [], report: (...args) => { reported.push(args); } });
-  wrapped.mountSketch(mount, { module: {} });
-  calls[0]?.onEvent?.({ frame: 1, type: "mousedown", x: 4, y: 5, handled: ["add H"], changed: true, activity: { molecules: ["H2"] } });
-  calls[0]?.onEvent?.({ frame: 2, type: "mousemove", x: 4, y: 6 });
-  calls[0]?.onEvent?.({ frame: 3, type: "param", name: "mass", value: 2 });
+  const wrapped = wrapDappleLib(lib, { onError, declared: [], module: {}, report: (...args) => { reported.push(args); } });
+  wrapped.mountFigure(mount, {});
+  calls[0]?.onEvent?.({ tick: 1, type: "mousedown", x: 4, y: 5, handled: ["add H"], changed: true, summary: { molecules: ["H2"] } });
+  calls[0]?.onEvent?.({ tick: 2, type: "mousemove", x: 4, y: 6 });
+  calls[0]?.onEvent?.({ tick: 3, type: "param", name: "mass", value: 2 });
   t.check(reported, [
     ["explored", "pressed add H", { molecules: ["H2"] }],
     ["explored", "set mass = 2", undefined],
   ]);
 });
 
-// A mount failure goes to the card first, then to the sketch's own onError,
-// each in its own try: a sketch callback that throws cannot keep the error
+// Wheel and pinch inputs are not activity: a pan or zoom is a coordinate, one
+// per wheel event (plan:dapple-wheel-and-pinch).
+void test("wheel and pinch inputs report nothing", async (t) => {
+  const reports: string[] = [];
+  const { calls, lib } = fakeLib();
+  wrapDappleLib(lib, { onError, declared: [], module: {}, report: (_kind, detail) => void reports.push(detail ?? "") }).mountFigure(mount, {});
+  calls[0]?.onEvent?.({ tick: 1, type: "wheel", x: 4, y: 5, dx: 0, dy: 40, handled: ["pan"], changed: true, targets: ["park"] });
+  calls[0]?.onEvent?.({ tick: 2, type: "pinch", x: 4, y: 5, scale: 1.2, handled: ["zoom"], changed: true, targets: [] });
+  calls[0]?.onEvent?.({ tick: 3, type: "mousedown", x: 4, y: 5, handled: ["open"], changed: true, targets: ["park"] });
+  t.check(reports, ["pressed open on park"]);
+});
+
+// A mount failure goes to the card first, then to the figure's own onError,
+// each in its own try: a figure callback that throws cannot keep the error
 // from the card, and its throw is logged.
-void test("a mount error reaches the host first, even when the sketch's onError throws", async (t) => {
+void test("a mount error reaches the host first, even when the figure's onError throws", async (t) => {
   const log: string[] = [];
   const logged: unknown[][] = [];
   const original = console.error;
   console.error = (...args: unknown[]) => { logged.push(args); };
   t.teardown(() => { console.error = original; });
   const { calls, lib } = fakeLib();
-  const wrapped = wrapDappleLib(lib, { declared: [], onError: (error) => { log.push(`host ${String(error)}`); } });
-  const thrown = new SketchMountError({ detail: "sketch handler broke" });
-  wrapped.mountSketch(mount, { module: {}, onError: (error) => { log.push(`sketch ${String(error)}`); throw thrown; } });
+  const wrapped = wrapDappleLib(lib, { declared: [], module: {}, onError: (error) => { log.push(`host ${String(error)}`); } });
+  const thrown = new SketchMountError({ detail: "figure handler broke" });
+  wrapped.mountFigure(mount, { onError: (error) => { log.push(`figure ${String(error)}`); throw thrown; } });
   calls[0]?.onError?.("no webgpu");
-  t.check({ log, logged }, { log: ["host no webgpu", "sketch no webgpu"], logged: [["figure sketch onError threw", thrown]] });
+  t.check({ log, logged }, { log: ["host no webgpu", "figure no webgpu"], logged: [["figure onError threw", thrown]] });
 });
 
-// A sketch with no onError of its own: the host still hears the error.
-void test("a mount error reaches the host when the sketch has no onError", async (t) => {
+// A figure with no onError of its own: the host still hears the error.
+void test("a mount error reaches the host when the figure has no onError", async (t) => {
   const heard: unknown[] = [];
   const { calls, lib } = fakeLib();
-  wrapDappleLib(lib, { declared: [], onError: (error) => { heard.push(error); } }).mountSketch(mount, { module: {} });
+  wrapDappleLib(lib, { declared: [], module: {}, onError: (error) => { heard.push(error); } }).mountFigure(mount, {});
   calls[0]?.onError?.("lost");
   t.check(heard, ["lost"]);
 });
@@ -152,74 +197,36 @@ void test("a mount error reaches the host when the sketch has no onError", async
 // compile error string from the module route, is `error`.
 void test("figureNotice picks the notice by the error's name", async (t) => {
   t.check([
-    figureNotice(new RemovedCallError({ call: "v.cache", replacement: "use v.picture" })),
+    figureNotice(new RemovedCallError({ call: "d.cache", replacement: "use d.symbol" })),
     figureNotice(new NoWebGpuError()),
     figureNotice(new NoGpuAdapterError({ browser: true })),
-    figureNotice(new SketchMountError({ detail: "module must be a TEA sketch module object" })),
+    figureNotice(new SketchMountError({ detail: "module must be a TEA figure module object with a draw export" })),
     figureNotice("Build failed with 1 error"),
   ], [
-    { kind: "outdated", detail: "v.cache was removed: use v.picture" },
+    { kind: "outdated", detail: "d.cache was removed: use d.symbol" },
     { kind: "no-webgpu", detail: "no WebGPU: this browser has no navigator.gpu, so the figure cannot draw (dapple figures need WebGPU)" },
     { kind: "no-adapter", detail: "no GPU adapter: the browser has WebGPU but gave no adapter, so the figure cannot draw. Possible causes: the GPU is blocked for this browser or site, or unavailable" },
-    { kind: "error", detail: "mountSketch: module must be a TEA sketch module object" },
+    { kind: "error", detail: "mountFigure: module must be a TEA figure module object with a draw export" },
     { kind: "error", detail: "Build failed with 1 error" },
   ]);
 });
 
-// Sketch code never holds the page's GPU device: `inspect` would hand it over
-// and `gpu` would replace where it comes from, so the wrapper drops both.
-void test("the wrapper drops the options that reach the GPU device", async (t) => {
+// Figure code never holds the page's GPU device: `inspect` would hand it over
+// and `gpu` would replace where it comes from, so the wrapper drops both; and
+// a card figure never engages on load, so `engage` goes too
+// (plan:dapple-figure-keys). The rest of the factory's options pass.
+void test("the wrapper drops the options that reach the GPU device or engage on load, and passes the rest", async (t) => {
   const { calls, lib } = fakeLib();
-  const wrapped = wrapDappleLib(lib, { declared: [], onError });
-  wrapped.mountSketch(mount, { module: {}, autoplay: false, inspect: () => {}, gpu: {} });
-  t.check(Object.keys(calls[0] ?? {}).toSorted(), ["autoplay", "module", "onError"]);
+  const wrapped = wrapDappleLib(lib, { declared: [], module: {}, onError });
+  wrapped.mountFigure(mount, { autoplay: false, reducedMotion: true, today: "2026-12-14", inspect: () => {}, gpu: {}, engage: "page" });
+  t.check(Object.keys(calls[0] ?? {}).toSorted(), ["autoplay", "module", "onError", "reducedMotion", "renderer", "today"]);
 });
 
 // The dev build asks dapple for cost warnings; otherwise the figure says nothing about cost.
 void test("cost warnings are asked for only when the harness says so (the dev build)", async (t) => {
   const dev = fakeLib();
-  wrapDappleLib(dev.lib, { declared: [], onError: () => {}, costWarnings: true }).mountSketch(mount, { module: {} });
+  wrapDappleLib(dev.lib, { declared: [], module: {}, onError: () => {}, costWarnings: true }).mountFigure(mount, {});
   const published = fakeLib();
-  wrapDappleLib(published.lib, { declared: [], onError: () => {} }).mountSketch(mount, { module: {} });
+  wrapDappleLib(published.lib, { declared: [], module: {}, onError: () => {} }).mountFigure(mount, {});
   t.check([dev.calls[0]?.costWarnings, published.calls[0]?.costWarnings], [true, undefined]);
-});
-
-// The sketch's named `keys` export is what the browser uses: the factory's
-// module literal need not repeat it, one that disagrees is an error, and a
-// card figure never engages on load (plan:dapple-figure-keys).
-void test("the named keys export reaches the mounted module; a disagreeing literal throws; engage is dropped", async (t) => {
-  const { calls, lib } = fakeLib();
-  const keys = { use: [" "], hint: "Hold Space" };
-  const wrapped = wrapDappleLib(lib, { onError, declared: [], moduleKeys: keys });
-  wrapped.mountSketch(mount, { module: { params: {} }, engage: "page" });
-  wrapped.mountSketch(mount, { module: { params: {}, keys: { hint: "Hold Space", use: [" "] } } });
-  t.check(calls.map((c) => [c.module, c.engage]), [[{ params: {}, keys }, undefined], [{ params: {}, keys }, undefined]]);
-  await t.checkThrows(() => wrapped.mountSketch(mount, { module: { keys: { use: ["x"] } } }), "FigureKeysMismatchError");
-  const plain = fakeLib();
-  const unexported = wrapDappleLib(plain.lib, { onError, declared: [] });
-  unexported.mountSketch(mount, { module: { params: {} } });
-  t.check(plain.calls[0]?.module, { params: {} });
-  // Keys only in the literal would reach the browser but not bbx figure run.
-  await t.checkThrows(() => unexported.mountSketch(mount, { module: { keys: { use: [" "] } } }), "FigureKeysMismatchError: the module literal has keys but the sketch exports none: move them to export const keys, which bbx figure run reads");
-});
-
-// The named `gestures` export reaches the module the same way, and wheel and
-// pinch inputs are not activity: a pan or zoom is a coordinate, one per wheel
-// event (plan:dapple-wheel-and-pinch).
-void test("the named gestures export reaches the mounted module; a disagreeing literal throws; wheel and pinch report nothing", async (t) => {
-  const { calls, lib } = fakeLib();
-  const gestures = { use: ["wheel", "pinch"], hint: "Scroll to move" };
-  const reports: string[] = [];
-  const wrapped = wrapDappleLib(lib, { onError, declared: [], moduleGestures: gestures, report: (_kind, detail) => void reports.push(detail ?? "") });
-  wrapped.mountSketch(mount, { module: { params: {}, gestures: { use: ["pinch", "wheel"], hint: "Scroll to move" } } });
-  t.check(calls[0]?.module, { params: {}, gestures });
-  await t.checkThrows(() => wrapped.mountSketch(mount, { module: { gestures: { use: ["pinch"] } } }), "FigureKeysMismatchError: the module literal's gestures differ from the sketch's gestures export: drop gestures from the literal, the export is enough");
-  // A repeat the validator refuses is a difference, not the same declaration.
-  await t.checkThrows(() => wrapped.mountSketch(mount, { module: { gestures: { use: ["wheel", "pinch", "wheel"], hint: "Scroll to move" } } }), "FigureKeysMismatchError");
-  calls[0]?.onEvent?.({ frame: 1, type: "wheel", x: 4, y: 5, dx: 0, dy: 40, handled: ["pan"], changed: true, targets: ["park"] });
-  calls[0]?.onEvent?.({ frame: 2, type: "pinch", x: 4, y: 5, scale: 1.2, handled: ["zoom"], changed: true, targets: [] });
-  calls[0]?.onEvent?.({ frame: 3, type: "mousedown", x: 4, y: 5, handled: ["open"], changed: true, targets: ["park"] });
-  t.check(reports, ["pressed open on park"]);
-  const plain = fakeLib();
-  await t.checkThrows(() => wrapDappleLib(plain.lib, { onError, declared: [] }).mountSketch(mount, { module: { gestures } }), "FigureKeysMismatchError: the module literal has gestures but the sketch exports none: move them to export const gestures, which bbx figure run reads");
 });

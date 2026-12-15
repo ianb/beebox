@@ -1,0 +1,14 @@
+{
+  "inputVersion": 1,
+  "accepts": {
+    "time": "none"
+  },
+  "size": {
+    "width": 1500,
+    "height": 1710
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "694d91656b0fe263745da1d72d15297953e8252f718b3f9d9656cfbb55fe99a2"
+}

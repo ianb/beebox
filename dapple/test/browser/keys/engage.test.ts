@@ -3,17 +3,17 @@
 // real here: a test fires "focus" itself where the browser would.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch, mountSketch } from "@ianb/dapple/browser";
-import type { KeysDecl, Msg, View } from "@ianb/dapple";
+import { attachFigure, mountFigure } from "@ianb/dapple/browser";
+import type { KeysDecl, Msg, DrawTools } from "@ianb/dapple";
 import { asPlaygroundModule } from "../../../src/browser/sketch-types.js";
 import { FakeElement, asHTMLCanvas, asHTMLElement, fakeGpu, runFrames, settle } from "../../fake-dom.js";
 
 function sketch(keys: KeysDecl | undefined, opts?: { throwOn?: string }): { raw: object; seen: string[] } {
   const seen: string[] = [];
+  const { use, ...cue } = keys ?? {};
   const raw = {
-    params: {},
-    canvas: { width: 50, height: 50 },
-    ...(keys === undefined ? {} : { keys }),
+    size: { width: 50, height: 50 },
+    accepts: use === undefined ? {} : { ...cue, keys: use },
     init: (): null => null,
     update: (model: null, msg: Msg): null => {
       if (msg.type === "key") {
@@ -33,7 +33,7 @@ async function attach(keys: KeysDecl | undefined, opts?: { throwOn?: string }): 
   const canvas = new FakeElement("canvas");
   parent.append(canvas);
   const errors: unknown[] = [];
-  const attached = attachSketch(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, onError: (e) => errors.push(e), gpu: fakeGpu() });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, onError: (e) => errors.push(e), gpu: fakeGpu() });
   await attached.ready;
   return { canvas, seen, errors, teardown: attached.teardown };
 }
@@ -47,7 +47,7 @@ function key(k: string, more?: { code?: string; repeat?: boolean; ctrlKey?: bool
 test("a sketch with no keys gets no tab stop, no chip and no keys", async () => {
   const { canvas, seen, teardown } = await attach(undefined);
   assert.equal(canvas.getAttribute("tabindex"), null);
-  assert.equal(canvas.parent?.children.length, 1, "no overlay");
+  assert.deepEqual(canvas.parent?.children.filter(child => child !== canvas).map(child => child.className), ["dapple-svg"], "only the SVG drawing, no key overlay");
   canvas.fire("focus", {});
   const space = key(" ");
   canvas.fire("keydown", space);
@@ -129,10 +129,10 @@ test("a frame that throws while engaged stops the keys: no tab stop, and the nex
   teardown();
 });
 
-test("mountSketch lays the overlay over the canvas inside the stage, in the corner the sketch names; an invalid keys export throws before mounting", async () => {
+test("mountFigure lays the overlay over the canvas inside the stage, in the corner the sketch names; an invalid keys export throws before mounting", async () => {
   const { raw } = sketch({ use: ["ArrowLeft"], hint: "Steer", hintCorner: "top-right" });
   const mount = new FakeElement("div");
-  const handle = mountSketch(asHTMLElement(mount), { module: raw, gpu: fakeGpu() });
+  const handle = mountFigure(asHTMLElement(mount), { module: raw, gpu: fakeGpu() });
   await settle();
   runFrames(1);
   await settle();
@@ -143,7 +143,7 @@ test("mountSketch lays the overlay over the canvas inside the stage, in the corn
   assert.equal(figure?.children.some((c) => c.className.startsWith("dapple-keys")), false, "nothing below the canvas");
   handle.dispose();
   const bad = sketch(undefined).raw;
-  assert.throws(() => mountSketch(asHTMLElement(new FakeElement("div")), { module: { ...bad, keys: { use: ["Space"] } }, gpu: fakeGpu() }), /the space bar is " "/u);
+  assert.throws(() => mountFigure(asHTMLElement(new FakeElement("div")), { module: { ...bad, accepts: { keys: ["Space"] } }, gpu: fakeGpu() }), /the space bar is " "/u);
 });
 
 test("teardown leaves a reused canvas with no key state: no ring, no description, no tab stop", async () => {
@@ -174,7 +174,7 @@ test("a sketch without keys leaves the host's own description and tab stop on it
   canvas.setAttribute("aria-describedby", "instructions");
   canvas.setAttribute("tabindex", "0");
   parent.append(canvas);
-  const attached = attachSketch(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() });
   await attached.ready;
   assert.deepEqual([canvas.getAttribute("aria-describedby"), canvas.getAttribute("tabindex")], ["instructions", "0"]);
   attached.teardown();
@@ -202,20 +202,19 @@ test("focus moving from an engaged canvas into its own HTML buttons ends held ke
   Object.assign(globalThis, { Node: FakeElement });
   const seen: string[] = [];
   const raw = {
-    params: {},
-    canvas: { width: 50, height: 50 },
-    keys: { use: ["ArrowRight"] },
+    size: { width: 50, height: 50 },
+    accepts: { keys: ["ArrowRight"], html: ["press"] },
     init: (): null => null,
     update: (model: null, msg: Msg): null => {
       if (msg.type === "key") seen.push(`key ${msg.phase} ${msg.key}`);
       return model;
     },
-    draw: (v: View) => v.buttons("zoom", { x: 40, y: 4, corner: "top-right" }, [{ key: "in", label: "+" }]),
+    draw: (d: DrawTools) => d.buttons("zoom", { x: 40, y: 4, corner: "top-right" }, [{ key: "in", label: "+" }]),
   };
   const parent = new FakeElement("div");
   const canvas = new FakeElement("canvas");
   parent.append(canvas);
-  const attached = attachSketch(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() });
   await attached.ready;
   await settle();
   const layer = parent.find((el) => el.className === "dapple-html");
@@ -237,9 +236,8 @@ async function attachCards(open: readonly string[]): Promise<{ canvas: FakeEleme
   Object.assign(globalThis, { Node: FakeElement });
   const seen: string[] = [];
   const raw = {
-    params: {},
-    canvas: { width: 100, height: 100 },
-    gestures: { use: ["wheel"] },
+    size: { width: 100, height: 100 },
+    accepts: { wheel: true, html: ["press", "close"] },
     init: (): readonly string[] => open,
     update: (model: readonly string[], msg: Msg): readonly string[] => {
       if (msg.type === "key") seen.push(`key ${msg.phase} ${msg.key}`);
@@ -247,12 +245,12 @@ async function attachCards(open: readonly string[]): Promise<{ canvas: FakeEleme
       seen.push(`${msg.event} ${msg.key}`);
       return msg.event === "close" ? model.filter((k) => k !== msg.key) : model;
     },
-    draw: (v: View, model: readonly string[]) => [...model.map((k) => v.popup(k, { x: 50, y: 50 }, "", { close: true })), v.buttons("zoom", { x: 96, y: 4, corner: "top-right" }, [{ key: "in", label: "+" }])],
+    draw: (d: DrawTools, model: readonly string[]) => [...model.map((k) => d.popup(k, { x: 50, y: 50 }, "", { close: true })), d.buttons("zoom", { x: 96, y: 4, corner: "top-right" }, [{ key: "in", label: "+" }])],
   };
   const parent = new FakeElement("div");
   const canvas = new FakeElement("canvas");
   parent.append(canvas);
-  const attached = attachSketch(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() });
   await attached.ready;
   runFrames(1);
   await settle();

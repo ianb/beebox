@@ -1,8 +1,4 @@
-// `u.today`: the date a sketch sees, as `YYYY-MM-DD`. A sketch cannot read the
-// clock (the guards refuse `Date`), so the host gives it one date for the run:
-// a browser figure the viewer's local date when it mounts, a headless run
-// `--date` or the events file's `today` line, else `DEFAULT_TODAY`, so a
-// transcript and a test do not change from one day to the next.
+// Calendar validation and legacy date-only host options. Wall time lives in wall-clock.ts.
 import { SketchUsageError } from "./errors.js";
 
 /** The date a headless run uses when nothing names one. */

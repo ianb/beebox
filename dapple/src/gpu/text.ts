@@ -1,10 +1,13 @@
 // A text line as glyph quads: each glyph's cell, rasterized at the line's
 // device scale, mapped onto the device by the call's transform. Under a
-// translation and uniform scale the pen snaps to a quarter pixel and the cell
-// lands on whole device pixels, so the glyph is copied unresampled; under
-// rotation or skew it is resampled bilinearly.
+// translation, uniform scale and rotation the pen snaps to a quarter pixel and
+// the cell, rasterized at the rotation (to `TURN_STEP`), lands on whole device
+// pixels, so the glyph is copied unresampled; under skew or a mirror it is
+// resampled bilinearly.
+import { fontPrefix } from "../core/text/measure.js";
 import type { Mat, TextLine, TextNode, TextRunSpan } from "../scene/nodes.js";
 import type { GlyphCache } from "./glyphs.js";
+import { TURN_STEP } from "./glyphs.js";
 import type { GlyphQuad, R } from "./jobs.js";
 import { inter, isEmpty } from "./jobs.js";
 
@@ -19,14 +22,18 @@ export function lineQuads(n: TextNode, a: { line: TextLine; halo: boolean; matri
   const s = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
   if (!(s > 0) || !Number.isFinite(s)) return [];
   const tol = 1e-9 * s;
-  const aligned = Math.abs(m[1]) <= tol && Math.abs(m[2]) <= tol && m[0] > 0 && Math.abs(m[0] - m[3]) <= tol;
+  // A uniform scale and rotation (no skew, no mirror): its glyphs are rasterized turned and copied, as level text is.
+  const aligned = Math.abs(m[0] - m[3]) <= tol && Math.abs(m[1] + m[2]) <= tol && m[0] * m[3] - m[1] * m[2] > 0;
+  const turn = aligned ? Math.round(Math.atan2(m[1], m[0]) / TURN_STEP) * TURN_STEP : 0;
   // A runs text takes each glyph's size, style and baseline move from its run.
   const runOf = (i: number): TextRunSpan | undefined => n.runs?.find((r) => i >= r.from && i < r.to);
-  const fontOf = (run: TextRunSpan | undefined): string => `${run?.style ?? n.style} ${Math.round((run?.size ?? n.size) * s * 64) / 64}px ${n.family}`;
+  const fontOf = (run: TextRunSpan | undefined): string => `${fontPrefix(run ?? n)} ${Math.round((run ?? n).fontSize * s * 64) / 64}px ${n.fontFamily}`;
   const halo = a.halo && n.halo !== undefined ? n.halo.width * s : 0;
   // Device → texels of the cell, relative to the pen: s · M⁻¹ (linear).
   const k = s / (m[0] * m[3] - m[1] * m[2]);
-  const inv = [m[3] * k, -m[1] * k, -m[2] * k, m[0] * k] as const;
+  // Device → texels: the identity for an aligned cell (the cell is already turned), else s · M⁻¹.
+  const inv = aligned ? ([1, 0, 0, 1] as const) : ([m[3] * k, -m[1] * k, -m[2] * k, m[0] * k] as const);
+  const lin = aligned ? ([s, 0, 0, s] as const) : ([m[0], m[1], m[2], m[3]] as const);
   const out: GlyphQuad[] = [];
   for (const [i, ch] of a.line.glyphs.entries()) {
     const run = runOf(i);
@@ -44,14 +51,14 @@ export function lineQuads(n: TextNode, a: { line: TextLine; halo: boolean; matri
       px = qx.whole + fx;
       py = qy.whole + fy;
     }
-    const cell = a.glyphs.cell({ font: fontOf(run), ch, baseline: n.baseline, halo, fx, fy });
+    const cell = a.glyphs.cell({ font: fontOf(run), ch, baseline: n.baseline, halo, fx, fy, turn });
     if (cell === undefined) continue;
     const t: [number, number] = [cell.ax - (inv[0] * px + inv[2] * py), cell.ay - (inv[1] * px + inv[3] * py)];
     // The cell's corners back on the device: pen + (M/s)·(texel − anchor).
     const corners = ([[0, 0], [cell.w, 0], [0, cell.h], [cell.w, cell.h]] as const).map(([u, v]) => {
       const du = u - cell.ax;
       const dv = v - cell.ay;
-      return [px + (m[0] * du + m[2] * dv) / s, py + (m[1] * du + m[3] * dv) / s] as const;
+      return [px + (lin[0] * du + lin[2] * dv) / s, py + (lin[1] * du + lin[3] * dv) / s] as const;
     });
     const xs = corners.map((c) => c[0]);
     const ys = corners.map((c) => c[1]);

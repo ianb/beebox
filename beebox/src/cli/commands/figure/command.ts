@@ -52,7 +52,7 @@ function collectParam(value: string, previous: Record<string, string>): Record<s
 }
 
 /**
- * `--scene` alone is every captured frame; `--scene first` only the first.
+ * `--scene` alone is every capture; `--scene first` only the first.
  * Commander gives an optional option value the next word, so a word other than
  * "first" after `--scene` is a card path.
  */
@@ -63,23 +63,34 @@ function sceneOption(value: string | true | undefined, cards: string[]): { scene
   return { scene: true, cards: [value, ...cards] };
 }
 
-/** The run's captured frames, one line each: frame, labels as written, and the image path (`report`). */
-export function snapshotLines(snapshots: readonly FigureSnapshot[]): string[] {
+/**
+ * The run's captures, one line each: its tick (`unit` "input" for a figure with no time, whose captures are input
+ * positions), labels as written, and the image path (`report`).
+ */
+export function snapshotLines(snapshots: readonly FigureSnapshot[], unit: "tick" | "input"): string[] {
   if (snapshots.length === 0) return ["no image captured"];
-  const what = (s: FigureSnapshot): string => (s.fallback === true ? "(final frame; no snapshot ran)" : s.labels.length === 0 ? "(no label)" : s.labels.map((l) => JSON.stringify(l)).join(", "));
-  const frameWidth = Math.max(...snapshots.map((s) => `frame ${String(s.frame)}`.length));
+  const what = (s: FigureSnapshot): string => (s.fallback === true ? "(last image; no snapshot ran)" : s.labels.length === 0 ? "(no label)" : s.labels.map((l) => JSON.stringify(l)).join(", "));
+  const at = (s: FigureSnapshot): string => `${unit} ${String(s.tick)}`;
+  const atWidth = Math.max(...snapshots.map((s) => at(s).length));
   const whatWidth = Math.max(...snapshots.map((s) => what(s).length));
   return snapshots.map((s) => {
     const since = s.unchanged ? snapshots.find((o) => o.file === s.file && !o.unchanged) : undefined;
-    const note = since === undefined ? (s.unchanged ? " (unchanged)" : "") : ` (unchanged since frame ${String(since.frame)})`;
-    return `${`frame ${String(s.frame)}`.padEnd(frameWidth)}  ${what(s).padEnd(whatWidth)}  ${s.file}${note}`;
+    const note = since === undefined ? (s.unchanged ? " (unchanged)" : "") : ` (unchanged since ${at(since)})`;
+    return `${at(s).padEnd(atWidth)}  ${what(s).padEnd(whatWidth)}  ${s.file}${note}`;
   });
 }
 
-/** The summary's figures after the card: frames and images, elapsed time, the render child's peak. */
+/** What the run went through: inputs for a figure with no time, else ticks. */
+function runLength(result: FigureRunResult): string | undefined {
+  if (result.inputsRun !== undefined) return `${String(result.inputsRun)} inputs`;
+  return result.ticksRun === undefined ? undefined : `${String(result.ticksRun)} ticks`;
+}
+
+/** The summary's figures after the card: ticks or inputs and images, elapsed time, the render child's peak. */
 function counts(result: FigureRunResult): string {
+  const length = runLength(result);
   const parts = [
-    ...(result.framesRun === undefined ? [] : [`${String(result.framesRun)} frames, ${String(result.imageCount ?? 0)} images`]),
+    ...(length === undefined ? [] : [`${length}, ${String(result.imageCount ?? 0)} images`]),
     ...(result.elapsedSeconds === undefined ? [] : [`${result.elapsedSeconds.toFixed(1)} s elapsed`]),
     ...(result.peak === undefined ? [] : [`render child peak RSS ${(result.peak.bytes / 1024 ** 3).toFixed(2)} GB${result.peak.source === "sampled" ? " (sampled)" : ""}`]),
   ];
@@ -90,7 +101,7 @@ function report(result: FigureRunResult): void {
   const write = result.ok ? (s: string): boolean => process.stdout.write(s) : (s: string): boolean => process.stderr.write(s);
   write(`${result.ok ? "✓" : "✗"} ${result.card}${counts(result)}\n`);
   if (result.transcript !== undefined) write(`    transcript: ${result.transcript}\n`);
-  if (result.transcript !== undefined) for (const line of snapshotLines(result.snapshots ?? [])) write(`    ${line}\n`);
+  if (result.transcript !== undefined) for (const line of snapshotLines(result.snapshots ?? [], result.inputsRun === undefined ? "tick" : "input")) write(`    ${line}\n`);
   // A type check's error has one line per compiler error: indent them under it.
   for (const error of result.errors) write(`    error: ${error.replaceAll("\n", "\n      ")}\n`);
   for (const warning of result.warnings) write(`    warning: ${warning}\n`);
@@ -138,20 +149,21 @@ async function runLibCheck(boxRoot: string, json: boolean): Promise<boolean> {
 }
 
 const figureRunCommand = new Command("run")
-  .description("Render dapple figures headlessly: a transcript (logs, input verdicts, warnings) and an image of each snapshot frame (one identical to the capture before it reuses that PNG) under _tmp/figure-run/ (or --out). With no card, every dapple figure in the box; exit non-zero on any error")
+  .description("Render dapple figures headlessly: a transcript (logs, input verdicts, warnings) and an image of each snapshot (one identical to the capture before it reuses that PNG) under _tmp/figure-run/ (or --out). With no card, every dapple figure in the box; exit non-zero on any error")
   .argument("[cards...]", "Figure card paths (box-relative)")
-  .option("--events <file>", "Events file (attach/… or a box path); default: <entry stem>-events.json beside the entry, if present")
-  .option("--frames <n>", "Frames to run (default: last event frame + 60, or 120 with no events)")
-  .option("--every <n>", "Also capture every Nth frame (default: off)")
-  .option("--input-frames", "Also capture frame 0, the last frame, and each frame with an input, a param change or a log line (default: only snapshot frames)")
+  .option("--inputs <file>", "Inputs file (attach/… or a box path); default: inputs.json beside the entry, if present")
+  .option("--ticks <n>", "Ticks to run, for a figure with time (default: dapple's, by the figure's accepts.time)")
+  .option("--every <n>", "Also capture every Nth tick (default: off)")
+  .option("--capture-inputs", "Also capture the first and last images, and each input, param change and log line (default: only snapshots)")
   .option("--out <dir>", "Keep this run's output in a new folder under _tmp/ (box-relative, e.g. _tmp/cmp/legend-before); refused if it exists. One card only")
-  .option("--date <YYYY-MM-DD>", "The date the sketch reads as u.today (default: the events file's today line, else 2026-01-01)")
+  .option("--manifest", "Write the generated fields of dapple.json beside the entry (accepts, size, images, …) from this run's figure; keep its other fields. One card only")
+  .option("--date <YYYY-MM-DD>", "The date the figure reads as u.clock.date (default: the inputs file's today line, else 2026-01-01)")
   .option("--params <name=value>", "Start a declared param at this value (repeatable)", collectParam, {})
-  .option("--scene [first]", "Write each captured frame's drawing as an outline into the transcript (first: only the first frame's)")
+  .option("--scene [first]", "Write each capture's drawing as an outline into the transcript (first: only the first capture's)")
   .option("--timeout <ms>", "Stop a run after this long", String(DEFAULT_TIMEOUT_MS))
   .option("--lib", "Only type-check the box's shared code (the .ts files under src/lib/) as figure imports are checked; run no figure")
   .option("--json", "Emit { ok, figures: [...], shared: [...] }")
-  .action(async (cards: string[], options: { events?: string; frames?: string; date?: string; every?: string; inputFrames?: boolean; out?: string; params: Record<string, string>; scene?: string | true; timeout: string; lib?: boolean; json?: boolean }) => {
+  .action(async (cards: string[], options: { inputs?: string; ticks?: string; date?: string; every?: string; captureInputs?: boolean; out?: string; manifest?: boolean; params: Record<string, string>; scene?: string | true; timeout: string; lib?: boolean; json?: boolean }) => {
     try {
       const boxRoot = await requireBoxRoot();
       if (options.lib === true) {
@@ -162,8 +174,9 @@ const figureRunCommand = new Command("run")
       if (options.date !== undefined) checkDate(options.date);
       const { scene, cards: named } = sceneOption(options.scene, cards);
       const targets = named.length > 0 ? named : await listDappleFigures(boxRoot);
-      if (options.events !== undefined && targets.length !== 1) throw new FigureRunError({ detail: "--events needs exactly one card" });
+      if (options.inputs !== undefined && targets.length !== 1) throw new FigureRunError({ detail: "--inputs needs exactly one card" });
       if (options.out !== undefined && targets.length !== 1) throw new FigureRunError({ detail: "--out needs exactly one card" });
+      if (options.manifest === true && targets.length !== 1) throw new FigureRunError({ detail: "--manifest needs exactly one card" });
       const timeoutMs = Number(options.timeout) > 0 ? Number(options.timeout) : DEFAULT_TIMEOUT_MS;
       const { results, signal } = await runCardsUntilSignal(targets, async (card, cancelled) => {
         const started = performance.now();
@@ -175,12 +188,13 @@ const figureRunCommand = new Command("run")
           const { cardRel, job } = await prepareFigureJob({
             boxRoot,
             card,
-            ...(options.events === undefined ? {} : { events: options.events }),
-            ...(options.frames === undefined ? {} : { frames: count("frames", options.frames) }),
+            ...(options.inputs === undefined ? {} : { inputs: options.inputs }),
+            ...(options.ticks === undefined ? {} : { ticks: count("ticks", options.ticks) }),
             ...(options.every === undefined ? {} : { every: count("every", options.every) }),
             ...(options.date === undefined ? {} : { date: options.date }),
-            ...(options.inputFrames === true ? { inputFrames: true } : {}),
+            ...(options.captureInputs === true ? { captureInputs: true } : {}),
             ...(options.out === undefined ? {} : { out: options.out }),
+            ...(options.manifest === true ? { manifest: true } : {}),
             scene,
             params: options.params,
           });

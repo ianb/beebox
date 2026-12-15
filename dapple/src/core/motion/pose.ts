@@ -15,7 +15,7 @@ export type PoseEase = EaseName | ((u: number) => number);
 type Numbers<P> = { readonly [K in keyof P]: number };
 
 /**
- * A change of pose that starts at `at` (seconds, frames: the unit of your
+ * A change of pose that starts at `at` (seconds, ticks: the unit of your
  * `t`) and takes `over` (default 0: a cut). `to` names only the values that
  * change; the rest hold. `ease` defaults to `smooth`. A move kept in a model
  * (`poseTo`) takes an ease name, so the model stays plain data; a scripted

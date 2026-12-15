@@ -61,9 +61,9 @@ body {
 .range-holder { display: flex; align-items: center; gap: 8px; }
 .range-holder input { flex: 1; }
 .param-value { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; color: #93c5fd; }
-.trigger-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.trigger-btn { background: #3b2a5a; color: #e9d5ff; border: 1px solid #5b3fa0; border-radius: 6px; padding: 5px 12px; cursor: pointer; font: inherit; }
-.trigger-btn:hover { background: #4a357099; }
+.button-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.param-button { background: #3b2a5a; color: #e9d5ff; border: 1px solid #5b3fa0; border-radius: 6px; padding: 5px 12px; cursor: pointer; font: inherit; }
+.param-button:hover { background: #4a357099; }
 select, input[type="range"] { accent-color: #2563eb; }
 .text { width: 100%; box-sizing: border-box; background: #10141f; color: #e2e8f0; border: 1px solid #35406a; border-radius: 5px; padding: 4px 6px; font: inherit; }
 textarea.text { min-height: 3.5em; resize: vertical; }
@@ -87,7 +87,7 @@ async function main(): Promise<void> {
   const css = `${CSS}\n${readFileSync(resolve(HERE, "figure.css"), "utf8")}`;
   // Each example's source, for the page's "What it shows" panel (app/about-example.ts).
   const examples = resolve(HERE, "../examples");
-  const sources = Object.fromEntries(readdirSync(examples).filter((f) => f.endsWith("-tea.ts")).map((f) => [f.replace(/-tea\.ts$/u, ""), readFileSync(join(examples, f), "utf8")]));
+  const sources = Object.fromEntries(readdirSync(examples).map((f) => [f, readFileSync(join(examples, f, "figure.ts"), "utf8")]));
   const embedded = `<script type="application/json" id="example-sources">${JSON.stringify(sources).replaceAll("<", "\\u003c")}</script>`;
   const html = htmlPage({ title: "Dapple examples", css, js: await bundleEntry(ENTRY) }).replace("</body>", `${embedded}\n</body>`);
   mkdirSync(dirname(OUT_FILE), { recursive: true });

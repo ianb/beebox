@@ -1,0 +1,33 @@
+{
+  "title": "Pan zoom",
+  "description": "Pan and zoom the scene with a pointer, wheel or pinch.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json"
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "svg"
+    ]
+  },
+  "inputVersion": 1,
+  "accepts": {
+    "time": "none",
+    "pointer": [
+      "drag"
+    ],
+    "wheel": true,
+    "pinch": true,
+    "hint": "Drag or scroll to move, pinch to zoom"
+  },
+  "size": {
+    "width": 480,
+    "height": 320
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "43c01f3926bfb6072cdfacf62eba45becaac8e850c7d06b4a107e66634f52c16"
+}

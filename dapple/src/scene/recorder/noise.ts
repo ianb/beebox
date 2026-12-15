@@ -1,4 +1,4 @@
-// `v.noise(x, y?, z?)` (draft 2.3 section 15): seeded value noise of
+// `d.noise(x, y?, z?)` (draft 2.3 section 15): seeded value noise of
 // coordinates in 0..1, as p5 `noise` (four octaves, each half as strong).
 // Lattice values come from the 32-bit integer hash the brushes use
 // (core/brush/random.ts), so a run gives the same numbers in Node and in any

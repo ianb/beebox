@@ -1,7 +1,8 @@
 // Draw records: one per quad the draw shader runs (the WGSL `Draw` struct in
 // shader-draw.ts), packed with their gradient stops and clip edges.
+import { NIB, nibOf } from "../core/brush/presets.js";
 import type { Rgba } from "../scene/colors.js";
-import type { BrushRec, GlyphQuad, Item, Job, R, Slot } from "./jobs.js";
+import type { BrushRec, GpuSource, ClipMask, GlyphQuad, Item, Job, R, Slot } from "./jobs.js";
 import { heightOf, inter, widthOf } from "./jobs.js";
 import type { PaintRec } from "./paint.js";
 import { WORDS } from "./shader-draw.js";
@@ -30,13 +31,13 @@ export interface Rec {
   /** On a clip page: the parent clip this one is multiplied by. */
   readonly parent?: ClipRef | undefined;
   readonly bd?: R;
-  readonly opacity?: number;
+  readonly opacity?: number | undefined;
   /** pap0, pap1, pap2: the paper map and settings of a grainy mark, or a glyph's texel map. */
   readonly pap?: readonly number[];
   readonly seed?: number;
   readonly pwidth?: number;
-  /** A clip's rings: coverage from their summed winding, computed per pixel. */
-  readonly rings?: readonly (readonly number[])[];
+  /** Each clip shape has its own winding test. */
+  readonly shapes?: ClipMask["shapes"];
   /** A layer's tint: straight color, and how far its colors move toward it (alpha). */
   readonly tint?: Rgba | undefined;
   /** A layer's multiply: straight color, and how far its color channels are multiplied by it (alpha); packed in the slot a paint keeps its inverse map in. */
@@ -50,7 +51,11 @@ export interface Rec {
 const rectO = (r: R): number[] => [r.x0, r.y0, widthOf(r), heightOf(r)];
 const NO_PAPER = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0] as const;
 
-function brushPap(b: BrushRec): number[] {
+function brushPap(b: BrushRec, gpu: GpuSource): number[] {
+  const id = nibOf(gpu.brush);
+  // Graphite and chalk sample the canvas directly. Reuse the unused transform
+  // for pixel ratio and width, including on transformed strokes.
+  if (id >= NIB.marker && id <= NIB.chalk) return [gpu.ratio, gpu.prepared.width, 0, 0, 0, 0, b.paper.scale, b.grain, b.paper.lo, b.paper.hi, b.opacity, id];
   const t = b.paper.toPaper;
   return [t[0], t[1], t[2], t[3], t[4], t[5], b.paper.scale, b.grain, b.paper.lo, b.paper.hi, b.opacity, 0];
 }
@@ -74,12 +79,12 @@ function itemRecsOf(it: Item, a: { box: R; clip: ClipRef | undefined; mode: numb
   switch (it.k) {
     case "shape": {
       const p = it.piece;
-      return [{ box, src: p.rect === undefined ? 0 : 7, mode, paint: it.paint, clip, cov: { o: rectO(p.box), slot: [p.slot?.x ?? 0, p.slot?.y ?? 0] }, rect: p.rect }];
+      return [{ box, src: p.rect === undefined ? 0 : 7, mode, opacity: it.opacity, paint: it.paint, clip, cov: { o: rectO(p.box), slot: [p.slot?.x ?? 0, p.slot?.y ?? 0] }, rect: p.rect }];
     }
     case "layer": {
       const layer: Rec = { box, src: it.mask === undefined ? 1 : 2, mode, job: it.job, ...(it.mask === undefined ? {} : { mask: it.mask }), ...(it.shift === undefined ? {} : { shift: it.shift }), clip, opacity: it.opacity, tint: it.tint, multiply: it.multiply };
       if (it.warp === undefined) return [layer];
-      // A turned picture's layer: srcO.xy the snapped translation, pap0 the inverse map, pap1.xy the layer's raster corner; no paper, a unit factor.
+      // A turned symbol's layer: srcO.xy the snapped translation, pap0 the inverse map, pap1.xy the layer's raster corner; no paper, a unit factor.
       const { inverse, at } = it.warp;
       const r = it.job.rect;
       return [{ ...layer, src: 6, shift: [at[0] - r.x0, at[1] - r.y0], pap: [...inverse, r.x0, r.y0, 0, 0, 0, 0, 1, 0] }];
@@ -87,7 +92,7 @@ function itemRecsOf(it: Item, a: { box: R; clip: ClipRef | undefined; mode: numb
     case "mark": {
       const cell = it.mark;
       const paper = it.brush.paper;
-      return [{ box, src: it.tinted ? 4 : 3, mode, paint: it.paint, clip, cov: { o: rectO(cell.box), slot: [cell.slot?.x ?? 0, cell.slot?.y ?? 0] }, pap: brushPap(it.brush), seed: paper.seed, pwidth: paper.width }];
+      return [{ box, src: it.tinted ? 4 : 3, mode, opacity: it.opacity, paint: it.paint, clip, cov: { o: rectO(cell.box), slot: [cell.slot?.x ?? 0, cell.slot?.y ?? 0] }, pap: brushPap(it.brush, cell.gpu), seed: paper.seed, pwidth: paper.width }];
     }
     case "glyphs":
       return it.quads.map((q) => ({ ...glyphRec(q, { paint: it.paint, clip, mode }), box: inter(q.box, rect) }));
@@ -103,17 +108,21 @@ function packPaint(p: PaintRec, a: { f: Float32Array; u: Uint32Array; o: number;
   u[o + 62] = stops.length / 4;
   u[o + 63] = p.stops.length;
   for (const s of p.stops) stops.push(s.offset, 0, 0, 0, ...s.color);
-  if (p.stops.length === 0) stops.push(0, 0, 0, 0, 0, 0, 0, 0);
 }
 
-/** A clip's rings as edges appended to `edges`; returns (first edge, count). */
-function packRings(rings: readonly (readonly number[])[], edges: number[]): [number, number] {
+/** A horizontal edge never crosses a scanline. Omit them and use one as a shape separator. */
+function packShapes(shapes: ClipMask["shapes"], edges: number[]): [number, number] {
   const start = edges.length / 4;
-  for (const ring of rings) {
-    for (let k = 0; k + 1 < ring.length; k += 2) {
-      const j = (k + 2) % ring.length;
-      edges.push(ring[k] ?? 0, ring[k + 1] ?? 0, ring[j] ?? 0, ring[j + 1] ?? 0);
+  for (const rings of shapes) {
+    for (const ring of rings) {
+      for (let k = 0; k + 1 < ring.length; k += 2) {
+        const j = (k + 2) % ring.length;
+        const y = Math.fround(ring[k + 1] ?? 0);
+        const endY = Math.fround(ring[j + 1] ?? 0);
+        if (y !== endY) edges.push(ring[k] ?? 0, y, ring[j] ?? 0, endY);
+      }
     }
+    edges.push(0, 0, 0, 0);
   }
   return [start, edges.length / 4 - start];
 }
@@ -155,7 +164,7 @@ export function pack(recs: readonly Rec[], tgt: { rect: R; tex: GPUTexture }): {
     }
     if (r.cov !== undefined) f.set([...r.cov.o, ...r.cov.slot], o + 24);
     if (r.rect !== undefined) f.set(r.rect, o + 28);
-    if (r.rings !== undefined) f.set(packRings(r.rings, edges), o + 30);
+    if (r.shapes !== undefined) f.set(packShapes(r.shapes, edges), o + 30);
     packSources(r, { f, o });
     if (r.bd !== undefined) f.set(rectO(r.bd), o + 44);
     f.set(r.pap ?? NO_PAPER, o + 48);

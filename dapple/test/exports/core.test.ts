@@ -7,6 +7,7 @@ import { test } from "node:test";
 // NodeNext consumer.
 import { SeededRandom, formatArgs, isPathShape } from "@ianb/dapple";
 import type { Msg, ParamsDecl, Style } from "@ianb/dapple";
+import type * as Styles from "@ianb/dapple/browser/figure.css";
 
 // Name the imported types so the compiler must resolve them (unused-var-safe).
 type _Msg = Msg;
@@ -18,7 +19,7 @@ test("core values are usable through the package name (self-reference)", () => {
   const b = new SeededRandom(42);
   assert.equal(a.next(), b.next(), "seeded PRNG is deterministic");
   assert.equal(formatArgs(["x", 1, true]), "x 1 true", "formatArgs joins args");
-  assert.equal(isPathShape([["move", 0, 0]]), true, "isPathShape tells a path from a polygon");
+  assert.equal(isPathShape([["M", 0, 0]]), true, "isPathShape tells a path from a polygon");
 });
 
 // Probe a subpath in a bare process and report which heavy deps its import
@@ -55,7 +56,7 @@ test('importing "." resolves neither the native @napi-rs/canvas backend nor reac
 test('importing "./browser" resolves neither the native backend nor react', () => {
   // The browser mount API shares the TEA validator with the headless loader,
   // but must never drag in the napi canvas backend (browsers have their own
-  // canvas) or react (mountSketch is the React-free path).
+  // canvas) or react (mountFigure is the React-free path).
   const browserDeps = probeDeps("@ianb/dapple/browser");
   assert.equal(browserDeps.napi, false, "browser mount is free of the native canvas dep");
   assert.equal(browserDeps.react, false, "browser mount is free of react");
@@ -65,4 +66,11 @@ test('importing "./eslint" resolves neither the native backend nor react', () =>
   const eslintDeps = probeDeps("@ianb/dapple/eslint");
   assert.equal(eslintDeps.napi, false, "eslint plugin is free of the native canvas dep");
   assert.equal(eslintDeps.react, false, "eslint plugin is free of react");
+});
+
+test("the browser stylesheet resolves as CSS at runtime and has a types export for side-effect imports", () => {
+  assert.match(import.meta.resolve("@ianb/dapple/browser/figure.css"), /\/src\/browser\/figure\.css$/u);
+  // A type-only lookup also fails on a missing declaration when the compiler
+  // doesn't check side-effect imports. Node never needs to execute the CSS.
+  type _Styles = typeof Styles;
 });

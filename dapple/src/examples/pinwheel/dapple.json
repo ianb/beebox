@@ -1,0 +1,43 @@
+{
+  "title": "Pinwheel",
+  "description": "Press the wheel or Space to spin the paper sails. Change the strength of the next gust.",
+  "moments": {
+    "spinning": {
+      "inputs": "inputs.json",
+      "at": 59
+    }
+  },
+  "preview": "spinning",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "request",
+    "pointer": [
+      "down"
+    ],
+    "params": {
+      "strength": {
+        "type": "number",
+        "min": 4,
+        "max": 16,
+        "default": 10,
+        "step": 1
+      },
+      "gust": {
+        "type": "button",
+        "label": "Blow"
+      }
+    },
+    "keys": [
+      " "
+    ],
+    "hint": "Space for wind"
+  },
+  "size": {
+    "width": 450,
+    "height": 300
+  },
+  "images": [],
+  "sound": false,
+  "summary": true,
+  "digest": "68fe318096a0cc72c9c8fd4918da71ae92f08c7f31ea665e35361069624f9cb7"
+}

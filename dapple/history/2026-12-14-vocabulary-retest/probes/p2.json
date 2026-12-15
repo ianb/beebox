@@ -1,0 +1,18 @@
+[
+ {"id":"k01","d":"One finished unit made with the library: a directory holding the program, its image files, a small JSON file of facts about it, and scripted inputs. Some are illustrations, some are games, maps or interactive explainers."},
+ {"id":"k02","d":"One live occurrence of such a unit running inside a web page. The same unit can be put in a page twice; each occurrence has its own state and can be paused, restarted or removed."},
+ {"id":"k03","d":"The small JSON file in the unit's directory that a host can read without running the program (title, description, credits)."},
+ {"id":"k04","d":"A part of a drawing recorded once under a key, kept, and shown at any number of positions."},
+ {"id":"k05","d":"The call that shows that kept recording at a position."},
+ {"id":"k06","d":"One step of simulated time, delivered to the update function and counted from zero."},
+ {"id":"k07","d":"The exported declaration listing everything that can affect the program after it starts: whether it gets time, which pointer and key happenings, which settings."},
+ {"id":"k08","d":"An optional exported function of the state that answers when the program next needs to be given time: not at all, at the next step, or at a particular step."},
+ {"id":"k09","d":"A JSON file listing clicks, key presses and setting changes to feed the program headlessly."},
+ {"id":"k10","d":"In a huge zoomable drawing: the rectangle around one declared item that lets the library skip drawing the item when the rectangle is out of view. It does not clip and is not used for clicks."},
+ {"id":"k11","d":"In the unit's JSON facts file: named points worth showing, each given as the inputs that reach it."},
+ {"id":"k12","d":"A declared pointer interest meaning: tell me only about a press, at the instant it happens."},
+ {"id":"k13","d":"A declared pointer interest meaning: tell me about a press and its release."},
+ {"id":"k14","d":"A declared pointer interest meaning: tell me about a press, every movement until release, and the release."},
+ {"id":"k15","d":"A declared pointer interest meaning: tell me about movement over the drawing while nothing is pressed."},
+ {"id":"k16","d":"A declared pointer interest meaning: tell me once when a press and release complete on the same thing without moving."}
+]

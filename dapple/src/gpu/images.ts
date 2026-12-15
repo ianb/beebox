@@ -1,6 +1,6 @@
 // `pixels` images on the GPU: one texture per version, premultiplied, uploaded
 // when first drawn and kept while frames keep drawing it, or while a kept
-// still layer drawn from it is reused (mesh-still.ts). A decoded image file
+// still layer drawn from it is reused (placement-cache.ts). A decoded image file
 // (an asset version, made once for the run) keeps its texture when not drawn.
 // Either goes once unsampled for `IDLE_FRAMES` rendered frames or `IDLE_MS`
 // (headless renders only captured frames), a reused still layer not counting
@@ -39,7 +39,7 @@ export class ImageCache {
     this.#frame++;
   }
 
-  /** Keep `version`'s texture, if uploaded, through this frame without sampling it (a kept still layer holds it, mesh-still.ts): its idle clock runs on. */
+  /** Keep `version`'s texture, if uploaded, through this frame without sampling it (a kept still layer holds it, placement-cache.ts): its idle clock runs on. */
   keep(version: PixelsVersion): void {
     const hit = this.#tex.get(version);
     if (hit !== undefined) hit.held = this.#frame;

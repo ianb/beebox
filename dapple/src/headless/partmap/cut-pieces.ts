@@ -1,5 +1,5 @@
-// `cli partmap <image> <map> --labels <file>`: read an image model's color-coded part map of a picture into
-// pieces (a cutout PNG per part, from the picture's own pixels), outlines, colors and, when the labels file
+// `cli partmap <image> <map> --labels <file>`: read an image model's color-coded part map of an image into
+// pieces (a cutout PNG per part, from the image's own pixels), outlines, colors and, when the labels file
 // names each part's parent, a rig with the pivot of every joint. Writes piece-<id>.png and partmap-data.ts.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
@@ -126,11 +126,11 @@ function shifted(...args: [cmd: PathCommand, dx: number, dy: number]): PathComma
   const [cmd, dx, dy] = args;
   const X = (v: number): number => round(v + dx, 2), Y = (v: number): number => round(v + dy, 2);
   switch (cmd[0]) {
-    case "close": return cmd;
-    case "move":
-    case "line": return [cmd[0], X(cmd[1]), Y(cmd[2])];
-    case "quad": return ["quad", X(cmd[1]), Y(cmd[2]), X(cmd[3]), Y(cmd[4])];
-    case "bezier": return ["bezier", X(cmd[1]), Y(cmd[2]), X(cmd[3]), Y(cmd[4]), X(cmd[5]), Y(cmd[6])];
+    case "Z": return cmd;
+    case "M":
+    case "L": return [cmd[0], X(cmd[1]), Y(cmd[2])];
+    case "Q": return ["Q", X(cmd[1]), Y(cmd[2]), X(cmd[3]), Y(cmd[4])];
+    case "C": return ["C", X(cmd[1]), Y(cmd[2]), X(cmd[3]), Y(cmd[4]), X(cmd[5]), Y(cmd[6])];
   }
 }
 
@@ -139,10 +139,10 @@ function fittedArea(cmds: readonly PathCommand[]): number {
   const pts: Vec2[] = [];
   let cur: Vec2 = [0, 0];
   for (const c of cmds) {
-    if (c[0] === "move" || c[0] === "line") {
+    if (c[0] === "M" || c[0] === "L") {
       cur = [c[1], c[2]];
       pts.push(cur);
-    } else if (c[0] === "bezier") {
+    } else if (c[0] === "C") {
       const [x0, y0] = cur;
       for (let k = 1; k <= 8; k++) {
         const t = k / 8, u = 1 - t;
@@ -163,7 +163,7 @@ function loopCommands(loop: readonly Vec2[]): PathCommand[] {
   const traced = signedArea(loop), fitted = fitCurve(loop, { closed: true, tolerance: OUTLINE_TOLERANCE });
   const area = fittedArea(fitted);
   if (Math.abs(traced) >= SMALL_LOOP && fitted.length > 0 && Math.sign(area) === Math.sign(traced) && Math.abs(area) >= Math.abs(traced) / 2) return fitted;
-  return [...loop.map((p, k): PathCommand => [k === 0 ? "move" : "line", p[0], p[1]]), ["close"]];
+  return [...loop.map((p, k): PathCommand => [k === 0 ? "M" : "L", p[0], p[1]]), ["Z"]];
 }
 
 /** The part's outline in source pixels (every loop, holes included) and how many of the loops are holes. */
@@ -290,7 +290,7 @@ export function summary(result: PartmapResult): string[] {
   }
   lines.push(`unknown pixels left: ${result.unknown}`, `silhouette overlap, map vs image: ${result.overlap.toFixed(3)}`);
   if (result.overlap < 0.9) {
-    lines.push("warning: the map's silhouette and the image's differ (overlap under 0.9); the map may be shifted, scaled or drawn from a different picture. Check them blended before trusting the pieces.");
+    lines.push("warning: the map's silhouette and the image's differ (overlap under 0.9); the map may be shifted, scaled or drawn from a different image. Check them blended before trusting the pieces. (docs/references.md#reading-a-part-map)");
   }
   return lines;
 }

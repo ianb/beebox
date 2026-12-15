@@ -1,0 +1,49 @@
+{
+  "title": "perf-map",
+  "moments": {
+    "initial": {
+      "at": 0
+    }
+  },
+  "preview": "initial",
+  "renderers": {
+    "preferred": "gpu",
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "pointer": [
+      "drag"
+    ],
+    "html": [
+      "close"
+    ],
+    "params": {
+      "tiled": {
+        "type": "boolean",
+        "default": false,
+        "label": "standing art in 256-px tiles"
+      },
+      "cmd": {
+        "type": "text",
+        "default": "",
+        "notify": true,
+        "label": "cmd"
+      }
+    },
+    "wheel": true,
+    "pinch": true,
+    "hint": "Scroll to pan, pinch to zoom"
+  },
+  "size": {
+    "width": 1440,
+    "height": 900
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "8c349454e10de8284f6c9942287b6ee5f74cc54f60d1dfde963a809354e2d694"
+}

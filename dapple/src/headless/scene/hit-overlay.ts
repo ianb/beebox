@@ -1,13 +1,14 @@
 // `run --hits` on the scene surface: what a click at each integer point of a
-// captured frame hits (`hitGrid`, the walk a click takes), as an image to
-// draw over the frame. Each named path gets a color: a tint where the first
+// snapshot hits (`hitGrid`, the walk a click takes), as an image to
+// draw over the image. Each named path gets a color: a tint where the first
 // pass hits, a hatch where only `hitPad` catches the point, and a darker edge
 // where the path's area meets another path or none. One label per path, at
 // the top-left point of its largest connected region, or the nearest free
 // place; a label with no free place is left out and marked in the line.
+import { fnv } from "../../scene/outline/parts.js";
 import type { Hit } from "../../scene/hit/walk.js";
 
-/** The hit grid of one frame: `hitGrid`'s answer and its size in points. */
+/** The hit grid of one image: `hitGrid`'s answer and its size in points. */
 export interface HitMap {
   readonly width: number;
   readonly height: number;
@@ -43,7 +44,7 @@ export interface HitOverlay {
 export const LABEL_HEIGHT = 12;
 /** A label box's width without a text measurer, as `--outline`'s labels: about 5.6 px a character at size 10, and 3 px each side. */
 export const labelWidth = (text: string): number => text.length * 5.6 + 6;
-/** The largest side of one `pixels` image the overlay draws (`v.pixels` takes 1..4096). */
+/** The largest side of one `pixels` image the overlay draws (`d.pixels` takes 1..4096). */
 const CHUNK = 2048;
 /** Alphas: a point the first pass hits (0.30), and an edge point (0.85). */
 export const TINT = 77;
@@ -57,8 +58,7 @@ export const pathText = (targets: readonly string[]): string => targets.map((t) 
 
 /** A fixed color per path (FNV-1a of its text). */
 export function colorOf(path: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < path.length; i++) h = Math.imul(h ^ (path.codePointAt(i) ?? 0), 0x01000193) >>> 0;
+  const h = fnv(path);
   return PALETTE[h % PALETTE.length] ?? PALETTE[0];
 }
 
@@ -161,15 +161,15 @@ function steps(from: number, max: number): number[] {
   return out;
 }
 
-/** Candidate places tried per label, nearest first: enough for a crowded frame, bounded for one with thousands of names. */
+/** Candidate places tried per label, nearest first: enough for a crowded image, bounded for one with thousands of names. */
 const MAX_SPOTS = 2000;
 
 /**
- * Where a label `width` wide may go: its preferred corner stepped a label height at a time, the frame's edges, and
+ * Where a label `width` wide may go: its preferred corner stepped a label height at a time, the image's edges, and
  * flush against each label already placed; nearest first by distance, down before up and right before left.
  */
-function spots(...[at, frame, a]: [{ x: number; y: number }, { width: number; height: number }, { width: number; placed: readonly OverlayLabel[] }]): { x: number; y: number }[] {
-  const [maxX, maxY] = [frame.width - a.width, frame.height - LABEL_HEIGHT];
+function spots(...[at, image, a]: [{ x: number; y: number }, { width: number; height: number }, { width: number; placed: readonly OverlayLabel[] }]): { x: number; y: number }[] {
+  const [maxX, maxY] = [image.width - a.width, image.height - LABEL_HEIGHT];
   const xs = new Set([...steps(at.x, maxX), 0, maxX, ...a.placed.flatMap((l) => [l.x + l.width, l.x - a.width])].filter((x) => x >= 0 && x <= maxX));
   const ys = new Set([...steps(at.y, maxY), 0, maxY, ...a.placed.flatMap((l) => [l.y + LABEL_HEIGHT, l.y - LABEL_HEIGHT])].filter((y) => y >= 0 && y <= maxY));
   const order = (p: { x: number; y: number }): [number, number, number] => [Math.abs(p.x - at.x) + Math.abs(p.y - at.y), p.y < at.y ? 1 : 0, p.x < at.x ? 1 : 0];
@@ -179,16 +179,16 @@ function spots(...[at, frame, a]: [{ x: number; y: number }, { width: number; he
     .slice(0, MAX_SPOTS);
 }
 
-/** Labels, largest region first, each above its region's top-left point and inside the frame; one that would cover an earlier label takes the nearest free place; one that finds none is hidden. */
-function placeLabels(paths: readonly PathStats[], a: { frame: { width: number; height: number }; measure: (text: string) => number }): { labels: OverlayLabel[]; hidden: Set<string> } {
-  const { frame } = a;
+/** Labels, largest region first, each above its region's top-left point and inside the image; one that would cover an earlier label takes the nearest free place; one that finds none is hidden. */
+function placeLabels(paths: readonly PathStats[], a: { image: { width: number; height: number }; measure: (text: string) => number }): { labels: OverlayLabel[]; hidden: Set<string> } {
+  const { image } = a;
   const labels: OverlayLabel[] = [];
   const hidden = new Set<string>();
   for (const p of paths.toSorted((x, y) => y.region.size - x.region.size)) {
     const width = a.measure(p.text);
-    const at = { x: Math.max(0, Math.min(p.region.x, frame.width - width)), y: Math.max(0, Math.min(p.region.y - LABEL_HEIGHT, frame.height - LABEL_HEIGHT)) };
+    const at = { x: Math.max(0, Math.min(p.region.x, image.width - width)), y: Math.max(0, Math.min(p.region.y - LABEL_HEIGHT, image.height - LABEL_HEIGHT)) };
     const free = (spot: { x: number; y: number }): boolean => !labels.some((l) => overlaps(l, { ...spot, width }));
-    const spot = width > frame.width || LABEL_HEIGHT > frame.height ? undefined : free(at) ? at : spots(at, frame, { width, placed: labels }).find(free);
+    const spot = width > image.width || LABEL_HEIGHT > image.height ? undefined : free(at) ? at : spots(at, image, { width, placed: labels }).find(free);
     if (spot === undefined) hidden.add(p.text);
     else labels.push({ text: p.text, x: spot.x, y: spot.y, width, color: p.color });
   }
@@ -197,13 +197,13 @@ function placeLabels(paths: readonly PathStats[], a: { frame: { width: number; h
 
 const count = (n: number): string => n.toLocaleString("en-US");
 
-/** The overlay for one frame's hit map, and its transcript line (`ms`: the map's time; `measure`: a label box's width, by default `labelWidth`). */
+/** The overlay for one image's hit map, and its transcript line (`ms`: the map's time; `measure`: a label box's width, by default `labelWidth`). */
 export function hitOverlay(map: HitMap, a: { ms: number; measure?: (text: string) => number }): HitOverlay {
   const { ids, paths } = indexPaths(map);
   const time = `map ${Math.round(a.ms)} ms`;
   if (paths.length === 0) return { chunks: [], labels: [], line: `hits: none; ${time}` };
   findRegions(map, { ids, paths });
-  const { labels, hidden } = placeLabels(paths, { frame: map, measure: a.measure ?? labelWidth });
+  const { labels, hidden } = placeLabels(paths, { image: map, measure: a.measure ?? labelWidth });
   const parts = paths
     .toSorted((x, y) => y.area + y.pad - (x.area + x.pad))
     .map((p) => `${p.text} ${count(p.area)} px${p.pad > 0 ? ` (+${count(p.pad)} by hitPad)` : ""}${hidden.has(p.text) ? " (label hidden)" : ""}`);

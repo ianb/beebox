@@ -4,7 +4,7 @@
 // state that only a reload clears.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch } from "@ianb/dapple/browser";
+import { attachFigure } from "@ianb/dapple/browser";
 import { noteShaderRan, shadersOffOnPage } from "../../../src/browser/scene/shared-gpu.js";
 import { asPlaygroundModule } from "../../../src/browser/sketch-types.js";
 import { FakeElement, asHTMLCanvas, fakeGpu, fakeLease, makeModule, settle } from "../../fake-dom.js";
@@ -13,7 +13,7 @@ import type { FakeLease } from "../../fake-dom.js";
 async function figures(leases: readonly FakeLease[]): Promise<(string | undefined)[][]> {
   const notices = leases.map((): (string | undefined)[] => []);
   for (const [i, lease] of leases.entries()) {
-    attachSketch(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(makeModule().module), seed: 1, paused: false, onFrame: () => {}, onNotice: (m) => notices[i]?.push(m), gpu: fakeGpu(async () => lease) });
+    attachFigure(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(makeModule().module), seed: 1, paused: false, onCompletedTicks: () => {}, onNotice: (m) => notices[i]?.push(m), gpu: fakeGpu(async () => lease) });
   }
   await settle();
   return notices;

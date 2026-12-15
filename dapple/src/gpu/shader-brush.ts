@@ -17,6 +17,7 @@
 // `smears` (shader-smear.ts) turns each sample of a smudge or wet stroke into
 // one smear dab; `bristles` walks one bristle of one contour and writes its runs
 // as mitered strips, `(n − 1) × 6` run vertices.
+import { NIB } from "../core/brush/presets.js";
 import { POINT_WORDS } from "../scene/brush/expand.js";
 import { MIX_WGSL } from "./shader-paper.js";
 import { BRISTLES_WGSL } from "./shader-bristle.js";
@@ -211,7 +212,7 @@ fn shiftColor(base: vec3f, hue: f32, light: f32) -> vec3f {
 // mark's own device pixels: radius and alpha from the pressure, size jitter
 // and scatter along the normal from the hash. A dab of radius ≤ 0.05 brush px
 // or alpha ≤ 0 is skipped: written with alpha 0.
-// Stroke record words: 0-3 brush space → device (linear), 4 a bristle dot (no dab skipped), 5 unused (the
+// Stroke record words: 0-3 brush space → device (linear), 4 a bristle dot (no dab skipped), 5 nib (the
 // offset to the mark's own pixels is per contour, words 14-15), 6-9 the slot, 10 width (brush space), 11 pixel ratio;
 // a stamp: 12 sizeJitter, 13 sizeByPressure, 14 flow, 15 opacityByPressure,
 // 16 scatter, 17 soft, 18 hueJitter, 19 lightJitter, 20-22 the base color
@@ -246,7 +247,14 @@ fn sv(st: u32, w: u32) -> vec4f { return vec4f(sf(st, w), sf(st, w + 1u), sf(st,
   let k = i - cw(c, 2u);
   let seed = cw(c, 4u);
   let width = sf(st, 10u);
-  let jitter = 1.0 + sf(st, 12u) * (rand1(seed, 11u, k) - 0.5);
+  var jitter = 1.0 + sf(st, 12u) * (rand1(seed, 11u, k) - 0.5);
+  let nib = sf(st, 5u);
+  if (nib == ${NIB.pencil}.0) {
+    // Slow variation along the line, fading out at a closed seam.
+    let cell = max(1.0, 3.2 * width);
+    let seam = select(1.0, smoothstep(0.0, cell, min(s.s, cf(c, 6u) - s.s)), cw(c, 8u) != 0u);
+    jitter = 1.0 + 0.5 * sf(st, 12u) * noiseCh(seed, 76u, s.s / cell) * seam;
+  }
   let radius = (width / 2.0) * (1.0 - sf(st, 13u) * (1.0 - s.p)) * jitter;
   let alpha = sf(st, 14u) * (1.0 - sf(st, 15u) * (1.0 - s.p));
   let off = sf(st, 16u) * width * (rand1(seed, 12u, k) - 0.5);
@@ -269,6 +277,14 @@ fn sv(st: u32, w: u32) -> vec4f { return vec4f(sf(st, w), sf(st, w + 1u), sf(st,
   dab[o + 4u] = sf(st, 17u);
   dab[o + 5u] = rgb.r; dab[o + 6u] = rgb.g; dab[o + 7u] = rgb.b;
   dab[o + 8u] = slot.x; dab[o + 9u] = slot.y; dab[o + 10u] = slot.z; dab[o + 11u] = slot.w;
+  if (nib > 0.0) {
+    // Pigment pressure and the local normal in place of jittered RGB.
+    let normal = vec2f(e.x * s.nx + e.z * s.ny, e.y * s.nx + e.w * s.ny) / sf(st, 11u);
+    dab[o + 4u] = select(nib, 2.5, nib == ${NIB.pencil}.0 && width >= 10.0);
+    dab[o + 5u] = s.p;
+    dab[o + 6u] = normal.x;
+    dab[o + 7u] = normal.y;
+  }
 }
 
 fn placed(st: u32, s: Sample) -> vec2f {
@@ -309,6 +325,13 @@ fn inkFade(st: u32, p: f32) -> f32 { return clamp(sf(st, 13u) * (1.0 - p), 0.0, 
   dab[o] = a.x; dab[o + 1u] = a.y; dab[o + 2u] = ra; dab[o + 3u] = b.x;
   dab[o + 4u] = b.y; dab[o + 5u] = rb; dab[o + 6u] = fa; dab[o + 7u] = fb;
   dab[o + 8u] = slot.x; dab[o + 9u] = slot.y; dab[o + 10u] = slot.z; dab[o + 11u] = slot.w;
+  if (sf(st, 5u) == ${NIB.marker}.0) {
+    // Only an open path needs the first footprint. The last sweep
+    // supplies it on a loop, including when the seam crosses the line.
+    let initial = k == 0u && cw(c, 8u) == 0u;
+    dab[o + 6u] = select(-1.0, -2.0, initial);
+    dab[o + 7u] = 1.0 - (fa + fb) * 0.5;
+  }
 }
 
 ${smearDabsWgsl({ floats: DAB_FLOATS, workgroup: SAMPLES_WORKGROUP })}

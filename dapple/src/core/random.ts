@@ -1,7 +1,7 @@
-// Seeded randomness for code that runs where neither `Util.random` nor
-// `View.noise` reaches: module constants, sibling helpers, scene code shared
-// by `update` and `draw`. The algorithms are the ones the dapple pieces
-// copied between folders, kept exactly, so a piece that switches to these
+// Seeded randomness for code that runs where neither `UpdateTools.random` nor
+// `DrawTools.noise` reaches: module constants, sibling helpers, scene code shared
+// by `update` and `draw`. The algorithms are the ones the dapple figures
+// copied between folders, kept exactly, so a figure that switches to these
 // draws the same pixels.
 
 /**
@@ -21,7 +21,7 @@ export function hash(...args: [x: number, y?: number, salt?: number]): number {
  * A seeded stream of 0..1 values (mulberry32; seed 0 acts as 1). It keeps
  * state between calls, so make one where you use it and use it up there:
  * `const r = rng(12); const stars = Array.from({ length: 40 }, () => [r() * W, r() * H])`.
- * A generator kept at module level and called from `draw` makes the picture
+ * A generator kept at module level and called from `draw` makes the image
  * depend on what was drawn before; use `hash` for that instead.
  */
 export function rng(seed: number): () => number {

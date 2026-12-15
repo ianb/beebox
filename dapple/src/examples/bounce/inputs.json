@@ -1,0 +1,17 @@
+[
+  { "tick": 10, "type": "mousedown", "x": 150, "y": 244 },
+  { "tick": 11, "type": "mousemove", "x": 159, "y": 237 },
+  { "tick": 12, "type": "mousemove", "x": 168, "y": 230 },
+  { "tick": 13, "type": "mousemove", "x": 177, "y": 223 },
+  { "tick": 14, "type": "mousemove", "x": 186, "y": 216 },
+  { "tick": 15, "type": "mousemove", "x": 195, "y": 209 },
+  { "tick": 16, "type": "mousemove", "x": 204, "y": 202 },
+  { "tick": 17, "type": "mousemove", "x": 213, "y": 195 },
+  { "tick": 18, "type": "mousemove", "x": 222, "y": 188 },
+  { "tick": 18, "type": "snapshot", "label": "held, off center" },
+  { "tick": 19, "type": "mouseup", "x": 222, "y": 188 },
+  { "tick": 34, "type": "snapshot", "label": "thrown" },
+  { "tick": 60, "type": "snapshot", "label": "bouncing" },
+  { "tick": 110, "type": "keydown", "key": "r" },
+  { "tick": 110, "type": "snapshot", "label": "reset" }
+]

@@ -1,6 +1,14 @@
-- id: samples-index
+- id: sound-samples-route
   kind: api
   tier: index
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `id` and `at`
+
+- id: samples-index
+  kind: api
+  tier: topic
   why: "recorded sounds are the first choice for events (TEA.md, Choosing sounds)."
   source: TEA.md#recorded-sounds
   text: |
@@ -64,24 +72,23 @@
     - A voice is one sound. Give each new sound a new id (keep a counter in the
       model). Returning a voice again is harmless; returning its id with
       different data is an error. Dropping it from the list does not stop it.
-    - `at` is the frame it starts on. A new voice may not start before the frame
-      that first returns it, so a longer run never changes earlier audio. Events
-      for frame N run before its tick, so a click can ask for a sound in the
-      model and frame N's `tick` stamps it with `msg.frame`: it starts on the
-      click's frame.
-    - At most 32 new voices a frame.
+    - `at: "now"` starts a voice when first returned. Timed figures may also
+      give an absolute tick in `at`, no earlier than the position that first
+      returns it. Keep the same `at` when returning the id again.
+    - At most 32 new voices per batch.
     - A voice budget keeps busy moments from piling up: a new voice is dropped
-      when 4 kept voices of the same sound, or 16 in all, start within 15 frames
-      (a quarter second) of its start, before or after it. Each voice counts for
-      that quarter second whatever its length, so a long tone repeated slowly is
+      when 4 kept voices of the same sound, or 16 in all, start fewer than 15 ticks
+      before or after it (including the same tick). The 15-tick window is
+      a quarter second at 60 ticks per second. Each voice counts regardless of duration, so a long tone repeated slowly is
       not limited. The same sound is a
       sample by name (any `variant` or `rate`), a note by instrument and note
-      name, or a `pluck` or `tone` by `freq`. The budget is a safety net: a run's
+      name, or a `pluck` or `tone` by `freq`. Noise voices count as one sound across all colors. The budget is a safety net: a run's
       first dropped voice is a warning (a development page's too), so choose which
       hits to sound. A dropped voice stays dropped; later ones show as
-      `sound dropped "hit-9" thud: …`. Both runtimes drop the same voices.
+      `sound dropped "hit-9" thud: …`. Given the same voices in the same
+      order with the same start times, both runtimes make the same budget decisions.
     - Headless runs write `sound.wav` and `sound.png` (the waveform, a red mark at
-      each voice start, a gray line each second) beside the frames, and a
+      each voice start, a gray line each second) beside the snapshots, and a
       transcript line per voice (`sound sample "hit-3" ding #3`). The same voice
       renders the same samples in both runtimes.
     - In a browser, sound starts after the first click, key press or control
@@ -89,5 +96,9 @@
       separately when the figure first appears; a `sample` voice due while they
       load waits up to 0.25 s, then is dropped with a console line. Restart stops
       sounding voices.
-    - Replay from the start is exact. Seeking to a frame is not supported yet.
-    - Example: [`sound`](./src/examples/sound-tea.ts).
+    - Replaying the same score from the start requires matching the timing.
+      For untimed figures the browser uses elapsed time. Recordings omit
+      those intervals, so headless replay spaces inputs by `--input-ms`
+      (default 1000 milliseconds). Rapid presses can drop a voice live
+      that replay keeps. Seeking to a tick is not supported yet.
+    - Example: [`sound`](../src/examples/sound/figure.ts).

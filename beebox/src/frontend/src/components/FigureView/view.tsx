@@ -1,11 +1,12 @@
 /**
  * Figure card renderer — compiles the card's `entry` source and mounts the
- * resulting sketch through the per-runtime harness (FigureMount).
+ * resulting figure through the per-runtime harness (FigureMount).
  *
- * The card's `entry` (e.g. `attach/sketch.ts`) is resolved against the card
+ * The card's `entry` (e.g. `attach/figure.ts`) is resolved against the card
  * path, compiled by `/api/figure/module.js`, and dynamically imported. Compile
  * errors arrive as a `figureError` export (with `figureOutdated` when a
- * dapple type error names a removed call); runtime/mount errors are
+ * dapple type error names a retired spelling); a dapple figure's manifest
+ * arrives as `figureManifest`. Runtime/mount errors are
  * caught by the harness and surfaced through this component's notice state
  * (the React error boundary is only a backstop for synchronous render throws).
  * Every state — loading, a notice, the mounted figure — goes in one slot
@@ -22,7 +23,7 @@ import { useViewFileHelpers } from "../../hooks/useViewFileHelpers";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { fileChangeAt } from "../../lib/live-refresh";
 import { coerceFigureParams, parseDeclaredParams } from "../../lib/figure-params";
-import { figureNotice, type FigureNotice as NoticeInfo } from "../../lib/figure-dapple";
+import { figureNotice, type FigureManifest, type FigureNotice as NoticeInfo } from "../../lib/figure-dapple";
 import { LatestLoad } from "../../lib/latest-load";
 import { ViewErrorBoundary } from "../ViewErrorBoundary";
 import { Markdown } from "../Markdown/body";
@@ -37,15 +38,20 @@ import {
 } from "./FigureMount";
 import { FigureLayout, FigureNotice } from "./FigureLayout";
 
+/** The compiled entry's namespace: a dapple figure's named exports are its figure, which the wrapper mounts. */
 interface FigureModule {
   default?: FigureSketch;
   figureError?: string;
-  /** The removed call a dapple type error names: the sketch was written for the earlier dapple. */
+  /** The retired spelling a dapple type error names: the figure was written for the earlier dapple. */
   figureOutdated?: string;
-  /** A dapple sketch's `keys` export, which its factory's module literal need not repeat. */
-  keys?: unknown;
-  /** A dapple sketch's `gestures` export, likewise. */
-  gestures?: unknown;
+  /** A dapple figure's `dapple.json`, the fields its mount reads. */
+  figureManifest?: FigureManifest;
+}
+
+/** The manifest a dapple entry's directory holds (`dapple.json` beside the entry). */
+function manifestPathFor(entryPath: string): string {
+  const slash = entryPath.lastIndexOf("/");
+  return `${slash === -1 ? "" : entryPath.slice(0, slash + 1)}dapple.json`;
 }
 
 function parseRuntime(value: unknown): FigureRuntime | null {
@@ -116,8 +122,11 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
     void loadModule();
   }, [loadModule]);
 
-  // Live reload: recompile when the entry source changes on disk, or on a reconnect.
-  useLiveRefresh({ when: fileChangeAt(entryPath), refresh: () => { void loadModule(); } });
+  // Live reload: recompile when the entry source changes on disk, or on a
+  // reconnect; for a dapple figure, also when its manifest does.
+  const entryChanged = fileChangeAt(entryPath);
+  const manifestChanged = runtime === "dapple" && entryPath !== "" ? fileChangeAt(manifestPathFor(entryPath)) : null;
+  useLiveRefresh({ when: (event) => entryChanged(event) || manifestChanged?.(event) === true, refresh: () => { void loadModule(); } });
 
   const fileHelpers = useViewFileHelpers(apiBase);
   const report = useCardActivityReporter(data.path);
@@ -140,12 +149,12 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
   } else if (loading || mod === null) {
     slot = <StatusMessage busy className="p-4">Loading figure…</StatusMessage>;
   } else if (typeof sketch !== "function") {
-    slot = <FigureNotice notice={{ kind: "error", detail: "Figure source has no default-exported sketch" }} />;
+    slot = <FigureNotice notice={{ kind: "error", detail: "Figure source has no default export" }} />;
   } else {
     slot = (
       <ViewErrorBoundary onRetry={() => void loadModule()}>
         <FigureMount key={paramsKey} runtime={runtime} sketch={sketch} figure={figure} onError={onFigureError} declaredParams={declared}
-          report={report} moduleKeys={mod.keys} moduleGestures={mod.gestures} />
+          report={report} module={mod} {...(mod.figureManifest === undefined ? {} : { manifest: mod.figureManifest })} />
       </ViewErrorBoundary>
     );
   }

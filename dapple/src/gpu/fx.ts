@@ -76,7 +76,7 @@ const coarseSigma = (sigma: number, f: number): number => Math.sqrt(Math.max(blu
 /**
  * A glow's, shadow's or `blur`'s separable blur of layer `src` (device rectangle `rect`): at full resolution while σ
  * is small, else on a coarser grid, each axis its own factor f. The grid is the job's device space (inside a kept
- * picture, raster space before the placement's whole-pixel translation): `rect` extended so both ends are multiples
+ * symbol, raster space before the placement's whole-pixel translation): `rect` extended so both ends are multiples
  * of f, padded with transparency; each coarse texel is the mean of its f×f texels; the coarse layer is blurred with
  * σ/f (less what the resampling spreads); the result is read back bilinearly, coarse texel k's center at (k + 0.5)·f,
  * and cropped to `rect`. Premultiplied throughout.

@@ -205,7 +205,7 @@ export async function encodeLossy(o: { frames: readonly LossyFrame[]; size: { wi
     if (meta.pages === undefined || meta.pages < 2 || meta.delay === undefined) {
       rmSync(tmp, { force: true });
       await wholeFrames({ ...o, tmp });
-      return { shown: o.frames.length, bytes: settle(tmp, o.out), warnings: ["the encoder folded the frames into a still image, so each frame was written whole; the file is larger than usual"] };
+      return { shown: o.frames.length, bytes: settle(tmp, o.out), warnings: ["the encoder folded the frames into a still image, so each frame was written whole; the file is larger than usual (docs/pixel-art.md#exporting-an-animation)"] };
     }
     const want = sum(o.frames.map((f) => f.durationMs));
     const got = sum(meta.delay);

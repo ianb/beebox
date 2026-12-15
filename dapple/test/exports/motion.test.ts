@@ -8,6 +8,7 @@ import * as geometry from "@ianb/dapple/geometry";
 import * as motion from "@ianb/dapple/motion";
 import * as pixel from "@ianb/dapple/pixel";
 import * as random from "@ianb/dapple/random";
+import * as regions from "@ianb/dapple/regions";
 
 // The reviewed export list. Everything here is a pure function or a constant;
 // a new export must be added here deliberately, after checking it keeps no
@@ -21,12 +22,13 @@ test("each helper subpath exports exactly the reviewed pure helpers", () => {
   assert.deepEqual(Object.keys(motion).toSorted(), REVIEWED.toSorted());
   assert.deepEqual(Object.keys(random).toSorted(), ["hash", "noise1", "rng"]);
   assert.deepEqual(Object.keys(geometry).toSorted(), [
-    "add", "angle", "blendPose", "box", "cross", "dist", "dot", "fitCurve", "inCircle", "inEllipse", "inPath", "inPolygon", "inRect", "inRoundRect", "length", "lerpPoint", "normalize",
+    "add", "angle", "arcPoint", "blendPose", "box", "cross", "dist", "dot", "fitCurve", "inCircle", "inEllipse", "inPath", "inPolygon", "inRect", "inRoundRect", "length", "lerpPoint", "normalize",
     "onStroke", "polar", "poseRig", "project", "rectOverlap", "rectUnion", "reflect", "rigPoint", "ring", "rotate", "scale", "segmentIntersection", "sub", "twoBone", "wobble",
   ]);
   assert.deepEqual(Object.keys(color).toSorted(), ["mix", "oklch", "shift", "toSrgb"]);
   assert.deepEqual(Object.keys(pixel).toSorted(), ["MAX_PALETTE", "WGSL_NOISE", "gray", "ramp", "rampShader", "snapShader"]);
   assert.deepEqual(Object.keys(creature).toSorted(), ["blink", "breath", "gait", "strike", "sway", "trail", "walkGait"]);
+  assert.deepEqual(Object.keys(regions), ["regions"]);
   assert.equal(motion.TICKS_PER_SECOND, 60);
 });
 

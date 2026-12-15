@@ -15,7 +15,7 @@ import { FigureLayout, FigureNotice } from "../../../src/components/FigureView/F
 
 globalThis.React = React;
 
-const OUTDATED = { kind: "outdated", detail: "v.cache was removed: use v.picture" } as const;
+const OUTDATED = { kind: "outdated", detail: "d.cache was removed: use d.symbol" } as const;
 
 /** The page's visible text, one entry per text run. */
 function text(html: string): string[] {
@@ -29,7 +29,7 @@ void test("page mode keeps the description below a notice", async (t) => {
     description: React.createElement("p", null, "Balance the reaction by dragging molecules."),
     children: React.createElement(FigureNotice, { notice: OUTDATED }),
   }));
-  // The learner sees no technical line: `v.cache was removed` goes only to
+  // The learner sees no technical line: `d.cache was removed` goes only to
   // the console warning and `bbx figure run` (boxholder's wording, Checkpoint 5).
   t.check(text(html), [
     "This figure is being updated",

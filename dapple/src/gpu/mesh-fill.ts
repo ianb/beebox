@@ -1,28 +1,20 @@
-// A fill of several rings as triangles (mesh-geometry.ts). Rings all wound
+// A fill of several rings as triangles (mesh-geometry.ts). Under nonzero, rings all wound
 // one way fill their union, each triangulated alone (one shape id keeps an
 // overlap from blending twice). Otherwise the rings must each be simple and
-// not touch or cross one another, so the nonzero rule
+// not touch or cross one another, so the selected rule
 // fills the region inside a ring and outside the rings directly inside it
-// when the winding there is not zero. Each such face is its outer ring with
+// when its winding passes the rule. Each such face is its outer ring with
 // those inner rings bridged in as holes (a cut from each hole's leftmost
 // point to a vertex of the outer ring it can see, as earcut does), then ear
 // clipped. A triangulation whose area is not the faces' area is refused, so
 // a fill is meshed exactly or left to the ordinary path.
+import type { FillRule } from "../core/paint.js";
+import { insideByRule } from "../core/point-tests.js";
+import { ringArea } from "../scene/geometry/ring.js";
 import { triangulate } from "./mesh-geometry.js";
 import { isSimpleRing, withoutRepeats } from "./rings.js";
 
 const at = (r: readonly number[], i: number): [number, number] => [r[2 * i] ?? 0, r[2 * i + 1] ?? 0];
-
-export function areaOf(r: readonly number[]): number {
-  let a = 0;
-  const n = r.length / 2;
-  for (let i = 0; i < n; i++) {
-    const [x0, y0] = at(r, i);
-    const [x1, y1] = at(r, (i + 1) % n);
-    a += x0 * y1 - x1 * y0;
-  }
-  return a / 2;
-}
 
 const reversed = (r: readonly number[]): number[] => {
   const o: number[] = [];
@@ -73,10 +65,20 @@ function simple(ring: readonly number[]): boolean {
   const n = r.length / 2;
   if (n > 256) return isSimpleRing(ring);
   if (n < 3) return false;
+  // Reuse the endpoints across the quadratic pair check. Only edges
+  // with overlapping closed boxes can touch, including at a vertex.
+  const points = Array.from({ length: n }, (_, i) => at(r, i));
   for (let i = 0; i < n; i++) {
+    const a = points[i], b = points[(i + 1) % n];
+    if (a === undefined || b === undefined) return false;
+    const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]);
+    const y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
     for (let j = i + 2; j < n; j++) {
       if (i === 0 && j === n - 1) continue;
-      if (meet(at(r, i), at(r, (i + 1) % n), at(r, j), at(r, (j + 1) % n))) return false;
+      const c = points[j], d = points[(j + 1) % n];
+      if (c === undefined || d === undefined) return false;
+      if (Math.max(c[0], d[0]) < x0 || Math.min(c[0], d[0]) > x1 || Math.max(c[1], d[1]) < y0 || Math.min(c[1], d[1]) > y1) continue;
+      if (meet(a, b, c, d)) return false;
     }
   }
   return true;
@@ -151,13 +153,13 @@ function bridged(...[outer, holes]: [readonly number[], readonly (readonly numbe
   return ring;
 }
 
-/** Triangles for a fill of several simple rings that do not meet, by the nonzero rule; undefined when they meet or the result is not exact. */
-export function ringsTris(rings: readonly (readonly number[])[]): { pts: number[]; idx: number[] }[] | undefined {
+/** Triangles for a fill of several simple rings that do not meet, by the fill rule; undefined when they meet or the result is not exact. */
+export function ringsTris(rings: readonly (readonly number[])[], rule?: FillRule): { pts: number[]; idx: number[] }[] | undefined {
   if (!rings.every((r) => simple(r))) return undefined;
-  const areas = rings.map(areaOf);
-  // Rings all wound one way fill their union by the nonzero rule, overlapping or not: each is triangulated alone and
+  const areas = rings.map(ringArea);
+  // Rings all wound one way fill their union under nonzero, overlapping or not: each is triangulated alone and
   // drawn as one shape, whose single depth id keeps an overlap from blending twice.
-  if (areas.every((a) => a > 0) || areas.every((a) => a < 0)) {
+  if (rule !== "evenodd" && (areas.every((a) => a > 0) || areas.every((a) => a < 0))) {
     const each = rings.map((r) => ({ pts: [...r], idx: triangulate(r) }));
     return each.every((t) => t.idx !== undefined) ? each.map((t) => ({ pts: t.pts, idx: t.idx ?? [] })) : undefined;
   }
@@ -182,15 +184,15 @@ export function ringsTris(rings: readonly (readonly number[])[]): { pts: number[
   };
   const out: { pts: number[]; idx: number[] }[] = [];
   for (const [i, r] of rings.entries()) {
-    if (windingOf(i) === 0) continue;
+    if (!insideByRule(windingOf(i), rule)) continue;
     const outer = (areas[i] ?? 0) > 0 ? [...r] : reversed(r);
     const holes = rings.flatMap((h, k) => (parent[k] === i ? [(areas[k] ?? 0) < 0 ? [...h] : reversed(h)] : []));
     const pts = holes.length === 0 ? outer : bridged(outer, holes);
     const idx = triangulate(pts);
     if (idx === undefined || pts.length === 0) return undefined;
     let sum = 0;
-    for (let t = 0; t + 2 < idx.length; t += 3) sum += Math.abs(areaOf([...at(pts, idx[t] ?? 0), ...at(pts, idx[t + 1] ?? 0), ...at(pts, idx[t + 2] ?? 0)]));
-    const want = Math.abs(areaOf(outer)) - holes.reduce((a, h) => a + Math.abs(areaOf(h)), 0);
+    for (let t = 0; t + 2 < idx.length; t += 3) sum += Math.abs(ringArea([...at(pts, idx[t] ?? 0), ...at(pts, idx[t + 1] ?? 0), ...at(pts, idx[t + 2] ?? 0)]));
+    const want = Math.abs(ringArea(outer)) - holes.reduce((a, h) => a + Math.abs(ringArea(h)), 0);
     if (Math.abs(sum - want) > 1e-6 * Math.max(1, Math.abs(want))) return undefined;
     out.push({ pts, idx });
   }

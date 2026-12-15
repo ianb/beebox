@@ -5,6 +5,160 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- `run` suggests `sheet` after writing more than two snapshots.
+- `manifestFacts(module)` (`@ianb/dapple/headless`) returns the generated
+  fields of `dapple.json` for a module the host loaded itself.
+  `validateManifest` is also exported from `@ianb/dapple/sketch-check`,
+  which does not load the runner.
+
+- [Start](docs/start.md) with a working pinwheel, then find the
+  [message table](docs/input-messages.md#message-types) or copy the
+  [HTML host](docs/embed-html.md) to put it on your page.
+
+- `Style.opacity` fades the whole shape once, including overlapping fill
+  and stroke. Single paints need no extra layer.
+- `dapple run` lists image paths, explains rejected pointer inputs and
+  accepts `rest` as a snapshot without time. Rare faint bristle marks in
+  painted textures no longer warn. `dapple page` flags possible scrolling.
+- Installed guides and help use the package command. `agent-setup` reads
+  the project lockfile. Repository instructions stay in the checkout.
+  TypeScript hosts can import `@ianb/dapple/browser/figure.css` for side effects.
+- [`d.callouts`](docs/callouts.md) draws diagram labels and leaders in two
+  columns and warns about conflicts. `d.placeLabels` and `u.placeLabels`
+  return the positions and problems as data.
+
+- **Breaking visual change.** Seven brush presets look different. `marker`
+  has a chisel tip and limited build-up, `pencil` lays graphite, `chalk` skips
+  paper valleys and `wash` lays a smooth, feathered tint. `bristle` draws dry
+  tracks, `acrylic` runs dry sooner and `gouache` tapers without ridges.
+  `grain` has no effect on marker, wash or dry bristle. Sharp corners in
+  `oil` also turn more smoothly.
+- `oil` strokes taper into fine, dry streaks as pressure eases off. Light
+  starts and bristles that run dry before lift-off also taper smoothly.
+- `cli svg <figure-dir> [--moment <name>] [--out file.svg]` exports one
+  drawing without a GPU. Both SVG export paths include manifest titles and
+  descriptions. SVG now draws erase masks, pressure strokes, stamped brushes,
+  glow, shadow, color adjustments and approximations of wash and hatching.
+  [Renderer coverage](docs/svg.md) lists differences and all 17 blend modes.
+- **Breaking.** In `renderers.accepted`, remove `erase`, replace `effects`
+  with `shader` where needed and replace `brush` with the specific omissions
+  you accept (`bristle`, `smudge`, `wet`). `lighting` remains valid.
+- **Breaking.** The figure export, generated manifest field and mount
+  property `inputs` are now `accepts`. Rename `InputsDecl` to `AcceptsDecl`.
+  Replace `pointer: ["hold"]` with `pointer: ["down", "up"]`. Use `["up"]`
+  for release alone. Inputs files and a moment’s `inputs` keep their names.
+  See the [migration note](history/2026-12-14-migration-accepts.md).
+
+- **Breaking.** A declared `clock` now sends a `clock` message when the
+  visible reading changes, including midnight for `"date"`. Handle it in
+  exhaustive switches. Choose date, hour, minute or second. Recordings
+  preserve civil readings and their zone. Pin headless runs with `--clock`
+  and `--zone` or use `--date` alone. See [Wall clock](docs/contract.md#wall-clock).
+- Manifest checks no longer copy a whole bundle into each audited stack
+  or keep it in the module cache. The first guide now includes two complete
+  figures and the run command. Command help links to the relevant section.
+
+- **Breaking.** Pass a figure directory to `run`, `page`, `perf` and
+  `manifest`. Put the entry in `figure.ts` and metadata, moments and renderer
+  choices in `dapple.json`. Missing `accepts` means no inputs. Separate input
+  exports are errors. See the [migration guide](history/2026-12-14-migration-figure-directories.md).
+- Untimed figures with a supported first drawing default to SVG in the browser.
+  SVG reports unsupported features and labels named drawings. Mounts use the
+  manifest description and only add a focus stop for declared keys. Recordings
+  preserve the declared reduced motion preference.
+- Frame cost warnings apply to continuous time and consecutive requested ticks.
+  Timing still measures input responses.
+
+- **Breaking.** Figures with omitted or `"none"` time in `accepts` take
+  sequences without tick numbers and reject `--ticks`. Tick 0 hits the
+  initial drawing. `"request"` requires `wake`. Use `advance` to inspect
+  motion or `--ticks` to bound a continuous run. `sound` runs after
+  initialization and input batches and supports `at: "now"`. Use
+  `captures.json` for holds and untimed names. See the
+  [migration note](history/2026-12-14-migration-runs-and-wake.md).
+
+- **Breaking.** Declare dependencies in one `accepts` export, including
+  settings, buttons, keys, gestures and hints. Use `Msg<typeof accepts>`
+  and `UpdateTools<typeof accepts>`. Opt into ticks, seeded randomness,
+  `u.clock.date`, reduced motion and setting notifications.
+  Undeclared scripted actions fail. Declared pointers have no click count.
+  `cli manifest`
+  generates or checks the versioned mirror. See [the contract](docs/contract.md).
+
+- **Breaking.** Record with `d.symbol` and draw with `d.use` (formerly
+  `d.picture` and `d.place`). `DrawingSymbol` replaces `Picture` for recordings,
+  loaded images and pixel blocks. Use `DrawingSymbolOptions`, `UseOptions`,
+  the region camera's `use` option, `collectSymbolCosts` and `symbolCosts()`.
+  See [Symbols](docs/draw-symbols.md).
+- **Project skills.** `agent-setup --apply skill` links the skill under both
+  `.claude/skills` and `.agents/skills`. Add `--copy` for tools that need a
+  local copy. Copies do not track package updates.
+
+- **Breaking.** `DrawTools` (`d`), `UpdateTools` (`u`), `size`, `summary`,
+  `button` events and `press(name)`. Regions use `cullBox`, `referenceWidth`,
+  `minWidthPx` and `fadeOverPx`. Hosts use `mountFigure`, `attachFigure`,
+  `<DappleFigure>`, `dappleHandle` and `dapple-handle-ready`.
+  [Full rename table](history/2026-12-13-migration-names.md).
+
+- **Breaking.** `d.group(options, children)` replaces `d.at`. Groups draw
+  directly onto earlier artwork unless opacity below 1, a non-normal
+  blend, effects, lighting, their own clip or `isolate: true` makes them
+  composite as one. To preserve an old group's behavior, add
+  `isolate: true`. See [Migrating groups](history/2026-12-13-migration-group.md).
+
+- **SVG shapes and clips.** `d.polyline(points, style)` strokes an open
+  line and fills back to the start, as open paths already did. Set
+  `fillRule: "evenodd"` for holes independent of direction. Clips take
+  `clipRule` in the third argument of `d.clip` or beside a group's `clip`.
+  Both default to `"nonzero"`. GPU fills now keep self-crossing outlines
+  whose signed areas cancel.
+- **Image boxes.** `d.image(name, { width, height, preserveAspectRatio })`
+  draws the image fitted as in SVG (default `"xMidYMid meet"`). The one-argument
+  call returns a `DrawingSymbol`.
+
+- **Breaking. SVG names and degrees.** `weight` → `strokeWidth`, `cap` →
+  `strokeLinecap`, `join` → `strokeLinejoin`, `miterLimit` → `strokeMiterlimit`
+  (default 4), `dash` → `strokeDasharray` (all zeros draw solid), `dashOffset`
+  → `strokeDashoffset`. Text `size` → `fontSize`, `font` → `fontFamily`, `style`
+  → `fontWeight` and `fontStyle`. `triangle` → `polygon`, `ellipseGradient` →
+  `radialGradient`. Angles use degrees. `"none"` turns off fill or stroke.
+
+- **SVG path strings.** `d.path("M10 20 C30 0 50 0 70 20 Z", style)`,
+  `d.clip`, a group's `clip` and `inPath` read SVG path data, arcs included.
+  **Breaking** for computed paths. The five `PathCommand` tags are now
+  `M`, `L`, `Q`, `C`, `Z` in place of `move`, `line`, `quad`, `bezier`,
+  `close`. Regenerate old `cli partmap` data. SVG keeps path coordinates
+  at full precision for deep zoom.
+- **`@ianb/dapple/regions`.** Declare bounded drawings in paint order.
+  `regions` draws those in view and adds detail by on-screen width, with
+  an optional fade. Testing checks the bounds (docs/regions.md).
+- **Large symbols on the GPU.** Only visible runs compile and draw.
+  The renderer reuses a layer while its transform and visible
+  area stay fixed. Mesh chunks are shared by recorded run and flattening
+  step. Dense small fills can show the difference between four-sample
+  mesh edges and the area coverage of tiles (RENDERER.md).
+- **Powderhorn Picture Book.** Pinch stays where the gesture ends.
+  Zoom buttons still glide. The overview fades into regional tree canopy
+  outlines up close. Winter colors no longer require full-view image crops.
+- **Live SVG** keeps symbols' `<use>` elements across layer splits.
+  It drops a definition no frame has used for 600 frames, and keeps no
+  count limit: in Chrome a limit only made revisits slower.
+- **Errors at the sketch call.** Shapes, clips and text options are checked
+  there. Negative corner radii are refused. Symbol keys starting with
+  `regions:` or `detail:` are reserved, and two region sets cannot
+  declare the same key in one recorder.
+- **SVG drawing rules on both renderers.** Gradient offsets clamp and
+  never decrease. Empty gradients paint nothing and coincident endpoints
+  or a zero outer radius give the last color. Zero-length strokes show
+  round and square caps. Negative-size rounded boxes mirror their corners.
+- **Internal renames.** `core/region-layer.ts` is now `core/regions.ts`,
+  the point tests moved to `core/point-tests.ts`, and `StillLayers` in
+  `gpu/mesh-still.ts` became `PlacementCache` in `gpu/placement-cache.ts`.
+- **Stills, the per-frame tile limit and the square-tile recipe are gone.**
+  `d.still`, `export const stills` and the backdrop example are removed;
+  draw a backdrop as an ordinary symbol, and group parts of a large drawing
+  with `regions` (docs/regions.md). A frame now draws every raster tile it
+  needs. Bee Box drops its stills support when it next updates.
 - **`--scene` outlines are complete, with source lines.** A line now holds
   stroke weight (and cap, join, miter limit, dash when not the default), a
   polygon's or path's first points with a hash of all of them, a line's
@@ -17,9 +171,9 @@ us more. Every change lands here — hand-written and terse.
   by 0.001 shows), raster content, text line positions, a directional light's
   direction and a non-default paper are printed. `sceneOutline(scene, { colors, sites })`
   replaces `sceneOutline(scene, colors)`.
-- **`u.warn` and `v.warn`.** A sketch raises its own warning with
-  `u.warn(key, message)` in `update` or `v.warn(key, message)` in `draw`
-  (`console` is a type error in a sketch, and `u.log`/`v.log` carry no source
+- **`u.warn` and `d.warn`.** A sketch raises its own warning with
+  `u.warn(key, message)` in `update` or `d.warn(key, message)` in `draw`
+  (`console` is a type error in a sketch, and `u.log`/`d.log` carry no source
   line and force a frame capture). Headless: one `warn:` line per key and call
   line with the sketch's `file:line`, counted and failing `examples check`,
   forcing no capture; the closing summary and the transcript's last lines list
@@ -29,7 +183,7 @@ us more. Every change lands here — hand-written and terse.
 - **Select params are toggle buttons.** A `select` param is a row of toggle
   buttons, one per option, with native radios underneath. In the generated
   panel (DOM and React) the row wraps when long; placed over the canvas with
-  `v.control` it fills the box, and the headless stand-in draws the same
+  `d.control` it fills the box, and the headless stand-in draws the same
   buttons. Size such a box to fit every option.
 - **Help everywhere.** `cli --help`, `cli help <command>` and
   `cli <command> --help` (or `-h`) print each command's usage, what it does
@@ -47,13 +201,6 @@ us more. Every change lands here — hand-written and terse.
   center, gray and -ize. No API name changes; the `paint` example's param is
   `color` and its events file names it so. CSS color names in British
   spelling still parse.
-- **Stills.** `export const stills = { name: { width, height, scale?, draw } }`
-  declares a part of the scene that depends on nothing; `v.still(name)` is
-  its picture. `v.place(v.still(name), x, y, { under: true })` puts it
-  beneath everything the canvas draws, in a frame of one fixed shape
-  (background, the placement alone in its `v.at`, one plain `v.group`), so a
-  host can show it as an image; every headless run draws it live.
-  docs/stills.md; example `backdrop`.
 - **`v.control` in `<SketchFigure>` and the playground.** Both now place
   the input over the canvas and leave it out of the panel, as `mountSketch`
   does; the playground's Answer box example takes typed answers.

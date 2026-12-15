@@ -1,7 +1,7 @@
-// Sounds as data. A sketch's `sound(model, p)` returns the voices that exist;
-// each voice is one sound with a fixed start frame. The same id is the same
-// sound for the whole run, so the audio up to any frame depends only on the
-// voices declared up to that frame.
+// Sounds as data. A figure's `sound(model, p)` returns the voices that exist;
+// each voice is one sound with a fixed start tick. The same id is the same
+// sound for the whole run, so the audio up to any tick depends only on the
+// voices declared up to that tick.
 import { SketchUsageError } from "../errors.js";
 import { INSTRUMENTS } from "./instruments.js";
 import type { Instrument } from "./instruments.js";
@@ -12,8 +12,8 @@ import { midiOf } from "./notes.js";
 interface VoiceBase {
   /** Names the sound. Return the same id while the sound exists; a new id is a new sound. */
   readonly id: string;
-  /** The frame the sound starts on (60 frames a second by default). */
-  readonly at: number;
+  /** Start when first declared, or at this absolute tick in a timed figure. */
+  readonly at: number | "now";
   /** Loudness, 0..1 (default 0.5). */
   readonly gain?: number;
 }
@@ -67,6 +67,8 @@ export interface SampleVoice extends VoiceBase {
   /** Playback speed, 0.5..2 (default 1). Faster is higher and shorter. */
   readonly rate?: number;
 }
+
+export type ScheduledVoice = Voice & { readonly at: number };
 
 export type Voice = PluckVoice | ToneVoice | NoiseVoice | NoteVoice | SampleVoice;
 
@@ -151,9 +153,9 @@ export function assertVoice(voice: Voice): void {
       where,
       detail: `has unknown key "${key}" for a ${voice.kind}`,
     });
-  check(Number.isInteger(voice.at) && voice.at >= 0, {
+  check(voice.at === "now" || (Number.isSafeInteger(voice.at) && voice.at >= 0), {
     where,
-    detail: `"at" must be a frame number ≥ 0 (got ${String(voice.at)})`,
+    detail: `"at" must be a tick number ≥ 0 (got ${String(voice.at)})`,
   });
   check(inRange(voice.gain, { min: 0, max: 1 }), {
     where,
@@ -236,11 +238,11 @@ export function voiceDetail(voice: Voice): string {
   }
 }
 
-/** Most new voices one frame may declare. */
-export const MAX_NEW_PER_FRAME = 32;
+/** Most new voices one tick may declare. */
+export const MAX_NEW_PER_TICK = 32;
 
-/** How long a voice counts as sounding for the voice budget: a quarter second at 60 frames a second. */
-export const SOUNDING_FRAMES = 15;
+/** How long a voice counts as sounding for the voice budget: a quarter second at 60 ticks a second. */
+export const SOUNDING_TICKS = 15;
 /** Most voices of one sound that may sound at once; a new one past this is dropped. */
 export const MAX_SAME_SOUND = 4;
 /** Most voices that may sound at once; a new one past this is dropped. */
@@ -267,39 +269,41 @@ export interface Dropped {
   readonly cap: "same" | "all";
 }
 
-/** The warning for a run's first dropped voice: its start frame (a voice declared ahead counts on both sides) and the cap. */
+/** The warning for a run's first dropped voice: its start tick (a voice declared ahead counts on both sides) and the cap. */
 export function dropWarning(drop: Dropped): string {
   const { voice, cap } = drop;
-  const head = `sound "${voice.id}"${voiceDetail(voice)} (starts frame ${voice.at}) dropped: `;
+  const head = `sound "${voice.id}"${voiceDetail(voice)} (starts tick ${voice.at}) dropped: `;
   return cap === "same"
-    ? `${head}${MAX_SAME_SOUND} voices of the same sound already start within ${SOUNDING_FRAMES} frames of it. Return fewer voices of one sound close together (dapple docs, sound-samples).`
-    : `${head}${MAX_SOUNDING} voices already start within ${SOUNDING_FRAMES} frames of it. Return fewer voices close together (dapple docs, sound-samples).`;
+    ? `${head}${MAX_SAME_SOUND} voices of the same sound already start within ${SOUNDING_TICKS} ticks of it. Return fewer voices of one sound close together (docs/sound-samples.md#the-rules-of-voices).`
+    : `${head}${MAX_SOUNDING} voices already start within ${SOUNDING_TICKS} ticks of it. Return fewer voices close together (docs/sound-samples.md#the-rules-of-voices).`;
 }
 
 /**
  * The run's voices by id. A voice is one occurrence: re-declaring an id with
  * the same data is harmless, with different data is an error, and a new
- * voice may not start before the frame that declares it. A new voice is
+ * voice may not start before the tick that declares it. A new voice is
  * dropped when `MAX_SAME_SOUND` kept voices of the same sound, or
- * `MAX_SOUNDING` in all, start within `SOUNDING_FRAMES` of its start, before
+ * `MAX_SOUNDING` in all, start within `SOUNDING_TICKS` of its start, before
  * or after: each voice counts for that long whatever its length. The budget
- * is counted in frames, not sample lengths (the browser loads samples
+ * is counted in ticks, not sample lengths (the browser loads samples
  * later), so both runtimes drop the same voices.
  */
 export class Score {
-  #voices = new Map<string, { voice: Voice; key: string; kept: boolean }>();
+  #voices = new Map<string, { voice: ScheduledVoice; key: string; kept: boolean }>();
   /** Kept voices that may still count toward the budget. */
   #sounding: { at: number; sound: string }[] = [];
 
-  /** Add the voices `sound` returned after frame `frame`'s tick: the newly seen ones to play, and those the budget dropped. */
-  add(voices: readonly Voice[], frame: number): { added: Voice[]; dropped: Dropped[] } {
-    const added: Voice[] = [];
+  /** Add the voices `sound` returned after this tick: the newly seen ones to play, and those the budget dropped. */
+  add(...[voices, tick, timed = true]: [readonly Voice[], number, boolean?]): { added: ScheduledVoice[]; dropped: Dropped[] } {
+    const added: ScheduledVoice[] = [];
     const dropped: Dropped[] = [];
     let fresh = 0;
-    this.#sounding = this.#sounding.filter((s) => s.at > frame - SOUNDING_FRAMES);
-    for (const voice of voices) {
-      assertVoice(voice);
-      const key = JSON.stringify(voice, Object.keys(voice).toSorted());
+    this.#sounding = this.#sounding.filter((s) => s.at > tick - SOUNDING_TICKS);
+    for (const raw of voices) {
+      assertVoice(raw);
+      if (!timed && raw.at !== "now") throw new SketchUsageError({ detail: 'sound without time needs at: "now"' });
+      const key = JSON.stringify(raw, Object.keys(raw).toSorted());
+      const voice = { ...raw, at: raw.at === "now" ? tick : raw.at };
       const seen = this.#voices.get(voice.id);
       if (seen !== undefined) {
         if (seen.key !== key) {
@@ -309,15 +313,15 @@ export class Score {
         }
         continue;
       }
-      if (voice.at < frame) {
+      if (voice.at < tick) {
         throw new SketchUsageError({
-          detail: `sound: voice "${voice.id}" starts at frame ${voice.at}, before frame ${frame} where it was first declared`,
+          detail: `sound: voice "${voice.id}" starts at tick ${voice.at}, before tick ${tick} where it was first declared`,
         });
       }
       fresh += 1;
       const sound = soundOf(voice);
       // Earlier and later starts both count: a voice declared ahead (a delay) reserves its quarter second.
-      const now = this.#sounding.filter((s) => Math.abs(voice.at - s.at) < SOUNDING_FRAMES);
+      const now = this.#sounding.filter((s) => Math.abs(voice.at - s.at) < SOUNDING_TICKS);
       const cap = now.length >= MAX_SOUNDING ? "all" : now.filter((s) => s.sound === sound).length >= MAX_SAME_SOUND ? "same" : undefined;
       this.#voices.set(voice.id, { voice: { ...voice }, key, kept: cap === undefined });
       if (cap === undefined) {
@@ -327,16 +331,16 @@ export class Score {
         dropped.push({ voice, cap });
       }
     }
-    if (fresh > MAX_NEW_PER_FRAME) {
+    if (fresh > MAX_NEW_PER_TICK) {
       throw new SketchUsageError({
-        detail: `sound: ${fresh} new voices on frame ${frame} (at most ${MAX_NEW_PER_FRAME})`,
+        detail: `sound: ${fresh} new voices on tick ${tick} (at most ${MAX_NEW_PER_TICK})`,
       });
     }
     return { added, dropped };
   }
 
   /** Every voice kept, in first-seen order. */
-  voices(): Voice[] {
+  voices(): ScheduledVoice[] {
     return [...this.#voices.values()].filter((entry) => entry.kept).map((entry) => entry.voice);
   }
 

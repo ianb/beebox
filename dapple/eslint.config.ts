@@ -15,26 +15,26 @@ const base = vibeCheck({
   ignores: ["**/*.mjs", "out/**"],
 });
 
-// The TEA discipline (see docs/contract.md) applies to TEA sketches only: it keys off
-// the `*-tea.ts` filename convention. `configs.recommended` bundles the tea/* rules,
+// The TEA discipline (see docs/contract.md) applies to TEA figures only: it keys off
+// the `figure.ts` entry and `*-tea.ts` helpers. `configs.recommended` bundles the tea/* rules,
 // the no-restricted-imports framework restriction and type-aware Msg-switch
 // exhaustiveness (src/ and test/ are in the tsconfig include); it only ADDS rules
 // on top of the preset, or repeats a preset rule with the preset's options.
 const teaSketches = teaPlugin.configs.recommended;
 
-// Boxholder-authorized loosening for sketches only (src/examples, and the
-// renderer fixture sketches in test/gpu/<name>/), and the site's gallery pieces
+// Boxholder-authorized loosening for figures only (src/examples, and the
+// renderer fixture figures in test/gpu/<name>/), and the site's gallery figures
 // (boxholder, 2026-12-09: "examples don't have to fit our strict lint").
-// 2026-07-14: sketches carry declarative scene data (palettes, layer configs,
+// 2026-07-14: figures carry declarative scene data (palettes, layer configs,
 // creature geometry) that the preset's library-code cap of 300 punishes.
-// 2026-11-11: a sketch is a drawing iterated in short render cycles, not
+// 2026-11-11: a figure is a drawing iterated in short render cycles, not
 // long-lived library code; the brush round-1 drawers each rewrote working
 // helpers to satisfy these rules before their first render. Relaxed are the
 // rules they hit: positional/default params, function and file length, `1.0`
 // literals, plain `Error`, and in-place `reverse()`. Unused-variable and type
 // rules stay.
 const sketchLineBudget = {
-  files: ["src/examples/**/*.ts", "test/gpu/*/*-tea.ts", "gallery/**/*-tea.ts"],
+  files: ["src/examples/**/*.ts", "test/gpu/*/*-tea.ts", "gallery/**/*-tea.ts", "**/figure.ts"],
   rules: {
     "max-lines": "off",
     "max-params": "off",

@@ -175,18 +175,18 @@ export function renderVoice(
 }
 
 /**
- * All voices mixed onto one track covering `frames` frames at `fps`. A voice
- * starts at its `at` frame; the part past the last frame is cut. The sum is
+ * All voices mixed onto one track covering `ticks` ticks at `tickRate`. A voice
+ * starts at its `at` tick; the part past the last tick is cut. The sum is
  * clipped at ±1, as a browser's audio output does.
  */
 export function mix(
   voices: readonly Voice[],
-  timing: { frames: number; fps: number } & RenderOptions,
+  timing: { ticks: number; tickRate: number } & RenderOptions,
 ): Float32Array<ArrayBuffer> {
-  const { frames, fps, sampleRate } = timing;
-  const out = new Float32Array(Math.ceil((frames / fps) * sampleRate));
+  const { ticks, tickRate, sampleRate } = timing;
+  const out = new Float32Array(Math.ceil((ticks / tickRate) * sampleRate));
   for (const voice of voices) {
-    const start = Math.round((voice.at / fps) * sampleRate);
+    const start = Math.round(((voice.at === "now" ? 0 : voice.at) / tickRate) * sampleRate);
     if (start >= out.length) continue;
     const samples = renderVoice(voice, timing);
     const end = Math.min(out.length, start + samples.length);

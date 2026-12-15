@@ -1,0 +1,9 @@
+[
+  { "tick": 10, "type": "mousedown", "target": "lamp-b" },
+  { "tick": 15, "type": "snapshot", "label": "b catches" },
+  { "tick": 20, "type": "snapshot", "label": "b dips" },
+  { "tick": 40, "type": "mousedown", "target": "lamp-a" },
+  { "tick": 48, "type": "mousedown", "target": "lamp-c" },
+  { "tick": 60, "type": "snapshot", "label": "b full, a and c warming" },
+  { "tick": 119, "type": "snapshot", "label": "all lit" }
+]

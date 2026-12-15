@@ -1,0 +1,15 @@
+[
+  { "type": "mousedown", "x": 240, "y": 160 },
+  { "type": "mousepath", "points": [[240, 160], [251.25, 156.25], [262.5, 152.5], [273.75, 148.75], [285, 145], [296.25, 141.25], [307.5, 137.5], [318.75, 133.75], [330, 130]] },
+  { "type": "mouseup", "x": 330, "y": 130 },
+  { "type": "wheel", "x": 240, "y": 160, "dx": 0, "dy": 40 },
+  { "type": "pinch", "target": "market", "scale": 1.6 },
+  { "type": "mousedown", "target": "market" },
+  { "type": "mouseup", "target": "market" },
+  { "type": "html", "event": "link", "key": "card-market", "msg": "boathouse" },
+  { "type": "html", "event": "link", "key": "card-boathouse", "msg": "mill" },
+  { "type": "html", "event": "close", "key": "card-mill" },
+  { "type": "html", "event": "press", "key": "zoom-out" },
+  { "type": "html", "event": "press", "key": "zoom-out" },
+  { "type": "snapshot", "label": "zoomed out two steps" }
+]

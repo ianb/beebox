@@ -1,5 +1,5 @@
 // The scene as an indented outline (`run --scene`): one node per line, then
-// each picture version the frame placed, once, with its body. Also the name a
+// each symbol version the frame placed, once, with its body. Also the name a
 // node takes in an error's node path (`nodeName`).
 //
 // A light's line says how bright it makes the floor at its brightest (drawing-
@@ -11,7 +11,7 @@
 // white floor shows there, ambient alone and with this light.
 import type { CallSite } from "../call-site.js";
 import type { ColorParser } from "../colors.js";
-import type { LightRec, LightingRec, PictureVersion, PixelsVersion, Scene, SceneNode, ShapeNode } from "../nodes.js";
+import type { LightRec, LightingRec, SymbolVersion, PixelsVersion, Scene, SceneNode, ShapeNode } from "../nodes.js";
 import { bytesHash, fieldsText, paperText, geomText, paintText, r, shapesText, siteText, strokeDetail, styleExtra, textDetail } from "./parts.js";
 
 const r2 = (n: number): string => n.toFixed(2);
@@ -51,8 +51,8 @@ function peakOf(l: LightRec): number {
 function peakPlace(l: LightRec): string {
   if (l.kind === "directional") return "everywhere";
   const at = `(${r(l.at[0])},${r(l.at[1])})`;
-  if (l.kind === "point" || l.cone >= Math.PI) return `below ${at}`;
-  return `beside ${at} on its beam, toward ${r(l.direction)} rad`;
+  if (l.kind === "point" || l.cone >= 180) return `below ${at}`;
+  return `beside ${at} on its beam, toward ${r(l.direction)}°`;
 }
 
 /** ` peak +X` where it peaks and, inside a known lit group, what a white floor there shows. */
@@ -71,17 +71,19 @@ function peakText(l: LightRec, a: { colors: ColorParser | undefined; lighting: L
   return `${head}, over ambient ${r2(base)} (a white floor there: ${r2(before)} → ${r2(after)})`;
 }
 
-/** A picture version's name in messages: its key and its deps. */
-export function versionName(v: Pick<PictureVersion | PixelsVersion, "kind" | "key" | "deps">): string {
+/** A symbol version's name in messages: its key and its deps. */
+export function versionName(v: Pick<SymbolVersion | PixelsVersion, "kind" | "key" | "deps">): string {
   return `${v.kind} "${v.key}"${v.deps === undefined ? "" : ` ${JSON.stringify(v.deps)}`}`;
 }
 
 function shapeLine(n: ShapeNode): string {
   const s = n.style;
-  return `${n.call} ${geomText(n.geom)} fill ${paintText(s.fill)} stroke ${paintText(s.stroke)}${strokeDetail(s)}${styleExtra(s)}`;
+  const winding = n.geom.kind === "path" || (n.geom.kind === "poly" && n.call !== "line") || n.geom.rule !== undefined;
+  const rule = winding ? ` fillRule ${n.geom.rule ?? "nonzero"}` : "";
+  return `${n.call} ${geomText(n.geom)}${rule} fill ${paintText(s.fill)} stroke ${paintText(s.stroke)}${strokeDetail(s)}${styleExtra(s)}`;
 }
 
-/** What a line needs beyond its node: for a light, the color parser and the lit group around it, if known; for any node, where the sketch made it. */
+/** What a line needs beyond its node: for a light, the color parser and the lit group around it, if known; for any node, where the figure made it. */
 interface LightContext {
   readonly colors: ColorParser | undefined;
   readonly lighting: LightingRec | undefined;
@@ -95,7 +97,7 @@ function nodeLine(n: SceneNode, cx: LightContext): string {
     case "background":
       return `background ${paintText(n.paint)}`;
     case "at":
-      return `at [${n.matrix.map((v) => Math.round(v * 1000) / 1000).join(", ")}]`;
+      return `at [${n.matrix.join(", ")}]`;
     case "group": {
       const fx = n.effects === undefined ? "" : ` effects ${fieldsText(n.effects)}`;
       const l = n.lighting;
@@ -114,8 +116,8 @@ function nodeLine(n: SceneNode, cx: LightContext): string {
       const l = n.light;
       return `light ${l.kind} at (${r(l.at[0])},${r(l.at[1])}) height ${r(l.height)} ${l.color} energy ${r(l.energy)} reach ${r(l.reach)}${l.kind === "point" ? "" : ` direction ${r(l.direction)}`}${l.kind === "spot" ? ` cone ${r(l.cone)}` : ""}${peakText(l, cx)}`;
     }
-    case "place":
-      return `place ${versionName(n.picture)} at (${r(n.x)},${r(n.y)}) opacity ${n.opacity} blend ${n.blend}${n.erase ? " erase" : ""}${n.multiply === undefined ? "" : ` multiply ${n.multiply}`}${n.tint === undefined ? "" : ` tint ${n.tint}`}${n.material === undefined ? "" : ` material ${fieldsText(n.material)}`}`;
+    case "use":
+      return `use ${versionName(n.symbol)} at (${r(n.x)},${r(n.y)}) opacity ${n.opacity} blend ${n.blend}${n.erase ? " erase" : ""}${n.multiply === undefined ? "" : ` multiply ${n.multiply}`}${n.tint === undefined ? "" : ` tint ${n.tint}`}${n.material === undefined ? "" : ` material ${fieldsText(n.material)}`}`;
   }
 }
 
@@ -128,7 +130,7 @@ function namedLine(n: SceneNode, cx: LightContext): string {
   return `${line.slice(0, cut)} ${JSON.stringify(name)}${line.slice(cut)}`;
 }
 
-function outlineInto(out: string[], args: { nodes: readonly SceneNode[]; depth: number; versions: Set<PictureVersion | PixelsVersion>; cx: LightContext }): void {
+function outlineInto(out: string[], args: { nodes: readonly SceneNode[]; depth: number; versions: Set<SymbolVersion | PixelsVersion>; cx: LightContext }): void {
   const pad = "  ".repeat(args.depth);
   for (const n of args.nodes) {
     out.push(pad + namedLine(n, args.cx) + siteText(n, args.cx.sites));
@@ -141,40 +143,40 @@ function outlineInto(out: string[], args: { nodes: readonly SceneNode[]; depth: 
       outlineInto(out, { ...args, nodes: n.children, depth: args.depth + 1 });
     } else if (n.kind === "group") {
       outlineInto(out, { ...args, nodes: n.children, depth: args.depth + 1, cx: n.lighting === undefined ? args.cx : { ...args.cx, lighting: n.lighting } });
-    } else if (n.kind === "place") {
-      args.versions.add(n.picture);
+    } else if (n.kind === "use") {
+      args.versions.add(n.symbol);
     }
   }
 }
 
 /**
- * The scene as an indented outline, one node per line, then the picture versions it places. With `colors`, each
+ * The scene as an indented outline, one node per line, then the symbol versions it places. With `colors`, each
  * light says how much it adds where it peaks and, inside a lit group, what a white floor there shows. With `sites`
- * (a frame's `sites`), each node ends with `  @file:line`, where the sketch made it.
+ * (a frame's `sites`), each node ends with `  @file:line`, where the figure made it.
  */
 export function sceneOutline(scene: Scene, a?: { colors?: ColorParser | undefined; sites?: WeakMap<SceneNode, CallSite> | undefined }): string {
   const colors = a?.colors;
   const sites = a?.sites;
   const out = [`scene ${scene.width}×${scene.height}`];
-  const versions = new Set<PictureVersion | PixelsVersion>();
+  const versions = new Set<SymbolVersion | PixelsVersion>();
   outlineInto(out, { nodes: scene.children, depth: 1, versions, cx: { colors, lighting: undefined, sites } });
-  const done = new Set<PictureVersion | PixelsVersion>();
+  const done = new Set<SymbolVersion | PixelsVersion>();
   for (const v of versions) {
     if (done.has(v)) continue;
     done.add(v);
-    out.push(`${versionName(v)} ${r(v.width)}×${r(v.height)}${v.kind === "picture" && !v.sized ? ` sized to its drawing from (${r(v.x)}, ${r(v.y)})` : ""}${v.kind === "picture" ? paperText(v.paper) : ` #${bytesHash(v.data)}`}`);
-    if (v.kind === "picture") outlineInto(out, { nodes: v.children, depth: 1, versions, cx: { colors, lighting: undefined, sites } });
+    out.push(`${versionName(v)} ${r(v.width)}×${r(v.height)}${v.kind === "symbol" && !v.sized ? ` sized to its drawing from (${r(v.x)}, ${r(v.y)})` : ""}${v.kind === "symbol" ? paperText(v.paper) : ` #${bytesHash(v.data)}`}`);
+    if (v.kind === "symbol") outlineInto(out, { nodes: v.children, depth: 1, versions, cx: { colors, lighting: undefined, sites } });
   }
   return out.join("\n");
 }
 
-/** A node's name in a path: its group name or picture key when it has one, else its call and place among its siblings (1-based). */
+/** A node's name in a path: its group name or symbol key when it has one, else its call and place among its siblings (1-based). */
 export function nodeName(n: SceneNode, index: number): string {
   switch (n.kind) {
     case "group":
       return n.name === undefined ? `group #${index}` : `group ${JSON.stringify(n.name)}`;
-    case "place":
-      return `place ${n.picture.kind} ${JSON.stringify(n.picture.key)}`;
+    case "use":
+      return `use ${n.symbol.kind} ${JSON.stringify(n.symbol.key)}`;
     case "shape":
       return `${n.call} #${index}`;
     case "background":

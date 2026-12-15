@@ -1,47 +1,75 @@
-- id: layout-index
+- id: draw-layout-route
   kind: api
   tier: index
-  why: "inventory unknown unknowns: v.bounds, v.row and v.column (diagnostics-inventory.md:116)."
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `d.clip`
+
+- id: layout-index
+  kind: api
+  tier: topic
+  why: "inventory unknown unknowns: d.bounds, d.row and d.column (diagnostics-inventory.md:116)."
   evidence: ["seen: stage A music box run 2 and stage C music box 2 of 2 read Scopes, then searched src for ClipShape (the v.clip shape argument)"]
   source: TEA.md#scopes
   text: |
-    scopes `v.at`, `v.group`, `v.mask`, `v.clip`, `v.paper`; layout `v.bounds(drawing)`, `v.row`, `v.column`
+    containers `d.group` with `isolate`, `d.mask`, `d.clip`, `d.paper`; layout `d.bounds(drawing)`, `d.row`, `d.column`
 
 - id: scopes-scope-takes-children
   kind: feature
   tier: topic
   source: TEA.md#scopes
   text: |
-    Each scope takes its children as its last argument and returns one node.
+    Each container takes a drawing as its children and returns one node.
 
 - id: scopes-at
   kind: api
   tier: topic
   source: TEA.md#scopes
   text: |
-    - `v.at({ translate?: [x, y], rotate?: radians, scale?: n | [sx, sy], skew?:
-      [x, y], matrix?: [a, b, c, d, e, f], pivot?: [x, y] }, children)` transforms
-      its children. The options apply as Canvas2D calls in the order matrix,
-      translate, rotate, skew, scale, so `scale` acts on the points first. `pivot`
-      is a point in the children's coordinates that `rotate`, `skew` and `scale`
-      keep in place (CSS `transform-origin`); `translate` still moves it. A needle
-      turning about its base at `(bx, by)`: `v.at({ rotate: a, pivot: [bx, by] },
-      needle)`. For another order, nest `at` calls. It has no layer: `erase`
-      inside it erases the canvas beneath.
-    - `v.group({ name?, opacity?, blend?, effects?, lighting?, clip? }, children)`
-      draws its children on their own layer, then composites the layer once.
-      `erase` inside a group erases only the group's pixels. `effects` adds blur,
-      a glow, a drop shadow, color adjustments, a wash or hatching; `lighting`
-      lights it (see [BRUSHES.md](./BRUSHES.md#effects)). `name` labels the group
-      in warnings and `--scene` outlines.
-    - `v.mask(maskArt, children)` keeps `children` where `maskArt` paints, in
-      proportion to its alpha: a gradient in the mask fades them out. Unlike
-      `clip`, the mask is any drawing and its edge can be soft. Like `group`, the
-      children draw on their own layer.
-    - `v.clip(shape, children)` clips its children to a polygon or path, or to the
-      union of an array of them.
-    - `v.paper(settings, children)` sets the paper grain for the brushes and
-      effects in its children (see [BRUSHES.md](./BRUSHES.md#paper)).
+    - `d.group(options, children)` works like SVG's `<g>`. Use `d.group({}, children)`
+      to keep several drawings together. Give the group a `name` for hits,
+      warnings and `--scene` outlines. `hitPad` adds room for a near miss.
+    - Use structured transform fields. For example, `d.group({ rotate: 30,
+      pivot: [80, 60] }, needle)` turns the needle about its base. There is
+      no `transform` string. The fields compose in this order, so `scale`
+      acts on a point first. Nest groups for another order.
+      1. `matrix: [a, b, c, d, e, f]` as in Canvas2D
+      2. `translate: [x, y]`
+      3. `rotate: degrees` clockwise
+      4. `skew: [x, y]` with both angles in degrees
+      5. `scale: n` or `scale: [sx, sy]`
+
+      The optional `pivot: [x, y]` is in the children's coordinates. Rotation,
+      skew and scale keep it fixed (CSS `transform-origin`). Translation moves it.
+    - A plain group draws directly over earlier artwork. A child with
+      `blend: "multiply"` multiplies against that artwork and a child with
+      `erase: true` can cut through it.
+    - An **isolated** group starts on transparent pixels. Its children can blend
+      with or erase only what the group has drawn. Set `isolate: true` to force
+      this. Isolation also happens automatically for `opacity` below 1, a
+      `blend` other than `"normal"`, or any supplied `effects`, `lighting` or
+      `clip`. Even `effects: {}` counts. `isolate: false` means automatic,
+      like omitting it, so overlapping children still fade as one.
+    - The transform surrounds the whole group, including its effects and clip.
+      In those coordinates dapple draws the children, applies `lighting`, then
+      [effects](effects.md), then the group's own `clip` with its `clipRule`.
+      It applies `opacity` once and combines the result with the backdrop using
+      `blend`. A separate `d.clip` inside the group cuts before the effects
+      and does not itself isolate its children.
+    - Isolation is decided on each draw. If only `opacity` causes isolation,
+      reaching exactly 1 lets a multiply child see the backdrop again. Use
+      `d.group({ opacity: fade, isolate: true }, children)` to keep the same
+      blending behavior through the last image.
+    - `d.mask(maskArt, children)` keeps `children` where `maskArt` paints, in
+      proportion to its alpha. A gradient in the mask fades them out. The
+      mask can be any drawing and its edge can be soft. The children draw in
+      isolation. Hits use mask geometry without sampling alpha.
+      See [Rules and gaps](input-hits.md#rules-and-gaps).
+    - `d.clip(shape, children, { clipRule? }?)` clips its children to a polygon
+      or path, or to the union of an array of them.
+    - `d.paper(settings, children)` sets the paper grain for the brushes and
+      effects in its children (see [brush-gestures.md](brush-gestures.md)).
 
 - id: clip-shape-arg
   kind: api
@@ -50,26 +78,35 @@
   evidence: ["seen: stage A music box 2, stage C music box 1 and 2 searched src for ClipShape after reading Scopes", "audit: src/core/paint.ts:363 ClipShape = readonly Vec2[] | readonly PathCommand[]; src/core/tea.ts:282", "seen: stage D music box 2 and E music box 2 searched src for ClipShape after opening draw-layout.md; C music box 3 searched src for it; D music box 1 rewrote its first clip shape argument"]
   source: new
   text: |
-    - `v.clip(shape, children)`: `shape` is a `ClipShape`, either a polygon as
-      `Vec2` points (`[[x, y], …]`) or `path` commands (`[["move", x, y],
-      ["line", x, y], …, ["close"]]`), or an array of these for their union.
-      `v.curvePath(points, closed?)` gives a smooth outline as path commands.
+    - `d.clip(shape, children)` and `d.group({ clip: shape, isolate: true }, children)` take
+      one `ClipShape` or an array of them for their union. Each shape can be a
+      polygon of `Vec2` points (`[[x, y], …]`), an SVG path string
+      (`"M0 0 H40 V60 Z"`) or path commands (`[["M", x, y], ["L", x, y], …, ["Z"]]`).
+      `d.curvePath(points, closed?)` gives a smooth outline as path commands.
+    - `d.clip(shape, children, { clipRule: "evenodd" })` and
+      `d.group({ clip: shape, clipRule: "evenodd", isolate: true }, children)` cut holes
+      at every second crossing, regardless of direction. The default
+      `"nonzero"` counts crossings with direction. Each shape closes for
+      clipping and uses the rule separately, then the shapes form a union.
+      Their overlap stays visible and takes hits. Use one path with several
+      subpaths for holes.
 
 - id: scopes-effects
   kind: feature
   tier: topic
   source: TEA.md#scopes
   text: |
-    Example: [`effects`](./src/examples/effects-tea.ts) — `mask` fades a reflection out with a gradient.
+    Example: [`effects`](./src/examples/effects/figure.ts) — `mask` fades a reflection out with a gradient.
 
 - id: layout-bounds
   kind: feature
   tier: topic
   source: TEA.md#layout
   text: |
-    `v.bounds(drawing)` returns the layout box of any drawing of this frame:
+    `d.bounds(drawing)` returns the layout box of any drawing made in this call to `draw`:
     `{ x, y, w, h, baseline }` in the coordinates where it is returned, or `null`
-    when it draws nothing. Measure a component's result instead of writing a
+    when it has no layout box. An unpainted shape can reserve space. A mask
+    uses its body's box and ignores the mask artwork. Measure a component's result instead of writing a
     second function that computes its size.
 
 - id: layout-textbounds
@@ -77,12 +114,12 @@
   tier: topic
   source: TEA.md#layout
   text: |
-    - A shape is its geometry (a path by its curve) plus half its stroke weight.
+    - A shape is its geometry (a path by its curve) plus half its stroke width.
       Miter spikes, brush wobble and effects are not counted.
     - Text is exactly what `textBounds` gives. `baseline` is the first text's
       alphabetic baseline y, or `null` when the drawing has no text or a rotation
       or skew turns it.
-    - A placed picture is its box: `width × height` from its origin, or for one
+    - A placed symbol is its box: `width × height` from its origin, or for one
       that sizes itself, the box around what it paints. Backgrounds, lights and
       `erase` shapes add nothing; a clip cuts the box.
     - Measuring does not return the drawing: return it as well, or testing mode
@@ -93,10 +130,10 @@
   tier: topic
   source: TEA.md#layout
   text: |
-    `v.row(options, children)` and `v.column(options, children)` place their
+    `d.row(options, children)` and `d.column(options, children)` place their
     children one after another by their layout boxes and return one node, which
     can go in another row or column. Options: `x`, `y` (default 0), `gap`
-    (default 0), `align`, `valign`, with `v.text`'s names. Draw each child at
+    (default 0), `align`, `valign`, with `d.text`'s names. Draw each child at
     `(0, 0)` and let the flow move it:
 
 - id: layout-column-example
@@ -105,9 +142,9 @@
   source: TEA.md#layout
   text: |
     ```ts
-    v.column({ x: 300, y: 330, gap: 6, align: "center" }, [
-      v.text("Left pan", { x: 0, y: 0 }, LABEL),
-      v.row({ gap: 4, valign: "baseline" }, model.left.map((w) => v.text(`${w} g`, { x: 0, y: 0 }, SMALL))),
+    d.column({ x: 300, y: 330, gap: 6, align: "center" }, [
+      d.text("Left pan", { x: 0, y: 0 }, LABEL),
+      d.row({ gap: 4, valign: "baseline" }, model.left.map((w) => d.text(`${w} g`, { x: 0, y: 0 }, SMALL))),
     ])
     ```
 
@@ -123,14 +160,14 @@
       `"center"` or `"right"`.
     - A column runs top to bottom. `align` lines each child up and says what `x`
       is; `valign` (`"top"`, `"middle"`, `"bottom"`) places the whole column about
-      `y`. A column's baseline is its first child's, so a column sits in a
-      baseline row by its first line.
+      `y`. A column takes the first available baseline, skipping children
+      without one.
     - Each child is moved by its box, so a child drawn at its own `(0, 0)` and one
       drawn at `(240, 80)` land the same. A child that draws nothing a layout can
       place (`null`, a light) takes no room and no gap.
     - Every node in the flattened children is one item. A component that returns
       a list (an arrow as a line and a head) becomes two items with a gap
-      between; wrap it to make one: `v.at({}, arrow(v))`.
+      between; wrap it to make one: `d.group({}, arrow(d))`.
     - The positions are fixed when the call returns. Text with `keepInside` that
       later slides back inside the canvas moves alone; the flow keeps the box
       from the call, so the text can then overlap its neighbor.
@@ -140,4 +177,4 @@
   tier: topic
   source: TEA.md#layout
   text: |
-    Example: [`scale`](./src/examples/scale-tea.ts) — a caption laid out as a column holding a row.
+    Example: [`scale`](./src/examples/scale/figure.ts) — a caption laid out as a column holding a row.

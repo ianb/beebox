@@ -1,0 +1,14 @@
+[
+  { "tick": 10, "type": "mousedown", "target": "bar-0" },
+  { "tick": 20, "type": "mousedown", "target": "bar-2" },
+  { "tick": 30, "type": "mousedown", "target": "bar-4" },
+  { "tick": 34, "type": "mousedown", "x": 120, "y": 60 },
+  { "tick": 40, "type": "mousedown", "target": "bar-3" },
+  { "tick": 50, "type": "mousedown", "target": "bar-5" },
+  { "tick": 60, "type": "mousedown", "target": "bar-7" },
+  { "tick": 64, "type": "mousedown", "x": 300, "y": 50 },
+  { "tick": 70, "type": "mousedown", "target": "bar-6" },
+  { "tick": 80, "type": "mousedown", "target": "bar-1" },
+  { "tick": 84, "type": "snapshot", "label": "every bar played" },
+  { "tick": 130, "type": "snapshot", "label": "end" }
+]

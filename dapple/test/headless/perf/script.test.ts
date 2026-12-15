@@ -18,11 +18,17 @@ test("a script reads as steps, in a list or under steps", () => {
     { do: "wheel", at: [10, 20], dx: 100, ms: 500 },
     { do: "param", name: "cmd", values: ["{i} pan"], ms: 100, every: 20, label: "stream" },
     { do: "idle", ms: 50 },
+    { do: "press", name: "reset" },
   ];
   const read = readScript(file({ steps }));
   assert.deepEqual(read.steps[0], { do: "wheel", at: [10, 20], dx: 100, dy: 0, ms: 500 });
   assert.deepEqual(read.steps[1], { do: "param", name: "cmd", values: ["{i} pan"], ms: 100, every: 20, label: "stream" });
-  assert.deepEqual(readScript(file(steps)).steps.length, 3);
+  assert.deepEqual(read.steps[3], { do: "press", name: "reset" });
+  assert.deepEqual(readScript(file(steps)).steps.length, 4);
+});
+
+test("MIGRATION-HINT trigger is now press in a performance script", () => {
+  assert.throws(() => readScript(file([{ do: "trigger", name: "reset" }])), /"trigger" was renamed to "press"/u);
 });
 
 test("a bad step is refused, naming it", () => {

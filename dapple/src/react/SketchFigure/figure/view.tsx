@@ -1,7 +1,10 @@
-// <SketchFigure> — the browser TEA runner as a React component. This file is
+import { clockSettings } from "../../../browser/runtime/live-clock.js";
+import { presentationOptions } from "../../../browser/presentation.js";
+import type { AttachFigureOptions } from "../../../browser/mount.js";
+// <DappleFigure> — the browser TEA runner as a React component. This file is
 // mounting + prop plumbing + lifecycle ONLY; the runtime lifecycle (GPU device,
-// runtime, input wiring, teardown) is delegated to `attachSketch`
-// (src/browser/mount.ts), the same implementation the imperative `mountSketch`
+// runtime, input wiring, teardown) is delegated to `attachFigure`
+// (src/browser/mount.ts), the same implementation the imperative `mountFigure`
 // uses. The device opens asynchronously: until `ready`, the toolbar and the
 // param controls are disabled, and the latest controlled params and play state
 // are applied when the runtime arrives. SSR-safe by
@@ -21,49 +24,56 @@
 //   • Controlled — `params` + `onParamsChange`: the host owns the values.
 //     Host-injected changes dispatch through the normal `param` msg path (the
 //     params effect calls `runtime.setParam`), never by poking model state.
-//   • `onEvent` streams every recorded `{frame, type, …}` entry — watching
+//   • `onEvent` streams every recorded `{tick, type, …}` entry — watching
 //     generalizes past params, since every input is already a logged msg.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { JSX, RefObject } from "react";
 import type { ControlBox } from "../../../core/tea.js";
 import { ControlOverlay } from "../../../browser/controls/overlay.js";
-import type { TeaScriptEvent } from "../../../headless/tea-events.js";
-import type { PlaygroundModule } from "../../../browser/sketch-types.js";
+import type { EmittedEvent } from "../../../browser/runtime/engine-types.js";
+import { asPlaygroundModule, type PlaygroundModule } from "../../../browser/sketch-types.js";
 import type { Runtime } from "../../../browser/runtime/engine.js";
-import { DEFAULT_CANVAS, attachSketch } from "../../../browser/mount.js";
+import { checkExportNames, runtimeModule } from "../../../headless/tea-load.js";
+import { DEFAULT_SIZE, attachFigure } from "../../../browser/mount.js";
 import type { FigureGpu } from "../../../browser/scene/figure/start.js";
 import { ParamControls } from "./ParamControls.js";
 import { RecorderPanel } from "./RecorderPanel.js";
 import type { ParamRecord } from "../figure-internals.js";
-import { displaySize, recorderJson, resolveValues, useFigureToday } from "../figure-internals.js";
+import { displaySize, recorderJson, resolveValues } from "../figure-internals.js";
 
 export type { ParamRecord } from "../figure-internals.js";
 
-export interface SketchFigureProps {
+// A figure's functions can require narrower arguments than the host's
+// opaque model, messages and tools. The runtime supplies them after validation.
+type FigureModule = Pick<PlaygroundModule, "accepts" | "size" | "images"> & {
+  draw: (...args: never[]) => unknown;
+} & {
+  [K in "init" | "update" | "summary" | "sound" | "wake"]?: (...args: never[]) => ReturnType<NonNullable<PlaygroundModule[K]>>;
+};
+
+export interface DappleFigureProps extends Pick<AttachFigureOptions, "renderer" | "manifest" | "reducedMotion" | "onWakeChange"> {
   /**
-   * The TEA sketch module to run (its `init`/`update`/`draw`, `params`,
-   * `canvas`). Identity is keyed on the sub-references — `init`, `update`,
-   * `draw`, and `params` — NOT on the wrapper object. So an inline
-   * `module={{ init, update, draw, params }}` literal built from module-scope
-   * functions stays stable across parent re-renders (the sketch keeps running:
-   * no frame-0 reset, no reseed); swapping in a genuinely new function restarts
-   * it. Keep `params` a stable reference too (define it at module scope) for the
-   * same reason.
+   * The figure restarts when a reference changes (`init`, `update`, `draw`,
+   * `accepts`, `summary`, `sound`, `images` or `wake`), or when
+   * the logical width or height changes. An inline module wrapper is fine.
+   * Keep the exports themselves stable across parent renders.
    */
-  module: PlaygroundModule;
-  /** PRNG seed; changing it re-runs the sketch from frame 0. Default 42. */
+  module: FigureModule;
+  /** PRNG seed; changing it re-runs the figure from starting image. Default 42. */
   seed?: number;
-  /** `u.today`, `"YYYY-MM-DD"`; changing it re-runs the sketch. Default: the viewer's local date when the figure mounts. */
+  /** Pin to UTC midnight, used alone. By default the clock runs live in the viewer's zone. */
   today?: string;
-  /** Start the rAF loop immediately. Default true; false renders a paused frame 0. */
+  clock?: string;
+  zone?: string;
+  /** Start the rAF loop immediately. Default true; false renders a paused starting image. */
   autoplay?: boolean;
   /** Show the generated param panel (+ a play/pause + restart toolbar). Default true. */
   showControls?: boolean;
-  /** Show the live recorded-events viewer. Default false. */
+  /** Show the live recorded-inputs viewer. Default false. */
   showRecorder?: boolean;
   /** Display height in CSS px; the canvas scales to fit (aspect preserved). Without `height` or `scale`, the canvas fills its host's width. */
   height?: number;
-  /** Display scale multiplier over the intrinsic canvas size (wins over `height`). */
+  /** Display scale multiplier over the intrinsic logical size (wins over `height`). */
   scale?: number;
   /** UNCONTROLLED: partial overrides of declaration defaults for the initial run. */
   initialParams?: ParamRecord;
@@ -71,8 +81,8 @@ export interface SketchFigureProps {
   params?: ParamRecord;
   /** Reports the applied param values after a change (host persistence hook). */
   onParamsChange?: (values: ParamRecord) => void;
-  /** Streams each recorded input entry as it is dispatched (the events-file line). */
-  onEvent?: (entry: TeaScriptEvent) => void;
+  /** Streams each recorded input entry as it is dispatched (the inputs-file line). */
+  onEvent?: (entry: EmittedEvent) => void;
   /** Tests and dev tools; default the page's shared WebGPU device. */
   gpu?: FigureGpu;
 }
@@ -80,13 +90,14 @@ export interface SketchFigureProps {
 const DEFAULT_SEED = 42;
 
 interface LatestProps {
+  onWakeChange: DappleFigureProps["onWakeChange"];
   controlled: boolean;
   params: ParamRecord | undefined;
   initialParams: ParamRecord | undefined;
   playing: boolean;
   seed: number;
   showRecorder: boolean;
-  onEvent: ((entry: TeaScriptEvent) => void) | undefined;
+  onEvent: ((entry: EmittedEvent) => void) | undefined;
   onParamsChange: ((values: ParamRecord) => void) | undefined;
   gpu: FigureGpu | undefined;
 }
@@ -98,11 +109,11 @@ const subscribeNoop = (): (() => void) => () => {};
 const clientSnapshot = (): boolean => true;
 const serverSnapshot = (): boolean => false;
 
-/** The play/pause + restart toolbar with its frame readout. */
-function FigureToolbar(props: { frame: number; playing: boolean; disabled: boolean; onToggle: () => void; onRestart: () => void }): JSX.Element {
+/** The play/pause + restart toolbar with its completed tick count. */
+function FigureToolbar(props: { completedTicks: number; playing: boolean; disabled: boolean; onToggle: () => void; onRestart: () => void }): JSX.Element {
   return (
     <div className="dapple-toolbar">
-      <span className="dapple-frame">frame {props.frame}</span>
+      <span className="dapple-ticks">completed ticks: {props.completedTicks}</span>
       <button type="button" className="dapple-btn" disabled={props.disabled} onClick={props.onToggle}>
         {props.playing ? "Pause" : "Play"}
       </button>
@@ -113,25 +124,24 @@ function FigureToolbar(props: { frame: number; playing: boolean; disabled: boole
   );
 }
 
-/** The module attachSketch runs, rebuilt from the sketch's stable sub-identities. */
-function sketchModule(m: { init: PlaygroundModule["init"]; update: PlaygroundModule["update"]; draw: PlaygroundModule["draw"]; params: PlaygroundModule["params"]; sound: PlaygroundModule["sound"]; images: PlaygroundModule["images"]; stills: PlaygroundModule["stills"]; keys: PlaygroundModule["keys"]; gestures: PlaygroundModule["gestures"]; canvas: { width: number; height: number } }): PlaygroundModule {
+/** The module attachFigure runs, rebuilt from the figure's stable sub-identities. */
+function sketchModule(m: { accepts: PlaygroundModule["accepts"]; init: PlaygroundModule["init"]; update: PlaygroundModule["update"]; draw: PlaygroundModule["draw"]; summary: PlaygroundModule["summary"]; wake: PlaygroundModule["wake"]; sound: PlaygroundModule["sound"]; images: PlaygroundModule["images"]; size: { width: number; height: number } }): PlaygroundModule {
   return {
-    init: m.init,
-    update: m.update,
+    ...(m.accepts && { accepts: m.accepts }),
+    ...(m.init && { init: m.init }),
+    ...(m.update && { update: m.update }),
+    ...(m.wake && { wake: m.wake }),
     draw: m.draw,
-    canvas: m.canvas,
+    size: m.size,
     // Omit rather than pass `undefined` — exactOptionalPropertyTypes.
-    ...(m.params !== undefined ? { params: m.params } : {}),
+    ...(m.summary !== undefined ? { summary: m.summary } : {}),
     ...(m.sound !== undefined ? { sound: m.sound } : {}),
     ...(m.images !== undefined ? { images: m.images } : {}),
-    ...(m.stills !== undefined ? { stills: m.stills } : {}),
-    ...(m.keys !== undefined ? { keys: m.keys } : {}),
-    ...(m.gestures !== undefined ? { gestures: m.gestures } : {}),
   };
 }
 
 /** What a panel or over-canvas input calls on an edit: it dispatches, or reports to a host that owns the values. */
-function useControlHandlers(runtimeRef: RefObject<Runtime | null>, latestRef: RefObject<LatestProps | null>): { handleParam: (name: string, value: number | boolean | string) => void; handleTrigger: (name: string) => void } {
+function useControlHandlers(runtimeRef: RefObject<Runtime | null>, latestRef: RefObject<LatestProps | null>): { handleParam: (name: string, value: number | boolean | string) => void; handlePress: (name: string) => void } {
   const handleParam = useCallback((name: string, value: number | boolean | string): void => {
     runtimeRef.current?.enableSound(); // a control's change is a gesture: it may unlock sound
     const latest = latestRef.current;
@@ -143,15 +153,15 @@ function useControlHandlers(runtimeRef: RefObject<Runtime | null>, latestRef: Re
       runtimeRef.current?.setParam(name, value);
     }
   }, [runtimeRef, latestRef]);
-  const handleTrigger = useCallback((name: string): void => {
+  const handlePress = useCallback((name: string): void => {
     runtimeRef.current?.enableSound();
-    runtimeRef.current?.trigger(name);
+    runtimeRef.current?.press(name);
   }, [runtimeRef]);
-  return { handleParam, handleTrigger };
+  return { handleParam, handlePress };
 }
 
 /**
- * The inputs `v.control` places over the canvas for one run. The first draw
+ * The inputs `d.control` places over the canvas for one run. The first draw
  * runs before `ready`, so the latest placements are kept and synced once the
  * runtime exists.
  */
@@ -185,21 +195,22 @@ function catchUp(rt: Runtime, a: { now: LatestProps | null; autoplay: boolean })
   return { ...(now?.controlled === true && now.params !== undefined ? now.params : rt.paramValues()) };
 }
 
-export function SketchFigure(props: SketchFigureProps): JSX.Element {
+export function DappleFigure(props: DappleFigureProps): JSX.Element {
   const isClient = useSyncExternalStore(subscribeNoop, clientSnapshot, serverSnapshot);
   const controlled = props.params !== undefined;
   // Destructure the module's stable sub-identities so the creation effect can key
   // on them (not the wrapper object's identity) — an inline module literal built
   // from module-scope functions then stays stable across re-renders.
-  const { init: modInit, update: modUpdate, draw: modDraw, params: modParams, sound: modSound, images: modImages, stills: modStills, keys: modKeys, gestures: modGestures } = props.module;
-  const decl = modParams ?? {};
-  const canvas = props.module.canvas ?? DEFAULT_CANVAS;
-  const canvasWidth = canvas.width;
-  const canvasHeight = canvas.height;
-  const seed = props.seed ?? DEFAULT_SEED;
-  const today = useFigureToday(props.today);
-  const autoplay = props.autoplay ?? true;
-  const showControls = props.showControls ?? true;
+  const { accepts: modAccepts, init: modInit, update: modUpdate, draw: modDraw, summary: modSummary, wake: modWake, sound: modSound, images: modImages } = asPlaygroundModule(props.module);
+  const decl = runtimeModule(props.module).params;
+  // MIGRATION-HINT
+  checkExportNames(props.module);
+  const size = props.module.size ?? DEFAULT_SIZE;
+  const { width: logicalWidth, height: logicalHeight } = size;
+  const { today, clock, zone } = props;
+  const opened = useRef<number | undefined>(undefined);
+  const { renderer, manifest, reducedMotion, seed = DEFAULT_SEED, autoplay = manifest?.presentation?.autoplay ?? true } = props;
+  const showControls = props.showControls ?? manifest?.presentation?.panel ?? true;
   const showRecorder = props.showRecorder ?? false;
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -209,14 +220,14 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
   const latestRef = useRef<LatestProps | null>(null);
 
   const [playing, setPlaying] = useState(autoplay);
-  const [frame, setFrame] = useState(0);
-  const [eventCount, setEventCount] = useState(0);
-  const [eventsJson, setEventsJson] = useState("[]");
+  const [completedTicks, setCompletedTicks] = useState(0);
+  const [inputCount, setInputCount] = useState(0);
+  const [inputsJson, setInputsJson] = useState("[]");
   const [error, setError] = useState<string | null>(null);
-  // The runtime exists (the device opened and frame 0 drew); controls are disabled until then.
+  // The runtime exists (the device opened and starting image drew); controls are disabled until then.
   const [ready, setReady] = useState(false);
   const [ownValues, setOwnValues] = useState<ParamRecord>(() => resolveValues({ decl, overrides: props.initialParams }));
-  // Params whose inputs `v.control` placed over the canvas: the panel leaves them out.
+  // Params whose inputs `d.control` placed over the canvas: the panel leaves them out.
   const [placed, setPlaced] = useState<ReadonlySet<string>>(() => new Set());
 
   // Keep the latest props reachable from the runtime callbacks and the creation
@@ -224,6 +235,7 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
   // every param edit). Updated after every commit, before the effects below run.
   useEffect(() => {
     latestRef.current = {
+      onWakeChange: props.onWakeChange,
       controlled,
       params: props.params,
       initialParams: props.initialParams,
@@ -236,47 +248,42 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
     };
   });
 
-  const { handleParam, handleTrigger } = useControlHandlers(runtimeRef, latestRef);
+  const { handleParam, handlePress } = useControlHandlers(runtimeRef, latestRef);
 
   // The recorder's count and JSON from the runtime now. The (growing) log is
   // stringified only while the recorder is open: otherwise every input would
   // pay an O(n) JSON.stringify for a panel nobody is looking at.
   const showRecording = useCallback((rt: Runtime): void => {
-    setEventCount(rt.eventCount());
-    setEventsJson(recorderJson(latestRef.current?.showRecorder ?? false, rt));
+    setInputCount(rt.inputCount());
+    setInputsJson(recorderJson(latestRef.current?.showRecorder ?? false, rt));
   }, []);
 
-  // Create the runtime on the client whenever the sketch identity changes — but
+  // Create the runtime on the client whenever the figure identity changes — but
   // keyed on the module's stable sub-identities (init/update/draw/params), NOT
   // the wrapper object, so an inline `module={{…}}` literal built from
-  // module-scope functions doesn't reset the sketch on every parent re-render.
-  // The module passed to attachSketch is rebuilt here from those same references
-  // (the effect never closes over `props.module` as a whole). attachSketch
-  // (shared with the imperative mountSketch) owns the lifecycle: runtime
+  // module-scope functions doesn't reset the figure on every parent re-render.
+  // The module passed to attachFigure is rebuilt here from those same references
+  // (the effect never closes over `props.module` as a whole). attachFigure
+  // (shared with the imperative mountFigure) owns the lifecycle: runtime
   // creation, input wiring, and teardown (stop rAF, remove listeners).
   useEffect(() => {
     if (!isClient) return;
-    const el = canvasRef.current;
-    const stage = stageRef.current;
+    const el = canvasRef.current, stage = stageRef.current;
     if (el === null || stage === null) return;
     const latest = latestRef.current;
     const initialParams = latest === null ? undefined : latest.controlled ? latest.params : latest.initialParams;
-    const module = sketchModule({ init: modInit, update: modUpdate, draw: modDraw, params: modParams, sound: modSound, images: modImages, stills: modStills, keys: modKeys, gestures: modGestures, canvas: { width: canvasWidth, height: canvasHeight } });
-    const overlay = overCanvasInputs(new ControlOverlay({ stage, size: { width: canvasWidth, height: canvasHeight }, decl: modParams ?? {}, handlers: { onParam: handleParam, onTrigger: handleTrigger }, onShownChange: setPlaced }), () => runtimeRef.current);
-    const attached = attachSketch(el, {
+    const module = sketchModule({ accepts: modAccepts, init: modInit, update: modUpdate, draw: modDraw, summary: modSummary, wake: modWake, sound: modSound, images: modImages, size: { width: logicalWidth, height: logicalHeight } });
+    const overlay = overCanvasInputs(new ControlOverlay({ stage, size: { width: logicalWidth, height: logicalHeight }, decl: modAccepts?.params ?? {}, handlers: { onParam: handleParam, onPress: handlePress }, onShownChange: setPlaced }), () => runtimeRef.current);
+    const attached = attachFigure(el, {
       module,
       seed,
+      ...presentationOptions({ renderer, manifest, onWakeChange: wake => latestRef.current?.onWakeChange?.(wake), reducedMotion }),
       paused: !(latest?.playing ?? autoplay),
-      today,
+      ...clockSettings({ opened: opened.current ??= Date.now(), today, clock, zone }),
       // Omit rather than pass `undefined` — exactOptionalPropertyTypes.
       ...(initialParams !== undefined ? { initialParams } : {}),
       ...(latest?.gpu !== undefined ? { gpu: latest.gpu } : {}),
-      onFrame: (f) => {
-        setFrame(f);
-        // A frame advanced: clear any stale error (e.g. after swapping in a
-        // working sketch). No-op re-render when already null (React bails).
-        setError(null);
-      },
+      onCompletedTicks: setCompletedTicks,
       onEvent: (entry) => {
         const now = latestRef.current;
         now?.onEvent?.(entry);
@@ -293,11 +300,13 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
       onPlace: overlay.onPlace,
     });
     // Cleared by the cleanup: a runtime that arrives after an unmount, or after
-    // a new module or canvas size replaced this one, is never applied.
+    // a new module or logical size replaced this one, is never applied.
     const live = { current: true };
     void attached.ready.then((rt) => {
       if (!live.current) return;
       runtimeRef.current = rt;
+      setError(null);
+      setCompletedTicks(0);
       dispatchedRef.current = catchUp(rt, { now: latestRef.current, autoplay });
       overlay.sync(rt);
       // The recording starts with this run's date line, before any input.
@@ -312,11 +321,11 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
       setPlaced(new Set());
       runtimeRef.current = null;
       // The replaced run's recording (and its date) is not this run's.
-      setEventCount(0);
-      setEventsJson("[]");
+      setInputCount(0);
+      setInputsJson("[]");
       setReady(false);
     };
-  }, [modInit, modUpdate, modDraw, modParams, modSound, modImages, modStills, modKeys, modGestures, seed, today, canvasWidth, canvasHeight, autoplay, isClient, handleParam, handleTrigger, showRecording]);
+  }, [renderer, manifest, reducedMotion, modAccepts, modInit, modUpdate, modDraw, modSummary, modWake, modSound, modImages, seed, today, clock, zone, logicalWidth, logicalHeight, autoplay, isClient, handleParam, handlePress, showRecording]);
 
   // Opening the recorder shows the recording so far.
   useEffect(() => {
@@ -353,7 +362,7 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
     setError(null);
   }, [showRecording]);
 
-  const display = displaySize({ canvas, scale: props.scale, height: props.height });
+  const display = displaySize({ size, scale: props.scale, height: props.height });
 
   if (!isClient) {
     return (
@@ -367,18 +376,18 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
 
   return (
     <div className="dapple-figure">
-      {/* The stage is as wide as the canvas, so the inputs `v.control` places position against it. */}
+      {/* The stage is as wide as the canvas, so the inputs `d.control` places position against it. */}
       <div ref={stageRef} className="dapple-stage" style={{ position: "relative", width: display.width, marginInline: 0 }}>
-        <canvas ref={canvasRef} width={canvas.width} height={canvas.height} className="dapple-canvas" style={{ height: display.height, aspectRatio: display.aspectRatio }} />
+        <canvas ref={canvasRef} width={size.width} height={size.height} className="dapple-canvas" style={{ height: display.height, aspectRatio: display.aspectRatio }} />
       </div>
       {error !== null ? (
         <div className="dapple-error" role="alert">
-          Sketch error: {error}
+          Figure error: {error}
         </div>
       ) : null}
-      {showControls ? <FigureToolbar frame={frame} playing={playing} disabled={!ready} onToggle={togglePlay} onRestart={restart} /> : null}
-      {showControls ? <ParamControls decl={decl} values={values} exclude={placed} disabled={!ready} onParam={handleParam} onTrigger={handleTrigger} /> : null}
-      {showRecorder ? <RecorderPanel json={eventsJson} count={eventCount} /> : null}
+      {showControls && (modAccepts?.time === "always" || modAccepts?.time === "request") ? <FigureToolbar completedTicks={completedTicks} playing={playing} disabled={!ready} onToggle={togglePlay} onRestart={restart} /> : null}
+      {showControls ? <ParamControls decl={decl} values={values} exclude={placed} disabled={!ready} onParam={handleParam} onPress={handlePress} /> : null}
+      {showRecorder ? <RecorderPanel json={inputsJson} count={inputCount} /> : null}
     </div>
   );
 }

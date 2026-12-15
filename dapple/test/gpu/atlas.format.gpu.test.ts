@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import type { TestContext } from "node:test";
 import type { PathCommand, Vec2 } from "../../src/core/paint.js";
-import type { Drawing, View } from "../../src/core/tea.js";
+import type { Drawing, DrawTools } from "../../src/core/tea.js";
 import type { GpuHandle } from "../../src/device/open.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
 import { sharedGpu } from "../../src/headless/scene/surface.js";
@@ -52,10 +52,10 @@ test("the fixtures meet the parity criteria with an r16float coverage atlas", as
   if (h === undefined) return;
   const list = fixtures([...CASE_NAMES], 6);
   const big = { width: 1280, height: 760 };
-  const comp = new SceneRecorder(big).record((v) => drawDraft(v, list.flatMap((f) => f.nodes))).scene;
+  const comp = new SceneRecorder(big).record((d) => drawDraft(d, list.flatMap((f) => f.nodes))).scene;
   const compRef = await frozen("compositing", big);
   const small = { width: 640, height: 600 };
-  const shapes = new SceneRecorder(small).record((v) => drawShapesDraft(v)).scene;
+  const shapes = new SceneRecorder(small).record((d) => drawShapesDraft(d)).scene;
   const shapesRef = await frozen("shapes", small);
   const fail: string[] = [];
   for (const [name, handle] of Object.entries(h)) {
@@ -76,21 +76,21 @@ function rings(...[n, a]: [number, { cx: number; cy: number; r: number; dir: 1 |
     const oy = Math.cos(k * 0.7) * 0.41;
     for (let i = 0; i < a.sides; i++) {
       const th = turn + (a.dir * i * 2 * Math.PI) / a.sides;
-      out.push([i === 0 ? "move" : "line", a.cx + ox + a.r * Math.cos(th), a.cy + oy + a.r * Math.sin(th)]);
+      out.push([i === 0 ? "M" : "L", a.cx + ox + a.r * Math.cos(th), a.cy + oy + a.r * Math.sin(th)]);
     }
-    out.push(["close"]);
+    out.push(["Z"]);
   }
   return out;
 }
 
-const stress = (v: View): Drawing => [
-  v.background("#fff"),
+const stress = (d: DrawTools): Drawing => [
+  d.background("#fff"),
   // 96 overlapping rings one way, then 96 smaller the other: winding 96 round a hole of winding 0.
-  v.path([...rings(96, { cx: 60, cy: 60, r: 50, dir: 1, sides: 7 }), ...rings(96, { cx: 60, cy: 60, r: 24, dir: -1, sides: 9 })], { fill: "#123" }),
+  d.path([...rings(96, { cx: 60, cy: 60, r: 50, dir: 1, sides: 7 }), ...rings(96, { cx: 60, cy: 60, r: 24, dir: -1, sides: 9 })], { fill: "#123" }),
   // Opposing pairs: each ring wound both ways, so every sum cancels to zero (nothing drawn) through large intermediates.
-  v.path([...rings(64, { cx: 180, cy: 60, r: 48, dir: 1, sides: 11 }), ...rings(64, { cx: 180, cy: 60, r: 48, dir: -1, sides: 11 })], { fill: "#a20" }),
+  d.path([...rings(64, { cx: 180, cy: 60, r: 48, dir: 1, sides: 11 }), ...rings(64, { cx: 180, cy: 60, r: 48, dir: -1, sides: 11 })], { fill: "#a20" }),
   // A star of many windings: a ring visiting 61 points 29 apart.
-  v.polygon(Array.from({ length: 61 }, (_, i): Vec2 => [300 + 50 * Math.cos((i * 29 * 2 * Math.PI) / 61), 60 + 50 * Math.sin((i * 29 * 2 * Math.PI) / 61)]), { fill: "#262" }),
+  d.polygon(Array.from({ length: 61 }, (_, i): Vec2 => [300 + 50 * Math.cos((i * 29 * 2 * Math.PI) / 61), 60 + 50 * Math.sin((i * 29 * 2 * Math.PI) / 61)]), { fill: "#262" }),
 ];
 
 // Measured 2026-11-28 (Apple M-series, Dawn): r16float drifts past the parity criteria from about 16 opposing

@@ -20,13 +20,13 @@
   --dapple-button-paper: var(--bbx-field, #ffffff);
   --dapple-button-ink: var(--bbx-ink, #2e2720);
 }
-.bbx-figure-mount :is(.dapple-param-name, .dapple-frame, .dapple-muted) {
+.bbx-figure-mount :is(.dapple-param-name, .dapple-ticks, .dapple-muted) {
   color: var(--bbx-ink-soft, var(--bbx-ink, #6b5d4b));
 }
 .bbx-figure-mount :is(.dapple-param-value, .dapple-recorder summary) {
   color: var(--bbx-ink, #2e2720);
 }
-.bbx-figure-mount :is(.dapple-btn, .dapple-trigger-btn, select) {
+.bbx-figure-mount :is(.dapple-btn, .dapple-param-button, select) {
   background: #fff;
   color: #2e2720;
   border: 1px solid #6b5d4b;
@@ -36,10 +36,10 @@
 .bbx-figure-mount select {
   padding: 2px 6px;
 }
-.bbx-figure-mount :is(.dapple-btn, .dapple-trigger-btn):hover {
+.bbx-figure-mount :is(.dapple-btn, .dapple-param-button):hover {
   background: #f3ebe0;
 }
-.bbx-figure-mount :is(.dapple-btn, .dapple-trigger-btn, select):focus-visible {
+.bbx-figure-mount :is(.dapple-btn, .dapple-param-button, select):focus-visible {
   outline: 2px solid #2e2720;
   outline-offset: 1px;
   box-shadow: 0 0 0 4px #fff;

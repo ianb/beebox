@@ -16,7 +16,7 @@ import { createPersonTemplate } from "../../schemas/person.js";
 import { createPlaceTemplate } from "../../schemas/place.js";
 import { createDocTemplate } from "../../schemas/doc.js";
 import { createFigureTemplate, FigureRuntime } from "../../schemas/figure.js";
-import { figureStarterSketch } from "./starters.js";
+import { figureStarterFiles } from "./starters.js";
 
 export const BUILTIN_TEMPLATES: TemplateDefinition[] = [
   eraseTemplateArgs({
@@ -198,6 +198,6 @@ export const BUILTIN_TEMPLATES: TemplateDefinition[] = [
       if (args.title) opts.title = args.title;
       return createFigureTemplate(opts);
     },
-    attachments: (args) => [{ relPath: "sketch.ts", content: figureStarterSketch(args.runtime) }],
+    attachments: (args) => figureStarterFiles({ runtime: args.runtime, ...(args.title === undefined ? {} : { title: args.title }) }),
   }),
 ];

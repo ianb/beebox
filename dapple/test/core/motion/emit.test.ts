@@ -8,7 +8,15 @@ import type { Emitter, Particle } from "../../../src/core/motion/emit.js";
 import { hash } from "../../../src/core/random.js";
 
 const base: Emitter = { seed: 7, from: [100, 100], rate: 30, life: [0.5, 1.5], speed: [20, 80] };
-const refused = (e: unknown): boolean => e instanceof SketchUsageError && /^Sketch API misuse: emit: /.test(e.message);
+const refused = (e: unknown): boolean => e instanceof SketchUsageError && /^Figure API misuse: emit: /.test(e.message);
+
+test("emitter angle, spread and heading are degrees", () => {
+  const particles = emit({ seed: 7, from: [0, 0], burst: 10, life: 2, speed: 10, angle: 90, spread: 20 }, 1);
+  for (const p of particles) {
+    assert.ok(p.heading >= 80 && p.heading <= 100);
+    assert.ok(p.y > 9.8);
+  }
+});
 
 test("the same config and t give equal lists; a particle keeps its id, r and birth point between frames", () => {
   assert.deepEqual(emit(base, 3.3), emit(base, 3.3));
@@ -70,7 +78,7 @@ test("gravity: a speed-0 particle falls half g t² in a second; heading follows 
   const [p] = emit({ seed: 1, from: [10, 20], burst: 1, life: 2, speed: 0, gravity: [0, 100] }, 1);
   assert.ok(p !== undefined);
   assert.deepEqual([p.x, p.y], [10, 70]);
-  assert.equal(p.heading, Math.PI / 2);
+  assert.equal(p.heading, 90);
   assert.equal(p.u, 0.5);
 });
 

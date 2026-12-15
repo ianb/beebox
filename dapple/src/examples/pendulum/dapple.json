@@ -1,0 +1,40 @@
+{
+  "title": "Pendulum",
+  "description": "Adjust the pendulum and watch it swing.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json",
+      "at": 224
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "gpu",
+      "svg"
+    ]
+  },
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "params": {
+      "length": {
+        "type": "number",
+        "min": 0.3,
+        "max": 1.6,
+        "default": 1.2,
+        "step": 0.05,
+        "notify": true,
+        "label": "Length (m)"
+      }
+    }
+  },
+  "size": {
+    "width": 480,
+    "height": 400
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "24199aa77eb12a2c7e8c0cd7fe3fc3f4dba57072ac9f715c47b500901004ca3f"
+}

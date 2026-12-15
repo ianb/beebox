@@ -204,8 +204,8 @@ export function pose(g: Gait, p: number, b: Build = REFERENCE): Pose {
 export type Soles = readonly number[];
 
 /** One live step for a controlled character whose gait changes as it goes: how
- * far the body moves this frame so that the planted foot stays put. `was` is
- * the soles last frame (undefined on the first), `v` the last frame's travel,
+ * far the body moves this tick so that the planted foot stays put. `was` is
+ * the soles last tick (undefined on the first), `v` the last tick's travel,
  * used to coast through a run's flight. */
 export function stepBody(was: Soles | undefined, g: Gait, p: number, v: number, b: Build = REFERENCE): { dx: number; soles: Soles } {
   const cs = contacts(raw(g, ((p % 1) + 1) % 1, b));

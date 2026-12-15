@@ -1,0 +1,67 @@
+{
+  "title": "intra-rooms",
+  "moments": {
+    "initial": {
+      "at": 0
+    }
+  },
+  "preview": "initial",
+  "renderers": {
+    "preferred": "gpu",
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "params": {
+      "room": {
+        "type": "select",
+        "options": [
+          "intake",
+          "foyer",
+          "hollow-atrium",
+          "hallway",
+          "archive-console",
+          "archive-lounge",
+          "tranquil-pool",
+          "joyous-cafe",
+          "activity-hub",
+          "yellow-room",
+          "solitude-cubes",
+          "waiting-room",
+          "static-garden",
+          "ill-fitting-lounge",
+          "feedback-booth",
+          "quiet-plaza",
+          "nursery",
+          "reflection-chamber",
+          "utility-closet",
+          "quarters-doug",
+          "quarters-marta",
+          "quarters-frida",
+          "quarters-june",
+          "quarters-lana",
+          "quarters-harold",
+          "quarters-greg",
+          "quarters-milton",
+          "quarters-gloria",
+          "quarters-lily",
+          "quarters-henry",
+          "quarters-yours"
+        ],
+        "default": "intake",
+        "label": "Room"
+      }
+    }
+  },
+  "size": {
+    "width": 1280,
+    "height": 760
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "ca9495a5ba3aa7449c6c51bb2c131ce0156684fb1617e14836770c32ec5dd6bd"
+}

@@ -10,7 +10,7 @@ test("a curve passes through every point it is given", () => {
     [90, -10],
     [130, 20],
   ];
-  const ends = curveCommands(points, false).map((c) => (c[0] === "bezier" ? [c[5], c[6]] : c[0] === "move" ? [c[1], c[2]] : undefined));
+  const ends = curveCommands(points, false).map((c) => (c[0] === "C" ? [c[5], c[6]] : c[0] === "M" ? [c[1], c[2]] : undefined));
   assert.deepEqual(ends, points);
 });
 
@@ -24,18 +24,18 @@ test("a closed curve wraps back to its first point and closes", () => {
     true,
   );
   assert.deepEqual(cmds.at(-2)?.slice(5), [0, 0]);
-  assert.deepEqual(cmds.at(-1), ["close"]);
+  assert.deepEqual(cmds.at(-1), ["Z"]);
 });
 
 test("path contours split at each move and mark closed subpaths", () => {
   const contours = pathContours(
     [
-      ["move", 0, 0],
-      ["line", 10, 0],
-      ["line", 10, 10],
-      ["close"],
-      ["move", 50, 0],
-      ["line", 60, 0],
+      ["M", 0, 0],
+      ["L", 10, 0],
+      ["L", 10, 10],
+      ["Z"],
+      ["M", 50, 0],
+      ["L", 60, 0],
     ],
     1,
   );

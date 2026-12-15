@@ -1,0 +1,6 @@
+[
+  { "tick": 5, "type": "snapshot", "label": "the badge at three sizes" },
+  { "tick": 20, "type": "mousedown", "target": "badge" },
+  { "tick": 32, "type": "snapshot", "label": "spinning" },
+  { "tick": 80, "type": "snapshot", "label": "settled" }
+]

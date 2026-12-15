@@ -1,5 +1,5 @@
 // EXPERIMENTAL: `cli diff <before.png> <after.png>` — several views of what
-// changed between two frames, for the open question "how should an agent see
+// changed between two images, for the open question "how should an agent see
 // whether its change helped?". Writes every view; which ones to keep is
 // decided by the diff exploration (see the canvas-brushes plan).
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -8,14 +8,14 @@ import { Canvas, loadImage } from "@napi-rs/canvas";
 import type { SKRSContext2D } from "@napi-rs/canvas";
 import { CliError } from "./errors.js";
 
-interface Frame {
+interface DiffImage {
   readonly width: number;
   readonly height: number;
   readonly data: Uint8ClampedArray;
   readonly canvas: Canvas;
 }
 
-/** Summary numbers for a pair of frames. */
+/** Summary numbers for a pair of images. */
 export interface DiffStats {
   readonly changed: number;
   readonly total: number;
@@ -28,7 +28,7 @@ export interface DiffStats {
 /** A pixel counts as changed when any channel moves by more than this. */
 const THRESHOLD = 8;
 
-async function loadFrame(path: string): Promise<Frame> {
+async function loadDiffImage(path: string): Promise<DiffImage> {
   const image = await loadImage(path);
   const canvas = new Canvas(image.width, image.height);
   const ctx = canvas.getContext("2d");
@@ -44,7 +44,7 @@ function grayedLum(data: Uint8ClampedArray, i: number): number {
   return rgb * alpha + 3 * 128 * (1 - alpha);
 }
 
-function changedMask(a: Frame, b: Frame): { mask: Uint8Array; stats: DiffStats } {
+function changedMask(a: DiffImage, b: DiffImage): { mask: Uint8Array; stats: DiffStats } {
   const mask = new Uint8Array(a.width * a.height);
   let changed = 0;
   let deltaSum = 0;
@@ -81,7 +81,7 @@ function label(ctx: SKRSContext2D, args: { text: string; x: number; y: number })
   ctx.fillText(args.text, args.x + 6, args.y + 16);
 }
 
-function sideBySide(a: Frame, b: Frame): Buffer {
+function sideBySide(a: DiffImage, b: DiffImage): Buffer {
   const gap = 8;
   const out = new Canvas(a.width * 2 + gap, a.height);
   const ctx = out.getContext("2d");
@@ -94,7 +94,7 @@ function sideBySide(a: Frame, b: Frame): Buffer {
   return out.toBuffer("image/png");
 }
 
-function highlight(b: Frame, mask: Uint8Array): Buffer {
+function highlight(b: DiffImage, mask: Uint8Array): Buffer {
   const out = new Canvas(b.width, b.height);
   const ctx = out.getContext("2d");
   const image = ctx.createImageData(b.width, b.height);
@@ -168,7 +168,7 @@ export function changeRegions(mask: Uint8Array, args: { width: number; height: n
   return regions.toSorted((p, q) => q.changed - p.changed).slice(0, args.limit);
 }
 
-function cropPair(a: Frame, args: { b: Frame; region: Region }): Buffer {
+function cropPair(a: DiffImage, args: { b: DiffImage; region: Region }): Buffer {
   const { x, y, w, h } = args.region;
   const scale = Math.max(1, Math.min(6, Math.floor(360 / Math.max(w, h))));
   const gap = 8;
@@ -192,22 +192,22 @@ export function statsLine(stats: DiffStats): string {
   return `${stats.changed} px changed (${pct}%), ${where}, mean channel delta ${stats.meanDelta.toFixed(2)}`;
 }
 
-/** The numbers for `before` → `after` without writing any view; frames of different sizes are refused as `writeDiff` refuses them. */
+/** The numbers for `before` → `after` without writing any view; images of different sizes are refused as `writeDiff` refuses them. */
 export async function diffStats(before: string, after: string): Promise<DiffStats> {
-  const a = await loadFrame(before);
-  const b = await loadFrame(after);
+  const a = await loadDiffImage(before);
+  const b = await loadDiffImage(after);
   if (a.width !== b.width || a.height !== b.height) {
-    throw new CliError({ detail: `diff needs frames of the same size (${a.width}×${a.height} vs ${b.width}×${b.height})` });
+    throw new CliError({ detail: `diff needs images of the same size (${a.width}×${a.height} vs ${b.width}×${b.height})` });
   }
   return changedMask(a, b).stats;
 }
 
 /** Write every diff view of `before` → `after` into `outDir`; returns the file names and stats. */
 export async function writeDiff(before: string, args: { after: string; outDir: string }): Promise<{ files: string[]; stats: DiffStats }> {
-  const a = await loadFrame(before);
-  const b = await loadFrame(args.after);
+  const a = await loadDiffImage(before);
+  const b = await loadDiffImage(args.after);
   if (a.width !== b.width || a.height !== b.height) {
-    throw new CliError({ detail: `diff needs frames of the same size (${a.width}×${a.height} vs ${b.width}×${b.height})` });
+    throw new CliError({ detail: `diff needs images of the same size (${a.width}×${a.height} vs ${b.width}×${b.height})` });
   }
   const { mask, stats } = changedMask(a, b);
   mkdirSync(args.outDir, { recursive: true });

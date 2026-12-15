@@ -1,9 +1,9 @@
 // The examples page: a tab bar over the bundled examples, a live canvas driven
 // by the browser Runtime, what each example shows and its code, an
 // auto-generated param panel, and the run's transcript.
-import { attachSketch } from "../mount.js";
+import { attachFigure } from "../mount.js";
 import { logicalSizeOf, sizeCanvas } from "../canvas-dom.js";
-import type { AttachedSketch } from "../mount.js";
+import type { FigureAttachment } from "../mount.js";
 import type { CanvasSize, ControlBox } from "../../core/tea.js";
 import { buildControls, ControlOverlay } from "../controls/overlay.js";
 import { exampleSources, meterFps, showAbout } from "./about-example.js";
@@ -11,13 +11,13 @@ import { REGISTRY } from "./registry.js";
 import type { RegistryEntry } from "../sketch-types.js";
 import type { Runtime, RuntimeLog } from "../runtime/engine.js";
 
-const DEFAULT_CANVAS: CanvasSize = { width: 400, height: 300 };
+const DEFAULT_SIZE: CanvasSize = { width: 400, height: 300 };
 const MAX_LOG_LINES = 200;
 
 interface Session {
-  attached: AttachedSketch;
+  attached: FigureAttachment;
   canvas: HTMLCanvasElement;
-  /** The inputs `v.control` places over the canvas. */
+  /** The inputs `d.control` places over the canvas. */
   overlay: ControlOverlay;
   /** Params placed over the canvas: the panel leaves them out. */
   placed: ReadonlySet<string>;
@@ -119,22 +119,24 @@ class Playground {
     return panel;
   }
 
-  // ── sketch selection ─────────────────────────────────────────────
+  // ── figure selection ─────────────────────────────────────────────
   #select(entry: RegistryEntry): void {
     this.#session?.attached.teardown();
     this.#session?.overlay.remove();
     this.#entry = entry;
     this.#logLines = [];
     this.#logHost.textContent = "";
-    const size = entry.module.canvas ?? DEFAULT_CANVAS;
+    const untimed = (entry.module.accepts?.time ?? "none") === "none";
+    this.#frameReadout.hidden = this.#pauseBtn.hidden = untimed;
+    const size = entry.module.size ?? DEFAULT_SIZE;
     const canvas = document.createElement("canvas");
     sizeCanvas(canvas, size);
     canvas.className = "sketch-canvas";
-    // The stage is as wide as the canvas, so the inputs `v.control` places position against it.
+    // The stage is as wide as the canvas, so the inputs `d.control` places position against it.
     const stage = el("div", "dapple-stage");
     stage.append(canvas);
     this.#canvasWrap.replaceChildren(stage);
-    // The last sketch's controls go at once; this one's appear when its device is ready.
+    // The last figure's controls go at once; this one's appear when its device is ready.
     this.#controlsHost.replaceChildren();
     this.#applyScale(canvas);
     // The first draw runs before `ready`: the latest placements are kept and synced once the runtime exists.
@@ -142,16 +144,16 @@ class Playground {
     const overlay = new ControlOverlay({
       stage,
       size,
-      decl: entry.module.params ?? {},
+      decl: entry.module.accepts?.params ?? {},
       // An edit is a user gesture: it may unlock sound, as the panel's does.
       handlers: {
         onParam: (name, value) => {
           attached.runtime?.enableSound();
           attached.runtime?.setParam(name, value);
         },
-        onTrigger: (name) => {
+        onPress: (name) => {
           attached.runtime?.enableSound();
-          attached.runtime?.trigger(name);
+          attached.runtime?.press(name);
         },
       },
       onShownChange: (names) => {
@@ -160,17 +162,18 @@ class Playground {
         if (this.#session === session && runtime !== undefined) this.#renderControls(runtime);
       },
     });
-    const attached = attachSketch(canvas, {
+    const attached = attachFigure(canvas, {
       module: entry.module,
-      // The sketch the playground opens with is the page; one picked later engages when pressed.
+      ...(entry.manifest && { manifest: entry.manifest }),
+      // The figure the playground opens with is the page; one picked later engages when pressed.
       engage: this.#session === undefined ? "page" : "press",
       seed: this.#readSeed(),
       paused: false,
       costWarnings: true,
-      onFrame: () => {},
-      inspect: (figure) => meterFps(figure, { readout: this.#frameReadout, live: () => this.#session === session }),
+      onCompletedTicks: () => {},
+      inspect: (figure) => { if (!untimed) meterFps(figure, { readout: this.#frameReadout, live: () => this.#session === session }); },
       onLog: (line) => this.#onLog(line),
-      onError: (error) => this.#onLog({ frame: 0, message: `error: ${error instanceof Error ? error.message : String(error)}` }),
+      onError: (error) => this.#onLog({ tick: 0, message: `error: ${error instanceof Error ? error.message : String(error)}` }),
       onPlace: (placed) => {
         placements = placed;
         const runtime = attached.runtime;
@@ -192,15 +195,15 @@ class Playground {
 
   #renderControls(runtime: Runtime): void {
     const panel = buildControls({
-      decl: this.#entry.module.params ?? {},
+      decl: this.#entry.module.accepts?.params ?? {},
       values: runtime.paramValues(),
       onParam: (name, value) => {
         runtime.enableSound();
         runtime.setParam(name, value);
       },
-      onTrigger: (name) => {
+      onPress: (name) => {
         runtime.enableSound();
-        runtime.trigger(name);
+        runtime.press(name);
       },
       ...(this.#session === undefined ? {} : { exclude: this.#session.placed }),
     });
@@ -213,7 +216,7 @@ class Playground {
     }
   }
 
-  /** The current sketch's runtime, once its device opened. */
+  /** The current figure's runtime, once its device opened. */
   #runtime(): Runtime | undefined {
     return this.#session?.attached.runtime;
   }
@@ -253,7 +256,8 @@ class Playground {
 
 
   #onLog(line: RuntimeLog): void {
-    this.#logLines.push(`[frame ${line.frame}] ${line.message}`);
+    const unit = (this.#entry.module.accepts?.time ?? "none") === "none" ? "input" : "tick";
+    this.#logLines.push(`[${unit} ${line.tick}] ${line.message}`);
     if (this.#logLines.length > MAX_LOG_LINES) this.#logLines = this.#logLines.slice(-MAX_LOG_LINES);
     this.#logHost.textContent = this.#logLines.join("\n");
     this.#logHost.scrollTop = this.#logHost.scrollHeight;
