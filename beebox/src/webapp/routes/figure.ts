@@ -13,7 +13,7 @@
  * first; a type error is returned the same way, as a compile error. A
  * dapple figure's manifest, `dapple.json` beside the entry, is validated with
  * dapple's own check and its presentation fields ride along as the
- * `figureManifest` export; an invalid manifest is a compile error too.
+ * `bbxFigureManifest` export; an invalid manifest is a compile error too.
  *
  * On a compile error we return a figure-shaped module exporting
  * `figureError` (a string), NOT the views route's React error component — the
@@ -105,8 +105,8 @@ async function readFigureManifest(realSource: string, realRoot: string): Promise
   try {
     validateManifest(raw);
   } catch (e) {
-    if (e instanceof Error && e.name === "CliError") throw new FigureManifestError({ file, detail: e.message });
-    throw e;
+    // Every refusal names the manifest: a moment's clock is refused by the wall clock's own error type, not CliError.
+    throw new FigureManifestError({ file, detail: errorMessage(e) });
   }
   const preferred = raw.renderers?.preferred;
   return {
@@ -283,7 +283,7 @@ export function registerFigureRoutes(options: RegisterFigureRoutesOptions): void
         return reply
           .header("Content-Type", "application/javascript")
           .header("Cache-Control", "no-cache")
-          .send(manifest === null ? output : `${output}export const figureManifest = ${JSON.stringify(manifest)};\n`);
+          .send(manifest === null ? output : `${output}export const bbxFigureManifest = ${JSON.stringify(manifest)};\n`);
       } catch (e) {
         // The message may include the offending source line — intended: on a
         // single-owner box the figure's author is its viewer, so the compile

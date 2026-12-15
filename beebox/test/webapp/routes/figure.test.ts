@@ -443,7 +443,7 @@ void test("A dapple figure's entry is type-checked against the figure contract b
 // `dapple.json` beside the entry is the figure's manifest. The route
 // validates it with dapple's own check and sends the fields the mount reads
 // (the description, the presentation defaults, the preferred renderer) as the
-// `figureManifest` export. A figure without one is normal and gets none. An
+// `bbxFigureManifest` export. A figure without one is normal and gets none. An
 // invalid manifest is a figure error carrying dapple's message, shown as a
 // compile error is.
 void test("A dapple figure's manifest is validated and its mount fields ride along", async (t) => {
@@ -462,10 +462,10 @@ void test("A dapple figure's manifest is validated and its mount fields ride alo
     source: DAPPLE_FIGURE,
     manifest: JSON.stringify({ title: "Orbit", description: "A dot circles the center.", presentation: { panel: false }, renderers: { preferred: "svg", checked: [] }, inputVersion: 1, size: { width: 400, height: 300 } }),
   });
-  t.check(lastLine(described), "export const figureManifest = {\"description\":\"A dot circles the center.\",\"presentation\":{\"panel\":false},\"renderers\":{\"preferred\":\"svg\"}};");
+  t.check(lastLine(described), "export const bbxFigureManifest = {\"description\":\"A dot circles the center.\",\"presentation\":{\"panel\":false},\"renderers\":{\"preferred\":\"svg\"}};");
 
   const bare = await seedDappleFigure(ctx, { name: "Bare", source: DAPPLE_FIGURE });
-  t.check(bare.payload.split("\n").filter((line) => line.includes("figureManifest")), []);
+  t.check(bare.payload.split("\n").filter((line) => line.includes("bbxFigureManifest")), []);
 
   const invalid = await seedDappleFigure(ctx, { name: "Invalid", source: DAPPLE_FIGURE, manifest: JSON.stringify({ description: "" }) });
   t.check(invalid.payload, `export const figureError = ${JSON.stringify("_content/figures/Invalid.attach/dapple.json: dapple: dapple.json: description must be nonempty text")};\n`);

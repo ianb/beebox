@@ -86,11 +86,11 @@ export function runOptions(a: { module: LoadedTeaModule; job: FigureJob; script:
 /**
  * The library's capture when no snapshot ran (`snapshotsOnly`): the last
  * position, with no label. Only that capture is marked, and only when the
- * script holds no snapshot; an unlabeled `d.snapshot()` on the last position
+ * script holds no snapshot (a `rest` or `advance` entry asks for one too); an unlabeled `d.snapshot()` on the last position
  * looks the same and is marked too.
  */
 function fallbackCapture(options: TeaRunOptions, result: RunResult): RunResult["captures"][number] | undefined {
-  if (options.snapshotsOnly !== true || options.inputs.some((entry) => entry.type === "snapshot")) return undefined;
+  if (options.snapshotsOnly !== true || options.inputs.some((entry) => entry.type === "snapshot" || entry.type === "rest" || entry.type === "advance")) return undefined;
   const last = result.inputsRun ?? result.ticksRun - 1;
   const capture = result.captures.at(-1);
   return capture !== undefined && capture.tick === last && capture.labels.length === 0 && result.captures.every((c) => c.labels.length === 0) ? capture : undefined;

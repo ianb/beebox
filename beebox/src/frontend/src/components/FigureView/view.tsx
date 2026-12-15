@@ -6,7 +6,7 @@
  * path, compiled by `/api/figure/module.js`, and dynamically imported. Compile
  * errors arrive as a `figureError` export (with `figureOutdated` when a
  * dapple type error names a retired spelling); a dapple figure's manifest
- * arrives as `figureManifest`. Runtime/mount errors are
+ * arrives as `bbxFigureManifest`. Runtime/mount errors are
  * caught by the harness and surfaced through this component's notice state
  * (the React error boundary is only a backstop for synchronous render throws).
  * Every state — loading, a notice, the mounted figure — goes in one slot
@@ -45,7 +45,7 @@ interface FigureModule {
   /** The retired spelling a dapple type error names: the figure was written for the earlier dapple. */
   figureOutdated?: string;
   /** A dapple figure's `dapple.json`, the fields its mount reads. */
-  figureManifest?: FigureManifest;
+  bbxFigureManifest?: FigureManifest;
 }
 
 /** The manifest a dapple entry's directory holds (`dapple.json` beside the entry). */
@@ -154,7 +154,7 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
     slot = (
       <ViewErrorBoundary onRetry={() => void loadModule()}>
         <FigureMount key={paramsKey} runtime={runtime} sketch={sketch} figure={figure} onError={onFigureError} declaredParams={declared}
-          report={report} module={mod} {...(mod.figureManifest === undefined ? {} : { manifest: mod.figureManifest })} />
+          report={report} module={mod} {...(mod.bbxFigureManifest === undefined ? {} : { manifest: mod.bbxFigureManifest })} />
       </ViewErrorBoundary>
     );
   }

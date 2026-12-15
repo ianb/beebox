@@ -94,6 +94,12 @@ void test("Each retired spelling is named as the figure's removed line.", async 
   });
 });
 
+// A migrated figure may say what it used to call; only a call counts.
+void test("A comment that mentions mountSketch( does not mark a migrated figure outdated.", async (t) => {
+  const result = await check(`// Before December 2026 this called cl.mountSketch(mount, …).\n/* mountSketch(x) */\n${HELPERS_FIGURE}`);
+  t.check(result.ok, true);
+});
+
 // An ordinary type error in a current figure is an error, not an outdated figure.
 void test("An ordinary type error in a current figure is not outdated.", async (t) => {
   const result = await check(HELPERS_FIGURE.replace("const [x, y]", "const label: number = \"4\";\n  const [x, y]"));

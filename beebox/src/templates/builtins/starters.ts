@@ -164,10 +164,12 @@ import type { AcceptsDecl, DeepReadonly, DrawTools, Msg, ParamValues, RootDrawin
 export const size = { width: 400, height: 300 };
 
 // A push (the Push button, or a press on the dot) sets the dot circling; it
-// slows to rest, and the figure sleeps until the next push.
+// slows to rest, and the figure sleeps until the next push. With reduced
+// motion a push moves the dot a quarter turn at once and nothing animates.
 export const accepts = {
   time: "request",
   pointer: ["down"],
+  motion: true,
   params: {
     speed: { type: "number", min: 1, max: 10, default: 4, label: "Push strength" },
     "show-ring": { type: "boolean", default: true },
@@ -193,10 +195,15 @@ export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: 
     case "pointer":
       if (msg.target !== "dot") return model;
       u.handled("push");
-      return { ...model, speed: model.speed + u.params.speed };
+      return pushed(model, u);
     case "button":
-      return { ...model, speed: model.speed + u.params.speed };
+      return pushed(model, u);
   }
+}
+
+function pushed(model: DeepReadonly<Model>, u: UpdateTools<typeof accepts>): Model {
+  if (u.reducedMotion) return { angle: (model.angle + 90) % 360, speed: 0 };
+  return { ...model, speed: model.speed + u.params.speed };
 }
 
 // Awake while the dot moves; asleep at rest.
@@ -257,6 +264,7 @@ const DAPPLE_STARTER_FACTS = {
       tone: { type: "select", options: ["sky", "ember", "moss"], default: "sky" },
       spin: { type: "button", label: "Push" },
     },
+    motion: true,
   },
   size: { width: 400, height: 300 },
   images: [],

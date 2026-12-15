@@ -10,7 +10,7 @@
  *   from the embed link (a size or a list of options that depends on
  *   `figure.params`) passes that `module` and it is mounted as given
  *   (plan:dapple-december-migration);
- * - passes the figure's manifest (the route's `figureManifest`) and draws on
+ * - passes the figure's manifest (the route's `bbxFigureManifest`) and draws on
  *   the GPU unless the manifest prefers another renderer; the factory's own
  *   `manifest` and `renderer` are dropped, since the host supplies both;
  * - console-warns once per card param that the figure declares with a type
@@ -86,7 +86,7 @@ function paramMismatches(declared: readonly FigureParamDecl[], module: unknown):
   return out;
 }
 
-/** The manifest fields the figure route sends (`figureManifest`) and `mountFigure` reads. */
+/** The manifest fields the figure route sends (`bbxFigureManifest`) and `mountFigure` reads. */
 export interface FigureManifest {
   description?: string;
   presentation?: { panel?: boolean; autoplay?: boolean };

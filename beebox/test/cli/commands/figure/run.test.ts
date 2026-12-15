@@ -269,7 +269,11 @@ void test("With no Vulkan driver the run gives the possible causes and a transcr
       ok: false,
       errors: ["no GPU adapter: Dawn found no GPU it can use here. Possible causes: no Vulkan driver is installed (on Linux, Mesa's mesa-vulkan-drivers), the driver does not load inside the box's sandbox, or the driver rejects this machine. Ask the boxholder; rewriting the figure will not help."],
       transcript: path.join("_tmp", "figure-run", "content", "figs", "Dot", "out", "transcript.md"),
-      warnings: ["card params not in the figure's accepts.params: left. They set no control and are not set in this run; the factory still reads them from figure.params"],
+      // The manifest facts come from the loaded module, before the adapter request, so the missing manifest is named too.
+      warnings: [
+        "card params not in the figure's accepts.params: left. They set no control and are not set in this run; the factory still reads them from figure.params",
+        `no dapple.json: run bbx figure run ${CARD} --manifest`,
+      ],
     },
   );
   t.check(await fs.readFile(path.join(box.root, result.transcript ?? ""), "utf8"), any(String).includes("NoGpuAdapterError"));

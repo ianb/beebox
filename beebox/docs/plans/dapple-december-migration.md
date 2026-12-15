@@ -381,8 +381,9 @@ and `export const inputs` (now `accepts`). `picture`/`place` are now
      directory, main's `beebox/bin/bbx figure run <card> --input-frames
      --out _tmp/dapple-migration/before/<figure>[--<script>]`, once per
      script file with an explicit `--events`. (`--out` must be a new folder
-     under the box's `_tmp/`.) Each baseline's `run.json` records script,
-     params, date and horizon; the engine revision is `70ccbb87`. Figures
+     under the box's `_tmp/`.) Each baseline's `run.json` records the entry,
+     the horizon and each capture; the script is named by the folder, and
+     params and date were the defaults. The engine revision is `70ccbb87`. Figures
      that fail to run get no "before" and go on the eye-check list.
   2. *Work on copies.* The local boxes are served by main's engine, which
      stays old until landing. Copy each box to the session scratch
@@ -404,9 +405,14 @@ and `export const inputs` (now `accepts`). `picture`/`place` are now
   4. *Acceptance per figure*: type check clean; run clean; every capture
      of "before" has a pair in "after" at the same tick with identical
      pixels, with none missing, except documented differences (miter
-     scripted input's verdict in the transcript (`handled` names, model
-     changed or not) equals its verdict in "before". The comparison runs
-     with an explicit `--ticks` equal to the baseline's horizon. A figure
+     corners, self-crossing fills, the `bristle` brush, turned text, paper
+     grain: the last two are upstream rendering changes found during the
+     work); and each scripted input's verdict in the transcript (`handled`
+     names, model changed or not) equals its verdict in "before". A timed
+     figure runs with an explicit `--ticks` equal to the baseline's horizon.
+     A figure that now declares no time has no ticks: its captures are
+     paired with the baseline's by the input that produced them and by
+     label. A figure
      whose script exercises no interaction it handles gets one added, with
      the resulting state checked by eye.
   5. *Eye-check list for the boxholder* (local exhibit, not committed):
@@ -425,8 +431,11 @@ and `export const inputs` (now `accepts`). `picture`/`place` are now
      rename.
   7. *Trash figure*: not migrated; it imports a module that no longer
      exists. It stays in trash.
-  8. *Copy back at landing*: after main has the new engine, copy the
-     migrated files into the real local boxes and commit in each box.
+  8. *Copy back at landing*: after main has the new engine, apply each
+     scratch copy's changes to the real local box, file by file: only paths
+     the migration changed, and only where the real box's file still equals
+     the baseline the copy started from. A file edited in the box since then
+     is not overwritten; it is reported. Commit in each box.
 - **Depends on.** Counts and feature use: agent inventory in the session
   scratch (`inventory/figures.md`), UNVERIFIED by me except the box list and
   attach layouts, which I listed. "Same pixels on the same machine": upstream's
@@ -635,5 +644,22 @@ cannot be committed without the host changes (Track 1, Depends on).
 Tests first per track, named above; done-when is those tests passing,
 `pnpm typecheck` clean, the change-selected suite, release and smoke, and
 every figure meeting Track 5's acceptance rule or sitting on the eye-check
-list. Data migration is by hand on copies, whole-box copy back after the
-deploy; the transition state between deploy and copy back is the notice.
+list. Data migration is by hand on copies; after the deploy the changed
+files are applied to each real box (Track 5, step 8); the transition state
+between deploy and that step is the notice.
+
+Review of the branch (codex gpt-6.2-sol, 14 December), adjudicated by the
+agent. Fixed: the schema text's gesture declaration, the box guide's command
+recipe, the starter under reduced motion, a comment tripping the
+`mountSketch` scan, the manifest's export name (`bbxFigureManifest`), every
+manifest refusal shown as a figure error, the no-adapter test's expected
+warnings, the fallback label after `rest`, the retired-name check reading a
+symlink's target text. Not changed: an entry or manifest that is a symlink
+into another figure, a read-only attach directory at `--manifest`, and a
+timeout in the instant between the transcript and the run record; none is
+reachable in an ordinary box. The production write is authorized: the
+boxholder chose the option whose text said so.
+
+The host's own `mountSketch was renamed to mountFigure` line
+(`figure-sketch-check.ts`) is a migration hint too; it goes when upstream's
+hints are purged.

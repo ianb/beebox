@@ -206,8 +206,10 @@ inside a view. Other \`mountFigure\` options (\`autoplay\`, \`seed\`, \`panel\`,
   large enough to survive the shrink.
 - **Keys reach the figure only after the reader clicks or tabs to it**; it
   shows corner brackets and a "Click to use keys" pill with your
-  \`accepts.hint\`. Wheel and pinch (\`accepts.gestures\`) also arrive only
-  after a click.
+  \`accepts.hint\`. The wheel (\`wheel: true\`) also arrives only after a
+  click, so the page still scrolls past the figure; a pinch
+  (\`pinch: true\`) arrives at once. \`dapple-input-messages.md\`, "Wheel
+  and pinch".
 - **Box figures draw with WebGPU** unless the manifest says
   \`"renderers": { "preferred": "svg" }\`. A device without WebGPU shows "This
   figure can't draw on this device". Do not switch a figure to another

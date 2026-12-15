@@ -8,7 +8,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, readlinkSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import { isRecord } from "../beebox/src/shared/is-record.js";
 import { gitTopLevel } from "./lib/git.js";
@@ -305,9 +305,9 @@ export function scanTrackedTree(repoRoot: string): Finding[] {
     } catch (error) {
       if (exitStatusOf(error) === 1) continue;
       if (typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT") continue;
-      // A tracked symlink to a directory (dapple/for-agents/skills/dapple): its target's files are scanned under their own paths.
-      if (typeof error === "object" && error !== null && "code" in error && error.code === "EISDIR") continue;
-      throw error;
+      // A tracked symlink to a directory (dapple/for-agents/skills/dapple): what git tracks is the link's target text.
+      if (!(typeof error === "object" && error !== null && "code" in error && error.code === "EISDIR")) throw error;
+      content = Buffer.from(readlinkSync(join(repoRoot, path)));
     }
     if (content.includes(0)) continue;
     findings.push(...findContentMatches(path, content.toString("utf8")));

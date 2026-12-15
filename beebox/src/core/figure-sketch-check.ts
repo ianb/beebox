@@ -70,9 +70,11 @@ function retiredSpelling(message: string): string | undefined {
 const MOUNT_SKETCH = /\bmountSketch\s*\(/u;
 const MOUNT_SKETCH_RENAMED = "mountSketch was renamed to mountFigure";
 
-/** `file:line:col - error: …` for each `mountSketch(` call in the entry's source. */
+/** `file:line:col - error: …` for each `mountSketch(` call in the entry's source; a mention in a comment is not a call. */
 function mountSketchLines(source: string, where: string): string[] {
-  return source.split("\n").flatMap((text, i) => {
+  // Comments become spaces of the same length, so lines and columns stay true.
+  const code = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/gu, (comment) => comment.replace(/[^\n]/gu, " "));
+  return code.split("\n").flatMap((text, i) => {
     const column = MOUNT_SKETCH.exec(text)?.index;
     return column === undefined ? [] : [`${where}:${i + 1}:${column + 1} - error: ${MOUNT_SKETCH_RENAMED}`];
   });

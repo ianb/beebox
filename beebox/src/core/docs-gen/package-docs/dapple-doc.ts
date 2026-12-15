@@ -77,9 +77,32 @@ function shipped(name: string): string {
   return `${boxLinks(lines.slice(0, title + 1).join("\n"))}\n\n${BOX_NOTE}${boxLinks(lines.slice(title + 1).join("\n"))}`;
 }
 
-/** `dapple.md`: the start file, with the index of the topic files. */
+const BOX_LOOP = `## The loop
+
+A box figure's directory is its card's attach folder. Save the entry as
+\`attach/figure.ts\` and
+\`[{"type":"mousedown","target":"wheel"},{"type":"advance","ticks":10},{"type":"rest"}]\`
+as \`attach/inputs.json\`. With \`pointer: ["down"]\`, omit \`mouseup\`.
+
+\`\`\`sh
+bbx figure run <card> --manifest   # writes dapple.json's generated fields, then runs
+bbx figure run <card>              # every later check
+\`\`\`
+
+Rerun with \`--manifest\` when a run warns \`stale dapple.json\`. Each run
+prints the transcript's path and each snapshot's image path. Check the
+transcript for warnings and open the images. Replay after fixes
+(\`card-figure.md\`, "Checking a dapple figure").
+
+`;
+
+/** `dapple.md`: the start file, with the index of the topic files, and the checkout's command recipe replaced by the box's. */
 export function generateDappleDoc(): string {
-  return shipped("start");
+  const start = shipped("start");
+  const from = start.indexOf("## The loop\n");
+  const to = start.indexOf("\n## ", from + 1);
+  invariant(from !== -1 && to !== -1, "dapple docs/start.md has no \"The loop\" section followed by another");
+  return `${start.slice(0, from)}${BOX_LOOP}${start.slice(to + 1)}`;
 }
 
 /** One box doc per topic a box gets, with its index line's list of names as `readWhen`. */
