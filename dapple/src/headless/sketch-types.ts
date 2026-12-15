@@ -337,7 +337,7 @@ function declarationError(project: Project, file: string): SketchTypeError[] {
   if (!namespace) return [];
   const exports = checker.getPropertiesOfType(namespace);
   const accepts = exports.find((e) => e.name === "accepts");
-  function literal(type: Type | undefined, depth: number): unknown {
+  function literal(type: Type | undefined, { depth, path }: { depth: number; path: string }): unknown {
     if (type?.isLiteralType()) return type.value;
     if (type && !type.isObjectType()) {
       const spelling = checker.typeToString(type);
@@ -345,18 +345,19 @@ function declarationError(project: Project, file: string): SketchTypeError[] {
       if (spelling === "undefined") return undefined;
     }
     if (!type?.isObjectType() || depth > 5 || checker.isArrayType(type)) {
-      throw new CliError({ detail: "accepts must retain literal types (use as const satisfies AcceptsDecl)" });
+      const found = type ? checker.typeToString(type) : "unknown";
+      throw new CliError({ detail: `${path} must retain a literal type, but its type is ${found}. Write the value in the declaration, or mark the constant it comes from as const; the declaration itself needs as const satisfies AcceptsDecl` });
     }
-    if (checker.isTupleType(type) && type.isTypeReference()) return checker.getTypeArguments(type).map((item) => literal(item, depth + 1));
-    if (checker.getIndexInfosOfType(type).length > 0) throw new CliError({ detail: "accepts must retain literal names (use as const satisfies AcceptsDecl)" });
+    if (checker.isTupleType(type) && type.isTypeReference()) return checker.getTypeArguments(type).map((item, i) => literal(item, { depth: depth + 1, path: `${path}[${i}]` }));
+    if (checker.getIndexInfosOfType(type).length > 0) throw new CliError({ detail: `${path} must retain literal names, but its type is ${checker.typeToString(type)} (use as const satisfies AcceptsDecl)` });
     const props = checker.getPropertiesOfType(type);
     const values = checker.getTypeOfSymbol(props);
-    return Object.fromEntries(props.map((p, i) => [p.name, literal(values[i], depth + 1)]));
+    return Object.fromEntries(props.map((p, i) => [p.name, literal(values[i], { depth: depth + 1, path: `${path}.${p.name}` })]));
   }
   try {
     // MIGRATION-HINT
     const old = exports.filter((e) => ["inputs", "params", "keys", "gestures", "hint", "hintCorner"].includes(e.name));
-    const decl = parseDeclaration({ ...Object.fromEntries(old.map((e) => [e.name, true])), accepts: !accepts || old.length > 0 ? {} : literal(checker.getTypeOfSymbol(accepts), 0) });
+    const decl = parseDeclaration({ ...Object.fromEntries(old.map((e) => [e.name, true])), accepts: !accepts || old.length > 0 ? {} : literal(checker.getTypeOfSymbol(accepts), { depth: 0, path: "accepts" }) });
     if (!exports.some((e) => e.name === "update")) checkMissingUpdate(decl.accepts);
     return [];
   } catch (error) {

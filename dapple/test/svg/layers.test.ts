@@ -2,8 +2,8 @@
 // the runs of moving and still items, and the layers it makes.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { el, LAYER } from "../../src/svg/el.js";
-import { Heat, keysOf, layered, MAX_LAYERS, runsOf, splitPath } from "../../src/svg/layers.js";
+import { coverEl, el, isCover, LAYER } from "../../src/svg/el.js";
+import { coverFollows, Heat, keysOf, layered, MAX_LAYERS, runsOf, splitPath } from "../../src/svg/layers.js";
 
 const dots = (n: number) => Array.from({ length: n }, (_, i) => el("circle", { cx: String(i) }));
 
@@ -38,6 +38,31 @@ test("layers repeat the path's <g>s; what lies beside the first has its own laye
   const show = (n: (typeof layers)[number][number]): string => (typeof n === "string" ? n : n.tag === "g" ? `g[${n.children.map(show).join(" ")}]` : n.tag);
   assert.deepEqual(layers.map((l) => l.map(show).join(" ")), ["rect", "g[rect g[path circle]]", "g[g[circle circle]]", "g[g[circle text] line]", "text"]);
   assert.deepEqual(moves, [false, true, true, true, false]);
+});
+
+test("every copy of a clipped layer is led by the layer's cover, and the cover makes no run of its own", () => {
+  const cover = coverEl({ x0: 0, y0: 0, x1: 90, y1: 70 });
+  assert.ok(isCover(cover));
+  assert.ok(!isCover(el("rect", { x: "0", y: "0", width: "9", height: "9", fill: "#f00" })));
+  assert.ok(!isCover(el("rect", { x: "0", y: "0", width: "9", height: "9", fill: "none", stroke: "#000" })));
+  // The list that is split: the layer's own children.
+  const clip = el("g", { opacity: LAYER, "clip-path": "url(#c)" }, [cover, el("path"), ...dots(2), el("text")]);
+  const cam = el("g", { transform: "translate(1 2)" }, [clip]);
+  const show = (n: (typeof clip.children)[number]): string => (typeof n === "string" ? n : n.tag === "g" ? `g[${n.children.map(show).join(" ")}]` : isCover(n) ? "cover" : n.tag);
+  // The path moves: without `coverFollows` the cover would be a still layer by itself under it.
+  const hot = coverFollows(clip.children, [false, true, false, false, false]);
+  assert.deepEqual(hot, [true, true, false, false, false]);
+  assert.deepEqual(runsOf(hot), [[0, 2], [2, 5]]);
+  const split = layered([cam], [0, 0], [[0, 2], [2, 4], [4, 5]]);
+  assert.deepEqual(split.layers.map((l) => l.map(show).join(" ")), ["g[g[cover path]]", "g[g[cover circle circle]]", "g[g[cover text]]"]);
+  // A clipped layer above the list that is split: its later copies have lost what lay before the path, the cover too.
+  const inner = el("g", { transform: "translate(3 4)" }, dots(4));
+  const outer = el("g", { opacity: LAYER, "clip-path": "url(#c)" }, [cover, el("line"), inner]);
+  const nested = layered([outer], [0, 2], [[0, 2], [2, 4]]);
+  assert.deepEqual(nested.layers.map((l) => l.map(show).join(" ")), ["g[cover line g[circle circle]]", "g[cover g[circle circle]]"]);
+  // No cover, nothing added; a list of one item is left as it is.
+  assert.deepEqual(coverFollows([el("path"), el("text")], [false, true]), [false, true]);
+  assert.deepEqual(coverFollows([cover], [false]), [false]);
 });
 
 test("an item moves after changing two frames running and holds still after about 20 unchanged", () => {

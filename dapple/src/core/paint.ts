@@ -12,8 +12,8 @@ export type { BlendMode, Effects, Hatching, Shadow, ShaderEffect, Wash } from ".
 
 /** Text and runs choose weight and slant independently. Runs inherit each omitted field. */
 export interface FontFaceOptions {
-  /** CSS weight from 1 to 1000, or "bold" (700). Default 400. */
-  fontWeight?: "bold" | number;
+  /** CSS weight from 1 to 1000, "bold" (700) or "normal" (400). Default 400. */
+  fontWeight?: "bold" | "normal" | number;
   fontStyle?: "italic" | "normal";
 }
 

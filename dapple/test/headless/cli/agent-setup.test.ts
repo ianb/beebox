@@ -14,6 +14,9 @@ function installed(): string {
   const scope = join(project, "node_modules/@ianb");
   mkdirSync(scope, { recursive: true });
   symlinkSync(root, join(scope, "dapple"));
+  // The command named in the output comes from the nearest lockfile, searched upward. One here keeps a
+  // lockfile left in the temp directory's parents from deciding it.
+  writeFileSync(join(project, "package-lock.json"), "{}");
   return project;
 }
 

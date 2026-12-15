@@ -13,7 +13,7 @@
 import type { SymbolVersion, PixelsVersion, Scene } from "../../scene/nodes.js";
 import { Lowering, type SvgDeps } from "../../svg/lower.js";
 import { type El, countEls, num, refsInto } from "../../svg/el.js";
-import { blends, Heat, keysOf, layered, listAt, runsOf, sharedLayer, splitPath, type Layers } from "../../svg/layers.js";
+import { blends, coverFollows, Heat, keysOf, layered, listAt, runsOf, sharedLayer, splitPath, type Layers } from "../../svg/layers.js";
 import { oversize, Pan, type FigureBox } from "./live-pan.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -176,7 +176,7 @@ export class LiveSvg {
     if (body.some(blends)) return { layers: [body], moves: [false], camera: undefined };
     const first = path[0] === undefined ? undefined : body[path[0]];
     const camera = first === undefined || typeof first === "string" ? undefined : first.attrs["transform"];
-    return { ...layered(body, path, runsOf(hot)), camera };
+    return { ...layered(body, path, runsOf(coverFollows(list, hot))), camera };
   }
 
   /** When motion splits or joins layers, keep the largest run of symbols
