@@ -210,10 +210,13 @@ inside a view. Other \`mountFigure\` options (\`autoplay\`, \`seed\`, \`panel\`,
   click, so the page still scrolls past the figure; a pinch
   (\`pinch: true\`) arrives at once. \`dapple-input-messages.md\`, "Wheel
   and pinch".
-- **Box figures draw with WebGPU** unless the manifest says
-  \`"renderers": { "preferred": "svg" }\`. A device without WebGPU shows "This
-  figure can't draw on this device". Do not switch a figure to another
-  runtime for this unless the boxholder asks.
+- **A figure that declares no time draws with SVG; a timed one draws with
+  WebGPU.** SVG works on every device but leaves out some effects and
+  brushwork (\`dapple-svg.md\` lists what); when the first drawing needs
+  one, dapple switches that figure to the GPU. If a later state needs one,
+  say so in the manifest: \`"renderers": { "preferred": "gpu" }\`. On the GPU, a
+  device without WebGPU shows "This figure can't draw on this device". Do not
+  switch a figure to another runtime for this unless the boxholder asks.
 - **"This figure is being updated"** in a figure's place means its source
   uses a name dapple has retired. \`bbx figure run <card>\` names each one
   and what replaces it; rewrite the figure until the run is clean.

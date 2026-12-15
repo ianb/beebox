@@ -56,20 +56,23 @@ void test("the entry's named exports are mounted unless the factory passes its o
   t.check(built.calls[0]?.module, tall);
 });
 
-// Box figures draw on the GPU: the acceptance rule compares GPU frames, and
-// dapple would otherwise pick SVG for a figure without time. A manifest's
-// `renderers.preferred` decides instead, and the manifest itself reaches the
-// mount. The factory supplies neither.
-void test("the renderer is the GPU unless the manifest prefers one; the host's manifest replaces the factory's", async (t) => {
+// dapple picks the renderer (SVG for a figure without time, the GPU for a
+// timed one) unless the figure's manifest names one in `renderers.preferred`:
+// that is how a figure whose effects SVG cannot draw asks for the GPU. The
+// manifest itself reaches the mount. The factory supplies neither.
+void test("the renderer is dapple's choice unless the manifest prefers one; the host's manifest replaces the factory's", async (t) => {
   const plain = fakeLib();
   wrapDappleLib(plain.lib, { onError, declared: [], module: {} }).mountFigure(mount, { renderer: "svg", manifest: { description: "from the factory" } });
   const preferring = fakeLib();
   const manifest = { description: "A seed tray.", renderers: { preferred: "svg" as const } };
   wrapDappleLib(preferring.lib, { onError, declared: [], module: {}, manifest }).mountFigure(mount, { renderer: "gpu" });
   t.check([plain.calls[0], preferring.calls[0]].map((c) => ({ renderer: c?.renderer, manifest: c?.manifest })), [
-    { renderer: "gpu", manifest: undefined },
+    { renderer: undefined, manifest: undefined },
     { renderer: "svg", manifest },
   ]);
+  const gpu = fakeLib();
+  wrapDappleLib(gpu.lib, { onError, declared: [], module: {}, manifest: { renderers: { preferred: "gpu" } } }).mountFigure(mount, {});
+  t.check(gpu.calls[0]?.renderer, "gpu");
 });
 
 // Card types map string→select, number→number, boolean→boolean. A param whose
@@ -225,7 +228,7 @@ void test("the wrapper drops the options that reach the GPU device or engage on 
   const { calls, lib } = fakeLib();
   const wrapped = wrapDappleLib(lib, { declared: [], module: {}, onError });
   wrapped.mountFigure(mount, { autoplay: false, reducedMotion: true, today: "2026-12-14", inspect: () => {}, gpu: {}, engage: "page" });
-  t.check(Object.keys(calls[0] ?? {}).toSorted(), ["autoplay", "module", "onError", "reducedMotion", "renderer", "today"]);
+  t.check(Object.keys(calls[0] ?? {}).toSorted(), ["autoplay", "module", "onError", "reducedMotion", "today"]);
 });
 
 // The dev build asks dapple for cost warnings; otherwise the figure says nothing about cost.

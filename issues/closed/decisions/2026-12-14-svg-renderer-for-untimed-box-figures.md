@@ -1,14 +1,17 @@
 ---
 title: "Box figures that declare no time: draw with SVG, as dapple would, or keep the GPU"
-workstream: unattached
+workstream: dapple-migration
 needs: [decision]
 area: beebox
 labels: [dapple]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-dapple-migration — updating to the December 2026 dapple
-design: ../../beebox/docs/implemented-plans/dapple-december-migration.md
+design: ../../../beebox/docs/implemented-plans/dapple-december-migration.md
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-14):** The boxholder decided on 14 December 2026: untimed figures default to SVG, and a figure that needs the GPU says so in its manifest. The mount wrapper passes a renderer only when dapple.json names renderers.preferred.
 
 dapple now draws a figure that declares no time with live SVG in the browser, and retries on the GPU when the first drawing uses something SVG cannot draw. Bee Box overrides this: the mount wrapper passes `renderer: "gpu"` unless the figure's `dapple.json` says `"renderers": { "preferred": "svg" }` (`beebox/src/frontend/src/lib/figure-dapple.ts`).
 

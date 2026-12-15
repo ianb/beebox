@@ -10,9 +10,12 @@
  *   from the embed link (a size or a list of options that depends on
  *   `figure.params`) passes that `module` and it is mounted as given
  *   (plan:dapple-december-migration);
- * - passes the figure's manifest (the route's `bbxFigureManifest`) and draws on
- *   the GPU unless the manifest prefers another renderer; the factory's own
- *   `manifest` and `renderer` are dropped, since the host supplies both;
+ * - passes the figure's manifest (the route's `bbxFigureManifest`) and the
+ *   renderer the manifest prefers, if it names one. With none, dapple
+ *   chooses: SVG for a figure that declares no time (so it draws without
+ *   WebGPU), retrying on the GPU when the first drawing needs it, and the
+ *   GPU for a timed figure. The factory's own `manifest` and `renderer` are
+ *   dropped, since the host supplies both;
  * - console-warns once per card param that the figure declares with a type
  *   the card's type cannot map to. A card param the figure does not declare
  *   is quiet: a factory may read it from `figure.params`, and `bbx figure
@@ -150,7 +153,7 @@ export function wrapDappleLib<L extends Pick<DappleLib, "mountFigure">>(lib: L, 
       ...figureOpts,
       module,
       ...(manifest === undefined ? {} : { manifest }),
-      renderer: manifest?.renderers?.preferred ?? "gpu",
+      ...(manifest?.renderers?.preferred === undefined ? {} : { renderer: manifest.renderers.preferred }),
       ...(onEvent !== undefined ? { onEvent } : {}),
       ...(harness.costWarnings === true ? { costWarnings: true } : {}),
       onError: onErrorFor(opts.onError),
