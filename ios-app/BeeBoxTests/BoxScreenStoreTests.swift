@@ -314,9 +314,7 @@ final class BoxScreenStoreTests: XCTestCase {
         try await waitUntil { store.confirmedBoxIDs.contains(self.box.id) }
         XCTAssertEqual(client.homeCalls, 1)
 
-        // Showing again in the same stay does not ask again.
-        store.setShownBox(nil)
-        store.setShownBox(box.id)
+        // A second foreground event in the same stay does not ask again.
         store.setForeground(true)
         await Task.yield()
         XCTAssertEqual(client.homeCalls, 1)
@@ -328,6 +326,25 @@ final class BoxScreenStoreTests: XCTestCase {
         try await waitUntil { store.confirmedBoxIDs.contains(self.box.id) }
         XCTAssertEqual(client.homeCalls, 2)
         XCTAssertEqual(store.homes[box.id]?.recentChats.map(\.label), ["Fix the bike"])
+    }
+
+    /// The reported bug: after using a chat in the web app and coming back,
+    /// the box screen kept the list from when the app came forward, so the
+    /// chat just used was missing or not first.
+    func testShowingTheBoxScreenAgainInTheSameStayAsksAgain() async throws {
+        let client = FakeClient()
+        let (store, _) = makeStore(client)
+        store.setForeground(true)
+        store.setShownBox(box.id)
+        try await waitUntil { store.confirmedBoxIDs.contains(self.box.id) }
+        XCTAssertEqual(client.homeCalls, 1)
+
+        store.setShownBox(nil)
+        client.homeAnswer.recentChats = [.init(sessionId: "s9", label: "Fix the bike", lastActivity: "t", landmark: nil)]
+        store.setShownBox(box.id)
+        XCTAssertTrue(store.confirmedBoxIDs.contains(box.id), "the shown list stays current while it is asked again")
+        try await waitUntil { store.homes[self.box.id]?.recentChats.map(\.label) == ["Fix the bike"] }
+        XCTAssertEqual(client.homeCalls, 2)
     }
 
     func testAnAnswerFromBeforeTheBackgroundDoesNotConfirm() async {

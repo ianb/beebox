@@ -282,6 +282,11 @@ final class BoxScreenStore: ObservableObject {
     /// The box screen showing now, or nil when it is not shown. A change
     /// forgets what the person was waiting for: an answer that lands after
     /// they left or switched boxes only updates the rows.
+    ///
+    /// Showing a box screen always asks the server again, even for a home
+    /// confirmed in this foreground stay: the person may have just used or
+    /// started a chat in the web app, and the recent chats must show it. The
+    /// current list stays on screen until the answer replaces it.
     func setShownBox(_ boxID: UUID?) {
         guard boxID != shownBoxID else {
             return
@@ -289,7 +294,12 @@ final class BoxScreenStore: ObservableObject {
         shownBoxID = boxID
         stopAwaiting()
         stopHomeRetry()
-        resumeShownBox()
+        guard foreground, let boxID else {
+            return
+        }
+        Task {
+            await refresh(boxID: boxID)
+        }
     }
 
     /// The person's "Retry now": refresh at once and restart the backoff.
