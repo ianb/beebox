@@ -18,6 +18,7 @@ every `ownerProcedure`, and every chat send's attribution — is therefore
 unreachable or wrong for exactly the sessions that exist to test the app. This
 plan lets a **box** declare that agent browsing acts as its owner, so a box
 built for that use (`test1` and its clones) is fully testable, and a box that
+never said so (any real box) keeps today's fence.
 
 **Issues addressed:**
 `issues/bugs/2026-08-26-chat-load-logs-resumable-capture-list-error.md` (the

@@ -72,6 +72,7 @@ second, likelier-in-normal-use path to the same `ensureChatHusk` call.
 
 ## Not yet happening in the field
 
+Checked every husk across `ai-class`, `personal`, and
 `box-family` on 2026-07-28: all filenames still carry their `_<shortid>` suffix,
 so nobody has renamed one yet. The bug is armed, not fired.
 
