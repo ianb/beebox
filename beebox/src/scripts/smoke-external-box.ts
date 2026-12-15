@@ -228,11 +228,10 @@ async function scaffold(args: { tarball: string; boxDir: string }): Promise<void
 
   // Step 2: the real install — resolves the `file:<tarball>` dependency
   // `bbx engine init` wrote and replaces the scaffold's dev-convenience symlink.
-  await step("pnpm install (real, replaces the scaffold symlink)", {
-    file: "pnpm",
-    args: ["install"],
-    cwd: args.boxDir,
-  });
+  // --ignore-workspace: a pnpm-workspace.yaml above the box (one sat in the shared temp directory) makes
+  // pnpm install that workspace instead, with exit status 0. The second step proves the box got its own install.
+  await step("pnpm install (real, replaces the scaffold symlink)", { file: "pnpm", args: ["install", "--ignore-workspace"], cwd: args.boxDir });
+  await step("the install put beebox in the box's own store", { file: "node", args: ["-e", "const fs = require('fs'); process.exit(fs.realpathSync('node_modules/beebox').startsWith(fs.realpathSync('node_modules/.pnpm')) ? 0 : 1)"], cwd: args.boxDir });
 }
 
 /**

@@ -1,11 +1,14 @@
 ---
 title: "pnpm smoke fails at its tsc step when the shared temp directory holds a pnpm-workspace.yaml"
-workstream: unattached
+workstream: dapple-migration
 area: beebox
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-dapple-migration — release and smoke before review, 2026-12-14
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-14):** The smoke box installs with --ignore-workspace and the step asserts node_modules/beebox resolves inside the box. The stray pnpm-workspace.yaml in the shared temp directory, and whatever wrote it, are untouched.
 
 `pnpm --dir beebox smoke` makes its box under `~/.cache/beebox/tmp/bbx-smoke-*/smoke-box`. On this machine that temp directory holds a `pnpm-workspace.yaml` at its top level. The smoke step "pnpm install (real, replaces the scaffold symlink)" then finishes in 0.2 seconds and reports ok, but installs nothing into the box: pnpm treats the temp directory as the workspace root. The next step, `node_modules/.bin/tsc -p .`, fails with `spawn node_modules/.bin/tsc ENOENT`.
 
