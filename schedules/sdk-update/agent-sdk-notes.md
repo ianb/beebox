@@ -33,12 +33,12 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.346`, Codex `0.177.3` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.346`, Codex `0.177.4` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.346` (SDK), `2.1.346` (Claude Code), `0.177.4` (Codex)
+- **Latest reviewed upstream version:** `0.3.347` (SDK), `2.1.347` (Claude Code), `0.177.4` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
 - **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
   to `0.3.330`, Codex to `0.171.0`; Agent SDK to `0.3.331` on 2026-11-25; both
@@ -48,8 +48,8 @@ Codex entries here are labeled as such; they carry their own pin.
   Agent SDK to `0.3.339` on 2026-12-09 after
   its production start check; both families to `0.3.340` / `0.175.0` on
   2026-12-10; Agent SDK to `0.3.341` on 2026-12-11; both to `0.3.345` /
-  `0.177.0` on 2026-12-12; both to `0.3.346` / `0.177.3` on 2026-12-13. Next:
-  Codex `0.177.4` (2026-12-14T21:59Z). Codex memory v2
+  `0.177.0` on 2026-12-12; both to `0.3.346` / `0.177.3` on 2026-12-13; Codex to `0.177.4` on
+  2026-12-14. Next: `0.3.347` (2026-12-16T17:04Z). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -85,10 +85,33 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 
 ## Release ledger
 
-### Codex 0.177.4 — pending, nothing relevant (published 2026-12-12T21:59Z)
+### 0.3.347 / Claude Code 2.1.347 — pending (published 2026-12-14T17:04Z)
+
+- **SDK, breaking for some hosts:** read-only or `acceptEdits` Bash commands
+  containing `$`, brackets, comments, assignments, newlines or non-ASCII now go
+  to `canUseTool` (denied with no callback). beebox runs `bypassPermissions`,
+  so unaffected. Also: the SDK ignores a last output line with no newline (only
+  custom `spawnClaudeCodeProcess`; beebox uses the bundled binary);
+  `credential_expires_at` also covers an Enterprise Admin Console sign-in;
+  `getSessionMessages()` no longer drops turns after an unanswered prompt;
+  `renameSession()`/`tagSession()` no longer undone by a large message.
+- **RUNTIME:** Claude no longer told to carry on without asking after
+  `/compact`; a 403 from a firewall or proxy no longer says to `/login`;
+  `SessionStart` hooks appending to `CLAUDE_ENV_FILE` no longer repeat lines at
+  every resume; Claude no longer overwrites unread memories in `MEMORY.md`.
+- **HARNESS:** a new check refuses `rm` of the home folder, whole disk or a
+  top-level system folder, even in scripts; `/rewind` stops agents the removed
+  messages started; subagents can write report/summary `.md` files again.
+- **Action:** Settled path; takeable 2026-12-16T17:04Z.
+- **Sources:** [SDK 0.3.347](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03347), [Claude Code 2.1.347](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21347)
+
+### Codex 0.177.4 — APPLIED 2026-12-14, nothing relevant (published 2026-12-12T21:59Z)
 
 No release notes; its one commit stops composer predictions inheriting the
-source turn's access program. Settled path; takeable 2026-12-14T21:59Z.
+source turn's access program. Applied 2026-12-14; the deploy gate passed on
+`codex-cli 0.177.4`; `pnpm -C beebox test` 17,034 pass, 5 fail on a quiet host
+(the filed `doc-lifecycle-check` and
+`issues/bugs/2026-12-14-trigger-runner-and-trace-tests-fail-on-main.md`).
 
 ### Codex 0.177.1 / 0.177.3 — APPLIED 2026-12-13 (published 2026-12-11T05:52Z and 23:26Z)
 
