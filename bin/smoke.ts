@@ -202,9 +202,13 @@ function buildSteps(input: {
       if (target === null) {
         throw new NoLandmarkToSwitchToError({ current, snapshot: before });
       }
+      // Only the menu's own rows: with the root place card open in the workspace, its
+      // "Places inside" list holds a button of the same name earlier in the tree, and
+      // clicking that one opens the landmark's card without switching the conversation.
+      const menu = before.slice(Math.max(0, before.indexOf("id=bbx-switch-menu-box")));
       const ref =
-        refFor(before, { role: "menuitem", name: target.rawName }) ??
-        refFor(before, { role: "button", name: target.rawName });
+        refFor(menu, { role: "menuitem", name: target.rawName }) ??
+        refFor(menu, { role: "button", name: target.rawName });
       if (ref === null) {
         throw new LandmarkRefUnresolvedError({ name: target.rawName, snapshot: before });
       }
