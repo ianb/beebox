@@ -1,6 +1,6 @@
 ---
 title: "Update to December 2026 dapple and migrate box figures"
-status: partial
+status: implemented
 workstream: dapple-migration
 issues:
   - ../../../issues/closed/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md
@@ -658,6 +658,15 @@ into another figure, a read-only attach directory at `--manifest`, and a
 timeout in the instant between the transcript and the run record; none is
 reachable in an ordinary box. The production write is authorized: the
 boxholder chose the option whose text said so.
+
+Carried out on 14 December 2026 after the merge (`539e491d2`) and deploy:
+committed in each; the three production figures were written to their two
+boxes, run clean there with each box's engine, and committed. The Powderhorn
+box's two figures reach the server by that box's own update. A Mac `tar`
+stream carries `._*` sidecar files: the production write staged them and the
+box's commit hook refused a staging folder named `_content` under `_tmp/`;
+both were removed by explicit path before the commit. Use
+`COPYFILE_DISABLE=1 tar` and a staging folder with another name.
 
 The host's own `mountSketch was renamed to mountFigure` line
 (`figure-sketch-check.ts`) is a migration hint too; it goes when upstream's

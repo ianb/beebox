@@ -4,7 +4,7 @@ status: superseded
 workstream: canvas-brushes
 issues:
   - ../../../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md
-superseded-by: ../plans/dapple-december-migration.md
+superseded-by: ../implemented-plans/dapple-december-migration.md
 ---
 # dapple stills: a host-built image under the canvas
 

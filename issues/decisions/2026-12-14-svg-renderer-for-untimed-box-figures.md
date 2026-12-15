@@ -7,7 +7,7 @@ labels: [dapple]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-dapple-migration — updating to the December 2026 dapple
-design: ../../beebox/docs/plans/dapple-december-migration.md
+design: ../../beebox/docs/implemented-plans/dapple-december-migration.md
 ---
 
 dapple now draws a figure that declares no time with live SVG in the browser, and retries on the GPU when the first drawing uses something SVG cannot draw. Bee Box overrides this: the mount wrapper passes `renderer: "gpu"` unless the figure's `dapple.json` says `"renderers": { "preferred": "svg" }` (`beebox/src/frontend/src/lib/figure-dapple.ts`).

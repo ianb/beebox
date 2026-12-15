@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-15T01:24:49Z
+Generated: 2026-12-15T01:35:29Z
 Total documents: 781
 
 ## Issues
@@ -241,6 +241,7 @@ Referenced by:
 - docs/implemented-plans/conversation-strip.md:173 (mention) — - Agent guidance "only ever grows unless pruned" (root `AGENTS.md`). The
 - docs/implemented-plans/courseware-phase1.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/credential-env-table.md:43 (mention) — - Root `AGENTS.md`: "Bias toward strict"; the brief: fail closed, every
+- docs/implemented-plans/dapple-december-migration.md:90 (mention) — - Root `AGENTS.md`: dapple changes go upstream, then `bin/dapple-update`.
 - docs/implemented-plans/dapple-doc-staging.md:35 (mention) — | 2 (to stage C) | about 250: checks test (about 200), harness-independent helpers (about 50) | about 700: base first ch
 - docs/implemented-plans/dapple-harness-and-doc-check.subplan.md:48 (mention) — | Docs: dapple AGENTS.md, README dev section, CHANGELOG, bin/AGENTS.md line | ~60 | — |
 - docs/implemented-plans/dapple-reference-pipeline.md:28 (mention) — - `AGENTS.md`: "Write code in TypeScript." The experiments' Python (numpy, scipy, scikit-image) is ported; no Python dep
@@ -360,7 +361,6 @@ Referenced by:
 - docs/plans/container-first.md:81 (mention) — - `AGENTS.md`, Time discipline: *"Long-running timeouts must count only awake
 - docs/plans/container-first.review.md:713 (mention) — **Issue:** The monorepo root `AGENTS.md` enumerates the projects that live in
 - docs/plans/dapple-box-figures.subplan.md:189 (mention) — - **Production changes need the boxholder's own yes** (root `AGENTS.md`,
-- docs/plans/dapple-december-migration.md:90 (mention) — - Root `AGENTS.md`: dapple changes go upstream, then `bin/dapple-update`.
 - docs/plans/dapple-examples.subplan.md:50 (mention) — AGENTS.md's Examples section and TEA.md's two gallery mentions moved into
 - docs/plans/dapple-layout-text-hits.subplan.md:995 (mention) — entry), docs 75 (TEA.md 64, AGENTS.md 5, CHANGELOG 6): 124. The
 - docs/plans/document-comments.md:75 (mention) — - `AGENTS.md` (monorepo root) — "**Treat noisy command output as a bug**" and the
@@ -1189,6 +1189,7 @@ Referenced by:
 - docs/implemented-plans/boxes-as-packages-v2.md:43 (mention) — - `docs/box-layout.md:139-143`: boxes contain no app code, no global secrets, no cross-box
 - docs/implemented-plans/bulk-file-upload.md:117 (mention) — - **Landing-zone convention** — `docs/box-layout.md:88-91` (`tmp-capture/`
 - docs/implemented-plans/clerk-quick-send.md:471 (mention) — `docs/mobile-contract.md` §5.11, security report §3, `box-layout.md`).
+- docs/implemented-plans/dapple-december-migration.md:51 (mention) — `docs/box-layout.md`, audits, retired plans moved).
 - docs/implemented-plans/design-reconciliation.md:597 (mention) — `/store/archive/done|failed/`) — reconcile against `docs/box-layout.md`
 - docs/implemented-plans/doc-structure-box-guidance.md:172 (mention) — engine owns. `docs/box-layout.md:65-68` draws `CLAUDE.md`, `.claude/`,
 - docs/implemented-plans/doc-structure-cards.md:88 (mention) — `box-layout.md` (its own subject), `docs/box/` card docs (box-facing),
@@ -1210,7 +1211,6 @@ Referenced by:
 - docs/implemented-plans/web-push-notifications.md:67 (mention) — `web-push` card + connector (Track C). `docs/box-layout.md:57` already lists
 - docs/implemented-plans/web-push-notifications.review-codex.md:41 (mention) — for delivery (push notifications, replies)" (`docs/box-layout.md:57`), Telegram cards
 - docs/plans/agent-docs.md:379 (mention) — - contracts: `box-layout.md`, `mobile-contract.md`, `scan-upload-contract.md`,
-- docs/plans/dapple-december-migration.md:51 (mention) — `docs/box-layout.md`, audits, retired plans moved).
 - docs/plans/installation-story.md:134 (mention) — (`docs/box-layout.md:194`), Telegram validate-then-persist
 - docs/plans/prompt-surface-cleanup-evaluation.md:152 (mention) — (`box-layout.md`) and the `box.doctest.md` created-tree assertion updated to
 - docs/plans/public-site-box-authoring-export.md:68 (mention) — (`beebox/docs/cards/format.md:22-24`, `beebox/docs/box-layout.md:240-250`).
@@ -2940,9 +2940,9 @@ Referenced by:
 - docs/agent-guide.md:145 (link) — [agent-changes.md](box/agent-changes.md), a box doc the `agent-changes` schedule
 - docs/box/about-bee-box.md:47 (mention) — box behaves, the installed docs win; `agent-changes.md` lists recent changes.
 - docs/implemented-plans/agent-changes.md:88 (mention) — - **`agent-changes.md`:** `docs/box/agent-changes.md`, a prose box doc holding every entry. Existing kind.
+- docs/implemented-plans/dapple-december-migration.md:360 (mention) — `docs/box/agent-changes.md`, `dev/dapple.html` and
 - docs/implemented-plans/whats-new.md:96 (mention) — - **Box `agent-changes` precedent** (`docs/box/agent-changes.md`): the same
 - docs/plans/dapple-box-figures.subplan.md:276 (mention) — - **Box changelog.** `docs/box/agent-changes.md` is written by the
-- docs/plans/dapple-december-migration.md:360 (mention) — `docs/box/agent-changes.md`, `dev/dapple.html` and
 - ../issues/features/2026-09-23-smoke-gate-skipped-by-scheduled-and-direct-landings.md:291 (mention) — `beebox/docs/box/agent-changes.md` only).
 
 References:
@@ -5664,6 +5664,23 @@ References:
 - → ../issues/closed/features/2026-11-22-dapple-fading-trail.md (frontmatter)
 - → README.md (mention)
 - → code-style.md (mention)
+
+#### docs/implemented-plans/dapple-december-migration.md
+
+Title: "Update to December 2026 dapple and migrate box figures" | 681 lines | shipped history | implemented
+
+Referenced by:
+- docs/unimplemented-plans/dapple-tiles-phase2.subplan.md:7 (frontmatter) — superseded-by: ../implemented-plans/dapple-december-migration.md
+- docs/unimplemented-plans/dapple-tiles.md:7 (frontmatter) — superseded-by: ../implemented-plans/dapple-december-migration.md
+- ../issues/decisions/2026-12-14-svg-renderer-for-untimed-box-figures.md:10 (frontmatter) — design: ../../beebox/docs/implemented-plans/dapple-december-migration.md
+
+References:
+- → ../issues/closed/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md (frontmatter)
+- → docs/box-layout.md (mention)
+- → AGENTS.md (mention)
+- → docs/box/agent-changes.md (mention)
+- → docs/unimplemented-plans/dapple-tiles.md (mention)
+- → docs/unimplemented-plans/dapple-tiles-phase2.subplan.md (mention)
 
 #### docs/implemented-plans/dapple-dev-diagnostics.md
 
@@ -10755,23 +10772,6 @@ References:
 - → docs/mobile-contract.md (mention)
 - → docs/plans/dapple-scene/stage4-plan.md (mention)
 
-#### docs/plans/dapple-december-migration.md
-
-Title: "Update to December 2026 dapple and migrate box figures" | 670 lines | proposal | partial
-
-Referenced by:
-- docs/unimplemented-plans/dapple-tiles-phase2.subplan.md:7 (frontmatter) — superseded-by: ../plans/dapple-december-migration.md
-- docs/unimplemented-plans/dapple-tiles.md:7 (frontmatter) — superseded-by: ../plans/dapple-december-migration.md
-- ../issues/decisions/2026-12-14-svg-renderer-for-untimed-box-figures.md:10 (frontmatter) — design: ../../beebox/docs/plans/dapple-december-migration.md
-
-References:
-- → ../issues/closed/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md (frontmatter)
-- → docs/box-layout.md (mention)
-- → AGENTS.md (mention)
-- → docs/box/agent-changes.md (mention)
-- → docs/unimplemented-plans/dapple-tiles.md (mention)
-- → docs/unimplemented-plans/dapple-tiles-phase2.subplan.md (mention)
-
 #### docs/plans/dapple-examples.review.md **[ORPHAN]**
 
 Title: "Plan review — dapple examples" | 40 lines | plan review
@@ -13273,13 +13273,13 @@ References:
 Title: "dapple stills Phase 2: tiled levels" | 248 lines | past proposal | superseded
 
 Referenced by:
-- docs/plans/dapple-december-migration.md:484 (mention) — `dapple-tiles.md` and `dapple-tiles-phase2.subplan.md` are marked superseded
+- docs/implemented-plans/dapple-december-migration.md:484 (mention) — `dapple-tiles.md` and `dapple-tiles-phase2.subplan.md` are marked superseded
 - docs/unimplemented-plans/dapple-tiles.md:13 (link) — **Where it stands:** Phase 1 shipped (stills build, `bbx figure stills`, the `_tmp/figure-stills/` cache and sweep, the
 - ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md:28 (link) — - ~~Browser memory does not fall at scale 4 (the image still costs decoded memory).~~ Addressed 2026-11-30: tiled levels
 
 References:
 - → ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md (frontmatter)
-- → docs/plans/dapple-december-migration.md (frontmatter)
+- → docs/implemented-plans/dapple-december-migration.md (frontmatter)
 - → docs/unimplemented-plans/dapple-tiles.md (link)
 - → ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md (link)
 
@@ -13288,14 +13288,14 @@ References:
 Title: "dapple stills: a host-built image under the canvas" | 482 lines | past proposal | superseded
 
 Referenced by:
-- docs/plans/dapple-december-migration.md:484 (mention) — `dapple-tiles.md` and `dapple-tiles-phase2.subplan.md` are marked superseded
+- docs/implemented-plans/dapple-december-migration.md:484 (mention) — `dapple-tiles.md` and `dapple-tiles-phase2.subplan.md` are marked superseded
 - docs/plans/figure-run-compare.md:14 (link) — **Issues addressed:** none. Searched `issues/` (open and closed) for `figure run`, `figure-run`, `--every`, `cli diff`,
 - docs/unimplemented-plans/dapple-tiles-phase2.subplan.md:13 (link) — Phase 1 of [dapple stills](dapple-tiles.md) builds each still as one WebP image and shows it under the canvas. This subp
 - ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md:26 (link) — Phase 1 of the [dapple stills plan](../../beebox/docs/unimplemented-plans/dapple-tiles.md) landed: a sketch declares par
 
 References:
 - → ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md (frontmatter)
-- → docs/plans/dapple-december-migration.md (frontmatter)
+- → docs/implemented-plans/dapple-december-migration.md (frontmatter)
 - → docs/unimplemented-plans/dapple-tiles-phase2.subplan.md (link)
 - → ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md (link)
 - → ../issues/features/2026-11-27-dapple-large-picture-pan-cost.md (link)
