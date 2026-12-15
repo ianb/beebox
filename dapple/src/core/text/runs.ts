@@ -35,7 +35,7 @@ export const runsText = (content: string | readonly TextRun[]): string => (typeo
 function checkFace(face: object, call: string): void {
   const weight: unknown = Reflect.get(face, "fontWeight");
   const style: unknown = Reflect.get(face, "fontStyle");
-  if (weight !== undefined && weight !== "bold" && !(typeof weight === "number" && weight >= 1 && weight <= 1000)) throw new SketchUsageError({ detail: `${call}: fontWeight must be "bold" or a number in 1..1000` });
+  if (weight !== undefined && weight !== "bold" && weight !== "normal" && !(typeof weight === "number" && weight >= 1 && weight <= 1000)) throw new SketchUsageError({ detail: `${call}: fontWeight must be "bold", "normal" or a number in 1..1000` });
   if (style !== undefined && style !== "normal" && style !== "italic") throw new SketchUsageError({ detail: `${call}: fontStyle must be "normal" or "italic"` });
 }
 

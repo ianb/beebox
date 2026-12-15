@@ -19,7 +19,7 @@ u.textWidth(s, options)
 | --- | --- |
 | `fontSize` | 12 |
 | `fontFamily` (CSS family, e.g. `"Georgia, serif"`) | `"sans-serif"` |
-| `fontWeight` (`"bold"` or a number from 1 to 1000) | 400 |
+| `fontWeight` (`"bold"`, `"normal"` or a number from 1 to 1000) | 400 |
 | `fontStyle` (`"italic"` or `"normal"`) | `"normal"` |
 | `fill` | `"#000000"` |
 | `align` (`"left"`, `"center"`, `"right"`) | `"left"` |

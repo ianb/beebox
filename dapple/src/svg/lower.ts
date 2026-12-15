@@ -16,14 +16,15 @@ import type { PaperSettings, PixelsVersion, SymbolVersion, Geom, GroupNode, Mat,
 import { needsShapeLayer } from "../scene/nodes.js";
 import { geomKey, keyOf } from "../scene/hash.js";
 import { IDENTITY, invert, mul } from "../scene/mat.js";
-import { inkBox, transformed, versionBox, versionRect } from "../scene/bounds.js";
+import { geomBox, inkBox, transformed, versionBox, versionRect } from "../scene/bounds.js";
+import { EMPTY, isEmpty, union } from "../scene/box.js";
 import type { Rgba } from "../scene/colors.js";
 import { Defs, regionOf } from "./defs.js";
 import type { Attrs, El } from "./el.js";
 import { blendCss, unsupportedBrush, unsupportedMessage, type UnsupportedKind } from "./coverage.js";
 import { Eraser } from "./erase.js";
 import { brushMark } from "./brush.js";
-import { countEls, el, fontAttrs, isIdentity, LAYER, matAttr, named, num, style } from "./el.js";
+import { countEls, coverEl, el, fontAttrs, isIdentity, LAYER, matAttr, named, num, style } from "./el.js";
 import { geomEl, snapped } from "./geometry.js";
 import { effectsFilter } from "./effects.js";
 
@@ -78,6 +79,20 @@ export interface Here {
 /** Backgrounds undo the enclosing transform, including any at scopes inside the queried nodes. */
 function localInk(nodes: readonly SceneNode[], { m, box: b }: Here) {
   return inkBox(nodes, transformed(invert(m) ?? IDENTITY, { x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h }));
+}
+
+/** Elements that are one outline: painted at most twice, a fill and then a stroke. */
+const OUTLINES = new Set(["rect", "circle", "ellipse", "line", "polyline", "polygon", "path"]);
+
+/**
+ * Whether `kids` is one element that paints once: an outline with a fill or a stroke, not both. Nothing of it lies
+ * under anything else of it, so a clip edge has nothing to show through.
+ */
+function paintsOnce(kids: readonly El[]): boolean {
+  const [k] = kids;
+  if (kids.length !== 1 || k === undefined || !OUTLINES.has(k.tag)) return false;
+  const paints = (v: string | undefined, unset: boolean): boolean => (v === undefined ? unset : v !== "none");
+  return !(paints(k.attrs["fill"], true) && paints(k.attrs["stroke"], false));
 }
 
 const isolated = (children: El[]): El => el("g", { style: "isolation:isolate" }, children);
@@ -214,10 +229,17 @@ export class Lowering {
     if (children.some((c) => this.#reads(c))) return this.nodes(children, { ...here, clips: [...here.clips, clip] });
     const kids = this.nodes(children, { ...here, clips: [] });
     if (kids.length === 0) return [];
+    const at = { ...here, clips: [...here.clips, clip] };
+    // One element painted once has nothing under it to show.
+    if (paintsOnce(kids)) return [this.#clipped(el("g", {}, kids), at)];
     // Chrome clips each child of a clipped <g> on its own, so where an antialiased clip edge crosses opaque
     // shapes drawn over one another the lower ones show through (conflation: the map's tile seams). An opacity
     // just under 1 makes the <g> one layer, cut once; 0.9999 of an 8-bit alpha rounds back to the same value.
-    return [this.#clipped(el("g", { opacity: LAYER }, kids), { ...here, clips: [...here.clips, clip] })];
+    // The layer's first child covers the clip and draws nothing, which keeps the layer out of Chrome's compositor
+    // (el.ts, `coverEl`).
+    const box = n.shapes.map(geomBox).reduce(union, EMPTY);
+    const cover = isEmpty(box) || ![box.x0, box.y0, box.x1, box.y1].every(Number.isFinite) ? [] : [coverEl(box)];
+    return [this.#clipped(el("g", { opacity: LAYER }, [...cover, ...kids]), at)];
   }
 
   #stroke(s: ShapeNode["style"]): Attrs {

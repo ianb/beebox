@@ -46,6 +46,7 @@ milliseconds. Agent-run experiments say who designed and who ran them.
 | [Mesh chunk sharing across pictures](#mesh-chunk-sharing-across-pictures) | Never used on a real map | Removed | ad514b6 |
 | [Settling the camera after a pinch](#settling-the-camera-after-a-pinch) | ~0.5 s slower to rest, no sharper | Removed | ad514b6 |
 | [SVG layer regrouping](#svg-layer-regrouping) | Saves ~50 ms style work per regroup | Kept | 4dc690b |
+| [SVG clipped layers and the compositor](#svg-clipped-layers-and-the-compositor) | Layer rebuild 46 ms a frame → under 1 on a 10,000-element map; no seam | Kept the layer, added a cover rect | uncommitted |
 | [Glyph uploads by page](#glyph-uploads-by-page) | No faster; more bytes | Removed | 1b98477 (switch) |
 | [Resident glyph pages and canvas reads](#resident-glyph-pages-and-canvas-reads) | Uploads 20× smaller, glyph work ~45% less; batched reads ~10% | Resident adopted; batched reads not | 0138af9 (switch) |
 | [Copying canvas alpha into glyph pages](#copying-canvas-alpha-into-glyph-pages) | Identical pixels, 40% more glyph time | Removed | 691bbfb (switch) |
@@ -283,6 +284,191 @@ return from the mural (6 → 4 → 5).
 **Decision** (Claude, on Astra's analysis). Kept: it saves about 50 ms of style work at each regroup,
 repeatably. It did not shorten the longest visible gap, so the visible
 benefit is unproven.
+
+## SVG clipped layers and the compositor
+
+Written by a Claude subagent on 14 December 2026. The subagent designed
+and ran everything here and the decisions are its own; the owner has not
+reviewed them. The task came from the Claude session that launched it,
+after another agent's run found the cost.
+
+**Question.** `d.clip` is lowered to `<g opacity="0.9999" clip-path=…>`
+(`src/svg/lower.ts`), because Chrome cuts each child of a plain clipped
+`<g>` on its own and the lower shapes then show at the clip's edge. An
+earlier run the same day found that on a hand-drawn map (Pole to Pole,
+about 10,000 SVG elements) those groups made Chrome spend 33–42 ms in
+Layerize in every frame in which any transform on the page changed, and
+that removing the attribute in the live DOM took a moved frame from 41.7
+to 8.3 ms. Which SVG keeps the edge clean without that cost?
+
+**What the cost needs.** Three things together, found by taking a live
+page apart:
+
+- A clipped layer that Chrome makes compositor layers of. On the map
+  those are the two groups cut by the land outline (a polygon of 2,865
+  points) holding `<use>`s of the terrain symbols; either alone costs
+  20 ms or 43 ms a frame. The other five clipped layers cost nothing.
+- A wheel listener that is not passive on any ancestor of the `<svg>`,
+  `window` included. dapple's stage has one, and so does a host that
+  pans. A static copy of the same DOM without the listener spends
+  0.07 ms.
+- A frame that changes any transform, even of an unrelated element, and
+  even one with `will-change: transform` (42.8 ms).
+
+Which shapes make Chrome choose compositor layers was not found: 8,000
+scattered rects, 200 clipped tiles of 40 items, a 2,000-point clip and 20
+`<use>`s of symbols with filters and faded groups all stayed in one layer
+and cost under 1 ms.
+
+**Method.** Headless Chrome for Testing 150.0.7871.24 with the GPU on,
+Apple M2 Pro, 1440 × 900 at device pixel ratio 1, driven through
+playwright-core; no second run of each arm, but every arm was 30–60
+frames and the before and after pairs were repeated in three settings.
+Each frame sets a transform from `requestAnimationFrame`; a
+`devtools.timeline` trace gives Layerize per frame, the frame intervals
+come from the callback times (the display runs at 120 Hz, so 8.3 ms is a
+frame with nothing late), and `LayerTree.layerTreeDidChange` gives the
+compositor layers. Settings:
+
+- *Export page*: the SVG of `dapple svg` inline in a page with a
+  composited `<div>` under it and a non-passive wheel listener on `body`;
+  each candidate is a rewrite of the SVG text. The moved element is an
+  unrelated fixed `<div>` ("other") or the SVG's wrapper ("wrapper").
+- *Live page*: `dapple page`, `?renderer=svg`, moving the layer `<svg>`s
+  as `live-svg.ts` does on a pan, the figure's host element, or an
+  unrelated element.
+- *codapple*: the map served by codapple at 1.69× (two stacked copies,
+  16,650 elements), the fix made by a DOM edit because codapple links the
+  main checkout.
+
+Seams: a black rect under a white rect that covers it, cut by one clip,
+on white; the seam is 255 minus the darkest value (64 is a quarter of
+black showing). Drawn twice: screenshots of GPU-rastered pages, and
+`dapple raster` (software, the SVG as an image). Clips: a triangle, a
+concave polygon, a circle, a rect between pixels, and a circle under a
+rotated camera.
+
+**Candidates on the map, export page, "other" moved.** Layerize is
+milliseconds per frame; town-map and Powderhorn Atlas Plate follow.
+
+| Candidate | Layerize | Frame mean | Layers | Seam, GPU | Seam, software |
+|---|---:|---:|---:|---|---|
+| As it was: `opacity="0.9999"` on the clipped `<g>` | 45.97 | 46.3 | 20 | none | none |
+| No layer | 0.19 | 8.3 | 7 | 64 on circle and rect clips, none on polygons | 64 on every clip |
+| `isolation:isolate` | 0.19 | 8.4 | 7 | as no layer | 64 |
+| `mix-blend-mode:normal` | 0.20 | 8.3 | 7 | as no layer | 64 |
+| `will-change:opacity` | 43.77 | 44.3 | 28 | none | none |
+| A filter that changes nothing (`feOffset` 0 0) | 45.71 | 46.0 | 20 | none | none |
+| `shape-rendering="crispEdges"` on the clipPath | 0.19 | 8.3 | 7 | as no layer (Chrome ignores it) | 64 |
+| `shape-rendering="geometricPrecision"` on the clipPath | 0.19 | 8.3 | 7 | as no layer | 64 |
+| `shape-rendering="crispEdges"` on the group | 0.19 | 8.3 | 7 | as no layer | 64 |
+| `<mask>` (luminance) in place of the clip | 21.60 | 21.8 | 15 | none | none |
+| `<mask mask-type="alpha">` | 21.75 | 22.4 | 15 | none | none |
+| A clipPath with its own `clip-path` | 43.08 | 43.4 | 18 | 64 on the rect clip | 64 |
+| A clipPath holding text (Chrome clips by mask) | 41.63 | 42.0 | 26 | 9 on 3 pixels of one case | none |
+| CSS `clip-path:url()` | 0.19 | 8.3 | 7 | as no layer | 64 |
+| Children in a nested `<svg>` inside the clipped `<g>` | 0.19 | 8.4 | 7 | as no layer | 64 |
+| The clip on a nested `<svg>` | 0.18 | 8.3 | 7 | as no layer | 64 |
+| Children as one `<use>` carrying the clip | 0.19 | 8.4 | 7 | as no layer | 64 |
+| The clip on each child | 0.53 | 8.3 | 7 | as no layer | 64 |
+| Clip outside, layer on an inner `<g>` | 47.72 | 48.5 | 20 | none | none |
+| Layer outside, clip on an inner `<g>` | 43.63 | 43.9 | 19 | 64 | 64 |
+| `pointer-events="none"` on the root | 44.47 | 45.1 | 20 | none | none |
+| **Layer, with a first child rect over the clip, `fill="none"`** | **0.14** | **8.3** | **7** | **none** | **none** |
+| The same rect last | 43.66 | 44.0 | 20 | none | none |
+| The same rect first, 1 × 1 | 20.43 | 20.4 | 14 | none | none |
+| The rect first, no layer | 0.33 | 8.4 | 7 | as no layer | 64 |
+
+With the wrapper moved, the 16 candidates run both ways gave frames
+within 2 ms of these. Town-map (5,291
+elements, one clipped layer) stayed at 7 layers and 0.04–0.17 ms under
+every candidate except `will-change:opacity` (28 layers, 0.14 ms).
+Powderhorn Atlas Plate (3,273 elements, five clipped layers) stayed at
+0.10–0.19 ms; its layers were 44 as it was, 43 with no layer, 30 with
+masks, 57 with `will-change:opacity` and 24 with the cover rect. The
+regions example has no clip in its SVG and its bytes did not change.
+At device pixel ratio 2 the layer and the cover showed no seam and no
+layer showed 61–64.
+
+Chrome's GPU raster cuts a polygon clip per sample (five levels of edge
+coverage), which is why polygons show no seam there without a layer; its
+software raster and its circle and rect clips blend coverage, and seam.
+A rule that left polygon clips without a layer would be wrong in software.
+
+**Not tried, with the reason.** Clipping the geometry in dapple: the
+clipped content on the map is `<use>`s of symbols with strokes, filters
+and text. A backdrop of the top fill, or growing the lower shapes: the
+lowering does not know which shape is on top where. Moving the pan to an
+element whose transform the compositor changes alone: the cost is paid
+on any transform change, `will-change` included, so it would not remove
+it. The pan sets its transform on the layer `<svg>`, which also costs a
+layout and a paint each frame (1.1 and 2.0 ms on the map, 3.8 and 2.3 ms
+on Powderhorn); a wrapper `<div>` would avoid them (0.00 and 0.08 ms on
+the export page) and is left for later.
+
+**Decision** (the subagent's). Kept the layer and added the cover
+(`coverEl` in `src/svg/el.ts`): the first child of a clipped layer is a
+`<rect fill="none">` over the box of the clip's shapes. `svg/layers.ts`
+gives every stacked copy of a split layer its cover and keeps the cover
+with the item after it. Also adopted the one exact part of "only where
+needed": a clip around a single outline with a fill or a stroke, not
+both, has no layer, since nothing lies under anything. Whether children
+overlap under an antialiased edge was not made a rule: it would need the
+drawn bounds of symbols, text and strokes, and the cover already makes
+the layer cheap.
+
+**Before and after, the code as changed.**
+
+| Setting | Moved | Layerize before → after | Frame mean before → after | Layers before → after |
+|---|---|---:|---:|---:|
+| Map, live page | layer `<svg>`s (pan) | 45.99 → 0.80 | 49.0 → 8.3 | 18 → 6 |
+| | layer `<svg>`s scaled (zoom) | 47.74 → 0.99 | 59.5 → 9.2 | 18 → 6 |
+| | host element | 45.86 → 0.54 | 46.2 → 8.3 | 18 → 6 |
+| | unrelated element | 46.37 → 0.33 | 46.8 → 8.3 | 19 → 7 |
+| Map, export page | unrelated element | 42.56 → 0.16 | 42.5 → 8.3 | 20 → 7 |
+| | wrapper with `will-change` | 42.82 → 0.15 | 42.8 → 8.3 | 20 → 7 |
+| Map at 5.5× (moment `lakes`), export page | unrelated element | 11.79 → 0.13 | 12.0 → 8.3 | 17 → 7 |
+| Map with air currents (moment `winds`) | unrelated element | 43.91 → 0.15 | 44.2 → 8.3 | 20 → 7 |
+| Map in codapple at 1.69×, cover by DOM edit | figure element | 29.36 → 1.11 | p50 33.0 → 8.3 | 27 → 14 |
+| Town-map, live page | pan | 0.19 → 0.19 | 8.3 → 8.3 | 11 → 11 |
+| Powderhorn Atlas Plate, live page | pan | 0.41 → 0.31 | 8.5 → 8.3 | 43 → 23 |
+| | zoom | 0.40 → 0.31 | 18.1 → 11.9 | 43 → 23 |
+
+`dapple raster` drew the map, town-map and Powderhorn to identical
+pixels before and after. GPU screenshots differ at 1,062 channel values
+on the map and 1,850 on Powderhorn (largest 40 and 73): a polygon clip's
+edge is now cut per sample where the compositor used a smoother mask,
+and small text inside a clip is drawn with the page's text antialiasing.
+The subagent looked at the two largest differences and saw no seam.
+
+**What is left.**
+
+- A seam can still show where two separately clipped groups meet along
+  an edge, each cut once: that was so before. Inside one clipped layer
+  none was found.
+- The cost can still appear where there is no cover: a clip with no
+  finite box gets none. A clip's box bounds its shapes (a path's control
+  points bound its curves), so a cover that is written reaches the whole
+  clip. A 1 × 1 rect in its place left 20 ms of the 46, and the same
+  rect last left 44.
+- The cover is not what Chrome was shown to need, only what was seen to
+  work: which content makes a clipped layer a compositor layer was not
+  found (above), so a figure whose layers stay costly with a cover cannot
+  be ruled out. Five views of three figures were checked.
+- Groups with their own opacity, filter or mask are compositor effects
+  of the same kind and have no cover. None of the four figures showed a
+  cost from one; it was not measured apart.
+- The rect is Chrome's layerization as of version 150. Nothing in SVG
+  promises it; the pixel test in `test/svg/clip-seam.gpu.test.ts` guards
+  the seam, and nothing in the tests guards the frame cost.
+
+**Not measured.** Safari and Firefox. codapple with the changed code
+(the cover was a DOM edit there). A second machine or GPU. Real wheel
+input on the live pages: the transforms were set from script as the pan
+sets them. dapple's own Chrome launcher (`src/headless/perf/chrome.ts`)
+stopped delivering animation frames on file pages here, and after
+`LayerTree.enable`, so the scripts used playwright-core from codapple;
+they are in the session's scratch directory, not committed.
 
 ## Mesh edges against tile edges
 

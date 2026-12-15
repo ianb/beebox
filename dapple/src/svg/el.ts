@@ -28,6 +28,23 @@ export function el(...[tag, attrs, children]: [tag: string, attrs?: Attrs, child
 /** An opacity that changes no 8-bit pixel but makes Chrome draw the element as one layer. */
 export const LAYER = "0.9999";
 
+/**
+ * A rect over a box that draws nothing: the first child of a clipped layer (lower.ts, `#clip`). Without it Chrome
+ * can make such a layer compositor layers of its own, and then sorts the page's items into layers again in every
+ * frame in which any transform changes: 46 ms a frame on a map of 10,000 elements, under 1 ms with the rect
+ * (EXPERIMENTS.md, "SVG clipped layers and the compositor"). It must come first and span the clip: last, or
+ * small, it did not help.
+ */
+export function coverEl(b: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }): El {
+  return el("rect", { x: num(b.x0), y: num(b.y0), width: num(b.x1 - b.x0), height: num(b.y1 - b.y0), fill: "none" });
+}
+
+/** Whether `n` is a `coverEl`: a rect with no paint (the lowering writes no other; a shape without paint is left out). */
+export function isCover(n: El | string | undefined): boolean {
+  if (n === undefined || typeof n === "string" || n.tag !== "rect" || n.attrs["fill"] !== "none") return false;
+  return Object.keys(n.attrs).every((k) => k === "x" || k === "y" || k === "width" || k === "height" || k === "fill");
+}
+
 /** A number for an attribute: at most 3 decimals, no trailing zeros, no "-0". */
 export function num(n: number): string {
   const r = Math.round(n * 1000) / 1000;
@@ -57,7 +74,7 @@ export function named(name: string | undefined): Attrs {
 }
 
 /** Set both attributes so a run can override either part of its parent's face. */
-export function fontAttrs(family: string, face: { fontSize: number; fontWeight: number | "bold"; fontStyle: string }): Attrs {
+export function fontAttrs(family: string, face: { fontSize: number; fontWeight: number | "bold" | "normal"; fontStyle: string }): Attrs {
   return {
     "font-family": family,
     "font-size": num(face.fontSize),

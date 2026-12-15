@@ -60,6 +60,18 @@ test("one check over several sketches: each case fails where it should, and the 
   assert.deepEqual(errors.filter((e) => e.file === undefined || !e.file.startsWith(dir)), []);
 });
 
+test("an accepts value that lost its literal type is named with its field and type", async () => {
+  const body = "export function draw(d: DrawTools) { return d.rect(0, 0, 1, 1, { fill: \"#000\" }); }\n";
+  const wide = join(dir, "wide-tea.ts");
+  writeFileSync(wide, `import type { DrawTools } from "@ianb/dapple";\nconst START: string = "sky";\nexport const accepts = { params: { tone: { type: "text", default: START } } } as const;\n${body}`);
+  const keys = join(dir, "keys-tea.ts");
+  writeFileSync(keys, `import type { DrawTools } from "@ianb/dapple";\nconst KEYS: readonly string[] = ["a", "b"];\nexport const accepts = { keys: KEYS } as const;\n${body}`);
+  const errors = await checkSketchTypes([wide, keys]);
+  const message = (file: string): string => errors.filter((e) => e.file === file).map((e) => e.message).join("\n");
+  assert.match(message(wide), /accepts\.params\.tone\.default must retain a literal type, but its type is string/u);
+  assert.match(message(keys), /accepts\.keys must retain a literal type, but its type is readonly string\[\]/u);
+});
+
 test("without init the model is undefined, and a draw that requires a model fails", async () => {
   const path = join(dir, "no-init-tea.ts");
   writeFileSync(path, `${HEAD}export function draw(d: DrawTools, model: number) { return d.circle(model, 5, 1); }`);

@@ -10,9 +10,11 @@
 // repeated in every layer without changing the symbol (a transform, a clip
 // drawn as one layer, a name). Ordinary compositing is associative, so the
 // stack draws what the one <svg> drew; a blend reads only its own <svg>, so a
-// list where anything blends is not split.
+// list where anything blends is not split. A clipped layer starts with its
+// cover (el.ts, `coverEl`): every copy of the layer keeps one, and the cover
+// goes with the item after it, never into a layer by itself.
 import type { El } from "./el.js";
-import { countEls, LAYER } from "./el.js";
+import { countEls, isCover, LAYER } from "./el.js";
 
 /** Layers of moving and still items at most (with one under and one over them): each is a texture the size of the figure. */
 export const MAX_LAYERS = 5;
@@ -71,6 +73,12 @@ export function blends(n: Node): boolean {
   return n.children.some(blends);
 }
 
+/** `hot` with a clipped layer's cover (el.ts, `coverEl`; first in `list`) counted as the item after it is, so it makes no run of its own. */
+export function coverFollows(...[list, hot]: [list: readonly Node[], hot: readonly boolean[]]): readonly boolean[] {
+  const next = hot[1];
+  return isCover(list[0]) && next !== undefined ? [next, ...hot.slice(1)] : hot;
+}
+
 /** Runs of the list, as [start, end) pairs covering it in order: a run of moving items, or of still ones. */
 export function runsOf(hot: readonly boolean[]): [number, number][] {
   const runs: [number, number][] = [];
@@ -96,6 +104,12 @@ export function runsOf(hot: readonly boolean[]): [number, number][] {
   return runs;
 }
 
+/** `part` of a clipped layer's children, led by the layer's cover (el.ts, `coverEl`) as the whole list is: each copy of the layer needs its own. */
+function covered(...[g, part]: [g: El, part: Node[]]): Node[] {
+  const cover = g.children[0];
+  return cover !== undefined && isCover(cover) && g.attrs["opacity"] === LAYER && part[0] !== cover ? [cover, ...part] : part;
+}
+
 /** The body as layers, bottom first; `moves` marks those inside the first <g> on the path (the camera, for a map). */
 export interface Layers {
   readonly layers: Node[][];
@@ -117,7 +131,7 @@ export function layered(...[body, path, runs]: [readonly Node[], readonly number
     const i = path[depth] ?? 0;
     const g = level[i];
     if (g === undefined || typeof g === "string") return [];
-    const inner = { ...g, children: build(g.children, depth + 1, layer) };
+    const inner = { ...g, children: covered(g, build(g.children, depth + 1, layer)) };
     if (depth === 0) return [inner];
     return [...(layer === 0 ? level.slice(0, i) : []), inner, ...(layer === n - 1 ? level.slice(i + 1) : [])];
   };

@@ -128,10 +128,15 @@ test("what keeps moving goes into its own layer, between the still parts, and th
   const [under, moving, over] = svg.layers;
   assert.equal(under?.querySelectorAll("use").length, 2);
   assert.equal(moving?.querySelectorAll("use").length, 0);
-  assert.equal(moving?.querySelectorAll("rect").length, 1);
+  assert.equal(moving?.querySelectorAll("rect[fill='#dd2222']").length, 1);
   assert.equal(over?.querySelectorAll("use").length, 2);
-  // Every layer repeats the moved, clipped <g>s.
-  for (const l of svg.layers) assert.ok(l.querySelector("g[transform] > g[clip-path]") !== null);
+  // Every layer repeats the moved, clipped <g>s, each led by the clip's cover (svg/el.ts, coverEl).
+  for (const l of svg.layers) {
+    const clip = l.querySelector("g[transform] > g[clip-path]");
+    assert.ok(clip !== null);
+    assert.equal(clip.firstElementChild?.getAttribute("fill"), "none");
+    assert.equal(clip.querySelectorAll("rect[fill='none']").length, 1);
+  }
   const still = [...(under?.querySelectorAll("*") ?? []), ...(over?.querySelectorAll("*") ?? [])];
   const moved = frame((d) => map(d, 16));
   assert.equal(moved.changes, 1, "only the car's x");

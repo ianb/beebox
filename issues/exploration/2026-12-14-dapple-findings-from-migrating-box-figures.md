@@ -8,7 +8,7 @@ discovered-by: agent
 discovered-in: worktree-dapple-migration — figure migration workers, 2026-12-14
 ---
 
-Findings from five agents that migrated 33 figures. Each is a place where an agent lost time or could have shipped a wrong figure. None was fixed here; dapple changes are made upstream.
+Findings from five agents that migrated 33 figures. Each is a place where an agent lost time or could have shipped a wrong figure. Two were fixed upstream on 14 December 2026 and are no longer listed: `fontWeight` now takes `"normal"`, and the literal-type error for `accepts` names the field and its type. The rest are open.
 
 Silent changes with no diagnostic:
 
@@ -20,12 +20,10 @@ Silent changes with no diagnostic:
 
 Messages that mislead:
 
-- `accepts must retain literal types (use as const satisfies AcceptsDecl)` appears when `as const` is present and the cause is a param default from a `string`-typed constant or `keys` from a `readonly string[]`. It names no field. Two figures now list 25 typing keys inline because a shared constant would not type-check.
 - A `clip` or group body written as a statement callback gets `() => void is not assignable to Drawing` with no hint; only the `draw` export gets the "drawing calls as statements" hint.
 
 API gaps:
 
-- `fontWeight` accepts `"bold"` or a number, not `"normal"`, and not `undefined` under `exactOptionalPropertyTypes`. A conditional weight is written `bold ? "bold" : 400`.
 - Select options must be literals in `accepts`, so a figure that lists the embed link's value first builds its module in its factory (Bee Box mounts a factory's module for this case).
 - A figure cannot choose its size from params. Five figures build their module in the factory for this.
 

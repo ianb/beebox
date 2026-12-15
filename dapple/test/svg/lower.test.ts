@@ -14,6 +14,7 @@ import { colorsFrom } from "../../src/scene/colors.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import type { El, SvgDeps } from "../../src/svg/lower.js";
 import { lowerScene, pathData } from "../../src/svg/lower.js";
+import { isCover } from "../../src/svg/el.js";
 import { serializeSvg } from "../../src/svg/serialize.js";
 
 // eslint-disable-next-line no-restricted-syntax -- structural-context boundary: SKRSContext2D is a superset of Ctx2D, as in src/device/open.ts
@@ -80,7 +81,10 @@ test("a clip with nothing blending inside cuts one layer; with a blend inside it
   const g = all(plain.root, "g").find((e) => e.attrs["clip-path"] !== undefined);
   assert.ok(g, "the clip is on a <g>");
   assert.equal(g.attrs["opacity"], "0.9999", "drawn as one layer, so opaque shapes inside do not show at the clip's edge");
-  assert.equal(g.children.length, 2);
+  const [cover, ...shapes] = g.children;
+  assert.deepEqual(typeof cover === "string" ? cover : cover?.attrs, { x: "0", y: "0", width: "50", height: "50", fill: "none" }, "first, a rect over the clip's box that draws nothing (el.ts, coverEl)");
+  assert.ok(isCover(cover));
+  assert.equal(shapes.length, 2);
 
   const blended = await svgOf((d) => [d.rect(0, 0, 100, 80, { fill: "#888" }), d.group({ translate: [10, 0] }, d.clip([[0, 0], [50, 0], [50, 50]], d.rect(0, 0, 50, 50, { fill: "#f00", blend: "screen" })))]);
   assert.equal(all(blended.root, "g").filter((e) => e.attrs["clip-path"] !== undefined).length, 0, "no clipped group isolates the blend");
@@ -123,6 +127,11 @@ test("a placement's multiply then tint is one sRGB color matrix, alpha kept", as
   assert.equal(all(root, "feColorMatrix")[0]?.attrs["values"], "0.75 0 0 0 0  0 0.375 0 0 0  0 0 0.375 0 0.25  0 0 0 1 0");
 });
 
+test("fontWeight takes \"normal\", as CSS and SVG do", async () => {
+  const { root } = await svgOf((d) => d.text(["a", { text: "b", fontWeight: "normal" }], { x: 10, y: 20 }, { fontSize: 12, fill: "#000", fontWeight: "normal" }));
+  assert.equal(all(root, "text")[0]?.attrs["font-weight"], "normal");
+});
+
 test("text keeps its recorded per-character positions and baselines; a halo is a round-joined stroke under the fill", async () => {
   const { root } = await svgOf((d) => d.text("Hi", { x: 10, y: 20 }, { fontSize: 12, fill: "#000", halo: "#fff", fontWeight: "bold" }));
   const text = all(root, "text")[0];
@@ -148,6 +157,48 @@ test("serialization escapes text and attributes and gives the same bytes for the
   assert.equal(a.text, b.text);
   assert.match(a.text, /a &lt; b &amp; "c"/);
   assert.match(a.text, /data-name="x&quot;y"/);
+});
+
+test("a clip is a layer only where one thing can lie under another: not around one outline painted once", async () => {
+  const tri: [number, number][] = [[0, 0], [50, 0], [50, 50]];
+  const clipped = async (inside: (d: DrawTools) => Drawing): Promise<El> => {
+    const { root } = await svgOf((d) => d.clip(tri, inside(d)));
+    const g = all(root, "g").find((e) => e.attrs["clip-path"] !== undefined);
+    assert.ok(g, "the clip is on a <g>");
+    return g;
+  };
+  const once: ((d: DrawTools) => Drawing)[] = [
+    (d) => d.rect(0, 0, 50, 50, { fill: "#f00" }),
+    (d) => d.path("M0 0L50 50", { stroke: "#00f", strokeWidth: 4 }),
+    (d) => d.circle(20, 20, 30, { fill: "#f00", opacity: 0.5 }),
+  ];
+  for (const inside of once) {
+    const g = await clipped(inside);
+    assert.equal(g.attrs["opacity"], undefined, "no layer");
+    assert.equal(g.children.length, 1, "and so no cover");
+  }
+  const layered: ((d: DrawTools) => Drawing)[] = [
+    // A fill and then a stroke over it.
+    (d) => d.rect(0, 0, 50, 50, { fill: "#f00", stroke: "#00f", strokeWidth: 4 }),
+    (d) => [d.rect(0, 0, 50, 50, { fill: "#f00" }), d.rect(10, 10, 5, 5, { fill: "#00f" })],
+    // One child that holds several.
+    (d) => d.group({ translate: [1, 1] }, [d.rect(0, 0, 50, 50, { fill: "#f00" }), d.rect(0, 0, 50, 50, { fill: "#00f" })]),
+    (d) => d.use(d.symbol({ key: "two" }, () => [d.rect(0, 0, 50, 50, { fill: "#f00" }), d.rect(0, 0, 50, 50, { fill: "#00f" })]), 0, 0),
+    (d) => d.text("overlapping glyphs", { x: 0, y: 20 }),
+  ];
+  for (const inside of layered) {
+    const g = await clipped(inside);
+    assert.equal(g.attrs["opacity"], "0.9999");
+    assert.ok(isCover(g.children[0]), "led by its cover");
+    assert.equal(g.children.filter((c) => isCover(c)).length, 1);
+  }
+});
+
+test("a clipped layer's cover is the box of the clip's shapes, in the layer's own coordinates", async () => {
+  const { root } = await svgOf((d) => d.group({ translate: [7, 3], scale: 2 }, d.clip(["M10 5H30V25H10Z", [[20, 0], [45, 0], [45, 12]]], [d.rect(0, 0, 50, 50, { fill: "#f00" }), d.rect(0, 0, 50, 50, { fill: "#00f" })])));
+  const g = all(root, "g").find((e) => e.attrs["clip-path"] !== undefined);
+  const cover = g?.children[0];
+  assert.deepEqual(typeof cover === "string" ? cover : cover?.attrs, { x: "10", y: "0", width: "35", height: "25", fill: "none" });
 });
 
 test("a clip moved onto a translated <use> is drawn in the <use>'s own coordinates, so it stays where the sketch put it", async () => {
