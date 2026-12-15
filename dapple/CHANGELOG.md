@@ -10,6 +10,14 @@ us more. Every change lands here — hand-written and terse.
   fields of `dapple.json` for a module the host loaded itself.
   `validateManifest` is also exported from `@ianb/dapple/sketch-check`,
   which does not load the runner.
+- For a figure migrated from before 12 December 2026, frames can differ
+  from the old ones without any error in the migration, in four more ways
+  than the migration guide of 13 December lists: turned text is sharper
+  (glyphs are rasterized at their angle, `ddb1c6aa`); `effects: { paper }`
+  and wash granulation have a different grain (the paper repeats every 256
+  px, `9f18ea34`); the seven redrawn brush presets; and, for much older
+  figures, `circle` and `ellipse` take radii where they once took
+  diameters, with no error. Found while migrating Bee Box's box figures.
 
 - [Start](docs/start.md) with a working pinwheel, then find the
   [message table](docs/input-messages.md#message-types) or copy the

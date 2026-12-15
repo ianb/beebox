@@ -124,11 +124,15 @@ refuses edits made to the copy.
   paths are relative to `dapple/`.
 - `src/headless/with-gpu.sh` uses the monorepo's `bin/with-gpu` lock; wrap
   other GPU work, including a `bin/browse` visit to a live page, in it.
-- A module imported from outside its directory is an entry, and the
-  pre-commit layout check places tests and helpers by it. Before a plan names
-  a path, run `pnpm --dir beebox layout-check --explain dapple/src/<dir>`.
-- A box figure's default-export factory (`beebox/src/schemas/figure.ts`) and
-  `bbx figure run` also read a figure's exports. To exercise the shipped
+- Bee Box's commit checks read the copy: American spelling outside
+  `history/`, backticked file paths that must exist (outside `history/` and
+  `EXPERIMENTS.md`), and its type check compiles `src/` without
+  `exactOptionalPropertyTypes`. Its file-layout check does not cover the copy.
+- A box figure is a figure directory (`figure.ts`, `inputs.json`,
+  `dapple.json`) in a card's attach folder. Bee Box mounts it with the
+  entry's named exports as the module, and `bbx figure run` loads the same
+  exports and writes the manifest's generated fields with `manifestFacts`
+  (`beebox/src/schemas/figure.ts` has the box's rules). To exercise the shipped
   declarations and helper bundles, run
   `pnpm --dir beebox release && pnpm --dir beebox smoke`.
 - `cli page` without `--out` writes to the monorepo's `dev/dapple-pages/`
