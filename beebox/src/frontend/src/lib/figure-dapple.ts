@@ -4,9 +4,12 @@
  * copy of the dapple browser namespace whose `mountFigure`:
  *
  * - mounts the entry's own named exports (`accepts`, `size`, `images`,
- *   `init`, `update`, `draw`, `wake`, `sound`, `summary`), whatever `module`
- *   the factory passes: `bbx figure run` loads the same named exports, so
- *   the browser and the run see one figure (plan:dapple-december-migration);
+ *   `init`, `update`, `draw`, `wake`, `sound`, `summary`) when the factory
+ *   passes no `module`: `bbx figure run` loads the same named exports, so
+ *   the browser and the run see one figure. A factory that builds its figure
+ *   from the embed link (a size or a list of options that depends on
+ *   `figure.params`) passes that `module` and it is mounted as given
+ *   (plan:dapple-december-migration);
  * - passes the figure's manifest (the route's `figureManifest`) and draws on
  *   the GPU unless the manifest prefers another renderer; the factory's own
  *   `manifest` and `renderer` are dropped, since the host supplies both;
@@ -90,7 +93,7 @@ export interface FigureManifest {
   renderers?: { preferred?: "gpu" | "svg" };
 }
 
-/** What a figure's factory passes: `mountFigure`'s options, any `module` (ignored). */
+/** What a figure's factory passes: `mountFigure`'s options; `module` only when it builds the figure from the embed link. */
 type FactoryOptions = Omit<MountFigureOptions, "module"> & { module?: unknown };
 
 type MountFigure = DappleLib["mountFigure"];
@@ -129,7 +132,8 @@ export function wrapDappleLib<L extends Pick<DappleLib, "mountFigure">>(lib: L, 
     }
   };
   const wrap = (inner: MountFigure) => (mount: HTMLElement, opts: FactoryOptions): ReturnType<MountFigure> => {
-    for (const warning of paramMismatches(harness.declared, harness.module)) {
+    const module = opts.module ?? harness.module;
+    for (const warning of paramMismatches(harness.declared, module)) {
       if (warned.has(warning)) continue;
       warned.add(warning);
       console.warn(warning);
@@ -144,7 +148,7 @@ export function wrapDappleLib<L extends Pick<DappleLib, "mountFigure">>(lib: L, 
     const { inspect: _inspect, gpu: _gpu, engage: _engage, module: _module, manifest: _manifest, renderer: _renderer, ...figureOpts } = opts;
     return inner(mount, {
       ...figureOpts,
-      module: harness.module,
+      module,
       ...(manifest === undefined ? {} : { manifest }),
       renderer: manifest?.renderers?.preferred ?? "gpu",
       ...(onEvent !== undefined ? { onEvent } : {}),

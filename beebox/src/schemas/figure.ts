@@ -149,7 +149,11 @@ export default (dapple, { mount, figure }) =>
 \`\`\`
 
 Bee Box supplies the module (the entry's named exports), the manifest and the
-renderer; the factory passes none of them. \`mount\` and \`figure\` are as for
+renderer; the factory normally passes none of them. One exception: a figure
+whose size or list of options depends on the embed link builds its module in
+the factory, \`module: { ...exports, size: sizeFor(figure.params) }\`, listing
+every export the figure has (\`wake\` too). \`bbx figure run\` still runs the
+named exports, so check such a figure in the app as well. \`mount\` and \`figure\` are as for
 other runtimes; \`figure.file\` is read-only, so a figure that must save lives
 inside a view. Other \`mountFigure\` options (\`autoplay\`, \`seed\`, \`panel\`,
 \`transport\`, \`onParamsChange\`, \`onEvent\`, \`onError\`) are in

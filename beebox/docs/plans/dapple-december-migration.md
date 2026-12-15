@@ -234,13 +234,17 @@ and `export const inputs` (now `accepts`). `picture`/`place` are now
     (`figure-dapple.ts:187-193`): the loader now throws on those keys.
     `paramMismatches` reads `module.accepts.params`. The wrapper passes the
     figure's manifest as `manifest` (Track 3). The wrapper supplies the
-    entry's named exports as `module`, whatever the factory passes: the
-    headless run loads named exports (`run-one.ts:89`), and a factory
-    literal that omits `wake`, `images`, `sound` or `summary` would pass the
-    run and fail or differ in the browser.
+    entry's named exports as `module` when the factory passes none: the
+    headless run loads named exports (`run-one.ts:89`), so the ordinary
+    figure is one module in both places. A factory that passes `module` is
+    mounted with it. Five courseware figures build their module from the
+    embed link (a size that grows with the rows shown, a select's options);
+    the first draft of this plan ignored a factory's module and clipped
+    them. Such a figure's link-dependent parts are not reached by
+    `bbx figure run`; it is checked in the app.
   - *Factory*: the default export becomes
     `(dapple, { mount, figure }) => dapple.mountFigure(mount, { initialParams: figure.params })`,
-    with no `module` key.
+    with no `module` key in the ordinary case.
     A factory that still calls `mountSketch` passes the type check (implicit
     `any`) and fails only in the browser. The type check gains one line that
     refuses `mountSketch(` in an entry with upstream-style wording, so the
@@ -503,7 +507,7 @@ first attempt shows it needs its own design, it becomes
 | Manifest missing | run test | run warns; mount proceeds without it | clear to the agent |
 | Manifest invalid | route test | route error with upstream's message | clear |
 | Manifest generated fields stale | run test | run warns | clear to the agent; the browser uses the module's real `accepts` |
-| Factory literal differs from named exports | wrapper test | wrapper uses named exports | cannot diverge |
+| A factory-built module differs from the named exports | wrapper test for which one mounts | the loader's own errors at mount (a missing `wake` throws) | clear for contract errors; a drawing difference shows only in the app |
 | Production write lands partial (SSH drops) | none | box git: `git status` shows it; rewrite | clear |
 | Scratch copy lost on reboot | none | bare repository checkpoints | clear |
 | Commit guard refuses the copied tree | hook output | fix upstream or ask | clear |

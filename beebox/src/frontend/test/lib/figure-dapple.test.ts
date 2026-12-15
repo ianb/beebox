@@ -38,16 +38,22 @@ function captureWarnings(t: Test): string[] {
   return warnings;
 }
 
-// The headless run (`bbx figure run`) loads the entry's named exports, so the
-// browser mounts the same ones: a factory's own `module` literal is ignored,
-// even one that leaves out `wake` (plan:dapple-december-migration, Track 2).
-void test("the entry's named exports are mounted, whatever module the factory passes", async (t) => {
-  const { calls, lib } = fakeLib();
+// The headless run (`bbx figure run`) loads the entry's named exports, so a
+// factory that passes no `module` mounts the same ones, `wake` included. A
+// factory that builds its figure from the embed link (here a size from a
+// param) passes its own module, and that is what mounts
+// (plan:dapple-december-migration, Track 2).
+void test("the entry's named exports are mounted unless the factory passes its own module", async (t) => {
   const draw = () => null;
   const wake = () => "never";
   const entry = { accepts: { time: "request" }, size: { width: 60, height: 40 }, draw, wake, default: () => {} };
-  wrapDappleLib(lib, { onError, declared: [], module: entry }).mountFigure(mount, { module: { accepts: { time: "request" }, draw } });
-  t.check(calls[0]?.module, entry);
+  const plain = fakeLib();
+  wrapDappleLib(plain.lib, { onError, declared: [], module: entry }).mountFigure(mount, {});
+  t.check(plain.calls[0]?.module, entry);
+  const built = fakeLib();
+  const tall = { ...entry, size: { width: 60, height: 90 } };
+  wrapDappleLib(built.lib, { onError, declared: [], module: entry }).mountFigure(mount, { module: tall });
+  t.check(built.calls[0]?.module, tall);
 });
 
 // Box figures draw on the GPU: the acceptance rule compares GPU frames, and
