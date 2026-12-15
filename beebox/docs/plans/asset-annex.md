@@ -32,7 +32,8 @@ sha256, and a pre-commit scan. It works, but it is a partial
 re-implementation of git-annex, and measurement showed the parts we
 skipped are the parts that matter:
 
-  claims. `docs/asset-manifests.md:137` promises *"**File on disk, not
+- **The inventory has holes.** A box can hold assets with zero manifest
+  entries, because the shipped hook never claims. `docs/asset-manifests.md:137` promises *"**File on disk, not
   in manifest** → hash, add entry"*; the generated hook says the
   opposite (`src/core/install-validation-hooks.ts:225`: *"read-only
   scan, no auto-claim"*) and `bbx attachments verify` reports unclaimed
@@ -325,7 +326,8 @@ recur silently. It is also why the plan does not adopt a
 `largerthan=`-only rule: size alone would annex a large `.md` or a big
 `manifest.json`.
 
-first as the rehearsal, `estate` last and gated — see Track B3):
+**Direction.** Per box, in order of increasing size (the largest last
+and gated — see Track B3):
 
 ```bash
 git annex init "<box-slug>"
@@ -918,6 +920,7 @@ capture plus a manifest-tracked attach asset): both annexed, zero LFS files
 remaining, unrelated `.gitattributes` line preserved, tree clean.
 
 Also worth noting: **test1 has zero manifests** despite 16 asset-ignore
+patterns — the unclaimed hole described above. A box in that
 state has nothing for `to-annex` to verify against, so the migration's
 before/after hash comparison is vacuous there. `bbx attachments migrate` must
 run first, or the box converts with no independent record checked.
@@ -984,7 +987,8 @@ a bare `--box test1` resolves inside the monorepo.)
 2. **C1** — `src/lib/annex-pointer.ts` + doctest. *No dependencies;
    can start immediately, and D and C both need it.*
 3. **B1** — `bbx attachments unignore` + migration doctest.
-   construction). *Depends on B1.*
+4. **B2** — convert a rehearsal box first (unclaimed files stop being a
+   problem by construction). *Depends on B1.*
 5. **C2** — `bbx doctor annex`: seven checks, five with repairs, `--check`
    for read-only; wired into `bbx serve` startup, `bbx init`, and
    `runHealthChecks`. *Depends on C1, B2.*
