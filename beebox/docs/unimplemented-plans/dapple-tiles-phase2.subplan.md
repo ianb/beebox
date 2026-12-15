@@ -1,9 +1,10 @@
 ---
 title: "dapple stills Phase 2: tiled levels"
-status: partial
+status: superseded
 workstream: canvas-brushes
 issues:
   - ../../../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md
+superseded-by: ../plans/dapple-december-migration.md
 ---
 # dapple stills Phase 2: tiled levels
 

@@ -11,7 +11,7 @@ issues: []
 
 `bbx figure run` writes many frame images that agents never open, and each run overwrites the last one's output. Phase 1 of this plan makes `bbx figure run` capture only its snapshots, print each snapshot label with its image path, keep a run's output in a new folder the agent names, and print the render's peak memory and the run's elapsed time. The figure guidance gains a before/after recipe. Phase 2 (rendering a past git revision, and a label-matched diff) is sketched here with its requirements. It is re-planned after a real before/after pilot on a large figure.
 
-**Issues addressed:** none. Searched `issues/` (open and closed) for `figure run`, `figure-run`, `--every`, `cli diff`, `bbx figure diff`, `capture polic`, `snapshot label`, `version compar`, `render.*old version`. Related, not resolved: [headless figure run has no memory cap](../../../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md). Phase 1 prints the render child's peak memory on every run, which that issue's field report asks for, but does not change the memory guard. The draft [dapple stills plan](dapple-tiles.md) links here for version comparison (`dapple-tiles.md:16`, `:413`).
+**Issues addressed:** none. Searched `issues/` (open and closed) for `figure run`, `figure-run`, `--every`, `cli diff`, `bbx figure diff`, `capture polic`, `snapshot label`, `version compar`, `render.*old version`. Related, not resolved: [headless figure run has no memory cap](../../../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md). Phase 1 prints the render child's peak memory on every run, which that issue's field report asks for, but does not change the memory guard. The draft [dapple stills plan](../unimplemented-plans/dapple-tiles.md) links here for version comparison (`dapple-tiles.md:16`, `:413`).
 
 **Evidence.** In a study of 112 headless runs by box agents on a large map figure:
 
@@ -287,7 +287,7 @@ None. Phase 2 gets its own plan after the pilot.
 - Label-named frame files. The printed list gives the path; names can follow if the pilot shows agents still guess paths.
 - A shorter default `--frames`. Kept for the idle-redraw warning; the pilot measures the tail's cost.
 - Publishing partial frames when a run is stopped (`run-job.ts:87-89`). It changes the stopped-run contract the memory plan settled.
-- Memory queuing, `--scale 0.5`, and tiles: owned by [dapple-memory.md](dapple-memory.md) and [dapple-tiles.md](dapple-tiles.md). The pilot needs the large figure to render first.
+- Memory queuing, `--scale 0.5`, and tiles: owned by [dapple-memory.md](dapple-memory.md) and [dapple-tiles.md](../unimplemented-plans/dapple-tiles.md). The pilot needs the large figure to render first.
 
 ## Open design questions
 
