@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-15T00:39:06Z
-Total documents: 780
+Generated: 2026-12-15T01:24:49Z
+Total documents: 781
 
 ## Issues
 
@@ -137,6 +137,8 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
+- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
+- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -358,7 +360,7 @@ Referenced by:
 - docs/plans/container-first.md:81 (mention) — - `AGENTS.md`, Time discipline: *"Long-running timeouts must count only awake
 - docs/plans/container-first.review.md:713 (mention) — **Issue:** The monorepo root `AGENTS.md` enumerates the projects that live in
 - docs/plans/dapple-box-figures.subplan.md:189 (mention) — - **Production changes need the boxholder's own yes** (root `AGENTS.md`,
-- docs/plans/dapple-december-migration.md:91 (mention) — - Root `AGENTS.md`: dapple changes go upstream, then `bin/dapple-update`.
+- docs/plans/dapple-december-migration.md:90 (mention) — - Root `AGENTS.md`: dapple changes go upstream, then `bin/dapple-update`.
 - docs/plans/dapple-examples.subplan.md:50 (mention) — AGENTS.md's Examples section and TEA.md's two gallery mentions moved into
 - docs/plans/dapple-layout-text-hits.subplan.md:995 (mention) — entry), docs 75 (TEA.md 64, AGENTS.md 5, CHANGELOG 6): 124. The
 - docs/plans/document-comments.md:75 (mention) — - `AGENTS.md` (monorepo root) — "**Treat noisy command output as a bug**" and the
@@ -1208,7 +1210,7 @@ Referenced by:
 - docs/implemented-plans/web-push-notifications.md:67 (mention) — `web-push` card + connector (Track C). `docs/box-layout.md:57` already lists
 - docs/implemented-plans/web-push-notifications.review-codex.md:41 (mention) — for delivery (push notifications, replies)" (`docs/box-layout.md:57`), Telegram cards
 - docs/plans/agent-docs.md:379 (mention) — - contracts: `box-layout.md`, `mobile-contract.md`, `scan-upload-contract.md`,
-- docs/plans/dapple-december-migration.md:52 (mention) — `docs/box-layout.md`, audits, retired plans moved).
+- docs/plans/dapple-december-migration.md:51 (mention) — `docs/box-layout.md`, audits, retired plans moved).
 - docs/plans/installation-story.md:134 (mention) — (`docs/box-layout.md:194`), Telegram validate-then-persist
 - docs/plans/prompt-surface-cleanup-evaluation.md:152 (mention) — (`box-layout.md`) and the `box.doctest.md` created-tree assertion updated to
 - docs/plans/public-site-box-authoring-export.md:68 (mention) — (`beebox/docs/cards/format.md:22-24`, `beebox/docs/box-layout.md:240-250`).
@@ -2940,7 +2942,7 @@ Referenced by:
 - docs/implemented-plans/agent-changes.md:88 (mention) — - **`agent-changes.md`:** `docs/box/agent-changes.md`, a prose box doc holding every entry. Existing kind.
 - docs/implemented-plans/whats-new.md:96 (mention) — - **Box `agent-changes` precedent** (`docs/box/agent-changes.md`): the same
 - docs/plans/dapple-box-figures.subplan.md:276 (mention) — - **Box changelog.** `docs/box/agent-changes.md` is written by the
-- docs/plans/dapple-december-migration.md:357 (mention) — `docs/box/agent-changes.md`, `dev/dapple.html` and
+- docs/plans/dapple-december-migration.md:360 (mention) — `docs/box/agent-changes.md`, `dev/dapple.html` and
 - ../issues/features/2026-09-23-smoke-gate-skipped-by-scheduled-and-direct-landings.md:291 (mention) — `beebox/docs/box/agent-changes.md` only).
 
 References:
@@ -6014,8 +6016,8 @@ Title: "dapple: zoom without re-raster (pictures as GPU meshes) and picture tile
 
 Referenced by:
 - docs/plans/dapple-memory.md:43 (mention) — - The boxholder, 2026-11-21 (quoted in `docs/implemented-plans/dapple-zoom-and-tile-cost.md`): "we shouldn't have perfor
+- ../issues/closed/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md:35 (mention) — - whether the mesh path's 41 MB of CPU arrays should stay after upload (`MeshCache` keeps the CPU parts with the GPU par
 - ../issues/closed/features/2026-11-27-dapple-zoom-pan-and-outside-input.md:33 (mention) — Status (2026-11-28, later): the panel inputs were already labelled (correction above). The re-raster on zoom is avoided
-- ../issues/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md:32 (mention) — - whether the mesh path's 41 MB of CPU arrays should stay after upload (`MeshCache` keeps the CPU parts with the GPU par
 - ../issues/features/2026-11-27-dapple-large-picture-pan-cost.md:19 (mention) — Status (2026-11-28): the long frame on param messages did not reproduce after the picture-version lookup, param-panel re
 
 References:
@@ -10755,15 +10757,15 @@ References:
 
 #### docs/plans/dapple-december-migration.md
 
-Title: "Update to December 2026 dapple and migrate box figures" | 642 lines | proposal | draft
+Title: "Update to December 2026 dapple and migrate box figures" | 670 lines | proposal | partial
 
 Referenced by:
 - docs/unimplemented-plans/dapple-tiles-phase2.subplan.md:7 (frontmatter) — superseded-by: ../plans/dapple-december-migration.md
 - docs/unimplemented-plans/dapple-tiles.md:7 (frontmatter) — superseded-by: ../plans/dapple-december-migration.md
+- ../issues/decisions/2026-12-14-svg-renderer-for-untimed-box-figures.md:10 (frontmatter) — design: ../../beebox/docs/plans/dapple-december-migration.md
 
 References:
-- → ../issues/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md (frontmatter)
-- → ../issues/features/2026-11-27-dapple-large-picture-pan-cost.md (frontmatter)
+- → ../issues/closed/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md (frontmatter)
 - → docs/box-layout.md (mention)
 - → AGENTS.md (mention)
 - → docs/box/agent-changes.md (mention)
@@ -10835,7 +10837,7 @@ Referenced by:
 
 References:
 - → ../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md (frontmatter)
-- → ../issues/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md (frontmatter)
+- → ../issues/closed/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md (frontmatter)
 - → docs/implemented-plans/dapple-zoom-and-tile-cost.md (mention)
 
 #### docs/plans/dapple-motion.md
@@ -13271,7 +13273,7 @@ References:
 Title: "dapple stills Phase 2: tiled levels" | 248 lines | past proposal | superseded
 
 Referenced by:
-- docs/plans/dapple-december-migration.md:473 (mention) — `dapple-tiles.md` and `dapple-tiles-phase2.subplan.md` are marked superseded
+- docs/plans/dapple-december-migration.md:484 (mention) — `dapple-tiles.md` and `dapple-tiles-phase2.subplan.md` are marked superseded
 - docs/unimplemented-plans/dapple-tiles.md:13 (link) — **Where it stands:** Phase 1 shipped (stills build, `bbx figure stills`, the `_tmp/figure-stills/` cache and sweep, the
 - ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md:28 (link) — - ~~Browser memory does not fall at scale 4 (the image still costs decoded memory).~~ Addressed 2026-11-30: tiled levels
 
@@ -13286,7 +13288,7 @@ References:
 Title: "dapple stills: a host-built image under the canvas" | 482 lines | past proposal | superseded
 
 Referenced by:
-- docs/plans/dapple-december-migration.md:473 (mention) — `dapple-tiles.md` and `dapple-tiles-phase2.subplan.md` are marked superseded
+- docs/plans/dapple-december-migration.md:484 (mention) — `dapple-tiles.md` and `dapple-tiles-phase2.subplan.md` are marked superseded
 - docs/plans/figure-run-compare.md:14 (link) — **Issues addressed:** none. Searched `issues/` (open and closed) for `figure run`, `figure-run`, `--every`, `cli diff`,
 - docs/unimplemented-plans/dapple-tiles-phase2.subplan.md:13 (link) — Phase 1 of [dapple stills](dapple-tiles.md) builds each still as one WebP image and shows it under the canvas. This subp
 - ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md:26 (link) — Phase 1 of the [dapple stills plan](../../beebox/docs/unimplemented-plans/dapple-tiles.md) landed: a sketch declares par
@@ -13763,14 +13765,21 @@ References:
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/public/earcons/
+### src/frontend/dist/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md
+#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
 
 Title: "Earcon sources & attribution" | 23 lines
 
-Referenced by:
-- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
+No references in or out.
+
+### src/frontend/public/earcons/
+
+#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+
+Title: "Earcon sources & attribution" | 23 lines
+
+No references in or out.
 
 ### src/frontend/src/components/chat/
 

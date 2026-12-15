@@ -1,10 +1,9 @@
 ---
 title: "Update to December 2026 dapple and migrate box figures"
-status: draft
+status: partial
 workstream: dapple-migration
 issues:
-  - ../../../issues/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md
-  - ../../../issues/features/2026-11-27-dapple-large-picture-pan-cost.md
+  - ../../../issues/closed/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md
 ---
 # Update to December 2026 dapple and migrate box figures
 
