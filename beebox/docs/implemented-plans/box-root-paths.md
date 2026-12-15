@@ -508,4 +508,5 @@ Track G specifics:
 Follow-up landed after this plan closed: `3595fad6` extends `--canonical --fix`
 to rescue refs written with box-root intent (document-relative reading dangles,
 box-root reading resolves), with an ambiguity guard for refs that resolve both
-estate, estate-copy): 185 dangling refs repaired, zero bad rewrites on review.
+ways. Exercised on five real local boxes: 185 dangling refs repaired, zero bad
+rewrites on review.
