@@ -254,10 +254,11 @@ void test("empty edits", async (t) => {
   t.check(applyChanges(text, emptyMarkRanges(text, scanMarks(text).marks).map((r): TextChange => ({ ...r, insert: "" }))), "We planted.");
 });
 
-// ## A comment opener in `with` is refused; `with=` inside a function argument is not the replacement
+// ## A comment opener in `with` is refused; so is a function call among the attributes, which could hide one
 void test("with that hides prose, and repeated with", async (t) => {
   t.check(scanMarks(`A ${edit("old", ' with="<!--"')} these words --> B.`).problem, "An edit's `with` cannot hold an HTML comment");
-  t.check(scanMarks(`A ${edit("old", ' note=f( with="wrong") with="right"')} B.`).marks.map((m) => m.with), ["right"]);
+  t.check(scanMarks(`A ${edit("old", ' with="right" note=f( with="wrong")')} B.`).problem, "An editorial mark's attributes are quoted text");
+  t.check(scanMarks(`A ${edit("old", ' note="(why)" with="right"')} B.`).marks.map((m) => m.with), ["right"]);
 });
 
 // ## A cut before closing punctuation takes its space; an inline mark whose words span lines keeps their spaces

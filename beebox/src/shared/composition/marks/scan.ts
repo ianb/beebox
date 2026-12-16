@@ -62,8 +62,13 @@ function closed(opener: Opener, { closeFrom, closeTo }: { closeFrom: number; clo
   return { kind: opener.kind, openFrom: opener.from, openTo: opener.to, closeFrom, closeTo, note: opener.note, with: opener.with };
 }
 
+const QUOTED_VALUE = /"(?:[^"\\]|\\.)*"/g;
+
 /** An opening tag's shape problem (`editorialProblem`), given the marks still open around it. */
-function shapeProblem({ name, kind, replacement, selfClosing, open }: { name: string; kind: MarkKind; replacement: ReturnType<typeof rawTagAttr>; selfClosing: boolean; open: readonly Opener[] }): string | null {
+function shapeProblem({ name, attrs, kind, selfClosing, open }: { name: string; attrs: string; kind: MarkKind; selfClosing: boolean; open: readonly Opener[] }): string | null {
+  // A function call (`note=f(with="x")`) would hide an attribute from this reading of the tag.
+  if (name === "editorial" && attrs.replaceAll(QUOTED_VALUE, '""').includes("(")) return "An editorial mark's attributes are quoted text";
+  const replacement = rawTagAttr(attrs, "with");
   const insideEdit = open.some((o) => o.kind === "edit");
   if (name !== "editorial") return insideEdit ? editorialProblem({ kind: "edit", with: undefined, empty: false, nested: true }) : null;
   const nested = open.length > 0 && (kind === "edit" || insideEdit);
@@ -90,10 +95,10 @@ export function scanMarks(text: string): Scan {
     const kind: MarkKind | undefined = name === "source" ? "source" : EDITORIAL_KINDS.find((k) => k === tagAttr(attrs, "kind"));
     if (kind === undefined) return MALFORMED;
     const selfClosing = attrs.trimEnd().endsWith("/");
-    const replacement = rawTagAttr(attrs, "with");
-    const problem = shapeProblem({ name, kind, replacement, selfClosing, open });
+    const problem = shapeProblem({ name, attrs, kind, selfClosing, open });
     if (problem !== null) return { ...MALFORMED, problem };
-    const mark: Opener = { name, kind, from, to, note: tagAttr(attrs, "note"), with: typeof replacement === "string" && replacement !== "" ? replacement : null };
+    const replacement = tagAttr(attrs, "with");
+    const mark: Opener = { name, kind, from, to, note: tagAttr(attrs, "note"), with: replacement === "" ? null : replacement };
     if (selfClosing) marks.push(closed(mark, { closeFrom: to, closeTo: to }));
     else open.push(mark);
   }
@@ -246,9 +251,13 @@ export function editChanges(text: string, { mark, marks, decision }: { mark: Mar
  * behind: the ranges that remove them, with their spacing (`wholeMarkRange`).
  * Deleting all of an edit's words decides it.
  */
+export function isEmptyWrap(text: string, mark: MarkRange): boolean {
+  return (mark.kind === "joiner" || mark.kind === "edit") && text.slice(mark.openTo, mark.closeFrom).trim() === "";
+}
+
 export function emptyMarkRanges(text: string, marks: readonly MarkRange[]): { from: number; to: number }[] {
   return marks
-    .filter((mark) => (mark.kind === "joiner" || mark.kind === "edit") && text.slice(mark.openTo, mark.closeFrom).trim() === "")
+    .filter((mark) => isEmptyWrap(text, mark))
     .map((mark) => wholeMarkRange(text, { from: mark.openFrom, to: mark.closeTo }));
 }
 

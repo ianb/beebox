@@ -6060,7 +6060,12 @@ tests:
   # ... I make that change directly"; the regex now accepts that phrasing.
   # composition-suggested-edit answered with an edit tag (with for a
   # rewording, none for a cut, note optional, no ~~) and a direct unmarked
-  # change for "tighten".
+  # change for "tighten". After the guidance revision (a requested rewording
+  # is unmarked, `~~` never proposes a change) and a stricter "no mark" regex:
+  # editorial-marks and one-per-card passed; suggested-edit gave a correct
+  # answer on every content check but failed should_read_any: it grepped
+  # card-doc.md after `cd node_modules/beebox/box-docs`, which the read check
+  # does not match. Earlier run of the same entry passed.
   - id: composition-suggested-edit
     prompt: >
       My doc card _content/store/Garden.doc.card has a {% composition %} with

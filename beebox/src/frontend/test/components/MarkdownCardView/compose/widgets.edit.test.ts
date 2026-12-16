@@ -84,7 +84,12 @@ void test("deleting all of an edit's words removes it", async (t) => {
   t.check(view.state.doc.toString(), "A planted.");
 });
 
-void test("deciding one edit leaves another that was already empty", async (t) => {
+void test("deciding one edit leaves another that was already empty, even when the cut takes the space before it", async (t) => {
+  const next = editor('We planted{% editorial kind="edit" with="beans" %} {% /editorial %} {% editorial kind="edit" %}today{% /editorial %}.');
+  t.teardown(next.done);
+  press(next.view, /^Cut these words$/);
+  t.check(next.view.state.doc.toString(), 'We planted{% editorial kind="edit" with="beans" %} {% /editorial %}.');
+
   const { view, done } = editor(`${EDIT} planted{% editorial kind="edit" %} {% /editorial %}beans.`);
   t.teardown(done);
   press(view, /^Change to “We”/);

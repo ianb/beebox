@@ -14,7 +14,7 @@
 import { EditorSelection, EditorState, Facet, Prec, StateField, Transaction, type Extension, type Range, type RangeSet } from "@codemirror/state";
 import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from "@codemirror/view";
 import { el, widgetButton } from "./dom";
-import { acceptChanges, editChanges, emptyMarkRanges, keepDelimiters, scanMarks, wholeMarkRange, type MarkKind, type MarkRange, type Scan } from "@shared/composition/marks/scan";
+import { acceptChanges, editChanges, emptyMarkRanges, isEmptyWrap, keepDelimiters, scanMarks, wholeMarkRange, type MarkKind, type MarkRange, type Scan } from "@shared/composition/marks/scan";
 
 const WHOLE: ReadonlySet<MarkKind> = new Set(["gap", "note"]);
 
@@ -263,8 +263,10 @@ const dropEmptyJoiners = EditorState.transactionFilter.of((tr) => {
   const scan = scanMarks(text);
   if (scan.malformed) return tr;
   const before = tr.startState.field(marksField).scan;
-  const wasEmpty = new Set(before.malformed ? [] : emptyMarkRanges(tr.startState.doc.toString(), before.marks).map((r) => tr.changes.mapPos(r.from)));
-  const ranges = emptyMarkRanges(text, scan.marks).filter((r) => !wasEmpty.has(r.from));
+  const startText = tr.startState.doc.toString();
+  // Matched by opening tag: a removal range can reach past the tag for its spacing.
+  const wasEmpty = new Set(before.malformed ? [] : before.marks.filter((m) => isEmptyWrap(startText, m)).map((m) => tr.changes.mapPos(m.openFrom)));
+  const ranges = emptyMarkRanges(text, scan.marks.filter((m) => !wasEmpty.has(m.openFrom)));
   return ranges.length === 0 ? tr : [tr, { changes: ranges, sequential: true }];
 });
 
