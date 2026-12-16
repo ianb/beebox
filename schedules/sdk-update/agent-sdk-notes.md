@@ -38,7 +38,7 @@ Codex entries here are labeled as such; they carry their own pin.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.347` (SDK), `2.1.347` (Claude Code), `0.177.4` (Codex)
+- **Latest reviewed upstream version:** `0.3.348` (SDK), `2.1.348` (Claude Code), `0.178.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
 - **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
   to `0.3.330`, Codex to `0.171.0`; Agent SDK to `0.3.331` on 2026-11-25; both
@@ -49,7 +49,9 @@ Codex entries here are labeled as such; they carry their own pin.
   its production start check; both families to `0.3.340` / `0.175.0` on
   2026-12-10; Agent SDK to `0.3.341` on 2026-12-11; both to `0.3.345` /
   `0.177.0` on 2026-12-12; both to `0.3.346` / `0.177.3` on 2026-12-13; Codex to `0.177.4` on
-  2026-12-14. Next: `0.3.347` (2026-12-16T17:04Z). Codex memory v2
+  2026-12-14. Next: **take `0.3.347` and `0.3.348` together** (2.1.348 fixes
+  2.1.347 regressions; 0.3.348 settles 2026-12-17T17:16Z), Codex `0.178.0`
+  (2026-12-17T22:13Z). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -85,6 +87,42 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 
 ## Release ledger
 
+### Codex 0.178.0 — pending (published 2026-12-15T22:13Z)
+
+New chats with no model configured default to GPT-6.3 Astra for eligible
+accounts (box Codex chats that set no model follow it; the stale `astra` alias
+is `issues/code-quality/2026-12-11-astra-alias-still-pins-gpt-6-2.md`).
+Switching, resuming or forking keeps each chat's permissions and workspace
+folders; `codex exec resume`/`fork` keep model and effort; Unix shutdown stops
+child processes left by local MCP servers; Linux/macOS sandboxes keep
+workspace metadata read-only when writable folders overlap.
+- **Action:** Settled path; takeable 2026-12-17T22:13Z.
+- **Sources:** [rust-v0.178.0](https://github.com/openai/codex/releases/tag/rust-v0.178.0)
+
+### 0.3.348 / Claude Code 2.1.348 — pending (published 2026-12-15T17:16Z); take with 0.3.347
+
+- **Pairs with 0.3.347:** 2.1.348 fixes 2.1.347 regressions: HTTP MCP servers
+  losing tools after a short network loss; every message failing behind a
+  gateway or cloud proxy that refuses a new beta header; resumed sessions
+  failing with 400 on non-Claude models behind a gateway; auto mode resending
+  up to 13 times behind gateways; auto mode refusing edits to files that hooks
+  mention. beebox's runtime uses none of those paths (direct API, no MCP
+  servers, `bypassPermissions`), but taking the pair avoids shipping known
+  regressions.
+- **SDK, wanted by beebox's chat:** `includePartialMessages` now sends an
+  interrupted reply's `message_stop` before the interrupt notice (web chat
+  streams partial messages). `UserPromptSubmit` hooks get `attachments`.
+- **RUNTIME:** Claude no longer restarts a stopped background command or agent
+  after a session reopens; messages typed during `/compact` are no longer sent
+  as separate turns; a session resumed right after compaction no longer
+  overwrites its file backups.
+- **HARNESS:** stopping a `gh` call no longer signs the person out of the
+  GitHub CLI (`gh` 2.103+); marketplace updates no longer delete unpushed
+  changes in the marketplace folder; a symlinked `.git/hooks` is renamed, not
+  deleted, after a sandboxed command.
+- **Action:** Settled path; take with 0.3.347 at 2026-12-17T17:16Z.
+- **Sources:** [SDK 0.3.348](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03348), [Claude Code 2.1.348](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21348)
+
 ### 0.3.347 / Claude Code 2.1.347 — pending (published 2026-12-14T17:04Z)
 
 - **SDK, breaking for some hosts:** read-only or `acceptEdits` Bash commands
@@ -102,7 +140,7 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 - **HARNESS:** a new check refuses `rm` of the home folder, whole disk or a
   top-level system folder, even in scripts; `/rewind` stops agents the removed
   messages started; subagents can write report/summary `.md` files again.
-- **Action:** Settled path; takeable 2026-12-16T17:04Z.
+- **Action:** Settled 2026-12-16T17:04Z, but take together with 0.3.348 (its 2.1.347 regressions are fixed there).
 - **Sources:** [SDK 0.3.347](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03347), [Claude Code 2.1.347](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21347)
 
 ### Codex 0.177.4 — APPLIED 2026-12-14, nothing relevant (published 2026-12-12T21:59Z)
