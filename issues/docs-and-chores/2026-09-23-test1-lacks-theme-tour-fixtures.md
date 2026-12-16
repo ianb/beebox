@@ -163,3 +163,10 @@ Same four fixtures missing from the worktree's clone. `bloom-theme`,
 this reason. After `install-theme-tour.ts` on the clone, those misses were
 gone. The remaining misses are in
 `issues/bugs/2026-11-25-tours-act-before-properties-face-renders.md`.
+
+## 2026-12-16 (tour check run 20261216-162850)
+
+Same four fixtures missing from the worktree's clone. `bloom-theme`,
+`deck-theme`, `ribbon-theme`, `card-themes` and `system-themes` missed for
+this reason. After `install-theme-tour.ts` on the clone, those misses were
+gone.
