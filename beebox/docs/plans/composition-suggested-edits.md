@@ -450,7 +450,8 @@ no `with`.
 ## Knowledge audits
 
 New agent-facing concept: `edit`. Add `composition-suggested-edit`
-(`knows_directly`) to `src/dev/knowledge-audits.yaml` with two prompts in
+(`knows_about`, like its sibling composition audits, since the guidance is
+in `card-doc.md`, which the agent reads on demand) to `src/dev/knowledge-audits.yaml` with two prompts in
 one: "What would you cut from this paragraph?" must yield `kind="edit"`
 marks (`with` for a rewording, none for a cut, `note` optional) and no
 `~~`; "Tighten this paragraph" must yield a direct change with no mark.
