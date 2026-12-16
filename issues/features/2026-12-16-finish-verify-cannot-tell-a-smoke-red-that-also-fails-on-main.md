@@ -8,32 +8,35 @@ discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261216-033134
 ---
 
-A red `bin/smoke` blocks a landing (`.claude/agents/finish.md`, section 3),
-and `bin/finish-verify` gives it no attribution: for typecheck and lint it
-reports which named files are unchanged from main (`unchangedFromMain`,
-`bin/finish-verify.ts:276`), and a failing test file is rerun alone, but a
-smoke red returns only its step lines (`bin/finish-verify.ts:271`). So when
-the failing step has nothing to do with the branch, the finish agent stops
-and says "probably unrelated" without a way to show it.
+A red `bin/smoke` blocks a landing (`.claude/agents/finish.md`, section 3).
+For typecheck and lint, `bin/finish-verify` names the files in the output
+that have no difference from main (`unchangedFromMain`, defined at
+`bin/finish-verify.ts:165`, called at `:278`), and a failing test file is
+rerun alone. A smoke red prints its step lines and log path
+(`bin/finish-verify.ts:271`), and nothing compares the failing step with
+main. When the failing step looks unrelated to the branch, the finish agent
+can only say so.
 
-This has happened three times since 2026-12-01: a browse-list step red under
-load, a browse-list step red on a worktree test1 clone that reproduced with
-main's runtime files, and a landmark-switch step red on a figure-only diff.
-The last was a smoke bug (the step clicked a same-named button outside the
-place menu, fixed in `f738cf24d`) and would have failed on main too.
+Sightings, each a feedback entry:
 
-Tension: a red smoke must keep blocking real regressions, and a baseline
-check doubles the smoke time and needs main's build in a box.
+- `chat-persona/20261127T133125Z-landed.md`: a smoke red reproduced with
+  main's `beebox/src`, found by a hand replay.
+- `mute-speech/20261201T063747Z-landed.md`: browse-list steps red under high
+  machine load, then a pass.
+- `dapple-migration/20261215T014840Z-landed.md`: the landmark-switch step
+  red twice on a figure-only diff; the session judged it likely unrelated but
+  could not compare against main. The cause was a smoke lookup that clicked a
+  same-named button outside the place menu (fixed in `f738cf24d`), so main
+  would likely have failed the same way under the same page state (inferred,
+  not run).
 
-Possible direction: on a smoke red, `finish-verify` reruns the failing walk
-against main's built runtime (or a cached result for main's current commit)
-and reports `also red on main`; the finish agent then reports and files the
-red instead of blocking on it. Whether a red that also fails on main may land
-is a decision for the developer.
+Tension: a red smoke must keep blocking real regressions, and a comparison
+run costs another smoke walk, plus building main's runtime when no result for
+main's commit is cached.
 
-Evidence (coding-feedback entries):
-
-- `dapple-migration/20261215T014840Z-landed.md`
-- `dapple-migration/20261215T015703Z-landed.md`
-- the retrospective watch list item on smoke prerequisites (2026-12-01 and
-  2026-12-07 sightings)
+Possible direction: on a smoke red, `finish-verify` runs the walk against
+main and reports `also red on main` only when the same step fails the same
+way under comparable conditions. A main walk that stops at an earlier step
+says nothing about the branch's step. The report is diagnostic: the landing
+stays blocked, and whether a red that also fails on main may land is a
+decision for the developer.
