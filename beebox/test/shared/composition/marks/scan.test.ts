@@ -7,7 +7,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { acceptChanges, emptyJoinerRanges, keepDelimiters, scanMarks, wholeMarkRange, type TextChange } from "../../../../src/shared/composition/marks/scan.js";
+import { acceptChanges, editChanges, emptyMarkRanges, keepDelimiters, scanMarks, wholeMarkRange, type TextChange } from "../../../../src/shared/composition/marks/scan.js";
 
 // ## Inline marks of each kind, with their delimiter ranges
 void test("inline marks", async (t) => {
@@ -16,9 +16,9 @@ void test("inline marks", async (t) => {
   t.check(scan, {
     malformed: false,
     marks: [
-      { kind: "gap", openFrom: 2, openTo: 28, closeFrom: 32, closeTo: 48, note: null },
-      { kind: "check", openFrom: 51, openTo: 94, closeFrom: 107, closeTo: 123, note: "unclear" },
-      { kind: "source", openFrom: 124, openTo: 149, closeFrom: 153, closeTo: 166, note: null },
+      { kind: "gap", openFrom: 2, openTo: 28, closeFrom: 32, closeTo: 48, note: null, with: null },
+      { kind: "check", openFrom: 51, openTo: 94, closeFrom: 107, closeTo: 123, note: "unclear", with: null },
+      { kind: "source", openFrom: 124, openTo: 149, closeFrom: 153, closeTo: 166, note: null, with: null },
     ],
   });
   const [gap] = scan.marks;
@@ -30,8 +30,8 @@ void test("block and self-closing marks", async (t) => {
   t.check(scanMarks('{% editorial kind="note" %}\nShorter?\n{% /editorial %}\n\nEnd {% editorial kind="gap" /%}.'), {
     malformed: false,
     marks: [
-      { kind: "note", openFrom: 0, openTo: 27, closeFrom: 37, closeTo: 53, note: null },
-      { kind: "gap", openFrom: 59, openTo: 86, closeFrom: 86, closeTo: 86, note: null },
+      { kind: "note", openFrom: 0, openTo: 27, closeFrom: 37, closeTo: 53, note: null, with: null },
+      { kind: "gap", openFrom: 59, openTo: 86, closeFrom: 86, closeTo: 86, note: null, with: null },
     ],
   });
 });
@@ -60,7 +60,7 @@ void test("pasted tag syntax", async (t) => {
 void test("inline code", async (t) => {
   t.check(scanMarks('`{% editorial kind="note" %}literal{% /editorial %}` and {% editorial kind="joiner" %}agent{% /editorial %}'), {
     malformed: false,
-    marks: [{ kind: "joiner", openFrom: 57, openTo: 86, closeFrom: 91, closeTo: 107, note: null }],
+    marks: [{ kind: "joiner", openFrom: 57, openTo: 86, closeFrom: 91, closeTo: 107, note: null, with: null }],
   });
 });
 
@@ -160,7 +160,7 @@ void test("block joiners", async (t) => {
 // ## A joiner whose words were all deleted goes away with its spacing
 void test("empty joiners", async (t) => {
   const text = `them. ${J}${E} By May ${J}kept${E}`;
-  const after = applyChanges(text, emptyJoinerRanges(text, scanMarks(text).marks).map((r): TextChange => ({ ...r, insert: "" })));
+  const after = applyChanges(text, emptyMarkRanges(text, scanMarks(text).marks).map((r): TextChange => ({ ...r, insert: "" })));
   t.check(after, `them. By May ${J}kept${E}`);
 });
 
@@ -187,4 +187,69 @@ void test("edits keep unpaired tags", async (t) => {
   t.check(keep(text, [{ from: 0, to: closer + E.length, insert: "" }]), null);
   // An edit that touches no tag passes through.
   t.check(keep(text, [{ from, to: from + 4, insert: "x" }]), null);
+});
+
+// # Suggested edits (`plan:composition-suggested-edits`)
+//
+// An `edit` wraps the person's words; `with` is its replacement, unescaped
+// as Markdoc reads it, and no `with` (or an empty one) is a cut.
+
+const edit = (words: string, attrs?: string) => `{% editorial kind="edit"${attrs ?? ""} %}${words}{% /editorial %}`;
+
+// ## `with` is read as Markdoc reads it: escapes undone, `%}` kept, and `with=` inside a note is not the replacement
+void test("edit attributes", async (t) => {
+  const withOf = (text: string) => scanMarks(text).marks.map((m) => [m.with, m.note]);
+  t.check(withOf(`A ${edit("old", String.raw` with="say \"hi\" \\ there"`)} b`), [[String.raw`say "hi" \ there`, null]]);
+  t.check(withOf(`A ${edit("old", ' with="50%} off"')} b`), [["50%} off", null]]);
+  t.check(withOf(`A ${edit("old", String.raw` note="not with=\"x\""`)} b`), [[null, 'not with="x"']]);
+  t.check(withOf(`A ${edit("old", ' with=""')} b`), [[null, null]]);
+});
+
+// ## An edit of the wrong shape makes the text malformed, and says why
+void test("edit shape problems", async (t) => {
+  const problem = (text: string) => {
+    const scan = scanMarks(text);
+    return scan.malformed ? (scan.problem ?? "malformed") : null;
+  };
+  t.check(problem(`A ${edit("old", " with=20")} b`), 'An edit\'s `with` is quoted text: with="…"');
+  t.check(problem('A {% editorial kind="check" with="x" %}old{% /editorial %} b'), 'Only an edit has a `with`: remove it from this check, or make the mark kind="edit"');
+  t.check(problem(`A ${edit("old", ' with="{% source %}x{% /source %}"')} b`), "An edit's `with` cannot hold a tag");
+  t.check(problem('A {% editorial kind="edit" /%} b'), "An edit wraps the person's words it changes: put them between its opening and closing tags");
+  t.check(problem(`A ${edit(`x ${J}y${E}`)} b`), "An edit cannot hold another mark or sit inside one");
+  t.check(problem(`A {% editorial kind="note" %}x ${edit("y")}{% /editorial %} b`), "An edit cannot hold another mark or sit inside one");
+  t.check(problem(`A ${edit("x {% source %}y{% /source %}")} b`), "An edit cannot hold another mark or sit inside one");
+  t.check(problem(`A ${edit("old")} b`), null);
+});
+
+// ## A backtick in `with` does not pair with real inline code after it
+void test("backtick in with", async (t) => {
+  t.check(scanMarks(`A ${edit("old", ' with="the ` key"')} then \`code\` and ${J}j${E}.`).marks.map((m) => m.kind), ["edit", "joiner"]);
+});
+
+// ## Deciding an edit: apply puts `with` in place or cuts with spacing; keep drops the tags
+void test("edit decisions", async (t) => {
+  const decide = (text: string, decision: "apply" | "keep") => {
+    const { marks } = scanMarks(text);
+    const mark = marks.find((m) => m.kind === "edit");
+    if (mark === undefined) return "no edit";
+    const changes = editChanges(text, { mark, marks, decision });
+    return changes.length === 0 ? "refused" : applyChanges(text, changes);
+  };
+  t.check(decide(`${edit("Basically, we", ' with="We" note="filler"')} planted.`, "apply"), "We planted.");
+  t.check(decide(`We planted ${edit("kind of")} early.`, "apply"), "We planted early.");
+  t.check(decide(`We planted ${edit("kind of")} early.`, "keep"), "We planted kind of early.");
+  t.check(decide(`A ${edit("old", String.raw` with="\"new\""`)} b`, "apply"), 'A "new" b');
+  const block = '{% editorial kind="edit" %}\nCut this paragraph.\n{% /editorial %}';
+  t.check(decide(`A.\n\n${block}\n\nB.`, "apply"), "A.\n\nB.");
+  t.check(decide(`A.\n\n${block}\n\nB.`, "keep"), "A.\n\nCut this paragraph.\n\nB.");
+  const blockWith = '{% editorial kind="edit" with="Shorter." %}\nA long paragraph.\n{% /editorial %}';
+  t.check(decide(`A.\n\n${blockWith}\n\nB.`, "apply"), "A.\n\nShorter.\n\nB.");
+  // A replacement that would hide a mark the person has not decided is refused.
+  t.check(decide(`Lead ${edit("old", ' with="<!--"')} ${'{% editorial kind="check" %}x{% /editorial %}'} --> tail`, "apply"), "refused");
+});
+
+// ## An edit whose words were all deleted goes, like an empty joiner
+void test("empty edits", async (t) => {
+  const text = `We ${edit("", ' with="x"')} planted.`;
+  t.check(applyChanges(text, emptyMarkRanges(text, scanMarks(text).marks).map((r): TextChange => ({ ...r, insert: "" }))), "We planted.");
 });

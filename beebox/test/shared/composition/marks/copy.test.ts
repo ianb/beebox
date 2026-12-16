@@ -32,9 +32,9 @@ void test("publishing blocked", async (t) => {
   t.check(publishingCopy(EACH_KIND), {
     status: "blocked",
     blockers: [
-      { kind: "gap", index: 1, words: "The first harvest.", note: null },
-      { kind: "check", index: 2, words: "a week", note: "unclear" },
-      { kind: "note", index: 3, words: "Should this end here?", note: null },
+      { kind: "gap", index: 1, words: "The first harvest.", note: null, with: null },
+      { kind: "check", index: 2, words: "a week", note: "unclear", with: null },
+      { kind: "note", index: 3, words: "Should this end here?", note: null, with: null },
     ],
   });
 });
@@ -79,11 +79,24 @@ void test("escaped backticks", async (t) => {
 // ## A self-closing gap has no words; it still blocks, and the draft shows where it is
 void test("self-closing gap", async (t) => {
   const text = 'End {% editorial kind="gap" /%}.';
-  t.check(publishingCopy(text), { status: "blocked", blockers: [{ kind: "gap", index: 0, words: "", note: null }] });
+  t.check(publishingCopy(text), { status: "blocked", blockers: [{ kind: "gap", index: 0, words: "", note: null, with: null }] });
   t.check(draftCopy(text), "End [gap].");
 });
 
 // ## An unclosed tag: no copy at all
 void test("malformed", async (t) => {
   t.check(publishingCopy('A {% editorial kind="joiner" %}b'), { status: "malformed" });
+});
+
+// ## A suggested edit blocks publishing and shows old, new, and why in the draft (`plan:composition-suggested-edits`)
+void test("edits", async (t) => {
+  const text = 'A {% editorial kind="edit" with="We" note="filler" %}Basically, we{% /editorial %} planted {% editorial kind="edit" %}kind of{% /editorial %} early.';
+  t.check(draftCopy(text), "A [edit: Basically, we → We (why: filler)] planted [cut: kind of] early.");
+  t.check(publishingCopy(text), {
+    status: "blocked",
+    blockers: [
+      { kind: "edit", index: 0, words: "Basically, we", note: "filler", with: "We" },
+      { kind: "edit", index: 1, words: "kind of", note: null, with: null },
+    ],
+  });
 });

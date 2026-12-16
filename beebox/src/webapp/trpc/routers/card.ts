@@ -125,7 +125,7 @@ async function resolveDocCardPath(input: { boxRoot: string; inputPath: string; m
 /** Runs a read of the card file, turning a missing file into `NOT_FOUND`. */
 const ResolveRequestSchema = z.discriminatedUnion("action", [
   z.object({ action: z.enum(["accept-joiners", "keep-checks", "remove-notes"]) }),
-  z.object({ action: z.enum(["keep-check", "remove-note"]), index: z.number().int().nonnegative() }),
+  z.object({ action: z.enum(["keep-check", "remove-note", "keep-edit"]), index: z.number().int().nonnegative() }),
 ]);
 
 async function onCardFile<T>(relPath: string, read: () => Promise<T>): Promise<T> {

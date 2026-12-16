@@ -2,15 +2,17 @@
  * The edits behind the composition's resolve actions
  * (`plan:composition-copy-and-accept-all`, Track 1): accept all agent words,
  * keep all checked words, remove all notes, or keep or remove one check or
- * note. The server applies them (`card.resolveComposition`); each is
+ * note, or keep the person's words under one suggested edit
+ * (`plan:composition-suggested-edits`). Nothing here applies an edit:
+ * Copy offers no accept (boxholder decision, 2026-11-16). The server applies them (`card.resolveComposition`); each is
  * computed and checked here before anything is committed.
  */
-import { acceptChanges, scanMarks, wholeMarkRange, type MarkKind, type MarkRange, type TextChange } from "./scan.js";
+import { acceptChanges, editChanges, scanMarks, wholeMarkRange, type MarkKind, type MarkRange, type TextChange } from "./scan.js";
 
 export type ResolveRequest =
   | { action: "accept-joiners" | "keep-checks" | "remove-notes" }
   /** One mark, by its 0-based place among the open marks (`openMarks` in `copy.ts`). */
-  | { action: "keep-check" | "remove-note"; index: number };
+  | { action: "keep-check" | "remove-note" | "keep-edit"; index: number };
 
 export type ResolveEdit =
   | { status: "edit"; text: string }
@@ -25,9 +27,10 @@ const KIND: Record<ResolveRequest["action"], MarkKind> = {
   "remove-notes": "note",
   "keep-check": "check",
   "remove-note": "note",
+  "keep-edit": "edit",
 };
 
-function apply(text: string, changes: readonly TextChange[]): string {
+function applyAll(text: string, changes: readonly TextChange[]): string {
   let out = text;
   for (const change of changes.toSorted((a, b) => b.from - a.from)) out = out.slice(0, change.from) + change.insert + out.slice(change.to);
   return out;
@@ -61,15 +64,20 @@ function removeChanges(text: string, marks: readonly MarkRange[]): TextChange[] 
   return changes;
 }
 
+function changesFor(text: string, { request, marks }: { request: ResolveRequest; marks: readonly MarkRange[] }): TextChange[] {
+  const [edit] = marks;
+  if (request.action === "keep-edit") return edit === undefined ? [] : editChanges(text, { mark: edit, marks: scanMarks(text).marks, decision: "keep" });
+  if (KIND[request.action] === "note") return removeChanges(text, marks);
+  // `acceptChanges` sees only the named marks, so it unmarks just those, and refuses an unclean result itself.
+  return acceptChanges(text, { marks, selection: { from: 0, to: text.length } });
+}
+
 export function resolveEdit(text: string, request: ResolveRequest): ResolveEdit {
   const marks = targets(text, request);
   if (marks === null || marks === "refused") return { status: "refused" };
   if (marks.length === 0) return { status: "nothing" };
-  const changes = KIND[request.action] === "note"
-    ? removeChanges(text, marks)
-    // `acceptChanges` sees only the named marks, so it unmarks just those, and refuses an unclean result itself.
-    : acceptChanges(text, { marks, selection: { from: 0, to: text.length } });
+  const changes = changesFor(text, { request, marks });
   if (changes.length === 0) return { status: "refused" };
-  const next = apply(text, changes);
+  const next = applyAll(text, changes);
   return scanMarks(next).malformed ? { status: "refused" } : { status: "edit", text: next };
 }

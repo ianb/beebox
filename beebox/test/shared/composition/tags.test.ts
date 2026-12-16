@@ -52,3 +52,14 @@ void test("validation errors", async (t) => {
   t.check(errors('{% editorial kind="other" %}x{% /editorial %}\n'), ["attribute-value-invalid"]);
   t.check(errors("{% editorial %}x{% /editorial %}\n"), ["attribute-missing-required"]);
 });
+
+// ## A suggested edit: `with` passes through; a bad shape is a card warning (`plan:composition-suggested-edits`)
+void test("edit marks", async (t) => {
+  const src = (inner: string) => `{% composition %}\n${inner}\n{% /composition %}\n`;
+  t.check(errors(src('A {% editorial kind="edit" with="We" note="filler" %}Basically, we{% /editorial %} b.')), []);
+  t.check(errors(src('A {% editorial kind="edit" %}cut{% /editorial %} b.')), []);
+  t.check(errors(src('A {% editorial kind="check" with="x" %}old{% /editorial %} b.')), ["editorial-edit-shape"]);
+  t.check(errors(src('A {% editorial kind="edit" with=20 %}old{% /editorial %} b.')), ["attribute-type-invalid", "editorial-edit-shape"]);
+  t.check(errors(src('A {% editorial kind="edit" %}x {% editorial kind="joiner" %}y{% /editorial %}{% /editorial %} b.')), ["editorial-edit-shape"]);
+  t.check(errors(src('A {% editorial kind="note" %}x {% editorial kind="edit" %}y{% /editorial %}{% /editorial %} b.')), ["editorial-edit-shape"]);
+});

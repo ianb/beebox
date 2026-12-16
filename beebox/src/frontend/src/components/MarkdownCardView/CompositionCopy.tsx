@@ -1,10 +1,12 @@
 /**
  * Copy on a composition's read view (`plan:composition-copy-and-accept-all`,
  * Track 4). Copy gives the publishing copy: the agent's words as plain text.
- * An open gap, note, or check blocks it, and Copy then lists what is left,
+ * An open gap, note, check, or suggested edit blocks it, and Copy then lists what is left,
  * each with its way through. Nothing here accepts the agent's words: that
  * stays a separate act in the editor (boxholder decision, 2026-11-16, so
  * publishing never pushes a person to pass the agent's words off as theirs).
+ * So a suggested edit offers only "Keep as written" here; making the change
+ * is done in the editor (`plan:composition-suggested-edits`).
  * One `Copy…` button opens a panel; the labelled draft copy is in it in every state.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -55,6 +57,10 @@ function describe(blocker: Blocker): string {
     case "gap": return `A gap: ${words}. Write it, or remove the gap.`;
     case "note": return `A note from the agent: ${words}`;
     case "check": return `The agent asked about ${words}${blocker.note === null ? "" : `: ${blocker.note}`}`;
+    case "edit": {
+      const change = blocker.with === null ? `cutting ${words}` : `changing ${words} to “${blocker.with}”`;
+      return `The agent suggests ${change}${blocker.note === null || blocker.note === "" ? "" : `: ${blocker.note}`}. Go to it to make the change.`;
+    }
   }
 }
 
@@ -63,6 +69,7 @@ function rowAction(blocker: Blocker): { label: string; request: ResolveRequest }
     case "gap": return null;
     case "note": return { label: "Remove note", request: { action: "remove-note", index: blocker.index } };
     case "check": return { label: "Keep as written", request: { action: "keep-check", index: blocker.index } };
+    case "edit": return { label: "Keep as written", request: { action: "keep-edit", index: blocker.index } };
   }
 }
 

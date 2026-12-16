@@ -5,10 +5,12 @@
  * tags are well formed, but gives inline tags line numbers only, so the
  * character offsets come from pairing the tag delimiters here. When the two
  * disagree, or a tag is unclosed or names an unknown kind, the text is
- * `malformed` and the editor shows it raw.
+ * `malformed` and the editor shows it raw. Markdoc's parse does not run schema validation,
+ * so an edit's shape (`editorialProblem`) is checked here too, and its
+ * message is the scan's `problem`.
  */
 import { parseMarkdown } from "../../markdoc-config/parse/core.js";
-import { EDITORIAL_KINDS, tagAttr } from "../tags.js";
+import { EDITORIAL_KINDS, editorialProblem, rawTagAttr, tagAttr } from "../tags.js";
 import { compositionTagMatches, markLines } from "./text.js";
 
 export type MarkKind = (typeof EDITORIAL_KINDS)[number] | "source";
@@ -21,13 +23,17 @@ export interface MarkRange {
   /** The closing delimiter; equal to `openTo` for a self-closing tag. */
   closeFrom: number;
   closeTo: number;
-  /** A `check`'s reason, from its `note` attribute. */
+  /** A `check`'s or `edit`'s reason, from its `note` attribute. */
   note: string | null;
+  /** An `edit`'s replacement, unescaped; `null` for a cut (no `with`, or `with=""`) and other kinds. */
+  with: string | null;
 }
 
 export interface Scan {
   marks: MarkRange[];
   malformed: boolean;
+  /** Why an edit mark is wrong, when that is what made the text malformed. */
+  problem?: string;
 }
 
 
@@ -43,9 +49,30 @@ function markdocTagCount(text: string): number | null {
 
 const MALFORMED: Scan = { marks: [], malformed: true };
 
+interface Opener {
+  name: string;
+  kind: MarkKind;
+  from: number;
+  to: number;
+  note: string | null;
+  with: string | null;
+}
+
+function closed(opener: Opener, { closeFrom, closeTo }: { closeFrom: number; closeTo: number }): MarkRange {
+  return { kind: opener.kind, openFrom: opener.from, openTo: opener.to, closeFrom, closeTo, note: opener.note, with: opener.with };
+}
+
+/** An opening tag's shape problem (`editorialProblem`), given the marks still open around it. */
+function shapeProblem({ name, kind, replacement, selfClosing, open }: { name: string; kind: MarkKind; replacement: ReturnType<typeof rawTagAttr>; selfClosing: boolean; open: readonly Opener[] }): string | null {
+  const insideEdit = open.some((o) => o.kind === "edit");
+  if (name !== "editorial") return insideEdit ? editorialProblem({ kind: "edit", with: undefined, empty: false, nested: true }) : null;
+  const nested = open.length > 0 && (kind === "edit" || insideEdit);
+  return editorialProblem({ kind, with: replacement ?? undefined, empty: kind === "edit" && selfClosing, nested });
+}
+
 export function scanMarks(text: string): Scan {
   const marks: MarkRange[] = [];
-  const open: { name: string; kind: MarkKind; from: number; to: number; note: string | null }[] = [];
+  const open: Opener[] = [];
   // Tag syntax Markdoc leaves literal (a `process=false` fence) is text, not a mark.
   const tagLines = markLines(text);
   for (const match of compositionTagMatches(text)) {
@@ -57,13 +84,17 @@ export function scanMarks(text: string): Scan {
     if (match.groups?.["close"] !== undefined) {
       const opener = open.pop();
       if (opener?.name !== name) return MALFORMED;
-      marks.push({ kind: opener.kind, openFrom: opener.from, openTo: opener.to, closeFrom: from, closeTo: to, note: opener.note });
+      marks.push(closed(opener, { closeFrom: from, closeTo: to }));
       continue;
     }
     const kind: MarkKind | undefined = name === "source" ? "source" : EDITORIAL_KINDS.find((k) => k === tagAttr(attrs, "kind"));
     if (kind === undefined) return MALFORMED;
-    const mark = { name, kind, from, to, note: tagAttr(attrs, "note") };
-    if (attrs.trimEnd().endsWith("/")) marks.push({ kind, openFrom: from, openTo: to, closeFrom: to, closeTo: to, note: mark.note });
+    const selfClosing = attrs.trimEnd().endsWith("/");
+    const replacement = rawTagAttr(attrs, "with");
+    const problem = shapeProblem({ name, kind, replacement, selfClosing, open });
+    if (problem !== null) return { ...MALFORMED, problem };
+    const mark: Opener = { name, kind, from, to, note: tagAttr(attrs, "note"), with: typeof replacement === "string" && replacement !== "" ? replacement : null };
+    if (selfClosing) marks.push(closed(mark, { closeFrom: to, closeTo: to }));
     else open.push(mark);
   }
   if (open.length > 0 || markdocTagCount(text) !== marks.length) return MALFORMED;
@@ -93,6 +124,15 @@ export interface TextChange {
   from: number;
   to: number;
   insert: string;
+}
+
+/**
+ * A mark's words: between its delimiters, less the line breaks of a block
+ * mark whose tags stand on their own lines.
+ */
+function markContent(text: string, mark: MarkRange): { from: number; to: number } {
+  const block = text[mark.openTo] === "\n" && text[mark.closeFrom - 1] === "\n" && mark.closeFrom > mark.openTo + 1;
+  return { from: mark.openTo + (block ? 1 : 0), to: mark.closeFrom - (block ? 1 : 0) };
 }
 
 /** Marks whose words the person can accept as theirs: an agent joiner, or a check on their own words. */
@@ -128,9 +168,7 @@ export function acceptChanges(text: string, { marks, selection }: { marks: reado
   let doneTo = -1;
   for (const mark of marks) {
     if (!ACCEPTABLE.has(mark.kind) || mark.closeTo === mark.closeFrom || mark.openFrom < doneTo) continue;
-    const block = text[mark.openTo] === "\n" && text[mark.closeFrom - 1] === "\n" && mark.closeFrom > mark.openTo + 1;
-    const contentFrom = mark.openTo + (block ? 1 : 0);
-    const contentTo = mark.closeFrom - (block ? 1 : 0);
+    const { from: contentFrom, to: contentTo } = markContent(text, mark);
     let from: number;
     let to: number;
     if (cursor) {
@@ -154,9 +192,7 @@ export function acceptChanges(text: string, { marks, selection }: { marks: reado
 /** Whether, after the changes, the text is well formed and no accepted words sit inside a joiner or check. */
 function acceptedCleanly(text: string, { changes, accepted }: { changes: TextChange[]; accepted: { from: number; to: number }[] }): boolean {
   const shift = (pos: number) => changes.reduce((sum, c) => (c.to <= pos ? sum + c.insert.length - (c.to - c.from) : sum), pos);
-  let out = text;
-  for (const change of changes.toSorted((a, b) => b.from - a.from)) out = out.slice(0, change.from) + change.insert + out.slice(change.to);
-  const scan = scanMarks(out);
+  const scan = scanMarks(applyChanges(text, changes));
   if (scan.malformed) return false;
   return accepted.every(({ from, to }) => {
     const [a, b] = [shift(from), shift(to)];
@@ -164,13 +200,49 @@ function acceptedCleanly(text: string, { changes, accepted }: { changes: TextCha
   });
 }
 
+function applyChanges(text: string, changes: readonly TextChange[]): string {
+  let out = text;
+  for (const change of changes.toSorted((a, b) => b.from - a.from)) out = out.slice(0, change.from) + change.insert + out.slice(change.to);
+  return out;
+}
+
+/** What identifies a mark apart from where it is: compared before and after an edit is decided. */
+function markIdentity(text: string, mark: MarkRange): string {
+  return JSON.stringify([mark.kind, mark.note, mark.with, text.slice(mark.openTo, mark.closeFrom)]);
+}
+
 /**
- * Joiners left with no words, which a deletion inside one leaves behind:
- * the ranges that remove them, with their spacing (`wholeMarkRange`).
+ * The change that decides an edit mark: `apply` puts its `with` in place of
+ * the mark and its words, or for a cut deletes them with their spacing
+ * (`wholeMarkRange`); `keep` removes the tags and keeps the words. Refused
+ * (no changes) unless the result is well formed and every other mark is
+ * still there unchanged, so a `with` holding Markdown that hides text (an
+ * HTML comment opener) cannot clear a mark the person has not decided.
  */
-export function emptyJoinerRanges(text: string, marks: readonly MarkRange[]): { from: number; to: number }[] {
+export function editChanges(text: string, { mark, marks, decision }: { mark: MarkRange; marks: readonly MarkRange[]; decision: "apply" | "keep" }): TextChange[] {
+  if (mark.kind !== "edit") return [];
+  const whole = { from: mark.openFrom, to: mark.closeTo };
+  const content = markContent(text, mark);
+  let change: TextChange;
+  if (decision === "keep") change = { ...whole, insert: text.slice(content.from, content.to) };
+  else if (mark.with === null) change = { ...wholeMarkRange(text, whole), insert: "" };
+  else change = { ...whole, insert: mark.with };
+  const next = applyChanges(text, [change]);
+  const after = scanMarks(next);
+  if (after.malformed) return [];
+  const expected = marks.filter((m) => m.openFrom !== mark.openFrom).map((m) => markIdentity(text, m));
+  const got = after.marks.map((m) => markIdentity(next, m));
+  return expected.length === got.length && expected.every((id, i) => id === got[i]) ? [change] : [];
+}
+
+/**
+ * Joiners and edits left with no words, which a deletion inside one leaves
+ * behind: the ranges that remove them, with their spacing (`wholeMarkRange`).
+ * Deleting all of an edit's words decides it.
+ */
+export function emptyMarkRanges(text: string, marks: readonly MarkRange[]): { from: number; to: number }[] {
   return marks
-    .filter((mark) => mark.kind === "joiner" && text.slice(mark.openTo, mark.closeFrom).trim() === "")
+    .filter((mark) => (mark.kind === "joiner" || mark.kind === "edit") && text.slice(mark.openTo, mark.closeFrom).trim() === "")
     .map((mark) => wholeMarkRange(text, { from: mark.openFrom, to: mark.closeTo }));
 }
 

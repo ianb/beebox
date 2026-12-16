@@ -65,6 +65,24 @@ void test("each kind of mark renders by kind", async (t) => {
   ]);
 });
 
+// A suggested edit shows the person's words struck and the replacement inserted, with the reason (`plan:composition-suggested-edits`)
+void test("suggested edits render struck and inserted", async (t) => {
+  const view = await mount(render(piece(
+    'A {% editorial kind="edit" with="We" note="filler" %}Basically, we{% /editorial %} planted {% editorial kind="edit" %}kind of{% /editorial %} early.',
+  ), null));
+  t.teardown(() => view.unmount());
+  const marks = [...view.container.querySelectorAll("[data-editorial]")].map((el) => ({
+    struck: el.querySelector("del")?.textContent,
+    inserted: el.querySelector("ins")?.textContent ?? null,
+    title: el.getAttribute("title"),
+    text: el.textContent,
+  }));
+  t.check(marks, [
+    { struck: "Basically, we", inserted: "We", title: "filler", text: "suggested change from: Basically, we to: Wefiller" },
+    { struck: "kind of", inserted: null, title: null, text: "suggested cut: kind of" },
+  ]);
+});
+
 function clipboard(): string[] {
   const copied: string[] = [];
   Object.defineProperty(navigator, "clipboard", {
