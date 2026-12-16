@@ -24,7 +24,7 @@ export function isSourceName(name: string): boolean {
 }
 
 /** The box-relative path of the schedule card that runs a source. */
-export function sourceScheduleRel(name: string): string {
+function sourceScheduleRel(name: string): string {
   return `${BOX_DIRS.schedules}/source-${name}.scheduled-script.card`;
 }
 

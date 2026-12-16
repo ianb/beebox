@@ -83,6 +83,10 @@ const config: KnipConfig = {
         // other one, needs no entry: test/cli/commands/figure/diff.test.ts
         // imports it.)
         "webgpu",
+        // Also dapple's runtime dependency, by the same route as webgpu:
+        // @ianb/dapple/headless loads it, and beebox declares it at
+        // dapple's pinned version (565c62cf0) so a packed install has it.
+        "marked",
       ],
     },
     "beebox/src/frontend": {

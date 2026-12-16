@@ -35,7 +35,3 @@ const builtinRecipes: readonly BuiltinRecipe[] = [builtin(feedRecipe)];
 export function builtinRecipe(name: string): BuiltinRecipe | undefined {
   return builtinRecipes.find((recipe) => recipe.name === name);
 }
-
-export function builtinRecipeNames(): string[] {
-  return builtinRecipes.map((recipe) => recipe.name);
-}

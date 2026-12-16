@@ -33,7 +33,7 @@ export type ReadRequest = z.infer<typeof READ_REQUEST>;
  * selector never appeared. `read`: the loaded page could not be returned.
  * `reader`: the reader's own browser failed; it says nothing about the site.
  */
-export const READ_FAILURE_STEPS = ["open", "wait-for", "read", "reader"] as const;
+const READ_FAILURE_STEPS = ["open", "wait-for", "read", "reader"] as const;
 
 export const READ_RESULT = z.discriminatedUnion("ok", [
   z.strictObject({
@@ -62,9 +62,6 @@ const IDLE_TIMEOUT_MS = 20_000;
 const WAIT_FOR_TIMEOUT_MS = 20_000;
 const EVAL_TIMEOUT_MS = 20_000;
 const CLOSE_TIMEOUT_MS = 10_000;
-
-/** The longest one read can take: under the command socket client's own timeout. */
-export const READ_BUDGET_MS = OPEN_TIMEOUT_MS + IDLE_TIMEOUT_MS + WAIT_FOR_TIMEOUT_MS + EVAL_TIMEOUT_MS + CLOSE_TIMEOUT_MS;
 
 /** Runs one agent-browser command in the reader's environment. */
 export type ReaderRun = (args: readonly string[], opts: { timeoutMs: number; fullOutput?: boolean }) => Promise<ExecReply>;

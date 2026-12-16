@@ -22,7 +22,7 @@ import { boxRenderer, fixtureRenderer } from "./render.js";
 export const SOURCE_ENV = { input: "BBX_SOURCE_INPUT", result: "BBX_SOURCE_RESULT" } as const;
 
 /** The request file's shape: a `RecipeRequest`, plus the fixture case under `bbx source test`. */
-export const TrickInputSchema = z.object({
+const TrickInputSchema = z.object({
   boxRoot: z.string(),
   source: z.string(),
   recipe: z.string(),

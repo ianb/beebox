@@ -18,7 +18,7 @@ import { SOURCE_INSTRUCTIONS } from "./instructions.js";
  * its failures alert no one and its watches send nothing, until
  * `bbx source start`. The other states are an active source and its three ends.
  */
-export const SOURCE_STATUSES = ["building", "active", "stopped", "finished", "gone"] as const;
+const SOURCE_STATUSES = ["building", "active", "stopped", "finished", "gone"] as const;
 export type SourceStatus = (typeof SOURCE_STATUSES)[number];
 
 const DurationField = z.string().refine(

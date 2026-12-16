@@ -14,7 +14,7 @@ import type { DeclaredSource } from "../../../core/sources/declare.js";
 import type { Change, StoreState } from "../../../core/sources/state.js";
 import { readChanges } from "../../../core/sources/store/core.js";
 
-export const NOTIFY_DRY_RUN_ENV = "BBX_NOTIFY_DRY_RUN";
+const NOTIFY_DRY_RUN_ENV = "BBX_NOTIFY_DRY_RUN";
 
 /** True when the command runs with notices printed and no position kept: `--dry-run`. */
 export function isTrial(dryRun: boolean | undefined): boolean {
@@ -35,7 +35,7 @@ export function reportHeld(source: DeclaredSource, lines: readonly unknown[]): v
 }
 
 /** What the command may know about the source: its latest result and when it last read. */
-export function sourceEnv(state: StoreState): Record<string, string> {
+function sourceEnv(state: StoreState): Record<string, string> {
   return { BBX_SOURCE_LATEST: state.meta.latest?.kind ?? "none", BBX_SOURCE_AS_OF: state.meta.lastOk ?? "" };
 }
 
