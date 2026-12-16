@@ -45,7 +45,7 @@ const HOST_DELAY_MS = 500;
  * an ordinary desktop browser. Many sites refuse a request that names no
  * browser, or answer it with a different page.
  */
-export const DEFAULT_USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36";
+const DEFAULT_USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36";
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 

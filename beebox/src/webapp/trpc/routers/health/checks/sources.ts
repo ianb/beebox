@@ -16,7 +16,7 @@ export interface SourceHealthInput extends SourceTrouble {
 }
 
 /** The row for a set of sources. Pure: the sources are already read. */
-export function sourcesCheckFor(sources: SourceHealthInput[], unreadable: string[]): HealthCheck {
+function sourcesCheckFor(sources: SourceHealthInput[], unreadable: string[]): HealthCheck {
   const active = sources.filter((source) => source.status === "active");
   const troubled = active.flatMap((source) => {
     const line = troubleLine(source);

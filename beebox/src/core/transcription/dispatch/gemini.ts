@@ -32,7 +32,7 @@ import type {
 } from "./core.js";
 
 const GEMINI_INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
-export const GEMINI_TRANSCRIBE_MODEL = "gemini-transcribe-1";
+const GEMINI_TRANSCRIBE_MODEL = "gemini-transcribe-1";
 
 /** Measured 2026-12-12 on every run: 259 tokens for 10.34 s, 18000 for 720 s, 47183 for 1887.3 s. */
 const AUDIO_TOKENS_PER_SECOND = 25;

@@ -24,7 +24,7 @@ const MarkLineSchema = z.object({
 export type MarkLine = z.infer<typeof MarkLineSchema>;
 
 /** Parse `marks.jsonl` text and fold it: the marks each record id has now. A line that does not parse is skipped. */
-export function foldMarks(text: string): Map<string, Mark[]> {
+function foldMarks(text: string): Map<string, Mark[]> {
   const sets = new Map<string, Set<Mark>>();
   for (const raw of text.split("\n")) {
     if (raw.trim() === "") continue;

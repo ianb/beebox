@@ -71,7 +71,7 @@ export class RecipeParamsError extends Error {
 }
 
 /** A recipe called `ctx.render` without declaring it. */
-export class RenderNotDeclaredError extends Error {
+class RenderNotDeclaredError extends Error {
   constructor() {
     super('ctx.render needs uses: ["browser"] in the defineSource call, beside params and run');
     this.name = "RenderNotDeclaredError";

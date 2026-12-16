@@ -13,7 +13,7 @@ import { git, gitOk, runChild } from "./bbx.js";
 import { frontmatter, SCHEDULE_SUFFIX, type ScheduleCardText } from "./schedules.js";
 import type { ObservedFile } from "./expectations.js";
 
-export const PROCEDURE_PATH = "_config/procedures/build-eval.procedure.card";
+const PROCEDURE_PATH = "_config/procedures/build-eval.procedure.card";
 const SOURCES_DIR = "_config/sources";
 const SCHEDULES_DIR = "_config/schedules";
 const SOURCE_SUFFIX = ".source.card";
@@ -73,7 +73,7 @@ export async function stripSources(box: string): Promise<string[]> {
 }
 
 /** The one-step procedure that hands the builder the person's request. */
-export function procedureCard(request: string): string {
+function procedureCard(request: string): string {
   const quoted = `"${request}"`.split("\n").map((line) => `            ${line}`).join("\n");
   return `---
 name: build-eval

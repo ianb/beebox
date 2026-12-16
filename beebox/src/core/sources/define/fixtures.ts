@@ -19,7 +19,7 @@ const RecordedSchema = z.strictObject({
   body: z.string().optional(),
   file: z.string().optional(),
 });
-export const ResponsesSchema = z.record(z.string(), RecordedSchema);
+const ResponsesSchema = z.record(z.string(), RecordedSchema);
 
 export const ExpectSchema = z.strictObject({
   kind: z.string(),

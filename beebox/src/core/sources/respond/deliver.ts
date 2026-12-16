@@ -119,7 +119,7 @@ function actionFor(subject: Subject, { episode, now }: { episode: Episode; now: 
 }
 
 /** Every response due now: one per open episode (source and targets) that has not had its response. */
-export function dueResponses(source: { name: string; fields: SourceFields }, { meta, now }: { meta: StoreMeta; now: string }): DueResponse[] {
+function dueResponses(source: { name: string; fields: SourceFields }, { meta, now }: { meta: StoreMeta; now: string }): DueResponse[] {
   const due: DueResponse[] = [];
   if (meta.episode !== undefined && meta.episode.notifiedAt === undefined) {
     const action = actionFor(source, { episode: meta.episode, now });
@@ -155,7 +155,7 @@ const REPAIR_GAP_MS = 86_400_000;
  * name, so a reused name would never run again. The `repair-source-` prefix
  * cannot collide with a source's own schedule (`source-<name>`).
  */
-export function repairScheduleRel(name: string, now: string): string {
+function repairScheduleRel(name: string, now: string): string {
   const minute = now.slice(0, 16).replaceAll(/[:-]/g, "");
   return `${BOX_DIRS.schedules}/repair-source-${name}-${minute}.scheduled-script.card`;
 }

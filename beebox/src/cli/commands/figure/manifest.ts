@@ -17,7 +17,7 @@ import { validateManifest, type Manifest } from "@ianb/dapple/headless";
 import { errnoCode, errorMessage } from "../../../shared/error-guards.js";
 import { isRecord } from "../../../shared/is-record.js";
 
-export const MANIFEST_FILE = "dapple.json";
+const MANIFEST_FILE = "dapple.json";
 
 /** The fields `--manifest` writes from the module; `digest` is dapple's own and a box manifest drops it. */
 const GENERATED = ["inputVersion", "accepts", "size", "images", "sound", "summary"] as const;

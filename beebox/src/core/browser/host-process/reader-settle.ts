@@ -32,7 +32,7 @@ function isAlive(pid: number): boolean {
 }
 
 /** The reader could not be left with nothing running: the next read must not start. */
-export class ReaderStuckError extends Error {
+class ReaderStuckError extends Error {
   override name = "ReaderStuckError";
   constructor(readonly pids: readonly number[]) {
     super(`the page reader's browser did not exit (pids ${pids.join(", ")})`);

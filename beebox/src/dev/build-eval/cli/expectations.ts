@@ -41,7 +41,7 @@ function describeCount(expected: CountExpectation): string {
 }
 
 /** One line per notice for the evidence: its title, cut short. */
-export function noticeTitles(notices: Notice[]): string {
+function noticeTitles(notices: Notice[]): string {
   if (notices.length === 0) return "none";
   return notices.map((notice) => JSON.stringify(notice.title.slice(0, 80))).join(", ");
 }
