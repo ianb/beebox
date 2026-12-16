@@ -106,3 +106,12 @@ installed:
 Artifacts: `beebox/test/tours/.artifacts/card-themes/2026-12-09T22-33-35-581Z/`
 and `beebox/test/tours/.artifacts/system-themes/2026-12-09T22-34-26-278Z/`.
 No landing this week changed the Properties face.
+
+## 2026-12-16 (tour check run 20261216-162850)
+
+Same two misses at both viewports, after the fixtures were installed. The
+`landmark-system-theme` screenshot again shows the landmark Properties face
+with no System theme section. No landing in the last 14 days changed
+`SystemThemePicker.tsx` or the "Use default" / "Use box default" labels.
+Artifacts: `beebox/test/tours/.artifacts/card-themes/2026-12-16T22-37-31-218Z/`
+and `beebox/test/tours/.artifacts/system-themes/2026-12-16T22-38-18-168Z/`.
