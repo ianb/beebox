@@ -6080,7 +6080,7 @@ tests:
     correct_contains: ['kind="edit"', "with="]
     correct_matches:
       - '(?:no|without|omit|leave out)[\s\S]{0,40}`?with`?|cut[\s\S]{0,80}no `?with'
-      - '(?:no|without)[\s\S]{0,20}mark|unmarked|directly'
+      - '(?:\bno|without(?: a| any)?) marks?\b|unmarked'
     tags: [cards, compositions, markdown]
 
   # === Search and the contains: field ===

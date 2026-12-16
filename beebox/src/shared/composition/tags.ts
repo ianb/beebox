@@ -33,15 +33,15 @@ function unescapeValue(raw: string): string {
  * An attribute in a tag's raw attribute text: its unescaped string, `null`
  * when absent, or `{ bare }` when it is there without quotes (Markdoc reads
  * that as a number, boolean, or variable, never a string). Attributes are
- * read in order, so `with=` inside another attribute's quoted value is text.
+ * read in order, so `with=` inside another attribute's quoted value is text;
+ * a repeated attribute's last value wins, as in Markdoc.
  */
 export function rawTagAttr(attrs: string, name: string): string | { bare: string } | null {
-  for (const match of attrs.matchAll(ATTR)) {
-    if (match[1] !== name) continue;
-    const quoted = match[2];
-    return quoted === undefined ? { bare: match[3] ?? "" } : unescapeValue(quoted);
-  }
-  return null;
+  // Markdoc keeps the last of a repeated attribute.
+  const match = [...attrs.matchAll(ATTR)].findLast((m) => m[1] === name);
+  if (match === undefined) return null;
+  const quoted = match[2];
+  return quoted === undefined ? { bare: match[3] ?? "" } : unescapeValue(quoted);
 }
 
 /** A `kind`, `note`, or `with` attribute's string value in a tag's raw attribute text, or `null`. */
@@ -62,6 +62,8 @@ export function editorialProblem({ kind, with: replacement, empty, nested }: { k
   if (kind !== "edit") return null;
   if (replacement !== undefined && typeof replacement !== "string") return 'An edit\'s `with` is quoted text: with="…"';
   if (typeof replacement === "string" && replacement.includes("{%")) return "An edit's `with` cannot hold a tag";
+  // An HTML comment opener would hide the text after the edit once applied.
+  if (typeof replacement === "string" && replacement.includes("<!--")) return "An edit's `with` cannot hold an HTML comment";
   return empty ? "An edit wraps the person's words it changes: put them between its opening and closing tags" : null;
 }
 const composition: Schema = {

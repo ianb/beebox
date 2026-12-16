@@ -244,12 +244,29 @@ void test("edit decisions", async (t) => {
   t.check(decide(`A.\n\n${block}\n\nB.`, "keep"), "A.\n\nCut this paragraph.\n\nB.");
   const blockWith = '{% editorial kind="edit" with="Shorter." %}\nA long paragraph.\n{% /editorial %}';
   t.check(decide(`A.\n\n${blockWith}\n\nB.`, "apply"), "A.\n\nShorter.\n\nB.");
-  // A replacement that would hide a mark the person has not decided is refused.
-  t.check(decide(`Lead ${edit("old", ' with="<!--"')} ${'{% editorial kind="check" %}x{% /editorial %}'} --> tail`, "apply"), "refused");
+  // A replacement that would hide a mark the person has not decided (a backtick opening a code span over it) is refused.
+  t.check(decide(`Lead ${edit("old", ' with="`"')} ${'{% editorial kind="check" %}x{% /editorial %}'} \` tail`, "apply"), "refused");
 });
 
 // ## An edit whose words were all deleted goes, like an empty joiner
 void test("empty edits", async (t) => {
   const text = `We ${edit("", ' with="x"')} planted.`;
   t.check(applyChanges(text, emptyMarkRanges(text, scanMarks(text).marks).map((r): TextChange => ({ ...r, insert: "" }))), "We planted.");
+});
+
+// ## A comment opener in `with` is refused; `with=` inside a function argument is not the replacement
+void test("with that hides prose, and repeated with", async (t) => {
+  t.check(scanMarks(`A ${edit("old", ' with="<!--"')} these words --> B.`).problem, "An edit's `with` cannot hold an HTML comment");
+  t.check(scanMarks(`A ${edit("old", ' note=f( with="wrong") with="right"')} B.`).marks.map((m) => m.with), ["right"]);
+});
+
+// ## A cut before closing punctuation takes its space; an inline mark whose words span lines keeps their spaces
+void test("cut before punctuation, and an inline mark over lines", async (t) => {
+  const decide = (text: string, decision: "apply" | "keep") => {
+    const { marks } = scanMarks(text);
+    const mark = marks.find((m) => m.kind === "edit");
+    return mark === undefined ? "no edit" : applyChanges(text, editChanges(text, { mark, marks, decision }));
+  };
+  t.check(decide(`We planted ${edit("today")}.`, "apply"), "We planted.");
+  t.check(decide('A {% editorial kind="edit" %}\nOld\n{% /editorial %}B.', "keep"), "A \nOld\nB.");
 });

@@ -93,9 +93,9 @@ composition. Keep sources, notes, and revision notes outside it.
 
 Inside a composition, the text is the person's. Add or change words there
 only when the person tells you to. When they tell you to change their
-words ("cut the first line", "tighten this"), change them with no mark.
-Put every word you add in \`{% editorial kind="…" %}\`, and mark each change
-you only propose:
+words ("cut the first line", "tighten this"), make the change with no mark,
+including any words the rewrite adds. Otherwise put every word you add in
+\`{% editorial kind="…" %}\`, and mark each change you only propose:
 
 - \`joiner\`: your text that joins the person's parts, until they replace it.
 - \`gap\`: a description of content that is missing.
@@ -106,8 +106,8 @@ you only propose:
   what to change or for suggestions. \`with="…"\` is your replacement;
   leave it out to propose a cut. \`note="…"\` optionally says why. The
   person applies or declines each one. Use it for a phrase or a sentence,
-  not a rewrite of several paragraphs. Never mark a proposed cut with
-  \`~~\`.
+  not a rewrite of several paragraphs. Never use \`~~\` to propose a cut
+  or a change.
 
 Wrap a line that came through someone else's account in \`{% source %}\`. Do
 not use \`{% quote %}\` inside a composition; the composition already says

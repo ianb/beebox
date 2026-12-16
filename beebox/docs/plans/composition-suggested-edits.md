@@ -79,12 +79,14 @@ Nothing records standing trust; the plan adds no automatic rung.
 ### When it goes wrong or does nothing
 
 - **The agent writes a bad edit:** `with` on another kind, `with` not a
-  quoted string, a self-closing edit, a tag inside `with`, or another mark
+  quoted string, a self-closing edit, a tag or an HTML comment opener
+  inside `with`, or another mark
   inside the edit. `bbx validate` warns on the card; the editor shows raw
   text with the broken-tag message, as for any invalid mark.
-- **Applying would change other marks** (a `with` that opens an HTML
-  comment, for example). The edit is not applied, and the editor bar says
-  "That change would alter other marks. Edit the text by hand."
+- **Applying would change other marks** (a `with` holding a backtick that
+  opens a code span over a later mark, for example). The edit is not
+  applied, and the editor says "That change would alter other marks, so it
+  was not made. Edit the text by hand."
 - **The person edits the struck words before deciding.** The mark stays.
   Applying it replaces the words now inside it, which the person can see
   struck through; declining keeps them.
@@ -230,7 +232,8 @@ The UI says "Make this change" / "Keep as written"; the editor's buttons are
 
 - **What:** add `edit` to `EDITORIAL_KINDS`; add `with: { type: String }`
   to the schema; check an edit's shape in both the schema and the scanner.
-  Replace `tagAttr` with a parse of all `name=value` pairs in order,
+  Replace `tagAttr` with a parse of all `name=value` pairs in order (a
+  repeated name's last value, as in Markdoc),
   quoted values unescaped per Markdoc's grammar.
 - **Why:** without the kind, an edit is an unknown kind (malformed in the
   editor, a red "unknown mark" in the read view). Schema validation alone
@@ -242,7 +245,8 @@ The UI says "Make this change" / "Keep as written"; the editor's buttons are
   `editorialProblem({ kind, with, selfClosing, nested })` → message or
   `null`, called by the schema's `validate` (lint warning on the card) and
   by `scanMarks` (malformed). Problems: `with` on a kind other than `edit`;
-  `with` present but not a string; `with` containing `{%`; a self-closing
+  `with` present but not a string; `with` containing `{%` or `<!--` (an
+  applied comment opener would hide the prose after it); a self-closing
   edit; a mark nested inside an edit, or an edit nested inside another mark
   (a note's "Remove" would otherwise delete an edit inside it).
   `Scan` gains `problem: string | null`, and the editor's broken-tag message
@@ -277,7 +281,12 @@ The UI says "Make this change" / "Keep as written"; the editor's buttons are
   - Both refuse (return `[]`) unless the result scans well formed and its
     other marks are the same, in order, as before minus this one (compared
     by kind, note, `with`, and words). This catches a `with` that hides
-    other marks, such as one that opens an HTML comment.
+    other marks, such as a backtick that opens a code span over one.
+  - Content bounds treat a mark as a block only when its tags stand alone
+    on their lines; a cut takes the space before it when closing
+    punctuation follows (`wholeMarkRange`, which notes and gaps share).
+  - Empty-mark cleanup skips a mark that was already empty before the
+    deletion, so deciding one edit cannot remove another.
   - `emptyJoinerRanges` becomes `emptyMarkRanges`, covering joiner and edit.
   - `ResolveRequest` gains `{ action: "keep-edit"; index }`; `KIND` maps it
     to `edit`; `resolveEdit` uses `editChanges(keep)`.
@@ -288,7 +297,8 @@ The UI says "Make this change" / "Keep as written"; the editor's buttons are
   (`resolve.ts:74`).
 - **First chunk:** `editChanges` with tests: inline cut between spaces,
   inline replace, block cut takes one blank line, block replace, keep inline
-  and block, escaped quote in `with`, `with="<!--"` refused.
+  and block, escaped quote in `with`, a backtick `with` over a later check
+  refused, a cut before a period.
 
 ### Track 3: server
 
@@ -368,7 +378,9 @@ None: the design is inline above; no sub-question needs its own step.
 | `with` holds a tag; applying would add a mark | Track 1 test | `editorialProblem` → malformed | Clear: card warning, editor raw |
 | `with=20` (unquoted) treated as a cut | Track 1 test | `editorialProblem` → malformed | Clear |
 | A backtick in `with` pairs with prose code and hides the closer | Track 1 test | Quoted values blanked before code-span search | Clear |
-| `with` hides other marks (`<!--`) or apply erases a nested mark | Track 2 test | Other-marks check refuses; nested marks are malformed anyway | Clear: editor message |
+| `with` hides prose (`<!--`) | Track 1 test | `editorialProblem` → malformed | Clear |
+| `with` hides other marks (a backtick) or apply erases a nested mark | Track 2 test | Other-marks check refuses; nested marks are malformed anyway | Clear: editor message |
+| Deciding one edit removes another already-empty edit | widgets test | Cleanup skips marks empty before the deletion | Clear |
 | Cut leaves a double space or a stray blank line | Track 2 tests | `wholeMarkRange` | Clear |
 | Person deletes all struck words; empty mark stays as invisible widgets | widgets test | `emptyMarkRanges` | Clear |
 | Closing widget's ✓ finds no mark (looked up by `openFrom`) | widgets test clicks the rendered ✓ | Lookup by `closeFrom` | Clear |
@@ -495,3 +507,14 @@ nesting forbidden in both directions, the editor shows the shape problem,
 the guidance's blanket "every word of yours" sentence changes. Rejected:
 keeping `delete.mark` out of empty-joiner cleanup (removing an empty joiner
 is that filter's purpose), and the outside-composition point again.
+
+Diff review, round 1 (codex gpt-6.2-sol): fixed a `with` holding `<!--`
+(hides prose after the edit; now a shape problem), the attribute parser
+taking the first of a repeated name, empty-mark cleanup removing an
+unrelated already-empty edit, an inline mark over several lines treated
+as a block (joined words on keep), the broken-edit message claiming
+nothing saves, a cut before a period leaving a space, and guidance that
+both exempted and required a mark for a requested rewording. Rejected:
+withholding the draft copy while edits are open; the approved wording is
+"blocks Copy until decided, as gap, note, and check do", and those keep
+the draft copy.

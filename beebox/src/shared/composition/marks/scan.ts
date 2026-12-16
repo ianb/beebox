@@ -105,8 +105,11 @@ export function scanMarks(text: string): Scan {
  * The range to delete when a whole mark (gap, note, joiner) is removed, so
  * the spacing left behind matches the rest of the text: a mark alone on its
  * lines takes one neighboring blank line with it (paragraphs stay one blank
- * line apart), and an inline mark between two spaces takes one of them.
+ * line apart), and an inline mark after a space takes that space when a
+ * space, a line end, or closing punctuation follows it.
  */
+const CLOSING_PUNCTUATION = /^[!),.:;?\]]$/;
+
 export function wholeMarkRange(text: string, { from, to }: { from: number; to: number }): { from: number; to: number } {
   const startsLine = from === 0 || text[from - 1] === "\n";
   const endsLine = to === text.length || text[to] === "\n";
@@ -116,7 +119,7 @@ export function wholeMarkRange(text: string, { from, to }: { from: number; to: n
     if (text[to] === "\n") return { from, to: to + 1 };
     return { from: Math.max(0, from - 1), to };
   }
-  if (text[from - 1] === " " && (text[to] === " " || endsLine)) return { from: from - 1, to };
+  if (text[from - 1] === " " && (text[to] === " " || endsLine || CLOSING_PUNCTUATION.test(text[to] ?? ""))) return { from: from - 1, to };
   return { from, to };
 }
 
@@ -131,7 +134,10 @@ export interface TextChange {
  * mark whose tags stand on their own lines.
  */
 function markContent(text: string, mark: MarkRange): { from: number; to: number } {
-  const block = text[mark.openTo] === "\n" && text[mark.closeFrom - 1] === "\n" && mark.closeFrom > mark.openTo + 1;
+  const lineStart = text.lastIndexOf("\n", mark.openFrom - 1) + 1;
+  const lineEnd = text.indexOf("\n", mark.closeTo);
+  const tagsAlone = text.slice(lineStart, mark.openFrom).trim() === "" && text.slice(mark.closeTo, lineEnd === -1 ? text.length : lineEnd).trim() === "";
+  const block = tagsAlone && text[mark.openTo] === "\n" && text[mark.closeFrom - 1] === "\n" && mark.closeFrom > mark.openTo + 1;
   return { from: mark.openTo + (block ? 1 : 0), to: mark.closeFrom - (block ? 1 : 0) };
 }
 

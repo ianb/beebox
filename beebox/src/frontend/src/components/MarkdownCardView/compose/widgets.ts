@@ -252,13 +252,19 @@ export function decideOpenEdit(view: EditorView, { target, decision }: { target:
   return mark !== undefined && decideEdit(view, { mark, decision });
 }
 
-/** A deletion that empties a joiner or an edit removes its tags too. */
+/**
+ * A deletion that empties a joiner or an edit removes its tags too. A mark
+ * that was already empty before it (an edit around a lone space) stays:
+ * this deletion did not decide it.
+ */
 const dropEmptyJoiners = EditorState.transactionFilter.of((tr) => {
   if (!tr.docChanged || !tr.isUserEvent("delete") || tr.annotation(Transaction.remote) === true) return tr;
   const text = tr.newDoc.toString();
   const scan = scanMarks(text);
   if (scan.malformed) return tr;
-  const ranges = emptyMarkRanges(text, scan.marks);
+  const before = tr.startState.field(marksField).scan;
+  const wasEmpty = new Set(before.malformed ? [] : emptyMarkRanges(tr.startState.doc.toString(), before.marks).map((r) => tr.changes.mapPos(r.from)));
+  const ranges = emptyMarkRanges(text, scan.marks).filter((r) => !wasEmpty.has(r.from));
   return ranges.length === 0 ? tr : [tr, { changes: ranges, sequential: true }];
 });
 

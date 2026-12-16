@@ -226,7 +226,7 @@ function Editor({ cardPath, onClose, host, instance, initialMark, initial }: Com
       {malformed === false ? null : (
         <ErrorText className="px-4 pt-2">
           {typeof malformed === "string"
-            ? `A suggested edit in this composition is broken, so the marks show as raw text and nothing saves. ${malformed}. Undo (Ctrl/⌘+Z), or fix the tag in the text.`
+            ? `A suggested edit in this composition is broken, so the marks show as raw text and Copy has no publishing copy until it is fixed. ${malformed}. Undo (Ctrl/⌘+Z), or fix the tag in the text.`
             : "A tag in this composition is broken, so the marks show as raw text and nothing saves. Undo (Ctrl/⌘+Z), or fix the tag in the text: each opening tag needs its closing tag."}
         </ErrorText>
       )}

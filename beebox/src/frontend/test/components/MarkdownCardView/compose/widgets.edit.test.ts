@@ -58,7 +58,7 @@ void test("a replacement-only change refreshes the widget and its action", async
 
 void test("a change that would hide another mark is refused and reported", async (t) => {
   const reported: string[] = [];
-  const { view, done } = editor('Lead {% editorial kind="edit" with="<!--" %}old{% /editorial %} {% editorial kind="check" %}x{% /editorial %} --> tail', reported);
+  const { view, done } = editor('Lead {% editorial kind="edit" with="`" %}old{% /editorial %} {% editorial kind="check" %}x{% /editorial %} ` tail', reported);
   t.teardown(done);
   const before = view.state.doc.toString();
   press(view, /^Change to/);
@@ -82,4 +82,11 @@ void test("deleting all of an edit's words removes it", async (t) => {
   const from = view.state.doc.toString().indexOf("Basically");
   view.dispatch({ changes: { from, to: from + "Basically, we".length }, userEvent: "delete.selection" });
   t.check(view.state.doc.toString(), "A planted.");
+});
+
+void test("deciding one edit leaves another that was already empty", async (t) => {
+  const { view, done } = editor(`${EDIT} planted{% editorial kind="edit" %} {% /editorial %}beans.`);
+  t.teardown(done);
+  press(view, /^Change to “We”/);
+  t.check(view.state.doc.toString(), 'We planted{% editorial kind="edit" %} {% /editorial %}beans.');
 });
