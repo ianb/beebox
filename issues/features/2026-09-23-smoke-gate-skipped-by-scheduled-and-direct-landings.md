@@ -350,3 +350,44 @@ on a commit with the same tree as the merged tip).
 No bug filed in this window is traced to an unwalked landing that a walk
 would have seen. The hourly full-suite run caught no regressions on `main`
 that a browser could see.
+
+## Evidence, ninth window (2026-12-16 review)
+
+Window 2026-12-09T22:18Z to 2026-12-16T22:26Z. The method is the same as the
+eighth window. A landing counts as code when `touchesDeployedPath` in
+`bin/deployed-paths.ts` is true for its first-parent diff.
+
+- 42 first-parent landings; 23 code landings; 10 walked; 13 not walked. The
+  walked share is 43%. The nine recorded windows are 72%, 73%, 80%, 76%, 73%,
+  62%, 50%, 50%, 43%.
+- The smoke log has 15 runs in the window, on 5 branches. The last run is
+  2026-12-15T02:55Z. 5 are red, and none shows an app fault:
+  - 4 `place-switch` on `worktree-dapple-migration` (`4f579a8ae`). The step
+    clicked a same-named button in the open root place card. `f738cf24d`
+    fixed the step. The cause is recorded in
+    `issues/code-quality/2026-12-07-smoke-place-menu-reader-finds-landmark-rows-by-position.md`.
+  - 1 `cold-start` on `worktree-fix-retro-false-failures` (`b72d27b3b`). The
+    router refused the browse API key. The run 1 minute later was green.
+- Schedule landings with no walk: 9.
+  - `worktree-sdk-update` 6 times (`2703d2062`, `65c17e741`, `eda5c9ac2`,
+    `ec43a61eb`, `37fdcd495`, `4b9c6d3cf`), each `beebox/package.json` +
+    `pnpm-lock.yaml`.
+  - `worktree-knip-sweep` once (`8b4b0fd3c`, 19 files, most in
+    `beebox/src/core/sources` and `beebox/src/core/browser`).
+  - `worktree-agent-changes` twice (`d85bfbcaf`, `1d2407013`,
+    `beebox/docs/box/agent-changes.md` only).
+- Interactive merges with no walk: 1. `690702d46`
+  (`worktree-dapple-migration`, 961 files, including `beebox/src`,
+  `beebox/package.json` and `pnpm-lock.yaml`) merged 2026-12-15T01:25Z. The
+  branch's previous run is 2026-12-12. The branch's next walks, 23 minutes
+  after the merge, were the 4 red `place-switch` runs above. The walk was
+  wrong in those runs, and the app was not, so the merge shows no fault. The
+  largest landing of the window still reached `main` with no walk first.
+- Direct commits on `main` with no walk: 3. `722246d11`
+  (`beebox/src/cli/lib/session-entry.ts`), `9d685e38e`
+  (`ChatComposerSection.tsx`), `0cbe8e4d9` (`TourCard/view.tsx`).
+- `worktree-sdk-update` accounts for 6 of the 13 misses. Schedules account
+  for 9.
+
+No bug filed in this window is traced to an unwalked landing that a walk
+would have seen. The hourly full-suite run caught no regressions on `main`.
