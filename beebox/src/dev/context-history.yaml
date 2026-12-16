@@ -11595,6 +11595,20 @@ test1:
       peak: 36190
       added: 2401
       turns: 6
+    - date: 2026-12-16T21:43:58.071Z
+      boxCommit: d6a2a106ea4810957c74c8ac315d6475e228f48e
+      repoCommit: 21987b4c9bfb30d703db8bcd028cdaf485741715
+      initial: 35875
+      peak: 39235
+      added: 3360
+      turns: 5
+    - date: 2026-12-16T21:44:55.998Z
+      boxCommit: d70c9c9cd54cb23f1baff51c4a3587e469629b9f
+      repoCommit: 21987b4c9bfb30d703db8bcd028cdaf485741715
+      initial: 34699
+      peak: 37808
+      added: 3109
+      turns: 4
   composition-one-per-card:
     - date: 2026-10-28T02:41:11.248Z
       boxCommit: 4ab87d399251ede2c88ee5f1dc7b055997a64075
@@ -11603,6 +11617,20 @@ test1:
       peak: 37650
       added: 3899
       turns: 7
+    - date: 2026-12-16T21:43:58.071Z
+      boxCommit: d6a2a106ea4810957c74c8ac315d6475e228f48e
+      repoCommit: 21987b4c9bfb30d703db8bcd028cdaf485741715
+      initial: 34661
+      peak: 43343
+      added: 8682
+      turns: 6
+    - date: 2026-12-16T21:44:55.998Z
+      boxCommit: d70c9c9cd54cb23f1baff51c4a3587e469629b9f
+      repoCommit: 21987b4c9bfb30d703db8bcd028cdaf485741715
+      initial: 34661
+      peak: 37304
+      added: 2643
+      turns: 3
   pi-nested-agents-before-edit:
     - date: 2026-10-29T23:47:59.344Z
       boxCommit: 0a09cf9db42a1ac608404c8ac84ce51354549c54
@@ -12728,6 +12756,21 @@ test1:
       peak: 49119
       added: 14572
       turns: 13
+  composition-suggested-edit:
+    - date: 2026-12-16T21:43:58.071Z
+      boxCommit: d6a2a106ea4810957c74c8ac315d6475e228f48e
+      repoCommit: 21987b4c9bfb30d703db8bcd028cdaf485741715
+      initial: 34708
+      peak: 37949
+      added: 3241
+      turns: 5
+    - date: 2026-12-16T21:44:55.998Z
+      boxCommit: d70c9c9cd54cb23f1baff51c4a3587e469629b9f
+      repoCommit: 21987b4c9bfb30d703db8bcd028cdaf485741715
+      initial: 34708
+      peak: 41211
+      added: 6503
+      turns: 5
 content:
   search-query-phrasing:
     - date: 2026-07-11T02:31:07.204Z
