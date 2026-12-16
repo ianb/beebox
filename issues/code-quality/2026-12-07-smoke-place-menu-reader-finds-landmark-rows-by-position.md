@@ -23,3 +23,10 @@ Evidence (coding-feedback entries):
 
 - `landmark-sort/20261206T223122Z-landed.md`
 - a 2026-11-13 entry where a menu role change broke the reader (retrospective watch list)
+
+**2026-12-16 (retrospective 20261216-033134):** The landmark step broke again
+for the same reason. With the root place card open, its "Places inside" list
+held a button with the same name as the target row, earlier in the snapshot,
+and the step clicked it (`dapple-migration/20261215T015703Z-landed.md`).
+`f738cf24d` now slices the snapshot from `id=bbx-switch-menu-box` before the
+lookup in `bin/smoke.ts`; a row marker would cover both readers.
