@@ -518,3 +518,11 @@ both exempted and required a mark for a requested rewording. Rejected:
 withholding the draft copy while edits are open; the approved wording is
 "blocks Copy until decided, as gap, note, and check do", and those keep
 the draft copy.
+
+Diff review, round 2 (codex gpt-6.2-sol): confirmed five fixes. Two were
+incomplete and are fixed: empty-mark cleanup now matches marks by opening
+tag (a cut's removal range can start before its tag), and a function call
+among an editorial tag's attributes is a shape problem (it could hide a
+`with` from the scanner). The reviewer, given a shortened quote of the
+approval, disputed the draft-copy rejection; the full approved text says
+"as gap, note, and check do", so the rejection stands.
