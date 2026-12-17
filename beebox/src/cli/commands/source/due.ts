@@ -107,7 +107,7 @@ async function deliveredKeys(boxRoot: string, { key, env }: { key: string; env: 
     case "progress":
       return new Set((carry.progress.due?.[key] ?? "").split(" ").filter((part) => part !== ""));
     case "unnamed":
-      return new Set((await ownsUnnamedCarry(boxRoot, env)) ? carry.text.split("\n").filter((part) => part !== "") : []);
+      return new Set((await ownsUnnamedCarry({ boxRoot, env })) ? carry.text.split("\n").filter((part) => part !== "") : []);
   }
 }
 
@@ -167,7 +167,7 @@ export async function runSourceDue(boxRoot: string, { name, command, options, en
     console.error(`Error: ${delivered}`);
     return 1;
   }
-  if (!trial && !(await progressFits(env, (progress) => withDue(progress, { key, delivered: due.map((d) => d.key) })))) {
+  if (!trial && !(await progressFits({ boxRoot, env }, (progress) => withDue(progress, { key, delivered: due.map((d) => d.key) })))) {
     console.error(`Error: ${due.length} records are due within the window, more than this schedule can remember; use a shorter --within, or a schedule of its own for this command`);
     return 1;
   }
@@ -190,7 +190,7 @@ export async function runSourceDue(boxRoot: string, { name, command, options, en
     if (code === 0) kept.push(pair);
     else failed = code;
   }
-  await saveProgress(childEnv, (progress) => withDue(progress, { key, delivered: kept }));
+  await saveProgress({ boxRoot, env: childEnv }, (progress) => withDue(progress, { key, delivered: kept }));
   if (failed !== 0) return failed;
   return handed === 0 ? nothingToDo(env, options.orSkip === true) : 0;
 }

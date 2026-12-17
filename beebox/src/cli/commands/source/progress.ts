@@ -10,9 +10,14 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { readCardFrontmatter } from "../../../core/card-io.js";
 import { CARRY_MAX_BYTES, MEMORY_ENV } from "../../../core/schedule/memory.js";
-import { parseCarry, sourceCommands, type ParsedCarry, type Progress } from "../../../core/sources/progress.js";
+import { parseCarry, sourceCommands, withWatch, type ParsedCarry, type Progress, type SourceCommand } from "../../../core/sources/progress.js";
 import { BOX_DIRS } from "../../../lib/paths/core.js";
 import { errnoCode } from "../../../shared/error-guards.js";
+
+export interface RunContext {
+  boxRoot: string;
+  env: NodeJS.ProcessEnv;
+}
 
 /** The progress this run started with. */
 export function carryIn(env: NodeJS.ProcessEnv): ParsedCarry {
@@ -24,29 +29,86 @@ function carryOutFile(env: NodeJS.ProcessEnv): string | null {
   return file === undefined || file === "" ? null : file;
 }
 
+/** The source commands in this schedule's `runs:`; null outside a schedule, or when its card cannot be found. */
+async function scheduleCommands({ boxRoot, env }: RunContext): Promise<SourceCommand[] | null> {
+  const schedule = env[MEMORY_ENV.scheduleName];
+  if (schedule === undefined || schedule === "") return null;
+  let text: string;
+  try {
+    text = await fs.readFile(path.join(boxRoot, BOX_DIRS.schedules, `${schedule}.scheduled-script.card`), "utf8");
+  } catch (e) {
+    if (errnoCode(e) === "ENOENT") return null;
+    throw e;
+  }
+  const runs = readCardFrontmatter(text)?.["runs"];
+  return typeof runs === "string" ? sourceCommands(runs).filter((command) => command.verb !== "run") : null;
+}
+
+/**
+ * Whether an old unnamed carry can only be this command's: the schedule has
+ * one `watch` or `due` command. With several, nobody can say which wrote it.
+ * Outside a schedule the caller gave it, so it is the caller's.
+ */
+export async function ownsUnnamedCarry(context: RunContext): Promise<boolean> {
+  const schedule = context.env[MEMORY_ENV.scheduleName];
+  if (schedule === undefined || schedule === "") return true;
+  return (await scheduleCommands(context))?.length === 1;
+}
+
+/**
+ * What replaces an unnamed carry nobody can claim: every watch of the
+ * schedule starts again from the beginning. Written with the first entry
+ * saved, so a watch whose command fails this run does not look new next time.
+ */
+async function fromUnnamed(context: RunContext): Promise<Progress> {
+  if (await ownsUnnamedCarry(context)) return {};
+  const watches = ((await scheduleCommands(context)) ?? []).filter((command) => command.verb === "watch");
+  return watches.reduce<Progress>((progress, { source }) => withWatch(progress, { source, entry: { at: "0" } }), {});
+}
+
 /** What a write starts from: an earlier command's write in this run, else what the run started with. */
-async function latest(env: NodeJS.ProcessEnv): Promise<Progress> {
-  const file = carryOutFile(env);
+async function latest(context: RunContext): Promise<Progress> {
+  const file = carryOutFile(context.env);
   let written = "";
   try {
     written = file === null ? "" : await fs.readFile(file, "utf8");
   } catch (e) {
     if (errnoCode(e) !== "ENOENT") throw e;
   }
-  const parsed = written.trim() === "" ? carryIn(env) : parseCarry(written);
-  return parsed.kind === "progress" ? parsed.progress : {};
+  const parsed = written.trim() === "" ? carryIn(context.env) : parseCarry(written);
+  switch (parsed.kind) {
+    case "progress":
+      return parsed.progress;
+    case "unnamed":
+      return fromUnnamed(context);
+    case "malformed":
+      return {};
+  }
 }
 
-/** Whether the progress after `change` fits the carry. The scheduler cuts a longer one, which would lose all of it. */
-export async function progressFits(env: NodeJS.ProcessEnv, change: (progress: Progress) => Progress): Promise<boolean> {
-  return Buffer.byteLength(JSON.stringify(change(await latest(env)))) <= CARRY_MAX_BYTES;
+/** Progress is over the carry's size. Cut short by the scheduler, it would lose every entry. */
+class ProgressTooLargeError extends Error {
+  constructor(bytes: number) {
+    super(`this schedule's progress would take ${String(bytes)} bytes, over the ${String(CARRY_MAX_BYTES)} a schedule keeps; split its commands over two schedules`);
+    this.name = "ProgressTooLargeError";
+  }
+}
+
+const sizeOf = (progress: Progress): number => Buffer.byteLength(JSON.stringify(progress));
+
+/** Whether the progress after `change` fits the carry. Asked before a command runs: afterward is too late to refuse. */
+export async function progressFits(context: RunContext, change: (progress: Progress) => Progress): Promise<boolean> {
+  return sizeOf(change(await latest(context))) <= CARRY_MAX_BYTES;
 }
 
 /** Save one command's progress. Outside a schedule there is nowhere to save it. */
-export async function saveProgress(env: NodeJS.ProcessEnv, change: (progress: Progress) => Progress): Promise<void> {
-  const file = carryOutFile(env);
+export async function saveProgress(context: RunContext, change: (progress: Progress) => Progress): Promise<void> {
+  const file = carryOutFile(context.env);
   if (file === null) return;
-  await fs.writeFile(file, JSON.stringify(change(await latest(env))));
+  const progress = change(await latest(context));
+  const size = sizeOf(progress);
+  if (size > CARRY_MAX_BYTES) throw new ProgressTooLargeError(size);
+  await fs.writeFile(file, JSON.stringify(progress));
 }
 
 /**
@@ -65,23 +127,4 @@ export async function claimEntry(env: NodeJS.ProcessEnv, key: string): Promise<b
     if (errnoCode(e) !== "EEXIST") throw e;
     return false;
   }
-}
-
-/**
- * Whether an old unnamed carry can only be this command's: the schedule has
- * one `watch` or `due` command. With several, nobody can say which wrote it.
- * Outside a schedule the caller gave it, so it is the caller's.
- */
-export async function ownsUnnamedCarry(boxRoot: string, env: NodeJS.ProcessEnv): Promise<boolean> {
-  const schedule = env[MEMORY_ENV.scheduleName];
-  if (schedule === undefined || schedule === "") return true;
-  let text: string;
-  try {
-    text = await fs.readFile(path.join(boxRoot, BOX_DIRS.schedules, `${schedule}.scheduled-script.card`), "utf8");
-  } catch (e) {
-    if (errnoCode(e) === "ENOENT") return false;
-    throw e;
-  }
-  const runs = readCardFrontmatter(text)?.["runs"];
-  return typeof runs === "string" && sourceCommands(runs).filter((command) => command.verb !== "run").length === 1;
 }

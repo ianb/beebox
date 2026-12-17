@@ -189,8 +189,9 @@ async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSo
   if (opts.dryRun === true) return { ...applied.value, source, state: next };
   await saveStore(storeDir, { state: next, changes, runEntry });
   await pruneLogs(storeDir, retention);
-  await cleanStore(storeDir, { records: next.records, now: opts.now, archiveMs: source.retention.changes });
   const after = await afterRun(boxRoot, { source, result, meta: next.meta, now: opts.now, send: opts.send });
+  // Last: a run that is stored gets its responses whatever happens to old files.
+  await cleanStore(storeDir, { records: next.records, now: opts.now, archiveMs: source.retention.changes });
   if (after.undelivered.length > 0) throw new SourceRunError(source.name, { kind: "undelivered", titles: after.undelivered });
   return { ...applied.value, source, state: { meta: after.meta, records: next.records } };
 }

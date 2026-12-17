@@ -73,12 +73,12 @@ void test("who reads the source, and how far each got", async (t) => {
   t.check(readerLines([
     { schedule: "jobs-watch", kind: "watch", enabled: true, lastRun, waiting: 0 },
     { schedule: "jobs-roundup", kind: "watch", enabled: true, lastRun, waiting: 1 },
-    { schedule: "jobs-flood", kind: "watch", enabled: true, lastRun, waiting: 412, held: true },
+    { schedule: "jobs-flood", kind: "watch", enabled: true, lastRun, waiting: 412, held: true, lost: { from: 11, to: 60 } },
     { schedule: "jobs-due", kind: "due", enabled: false },
   ], NOW).map((line) => [line.text, line.held]), [
     ["jobs-watch: last ran 2h ago, up to date", false],
     ["jobs-roundup: last ran 2h ago, 1 change not looked at yet", false],
-    ["jobs-flood: last ran 2h ago, on hold, with 412 changes waiting: more than it may pass at once", true],
+    ["jobs-flood: last ran 2h ago, on hold: more changes came at once than it may pass (412 waiting), 50 older changes deleted before it read them", true],
     ["jobs-due: not run yet, turned off", false],
   ]);
 });

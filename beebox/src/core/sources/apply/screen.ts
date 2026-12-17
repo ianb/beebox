@@ -35,9 +35,12 @@ export interface Screened {
   setAside: ReadonlySet<string>;
   /** Stored ids whose absence is accepted: gone now, not after another read. */
   acceptedGone: ReadonlySet<string>;
+  /** The part named by `acceptDrop` was read and stands, with or without a drop left to accept. */
+  settled: boolean;
   evidence: ReadEvidence;
 }
 
+const NO_ID = "(no id)";
 /** A part with fewer current records than this is outside the drop rule: one of two leaving is ordinary. */
 const DROP_MIN = 4;
 /** How many messages a failure or warning quotes. */
@@ -74,7 +77,7 @@ function sameRead(a: SourceRecord, b: SourceRecord): boolean {
 function sortRecords({ result, malformed, decl }: ScreenInput): Sorted {
   const byId = new Map<string, SourceRecord[]>();
   for (const record of result.records) byId.set(record.id, [...(byId.get(record.id) ?? []), record]);
-  const out: Sorted = { good: [], bad: malformed.map((m) => ({ id: "(no id)", target: m.target, why: m.message, invalid: true })), warnings: [] };
+  const out: Sorted = { good: [], bad: malformed.map((m) => ({ id: m.id ?? NO_ID, target: m.target, why: m.message, invalid: true })), warnings: [] };
   let repeated = 0;
   for (const [id, same] of byId) {
     const [first, ...others] = same;
@@ -123,18 +126,17 @@ function tooManyBad({ good, bad }: Pick<Part, "good" | "bad">): boolean {
 
 class Screen {
   private readonly sorted: Sorted;
-  /** Ids the read returned, usable or not: none of them is absent. */
-  private readonly returned: Set<string>;
   private readonly failed = new Map<string | undefined, RunFailure>();
   private readonly acceptedGone = new Set<string>();
 
   constructor(private readonly state: StoreState, private readonly input: ScreenInput) {
     this.sorted = sortRecords(input);
-    this.returned = new Set([...this.sorted.good, ...this.sorted.bad].map((r) => r.id));
   }
 
+  /** The part's current records this read did not return. A sighting in another part counts only while that part is believed. */
   private absentOf(part: Part): StoredRecord[] {
-    return part.prior.filter((r) => !this.returned.has(r.id));
+    const seen = new Set([...this.sorted.good, ...this.sorted.bad].filter((r) => r.target === part.target || !this.failed.has(r.target)).map((r) => r.id));
+    return part.prior.filter((r) => !seen.has(r.id));
   }
 
   /** The records whose absence needs a reason: not those whose own date has passed. */
@@ -157,21 +159,27 @@ class Screen {
     const { acceptDrop } = this.input;
     const named = acceptDrop === undefined ? undefined : parts.find((part) => part.target === acceptDrop.target);
     if (acceptDrop !== undefined && named === undefined) return { kind: "no-such-part", target: acceptDrop.target, targets: parts.flatMap((part) => part.target ?? []) };
-    for (const part of parts) {
-      if (tooManyBad(part)) {
-        this.failed.set(part.target, { kind: "changed", detail: badText(part.bad) });
-        continue;
+    for (const part of parts) if (tooManyBad(part)) this.failed.set(part.target, { kind: "changed", detail: badText(part.bad) });
+    // A part that fails takes its sightings of the others' records with it, which can show a drop in one already judged.
+    for (let before = -1; before !== this.failed.size;) {
+      before = this.failed.size;
+      for (const part of parts) {
+        if (part === named || this.failed.has(part.target)) continue;
+        const drop = this.dropped(part);
+        if (drop !== null) this.failed.set(part.target, drop);
       }
-      const drop = this.dropped(part);
-      if (drop === null) continue;
-      if (acceptDrop === undefined || part !== named) {
-        this.failed.set(part.target, drop);
-        continue;
-      }
-      if (part.good.length < acceptDrop.remaining) return { kind: "fewer-than-seen", returned: part.good.length, remaining: acceptDrop.remaining };
-      for (const record of this.absentOf(part)) this.acceptedGone.add(record.id);
     }
+    if (acceptDrop === undefined || named === undefined || this.failed.has(named.target) || this.dropped(named) === null) return null;
+    if (named.good.length < acceptDrop.remaining) return { kind: "fewer-than-seen", returned: named.good.length, remaining: acceptDrop.remaining };
+    for (const record of this.absentOf(named)) this.acceptedGone.add(record.id);
     return null;
+  }
+
+  /** Ids seen only in a part that failed: nobody can say whether their own part still lists them. */
+  private seenOnlyInFailed(): string[] {
+    const all = [...this.sorted.good, ...this.sorted.bad];
+    const believed = new Set(all.filter((r) => !this.failed.has(r.target)).map((r) => r.id));
+    return all.filter((r) => this.failed.has(r.target) && !believed.has(r.id) && !this.acceptedGone.has(r.id)).map((r) => r.id);
   }
 
   /** The good records of the parts that stand. A record a failed part holds is not moved out of it by another part. */
@@ -190,12 +198,14 @@ class Screen {
     if (refusal !== null) return refusal;
     const { bad } = this.sorted;
     const evidence: ReadEvidence = { absent: parts.flatMap((part) => this.absentOf(part)).filter((r) => r.offSince === undefined).map((r) => r.id), bad: bad.map(({ id, why }) => ({ id, why })) };
-    const rest = { setAside: new Set(bad.map((b) => b.id)), acceptedGone: this.acceptedGone, evidence };
+    const { acceptDrop } = this.input;
+    const settled = acceptDrop !== undefined && !this.failed.has(acceptDrop.target);
+    const rest = { setAside: new Set([...bad.map((b) => b.id), ...this.seenOnlyInFailed()]), acceptedGone: this.acceptedGone, settled, evidence };
     const whole = this.failed.get(undefined);
     if (whole !== undefined) return { result: whole, ...rest };
     // Malformed records that name no part of a source with targets: nobody can say which part to fail.
     const homeless = result.coverage === "complete" ? [] : bad.filter((b) => b.target === undefined);
-    if (tooManyBad({ good: this.sorted.good, bad: homeless })) return { result: { kind: "changed", detail: badText(homeless) }, ...rest };
+    if (tooManyBad({ good: this.sorted.good, bad: homeless })) return { result: { kind: "changed", detail: badText(homeless) }, ...rest, settled: false };
 
     const warnings = [...result.warnings, ...this.sorted.warnings];
     const contained = bad.filter((b) => b.target === undefined || !this.failed.has(b.target));

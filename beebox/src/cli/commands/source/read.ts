@@ -36,14 +36,15 @@ export async function runSourceList(boxRoot: string, { json }: { json: boolean }
 
 function responseText({ repairAt, notifiedAt }: Failing): string {
   const woken = repairAt === undefined ? [] : [`repair agent woken ${repairAt}`];
-  const told = notifiedAt === undefined ? [] : [`the person was told ${notifiedAt}`];
+  const told = notifiedAt === undefined ? [] : [`answered ${notifiedAt}`];
   return [...woken, ...told].join("; ") || "no response sent yet";
 }
 
-function readerText({ enabled, lastRun, waiting, held }: SourceReader, now: string): string {
+function readerText({ enabled, lastRun, waiting, held, lost }: SourceReader, now: string): string {
   const parts = [lastRun === undefined ? "not run yet" : `last ran ${ago(lastRun, now)}`];
-  if (held === true) parts.push("HELD: more changes wait than it may pass, so it passes none until --max or --after on its schedule card changes");
+  if (held === true) parts.push("HELD: more changes came at once than it may pass, so it passes none until --max or --after on its schedule card changes");
   if (waiting !== undefined) parts.push(`${String(waiting)} change(s) it has not looked at`);
+  if (lost !== undefined) parts.push(`changes ${String(lost.from)} to ${String(lost.to)} were pruned before it read them`);
   if (!enabled) parts.push("its schedule is off");
   return parts.join("; ");
 }

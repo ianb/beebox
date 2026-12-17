@@ -31,7 +31,7 @@ export const STORE_FILES = {
   ignore: ".gitignore",
 } as const;
 
-class StoreCorruptError extends Error {
+export class StoreCorruptError extends Error {
   constructor(file: string, detail: string) {
     super(`source store file ${file} is not readable: ${detail}`);
     this.name = "StoreCorruptError";

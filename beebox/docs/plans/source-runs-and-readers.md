@@ -601,8 +601,8 @@ Two parts, in this order.
     `unfinished` is the exception: it uses the card's age, so a draft that
     never ran is found.
   - The agent may fix settings: a moved address, `gone-after`, a warning's
-    cause. For slowing or stopping it writes one question card that covers
-    the run's sources, with "leave it" as an answer. It records what it did
+    cause. For slowing or stopping it writes a question card about one
+    source, with "leave it" as an answer (see the implementation record). It records what it did
     for each: `bbx engine source-review record <Name> leave|fixed|asked
     "<why>"`.
   - `verify` fails while a listed source has no record. The records are the
@@ -837,6 +837,36 @@ Done when the planned tests pass, the audits pass, and a run on the
 worktree's test box shows: two watches in one schedule with separate
 positions, a dropped part that stands and is then accepted, and a held flood
 with one notice.
+
+## Implementation record (2026-12-17)
+
+Built as planned, all three stages. What differs from the tracks above:
+
+- **The review asks about one source at a time.** A question card holds one
+  choice, so one card for three sources would need a free-text answer. The
+  others are recorded `later` and come back next month.
+- **The review's record is kept per reason,** so settling a new failure does
+  not reopen a "leave it" for another reason. `quiet` and `over-read` also need
+  the card to keep changes for the whole window.
+- **Recorded answers need no pause.** `bbx source test` waited half a second
+  between requests to one host, though no site was asked. It no longer does.
+  The "no wait for this machine" rule had never matched, because it compared
+  a host with its port.
+- **A sighting counts only from a part that is believed.** The first version
+  let a failed part hide another part's drop.
+
+**Diff review (codex gpt-6.2-astra, 2026-12-17):** 12 findings. Eleven were
+real and are fixed, each with a test or a procedure change: the sighting rule
+above; a failed watch losing its replay at the upgrade; a known record with a
+broken field counted as absent; a watch writing past the 4 KB carry; an
+unreadable archive stopping a run's responses; `--accept-drop` reporting
+success for a part that failed; a grouped repair that stopped at the first
+target; the two review-record points above; a pruned range hidden in a held
+watch's status; and an old stamp shown as "the person was told". The twelfth
+is the one-question choice above.
+
+**Guidance audits:** the four new ones, `source-partial` and
+`source-jobs-decompose` pass.
 
 ## Plan review record
 

@@ -68,7 +68,7 @@ export interface PrecheckInput extends Omit<ScreenInput, "result"> {
 export type Effective = Omit<Screened, "evidence" | "result"> & { result: RunResult; evidence?: ReadEvidence };
 
 const NONE: ReadonlySet<string> = new Set();
-const asIs = (result: RunResult): Effective => ({ result, setAside: NONE, acceptedGone: NONE });
+const asIs = (result: RunResult): Effective => ({ result, setAside: NONE, acceptedGone: NONE, settled: false });
 
 export function effectiveResult(state: StoreState, input: PrecheckInput): Effective | DropRefusal {
   const { result, decl } = input;

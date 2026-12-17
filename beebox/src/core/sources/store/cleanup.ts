@@ -8,7 +8,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { errnoCode } from "../../../shared/error-guards.js";
 import { StoredRecordSchema, type StoredRecord } from "../state.js";
-import { readJsonl, STORE_FILES } from "./core.js";
+import { readJsonl, STORE_FILES, StoreCorruptError } from "./core.js";
 
 /** A file nothing names is kept this long: a run that failed after saving it may name it next time. */
 const UNNAMED_FILE_MS = 7 * 86_400_000;
@@ -37,6 +37,7 @@ export interface CleanupInput {
 
 export async function cleanStore(dir: string, { records, now, archiveMs }: CleanupInput): Promise<void> {
   const named = new Set(storedNames(records));
+  let unreadable = false;
   for (const entry of await entriesOf(dir)) {
     const day = ARCHIVE.exec(entry)?.[1];
     if (day === undefined) continue;
@@ -46,8 +47,15 @@ export async function cleanStore(dir: string, { records, now, archiveMs }: Clean
       continue;
     }
     // An archive's records still name their files: it is there to go back to.
-    for (const name of storedNames(await readJsonl(path.join(archive, STORE_FILES.records), StoredRecordSchema))) named.add(name);
+    try {
+      for (const name of storedNames(await readJsonl(path.join(archive, STORE_FILES.records), StoredRecordSchema))) named.add(name);
+    } catch (e) {
+      if (!(e instanceof StoreCorruptError)) throw e;
+      unreadable = true;
+      console.warn(`No saved file was deleted: an archive may still name it. ${e.message}. Delete ${archive} if nobody needs it.`);
+    }
   }
+  if (unreadable) return;
   const filesDir = path.join(dir, STORE_FILES.files);
   for (const file of await entriesOf(filesDir)) {
     if (named.has(file)) continue;

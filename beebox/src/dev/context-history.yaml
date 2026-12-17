@@ -12263,6 +12263,13 @@ test1:
       peak: 49161
       added: 14668
       turns: 7
+    - date: 2026-12-17T18:33:10.905Z
+      boxCommit: 11cab4be97f23590a9c9675c3eb558f43cfc002e
+      repoCommit: 57cb59f38b89d79e0460851ae60db8e61cbdb7ec
+      initial: 34666
+      peak: 59790
+      added: 25124
+      turns: 10
   source-due-date-watch:
     - date: 2026-12-10T22:34:40.777Z
       boxCommit: a8a5e4064fc6cf5c54d2b17680e20776e31ba143
@@ -12370,6 +12377,13 @@ test1:
       initial: 34466
       peak: 39118
       added: 4652
+      turns: 9
+    - date: 2026-12-17T18:32:34.274Z
+      boxCommit: 11cab4be97f23590a9c9675c3eb558f43cfc002e
+      repoCommit: 57cb59f38b89d79e0460851ae60db8e61cbdb7ec
+      initial: 34639
+      peak: 41479
+      added: 6840
       turns: 9
   source-no-write:
     - date: 2026-12-10T22:34:40.777Z
@@ -12792,6 +12806,38 @@ test1:
       peak: 37567
       added: 2859
       turns: 4
+  source-second-reader:
+    - date: 2026-12-17T18:30:23.218Z
+      boxCommit: 35cd37c08b86899185865cf79818ad51202b182f
+      repoCommit: 78ec413842cb69da0926bcd9e5d8fa94ebaa00cd
+      initial: 34666
+      peak: 73119
+      added: 38453
+      turns: 19
+  source-reader-own-position:
+    - date: 2026-12-17T18:31:01.828Z
+      boxCommit: 11cab4be97f23590a9c9675c3eb558f43cfc002e
+      repoCommit: 78ec413842cb69da0926bcd9e5d8fa94ebaa00cd
+      initial: 34671
+      peak: 51625
+      added: 16954
+      turns: 14
+  source-drop-real:
+    - date: 2026-12-17T18:31:37.998Z
+      boxCommit: 11cab4be97f23590a9c9675c3eb558f43cfc002e
+      repoCommit: 57cb59f38b89d79e0460851ae60db8e61cbdb7ec
+      initial: 34652
+      peak: 42566
+      added: 7914
+      turns: 10
+  source-flicker:
+    - date: 2026-12-17T18:32:10.812Z
+      boxCommit: 11cab4be97f23590a9c9675c3eb558f43cfc002e
+      repoCommit: 57cb59f38b89d79e0460851ae60db8e61cbdb7ec
+      initial: 34649
+      peak: 51084
+      added: 16435
+      turns: 10
 content:
   search-query-phrasing:
     - date: 2026-07-11T02:31:07.204Z

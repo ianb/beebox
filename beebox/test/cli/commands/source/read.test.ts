@@ -108,7 +108,7 @@ void test("status and list say what is failing and since when", async (t) => {
   const status = (await captured(() => runSourceStatus(box.root, { name: "library", json: false }))).out.join("\n");
   t.check(status.replace(/position: [\da-f]{8}:/, "position: <store>:"), `library: auth-required since 2d ago; last read 3d ago; 1 record(s)
   card: _config/sources/library.source.card; recipe: library
-  failing: auth-required (logged-out) since ${day(2)}; the person was told ${day(2)}
+  failing: auth-required (logged-out) since ${day(2)}; answered ${day(2)}
   read by no schedule; a view, a trick or a reader with its own position may read it
   position: <store>:2
   run ${day(2)}: auth-required (logged-out)

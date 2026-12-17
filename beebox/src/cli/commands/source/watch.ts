@@ -53,7 +53,7 @@ import { routedSender } from "../../lib/notify-route.js";
 import { parseKinds } from "./changes.js";
 import { handTo, nothingToDo, recordEnv } from "./deliver.js";
 import { heldText, holdWatch, isOverLimit, watchLimit } from "./flood.js";
-import { carryIn, claimEntry, ownsUnnamedCarry, saveProgress } from "./progress.js";
+import { carryIn, claimEntry, ownsUnnamedCarry, progressFits, saveProgress } from "./progress.js";
 
 export interface SourceWatchOptions {
   kind: string[];
@@ -172,7 +172,7 @@ async function ownProgress(boxRoot: string, { name, env }: { name: string; env: 
       return entry === undefined ? {} : { entry };
     }
     case "unnamed":
-      if (!(await ownsUnnamedCarry(boxRoot, env))) return { replay: true };
+      if (!(await ownsUnnamedCarry({ boxRoot, env }))) return { replay: true };
       return { entry: { at: carry.text } };
   }
 }
@@ -230,7 +230,7 @@ async function watchSource(boxRoot: string, { name, command, options, env, send,
   const trial = isTrial(options.dryRun);
   if (trial) console.error(TRIAL_NOTICE);
   const childEnv = watchEnv(env, { trial, state });
-  const save = (entry: WatchProgress): Promise<void> => saveProgress(childEnv, (progress) => withWatch(progress, { source: name, entry }));
+  const save = (entry: WatchProgress): Promise<void> => saveProgress({ boxRoot, env: childEnv }, (progress) => withWatch(progress, { source: name, entry }));
   const at = (seq: number): string => formatPosition({ storeId, seq });
 
   const known = startFrom({ entry: remembered.entry, floor, log: { storeId, end, oldestSeq }, dryRun: trial });
@@ -246,6 +246,11 @@ async function watchSource(boxRoot: string, { name, command, options, env, send,
     const headline = gapText(start.gap, { source: name, who: "this watch" });
     console.error(headline);
     await reportRunSummary(env, { headline, priority: "attention" });
+  }
+  // The largest entry this run can write, checked before anything is passed or anyone is told.
+  if (!trial && !(await progressFits({ boxRoot, env }, (progress) => withWatch(progress, { source: name, entry: { at: at(end), held: { max: limit, told: true } } })))) {
+    console.error(`Error: this schedule has no room left to remember how far a watch over ${name} got; give it a schedule of its own`);
+    return 1;
   }
   const waiting = changes.filter((change) => change.seq > start.seq && filter(change));
   if (isHeld(source, options.dryRun)) {

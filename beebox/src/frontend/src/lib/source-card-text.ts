@@ -93,8 +93,9 @@ export interface ReaderLine {
 export function readerLines(readers: SourceSummaryData["readers"], now: number): ReaderLine[] {
   return readers.map((reader) => {
     const parts = [reader.lastRun === undefined ? "not run yet" : `last ran ${agoWords(reader.lastRun, now)}`];
-    if (reader.held === true) parts.push(`on hold, with ${String(reader.waiting ?? 0)} changes waiting: more than it may pass at once`);
+    if (reader.held === true) parts.push(`on hold: more changes came at once than it may pass (${String(reader.waiting ?? 0)} waiting)`);
     else if (reader.waiting !== undefined) parts.push(reader.waiting === 0 ? "up to date" : `${String(reader.waiting)} ${reader.waiting === 1 ? "change" : "changes"} not looked at yet`);
+    if (reader.lost !== undefined) parts.push(`${String(reader.lost.to - reader.lost.from + 1)} older changes deleted before it read them`);
     if (!reader.enabled) parts.push("turned off");
     return { key: `${reader.schedule}/${reader.kind}`, text: `${reader.schedule}: ${parts.join(", ")}`, held: reader.held === true };
   });

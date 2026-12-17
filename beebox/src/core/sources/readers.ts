@@ -57,7 +57,9 @@ export interface SourceReader {
   lastRun?: string;
   /** Changes after a watch's position, before its own filters. Absent before its first run. */
   waiting?: number;
-  /** More changes wait than the watch may pass; it stays held until its command changes. */
+  /** Changes deleted by retention before the watch read them. */
+  lost?: { from: number; to: number };
+  /** More changes waited than the watch may pass; it stays held until its command changes. */
   held?: true;
 }
 
@@ -75,7 +77,8 @@ export async function readersOf(boxRoot: string, { source, log, changes }: { sou
         const entry = parsed.kind === "progress" ? parsed.progress.watch?.[source] : unnamed;
         const position = entry === undefined ? null : parsePosition(entry.at);
         if (position !== null) {
-          const { after } = resolvePosition(position, log);
+          const { after, gap } = resolvePosition(position, log);
+          if (gap?.kind === "pruned") reader.lost = { from: gap.from, to: gap.to };
           reader.waiting = changes.filter((change) => change.seq > after).length;
         }
         if (entry !== undefined && "held" in entry && entry.held !== undefined) reader.held = true;

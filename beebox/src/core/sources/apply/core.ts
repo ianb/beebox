@@ -30,7 +30,7 @@ export interface Applied {
   result: RunResult;
   /** What the recipe itself returned; absent when it read nothing. */
   evidence?: ReadEvidence;
-  /** How many records `acceptDrop` marked gone; absent without it. Zero: the read no longer showed the drop. */
+  /** How many records `acceptDrop` marked gone. Zero: the read no longer showed the drop. Absent without it, and when its part was not read or not believed. */
   accepted?: number;
 }
 
@@ -162,13 +162,13 @@ function applyOk(state: StoreState, { result, screened, decl, now }: OkInput): A
  * that was seen.
  */
 export function applyRun(state: StoreState, input: ApplyInput): Result<Applied, SchemaRefusal | DropRefusal> {
-  const { decl, now, acceptDrop } = input;
+  const { decl, now } = input;
   const effective = effectiveResult(state, { ...input, malformed: input.malformed ?? [] });
   if ("kind" in effective) return err(effective);
   const { result, evidence } = effective;
   const about = {
     ...(evidence === undefined ? {} : { evidence }),
-    ...(acceptDrop === undefined || isFailure(result) ? {} : { accepted: effective.acceptedGone.size }),
+    ...(effective.settled ? { accepted: effective.acceptedGone.size } : {}),
   };
   if (isFailure(result)) return ok({ ...applyFailure(state, { failure: result, now }), ...about });
   const refusal = checkSchemaEdit(state, decl);

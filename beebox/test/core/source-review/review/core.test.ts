@@ -7,6 +7,7 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { any } from "@ianbicking/tap-check/check";
+import { loadSourceReviewLatch, saveSourceReviewLatch } from "../../../../src/core/source-review/review/latch.js";
 import { checkSourceReview, recordSourceReview, unsettledSources } from "../../../../src/core/source-review/review/core.js";
 import { runSource } from "../../../../src/core/sources/run/core.js";
 import { makeTmpBox } from "../../../helpers/test-helpers.js";
@@ -41,4 +42,13 @@ void test("a source that has failed for weeks is listed, needs an outcome, and i
 
   process.env.BBX_TIME = at(28);
   t.check(await checkSourceReview(box.root), null);
+
+  // A later outcome for another reason leaves this one settled.
+  const latch = await loadSourceReviewLatch(box.root);
+  await saveSourceReviewLatch(box.root, { ...latch, listed: { at: at(28), sources: { jobs: ["quiet"] } } });
+  await recordSourceReview(box.root, { name: "jobs", outcome: "leave", why: "seasonal" });
+  t.check((await loadSourceReviewLatch(box.root)).reviewed["jobs"], {
+    failing: { at: at(20), outcome: "asked", why: "the site closed" },
+    quiet: { at: at(28), outcome: "leave", why: "seasonal" },
+  });
 });

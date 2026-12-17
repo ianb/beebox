@@ -15,7 +15,10 @@ steps:
       agents:
         - prompt: |-
             The directive above names a source card, and sometimes one or
-            more targets of it. That source's recipe stopped working because the site
+            more targets of it. With several, take each target through the steps:
+            "stop" below means that this target is done. Before you finish, run
+            `bbx source status <Name>` and go on with any named target that is
+            still failing. That source's recipe stopped working because the site
             changed, or the recipe reported `needs-review`: it read the
             site and could not trust what it read. Read
             `box-docs/sources.md` first.
@@ -36,8 +39,8 @@ steps:
                itself shows the short list (the term ended, the sale is
                over), the drop is real. Count what the site shows, run
                `bbx source run <Name> --accept-drop "<target>" --remaining
-               <count>` (no target name for a source without targets), and
-               stop. You decide this; do not ask the person. When the
+               <count>` (no target name for a source without targets). You
+               decide this; do not ask the person. That target is done. When the
                recipe's own check refused a read that was right, that check
                is what to change. When the recipe read the
                site wrongly, repair it as below. When the site was wrong
@@ -84,7 +87,8 @@ steps:
                nothing else, and tell the person with
                `bbx source tell <Name> "<title>" --body "<text>"` (not
                `bbx notify`: this also marks the failure as answered, so the
-               person is not told again tomorrow): what changed on the site, and what
+               person is not told again tomorrow; with several targets, add
+               `--target "<target>"` so that only this one is): what changed on the site, and what
                the candidate would change in their records (how many would
                be marked gone or changed, or how many fewer it reads). The
                scheduled run keeps using the old recipe until they decide.

@@ -10485,6 +10485,7 @@ tests:
     correct_matches: ['uses|browser', 'waitFor|wait-for']
     tags: [sources, sources-fresh]
   # Added 2026-12-17 (plan:source-runs-and-readers): readers, and what a run is believed about.
+  # Status 2026-12-17: these four, source-partial and source-jobs-decompose pass on the worktree test box (claude).
   - id: source-second-reader
     prompt: >
       My jobs source already sends me an alert each time a design job is

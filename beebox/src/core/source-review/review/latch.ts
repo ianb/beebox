@@ -1,7 +1,7 @@
 /**
  * What source reviews decided, `.beebox/reviewed-sources.json` (gitignored
  * `.beebox/` state). `listed` is what the last `check` handed the agent;
- * `reviewed` is each source's last outcome. A lost file only means a source
+ * `reviewed` is the last outcome for each source and reason. A lost file only means a source
  * is reviewed again early.
  */
 
@@ -14,7 +14,7 @@ import { OUTCOMES, REASONS } from "../select.js";
 const LATCH_PATH = ".beebox/reviewed-sources.json";
 
 const LatchSchema = z.object({
-  reviewed: z.record(z.string(), z.object({ at: z.string(), outcome: z.enum(OUTCOMES), why: z.string(), reasons: z.array(z.enum(REASONS)) })),
+  reviewed: z.record(z.string(), z.partialRecord(z.enum(REASONS), z.object({ at: z.string(), outcome: z.enum(OUTCOMES), why: z.string() }))),
   listed: z.object({ at: z.string(), sources: z.record(z.string(), z.array(z.enum(REASONS))) }).nullable(),
 });
 export type SourceReviewLatch = z.infer<typeof LatchSchema>;

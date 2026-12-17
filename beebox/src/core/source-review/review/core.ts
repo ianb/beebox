@@ -28,6 +28,7 @@ async function factsOf(source: DeclaredSource, past: PastReview | undefined): Pr
     targetEpisodes,
     runs: await readRuns(source.paths.storeDir),
     changes: (await readChanges(source.paths.storeDir, {})).changes,
+    changesKeptMs: source.retention.changes,
     past,
   };
 }
@@ -103,7 +104,9 @@ export async function recordSourceReview(boxRoot: string, { name, outcome, why }
   const latch = await loadSourceReviewLatch(boxRoot);
   const reasons = latch.listed?.sources[name];
   if (reasons === undefined) return false;
-  await saveSourceReviewLatch(boxRoot, { ...latch, reviewed: { ...latch.reviewed, [name]: { at: getBoxTimeISO(boxRoot), outcome, why, reasons } } });
+  const settled = { at: getBoxTimeISO(boxRoot), outcome, why };
+  const now: PastReview = Object.fromEntries(reasons.map((reason) => [reason, settled]));
+  await saveSourceReviewLatch(boxRoot, { ...latch, reviewed: { ...latch.reviewed, [name]: { ...latch.reviewed[name], ...now } } });
   return true;
 }
 
@@ -111,8 +114,8 @@ export async function recordSourceReview(boxRoot: string, { name, outcome, why }
 export async function unsettledSources(boxRoot: string): Promise<string[]> {
   const { listed, reviewed } = await loadSourceReviewLatch(boxRoot);
   if (listed === null) return [];
-  return Object.keys(listed.sources).filter((name) => {
-    const at = reviewed[name]?.at;
+  return Object.entries(listed.sources).filter(([name, reasons]) => reasons.some((reason) => {
+    const at = reviewed[name]?.[reason]?.at;
     return at === undefined || at < listed.at;
-  });
+  })).map(([name]) => name);
 }

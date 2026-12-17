@@ -127,6 +127,23 @@ void test("an old bare number is used only when one command can have written it"
   t.check(run.err[0], any(String).includes("does not say whose it is"));
 });
 
+// Found in review: the second watch's success wrote progress without the first, which then looked new and started from its card's date.
+void test("at the upgrade, a watch that fails still starts over next time", async (t) => {
+  const box = await boxWith(t, { long: names("l", 3), short: names("s", 2) });
+  await writeSchedule(box, BOTH);
+  const first = await tick(box, { carry: "3", calls: [{ name: "long", fail: true }, { name: "short" }] });
+  t.check([first.passed, first.codes], [[names("l", 3), names("s", 2)], [1, 0]]);
+  t.check((await tick(box, { carry: first.carry, calls: [{ name: "long" }, { name: "short" }] })).passed, [names("l", 3), []]);
+});
+
+// The scheduler cuts a carry at 4 KB, which would lose every reader's place.
+void test("a watch with no room to remember its place passes nothing", async (t) => {
+  const box = await boxWith(t, { long: names("l", 2) });
+  const carry = JSON.stringify({ due: { "library/due/2d": "x".repeat(4020) } });
+  const run = await tick(box, { carry, calls: [{ name: "long", options: { after: "1" } }] });
+  t.check([run.codes, run.passed, run.carry === carry ? "carry kept" : "carry changed"], [[1], [[]], "carry kept"]);
+});
+
 void test("a rebuilt store: the watch passes what is kept and says why", async (t) => {
   const box = await boxWith(t, { long: names("l", 4) });
   await writeSchedule(box, "bbx source watch long -- true");

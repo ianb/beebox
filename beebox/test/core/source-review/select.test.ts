@@ -17,7 +17,7 @@ const change = (days: number, kind: "added" | "returned"): Change => kind === "a
 const down = (days: number): Episode => ({ failure: { kind: "unreachable", detail: "HTTP 500" }, since: ago(days) });
 
 /** A healthy daily source that changed yesterday. */
-const healthy: SourceFacts = { name: "jobs", status: "active", cardCreated: ago(100), targetEpisodes: {}, runs: runsEvery(1, { from: 90 }), changes: [change(1, "added")] };
+const healthy: SourceFacts = { name: "jobs", status: "active", cardCreated: ago(100), targetEpisodes: {}, runs: runsEvery(1, { from: 90 }), changes: [change(1, "added")], changesKeptMs: 90 * 86_400_000 };
 const reasons = (facts: Partial<SourceFacts>): string[] => selectSources([{ ...healthy, ...facts }], NOW).flatMap((item) => item.reasons.map((r) => `${r.reason}: ${r.detail}`));
 
 void test("a healthy source is not named, nor one that was stopped", (t) => {
@@ -42,11 +42,13 @@ void test("a log that does not reach back says nothing", (t) => {
   // Twenty days old: it has not been quiet for sixty.
   t.check(reasons({ runs: runsEvery(1 / 24, { from: 20 }), changes: [] }), []);
   t.check(reasons({ runs: runsEvery(1, { from: 40 }), changes: [] }), []);
+  // Changes are kept for a week: the one ten days ago is deleted, and the source is not quiet.
+  t.check(reasons({ changes: [], changesKeptMs: 7 * 86_400_000 }), []);
   t.end();
 });
 
 void test("a settled reason is quiet for six months; a new reason, a new failure and \"later\" are not", (t) => {
-  const past = (days: number, outcome: "leave" | "later") => ({ past: { at: ago(days), outcome, why: "seasonal", reasons: ["quiet" as const, "failing" as const] } });
+  const past = (days: number, outcome: "leave" | "later") => ({ past: { quiet: { at: ago(days), outcome, why: "seasonal" }, failing: { at: ago(days), outcome, why: "seasonal" } } });
   const quiet = { changes: [] };
   t.check([reasons({ ...quiet, ...past(30, "leave") }), reasons({ ...quiet, ...past(181, "leave") }), reasons({ ...quiet, ...past(30, "later") })].map((r) => r.map((line) => line.split(":")[0])), [[], ["quiet"], ["quiet"]]);
   t.check(reasons({ ...past(30, "leave"), episode: down(40) }), []);
@@ -55,7 +57,7 @@ void test("a settled reason is quiet for six months; a new reason, a new failure
 });
 
 void test("at most three, the longest unreviewed first", (t) => {
-  const named = (name: string, at?: string): SourceFacts => ({ ...healthy, name, changes: [], ...(at === undefined ? {} : { past: { at, outcome: "later", why: "", reasons: ["quiet"] } }) });
+  const named = (name: string, at?: string): SourceFacts => ({ ...healthy, name, changes: [], ...(at === undefined ? {} : { past: { quiet: { at, outcome: "later", why: "" } } }) });
   t.check(selectSources([named("a", ago(30)), named("b", ago(60)), named("c"), named("d", ago(90))], NOW).map((item) => item.name), ["c", "d", "b"]);
   t.end();
 });

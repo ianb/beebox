@@ -30,12 +30,15 @@ export type ReviewReason = (typeof REASONS)[number];
 export const OUTCOMES = ["fixed", "asked", "leave", "later"] as const;
 export type ReviewOutcome = (typeof OUTCOMES)[number];
 
-export interface PastReview {
+/** How one reason was last settled. */
+export interface Settled {
   at: string;
   outcome: ReviewOutcome;
   why: string;
-  reasons: ReviewReason[];
 }
+
+/** Each reason's own last outcome: settling a new one does not reopen another. */
+export type PastReview = Partial<Record<ReviewReason, Settled>>;
 
 export interface SourceFacts {
   name: string;
@@ -49,6 +52,8 @@ export interface SourceFacts {
   runs: readonly RunEntry[];
   /** The kept change log, oldest first. */
   changes: readonly Change[];
+  /** How long the card keeps a change. */
+  changesKeptMs: number;
   past?: PastReview | undefined;
 }
 
@@ -103,23 +108,30 @@ function reasonsFor(facts: SourceFacts, now: string): NamedReason[] {
   // A conclusion from a log that does not reach back is a guess: a short retention, or a new source, says nothing.
   const oldest = facts.runs[0]?.at;
   if (oldest === undefined) return out;
-  if (oldest <= ago(QUIET_DAYS) && !facts.changes.some((change) => change.kind !== "status" && change.at >= ago(QUIET_DAYS))) {
+  // Both logs must reach back: the runs say that it was read, and the changes whether anything came of it.
+  const reaches = (days: number): boolean => oldest <= ago(days) && facts.changesKeptMs >= days * DAY_MS;
+  if (reaches(QUIET_DAYS) && !facts.changes.some((change) => change.kind !== "status" && change.at >= ago(QUIET_DAYS))) {
     out.push({ reason: "quiet", detail: `no record has changed in ${String(QUIET_DAYS)} days` });
   }
-  if (oldest <= ago(COUNT_DAYS)) out.push(...counted(facts, ago(COUNT_DAYS)));
+  if (reaches(COUNT_DAYS)) out.push(...counted(facts, ago(COUNT_DAYS)));
   return out;
 }
 
 /** Drop the reasons an earlier review settled. A failure that began after that review is a new one. */
 function unsettled(reasons: NamedReason[], { past, now }: { past: PastReview | undefined; now: string }): NamedReason[] {
-  if (past === undefined || past.outcome === "later" || Date.parse(now) - Date.parse(past.at) >= REVIEWED_DAYS * DAY_MS) return reasons;
-  return reasons.filter((r) => !past.reasons.includes(r.reason) || (r.since !== undefined && r.since > past.at));
+  return reasons.filter((r) => {
+    const settled = past?.[r.reason];
+    if (settled === undefined || settled.outcome === "later" || Date.parse(now) - Date.parse(settled.at) >= REVIEWED_DAYS * DAY_MS) return true;
+    return r.since !== undefined && r.since > settled.at;
+  });
 }
+
+const lastReviewed = (past: PastReview | undefined): string => Object.values(past ?? {}).map((settled) => settled.at).toSorted().at(-1) ?? "";
 
 /** The sources to review, the longest unreviewed first. */
 export function selectSources(all: readonly SourceFacts[], now: string): ReviewItem[] {
   return all
-    .map((facts) => ({ name: facts.name, reasons: unsettled(reasonsFor(facts, now), { past: facts.past, now }), reviewed: facts.past?.at ?? "" }))
+    .map((facts) => ({ name: facts.name, reasons: unsettled(reasonsFor(facts, now), { past: facts.past, now }), reviewed: lastReviewed(facts.past) }))
     .filter((item) => item.reasons.length > 0)
     .toSorted((a, b) => a.reviewed.localeCompare(b.reviewed) || a.name.localeCompare(b.name))
     .slice(0, MAX_SOURCES)

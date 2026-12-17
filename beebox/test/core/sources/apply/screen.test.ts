@@ -168,6 +168,41 @@ void test("an item with no id is one bad record in the part it names, not an inv
   t.end();
 });
 
+// Found in review: B's rows hid A's drop from the check and were then discarded, so two such reads announced all of A as gone.
+void test("a part that failed cannot vouch for another part's records, nor lose them", (t) => {
+  const { state } = days([both([list("a", [1, 4]), list("b", [1, 4])])]);
+  // A is empty. B lists A's records as its own, and is too broken to believe.
+  const broken = both([[], [...list("a", [1, 4]), rec("x", "bad"), rec("y", "bad")]]);
+  const first = apply(state, { result: broken, now: day(2) });
+  t.check(first.changes.map((c) => (c.kind === "status" ? `${c.status} ${c.target ?? ""}` : c.kind)), ["needs-review A", "changed B"]);
+  t.check(apply(first.state, { result: broken, now: day(3) }).changes, []);
+  // One of A's six is seen only in B, which failed: A does not lose it, and does not count it as missing.
+  const six = days([both([list("a", [1, 6]), list("b", [1, 4])])]).state;
+  const partly = apply(six, { result: both([list("a", [1, 5]), [rec("a6", "good"), rec("x", "bad"), rec("y", "bad")]]), now: day(2) });
+  t.check([missing(partly.state), partly.state.records.find((r) => r.id === "a6")?.target], [[], "A"]);
+  t.end();
+});
+
+void test("a known record with a broken field was seen: it is neither missing nor gone", (t) => {
+  let { state } = days([okRun(list("a", [1, 5]))]);
+  for (const n of [2, 3]) {
+    const parsed = parseRunResult({ ...okRun([]), records: [{ id: "a1", data: "good", fingerprint: 7 }, ...list("a", [2, 5])] });
+    if (!parsed.ok) throw new Error(parsed.detail);
+    const applied = apply(state, { result: parsed.result, malformed: parsed.malformed, now: day(n) });
+    t.check(applied.changes, []);
+    state = applied.state;
+  }
+  t.check([missing(state), gone(state)], [[], []]);
+  t.end();
+});
+
+void test("a drop is not settled by a read whose part was not believed", (t) => {
+  const { state } = days([both([list("a", [1, 10]), list("b", [1, 1])])]);
+  const applied = apply(state, { result: both([[rec("a1", "bad"), rec("a2", "bad")], list("b", [1, 1])]), now: day(2), acceptDrop: { target: "A", remaining: 4 } });
+  t.check([applied.accepted, gone(applied.state)], [undefined, []]);
+  t.end();
+});
+
 // A repaired recipe is judged by what it returned. After the rules, a candidate that reads 4 of 10 looks like "nothing changed".
 void test("the evidence for a dry run is what the recipe returned, before the rules", (t) => {
   const { state } = days([both([list("a", [1, 10]), list("b", [1, 2])])]);

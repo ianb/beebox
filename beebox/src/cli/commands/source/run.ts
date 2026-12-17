@@ -73,8 +73,12 @@ function acceptDropOf({ acceptDrop, remaining }: SourceRunOptions): AcceptDrop |
 }
 
 /** What became of the drop, and whether it was settled. */
-function acceptedLine({ accepted, result }: RunSourceOutcome): { line: string; settled: boolean } {
-  if (accepted === undefined) return { line: `nothing was accepted: ${isFailure(result) ? failureDetail(result) : "the site was not read"}`, settled: false };
+function acceptedLine({ accepted, result }: RunSourceOutcome, { target }: AcceptDrop): { line: string; settled: boolean } {
+  if (accepted === undefined) {
+    const outcome = isFailure(result) || result.coverage === "complete" || target === undefined ? result : result.coverage.targets[target];
+    const why = outcome === undefined || outcome === "ok" || outcome.kind === "ok" ? "the site was not read" : `${outcome.kind} (${failureDetail(outcome)})`;
+    return { line: `nothing was accepted: ${why}`, settled: false };
+  }
   if (accepted === 0) return { line: "nothing to accept: this read no longer shows the drop", settled: true };
   return { line: `accepted: ${String(accepted)} record(s) are gone`, settled: true };
 }
@@ -128,7 +132,7 @@ export async function runSourceRun(boxRoot: string, { name, options, env, launch
     return 0;
   }
   if (acceptDrop !== undefined) {
-    const { line, settled } = acceptedLine(outcome);
+    const { line, settled } = acceptedLine(outcome, acceptDrop);
     console.log(line);
     return settled ? 0 : 1;
   }

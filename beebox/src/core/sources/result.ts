@@ -80,6 +80,8 @@ export type RunResult = RunOk | RunFailure;
 
 /** A returned item that is not a record: it has no usable id, or a field of the wrong type. */
 export interface MalformedRecord {
+  /** Its id, when that much is usable: the stored record was seen, and is not absent. */
+  id?: string;
   /** The part it names, when it names one. */
   target?: string;
   message: string;
@@ -101,7 +103,12 @@ export function parseRunResult(raw: unknown): { ok: true; result: RunResult; mal
       continue;
     }
     const target = isRecord(item) ? item["target"] : undefined;
-    malformed.push({ ...(typeof target === "string" && target !== "" ? { target } : {}), message: "not a record: it needs an id from the site, as text, and only the fields a record has" });
+    const id = RecordId.safeParse(isRecord(item) ? item["id"] : undefined);
+    malformed.push({
+      ...(id.success ? { id: id.data } : {}),
+      ...(typeof target === "string" && target !== "" ? { target } : {}),
+      message: id.success ? "not a record: a field has the wrong type, or is not one a record has" : "not a record: it needs an id from the site, as text",
+    });
   }
   return { ok: true, result: { ...loose.data, records }, malformed };
 }

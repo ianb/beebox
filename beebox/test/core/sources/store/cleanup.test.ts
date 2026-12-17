@@ -39,6 +39,14 @@ void test("a file lives as long as a record that names it, in the store or in an
   await cleanStore(dir, { records: [record("r", "kept")], now: NOW, archiveMs: 90 * DAY_MS });
   t.check((await fs.readdir(path.join(dir, "files"))).toSorted(), ["archived.jpg", "just-saved.jpg", "kept.jpg"]);
   t.check((await fs.readdir(dir)).toSorted(), ["archive-2026-03-20", "files"]);
+  // An archive that cannot be read may name a file: none is deleted, and the run that called this goes on.
+  await save("unnamed.jpg", 90);
+  await fs.writeFile(path.join(dir, "archive-2026-03-20", "records.jsonl"), "{ torn");
+  const { warn } = console;
+  console.warn = () => { /* it names the archive */ };
+  t.teardown(() => { console.warn = warn; });
+  await cleanStore(dir, { records: [record("r", "kept")], now: NOW, archiveMs: 90 * DAY_MS });
+  t.check((await fs.readdir(path.join(dir, "files"))).toSorted(), ["archived.jpg", "just-saved.jpg", "kept.jpg", "unnamed.jpg"]);
   // A store with no files and no archives is left alone.
   await cleanStore(path.join(dir, "none"), { records: [], now: NOW, archiveMs: DAY_MS });
 });

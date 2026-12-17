@@ -22,7 +22,7 @@ export interface Failing {
   since: string;
   /** When an agent was woken to repair it. */
   repairAt?: string;
-  /** When the person was told. */
+  /** When it was answered: the person was told. Before 2026-12-17, also when an agent was woken. */
   notifiedAt?: string;
 }
 
