@@ -20,3 +20,8 @@ settings. The tour check found no landing that explains it.
 - Tour `nav-pages`, checkpoint `chat`, mobile:
   `beebox/test/tours/.artifacts/nav-pages/2026-11-18T22-44-40-162Z/chat.mobile.png` (compare
   `settings.mobile.png`).
+
+## 2026-12-16 (tour check run 20261216-162850)
+
+The screenshot review of `nav-pages/2026-12-16T22-32-52-764Z/chat.mobile.png`
+saw the chat view, not Settings. If the next run shows the same, close this.

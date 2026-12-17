@@ -1,0 +1,36 @@
+---
+title: "Active card tab shrinks to one or two letters when four or more tabs are open"
+labels: [tours]
+workstream: tour-check
+area: beebox
+filed-by: agent
+discovered-by: agent
+discovered-in: worktree-tour-check — weekly tour check run 20261216-162850
+priority: normal
+---
+
+When a pane holds four or more card tabs, the active tab's title is cut to one
+or two letters followed by an ellipsis. The inactive tabs keep their full
+labels. The active tab is the one the user is reading, so it is the tab whose
+name matters most.
+
+Example: `nav-pages`, checkpoint `settings`, desktop. The tab strip shows
+"Browse", "Landmarks", "History", "Storage" and then "S…" with a close button
+for the active Settings card.
+
+The screenshot review saw the same at both viewports in `card-theme-previews`,
+`card-themes` and the `nav-pages` checkpoints `admin`, `history`, `landmarks`
+and `storage`. In `card-themes` `markdown-file`, the last tab is also cut off
+where the tab strip meets the pane controls.
+
+No tour expectation failed, because the tours locate cards by heading, not by
+tab label.
+
+## Evidence
+
+- `beebox/test/tours/.artifacts/nav-pages/2026-12-16T22-32-52-764Z/settings.desktop.png`
+- `beebox/test/tours/.artifacts/nav-pages/2026-12-16T22-32-52-764Z/` (other checkpoints)
+- `beebox/test/tours/.artifacts/card-themes/2026-12-16T22-37-31-218Z/markdown-file.desktop.png`
+
+The artifacts directory is not committed; re-run `bin/tour nav-pages` to
+reproduce.
