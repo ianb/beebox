@@ -52,7 +52,7 @@ function AlertBody({ alert, showSchedule }: { alert: ScheduleAlert; showSchedule
         {showSchedule ? <span className="schedule-alert-schedule">{alert.workstream}</span> : null}
         <strong>{alert.title}</strong>
         <span className="muted">{friendlyTimestamp(alert.createdAt)}</span>
-        {alert.runId ? <span className="muted">run {alert.runId}</span> : null}
+        {alert.runId ? <code className="muted">{alert.runId.startsWith("run-") ? alert.runId : `run-${alert.runId}`}</code> : null}
       </div>
       {alert.condition !== null && alert.occurrences > 1 ? (
         <p className="muted schedule-alert-standing">

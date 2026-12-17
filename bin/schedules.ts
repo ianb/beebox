@@ -238,7 +238,7 @@ async function commandRun(context: Context, args: string[]): Promise<number> {
     }
     await ensureStoreRoot(context.storeRoot);
     if ((await readHandoff(context.storeRoot, { name, runId: replayOf })) === null) {
-      process.stderr.write(`schedules run: ${name} run ${replayOf} has no stored handoff\n`);
+      process.stderr.write(`schedules run: ${name} ${replayOf} has no stored handoff\n`);
       return 2;
     }
     const replayed = await replayRun(deps, { schedule, replayOf });

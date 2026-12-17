@@ -104,7 +104,7 @@ It states:
 - **Message format.** The message is Markdown: lead with the finding, then a
   list; name files and issues by path or link.
 - **Reporting.** Every session ends with `bin/schedules alert --run <id>` or
-  `bin/schedules done --run <id>`. The run id is in the briefing's trailer.
+  `bin/schedules done --run <id>`. The run id (`run-<YYYYMMDD-HHMMSS>`) is in the briefing's trailer.
 - **Landing.** The session starts on current `main`, so the prompt does not
   tell it to merge. Work leaves a worktree through `bin/land`. When `bin/land`
   refuses (main checkout dirty or not on `main`, or the branch lacks current

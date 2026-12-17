@@ -88,7 +88,7 @@ export class NoWorkstreamToStartError extends ScheduleError {
 /** `bin/schedules run --replay` named a run with no stored handoff. */
 export class NoHandoffToReplayError extends ScheduleError {
   constructor(readonly scheduleName: string, readonly runId: string) {
-    super(`${scheduleName} run ${runId} has no stored handoff to replay`);
+    super(`${scheduleName} ${runId} has no stored handoff to replay`);
     this.name = "NoHandoffToReplayError";
   }
 }

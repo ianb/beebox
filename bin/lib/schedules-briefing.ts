@@ -79,7 +79,7 @@ export function briefingFor(input: BriefingInput): string {
   const parts: string[] = [];
   if (input.handoff !== null) parts.push(`# ${input.handoff.title}\n\n${input.handoff.body}`);
   if (input.replayOf !== null) {
-    parts.push(`This is a replay of run \`${input.replayOf}\`'s handoff: that run's session ended without finishing it.`);
+    parts.push(`This is a replay of \`${input.replayOf}\`'s handoff: that run's session ended without finishing it.`);
   }
   if (input.outcome === "failed") {
     parts.push(

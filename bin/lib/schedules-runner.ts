@@ -162,7 +162,7 @@ async function accountForReclaimedRun(deps: RunnerDeps, reclaimed: { schedule: L
       workstream: name,
       runId: reclaimed.runId,
       title: INTERRUPTED_HANDOFF_ALERT_TITLE,
-      message: `${name} run ${reclaimed.runId} handed off "${handoff.title}" and was killed before it could start or record a session.\n\nReplay it: \`bin/schedules run ${name} --replay ${reclaimed.runId}\`.`,
+      message: `${name} ${reclaimed.runId} handed off "${handoff.title}" and was killed before it could start or record a session.\n\nReplay it: \`bin/schedules run ${name} --replay ${reclaimed.runId}\`.`,
       details: handoff.body,
       priority: "important",
       condition: null,
@@ -235,7 +235,7 @@ export async function replayRun(deps: RunnerDeps, request: { schedule: LoadedSch
   try {
     const handoff = { ...original, runId, at: at.toISOString() };
     await writeHandoff(deps.storeRoot, { name: schedule.name, ...handoff });
-    await fs.appendFile(logPath(deps.storeRoot, { name: schedule.name, runId }), `[schedules] replaying the handoff of run ${replayOf}\n`, "utf8");
+    await fs.appendFile(logPath(deps.storeRoot, { name: schedule.name, runId }), `[schedules] replaying the handoff of ${replayOf}\n`, "utf8");
     const writeExit = async (session: { sessionExit: number | null; checkExit: number | null; timedOut: boolean }): Promise<void> => {
       await writeRunExit(deps.storeRoot, {
         name: schedule.name,

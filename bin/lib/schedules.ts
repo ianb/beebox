@@ -423,15 +423,24 @@ function pad(value: number, width: number): string {
   return String(value).padStart(width, "0");
 }
 
-/** `<YYYYMMDD-HHMMSS>`, local time — a run id a human reads in a filename. */
-export function runIdFor(at: Date): string {
+/** `<YYYYMMDD-HHMMSS>`, local time. */
+function stampFor(at: Date): string {
   return [
     `${String(at.getFullYear())}${pad(at.getMonth() + 1, 2)}${pad(at.getDate(), 2)}`,
     `${pad(at.getHours(), 2)}${pad(at.getMinutes(), 2)}${pad(at.getSeconds(), 2)}`,
   ].join("-");
 }
 
-/** `<run-id>-<4 hex>`: several alerts can share one second of one run. */
+/**
+ * `run-<YYYYMMDD-HHMMSS>`: the prefix says what a pasted id is. Runs before
+ * 2026-12-17 have the bare stamp; `bin/schedules logs` takes either form, and
+ * bare stamps sort before prefixed ids, so the latest run stays last.
+ */
+export function runIdFor(at: Date): string {
+  return `run-${stampFor(at)}`;
+}
+
+/** `<YYYYMMDD-HHMMSS>-<4 hex>`: several alerts can share one second of one run. */
 export function alertIdFor(at: Date, suffix: string): string {
-  return `${runIdFor(at)}-${suffix}`;
+  return `${stampFor(at)}-${suffix}`;
 }

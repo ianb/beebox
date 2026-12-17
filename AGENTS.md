@@ -26,7 +26,7 @@ Never search the whole home directory (`find ~`, `grep -r ~`, `rg ~`). It walks 
 
 Use [browse](.claude/skills/browse/SKILL.md) and `bin/browse` for browser work; `/`-leading paths resolve in this worktree. Tracked HTML and Markdown in `dev/` are served at `/<worktree>/dev/`; the repository doc browser is at `/<worktree>/dev/docs/`. See [dev/README.md](dev/README.md).
 
-For recurring work or missed scheduled runs, use [bbx-authoring-schedules](.claude/skills/bbx-authoring-schedules/SKILL.md). `bin/schedules list` shows the catalog, last runs, and overdue work; [bin/AGENTS.md](bin/AGENTS.md#schedules-binschedules) covers scheduling mechanics.
+For recurring work or missed scheduled runs, use [bbx-authoring-schedules](.claude/skills/bbx-authoring-schedules/SKILL.md). `bin/schedules list` shows the catalog, last runs, and overdue work; `bin/schedules logs run-<date>-<time>` shows the run behind a pasted id; [bin/AGENTS.md](bin/AGENTS.md#schedules-binschedules) covers scheduling mechanics.
 
 ## How much to do
 
