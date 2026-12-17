@@ -76,9 +76,29 @@ export function targetLines(summary: SourceSummaryData, now: number): TargetLine
   });
 }
 
-/** "12 current, 3 no longer on the site". */
+/** "12 current (2 missing from the last read), 3 no longer on the site". */
 export function countsLine(counts: SourceSummaryData["counts"]): string {
-  return `${String(counts.active)} current, ${String(counts.gone)} no longer on the site`;
+  const missing = counts.missing === 0 ? "" : ` (${String(counts.missing)} missing from the last read)`;
+  return `${String(counts.active)} current${missing}, ${String(counts.gone)} no longer on the site`;
+}
+
+export interface ReaderLine {
+  key: string;
+  text: string;
+  /** It passes nothing until someone acts. */
+  held: boolean;
+}
+
+/** One line per schedule that reads the source: "jobs-watch: last ran 2h ago, up to date". */
+export function readerLines(readers: SourceSummaryData["readers"], now: number): ReaderLine[] {
+  return readers.map((reader) => {
+    const parts = [reader.lastRun === undefined ? "not run yet" : `last ran ${agoWords(reader.lastRun, now)}`];
+    if (reader.held === true) parts.push(`on hold: more changes came at once than it may pass (${String(reader.waiting ?? 0)} waiting)`);
+    else if (reader.waiting !== undefined) parts.push(reader.waiting === 0 ? "up to date" : `${String(reader.waiting)} ${reader.waiting === 1 ? "change" : "changes"} not looked at yet`);
+    if (reader.lost !== undefined) parts.push(`${String(reader.lost.to - reader.lost.from + 1)} older changes deleted before it read them`);
+    if (!reader.enabled) parts.push("turned off");
+    return { key: `${reader.schedule}/${reader.kind}`, text: `${reader.schedule}: ${parts.join(", ")}`, held: reader.held === true };
+  });
 }
 
 export interface RunRow {

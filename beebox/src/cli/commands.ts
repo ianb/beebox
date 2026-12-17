@@ -93,6 +93,7 @@ export const VERB_COMMANDS = defineRegistry<CommandLoader>({
     serve: async () => (await import("./commands/serve.js")).serveCommand,
     session: async () => (await import("./commands/session/command.js")).sessionCommand,
     source: async () => (await import("./commands/source/command.js")).sourceCommand,
+    sourceReview: async () => (await import("./commands/source-review.js")).sourceReviewCommand,
     status: async () => (await import("./commands/status.js")).statusCommand,
     tailscale: async () => (await import("./commands/tailscale.js")).tailscaleCommand,
     template: async () => (await import("./commands/template.js")).templateCommand,

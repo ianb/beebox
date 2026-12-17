@@ -30,7 +30,7 @@ void test("A read opens the page, waits, reads it and closes the browser", async
   t.check(await readPage(run, { url: "https://shop.example/classes", waitFor: ".class" }), {
     ok: true, url: "https://shop.example/classes", status: 200, html: "<!DOCTYPE html><html></html>",
   });
-  t.check(calls, ["open https://shop.example/classes", "wait --load networkidle", "wait .class", "eval", "close"]);
+  t.check(calls, ["open https://shop.example/classes", "wait --load networkidle", 'wait --fn document.querySelector(".class") !== null', "eval", "close"]);
 });
 
 // A page that polls its server never goes idle; its content is there all the same.
@@ -60,7 +60,7 @@ void test("Each failure names its step, and the browser is closed after every on
     eval: page({ url: "https://shop.example/", status: 200, html: "<html></html>" }),
   });
   t.check(await readPage(wait.run, { url: "https://shop.example/", waitFor: ".class" }), { ok: false, step: "wait-for", detail: '".class" did not appear within 20 s' });
-  t.check(wait.calls, ["open https://shop.example/", "wait --load networkidle", "wait .class", "eval", "close"]);
+  t.check(wait.calls, ["open https://shop.example/", "wait --load networkidle", 'wait --fn document.querySelector(".class") !== null', "eval", "close"]);
 
   const cut = fakeRun({ eval: { exitCode: 0, stdout: '"{\\"url\\":\\"https://sh\n[truncated]\n', stderr: "" } });
   t.check(await readPage(cut.run, { url: "https://shop.example/" }), {

@@ -4,7 +4,7 @@
  */
 
 import { builtinRecipe } from "../../../core/sources/recipes.js";
-import { everyToCron, isSourceName, setSourceStatus, writeNewSource, type NewSource } from "../../../core/sources/lifecycle.js";
+import { everyToCron, isSourceName, setSourceStatus, sharedSchedules, writeNewSource, type NewSource } from "../../../core/sources/lifecycle.js";
 import { stageAndCommitPaths } from "../../../lib/git/core/operations.js";
 import { errnoCode, errorMessage } from "../../../shared/error-guards.js";
 import { isRecord } from "../../../shared/is-record.js";
@@ -178,6 +178,7 @@ export async function runSourceStop(boxRoot: string, { name, reason }: { name: s
     return 1;
   }
   console.log(`Stopped ${name} and disabled ${paths.length - 1} schedule(s) that run or watch it. Its records and history stay; to resume: bbx source start ${name}`);
+  for (const shared of await sharedSchedules(boxRoot, name)) console.log(`Left enabled: ${shared}, which also reads another source. Its commands over ${name} do nothing while ${name} is stopped.`);
   await stageAndCommitPaths(boxRoot, { paths, message: `Source stopped: ${name}`, trailers: { "Created-By": "bbx source stop" } });
   return 0;
 }

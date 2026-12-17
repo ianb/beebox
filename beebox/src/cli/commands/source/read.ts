@@ -8,7 +8,8 @@ import { loadSource, SourceNotFoundError } from "../../../core/sources/declare.j
 import { readMarks } from "../../../core/sources/marks.js";
 import { loadStore, readChanges } from "../../../core/sources/store/core.js";
 import { recordsAt } from "../../../core/sources/store/history.js";
-import { listSourceNames, summarizeSource, type SourceSummary } from "../../../core/sources/summary.js";
+import { listSourceNames, summarizeSource, type Failing, type SourceSummary } from "../../../core/sources/summary.js";
+import type { SourceReader } from "../../../core/sources/readers.js";
 import { getBoxTimeISO } from "../../../lib/time.js";
 import { INCONCLUSIVE_EXIT_CODE } from "../../../shared/inconclusive.js";
 import { formatDuration } from "../../../shared/relative-time.js";
@@ -33,18 +34,37 @@ export async function runSourceList(boxRoot: string, { json }: { json: boolean }
   return 0;
 }
 
+function responseText({ repairAt, notifiedAt }: Failing): string {
+  const woken = repairAt === undefined ? [] : [`repair agent woken ${repairAt}`];
+  const told = notifiedAt === undefined ? [] : [`answered ${notifiedAt}`];
+  return [...woken, ...told].join("; ") || "no response sent yet";
+}
+
+function readerText({ enabled, lastRun, waiting, held, lost }: SourceReader, now: string): string {
+  const parts = [lastRun === undefined ? "not run yet" : `last ran ${ago(lastRun, now)}`];
+  if (held === true) parts.push("HELD: more changes came at once than it may pass, so it passes none until --max or --after on its schedule card changes");
+  if (waiting !== undefined) parts.push(`${String(waiting)} change(s) it has not looked at`);
+  if (lost !== undefined) parts.push(`changes ${String(lost.from)} to ${String(lost.to)} were pruned before it read them`);
+  if (!enabled) parts.push("its schedule is off");
+  return parts.join("; ");
+}
+
 function statusLines(s: SourceSummary, now: string): string[] {
   const lines = [oneLine(s, now), `  card: ${s.cardRel}; recipe: ${s.recipe}${s.session === undefined ? "" : `; session: ${s.session}`}${s.onDemand ? "; on demand" : ""}`];
   if (s.statusReason !== undefined) lines.push(`  reason: ${s.statusReason}`);
   if (s.status === "building") lines.push(`  building: failures alert no one and watches send nothing until bbx source start ${s.name}`);
-  if (s.failing !== undefined) lines.push(`  failing: ${s.failing.kind} (${s.failing.detail}) since ${s.failing.since}; ${s.failing.notifiedAt === undefined ? "no response sent yet" : `response sent ${s.failing.notifiedAt}`}`);
+  if (s.failing !== undefined) lines.push(`  failing: ${s.failing.kind} (${s.failing.detail}) since ${s.failing.since}; ${responseText(s.failing)}`);
   for (const [target, state] of Object.entries(s.targets)) {
     const failing = state.unreportedSince !== undefined
       ? `no longer read by the recipe since ${state.unreportedSince}; its records are kept`
       : state.failing === undefined ? "ok" : `${state.failing.kind} (${state.failing.detail}) since ${state.failing.since}`;
     lines.push(`  target ${target}: ${failing}; last read ${ago(state.lastOk, now)}`);
   }
+  if (s.counts.missing > 0) lines.push(`  ${s.counts.missing} record(s) missing from the last read; they count as gone when the next good read lacks them too`);
   if (s.counts.gone > 0) lines.push(`  ${s.counts.gone} record(s) no longer on the site are kept as the card's retention says`);
+  for (const reader of s.readers) lines.push(`  read by ${reader.schedule} (${reader.kind}): ${readerText(reader, now)}`);
+  if (s.readers.length === 0) lines.push("  read by no schedule; a view, a trick or a reader with its own position may read it");
+  lines.push(`  position: ${s.position}`);
   for (const run of s.runs) {
     const counts = run.counts === undefined ? "" : ` ${run.counts.returned} read, ${run.counts.added} added, ${run.counts.changed} changed, ${run.counts.gone + run.counts.ended} left`;
     const flags = [run.baseline === true ? "baseline" : "", run.unchanged === true ? "unchanged" : "", run.detail ?? ""].filter((flag) => flag !== "").join(", ");

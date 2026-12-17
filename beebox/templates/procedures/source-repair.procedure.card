@@ -14,8 +14,11 @@ steps:
     run:
       agents:
         - prompt: |-
-            The directive above names a source card, and sometimes one target
-            of it. That source's recipe stopped working because the site
+            The directive above names a source card, and sometimes one or
+            more targets of it. With several, take each target through the steps:
+            "stop" below means that this target is done. Before you finish, run
+            `bbx source status <Name>` and go on with any named target that is
+            still failing. That source's recipe stopped working because the site
             changed, or the recipe reported `needs-review`: it read the
             site and could not trust what it read. Read
             `box-docs/sources.md` first.
@@ -31,10 +34,15 @@ steps:
                is `gone`, look for its new address. For `needs-review`, the
                failure's detail says what the recipe expected and what it
                got: look at the site yourself and decide which is true.
-               When the site is right (the list really has 3 items now),
-               the recipe's own check is what to change, and step 6 will
-               not let you keep that without asking, because records go
-               `gone`: tell the person (step 7). When the recipe read the
+               A detail like "86 of 90 records are not in this read" comes
+               from the box, which holds back a large drop. When the site
+               itself shows the short list (the term ended, the sale is
+               over), the drop is real. Count what the site shows, run
+               `bbx source run <Name> --accept-drop "<target>" --remaining
+               <count>` (no target name for a source without targets). You
+               decide this; do not ask the person. That target is done. When the
+               recipe's own check refused a read that was right, that check
+               is what to change. When the recipe read the
                site wrongly, repair it as below. When the site was wrong
                for a moment and reads correctly now, run
                `bbx source run <Name>` and stop.
@@ -51,8 +59,9 @@ steps:
             5. Run `bbx source run <Name> --dry-run --recipe <recipe>-candidate`.
                It reads the site, stores nothing, and prints: a summary
                line; each target's outcome (`targets: A=ok, B=ok`); the
-               stored records the last good read returned that this read
-               did not (`missing from this read: ...`); and then the changes
+               current records this read did not return (`missing from this
+               read ...`); the records that came back broken (`records that
+               cannot be used: ...`); and then the changes
                the result would make. Run `bbx source list --json` too: if
                another source has the same `recipe`, dry-run the candidate
                for that source as well.
@@ -61,7 +70,8 @@ steps:
                the printed changes contain no `gone`, no `ended` and no
                `changed` line (new `added` records are fine); the `targets:`
                line says `complete`, or lists every target that
-               `bbx source status` shows as still read, each `ok`; and the `missing from this read` line says `none`. A
+               `bbx source status` shows as still read, each `ok`; and the `missing from
+               this read` and `records that cannot be used` lines say `none`. A
                `recent` source never prints `gone`, so for it the missing
                line is the check that matters. If any of these cannot be
                shown (the dry run failed, or answered unchanged), do not
@@ -74,8 +84,11 @@ steps:
                commit the recipe with a message that says what changed on
                the site.
             7. Otherwise leave the candidate directory in place, change
-               nothing else, and tell the person with `bbx notify`, target
-               `card:<source card path>`: what changed on the site, and what
+               nothing else, and tell the person with
+               `bbx source tell <Name> "<title>" --body "<text>"` (not
+               `bbx notify`: this also marks the failure as answered, so the
+               person is not told again tomorrow; with several targets, add
+               `--target "<target>"` so that only this one is): what changed on the site, and what
                the candidate would change in their records (how many would
                be marked gone or changed, or how many fewer it reads). The
                scheduled run keeps using the old recipe until they decide.

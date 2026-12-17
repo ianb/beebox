@@ -13,7 +13,7 @@ import * as path from "node:path";
 import type { z } from "zod";
 import type { RecipeRequest, RecipeRun } from "../recipe.js";
 import type { Coverage, FileRef, KeepRecord, RunFailure, RunOk, RunResult, SourceRecord, Warning } from "../result.js";
-import { makeFetcher, type FetchOptions, type FetchOutcome, type Transport } from "./fetch.js";
+import { makeFetcher, type FetchOptions, type FetchOutcome, type RetryPolicy, type Transport } from "./fetch.js";
 import { makeRender, type Renderer, type RenderOptions } from "./render.js";
 
 export interface OkOptions {
@@ -111,11 +111,19 @@ function withoutCoverage(opts: OkOptions | undefined): Omit<OkOptions, "coverage
   return rest;
 }
 
+export interface DefinitionInput {
+  request: RecipeRequest;
+  transport: Transport;
+  /** How a failed fetch is tried again; given only for the network. */
+  retry?: RetryPolicy | undefined;
+  renderer?: Renderer;
+}
+
 /** Run a definition for one request. The result is not yet validated; the runner does that. */
-export async function runDefinition<P>(definition: SourceDefinition<P>, { request, transport, renderer }: { request: RecipeRequest; transport: Transport; renderer?: Renderer }): Promise<RecipeRun> {
+export async function runDefinition<P>(definition: SourceDefinition<P>, { request, transport, retry, renderer }: DefinitionInput): Promise<RecipeRun> {
   const params = definition.params.safeParse(request.params);
   if (!params.success) throw new RecipeParamsError(request.source, params.error.message);
-  const fetcher = makeFetcher({ transport, http: request.http });
+  const fetcher = makeFetcher({ transport, http: request.http, retry });
   // A built-in recipe is given no renderer: none of them reads a page that needs one.
   const rendered = makeRender(renderer ?? noRenderer);
   const render: SourceContext<P>["render"] = (url, opts) => {

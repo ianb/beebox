@@ -6,16 +6,20 @@
  */
 
 import { err, ok, type Result } from "../../../shared/result.js";
-import { failureDetail, isFailure, type FailureKind, type RunFailure, type RunOk, type RunResult, type Warning } from "../result.js";
+import { failureDetail, isFailure, type FailureKind, type RunFailure, type RunOk, type MalformedRecord, type RunResult, type Warning, type AcceptDrop, type DropRefusal } from "../result.js";
 import type { Change, ChangeBody, Episode, RunEntry, StoreMeta, StoreState, TargetState } from "../state.js";
-import { effectiveResult, type SourceDecl } from "./precheck.js";
+import { effectiveResult, type Effective, type SourceDecl } from "./precheck.js";
 import { applyRecords } from "./records.js";
+import type { ReadEvidence } from "./screen.js";
 
 export interface ApplyInput {
   result: RunResult;
   decl: SourceDecl;
   /** ISO time of the run. */
   now: string;
+  /** Returned items that are not records. */
+  malformed?: readonly MalformedRecord[];
+  acceptDrop?: AcceptDrop | undefined;
 }
 
 export interface Applied {
@@ -24,6 +28,10 @@ export interface Applied {
   runEntry: RunEntry;
   /** The result acted on: the recipe's, or the failure a check replaced it with. */
   result: RunResult;
+  /** What the recipe itself returned; absent when it read nothing. */
+  evidence?: ReadEvidence;
+  /** How many records `acceptDrop` marked gone. Zero: the read no longer showed the drop. Absent without it, and when its part was not read or not believed. */
+  accepted?: number;
 }
 
 /** The schema changed and stored records fail the new one. Nothing is stored. */
@@ -93,20 +101,20 @@ function applyTargets(meta: StoreMeta, { result, now }: { result: RunOk; now: st
   return out;
 }
 
-/** A covered record count below this is too small for the "fell by half" warning. */
-const COUNT_FELL_MIN = 4;
-
-function derivedWarnings(failed: Record<string, FailureKind>, counts: { before: number; left: number }): Warning[] {
-  const warnings: Warning[] = [];
-  const failedNames = Object.keys(failed);
-  if (failedNames.length > 0) warnings.push({ code: "partial", message: `not read this run: ${failedNames.join(", ")}` });
-  if (counts.before >= COUNT_FELL_MIN && counts.left * 2 > counts.before) {
-    warnings.push({ code: "count-fell", message: `${counts.left} of ${counts.before} records left in one run` });
-  }
-  return warnings;
+/** The warning that names the parts of an `ok` run that were not read. */
+function partialWarning(failed: Record<string, FailureKind>): Warning[] {
+  const names = Object.keys(failed);
+  return names.length === 0 ? [] : [{ code: "partial", message: `not read this run: ${names.join(", ")}` }];
 }
 
-function applyOk(state: StoreState, { result, decl, now }: { result: RunOk; decl: SourceDecl; now: string }): Applied {
+interface OkInput {
+  result: RunOk;
+  screened: Pick<Effective, "setAside" | "acceptedGone">;
+  decl: SourceDecl;
+  now: string;
+}
+
+function applyOk(state: StoreState, { result, screened, decl, now }: OkInput): Applied {
   const bodies: ChangeBody[] = [];
   if (state.meta.episode !== undefined) bodies.push({ kind: "status", status: "ok" });
   const { episode: _closed, ...rest } = state.meta;
@@ -122,7 +130,7 @@ function applyOk(state: StoreState, { result, decl, now }: { result: RunOk; decl
   if (sourceBaseline) bodies.push({ kind: "status", status: "baseline" });
   const targets = applyTargets(state.meta, { result, now });
   const isBaseline = (target: string | undefined): boolean => sourceBaseline || (target !== undefined && targets.fresh.has(target));
-  const records = applyRecords(state.records, { result, decl, now, isBaseline });
+  const records = applyRecords(state.records, { result, decl, now, isBaseline, setAside: screened.setAside, acceptedGone: screened.acceptedGone });
   bodies.push(...targets.bodies, ...records.changes);
 
   const { changes, nextSeq } = number(bodies, { meta: state.meta, now });
@@ -134,8 +142,7 @@ function applyOk(state: StoreState, { result, decl, now }: { result: RunOk; decl
     targets: targets.targets,
     ...(result.cursor === undefined ? {} : { cursor: result.cursor }),
   };
-  const left = records.counts.gone + records.counts.ended;
-  const warnings = [...result.warnings, ...derivedWarnings(targets.failed, { before: records.coveredBefore, left })];
+  const warnings = [...result.warnings, ...partialWarning(targets.failed)];
   const runEntry: RunEntry = {
     at: now,
     kind: "ok",
@@ -149,15 +156,22 @@ function applyOk(state: StoreState, { result, decl, now }: { result: RunOk; decl
 
 /**
  * Apply one run result. A failure changes no record and opens an episode; an
- * `ok` result is first checked (account, `unchanged`, record shape), then the
- * schema edit rule, then the record rules. The only refusal is a schema edit
- * that stored records fail.
+ * `ok` result is first checked (account, `unchanged`, what of it to believe),
+ * then the schema edit rule, then the record rules. Nothing is stored when a
+ * schema edit fails stored records, or when a drop to accept is not the one
+ * that was seen.
  */
-export function applyRun(state: StoreState, input: ApplyInput): Result<Applied, SchemaRefusal> {
+export function applyRun(state: StoreState, input: ApplyInput): Result<Applied, SchemaRefusal | DropRefusal> {
   const { decl, now } = input;
-  const result = effectiveResult(state, input);
-  if (isFailure(result)) return ok(applyFailure(state, { failure: result, now }));
+  const effective = effectiveResult(state, { ...input, malformed: input.malformed ?? [] });
+  if ("kind" in effective) return err(effective);
+  const { result, evidence } = effective;
+  const about = {
+    ...(evidence === undefined ? {} : { evidence }),
+    ...(effective.settled ? { accepted: effective.acceptedGone.size } : {}),
+  };
+  if (isFailure(result)) return ok({ ...applyFailure(state, { failure: result, now }), ...about });
   const refusal = checkSchemaEdit(state, decl);
   if (refusal !== null) return err(refusal);
-  return ok(applyOk(state, { result, decl, now }));
+  return ok({ ...applyOk(state, { result, screened: effective, decl, now }), ...about });
 }

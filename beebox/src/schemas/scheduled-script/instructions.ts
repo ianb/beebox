@@ -31,7 +31,7 @@ Scheduled scripts define a command to run, or a notification to send, on a sched
 - **runs**: The command to execute. Runs with cwd set to box root. A card has exactly one of \`runs\` and \`notify\`.
 - **notify**: Send the boxholder a notification instead of running a command: \`{title, body?, loudness?, target?, context?}\`. No agent and no shell run; the tick sends it. \`loudness\` is \`dot\`, \`quiet\`, or \`loud\` (default \`loud\` with \`requested-by: boxholder\`, else \`quiet\`). \`target\` is where a tap lands (default \`chat:new\`); a nudge to go do something in a place targets that place, which must have its landmark card: \`chat:new:<place directory>\` starts a new chat there, \`place:<place directory>\` opens its latest chat. \`context\` is a card path added to the body as a last line \`Context: <path>\`.
 - **requested-by**: \`boxholder\` when the boxholder asked for this schedule (a reminder asked for in chat). Leave it out for schedules the box set up itself.
-- **Schedule memory** (\`runs\` only): each run's environment has \`BBX_SINCE_COMMIT\` (the box HEAD at this schedule's previous run; the first run sees no changes), \`BBX_SINCE_TIME\` (the previous run's time, empty on the first run), \`BBX_CARRY_IN\` (the value the previous run left), \`BBX_CARRY_OUT\` (a file path: write up to 4 KB there to pass to the next run; leave it empty to keep the previous value), and \`BBX_SUMMARY_FILE\` (where \`bbx run-summary\` writes; see Run summaries). \`bbx changes\` lists the cards changed since \`BBX_SINCE_COMMIT\`.
+- **Schedule memory** (\`runs\` only): each run's environment has \`BBX_SINCE_COMMIT\` (the box HEAD at this schedule's previous run; the first run sees no changes), \`BBX_SINCE_TIME\` (the previous run's time, empty on the first run), \`BBX_CARRY_IN\` (the value the previous run left), \`BBX_CARRY_OUT\` (a file path: write up to 4 KB there to pass to the next run; leave it empty to keep the previous value; what you write is kept even when the run fails, and the whole \`runs:\` line shares the one value, so a script that writes it needs a schedule without \`bbx source\` commands), and \`BBX_SUMMARY_FILE\` (where \`bbx run-summary\` writes; see Run summaries). \`bbx changes\` lists the cards changed since \`BBX_SINCE_COMMIT\`.
 - **description**: Human-readable summary of what this schedule does.
 - **reason**: Why this schedule exists. Either a plain string, or \`{text?, ref?}\` to link to a related card.
 - **create-after-success**: Optional array of \`{path, args?}\` entries. Create a card at \`path\` after successful execution; \`args\` are template arguments. Skipped if the target file already exists.
@@ -88,7 +88,7 @@ runs: >
 
 ## Example: a watch on a web data source
 
-A source (\`box-docs/sources.md\`) keeps what a website said. A watch over it is a schedule whose command is \`bbx source watch\` (changes since this schedule's last run; the position moves only when the command exits 0) or \`bbx source due\` (records whose date is near):
+A source (\`box-docs/sources.md\`) keeps what a website said. A watch over it is a schedule whose command is \`bbx source watch\` (changes since its last run; its position moves only when the command exits 0) or \`bbx source due\` (records whose date is near):
 
 \`\`\`yaml
 cron: "15 * * * *"

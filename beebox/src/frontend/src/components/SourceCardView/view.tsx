@@ -2,14 +2,14 @@
  * SourceCardView: the page of a source card (`schemas/source/`). The card's
  * own text leads (what the source is for), then the state the server read
  * from the source's store: status, last read or what is wrong, each part,
- * record counts and the latest runs. A login failure links to the box browser,
+ * record counts, the schedules that read it and the latest runs. A login failure links to the box browser,
  * where the person logs in.
  */
 
 import { useParams } from "@tanstack/react-router";
 import { withBase } from "../../api";
 import type { RendererProps } from "../../file-type-registry";
-import { countsLine, runRows, sourceNameOf, stateLine, statusLine, targetLines, type SourceSummaryData } from "../../lib/source-card-text";
+import { countsLine, readerLines, runRows, sourceNameOf, stateLine, statusLine, targetLines, type SourceSummaryData } from "../../lib/source-card-text";
 import { useBoxNow } from "../../lib/box-clock";
 import { trpc } from "../../lib/trpc/client";
 import { MarkdownCardView } from "../MarkdownCardView/view";
@@ -72,6 +72,14 @@ function SourceState({ summary, now }: { summary: SourceSummaryData; now: number
       </List>
     </Stack>}
     <Text>{countsLine(summary.counts)}</Text>
+    <Stack gap="xs" as="section">
+      <Heading level={3}>Read by</Heading>
+      {summary.readers.length === 0
+        ? <Text tone="muted">No schedule. A view or a trick may read it.</Text>
+        : <List gap="xs">
+          {readerLines(summary.readers, now).map((reader) => <li key={reader.key}><Text tone={reader.held ? "danger" : "default"}>{reader.text}</Text></li>)}
+        </List>}
+    </Stack>
     <Stack gap="xs" as="section">
       <Heading level={3}>Latest runs</Heading>
       <RunsTable runs={summary.runs} now={now} />

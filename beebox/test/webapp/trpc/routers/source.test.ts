@@ -33,7 +33,7 @@ void test("the summary of a source that has read once", async (t) => {
   const caller = appRouter.createCaller(trpcContext({ boxRoot: box.root }));
   const summary = await caller.source.summary({ name: "Jobs" });
   t.check({ name: summary.name, status: summary.status, recipe: summary.recipe, latest: summary.latest, counts: summary.counts, runs: summary.runs.length }, {
-    name: "Jobs", status: "active", recipe: "jobs", latest: "ok", counts: { active: 2, gone: 0 }, runs: 1,
+    name: "Jobs", status: "active", recipe: "jobs", latest: "ok", counts: { active: 2, missing: 0, gone: 0 }, runs: 1,
   });
 });
 

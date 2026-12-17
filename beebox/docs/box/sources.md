@@ -88,9 +88,16 @@ are kept after they leave the site. There is no default.
 
 A record "left" when it was marked gone, when it scrolled off a `recent`
 list, or when its target was taken out of the params. A record still on the
-site is never dropped. Pick from what the person will ask later: "what did
-that blog post last month say" needs the record kept; a busy feed nobody
-looks back on can keep a small count. Check a site for a feed (`<link rel="alternate">` in
+site is never dropped. Pick from what the person will ask later.
+
+In a `full-set` source a record is gone after two good reads in a row
+without it: sites leave an item out by mistake, and a "canceled" notice
+cannot be taken back. Until then it is *missing*: still current in views, and
+no change is written. `gone-after: 1` on the card believes the first read (a
+thing that sells in an hour, read every ten minutes); `gone-after: 3` is for a
+site that keeps dropping and returning items.
+
+Check a site for a feed (`<link rel="alternate">` in
 the page head, `/feed`, `/rss`, `/atom.xml`) before you write a recipe.
 
 ## Before you write a recipe: find the data URL
@@ -146,7 +153,7 @@ defineSource({
 
 - Always pass `waitFor`: without it the read can come back before the
   page's scripts have filled the list in. It is a CSS selector of one item.
-  The read waits up to 20 seconds
+  It need not be visible: an item in the HTML counts. The read waits up to 20 seconds
   for it; when it never appears the run fails as `changed`. A recorded
   response in a fixture case is not checked against it. For a list that
   can be empty, wait for the list's container, not for an item.
@@ -243,19 +250,21 @@ Rules for a recipe:
 - **Do not write to the site.** A recipe reads. If the person wants
   something done on a site (renew a book, book a slot), do it yourself in
   the box browser, with them.
-- **Ask for a review when the read cannot be trusted.** A recipe can often
-  see that something is wrong and cannot tell what: the list has 3 items
-  and the last read had 40, the pages of a list do not add up to the site's
-  own total, a field every item had is empty everywhere. Do not return
-  those records, and do not return an empty list. Return
+- **Ask for a review when the read cannot be trusted.** The box already
+  holds back a target (or a source without targets) that lost more than half
+  of its records in one read: it fails as `needs-review`, its stored records
+  stand, and an agent looks. Do not write that check yourself. For what only
+  the recipe can see (the pages of a list do not add up to the site's own
+  total, a field every item had is empty everywhere), return
   `{ kind: "needs-review", detail: "…" }` for the source, or for that target
-  in `coverage`. The stored records stand and nothing is marked gone. For a
-  source that is started, an agent is woken to look, unless the card's
-  `responses` says otherwise (see "When a source fails"). Write the `detail`
-  for that agent: what you expected and what you got. Compare against a
-  count the site states, or against the last read's count, which the recipe
-  keeps for itself in its `cursor`.
-- **Be polite.** One request per URL per run. `ctx.fetch(url, { conditional: true })`
+  in `coverage`, and none of its records. Write the `detail` for the agent who
+  will look: what you expected and what you got.
+- **Make the schema strict.** List in `required` every field an item always
+  has, with `minLength: 1` for text. One item that fails the schema is set
+  aside with a warning, and what was stored for it stands; when more than a
+  tenth of a target's items fail, the target fails as `changed`.
+- **Be polite.** One request per URL per run; `ctx.fetch` itself tries a
+  timeout or a 503 again, so do not write a retry. `ctx.fetch(url, { conditional: true })`
   sends the validators the site gave last time (when it gave any). When the
   answer has `unchanged: true` and that one URL is everything the source
   reads, return `ctx.unchanged()`. In a recipe with several URLs, read each
@@ -394,11 +403,9 @@ fingerprint. Then prove it with two cases: record the page twice, some
 time apart, and give the second case `"sameFingerprintsAs": "<first
 case>"`. It fails when a record both cases return has a different
 fingerprint. To check against the live site, run `bbx source run <Name>
---dry-run` some hours after a real run: it reads the site afresh (it sends
-no remembered validators, so the site does not answer "unchanged"),
-compares what it read with the stored records, saves nothing, and prints
-each difference as a change, with `before` and `after` for a `changed`
-record. Do both before `bbx source start`.
+--dry-run` some hours after a real run: it reads the site afresh,
+saves nothing, and prints each difference from the stored records as a
+change, with `before` and `after` for a `changed` record. Do both before `bbx source start`.
 
 To typecheck a recipe, run `pnpm exec tsc --noEmit` in the box:
 `beebox/sources` and `beebox/schema` carry their types.
@@ -417,9 +424,9 @@ bbx source start jobs
 
 ## Watches
 
-A watch is a scheduled script. Use these two commands; do not pipe
-`bbx source changes` into a filter, because that keeps no position and loses
-or repeats changes.
+A watch is a scheduled script that runs one of the two commands below. Each
+keeps its own place in the source's changes, so a second reader (a Sunday
+roundup beside daily alerts) is a second watch in a schedule of its own.
 
 **When something appears or changes:**
 
@@ -431,7 +438,7 @@ runs: >-
   sh -c 'bbx notify "New design role: $BBX_RECORD_TITLE ($BBX_RECORD_COMPANY)" --target chat:new'
 ```
 
-`watch` remembers the last change this schedule handled. A new watch starts
+`watch` remembers the last change it handled. A new watch starts
 from the moment its schedule card was created: it does not replay older
 changes. `--kind` takes
 `added`, `changed`, `gone`, `ended`, `returned` or `status`. `--match text`
@@ -449,6 +456,13 @@ is one change: `{ seq, at, kind, id, target? }` plus `data` (for `added`,
 next run, so a missed notice is sent later. The command must exit 0 when it
 looked and found nothing to do.
 
+A watch passes at most 50 changes a run with `--each`, or 500 without
+(`--max <n>`). Over that it passes nothing, tells the person once, and stays
+on hold: a site that renumbered its items would send a notice for each.
+`bbx source status` says HELD. Look at `bbx source changes <Name>`, then edit
+the command on the schedule card: a higher `--max` to pass them, or
+`--after <position>` (status prints it) to skip them.
+
 **Before a date (a reminder):**
 
 ```yaml
@@ -459,7 +473,7 @@ runs: >-
 ```
 
 `due` reads the stored records, never the site. It runs the command once per
-record and date, and skips a record the person dismissed. A date with no
+record and date, and skips a record that is missing or that the person dismissed. A date with no
 time (`2026-12-10`) counts as that whole day by the box's own calendar. A command that fails is tried
 again on the next run while the date is still inside the window. Always give
 `--max-age`: when the source has not been read for that long, the watch
@@ -488,24 +502,18 @@ Try a watch before the source is started:
 runs the command for real, with `bbx notify` printing its notice and
 sending nothing, and does not move the watch's position. When no change is
 waiting it uses the latest matching change, or a stored record as a sample
-`added` change.
-
-With `--dry-run`, anything else the command does (writing a card or a
+`added` change. Anything else the command does (writing a card or a
 calendar file, starting an agent) still happens. The command's environment
 has `BBX_NOTIFY_DRY_RUN=1` for a command that wants to hold those back.
 
-A scheduled watch over a `building` source does not run its command. It
-prints the changes (or due records) the command would have received, and
-keeps no position, so a source can stay `building` for days while its
-schedules run. `--dry-run` is the only way a command runs before
-`bbx source start`.
+A scheduled watch over a `building` source does not run its command, prints
+what it would have received and keeps no position, so a source can stay
+`building` for days while its schedules run.
 
-A scheduled script that is not `bbx source watch` or `bbx source due` (a
-trick that reads `bbx source records`) is not covered by this. Try it as
+Try a scheduled trick that reads `bbx source records` as
 `BBX_NOTIFY_DRY_RUN=1 bbx trick <name>`, and write its schedule card only
 when it works. No other variable you set reaches a trick: pass a test mode
-as an argument. A test notice the person receives ("Canceled: …") is a
-false alarm.
+as an argument.
 
 The command also gets `BBX_SOURCE_LATEST` (`ok`, or the failure kind of the
 source's latest run) and `BBX_SOURCE_AS_OF` (its last good read), so a
@@ -517,14 +525,30 @@ writes; `box-docs/card-calendar.md`, "Writing an event from a script", says
 where, how to change one and how to remove one. Use an agent in a watch only when the decision
 needs judgment (`bbx judge`), and never for every run.
 
+## A reader that is not a watch
+
+When something other than a schedule does the work (a publish that lists what
+is new since the last one, a card you write when asked), it keeps its own
+place:
+
+```bash
+bbx source changes jobs --json --after k3f9a2c1:971   # { position, gap, changes }
+```
+
+Do the work, then save the new `position` *in what you made* (a field on the
+changelog card), in the same commit. If the work fails, nothing is saved and
+the next run covers it. Start from the position `bbx source status` prints to
+read only what comes next. Copy a position as it is. `gap` says why some
+changes may repeat or are lost (pruned, or the store was rebuilt).
+
 ## Reading a source yourself
 
 ```bash
 bbx source list                         # every source and its state
-bbx source status jobs                  # what is failing and since when, each target, the last runs
+bbx source status jobs                  # what is failing and since when, each target, who reads it and how far, the last runs
 bbx source records jobs                 # a header line with asOf, then one JSON line per record: id, data, at, firstSeen, lastSeen, files. Gone records need --include-gone; warnings are in status
 bbx source records jobs --at 2026-03-01 # a best-effort view of an earlier time; it says when the change log does not reach back
-bbx source changes jobs --after 0       # the change log
+bbx source changes jobs                 # the change log; the position to save goes to stderr
 bbx source mark jobs acme:1 dismissed   # the person's mark: seen, dismissed or starred
 ```
 
@@ -544,15 +568,14 @@ last records.
 | Failure | Meaning | What happens | What you do |
 |---|---|---|---|
 | `auth-required` | The site wants a login, or refused the token the recipe sent | The person gets one notice | Nothing to the recipe. The person renews the token the recipe uses; the next run resumes. Logging in to the box browser does not help yet (see Limits) |
-| `changed` | The page no longer has what the recipe expects | The `source-repair` procedure runs once; another repair needed for the same source within a day sends a notice instead | If asked: repair as that procedure says, as a candidate, with `--dry-run` |
+| `changed` | The page no longer has what the recipe expects | The `source-repair` procedure runs once, for every target that failed in that run. Still failing a day later, or broken again within the day, the person gets a notice | If asked: repair as that procedure says, as a candidate, with `--dry-run` |
 | `blocked` | The site refuses the box | One notice | Tell the person. Do not work around a block |
-| `needs-review` | The recipe read the site and could not trust what it read | The `source-repair` procedure runs once (`bbx source status` shows the recipe's `detail`); another within a day sends a notice instead | If asked: look at the site and at what the recipe returned, as that procedure says |
+| `needs-review` | A read that cannot be trusted: the recipe said so, or more than half of the records were not in it | As `changed`. `bbx source status` shows the `detail` | Look at the site. When it really shows the short list (the term ended), count it and run `bbx source run <Name> --accept-drop "<target>" --remaining <count>`; you decide this, not the person. Otherwise repair the recipe |
 | `gone` | The page no longer exists | Whole source: one notice, and the source is marked gone. One target: the repair procedure looks for its new address | Ask whether there is a new address |
 | `unreachable`, `rate-limited` | The site is down or slowing us | Nothing for a day, then one notice | Usually nothing. For `rate-limited`, lower the cadence |
 
 "It read 17 of 20 companies" means three targets failed. Their postings are
-untouched until those companies are read again. They are not gone. Each
-failed target gets its own response from the table above.
+untouched, not gone, until those companies are read again.
 
 A target you take out of the params stops being read. Its records are kept
 but no longer count as current (views and `due` leave them out);
@@ -578,15 +601,14 @@ A source's `responses` field replaces a default, per failure kind, with
   whose lists mean different things are separate sources.
 - **Pictures.** `ctx.saveFile` keeps a fetched image with its record.
   `bbx judge` reads text, not images, and a notice carries text and a
-  link, not a file: a watch can link to the record's file, and "tell me
+  link, not a file: a watch can link to the record's file (which is
+  deleted with its record; copy one that a card keeps), and "tell me
   when the picture shows X" needs you to look at the file yourself.
 - `--until` stops the runs and says nothing. For "tell me if it never
   happened", add a one-time schedule at the end date that reads the
   records and the source's status and sends the closing message.
 - To show records of
   different shapes together, use a view over several sources.
-- A record the card's `retention` drops is forgotten: if the site lists it
-  again, it is announced as new.
 - A watch does not write to a site either. Renewing, booking and buying are
   done in the box browser with the person.
 - Records are not cards and are not in search. To keep one, write a card
@@ -597,9 +619,12 @@ A source's `responses` field replaces a default, per failure kind, with
 `bbx source stop <Name>` stops it and keeps its records;
 `bbx source start <Name>` resumes it. Stop disables the
 source's schedule and the watch schedules whose command names the source
-directly (`bbx source watch <Name>`, `bbx source due <Name>`); disable by
+directly; it leaves a schedule that also reads another source on, where the
+commands over this one do nothing. Disable by
 hand a watch that reaches it through a script. A recipe ends its own source
 by returning `ctx.ok(records, { finished: { reason: "delivered" } })`: the
 source stops being read, and its watches keep running so the last change is
 delivered; disable them afterward. To remove a source, `bbx rm` its card,
-its schedule card and its watches' cards.
+its schedule card and its watches' cards. Once a month the `source-review`
+procedure looks at sources that keep failing, went quiet or were never
+finished, and asks the person before it slows or stops one.

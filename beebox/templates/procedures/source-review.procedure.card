@@ -1,0 +1,41 @@
+---
+name: source-review
+description: |-
+  Monthly look at the web sources that keep failing, have gone quiet, read far
+  more often than they change, or were never finished. Fixes settings, and asks
+  the person before slowing or stopping one. Skips with no agent when no
+  source needs a look.
+steps:
+  - id: review
+    description: Give every source in the brief an outcome
+    precheck:
+      shells:
+        - |-
+          bbx engine source-review check
+          # Prints the brief (instructions + sources) for the agent; exits
+          # CHECK_SKIP_CODE (75) when no source needs a look.
+      whys:
+        - |-
+          No need to invoke an agent when no source has failed for two
+          weeks, gone two months without a change, or been left unfinished,
+          or every such source was reviewed in the last six months.
+      pass-output: true
+    run:
+      agents:
+        - prompt: |-
+            The precheck output above is a source review brief: how to work
+            it, then the sources. Give every source in it an outcome, and
+            record each one as the brief says. Commit your edits.
+
+            GIT: Do NOT add Co-Authored-By to commits. The system adds the
+            appropriate trailers automatically.
+          max-turns: 40
+    validate:
+      shells:
+        - bbx engine source-review verify
+      whys:
+        - |-
+          A source with no outcome would be looked at again next month with
+          no sign that this review saw it.
+      severity: review
+---

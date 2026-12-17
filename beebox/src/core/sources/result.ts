@@ -6,6 +6,7 @@
  */
 
 import { z } from "zod";
+import { isRecord } from "../../shared/is-record.js";
 
 export const FAILURE_KINDS = ["auth-required", "blocked", "changed", "rate-limited", "unreachable", "gone", "needs-review"] as const;
 export type FailureKind = (typeof FAILURE_KINDS)[number];
@@ -77,6 +78,41 @@ export type RunOk = z.infer<typeof RunOkSchema>;
 export const RunResultSchema = z.union([RunOkSchema, RunFailureSchema]);
 export type RunResult = RunOk | RunFailure;
 
+/** A returned item that is not a record: it has no usable id, or a field of the wrong type. */
+export interface MalformedRecord {
+  /** Its id, when that much is usable: the stored record was seen, and is not absent. */
+  id?: string;
+  /** The part it names, when it names one. */
+  target?: string;
+  message: string;
+}
+
+const LooseResultSchema = z.union([RunOkSchema.extend({ records: z.array(z.unknown()) }), RunFailureSchema]);
+
+/** Parse a recipe's raw result. Each record is parsed on its own, so one malformed item does not reject the run. */
+export function parseRunResult(raw: unknown): { ok: true; result: RunResult; malformed: MalformedRecord[] } | { ok: false; detail: string } {
+  const loose = LooseResultSchema.safeParse(raw);
+  if (!loose.success) return { ok: false, detail: loose.error.message };
+  if (loose.data.kind !== "ok") return { ok: true, result: loose.data, malformed: [] };
+  const records: SourceRecord[] = [];
+  const malformed: MalformedRecord[] = [];
+  for (const item of loose.data.records) {
+    const parsed = SourceRecordSchema.safeParse(item);
+    if (parsed.success) {
+      records.push(parsed.data);
+      continue;
+    }
+    const target = isRecord(item) ? item["target"] : undefined;
+    const id = RecordId.safeParse(isRecord(item) ? item["id"] : undefined);
+    malformed.push({
+      ...(id.success ? { id: id.data } : {}),
+      ...(typeof target === "string" && target !== "" ? { target } : {}),
+      message: id.success ? "not a record: a field has the wrong type, or is not one a record has" : "not a record: it needs an id from the site, as text",
+    });
+  }
+  return { ok: true, result: { ...loose.data, records }, malformed };
+}
+
 export function isKeep(record: SourceRecord): record is KeepRecord {
   return "keep" in record;
 }
@@ -100,3 +136,16 @@ export function failureDetail(failure: RunFailure): string {
       return failure.detail;
   }
 }
+
+/** "This drop is real": an agent looked at the site and saw this many records. */
+export interface AcceptDrop {
+  /** Absent for a source without targets. */
+  target?: string | undefined;
+  /** The fewest records the read must return, so that a worse read than the one looked at is not accepted. */
+  remaining: number;
+}
+
+/** Nothing was accepted, and nothing is stored. */
+export type DropRefusal =
+  | { kind: "no-such-part"; target: string | undefined; targets: string[] }
+  | { kind: "fewer-than-seen"; returned: number; remaining: number };

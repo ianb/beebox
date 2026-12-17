@@ -54,7 +54,7 @@ declare module "beebox/view-widgets" {
     card: { path: string },
     readFile: (path: string) => Promise<string>,
   ): Promise<{
-    records: Array<{ id: string; data: unknown; target?: string; at?: string; firstSeen: string; lastSeen: string; marks: Array<"seen" | "dismissed" | "starred"> }>;
+    records: Array<{ id: string; data: unknown; target?: string; at?: string; firstSeen: string; lastSeen: string; missingSince?: string; marks: Array<"seen" | "dismissed" | "starred"> }>;
     asOf: string | null;
     latest: string | null;
     failing: { kind: string; since: string } | null;

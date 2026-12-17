@@ -67,6 +67,7 @@ process-retrospective.scheduled-script.card
 question-review.scheduled-script.card
 refresh-intentions.scheduled-script.card
 refresh-maps.scheduled-script.card
+source-review.scheduled-script.card
 todo-review.scheduled-script.card`);
 
   // The working tree is clean — everything is committed, nothing left untracked:
@@ -101,6 +102,7 @@ question-review.procedure.card
 refresh-intentions.procedure.card
 refresh-maps.procedure.card
 source-repair.procedure.card
+source-review.procedure.card
 todo-review.procedure.card`);
 
   // The stock agent-backed procedures use portable tiers, so a fresh box never

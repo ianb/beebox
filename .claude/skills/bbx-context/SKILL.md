@@ -31,7 +31,7 @@ Box instruction files are named `AGENTS.md`: Claude Code and Codex both read the
 
 To trim an oversized root file (the `instruction-file-size` lint warns at 12,000 chars), follow `beebox/box-docs/reducing-instruction-file.md`, generated from `beebox/src/core/docs-gen/package-docs/reducing-instruction-file-doc.ts`.
 
-For wording that agents follow, and for a written rule that still gets ignored, see "Writing rules that get followed" in `beebox/docs/prompts/review.md`.
+Word a limit by its status, "not yet" or "by design": an agent repeats a flat "cannot" to its person as fact. For wording that agents follow, and for a written rule that still gets ignored, see "Writing rules that get followed" in `beebox/docs/prompts/review.md`.
 
 ## Box content is data
 

@@ -5,12 +5,12 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { countsLine, runRows, sourceNameOf, stateLine, statusLine, targetLines, type SourceSummaryData } from "../../src/lib/source-card-text.js";
+import { countsLine, readerLines, runRows, sourceNameOf, stateLine, statusLine, targetLines, type SourceSummaryData } from "../../src/lib/source-card-text.js";
 
 const NOW = Date.parse("2026-03-05T10:00:00.000Z");
 const base: SourceSummaryData = {
   name: "Jobs", cardRel: "_config/sources/Jobs.source.card", status: "active", recipe: "jobs", onDemand: false,
-  targets: {}, counts: { active: 12, gone: 3 }, runs: [],
+  targets: {}, counts: { active: 12, missing: 2, gone: 3 }, position: "a3f9a2c1:9", readers: [], runs: [],
 };
 
 void test("the name is the card's file stem", async (t) => {
@@ -60,10 +60,25 @@ void test("each part, counts and runs", async (t) => {
     { name: "acme", text: "Read 1h ago", failing: false },
     { name: "globex", text: "Blocked by the site since Mar 4", failing: true },
   ]);
-  t.check(countsLine(summary.counts), "12 current, 3 no longer on the site");
+  t.check(countsLine(summary.counts), "12 current (2 missing from the last read), 3 no longer on the site");
   t.check(runRows(summary.runs, NOW).map((r) => [r.when, r.outcome, r.read, r.added, r.changed, r.left, r.warnings]), [
     ["1h ago", "Read; 1 part not read", "10", "2", "1", "2", "one row skipped"],
     ["1d ago", "Logged out", "", "", "", "", ""],
     ["2d ago", "First read", "", "", "", "", ""],
+  ]);
+});
+
+void test("who reads the source, and how far each got", async (t) => {
+  const lastRun = "2026-03-05T08:00:00.000Z";
+  t.check(readerLines([
+    { schedule: "jobs-watch", kind: "watch", enabled: true, lastRun, waiting: 0 },
+    { schedule: "jobs-roundup", kind: "watch", enabled: true, lastRun, waiting: 1 },
+    { schedule: "jobs-flood", kind: "watch", enabled: true, lastRun, waiting: 412, held: true, lost: { from: 11, to: 60 } },
+    { schedule: "jobs-due", kind: "due", enabled: false },
+  ], NOW).map((line) => [line.text, line.held]), [
+    ["jobs-watch: last ran 2h ago, up to date", false],
+    ["jobs-roundup: last ran 2h ago, 1 change not looked at yet", false],
+    ["jobs-flood: last ran 2h ago, on hold: more changes came at once than it may pass (412 waiting), 50 older changes deleted before it read them", true],
+    ["jobs-due: not run yet, turned off", false],
   ]);
 });

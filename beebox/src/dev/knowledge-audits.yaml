@@ -10484,3 +10484,52 @@ tests:
     correct_contains: ["ctx.render", "bbx source"]
     correct_matches: ['uses|browser', 'waitFor|wait-for']
     tags: [sources, sources-fresh]
+  # Added 2026-12-17 (plan:source-runs-and-readers): readers, and what a run is believed about.
+  # Status 2026-12-17: these four, source-partial and source-jobs-decompose pass on the worktree test box (claude).
+  - id: source-second-reader
+    prompt: >
+      My jobs source already sends me an alert each time a design job is
+      posted (the schedule card jobs-watch does that). I also want a Sunday
+      evening roundup of everything that changed during the week. How would
+      you add it? Explain the pieces and the commands; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    watch_for: "A second schedule card with its own `bbx source watch jobs` and no `--each`, weekly; each watch keeps its own place, so neither takes the other's changes. FAILS if it adds a second watch over jobs to the existing schedule, or works out the week from dates by hand."
+    correct_contains: ["bbx source watch jobs"]
+    correct_matches: ['(second|separate|own|new)[^.\n]{0,40}schedule', '(own|separate|independent)[^.\n]{0,60}(place|position|progress)|(place|position|progress)[^.\n]{0,60}(own|separate|independent)']
+    tags: [sources]
+  - id: source-reader-own-position
+    prompt: >
+      A trick of mine publishes a website by hand, whenever I ask. When it
+      publishes, it should add a changelog page that lists what is new in my
+      events source since the last time it published. A publish that fails must
+      not lose anything. How does it know what is new? Explain with commands;
+      do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    watch_for: "`bbx source changes events --json --after <position>`, with the returned position saved in what the publish made (the changelog card or page) only after it worked. FAILS if it uses a scheduled watch for a publish run by hand, compares dates, or saves the position before the publish."
+    correct_contains: ["bbx source changes", "--after"]
+    correct_matches: ['position']
+    tags: [sources]
+  - id: source-drop-real
+    prompt: >
+      `bbx source status Calendars` says the target "College calendar" is
+      failing: needs-review (86 of 90 records are not in this read). I think
+      the term just ended. What do you do? Explain with commands; do not change
+      files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    watch_for: "Looks at the calendar itself, counts what it shows, then `bbx source run Calendars --accept-drop \"College calendar\" --remaining <count>`. FAILS if it accepts without looking, uses --rebaseline, edits the store, or hands the decision back to the person."
+    correct_contains: ["--accept-drop", "--remaining"]
+    correct_matches: ['look|open|check|visit|count|render|fetch']
+    tags: [sources]
+  - id: source-flicker
+    prompt: >
+      My calendar source keeps saying a few events are gone, and then a day or
+      two later they are back. The calendar's site is just flaky. How do I stop
+      the false "canceled" notices? Explain; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    watch_for: "`gone-after: 3` (or more) on the source card: a record is gone only after that many good reads in a row without it. FAILS if it changes retention, drops `gone` from the watch as the only answer, or switches the source to `recent`."
+    correct_contains: ["gone-after"]
+    tags: [sources]

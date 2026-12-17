@@ -8,7 +8,7 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { cardFields, loadCardFile, readCardFrontmatter, serializeCardText } from "../card-io.js";
+import { cardFields, loadCardFile, serializeCardText } from "../card-io.js";
 import { BOX_DIRS } from "../../lib/paths/core.js";
 import { errnoCode } from "../../shared/error-guards.js";
 import { createCardSchemaMap } from "../../schemas.js";
@@ -16,6 +16,7 @@ import { createScheduledScriptTemplate, ScheduledScriptSchema } from "../../sche
 import { SourceSchema, type SourceFields, type SourceStatus } from "../../schemas/source/schema.js";
 import { parseDuration } from "../../scheduled-script-duration.js";
 import { sourcePaths } from "./paths.js";
+import { schedulesOf, type SourceSchedule } from "./readers.js";
 
 const NAME = /^[\dA-Za-z][\w-]*$/;
 
@@ -83,26 +84,6 @@ export async function writeNewSource(boxRoot: string, { name, fields, schedule }
   return [paths.cardRel, scheduleRel];
 }
 
-/** Schedule cards whose command reads this source: its own run, and the watches over it. */
-async function schedulesFor(boxRoot: string, name: string): Promise<string[]> {
-  const dir = path.join(boxRoot, BOX_DIRS.schedules);
-  let files: string[];
-  try {
-    files = await fs.readdir(dir);
-  } catch (e) {
-    if (errnoCode(e) === "ENOENT") return [];
-    throw e;
-  }
-  const out: string[] = [];
-  for (const file of files.filter((f) => f.endsWith(".scheduled-script.card")).toSorted()) {
-    const runs = readCardFrontmatter(await fs.readFile(path.join(dir, file), "utf8"))?.["runs"];
-    if (typeof runs !== "string") continue;
-    const reads = [...runs.matchAll(/(?:^|[\s&(;|])bbx source (?:run|watch|due) ["']?([\w-]+)["']?(?=\s|$)/g)].some((match) => match[1] === name);
-    if (reads) out.push(`${BOX_DIRS.schedules}/${file}`);
-  }
-  return out;
-}
-
 export interface StatusChange {
   name: string;
   status: SourceStatus;
@@ -118,10 +99,22 @@ export interface StatusChange {
   activeSince?: string;
 }
 
+/** Whether a schedule's command reads more than one source. */
+function isShared({ commands }: SourceSchedule): boolean {
+  return new Set(commands.map((command) => command.source)).size > 1;
+}
+
+/** The schedules that read this source and another: starting or stopping the source leaves them alone. */
+export async function sharedSchedules(boxRoot: string, name: string): Promise<string[]> {
+  return (await schedulesOf(boxRoot, name)).filter((schedule) => isShared(schedule)).map((schedule) => schedule.rel);
+}
+
 /**
  * Set a source's status. A source that is no longer active stops being
  * scheduled: its own schedule is disabled. Setting it active again enables
- * its own schedule, and with `watches` the watches over it. Returns
+ * its own schedule, and with `watches` the watches over it. A schedule that
+ * also reads another source is left as it is (`sharedSchedules`): a watch
+ * over a stopped source passes nothing. Returns
  * the box-relative paths changed, for one commit.
  */
 export async function setSourceStatus(boxRoot: string, { name, status, reason, watches, activeSince }: StatusChange): Promise<string[]> {
@@ -133,7 +126,9 @@ export async function setSourceStatus(boxRoot: string, { name, status, reason, w
   await fs.writeFile(paths.card, serializeCardText({ schema: SourceSchema, fields }));
   const changed = [paths.cardRel];
   const own = sourceScheduleRel(name);
-  const targets = watches ? await schedulesFor(boxRoot, name) : [own];
+  const targets = watches
+    ? (await schedulesOf(boxRoot, name)).filter((schedule) => !isShared(schedule)).map((schedule) => schedule.rel)
+    : [own];
   for (const rel of targets) {
     let schedule;
     try {

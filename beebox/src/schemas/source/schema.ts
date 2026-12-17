@@ -52,6 +52,8 @@ export const SourceSchema = cardSchema("source", {
     schema: z.string().min(1).optional(),
     returns: z.enum(["recent", "full-set"]).optional(),
     ends: z.string().min(1).optional(),
+    // How many good reads in a row a record must be absent from before it is gone; two when absent.
+    "gone-after": z.number().int().positive().optional(),
     session: z.string().min(1).optional(),
     account: z.string().min(1).optional(),
     // Required: how long a record that left the site is kept is stated on the card, never implied.

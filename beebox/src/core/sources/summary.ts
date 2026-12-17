@@ -12,12 +12,17 @@ import { loadSource } from "./declare.js";
 import { SOURCE_CARD_SUFFIX, SOURCES_DIR } from "./paths.js";
 import { failureDetail, type FailureKind } from "./result.js";
 import type { Episode, RunEntry } from "./state.js";
-import { loadStore, readRuns } from "./store/core.js";
+import { formatPosition } from "./position.js";
+import { readersOf, type SourceReader } from "./readers.js";
+import { loadStore, readChanges, readRuns } from "./store/core.js";
 
 export interface Failing {
   kind: FailureKind;
   detail: string;
   since: string;
+  /** When an agent was woken to repair it. */
+  repairAt?: string;
+  /** When it was answered: the person was told. Before 2026-12-17, also when an agent was woken. */
   notifiedAt?: string;
 }
 
@@ -37,7 +42,12 @@ export interface SourceSummary {
   failing?: Failing;
   /** Per target. `unreportedSince`: the recipe stopped reading it then; its records are kept. */
   targets: Record<string, { lastOk?: string; failing?: Failing; unreportedSince?: string }>;
-  counts: { active: number; gone: number };
+  /** `missing`: those of the active ones that the last good read did not return. */
+  counts: { active: number; missing: number; gone: number };
+  /** The position at the end of the change log (`position.ts`): where a new reader starts to read only what comes next. */
+  position: string;
+  /** The schedules that read it; see `readers.ts` for what is not known. */
+  readers: SourceReader[];
   /** The latest runs, newest first. */
   runs: RunEntry[];
 }
@@ -47,6 +57,7 @@ const RUNS_SHOWN = 10;
 function failingOf(episode: Episode | undefined): { failing?: Failing } {
   if (episode === undefined) return {};
   const failing: Failing = { kind: episode.failure.kind, detail: failureDetail(episode.failure), since: episode.since };
+  if (episode.repairAt !== undefined) failing.repairAt = episode.repairAt;
   if (episode.notifiedAt !== undefined) failing.notifiedAt = episode.notifiedAt;
   return { failing };
 }
@@ -62,6 +73,8 @@ export async function summarizeSource(boxRoot: string, name: string): Promise<So
   }
   const gone = records.filter((r) => r.gone !== undefined).length;
   const { fields } = source;
+  const { changes, oldestSeq } = await readChanges(source.paths.storeDir, {});
+  const log = { storeId: meta.storeId, end: Math.max(meta.nextSeq - 1, changes.at(-1)?.seq ?? 0), oldestSeq };
   return {
     name,
     cardRel: source.paths.cardRel,
@@ -75,7 +88,9 @@ export async function summarizeSource(boxRoot: string, name: string): Promise<So
     ...(meta.lastAttempt === undefined ? {} : { lastAttempt: meta.lastAttempt }),
     ...failingOf(meta.episode),
     targets,
-    counts: { active: records.length - gone, gone },
+    counts: { active: records.length - gone, missing: records.filter((r) => r.missing !== undefined).length, gone },
+    position: formatPosition({ storeId: meta.storeId, seq: log.end }),
+    readers: await readersOf(boxRoot, { source: name, log, changes }),
     runs: (await readRuns(source.paths.storeDir)).slice(-RUNS_SHOWN).toReversed(),
   };
 }

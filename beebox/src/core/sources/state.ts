@@ -21,6 +21,8 @@ export const StoredRecordSchema = z.object({
   lastSeen: z.string(),
   /** In a `recent` source: the first read that listed the record's part of the site without it. Cleared when a run returns it. */
   offSince: z.string().optional(),
+  /** In a `full-set` source: absent from the last good read, and not yet believed gone. `reads`: good reads in a row without it. */
+  missing: z.object({ since: z.string(), reads: z.number().int().min(1) }).optional(),
   /** Set when the record left the site; the record stays as the card's retention says. */
   gone: z.object({ at: z.string(), kind: z.enum(["gone", "ended"]) }).optional(),
 });
@@ -30,7 +32,9 @@ export type StoredRecord = z.infer<typeof StoredRecordSchema>;
 const EpisodeSchema = z.object({
   failure: RunFailureSchema,
   since: z.string(),
-  /** Stamped when the response (a notice, a repair wake) was delivered. */
+  /** When an agent was woken to repair it. Still failing a day later, the person is told. */
+  repairAt: z.string().optional(),
+  /** Stamped when the person was told. */
   notifiedAt: z.string().optional(),
 });
 export type Episode = z.infer<typeof EpisodeSchema>;
@@ -50,6 +54,8 @@ export type TargetState = z.infer<typeof TargetStateSchema>;
 export const StoreMetaSchema = z.object({
   /** The next change's sequence number. Starts at 1 and never goes back. */
   nextSeq: z.number().int().min(1),
+  /** Names this numbering of changes in a reader's position (`position.ts`). Given at the first run; a rebaseline keeps it. */
+  storeId: z.string().optional(),
   /** A successful run has stored records (possibly zero). */
   baselined: z.boolean(),
   lastOk: z.string().optional(),
@@ -107,6 +113,8 @@ const RunCountsSchema = z.object({
   gone: z.number(),
   ended: z.number(),
   reappeared: z.number(),
+  /** Absent from this read and not yet believed gone. Left out when none. */
+  missing: z.number().optional(),
 });
 export type RunCounts = z.infer<typeof RunCountsSchema>;
 

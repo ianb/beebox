@@ -42,7 +42,7 @@ export const MEMORY_ENV = {
 const DeferMarkerSchema = z.object({ reason: z.enum(DEFER_REASONS) });
 
 /** The largest carry kept, in UTF-8 bytes. */
-const CARRY_MAX_BYTES = 4096;
+export const CARRY_MAX_BYTES = 4096;
 
 export interface RunMemory {
   env: Record<string, string>;

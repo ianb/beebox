@@ -31,7 +31,7 @@ export const STORE_FILES = {
   ignore: ".gitignore",
 } as const;
 
-class StoreCorruptError extends Error {
+export class StoreCorruptError extends Error {
   constructor(file: string, detail: string) {
     super(`source store file ${file} is not readable: ${detail}`);
     this.name = "StoreCorruptError";
@@ -163,7 +163,7 @@ export async function archiveStore(dir: string, now: string): Promise<string> {
     }
   }
   const fresh = emptyState();
-  await writeFileAtomic(path.join(dir, STORE_FILES.state), { content: `${JSON.stringify({ ...fresh.meta, nextSeq: meta.nextSeq }, null, 2)}\n` });
+  await writeFileAtomic(path.join(dir, STORE_FILES.state), { content: `${JSON.stringify({ ...fresh.meta, nextSeq: meta.nextSeq, storeId: meta.storeId }, null, 2)}\n` });
   return archive;
 }
 

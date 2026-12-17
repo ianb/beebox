@@ -1,14 +1,15 @@
 /**
  * The record rules: what an `ok` run's record list does to the stored
- * records. A record leaves only inside a part of the site the run read. See
- * plan:web-data-sources (Track A, rules 4 to 10).
+ * records. A record leaves only inside a part of the site the run read, and
+ * only after `goneAfter` good reads without it. See plan:web-data-sources
+ * (Track A, rules 4 to 10) and plan:source-runs-and-readers (Track C).
  */
 
 import { isDeepStrictEqual } from "node:util";
-import { isRecord } from "../../../shared/is-record.js";
 import { invariant } from "../../../shared/invariant.js";
 import { isKeep, type ReadRecord, type RunOk, type SourceRecord } from "../result.js";
 import type { ChangeBody, RunCounts, StoredRecord } from "../state.js";
+import { hasEnded } from "./ended.js";
 import type { SourceDecl } from "./precheck.js";
 
 export interface RecordsInput {
@@ -17,28 +18,16 @@ export interface RecordsInput {
   now: string;
   /** True when a new record of this target is stored without an `added` change. */
   isBaseline: (target: string | undefined) => boolean;
+  /** Stored ids that came back unusable: left exactly as they are. */
+  setAside: ReadonlySet<string>;
+  /** Stored ids whose absence somebody checked: gone at once. */
+  acceptedGone: ReadonlySet<string>;
 }
 
 export interface RecordsOutcome {
   records: StoredRecord[];
   changes: ChangeBody[];
   counts: RunCounts;
-  /** Active stored records inside the parts this run read, before it. */
-  coveredBefore: number;
-}
-
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-const DAY_MS = 86_400_000;
-
-/** True when the record's `ends` field is a time before `now`. A bare date ends when its day does. */
-function hasEnded(data: unknown, { ends, now }: { ends: string | undefined; now: string }): boolean {
-  if (ends === undefined || !isRecord(data)) return false;
-  const value = data[ends];
-  if (typeof value !== "string") return false;
-  const parsed = Date.parse(value);
-  if (Number.isNaN(parsed)) return false;
-  const end = DATE_ONLY.test(value) ? parsed + DAY_MS : parsed;
-  return end < Date.parse(now);
 }
 
 function sameContent(prior: StoredRecord, incoming: ReadRecord): boolean {
@@ -66,7 +55,7 @@ class Pass {
     if (isKeep(incoming)) {
       invariant(prior !== undefined, `keep for an unknown id reached the record rules: ${incoming.id}`);
       if (prior.gone !== undefined) this.reappear(prior, prior.data);
-      const { gone: _gone, offSince: _offSince, ...rest } = prior;
+      const { gone: _gone, offSince: _offSince, missing: _missing, ...rest } = prior;
       // A `keep` may move the record to another target (the site regrouped it).
       return { ...rest, ...(incoming.target === undefined ? {} : { target: incoming.target }), lastSeen: now };
     }
@@ -97,22 +86,29 @@ class Pass {
     return prior.target !== undefined && coverage.targets[prior.target] === "ok";
   }
 
-  /** True when a record this run did not return has left: only a `full-set` list says so. */
-  covers(prior: StoredRecord): boolean {
+  /** True when a record this run did not return may have left: only a `full-set` list says so. */
+  private covers(prior: StoredRecord): boolean {
     return this.input.decl.returns !== "recent" && this.reads(prior);
   }
 
   /** A stored record the run did not return. */
   unseen(prior: StoredRecord): StoredRecord {
     const { decl, now } = this.input;
-    if (prior.gone !== undefined) return prior;
+    if (prior.gone !== undefined || this.input.setAside.has(prior.id)) return prior;
     // A windowed list marks nothing gone; it notes the first read that no longer listed the record, for retention.
     if (decl.returns === "recent") return prior.offSince === undefined && this.reads(prior) ? { ...prior, offSince: now } : prior;
     if (!this.covers(prior)) return prior;
+    const { missing, ...rest } = prior;
     const kind = hasEnded(prior.data, { ends: decl.ends, now }) ? "ended" : "gone";
+    const reads = (missing?.reads ?? 0) + 1;
+    // One read without it may be the site's slip. Nothing is said until another good read agrees.
+    if (kind === "gone" && reads < decl.goneAfter && !this.input.acceptedGone.has(prior.id)) {
+      this.counts.missing = (this.counts.missing ?? 0) + 1;
+      return { ...rest, missing: { since: missing?.since ?? now, reads } };
+    }
     this.counts[kind] += 1;
     this.changes.push(withTarget({ kind, id: prior.id, data: prior.data }, prior.target));
-    return { ...prior, gone: { at: now, kind } };
+    return { ...rest, gone: { at: now, kind } };
   }
 }
 
@@ -120,7 +116,6 @@ export function applyRecords(priorRecords: StoredRecord[], input: RecordsInput):
   const pass = new Pass(input);
   const incomingById = new Map(input.result.records.map((r) => [r.id, r]));
   const priorIds = new Set(priorRecords.map((r) => r.id));
-  const coveredBefore = priorRecords.filter((r) => r.gone === undefined && pass.covers(r)).length;
   const records = priorRecords.map((prior) => {
     const incoming = incomingById.get(prior.id);
     return incoming === undefined ? pass.unseen(prior) : pass.seen(prior, incoming);
@@ -128,5 +123,5 @@ export function applyRecords(priorRecords: StoredRecord[], input: RecordsInput):
   for (const incoming of input.result.records) {
     if (!priorIds.has(incoming.id)) records.push(pass.seen(undefined, incoming));
   }
-  return { records, changes: pass.changes, counts: pass.counts, coveredBefore };
+  return { records, changes: pass.changes, counts: pass.counts };
 }

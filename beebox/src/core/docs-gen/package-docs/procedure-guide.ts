@@ -133,7 +133,10 @@ return a verdict, the check fails closed (a check you think gates never silently
 passes).
 
 Use \`instructions:\` for judgment a shell can't cheaply make ("the summary actually
-reflects the source"); keep objective, deterministic checks in \`shells:\`.
+reflects the source"); keep objective, deterministic checks in \`shells:\`. The
+judge sees what the diff did, not what was left undone, and agents stop early on
+long lists. When the work can be counted, add a shell that counts what was due and
+what was done.
 
 ### Passing Precheck Data to Agents
 
