@@ -3,7 +3,9 @@
 // `applyRun` (`src/core/sources/apply/core.ts`) is pure. Each test is one rule
 // of plan:web-data-sources (Track A): a failure changes no record; the first
 // success is a baseline; a record leaves only inside a part of the site the
-// run read.
+// run read. Here one read without a record is enough for it to be gone
+// (`goneAfter: 1`), so each rule shows in one step; waiting for a second read,
+// large drops and bad records are in screen.test.ts.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
@@ -12,7 +14,7 @@ import type { SourceDecl } from "../../../../src/core/sources/apply/precheck.js"
 import type { RunFailure, RunOk, RunResult, SourceRecord } from "../../../../src/core/sources/result.js";
 import { emptyState, type Change, type StoreState } from "../../../../src/core/sources/state.js";
 
-const DECL: SourceDecl = { returns: "full-set", schemaHash: "h1", validate: () => [] };
+const DECL: SourceDecl = { returns: "full-set", schemaHash: "h1", goneAfter: 1, validate: () => [] };
 const RECENT: SourceDecl = { ...DECL, returns: "recent" };
 const day = (n: number) => `2026-03-${String(n).padStart(2, "0")}T08:00:00.000Z`;
 
@@ -241,32 +243,12 @@ void test("rule 11: a schema edit that stored records fail refuses the run", (t)
   t.end();
 });
 
-void test("rule 11: returned records that fail the schema make the run a changed failure", (t) => {
-  const decl: SourceDecl = { ...DECL, validate: (data) => (data === 2 ? ["must be odd"] : []) };
-  const applied = apply(emptyState(), { result: okRun([rec("a", 1), rec("b", 2)]), now: day(1), decl });
-  t.check(applied.result, { kind: "changed", detail: "1 record(s) do not match the schema: b: must be odd" });
-  t.end();
-});
-
 void test("rule 12: a first read after failures on an empty store is ok, then baseline", (t) => {
   const { changes } = runs([DOWN, okRun([rec("a", 1)])]);
   t.check(changes[1], [
     { seq: 2, kind: "status", status: "ok" },
     { seq: 3, kind: "status", status: "baseline" },
   ]);
-  t.end();
-});
-
-void test("rule 14: more than half of the covered records leaving in one run is a warning", (t) => {
-  const { state } = runs([okRun([rec("a", 1), rec("b", 1), rec("c", 1), rec("d", 1)])]);
-  const applied = apply(state, { result: okRun([rec("a", 1)]), now: day(2) });
-  t.check(applied.runEntry.warnings, [{ code: "count-fell", message: "3 of 4 records left in one run" }]);
-  t.end();
-});
-
-void test("a record id returned twice is a changed failure", (t) => {
-  const applied = apply(emptyState(), { result: okRun([rec("a", 1), rec("a", 2)]), now: day(1) });
-  t.check(applied.result, { kind: "changed", detail: "record id a returned twice" });
   t.end();
 });
 

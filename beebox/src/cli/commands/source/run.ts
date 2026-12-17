@@ -11,7 +11,7 @@
 import { CHECK_SKIP_CODE } from "../../../core/procedure/shell.js";
 import { MEMORY_ENV, writeDeferMarker } from "../../../core/schedule/memory.js";
 import type { LaunchRecipe } from "../../../core/sources/recipe.js";
-import { failureDetail, isFailure } from "../../../core/sources/result.js";
+import { failureDetail, isFailure, type AcceptDrop } from "../../../core/sources/result.js";
 import { isWaiting, runSource, SourceRunError, type RunSourceOutcome, type RunWaiting } from "../../../core/sources/run/core.js";
 import { boxNoticeSender } from "../../../core/sources/respond/send.js";
 import type { SendNotice } from "../../../core/sources/respond/deliver.js";
@@ -27,36 +27,56 @@ export interface SourceRunOptions {
   dryRun?: boolean | undefined;
   recipe?: string | undefined;
   rebaseline?: boolean | undefined;
+  /** A target's name, or true for a source without targets. */
+  acceptDrop?: string | true | undefined;
+  remaining?: string | undefined;
 }
 
 function summaryLine({ source, result, runEntry, changes }: RunSourceOutcome): string {
   if (isFailure(result)) return `${source.name}: ${result.kind} (${failureDetail(result)})`;
   if (runEntry.unchanged === true) return `${source.name}: ok, unchanged`;
   const counts = runEntry.counts ?? { returned: 0, added: 0, changed: 0, gone: 0, ended: 0, reappeared: 0 };
-  const parts = [`${counts.returned} read`, `${counts.added} added`, `${counts.changed} changed`, `${counts.gone + counts.ended} left`];
+  const parts = [`${counts.returned} read`, `${counts.added} added`, `${counts.changed} changed`, `${counts.gone + counts.ended} left`, ...(counts.missing === undefined ? [] : [`${counts.missing} missing`])];
   const baseline = runEntry.baseline === true ? " (baseline)" : "";
   const warnings = (runEntry.warnings ?? []).map((w) => `\n  warning ${w.code}: ${w.message}`).join("");
   return `${source.name}: ok${baseline}, ${parts.join(", ")}, ${changes.length} change line(s)${warnings}`;
 }
 
+const listed = (items: readonly unknown[]): string => (items.length === 0 ? "none" : JSON.stringify(items));
+
 /**
  * What a dry run read, for comparing a candidate recipe with the live one:
- * each target's outcome, and the stored records the last read returned that
- * this read did not. A `recent` source never prints `gone`, so the missing
- * list is the only sign that a candidate reads less.
+ * each target's outcome, the current records it did not return, and the
+ * records that cannot be used. All as the recipe returned them, before the
+ * rules that hold back a large drop or a bad record: those would make a
+ * candidate that reads less look clean.
  */
-function dryRunEvidence({ result, state, runEntry }: RunSourceOutcome): string[] {
-  if (isFailure(result) || result.unchanged === true) return [];
+function dryRunEvidence({ result, evidence }: RunSourceOutcome): string[] {
+  if (evidence === undefined) return [];
   const lines: string[] = [];
-  if (result.coverage === "complete") lines.push("targets: complete (the read has no separate targets)");
+  if (isFailure(result)) lines.push(`not accepted: ${failureDetail(result)}`);
+  else if (result.coverage === "complete") lines.push("targets: complete (the read has no separate targets)");
   else {
-    const outcomes = Object.entries(result.coverage.targets).map(([target, outcome]) => `${target}=${outcome === "ok" ? "ok" : outcome.kind}`);
+    const outcomes = Object.entries(result.coverage.targets).map(([target, outcome]) => `${target}=${outcome === "ok" ? "ok" : `${outcome.kind} (${failureDetail(outcome)})`}`);
     lines.push(`targets: ${outcomes.join(", ")}`);
   }
-  // The records this read was the first to drop: marked gone by it, or (in a windowed source) first left off the list by it.
-  const missing = state.records.filter((r) => r.gone?.at === runEntry.at || r.offSince === runEntry.at).map((r) => r.id);
-  lines.push(`missing from this read (the last read returned them): ${missing.length === 0 ? "none" : JSON.stringify(missing)}`);
+  lines.push(`missing from this read (the store holds them as current): ${listed(evidence.absent)}`);
+  lines.push(`records that cannot be used: ${listed(evidence.bad)}`);
   return lines;
+}
+
+/** The drop to accept, `undefined` for none, or a usage message. */
+function acceptDropOf({ acceptDrop, remaining }: SourceRunOptions): AcceptDrop | string | undefined {
+  if (acceptDrop === undefined) return remaining === undefined ? undefined : "--remaining goes with --accept-drop";
+  if (remaining === undefined || !/^\d+$/.test(remaining)) return "--accept-drop needs --remaining <n>: how many records the site shows now, as you counted them there";
+  return { remaining: Number(remaining), ...(acceptDrop === true ? {} : { target: acceptDrop }) };
+}
+
+/** What became of the drop, and whether it was settled. */
+function acceptedLine({ accepted, result }: RunSourceOutcome): { line: string; settled: boolean } {
+  if (accepted === undefined) return { line: `nothing was accepted: ${isFailure(result) ? failureDetail(result) : "the site was not read"}`, settled: false };
+  if (accepted === 0) return { line: "nothing to accept: this read no longer shows the drop", settled: true };
+  return { line: `accepted: ${String(accepted)} record(s) are gone`, settled: true };
 }
 
 export interface SourceRunInput {
@@ -73,6 +93,11 @@ export async function runSourceRun(boxRoot: string, { name, options, env, launch
     console.error("Error: --recipe runs a candidate recipe and stores nothing; give it with --dry-run");
     return 2;
   }
+  const acceptDrop = acceptDropOf(options);
+  if (typeof acceptDrop === "string") {
+    console.error(`Error: ${acceptDrop}`);
+    return 2;
+  }
   let outcome: RunSourceOutcome | RunWaiting;
   try {
     outcome = await runSource(boxRoot, {
@@ -83,6 +108,7 @@ export async function runSourceRun(boxRoot: string, { name, options, env, launch
       ...(options.dryRun === true ? { dryRun: true } : {}),
       ...(options.recipe === undefined ? {} : { recipe: options.recipe }),
       ...(options.rebaseline === true ? { rebaseline: true } : {}),
+      ...(acceptDrop === undefined ? {} : { acceptDrop }),
     });
   } catch (e) {
     if ([SourceRunError, SourceNotFoundError, RecordSchemaError, RecipeLaunchError, RecipeParamsError].some((known) => e instanceof known)) {
@@ -100,6 +126,11 @@ export async function runSourceRun(boxRoot: string, { name, options, env, launch
     for (const line of dryRunEvidence(outcome)) console.log(line);
     for (const change of outcome.changes) console.log(JSON.stringify(change));
     return 0;
+  }
+  if (acceptDrop !== undefined) {
+    const { line, settled } = acceptedLine(outcome);
+    console.log(line);
+    return settled ? 0 : 1;
   }
   if (!isFailure(outcome.result) && outcome.changes.length === 0) {
     const deferFile = env[MEMORY_ENV.deferFile];

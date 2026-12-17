@@ -54,7 +54,7 @@ async function libraryBox(t: Test): Promise<{ box: TmpBox; recipe: FakeRecipe }>
   // The box's own zone decides which calendar day a date with no time falls on.
   await fs.writeFile(path.join(box.root, "_config", "box.json"), JSON.stringify({ timezone: "America/Los_Angeles" }));
   await writeRecordSchema(box.root, { name: "loan", schema: LOAN });
-  await writeSourceCard(box.root, { name: "library", frontmatter: ["recipe: library", "schema: loan", "returns: full-set"] });
+  await writeSourceCard(box.root, { name: "library", frontmatter: ["recipe: library", "schema: loan", "returns: full-set", "gone-after: 1"] });
   return { box, recipe: fakeRecipe() };
 }
 
@@ -108,7 +108,7 @@ void test("status and list say what is failing and since when", async (t) => {
   const status = (await captured(() => runSourceStatus(box.root, { name: "library", json: false }))).out.join("\n");
   t.check(status.replace(/position: [\da-f]{8}:/, "position: <store>:"), `library: auth-required since 2d ago; last read 3d ago; 1 record(s)
   card: _config/sources/library.source.card; recipe: library
-  failing: auth-required (logged-out) since ${day(2)}; response sent ${day(2)}
+  failing: auth-required (logged-out) since ${day(2)}; the person was told ${day(2)}
   read by no schedule; a view, a trick or a reader with its own position may read it
   position: <store>:2
   run ${day(2)}: auth-required (logged-out)
@@ -171,6 +171,27 @@ void test("due: once per record and date, again when the date moves, never for a
   t.check(await due(box, { today: "2026-03-18T09:00:00.000Z", carryIn: "", maxAge: "2d" }), {
     code: 3, carryOut: 0, seen: [], err: ["Inconclusive: source library — last read 12d ago; the limit is 2d; nothing decided"],
   });
+});
+
+void test("due: a record missing from the last read waits for the next one, and does not remind twice when it returns", async (t) => {
+  const { box, recipe } = await libraryBox(t);
+  await writeSourceCard(box.root, { name: "library", frontmatter: ["recipe: library", "schema: loan", "returns: full-set"] });
+  const readLoans = async (ids: string[], now: string) => {
+    recipe.next(okResult(ids.map((id) => loan(id, "2026-03-10"))));
+    await runSource(box.root, { name: "library", launch: recipe.launch, send: quietSend, now });
+  };
+  const carry = async () => fs.readFile(path.join(box.root, "_tmp", "carry-out"), "utf8");
+  await readLoans(["a", "b", "c"], day(7));
+  // b is out of the list: returned to the library, or the site's slip.
+  await readLoans(["a", "c"], day(8));
+  t.check((await due(box, { today: "2026-03-08T20:00:00.000Z", carryIn: "" })).seen, ["Book a due 2026-03-10", "Book c due 2026-03-10"]);
+  const first = await carry();
+  // b is back and is reminded; c is out for a day and keeps its place.
+  await readLoans(["a", "b"], day(9));
+  t.check((await due(box, { today: "2026-03-09T20:00:00.000Z", carryIn: first })).seen, ["Book b due 2026-03-10"]);
+  const second = await carry();
+  await readLoans(["a", "b", "c"], day(10));
+  t.check((await due(box, { today: "2026-03-10T20:00:00.000Z", carryIn: second })).seen, []);
 });
 
 void test("a rebaseline archives the store and continues the sequence", async (t) => {

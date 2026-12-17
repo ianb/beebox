@@ -16,7 +16,7 @@ import { emptyState, type Change, type StoreState } from "../../../../src/core/s
 import { loadStore, readChanges, readRuns, saveStore } from "../../../../src/core/sources/store/core.js";
 import { pruneLogs, pruneRecords, recordsAt, type RecordRetention } from "../../../../src/core/sources/store/history.js";
 
-const DECL: SourceDecl = { returns: "full-set", schemaHash: "h", validate: () => [] };
+const DECL: SourceDecl = { returns: "full-set", goneAfter: 1, schemaHash: "h", validate: () => [] };
 const day = (n: number) => `2026-03-${String(n).padStart(2, "0")}T08:00:00.000Z`;
 const ok = (records: Array<[string, unknown]>): RunResult => ({ kind: "ok", coverage: "complete", warnings: [], records: records.map(([id, data]) => ({ id, data })) });
 

@@ -3,7 +3,9 @@
  * never one per run. A failure the person can fix (a login) is a notice; a
  * failure an agent might fix (the site changed, or the recipe asked for a
  * review) wakes an agent; a failure
- * that may pass by itself (the site is down) gets nothing for a day. A source
+ * that may pass by itself (the site is down) gets nothing for a day. A
+ * failure an agent was woken for and that is still open a day later is told to
+ * the person: the agent may have died. A source
  * replaces a default with its `responses` field.
  *
  * `dueResponses` is the pure decision; `respond` carries the responses out
@@ -45,6 +47,8 @@ export interface DueResponse {
 
 /** How long an outage lasts before the person hears of it. */
 const QUIET_OUTAGE_MS = 86_400_000;
+/** A repair wake at most this often per source; sooner, the person is told instead. Also how long a woken agent has before the person is told. */
+const REPAIR_GAP_MS = 86_400_000;
 
 interface Subject {
   name: string;
@@ -106,12 +110,12 @@ function actionFor(subject: Subject, { episode, now }: { episode: Episode; now: 
     case "blocked":
       return { kind: "notify", notice };
     // `needs-review`: the recipe asked for an agent. The same wake as a changed site, and the same once-a-day limit.
+    // `gone` here is one target's: a company's page vanishing is something to repair (find its new address).
+    case "gone":
     case "changed":
     case "needs-review":
-      return { kind: "repair", fallback: notice };
-    case "gone":
-      // One company's page vanishing is something to repair (find its new address).
-      return { kind: "repair", fallback: notice };
+      if (episode.repairAt === undefined) return { kind: "repair", fallback: notice };
+      return Date.parse(now) - Date.parse(episode.repairAt) > REPAIR_GAP_MS ? { kind: "notify", notice } : null;
     case "rate-limited":
     case "unreachable":
       return Date.parse(now) - Date.parse(episode.since) > QUIET_OUTAGE_MS ? { kind: "notify", notice } : null;
@@ -146,9 +150,6 @@ export interface Responded {
   undelivered: string[];
 }
 
-/** A repair wake at most this often per source; sooner, the person is told instead. */
-const REPAIR_GAP_MS = 86_400_000;
-
 /**
  * The one-time schedule card that wakes the repair agent. Each wake has its
  * own name: the scheduler remembers a one-time card's run under its file
@@ -161,9 +162,10 @@ function repairScheduleRel(name: string, now: string): string {
 }
 
 /** Write the one-time schedule that wakes the repair agent. A card already waiting counts as written. */
-async function writeRepairCard(boxRoot: string, { source, now, target }: { source: DeclaredSource; now: string; target: string | undefined }): Promise<string> {
+async function writeRepairCard(boxRoot: string, { source, now, targets }: { source: DeclaredSource; now: string; targets: readonly string[] }): Promise<string> {
   const rel = repairScheduleRel(source.name, now);
-  const directive = `${source.paths.cardRel}${target === undefined ? "" : ` target ${target}`}`;
+  const about = targets.length < 2 ? targets.map((target) => ` target ${target}`).join("") : ` targets ${targets.map((target) => JSON.stringify(target)).join(", ")}`;
+  const directive = `${source.paths.cardRel}${about}`;
   const content = createScheduledScriptTemplate({
     at: now,
     once: true,
@@ -180,8 +182,8 @@ async function writeRepairCard(boxRoot: string, { source, now, target }: { sourc
   return rel;
 }
 
-function stamp(meta: StoreMeta, { due, now }: { due: DueResponse; now: string }): StoreMeta {
-  const episode = { ...due.episode, notifiedAt: now };
+function stamp(meta: StoreMeta, { due, stamps }: { due: DueResponse; stamps: Pick<Episode, "notifiedAt" | "repairAt"> }): StoreMeta {
+  const episode = { ...due.episode, ...stamps };
   if (due.target === undefined) return { ...meta, episode };
   return { ...meta, targets: { ...meta.targets, [due.target]: { ...meta.targets[due.target], episode } } };
 }
@@ -199,9 +201,10 @@ export async function respond(boxRoot: string, { source, meta, now, send, sessio
   const out: Responded = { meta, written: [], undelivered: [] };
   const notify = async (due: DueResponse, notice: Notice): Promise<void> => {
     const already = sessionNoticed && due.episode.failure.kind === "auth-required";
-    if (already || (await send({ ...notice, cardRel: source.paths.cardRel }))) out.meta = stamp(out.meta, { due, now });
+    if (already || (await send({ ...notice, cardRel: source.paths.cardRel }))) out.meta = stamp(out.meta, { due, stamps: { notifiedAt: now } });
     else out.undelivered.push(notice.title);
   };
+  const repairs: DueResponse[] = [];
   for (const due of dueResponses(source, { meta, now })) {
     const { action } = due;
     switch (action.kind) {
@@ -211,22 +214,27 @@ export async function respond(boxRoot: string, { source, meta, now, send, sessio
       case "gone": {
         // Marked gone only once the person has been told (or asked not to be): an undelivered notice is retried by the next run.
         const before = out.undelivered.length;
-        if (action.notice === null) out.meta = stamp(out.meta, { due, now });
+        if (action.notice === null) out.meta = stamp(out.meta, { due, stamps: { notifiedAt: now } });
         else await notify(due, action.notice);
         if (out.undelivered.length === before) out.gone = { reason: failureDetail(due.episode.failure) };
         break;
       }
       case "repair": {
-        const last = out.meta.lastRepairAt;
+        // The limit is per run, not per part: one agent gets every part that failed in this run.
+        const last = meta.lastRepairAt;
         if (last !== undefined && Date.parse(now) - Date.parse(last) < REPAIR_GAP_MS) {
           await notify(due, action.fallback);
           break;
         }
-        out.written.push(await writeRepairCard(boxRoot, { source, now, target: due.target }));
-        out.meta = { ...stamp(out.meta, { due, now }), lastRepairAt: now };
+        repairs.push(due);
         break;
       }
     }
+  }
+  if (repairs.length > 0) {
+    out.written.push(await writeRepairCard(boxRoot, { source, now, targets: repairs.flatMap((due) => due.target ?? []) }));
+    for (const due of repairs) out.meta = stamp(out.meta, { due, stamps: { repairAt: now } });
+    out.meta = { ...out.meta, lastRepairAt: now };
   }
   return out;
 }

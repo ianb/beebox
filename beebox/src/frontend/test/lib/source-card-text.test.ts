@@ -10,7 +10,7 @@ import { countsLine, readerLines, runRows, sourceNameOf, stateLine, statusLine, 
 const NOW = Date.parse("2026-03-05T10:00:00.000Z");
 const base: SourceSummaryData = {
   name: "Jobs", cardRel: "_config/sources/Jobs.source.card", status: "active", recipe: "jobs", onDemand: false,
-  targets: {}, counts: { active: 12, gone: 3 }, position: "a3f9a2c1:9", readers: [], runs: [],
+  targets: {}, counts: { active: 12, missing: 2, gone: 3 }, position: "a3f9a2c1:9", readers: [], runs: [],
 };
 
 void test("the name is the card's file stem", async (t) => {
@@ -60,7 +60,7 @@ void test("each part, counts and runs", async (t) => {
     { name: "acme", text: "Read 1h ago", failing: false },
     { name: "globex", text: "Blocked by the site since Mar 4", failing: true },
   ]);
-  t.check(countsLine(summary.counts), "12 current, 3 no longer on the site");
+  t.check(countsLine(summary.counts), "12 current (2 missing from the last read), 3 no longer on the site");
   t.check(runRows(summary.runs, NOW).map((r) => [r.when, r.outcome, r.read, r.added, r.changed, r.left, r.warnings]), [
     ["1h ago", "Read; 1 part not read", "10", "2", "1", "2", "one row skipped"],
     ["1d ago", "Logged out", "", "", "", "", ""],

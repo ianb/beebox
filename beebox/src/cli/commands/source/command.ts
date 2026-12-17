@@ -16,6 +16,7 @@ import { launchRecipe } from "./recipe-launch.js";
 import { runSourceChanges, type SourceChangesOptions } from "./changes.js";
 import { runSourceRun, type SourceRunOptions } from "./run.js";
 import { runSourceRender } from "./render-page.js";
+import { runSourceTell, type SourceTellOptions } from "./tell.js";
 import { runSourceTest } from "./test.js";
 import { runSourceWatch, type SourceWatchOptions } from "./watch.js";
 
@@ -42,6 +43,8 @@ sourceCommand
   .option("--dry-run", "Store nothing; print the changes this run would make")
   .option("--recipe <recipe>", "With --dry-run: run this recipe in place of the card's")
   .option("--rebaseline", "Archive the store first: this run stores what is there as a new baseline and announces nothing")
+  .option("--accept-drop [target]", "You looked at the site and most of its records really are gone: believe this read of the target (no name for a source without targets). Needs --remaining")
+  .option("--remaining <n>", "With --accept-drop: how many records the site shows now; a read with fewer is not believed")
   .action((name: string, options: SourceRunOptions) => finish((boxRoot) => runSourceRun(boxRoot, { name, options, env: process.env, launch: launchRecipe })));
 
 sourceCommand
@@ -145,3 +148,10 @@ sourceCommand
   .option("--or-skip", "Exit 75 when nothing was due, writing the reason to $BBX_DEFER_FILE when set")
   .option("--dry-run", "Try the command: bbx notify prints and sends nothing, and what was delivered is not remembered")
   .action((...[name, command, options]: [string, string[], SourceDueOptions]) => finish((boxRoot) => runSourceDue(boxRoot, { name, command, options, env: process.env })));
+
+sourceCommand
+  .command("tell <name> <title>")
+  .description("Tell the person how a source's failure ended: a notice that opens its card, and the failure counts as answered (for the agent woken to repair it)")
+  .requiredOption("--body <text>", "What happened, in plain words")
+  .option("--target <target>", "Only this target's failure; without it, every failure an agent was woken for")
+  .action((...[name, title, options]: [string, string, SourceTellOptions]) => finish((boxRoot) => runSourceTell(boxRoot, { name, title, options })));

@@ -9,13 +9,13 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { LockHeldError, withFileLock } from "../../../lib/file-lock.js";
-import { applyRun } from "../apply/core.js";
+import { applyRun, type Applied, type SchemaRefusal } from "../apply/core.js";
 import { loadSource, type DeclaredSource } from "../declare.js";
 import { newStoreId } from "../position.js";
 import type { LaunchRecipe, RecipeRequest } from "../recipe.js";
 import { loadRecordSchema } from "../record-schemas.js";
-import { isFailure, RunResultSchema, type RunResult } from "../result.js";
-import type { Change, RunEntry, StoreState } from "../state.js";
+import { isFailure, parseRunResult, type AcceptDrop, type DropRefusal } from "../result.js";
+import type { StoreState } from "../state.js";
 import { appendRunEntry, archiveStore, ensureStoreDir, loadStore, saveStore, STORE_FILES } from "../store/core.js";
 import { pruneLogs, pruneRecords } from "../store/history.js";
 import type { SendNotice } from "../respond/deliver.js";
@@ -27,8 +27,24 @@ type RunProblem =
   | { kind: "already-running" }
   | { kind: "invalid-result"; detail: string }
   | { kind: "undeclared"; field: "schema" | "returns" }
-  | { kind: "schema-edit"; count: number; messages: string[] }
+  | { kind: "refused"; refusal: SchemaRefusal | DropRefusal }
   | { kind: "undelivered"; titles: string[] };
+
+function refusalText(refusal: SchemaRefusal | DropRefusal): string {
+  switch (refusal.kind) {
+    case "schema-mismatch":
+      return (
+        `its schema changed and ${String(refusal.count)} stored record(s) do not match it (${refusal.messages.join("; ")}). ` +
+        "Nothing was stored. Restore the schema, or run with --rebaseline to archive the old store and start again"
+      );
+    case "fewer-than-seen":
+      return `this read returned ${String(refusal.returned)} record(s), fewer than the ${String(refusal.remaining)} given as --remaining. Nothing was stored. Look at the site again`;
+    case "no-such-part":
+      return refusal.targets.length === 0
+        ? "it has no targets that were read this time; give --accept-drop with no name for a source without targets. Nothing was stored"
+        : `--accept-drop must name one of the targets read this time (${refusal.targets.join(", ")}). Nothing was stored`;
+  }
+}
 
 function problemText(problem: RunProblem): string {
   switch (problem.kind) {
@@ -40,11 +56,8 @@ function problemText(problem: RunProblem): string {
       return `the recipe returned an invalid result: ${problem.detail}`;
     case "undeclared":
       return `neither the card nor the recipe says its ${problem.field}; add ${problem.field}: to the card`;
-    case "schema-edit":
-      return (
-        `its schema changed and ${problem.count} stored record(s) do not match it (${problem.messages.join("; ")}). ` +
-        "Nothing was stored. Restore the schema, or run with --rebaseline to archive the old store and start again"
-      );
+    case "refused":
+      return refusalText(problem.refusal);
     case "undelivered":
       return `the run was stored, but a notice reached no channel (${problem.titles.join("; ")}); the next run sends it again`;
   }
@@ -61,6 +74,9 @@ export class SourceRunError extends Error {
   }
 }
 
+/** A record is gone after this many good reads in a row without it, unless its source card says otherwise. */
+const GONE_AFTER = 2;
+
 export interface RunSourceOptions {
   name: string;
   launch: LaunchRecipe;
@@ -72,6 +88,8 @@ export interface RunSourceOptions {
   recipe?: string;
   /** Archive the store first, so this run is a new baseline. */
   rebaseline?: boolean;
+  /** Somebody looked at the site: this drop is real. */
+  acceptDrop?: AcceptDrop;
   /** Sends a notice for a failing episode; resolves to whether it reached the person. */
   send: SendNotice;
 }
@@ -86,12 +104,8 @@ export function isWaiting(outcome: RunSourceOutcome | RunWaiting): outcome is Ru
   return "waiting" in outcome;
 }
 
-export interface RunSourceOutcome {
+export interface RunSourceOutcome extends Applied {
   source: DeclaredSource;
-  result: RunResult;
-  changes: Change[];
-  runEntry: RunEntry;
-  state: StoreState;
 }
 
 interface RequestInput {
@@ -104,6 +118,9 @@ interface RequestInput {
 }
 
 function requestFor(boxRoot: string, { source, state, recipe, scratchDir, now }: RequestInput): RecipeRequest {
+  // While a record may be gone, the next read must be a whole list. With validators the site may answer "unchanged",
+  // and with its cursor a recipe may say so itself; neither would settle whether the record is there.
+  const settling = state.records.some((r) => r.missing !== undefined && (r.target === undefined || state.meta.targets[r.target]?.unreportedSince === undefined));
   const known: Record<string, string | null> = {};
   for (const record of state.records) known[record.id] = record.fingerprint ?? null;
   return {
@@ -111,9 +128,9 @@ function requestFor(boxRoot: string, { source, state, recipe, scratchDir, now }:
     source: source.name,
     recipe,
     params: source.fields.params ?? {},
-    ...(state.meta.cursor === undefined ? {} : { cursor: state.meta.cursor }),
+    ...(state.meta.cursor === undefined || settling ? {} : { cursor: state.meta.cursor }),
     known,
-    http: scratchDir === undefined ? (state.meta.http ?? {}) : {},
+    http: scratchDir === undefined && !settling ? (state.meta.http ?? {}) : {},
     filesDir: scratchDir ?? path.join(source.paths.storeDir, STORE_FILES.files),
     now,
   };
@@ -145,19 +162,20 @@ async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSo
   } finally {
     if (scratchDir !== undefined) await fs.rm(scratchDir, { recursive: true, force: true });
   }
-  const parsed = RunResultSchema.safeParse(run.result);
-  if (!parsed.success) throw new SourceRunError(source.name, { kind: "invalid-result", detail: parsed.error.message });
+  const parsed = parseRunResult(run.result);
+  if (!parsed.ok) throw new SourceRunError(source.name, { kind: "invalid-result", detail: parsed.detail });
 
   const schema = await loadRecordSchema(boxRoot, required(source.fields.schema ?? run.defaults.schema, { source, field: "schema" }));
   const decl = {
     returns: required(source.fields.returns ?? run.defaults.returns, { source, field: "returns" }),
     schemaHash: schema.hash,
     validate: schema.validate,
+    goneAfter: source.fields["gone-after"] ?? GONE_AFTER,
     ...(source.fields.ends === undefined ? {} : { ends: source.fields.ends }),
     ...(source.fields.account === undefined ? {} : { account: source.fields.account }),
   };
-  const applied = applyRun(state, { result: parsed.data, decl, now: opts.now });
-  if (!applied.ok) throw new SourceRunError(source.name, { kind: "schema-edit", count: applied.error.count, messages: applied.error.messages });
+  const applied = applyRun(state, { result: parsed.result, malformed: parsed.malformed, decl, now: opts.now, acceptDrop: opts.acceptDrop });
+  if (!applied.ok) throw new SourceRunError(source.name, { kind: "refused", refusal: applied.error });
 
   const { changes, runEntry, result } = applied.value;
   const retention = { retention: source.retention, now: opts.now };
@@ -167,12 +185,12 @@ async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSo
     // A dry run keeps every record, so its evidence can name the ones this read dropped.
     records: opts.dryRun === true ? applied.value.state.records : pruneRecords(applied.value.state.records, { ...retention, retiredAt: (target) => (target === undefined ? undefined : applied.value.state.meta.targets[target]?.unreportedSince) }),
   };
-  if (opts.dryRun === true) return { source, result, changes, runEntry, state: next };
+  if (opts.dryRun === true) return { ...applied.value, source, state: next };
   await saveStore(storeDir, { state: next, changes, runEntry });
   await pruneLogs(storeDir, retention);
   const after = await afterRun(boxRoot, { source, result, meta: next.meta, now: opts.now, send: opts.send });
   if (after.undelivered.length > 0) throw new SourceRunError(source.name, { kind: "undelivered", titles: after.undelivered });
-  return { source, result, changes, runEntry, state: { meta: after.meta, records: next.records } };
+  return { ...applied.value, source, state: { meta: after.meta, records: next.records } };
 }
 
 /** Run one source. Throws `SourceRunError` when the run could not be carried out. */

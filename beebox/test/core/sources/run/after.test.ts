@@ -7,17 +7,19 @@
 
 import { test, type Test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { containing } from "@ianbicking/tap-check/check";
+import { any, containing } from "@ianbicking/tap-check/check";
 import { execSync } from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { runSourceCreate, runSourceStart } from "../../../../src/cli/commands/source/create.js";
-import type { RunFailure, RunResult } from "../../../../src/core/sources/result.js";
+import type { LaunchRecipe } from "../../../../src/core/sources/recipe.js";
+import { tellPerson } from "../../../../src/core/sources/respond/tell.js";
+import type { AcceptDrop, RunFailure, RunOk, RunResult } from "../../../../src/core/sources/result.js";
 import { isWaiting, runSource } from "../../../../src/core/sources/run/core.js";
 import { sourcePaths } from "../../../../src/core/sources/paths.js";
 import { loadStore, readRuns } from "../../../../src/core/sources/store/core.js";
 import { makeTmpBox, type TmpBox } from "../../../helpers/test-helpers.js";
-import { fakeRecipe, fakeSender, okResult, posting, POSTING_SCHEMA, writeRecordSchema, writeSourceCard, type FakeSender } from "../../../helpers/source-fixtures.js";
+import { fakeRecipe, fakeSender, okResult, posting, POSTING_SCHEMA, ran, writeRecordSchema, writeSourceCard, type FakeSender } from "../../../helpers/source-fixtures.js";
 
 const LOGGED_OUT: RunFailure = { kind: "auth-required", reason: "logged-out", fixableBy: "person" };
 const CHANGED: RunFailure = { kind: "changed", detail: "no postings table on the page" };
@@ -234,4 +236,85 @@ void test("a source still being built answers to its builder: no notice and no r
   t.check((await fs.readdir(path.join(box.root, "_config", "schedules")).catch(() => [])).filter((file) => file.startsWith("repair-source-")), []);
   // The store still records what happened, so the builder sees it in status.
   t.check((await readRuns(sourcePaths(box.root, "jobs").storeDir)).map((r) => r.kind), ["changed", "auth-required"]);
+});
+
+// A woken agent may die (a model limit, a restart). Nothing used to look again.
+void test("a repair nobody finished is told to the person a day later, once; one the agent answered is not", async (t) => {
+  const { box, sender } = await boxWith(t, { jobs: BASE, loans: BASE });
+  const step = (name: string, { result, now }: { result: RunResult; now: string }) => run(box, { name, result, now, sender });
+  for (const name of ["jobs", "loans"]) {
+    await step(name, { result: okResult([posting("a", "Designer")]), now: at(1, 8) });
+    await step(name, { result: CHANGED, now: at(1, 9) });
+  }
+  // The agent for loans could not repair it and said so.
+  t.check(await tellPerson(box.root, { name: "loans", title: "The library page is gone", body: "I found no new one.", now: at(1, 10), send: sender.send }), true);
+  for (const now of [at(1, 20), at(2, 8), at(2, 10), at(3, 10)]) for (const name of ["jobs", "loans"]) await step(name, { result: CHANGED, now });
+  t.check(sender.sent, ["The library page is gone", "jobs stopped working: the site changed"]);
+  t.check((await fs.readdir(path.join(box.root, "_config/schedules"))).filter((file) => file.startsWith("repair-source-")), ["jobs", "loans"].map((name) => `repair-source-${name}-20260301T0900.scheduled-script.card`));
+});
+
+void test("telling the person answers only what an agent was woken for, and only when it reached them", async (t) => {
+  const { box, sender } = await boxWith(t, { jobs: BASE });
+  const step = (targets: Record<string, RunFailure | "ok">, now: string) => run(box, { name: "jobs", result: okResult([], { coverage: { targets } }), now, sender });
+  const told = async () => Object.values((await loadStore(sourcePaths(box.root, "jobs").storeDir)).meta.targets).map((target) => target.episode?.notifiedAt !== undefined);
+  await step({ A: "ok", B: "ok" }, at(1, 8));
+  // B goes down while the agent works on A: nobody was woken for B.
+  await step({ A: CHANGED, B: "ok" }, at(1, 9));
+  await step({ A: CHANGED, B: DOWN }, at(1, 10));
+  sender.reachable = false;
+  t.check(await tellPerson(box.root, { name: "jobs", title: "A moved", body: "It has a new address.", now: at(1, 11), send: sender.send }), false);
+  t.check(await told(), [false, false]);
+  sender.reachable = true;
+  await tellPerson(box.root, { name: "jobs", title: "A moved", body: "It has a new address.", now: at(1, 11), send: sender.send });
+  t.check(await told(), [true, false]);
+});
+
+// Before, the first part got the agent and the others fell back to a notice each.
+void test("parts that fail in one run share one agent", async (t) => {
+  const { box, sender } = await boxWith(t, { jobs: BASE });
+  const step = (targets: Record<string, RunFailure | "ok">, now: string) => run(box, { name: "jobs", result: okResult([], { coverage: { targets } }), now, sender });
+  await step({ "North shop": "ok", globex: "ok" }, at(1, 8));
+  await step({ "North shop": CHANGED, globex: CHANGED }, at(1, 9));
+  const schedules = (await fs.readdir(path.join(box.root, "_config/schedules"))).filter((file) => file.startsWith("repair-source-"));
+  t.check([schedules.length, sender.sent], [1, []]);
+  t.check(await read(box, `_config/schedules/${schedules[0] ?? ""}`), any(String).includes(String.raw`targets \"North shop\", \"globex\"`));
+});
+
+// The sequence a partly believed run must get right: what is stored, what the recipe is told next time, who is
+// woken, and what a watch hears, at each step.
+void test("one part loses most of its records while another changes; the drop is accepted; the next run agrees", async (t) => {
+  const { box, sender } = await boxWith(t, { jobs: BASE });
+  const recipe = fakeRecipe();
+  const ids = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => ({ ...posting(`${prefix}${String(i + 1)}`, "x"), target: prefix }));
+  const step = async ([a, b]: [number, number], opts: { now: string; extra?: Partial<RunOk>; acceptDrop?: AcceptDrop }) => {
+    recipe.next(okResult([...ids("A", a), ...ids("B", b)], { coverage: { targets: { A: "ok", B: "ok" } }, ...opts.extra }));
+    const outcome = ran(await runSource(box.root, { name: "jobs", launch: recipe.launch, send: sender.send, now: opts.now, ...(opts.acceptDrop === undefined ? {} : { acceptDrop: opts.acceptDrop }) }));
+    const { meta } = await loadStore(sourcePaths(box.root, "jobs").storeDir);
+    const kinds = outcome.changes.map((change) => change.kind);
+    return { added: kinds.filter((k) => k === "added").length, gone: kinds.filter((k) => k === "gone").length, A: meta.targets["A"]?.episode?.failure.kind ?? "ok", cursor: recipe.requests.at(-1)?.cursor, woken: meta.lastRepairAt };
+  };
+  t.check(await step([9, 2], { now: at(1, 8), extra: { cursor: "one" } }), { added: 0, gone: 0, A: "ok", cursor: undefined, woken: undefined });
+  // A shows 3 of 9, B has a new one. `finished` must not end a source with an unread part.
+  t.check(await step([3, 3], { now: at(1, 9), extra: { cursor: "two", finished: { reason: "done" } } }), { added: 1, gone: 0, A: "needs-review", cursor: "one", woken: at(1, 9) });
+  t.check((await read(box, "_config/sources/jobs.source.card")).includes("operating: finished") ? "finished" : "running", "running");
+  // The agent counted 3 on the site. The recipe is asked again from where it last was believed.
+  t.check(await step([3, 3], { now: at(1, 10), acceptDrop: { target: "A", remaining: 3 }, extra: { cursor: "two" } }), { added: 0, gone: 6, A: "ok", cursor: "one", woken: at(1, 9) });
+  t.check(await step([3, 3], { now: at(2, 8) }), { added: 0, gone: 0, A: "ok", cursor: "two", woken: at(1, 9) });
+  t.check(sender.sent, []);
+});
+
+void test("while a record is missing the recipe reads the whole list: no cursor, no validators", async (t) => {
+  const { box, sender } = await boxWith(t, { jobs: BASE });
+  const recipe = fakeRecipe();
+  const etag = { "https://jobs.example/": { etag: "v1" } };
+  const launch: LaunchRecipe = async (request) => ({ ...(await recipe.launch(request)), http: etag });
+  const asked: boolean[] = [];
+  for (const [i, names] of [["a", "b"], ["a"], ["a", "b"], ["a", "b"]].entries()) {
+    recipe.next(okResult(names.map((id) => posting(id, id)), { cursor: "c" }));
+    await runSource(box.root, { name: "jobs", launch, send: sender.send, now: at(i + 1, 8) });
+    const request = recipe.requests.at(-1);
+    asked.push(request?.cursor !== undefined && Object.keys(request.http).length > 0);
+  }
+  // Without this, a site that answers 304 forever would leave b missing forever. The 4th run follows one that settled it.
+  t.check(asked, [false, true, false, true]);
 });

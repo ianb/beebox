@@ -17,12 +17,14 @@ export interface SourceViewRecord {
   at?: string;
   firstSeen: string;
   lastSeen: string;
+  /** The last good read did not return it: it may have left. Gone records are not here. */
+  missingSince?: string;
   /** The person's marks on the record. */
   marks: SourceMark[];
 }
 
 export interface SourceRecordsRead {
-  /** Records on the site at the last successful read; records that left are omitted. */
+  /** Current records: on the site at the last successful read, or only just missing from it (`missingSince`). Records that left are omitted. */
   records: SourceViewRecord[];
   /** When the source was last read successfully; null before the first read. */
   asOf: string | null;
@@ -79,7 +81,7 @@ function foldMarks(text: string): Map<string, Set<SourceMark>> {
 }
 
 function toRecord(line: Record<string, unknown>, marks: Map<string, Set<SourceMark>>): SourceViewRecord | null {
-  const { id, firstSeen, lastSeen, target, at } = line;
+  const { id, firstSeen, lastSeen, target, at, missing } = line;
   if (typeof id !== "string" || typeof firstSeen !== "string" || typeof lastSeen !== "string" || line["gone"] !== undefined) return null;
   return {
     id,
@@ -88,6 +90,7 @@ function toRecord(line: Record<string, unknown>, marks: Map<string, Set<SourceMa
     ...(typeof at === "string" ? { at } : {}),
     firstSeen,
     lastSeen,
+    ...(isObject(missing) && typeof missing["since"] === "string" ? { missingSince: missing["since"] } : {}),
     marks: [...(marks.get(id) ?? [])],
   };
 }

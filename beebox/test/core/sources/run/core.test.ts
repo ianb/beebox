@@ -6,8 +6,9 @@
 
 import { test, type Test } from "tap";
 import "@ianbicking/tap-check/tap";
+import { any } from "@ianbicking/tap-check/check";
 import { execSync } from "node:child_process";
-import { runSourceRun } from "../../../../src/cli/commands/source/run.js";
+import { runSourceRun, type SourceRunOptions } from "../../../../src/cli/commands/source/run.js";
 import { runSource } from "../../../../src/core/sources/run/core.js";
 import { loadStore } from "../../../../src/core/sources/store/core.js";
 import { sourcePaths } from "../../../../src/core/sources/paths.js";
@@ -43,7 +44,7 @@ void test("a dry run stores nothing and reports the changes", async (t) => {
   await runSource(box.root, { name: "jobs", launch: recipe.launch, send: quietSend, now: NOW });
   recipe.next(okResult([posting("p2", "Engineer")]));
   const dry = ran(await runSource(box.root, { name: "jobs", launch: recipe.launch, send: quietSend, now: NOW, dryRun: true, recipe: "jobs-candidate" }));
-  t.check(dry.changes.map((c) => c.kind), ["gone", "added"]);
+  t.check(dry.changes.map((c) => c.kind), ["added"]);
   // The CLI's dry run also says which stored records this read did not return: for a windowed source that is the only sign a candidate reads less.
   recipe.next(okResult([posting("p2", "Engineer")]));
   const lines: string[] = [];
@@ -54,9 +55,43 @@ void test("a dry run stores nothing and reports the changes", async (t) => {
   } finally {
     console.log = log;
   }
-  t.check(lines.slice(0, 3), ["jobs: ok, 1 read, 1 added, 0 changed, 1 left, 2 change line(s)", "targets: complete (the read has no separate targets)", 'missing from this read (the last read returned them): ["p1"]']);
+  t.check(lines.slice(0, 3), ["jobs: ok, 1 read, 1 added, 0 changed, 0 left, 1 missing, 1 change line(s)", "targets: complete (the read has no separate targets)", 'missing from this read (the store holds them as current): ["p1"]']);
   t.check(recipe.requests[1]?.recipe, "jobs-candidate");
   t.check((await loadStore(sourcePaths(box.root, "jobs").storeDir)).records.map((r) => r.id), ["p1"]);
+});
+
+// A repaired recipe is kept only when both lists say "none", so a candidate that reads less must not look clean.
+void test("the CLI's dry run of a candidate that reads too little names what it lacks; --accept-drop settles a real drop", async (t) => {
+  const box = await boxWith(t, ["recipe: jobs", "schema: posting", "returns: full-set"]);
+  const recipe = fakeRecipe();
+  const ids = ["a", "b", "c", "d", "e"];
+  recipe.next(okResult(ids.map((id) => posting(id, id))));
+  await runSource(box.root, { name: "jobs", launch: recipe.launch, send: quietSend, now: NOW });
+  const cli = async (options: SourceRunOptions): Promise<{ code: number; out: string[]; err: string[] }> => {
+    recipe.next(okResult([posting("a", "a"), { id: "b", data: { title: 7 } }]));
+    const out: string[] = [];
+    const err: string[] = [];
+    const { log, error } = console;
+    console.log = (...args) => { out.push(args.join(" ")); };
+    console.error = (...args) => { err.push(args.join(" ")); };
+    try {
+      return { code: await runSourceRun(box.root, { name: "jobs", options, env: {}, launch: recipe.launch, send: quietSend }), out, err };
+    } finally {
+      console.log = log;
+      console.error = error;
+    }
+  };
+  t.check((await cli({ dryRun: true })).out, [
+    "jobs: needs-review (3 of 5 records are not in this read)",
+    "not accepted: 3 of 5 records are not in this read",
+    'missing from this read (the store holds them as current): ["c","d","e"]',
+    any(String).startsWith('records that cannot be used: [{"id":"b","why":"title: '),
+    any(String).includes('"status":"needs-review"'),
+  ]);
+  t.check(await cli({ acceptDrop: true }), { code: 2, out: [], err: ["Error: --accept-drop needs --remaining <n>: how many records the site shows now, as you counted them there"] });
+  t.check(await cli({ acceptDrop: true, remaining: "4" }), { code: 1, out: [], err: ['Error: source "jobs" did not run: this read returned 1 record(s), fewer than the 4 given as --remaining. Nothing was stored. Look at the site again'] });
+  const accepted = await cli({ acceptDrop: true, remaining: "1" });
+  t.check([accepted.code, accepted.out.at(-1)], [0, "accepted: 3 record(s) are gone"]);
 });
 
 void test("a windowed source's dry run names only the records this read was first to drop, before retention", async (t) => {

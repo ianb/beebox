@@ -76,9 +76,10 @@ export function targetLines(summary: SourceSummaryData, now: number): TargetLine
   });
 }
 
-/** "12 current, 3 no longer on the site". */
+/** "12 current (2 missing from the last read), 3 no longer on the site". */
 export function countsLine(counts: SourceSummaryData["counts"]): string {
-  return `${String(counts.active)} current, ${String(counts.gone)} no longer on the site`;
+  const missing = counts.missing === 0 ? "" : ` (${String(counts.missing)} missing from the last read)`;
+  return `${String(counts.active)} current${missing}, ${String(counts.gone)} no longer on the site`;
 }
 
 export interface ReaderLine {

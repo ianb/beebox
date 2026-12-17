@@ -56,6 +56,13 @@ interface Due {
   key: string;
 }
 
+/**
+ * The last good read did not return it: a returned book, or the site's slip.
+ * It waits for the next read. Its delivered key is kept meanwhile, so one that
+ * comes back does not remind twice.
+ */
+const isUnsure = ({ record }: Due): boolean => record.missing !== undefined;
+
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 interface Window {
@@ -167,7 +174,7 @@ export async function runSourceDue(boxRoot: string, { name, command, options, en
   // Keep only pairs still in the window, so the progress does not grow.
   const kept = due.filter((d) => delivered.has(d.key)).map((d) => d.key);
   if (isHeld(source, options.dryRun)) {
-    reportHeld(source, due.filter((d) => !delivered.has(d.key)).map((d) => d.record));
+    reportHeld(source, due.filter((d) => !delivered.has(d.key) && !isUnsure(d)).map((d) => d.record));
     return nothingToDo(env, options.orSkip === true);
   }
   if (!trial && !(await claimEntry(env, `due ${key}`))) {
@@ -176,7 +183,7 @@ export async function runSourceDue(boxRoot: string, { name, command, options, en
   }
   let failed = 0;
   let handed = 0;
-  for (const { record, key: pair } of due) {
+  for (const { record, key: pair } of due.filter((d) => !isUnsure(d))) {
     if (delivered.has(pair)) continue;
     handed += 1;
     const code = await handTo(command, { lines: [record], env: childEnv, extraEnv: { BBX_RECORD_ID: record.id, ...recordEnv(record.data) } });
