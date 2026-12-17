@@ -44,6 +44,8 @@ void test("a log that does not reach back says nothing", (t) => {
   t.check(reasons({ runs: runsEvery(1, { from: 40 }), changes: [] }), []);
   // Changes are kept for a week: the one ten days ago is deleted, and the source is not quiet.
   t.check(reasons({ changes: [], changesKeptMs: 7 * 86_400_000 }), []);
+  // A repeated warning is in the run log, which does reach back.
+  t.check(reasons({ changes: [], changesKeptMs: 7 * 86_400_000, runs: runsEvery(1, { from: 90, warning: "2 skipped" }) }), ['warned: "w: 2 skipped" in 31 of 31 runs']);
   t.end();
 });
 

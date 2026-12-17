@@ -80,13 +80,13 @@ function failing({ episode, targetEpisodes }: SourceFacts, before: string): Name
   return [{ reason: "failing", since: first, detail: long.map(([name, { failure, since }]) => `${name}: ${failure.kind} since ${day(since)}`).join("; ") }];
 }
 
-/** The reasons that count runs and changes over the last month. The caller has checked that the logs reach back that far. */
-function counted({ runs, changes }: SourceFacts, from: string): NamedReason[] {
+/** The reasons that count runs and changes over the last month. The caller has checked that the run log reaches back that far. */
+function counted({ runs, changes }: SourceFacts, { from, changesReach }: { from: string; changesReach: boolean }): NamedReason[] {
   const out: NamedReason[] = [];
   const recentRuns = runs.filter((run) => run.at >= from && run.kind !== "skipped");
   const recent = changes.filter((change) => change.at >= from && change.kind !== "status");
   const changeDays = new Set(recent.map((change) => day(change.at))).size;
-  if (recentRuns.length >= OVER_READ_RUNS && changeDays <= OVER_READ_CHANGE_DAYS) {
+  if (changesReach && recentRuns.length >= OVER_READ_RUNS && changeDays <= OVER_READ_CHANGE_DAYS) {
     out.push({ reason: "over-read", detail: `read ${String(recentRuns.length)} times in ${String(COUNT_DAYS)} days; records changed on ${String(changeDays)} of them` });
   }
   const returned = recent.filter((change) => change.kind === "returned").length;
@@ -108,12 +108,12 @@ function reasonsFor(facts: SourceFacts, now: string): NamedReason[] {
   // A conclusion from a log that does not reach back is a guess: a short retention, or a new source, says nothing.
   const oldest = facts.runs[0]?.at;
   if (oldest === undefined) return out;
-  // Both logs must reach back: the runs say that it was read, and the changes whether anything came of it.
-  const reaches = (days: number): boolean => oldest <= ago(days) && facts.changesKeptMs >= days * DAY_MS;
-  if (reaches(QUIET_DAYS) && !facts.changes.some((change) => change.kind !== "status" && change.at >= ago(QUIET_DAYS))) {
+  // To say that nothing changed, the change log must reach back too.
+  const changesReach = (days: number): boolean => facts.changesKeptMs >= days * DAY_MS;
+  if (oldest <= ago(QUIET_DAYS) && changesReach(QUIET_DAYS) && !facts.changes.some((change) => change.kind !== "status" && change.at >= ago(QUIET_DAYS))) {
     out.push({ reason: "quiet", detail: `no record has changed in ${String(QUIET_DAYS)} days` });
   }
-  if (reaches(COUNT_DAYS)) out.push(...counted(facts, ago(COUNT_DAYS)));
+  if (oldest <= ago(COUNT_DAYS)) out.push(...counted(facts, { from: ago(COUNT_DAYS), changesReach: changesReach(COUNT_DAYS) }));
   return out;
 }
 

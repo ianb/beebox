@@ -865,6 +865,16 @@ target; the two review-record points above; a pruned range hidden in a held
 watch's status; and an old stamp shown as "the person was told". The twelfth
 is the one-question choice above.
 
+A verification round confirmed the fixes and found two side effects, also
+fixed. Left as they are: a watch refuses to run when it is within about 30
+bytes of the carry limit (it says so), and a review-record format that existed
+only on this branch is not read.
+
+**A real repair agent** (2026-12-17, worktree test box, a local site): a part
+went from 12 events to 3. The agent read the site, counted 3, ran
+`--accept-drop --remaining 3` and did not ask. It also reported that the 9 were
+future events and that another watch was on hold.
+
 **Guidance audits:** the four new ones, `source-partial` and
 `source-jobs-decompose` pass.
 

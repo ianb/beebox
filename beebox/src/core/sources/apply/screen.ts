@@ -171,7 +171,9 @@ class Screen {
     }
     if (acceptDrop === undefined || named === undefined || this.failed.has(named.target) || this.dropped(named) === null) return null;
     if (named.good.length < acceptDrop.remaining) return { kind: "fewer-than-seen", returned: named.good.length, remaining: acceptDrop.remaining };
-    for (const record of this.absentOf(named)) this.acceptedGone.add(record.id);
+    // One seen in a part that failed is not accepted as gone: nobody can say.
+    const seen = new Set([...this.sorted.good, ...this.sorted.bad].map((r) => r.id));
+    for (const record of this.absentOf(named)) if (!seen.has(record.id)) this.acceptedGone.add(record.id);
     return null;
   }
 
@@ -179,7 +181,7 @@ class Screen {
   private seenOnlyInFailed(): string[] {
     const all = [...this.sorted.good, ...this.sorted.bad];
     const believed = new Set(all.filter((r) => !this.failed.has(r.target)).map((r) => r.id));
-    return all.filter((r) => this.failed.has(r.target) && !believed.has(r.id) && !this.acceptedGone.has(r.id)).map((r) => r.id);
+    return all.filter((r) => this.failed.has(r.target) && !believed.has(r.id)).map((r) => r.id);
   }
 
   /** The good records of the parts that stand. A record a failed part holds is not moved out of it by another part. */

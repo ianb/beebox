@@ -200,6 +200,10 @@ void test("a drop is not settled by a read whose part was not believed", (t) => 
   const { state } = days([both([list("a", [1, 10]), list("b", [1, 1])])]);
   const applied = apply(state, { result: both([[rec("a1", "bad"), rec("a2", "bad")], list("b", [1, 1])]), now: day(2), acceptDrop: { target: "A", remaining: 4 } });
   t.check([applied.accepted, gone(applied.state)], [undefined, []]);
+  // B failed, and it lists a5: that one is neither counted nor gone.
+  const beside = both([list("a", [1, 4]), [rec("a5", "good"), rec("x", "bad"), rec("y", "bad")]]);
+  const accepted = apply(state, { result: beside, now: day(2), acceptDrop: { target: "A", remaining: 4 } });
+  t.check([accepted.accepted, gone(accepted.state)], [5, ["a6", "a7", "a8", "a9", "a10"]]);
   t.end();
 });
 
