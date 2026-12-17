@@ -555,3 +555,7 @@ Two walks of journeys that this issue names produced new data shapes again.
 - [B-inventory](../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-22.md) (rows 9, 30): without asking or telling the person, the agent wrote a box-local `storage` type (one card per container, items in a frontmatter array), then a `stock-list` type and a view that reads every `*.storage.card` through a `dependencies` glob and shows one alphabetical list with a "Do I have…?" filter. The walker: "This is the thing I wanted." On 2026-10-09 it used `record` cards. The view shows that the glob-over-cards primitive works when an agent builds it by hand.
 
 Each run of a journey produces a different shape, and each loses something the person asked for.
+
+## Note 2026-12-17 (Lifestreams review)
+
+The [Lifestreams review](../../research/lifestreams-review.md) reports usage numbers for saved queries used as folders. People opened a few kept views about twice as often as they ran a new search, and their queries averaged 1.4 keywords with no boolean operators in 72% of cases. That supports a view defined by a small filter in a card's frontmatter, as `todo-view` is, over a query language.
