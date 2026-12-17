@@ -12,7 +12,9 @@ import { loadSource } from "./declare.js";
 import { SOURCE_CARD_SUFFIX, SOURCES_DIR } from "./paths.js";
 import { failureDetail, type FailureKind } from "./result.js";
 import type { Episode, RunEntry } from "./state.js";
-import { loadStore, readRuns } from "./store/core.js";
+import { formatPosition } from "./position.js";
+import { readersOf, type SourceReader } from "./readers.js";
+import { loadStore, readChanges, readRuns } from "./store/core.js";
 
 export interface Failing {
   kind: FailureKind;
@@ -38,6 +40,10 @@ export interface SourceSummary {
   /** Per target. `unreportedSince`: the recipe stopped reading it then; its records are kept. */
   targets: Record<string, { lastOk?: string; failing?: Failing; unreportedSince?: string }>;
   counts: { active: number; gone: number };
+  /** The position at the end of the change log (`position.ts`): where a new reader starts to read only what comes next. */
+  position: string;
+  /** The schedules that read it; see `readers.ts` for what is not known. */
+  readers: SourceReader[];
   /** The latest runs, newest first. */
   runs: RunEntry[];
 }
@@ -62,6 +68,8 @@ export async function summarizeSource(boxRoot: string, name: string): Promise<So
   }
   const gone = records.filter((r) => r.gone !== undefined).length;
   const { fields } = source;
+  const { changes, oldestSeq } = await readChanges(source.paths.storeDir, {});
+  const log = { storeId: meta.storeId, end: Math.max(meta.nextSeq - 1, changes.at(-1)?.seq ?? 0), oldestSeq };
   return {
     name,
     cardRel: source.paths.cardRel,
@@ -76,6 +84,8 @@ export async function summarizeSource(boxRoot: string, name: string): Promise<So
     ...failingOf(meta.episode),
     targets,
     counts: { active: records.length - gone, gone },
+    position: formatPosition({ storeId: meta.storeId, seq: log.end }),
+    readers: await readersOf(boxRoot, { source: name, log, changes }),
     runs: (await readRuns(source.paths.storeDir)).slice(-RUNS_SHOWN).toReversed(),
   };
 }

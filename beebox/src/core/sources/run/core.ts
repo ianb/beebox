@@ -11,6 +11,7 @@ import * as path from "node:path";
 import { LockHeldError, withFileLock } from "../../../lib/file-lock.js";
 import { applyRun } from "../apply/core.js";
 import { loadSource, type DeclaredSource } from "../declare.js";
+import { newStoreId } from "../position.js";
 import type { LaunchRecipe, RecipeRequest } from "../recipe.js";
 import { loadRecordSchema } from "../record-schemas.js";
 import { isFailure, RunResultSchema, type RunResult } from "../result.js";
@@ -135,7 +136,8 @@ async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSo
     }
   }
   if (opts.rebaseline === true && opts.dryRun !== true) await archiveStore(storeDir, opts.now);
-  const state = await loadStore(storeDir);
+  const stored = await loadStore(storeDir);
+  const state: StoreState = { ...stored, meta: { ...stored.meta, storeId: stored.meta.storeId ?? newStoreId() } };
   const scratchDir = opts.dryRun === true ? await fs.mkdtemp(path.join(os.tmpdir(), "bbx-source-dry-")) : undefined;
   let run;
   try {

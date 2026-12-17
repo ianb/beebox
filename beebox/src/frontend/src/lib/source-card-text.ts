@@ -81,6 +81,24 @@ export function countsLine(counts: SourceSummaryData["counts"]): string {
   return `${String(counts.active)} current, ${String(counts.gone)} no longer on the site`;
 }
 
+export interface ReaderLine {
+  key: string;
+  text: string;
+  /** It passes nothing until someone acts. */
+  held: boolean;
+}
+
+/** One line per schedule that reads the source: "jobs-watch: last ran 2h ago, up to date". */
+export function readerLines(readers: SourceSummaryData["readers"], now: number): ReaderLine[] {
+  return readers.map((reader) => {
+    const parts = [reader.lastRun === undefined ? "not run yet" : `last ran ${agoWords(reader.lastRun, now)}`];
+    if (reader.held === true) parts.push(`on hold, with ${String(reader.waiting ?? 0)} changes waiting: more than it may pass at once`);
+    else if (reader.waiting !== undefined) parts.push(reader.waiting === 0 ? "up to date" : `${String(reader.waiting)} ${reader.waiting === 1 ? "change" : "changes"} not looked at yet`);
+    if (!reader.enabled) parts.push("turned off");
+    return { key: `${reader.schedule}/${reader.kind}`, text: `${reader.schedule}: ${parts.join(", ")}`, held: reader.held === true };
+  });
+}
+
 export interface RunRow {
   key: string;
   when: string;

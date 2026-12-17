@@ -50,6 +50,8 @@ export type TargetState = z.infer<typeof TargetStateSchema>;
 export const StoreMetaSchema = z.object({
   /** The next change's sequence number. Starts at 1 and never goes back. */
   nextSeq: z.number().int().min(1),
+  /** Names this numbering of changes in a reader's position (`position.ts`). Given at the first run; a rebaseline keeps it. */
+  storeId: z.string().optional(),
   /** A successful run has stored records (possibly zero). */
   baselined: z.boolean(),
   lastOk: z.string().optional(),

@@ -15,7 +15,7 @@ import { getBoxTimeISO } from "../../../lib/time.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 import type { RecipeRequest } from "../recipe.js";
 import { runDefinition, type SourceDefinition } from "./core.js";
-import { networkTransport } from "./fetch.js";
+import { NETWORK_RETRY, networkTransport } from "./fetch.js";
 import { fixtureTransport } from "./fixtures.js";
 import { boxRenderer, fixtureRenderer } from "./render.js";
 
@@ -59,7 +59,7 @@ async function main<P>(definition: SourceDefinition<P>): Promise<void> {
   const request: RecipeRequest = { ...rest, ...(cursor === undefined ? {} : { cursor }) };
   const transport = fixtureDir === undefined ? networkTransport : await fixtureTransport(fixtureDir);
   const renderer = fixtureDir === undefined ? boxRenderer : fixtureRenderer(transport);
-  const run = await runDefinition(definition, { request, transport, renderer });
+  const run = await runDefinition(definition, { request, transport, renderer, ...(fixtureDir === undefined ? { retry: NETWORK_RETRY } : {}) });
   if (resultFile === undefined) console.log(JSON.stringify(run.result, null, 2));
   else await fs.writeFile(resultFile, JSON.stringify(run));
 }

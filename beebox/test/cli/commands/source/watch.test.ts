@@ -1,10 +1,10 @@
 // # bbx source run, changes and watch: a change reaches a watch once
 //
 // Three runs of a source through a fake recipe (baseline, a new record, no
-// change), read by a watch whose position is the change sequence number in
-// the schedule carry. A watch command that fails does not move the position,
-// so the next run delivers the same change. See plan:web-data-sources
-// (Track C, first chunk).
+// change), read by a watch whose position is kept in the schedule's carry. A
+// watch command that fails does not move the position, so the next run
+// delivers the same change. See plan:web-data-sources (Track C, first chunk).
+// Several commands in one schedule: progress.test.ts.
 
 import { test, type Test } from "tap";
 import "@ianbicking/tap-check/tap";
@@ -14,6 +14,8 @@ import * as path from "node:path";
 import { runSourceChanges } from "../../../../src/cli/commands/source/changes.js";
 import { runSourceRun } from "../../../../src/cli/commands/source/run.js";
 import { runSourceWatch } from "../../../../src/cli/commands/source/watch.js";
+import { parsePosition } from "../../../../src/core/sources/position.js";
+import { parseCarry } from "../../../../src/core/sources/progress.js";
 import { makeTmpBox, type TmpBox } from "../../../helpers/test-helpers.js";
 import { fakeRecipe, okResult, posting, quietSend, POSTING_SCHEMA, writeRecordSchema, writeSourceCard, type FakeRecipe } from "../../../helpers/source-fixtures.js";
 
@@ -48,7 +50,9 @@ async function watch(box: TmpBox, { carryIn, schedule }: { carryIn: string; sche
   await fs.mkdir(dir, { recursive: true });
   const carryOutFile = path.join(dir, "carry-out");
   const seenFile = path.join(dir, "seen");
+  // Each run has a fresh carry file, and so a fresh "already ran" mark beside it.
   await fs.rm(carryOutFile, { force: true });
+  await fs.rm(`${carryOutFile}.watch%20jobs`, { force: true });
   await fs.rm(seenFile, { force: true });
   const script = `cat >> "${seenFile}"; test ! -e "${path.join(dir, "fail")}"`;
   const env = { PATH: process.env.PATH, BBX_CARRY_IN: carryIn, BBX_CARRY_OUT: carryOutFile, ...(schedule === undefined ? {} : { BBX_SCHEDULE_NAME: schedule }) };
@@ -58,7 +62,15 @@ async function watch(box: TmpBox, { carryIn, schedule }: { carryIn: string; sche
     const change: unknown = JSON.parse(line);
     return typeof change === "object" && change !== null && "id" in change ? String(change.id) : "?";
   });
-  return { code, carryOut: await read(carryOutFile), seen };
+  return { code, carryOut: seqOf(await read(carryOutFile)), seen };
+}
+
+/** The sequence number in the progress a watch over `jobs` wrote, or null when it wrote none. The store's id is random. */
+function seqOf(carry: string | null): string | null {
+  if (carry === null) return null;
+  const parsed = parseCarry(carry);
+  const at = parsed.kind === "progress" ? parsed.progress.watch?.["jobs"]?.at : undefined;
+  return at === undefined ? `not progress: ${carry}` : String(parsePosition(at)?.seq);
 }
 
 void test("baseline, a new record, no change: exit codes and the change log", async (t) => {
@@ -153,6 +165,7 @@ void test("a dry run runs the command with notices printed; a scheduled watch ov
   const envFile = path.join(dir, "env");
   const tryWatch = async (options: { dryRun?: boolean }, carryIn?: string) => {
     await fs.rm(carryOutFile, { force: true });
+    await fs.rm(`${carryOutFile}.watch%20jobs`, { force: true });
     await fs.rm(envFile, { force: true });
     const script = `echo "$BBX_NOTIFY_DRY_RUN|$BBX_CHANGE_KIND|$BBX_CHANGE_ID|$BBX_SOURCE_LATEST|\${BBX_CARRY_OUT:-none}" >> "${envFile}"`;
     const env = { PATH: process.env.PATH, BBX_CARRY_IN: carryIn ?? "", BBX_CARRY_OUT: carryOutFile };

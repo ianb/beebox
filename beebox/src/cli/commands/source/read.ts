@@ -9,6 +9,7 @@ import { readMarks } from "../../../core/sources/marks.js";
 import { loadStore, readChanges } from "../../../core/sources/store/core.js";
 import { recordsAt } from "../../../core/sources/store/history.js";
 import { listSourceNames, summarizeSource, type SourceSummary } from "../../../core/sources/summary.js";
+import type { SourceReader } from "../../../core/sources/readers.js";
 import { getBoxTimeISO } from "../../../lib/time.js";
 import { INCONCLUSIVE_EXIT_CODE } from "../../../shared/inconclusive.js";
 import { formatDuration } from "../../../shared/relative-time.js";
@@ -33,6 +34,14 @@ export async function runSourceList(boxRoot: string, { json }: { json: boolean }
   return 0;
 }
 
+function readerText({ enabled, lastRun, waiting, held }: SourceReader, now: string): string {
+  const parts = [lastRun === undefined ? "not run yet" : `last ran ${ago(lastRun, now)}`];
+  if (held === true) parts.push("HELD: more changes wait than it may pass, so it passes none until --max or --after on its schedule card changes");
+  if (waiting !== undefined) parts.push(`${String(waiting)} change(s) it has not looked at`);
+  if (!enabled) parts.push("its schedule is off");
+  return parts.join("; ");
+}
+
 function statusLines(s: SourceSummary, now: string): string[] {
   const lines = [oneLine(s, now), `  card: ${s.cardRel}; recipe: ${s.recipe}${s.session === undefined ? "" : `; session: ${s.session}`}${s.onDemand ? "; on demand" : ""}`];
   if (s.statusReason !== undefined) lines.push(`  reason: ${s.statusReason}`);
@@ -45,6 +54,9 @@ function statusLines(s: SourceSummary, now: string): string[] {
     lines.push(`  target ${target}: ${failing}; last read ${ago(state.lastOk, now)}`);
   }
   if (s.counts.gone > 0) lines.push(`  ${s.counts.gone} record(s) no longer on the site are kept as the card's retention says`);
+  for (const reader of s.readers) lines.push(`  read by ${reader.schedule} (${reader.kind}): ${readerText(reader, now)}`);
+  if (s.readers.length === 0) lines.push("  read by no schedule; a view, a trick or a reader with its own position may read it");
+  lines.push(`  position: ${s.position}`);
   for (const run of s.runs) {
     const counts = run.counts === undefined ? "" : ` ${run.counts.returned} read, ${run.counts.added} added, ${run.counts.changed} changed, ${run.counts.gone + run.counts.ended} left`;
     const flags = [run.baseline === true ? "baseline" : "", run.unchanged === true ? "unchanged" : "", run.detail ?? ""].filter((flag) => flag !== "").join(", ");

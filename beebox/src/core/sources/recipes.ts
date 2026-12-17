@@ -3,14 +3,13 @@
  * See plan:web-data-sources (Track D).
  */
 
-import { runDefinition, type SourceDefinition } from "./define/core.js";
-import type { Transport } from "./define/fetch.js";
-import type { RecipeRequest, RecipeRun } from "./recipe.js";
+import { runDefinition, type DefinitionInput, type SourceDefinition } from "./define/core.js";
+import type { RecipeRun } from "./recipe.js";
 import { feedRecipe } from "./recipes/feed.js";
 
 export interface BuiltinRecipe {
   name: string;
-  run(input: { request: RecipeRequest; transport: Transport }): Promise<RecipeRun>;
+  run(input: Omit<DefinitionInput, "renderer">): Promise<RecipeRun>;
   /** The record schema and list meaning the recipe uses when the card names none. */
   defaults: { schema?: string; returns?: "recent" | "full-set" };
   /** Why these params do not fit the recipe, or null when they do. */

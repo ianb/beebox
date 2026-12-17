@@ -1,6 +1,6 @@
 ---
 title: "Sources: trust a run less, remember each reader, review old sources"
-status: draft
+status: active
 workstream: web-data-sources
 issues:
   - ../../../issues/code-quality/2026-12-13-scheduled-consumers-keep-their-progress-by-hand-in-the-carry.md
@@ -73,8 +73,8 @@ Evidence from a real box is given here as counts and shapes only.
 ### Trust
 
 - **Believing a large drop** is *automatic* for the repair agent when it has
-  looked at the site itself and the site shows the short list. Otherwise it
-  tells the person.
+  looked at the site itself and the site shows the short list (boxholder,
+  2026-12-17). The person is not asked about a drop.
 - **Passing more than a watch's limit** is a *confirmation*: someone raises
   the limit or skips the changes, on the schedule card. The watch stays held
   until then.
@@ -126,8 +126,8 @@ Total: about 2,450 source and test lines, 260 documentation lines, and about
 
 > **BIG CHANGE.** Over 2,000 lines. About half is tests: the rules are pure
 > functions with many cases. The boxholder asked on 2026-12-17 to "go through
-> and plan all that out", which authorizes the plan and not this size.
-> **Approval is needed before implementation.** Stage 1 alone is about 770
+> and plan all that out", and approved all three stages at this size the same day ("yes, build
+> the whole thing"). Stage 1 alone is about 770
 > lines; stages 1 and 2 are about 2,130.
 
 Uses of what changes (`git grep` over `src`, `test`, `templates`,
@@ -773,11 +773,12 @@ happens, the person hears a day later.
 
 ## Open design questions
 
-1. **Approve the size, or stop after stage 2?** Lean: approve stages 1 and 2
-   now, and decide on stage 3 when they have run for two weeks.
-2. **May the repair agent accept a large drop without asking?** Lean: yes,
-   when the site itself shows the short list. Asking would interrupt a person
-   at each term's end. The plan is written this way.
+1. **Size:** decided by the boxholder, 2026-12-17: "yes, build the whole
+   thing." All three stages.
+2. **May the repair agent accept a large drop without asking?** Decided by the
+   boxholder, 2026-12-17: "I think a large drop is okay, that's something I'd
+   want the box/agent to control if at all." The agent decides; the person is
+   not asked.
 3. **Default `gone-after: 2` for existing sources too?** Lean: yes. It delays
    a real removal by one read. An hourly source loses an hour; a daily one, a
    day.

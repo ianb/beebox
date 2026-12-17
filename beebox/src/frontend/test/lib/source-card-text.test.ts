@@ -5,12 +5,12 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { countsLine, runRows, sourceNameOf, stateLine, statusLine, targetLines, type SourceSummaryData } from "../../src/lib/source-card-text.js";
+import { countsLine, readerLines, runRows, sourceNameOf, stateLine, statusLine, targetLines, type SourceSummaryData } from "../../src/lib/source-card-text.js";
 
 const NOW = Date.parse("2026-03-05T10:00:00.000Z");
 const base: SourceSummaryData = {
   name: "Jobs", cardRel: "_config/sources/Jobs.source.card", status: "active", recipe: "jobs", onDemand: false,
-  targets: {}, counts: { active: 12, gone: 3 }, runs: [],
+  targets: {}, counts: { active: 12, gone: 3 }, position: "a3f9a2c1:9", readers: [], runs: [],
 };
 
 void test("the name is the card's file stem", async (t) => {
@@ -65,5 +65,20 @@ void test("each part, counts and runs", async (t) => {
     ["1h ago", "Read; 1 part not read", "10", "2", "1", "2", "one row skipped"],
     ["1d ago", "Logged out", "", "", "", "", ""],
     ["2d ago", "First read", "", "", "", "", ""],
+  ]);
+});
+
+void test("who reads the source, and how far each got", async (t) => {
+  const lastRun = "2026-03-05T08:00:00.000Z";
+  t.check(readerLines([
+    { schedule: "jobs-watch", kind: "watch", enabled: true, lastRun, waiting: 0 },
+    { schedule: "jobs-roundup", kind: "watch", enabled: true, lastRun, waiting: 1 },
+    { schedule: "jobs-flood", kind: "watch", enabled: true, lastRun, waiting: 412, held: true },
+    { schedule: "jobs-due", kind: "due", enabled: false },
+  ], NOW).map((line) => [line.text, line.held]), [
+    ["jobs-watch: last ran 2h ago, up to date", false],
+    ["jobs-roundup: last ran 2h ago, 1 change not looked at yet", false],
+    ["jobs-flood: last ran 2h ago, on hold, with 412 changes waiting: more than it may pass at once", true],
+    ["jobs-due: not run yet, turned off", false],
   ]);
 });

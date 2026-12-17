@@ -46,8 +46,9 @@ sourceCommand
 
 sourceCommand
   .command("changes <name>")
-  .description("Print a source's change lines as JSONL (no position kept; a schedule uses `watch`)")
-  .option("--after <seq>", "Only changes after this sequence number")
+  .description("Print a source's change lines as JSONL, and on stderr the position to save and pass as --after next time (a schedule uses `watch`)")
+  .option("--after <position>", "Only changes after this position")
+  .option("--json", "Print one object: { position, gap, changes }")
   .option("--kind <kind>", "added, changed, gone, ended, returned or status (repeatable)", collect, [])
   .action((name: string, options: SourceChangesOptions) => finish((boxRoot) => runSourceChanges(boxRoot, { name, options })));
 
@@ -59,7 +60,8 @@ sourceCommand
   .option("--each", "Run the command once per change, with BBX_CHANGE_* and BBX_RECORD_<FIELD> in its environment")
   .option("--or-skip", "Exit 75 when there is nothing to pass, writing the reason to $BBX_DEFER_FILE when set")
   .option("--dry-run", "Try the command: bbx notify prints and sends nothing, and the position is not kept. With nothing waiting, the latest matching change (or a stored record) is used")
-  .option("--after <seq>", "With --dry-run: pass the changes after this sequence number")
+  .option("--after <position>", "Pass no change up to this position (bbx source status prints the current one)")
+  .option("--max <n>", "Pass at most this many changes in one run, after the filters; over it nothing is passed and the person is told once (default 50 with --each, else 500)")
   .action((...[name, command, options]: [string, string[], SourceWatchOptions]) => finish((boxRoot) => runSourceWatch(boxRoot, { name, command, options, env: process.env })));
 
 sourceCommand

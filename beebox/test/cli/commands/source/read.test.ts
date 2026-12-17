@@ -16,6 +16,7 @@ import { runSource } from "../../../../src/core/sources/run/core.js";
 import { sourcePaths } from "../../../../src/core/sources/paths.js";
 import { loadStore } from "../../../../src/core/sources/store/core.js";
 import { findInconclusiveLine } from "../../../../src/shared/inconclusive.js";
+import { parseCarry } from "../../../../src/core/sources/progress.js";
 import { makeTmpBox, type TmpBox } from "../../../helpers/test-helpers.js";
 import { fakeRecipe, okResult, quietSend, ran, writeRecordSchema, writeSourceCard, type FakeRecipe } from "../../../helpers/source-fixtures.js";
 
@@ -104,12 +105,22 @@ void test("status and list say what is failing and since when", async (t) => {
   await runSource(box.root, { name: "library", launch: recipe.launch, send: quietSend, now: day(2) });
   at(t, day(4));
   t.check((await captured(() => runSourceList(box.root, { json: false }))).out, ["library: auth-required since 2d ago; last read 3d ago; 1 record(s)"]);
-  t.check((await captured(() => runSourceStatus(box.root, { name: "library", json: false }))).out.join("\n"), `library: auth-required since 2d ago; last read 3d ago; 1 record(s)
+  const status = (await captured(() => runSourceStatus(box.root, { name: "library", json: false }))).out.join("\n");
+  t.check(status.replace(/position: [\da-f]{8}:/, "position: <store>:"), `library: auth-required since 2d ago; last read 3d ago; 1 record(s)
   card: _config/sources/library.source.card; recipe: library
   failing: auth-required (logged-out) since ${day(2)}; response sent ${day(2)}
+  read by no schedule; a view, a trick or a reader with its own position may read it
+  position: <store>:2
   run ${day(2)}: auth-required (logged-out)
   run ${day(1)}: ok (baseline) 1 read, 0 added, 0 changed, 0 left`);
 });
+
+/** How many record-and-date keys the progress of `due --field due --within 2d` holds. */
+function deliveredCount(carry: string): number {
+  const parsed = parseCarry(carry);
+  const keys = parsed.kind === "progress" ? (parsed.progress.due?.["library/due/2d"] ?? "") : "";
+  return keys.split(" ").filter((key) => key !== "").length;
+}
 
 /** A `due` run on `today`. The command appends the record's title to `seen` and fails while `fail` exists. */
 async function due(box: TmpBox, opts: { today: string; carryIn: string; maxAge?: string }): Promise<{ code: number; carryOut: number; seen: string[]; err: string[] }> {
@@ -119,13 +130,14 @@ async function due(box: TmpBox, opts: { today: string; carryIn: string; maxAge?:
   const seenFile = path.join(dir, "seen");
   await fs.rm(seenFile, { force: true });
   await fs.rm(carryOutFile, { force: true });
+  for (const file of await fs.readdir(dir)) if (file.startsWith("carry-out.")) await fs.rm(path.join(dir, file));
   process.env.BBX_TIME = opts.today;
   const script = `test ! -e "${path.join(dir, "fail")}" && echo "$BBX_RECORD_TITLE due $BBX_RECORD_DUE" >> "${seenFile}"`;
   const env = { PATH: process.env.PATH, BBX_CARRY_IN: opts.carryIn, BBX_CARRY_OUT: carryOutFile };
   const options = { field: "due", within: "2d", ...(opts.maxAge === undefined ? {} : { maxAge: opts.maxAge }) };
   const run = await captured(() => runSourceDue(box.root, { name: "library", command: ["sh", "-c", script], options, env }));
   const read = async (file: string) => fs.readFile(file, "utf8").catch(() => "");
-  return { code: run.value, carryOut: (await read(carryOutFile)).split("\n").filter((k) => k !== "").length, seen: (await read(seenFile)).split("\n").filter((l) => l !== ""), err: run.err };
+  return { code: run.value, carryOut: deliveredCount(await read(carryOutFile)), seen: (await read(seenFile)).split("\n").filter((l) => l !== ""), err: run.err };
 }
 
 void test("due: once per record and date, again when the date moves, never for a dismissed record", async (t) => {
@@ -189,11 +201,12 @@ void test("due: a date with no time stays due through its own day; too many due 
   t.check((await due(box, { today: "2026-03-08T20:00:00.000Z", carryIn: "" })).seen, ["Book a due 2026-03-10"]);
   t.check((await due(box, { today: "2026-03-07T20:00:00.000Z", carryIn: "" })).seen, []);
 
-  const many = Array.from({ length: 301 }, (_unused, i) => loan(`m${i}`, "2026-03-10T12:00:00Z"));
+  // The keys of what was handed over must fit the schedule's 4 KB carry: a longer one is cut, and all of it is lost.
+  const many = Array.from({ length: 320 }, (_unused, i) => loan(`m${i}`, "2026-03-10T12:00:00Z"));
   recipe.next(okResult(many));
   await runSource(box.root, { name: "library", launch: recipe.launch, send: quietSend, now: "2026-03-09T08:00:00.000Z" });
   t.check(await due(box, { today: "2026-03-09T09:00:00.000Z", carryIn: "" }), {
-    code: 1, carryOut: 0, seen: [], err: ["Error: 301 records are due within the window, more than the 300 one watch can track; use a shorter --within"],
+    code: 1, carryOut: 0, seen: [], err: ["Error: 320 records are due within the window, more than this schedule can remember; use a shorter --within, or a schedule of its own for this command"],
   });
 });
 

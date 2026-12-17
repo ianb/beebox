@@ -10,7 +10,7 @@
  * time and closes the reader's browser after each one.
  *
  * One read is four agent-browser commands: `open`, `wait --load networkidle`
- * (a page that never goes idle is still read), an optional `wait <selector>`,
+ * (a page that never goes idle is still read), an optional wait for a selector,
  * and one `eval` that returns the URL, the HTTP status and the HTML together.
  */
 
@@ -126,6 +126,15 @@ async function evalPage(run: ReaderRun): Promise<ReadResult> {
   return { ok: true, ...page };
 }
 
+/**
+ * True once the selector matches. Not `wait <selector>`, which waits for a
+ * visible element: a recipe parses the HTML, so an item a page keeps hidden
+ * (a calendar day not yet opened) counts.
+ */
+function presentScript(selector: string): string {
+  return `document.querySelector(${JSON.stringify(selector)}) !== null`;
+}
+
 async function readOpenPage(run: ReaderRun, request: ReadRequest): Promise<ReadResult> {
   const opened = await run(["open", request.url], { timeoutMs: OPEN_TIMEOUT_MS });
   if (opened.exitCode !== 0) return { ok: false, step: isSiteFailure(opened) ? "open" : "reader", detail: said(opened) };
@@ -133,7 +142,7 @@ async function readOpenPage(run: ReaderRun, request: ReadRequest): Promise<ReadR
   await run(["wait", "--load", "networkidle"], { timeoutMs: IDLE_TIMEOUT_MS });
   let missing: ReadResult | null = null;
   if (request.waitFor !== undefined) {
-    const waited = await run(["wait", request.waitFor], { timeoutMs: WAIT_FOR_TIMEOUT_MS });
+    const waited = await run(["wait", "--fn", presentScript(request.waitFor)], { timeoutMs: WAIT_FOR_TIMEOUT_MS });
     if (waited.exitCode !== 0) {
       const why = waited.exitCode === TIMED_OUT_EXIT_CODE ? ` within ${String(WAIT_FOR_TIMEOUT_MS / 1000)} s` : `: ${said(waited)}`;
       missing = { ok: false, step: "wait-for", detail: `"${request.waitFor}" did not appear${why}` };
