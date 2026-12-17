@@ -38,7 +38,7 @@ Codex entries here are labeled as such; they carry their own pin.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.348` (SDK), `2.1.348` (Claude Code), `0.178.0` (Codex)
+- **Latest reviewed upstream version:** `0.3.351` (SDK), `2.1.351` (Claude Code), `0.178.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
 - **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
   to `0.3.330`, Codex to `0.171.0`; Agent SDK to `0.3.331` on 2026-11-25; both
@@ -51,7 +51,8 @@ Codex entries here are labeled as such; they carry their own pin.
   `0.177.0` on 2026-12-12; both to `0.3.346` / `0.177.3` on 2026-12-13; Codex to `0.177.4` on
   2026-12-14. Next: **take `0.3.347` and `0.3.348` together** (2.1.348 fixes
   2.1.347 regressions; 0.3.348 settles 2026-12-17T17:16Z), Codex `0.178.0`
-  (2026-12-17T22:13Z). Codex memory v2
+  (2026-12-17T22:13Z), then `0.3.349`–`0.3.351` (2026-12-18T15:21Z to
+  2026-12-18T22:48Z). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -86,6 +87,29 @@ inheriting the binary's default. `0.153.4` is not held back: take it when it
 settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.md`).
 
 ## Release ledger
+
+### 0.3.349 – 0.3.351 / Claude Code 2.1.349 – 2.1.351 — pending (published 2026-12-16T15:21Z to 22:48Z)
+
+0.3.350 / 0.3.351 are parity-only and 2.1.350 / 2.1.351 are unitemized.
+- **SDK changes, checked:** `query()`, `startup()` and `prewarm()` now copy
+  the options they are sent, so later changes to those objects are not sent;
+  beebox builds query options per call. `query()` starts no process when its
+  `abortController` is already aborted; a session the SDK refuses stops its
+  process at once. Also fixes `setMcpServers()` with bad configs, `forkSession()`
+  copies losing messages, and an `interrupt()` just before `close()` being
+  dropped.
+- **RUNTIME (2.1.349):** a session resumed after a mid-reply crash is told a
+  command or edit may already have run, instead of running it again; written
+  unicode escapes such as `\u00e9` are no longer turned into characters in
+  files and commands; idle compaction no longer replaces a conversation when
+  it is turned off; subagents no longer mix facts between pages fetched at
+  once. It also fixes 2.1.347/2.1.348 regressions: long Bash commands whose
+  heredoc mentions a denied command (rules only; beebox runs
+  `bypassPermissions`), `$PWD` in sandboxed aliases, Bedrock/Vertex model
+  fallback.
+- **Action:** Settled path; takeable 2026-12-18T15:21Z (0.3.349) to
+  2026-12-18T22:48Z (0.3.351).
+- **Sources:** [SDK changelog](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md), [Claude Code 2.1.349](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21349)
 
 ### Codex 0.178.0 — pending (published 2026-12-15T22:13Z)
 
