@@ -96,7 +96,7 @@ async function parkDirtyTree(cwd: string, input: { name: string; runId: string }
     }
     const tree = await git({ cwd, index }, ["write-tree"]);
     if (!tree.ok) return { kind: "failed", reason: `git write-tree: ${tree.stderr.trim()}` };
-    const message = `Uncommitted edits left in the ${input.name} worktree, parked before run ${input.runId}`;
+    const message = `Uncommitted edits left in the ${input.name} worktree, parked before ${input.runId}`;
     const commit = await git({ cwd }, ["commit-tree", tree.stdout.trim(), "-p", base, "-m", message]);
     if (!commit.ok) return { kind: "failed", reason: `git commit-tree: ${commit.stderr.trim()}` };
     const sha = commit.stdout.trim();

@@ -405,8 +405,8 @@ export async function alertIfBailed(deps: RunnerDeps, run: { name: string; runId
   // without reporting" would send the reader after the wrong cause.
   const timedOut = run.timedOutAfterMs ?? null;
   const message = [timedOut === null
-    ? `${run.name} started a session for run ${run.runId} that ended without \`bin/schedules alert\` or \`done\`.`
-    : `${run.name}'s session for run ${run.runId} was stopped at its ${String(Math.round(timedOut / 60_000))}-minute timeout before it reported. If this repeats, raise \`timeout\` in \`schedule.yaml\` or narrow the work.`];
+    ? `${run.name} started a session for ${run.runId} that ended without \`bin/schedules alert\` or \`done\`.`
+    : `${run.name}'s session for ${run.runId} was stopped at its ${String(Math.round(timedOut / 60_000))}-minute timeout before it reported. If this repeats, raise \`timeout\` in \`schedule.yaml\` or narrow the work.`];
   if (notes.length > 0) message.push("", ...notes);
   await raiseAlert(deps, {
     workstream: run.name,
