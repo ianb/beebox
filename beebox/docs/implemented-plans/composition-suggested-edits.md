@@ -1,6 +1,6 @@
 ---
 title: "Composition: suggested edits"
-status: draft
+status: implemented
 workstream: composition-suggested-edits
 issues: []
 ---

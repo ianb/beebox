@@ -71,7 +71,7 @@ that keep my voice and skip the ones that do not.*
 
 For a doc card's composition, suggested edits are an inline editorial mark,
 `{% editorial kind="edit" with="…" note="…" %}`, which the person applies
-or declines in place ([plan](../../beebox/docs/plans/composition-suggested-edits.md)).
+or declines in place ([plan](../../beebox/docs/implemented-plans/composition-suggested-edits.md)).
 This follows the composition editor's choice of inline marks, which the
 agent writes reliably, over the attachment files proposed above. The
 boxholder approved that for compositions only. Still open here:

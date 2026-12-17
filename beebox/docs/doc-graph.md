@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-15T01:35:29Z
+Generated: 2026-12-17T03:13:26Z
 Total documents: 781
 
 ## Issues
@@ -31,7 +31,6 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/codex-diagnostic-parity.md** — "Provider-aware agent diagnostics" (168 lines) · shipped history · implemented
 - **docs/implemented-plans/codex-sdk-backend.review.md** — "Plan engineering review — Codex SDK backend" (162 lines) · implementation review
 - **docs/implemented-plans/companion-pane-card-activity.md** — "Companion-pane card activity awareness for chat" (372 lines) · shipped history · implemented
-- **docs/implemented-plans/composition-copy-and-accept-all.md** — "Composition: copy for publishing, a marks list, and resolving marks" (470 lines) · shipped history · implemented
 - **docs/implemented-plans/conversation-strip.md** — "Conversation strip and tour cards" (524 lines) · shipped history · implemented
 - **docs/implemented-plans/courseware-lesson-plan.md** — "Courseware: the `lesson-plan` card" (351 lines) · shipped history · implemented
 - **docs/implemented-plans/credential-env-table.review.md** — "Plan review — credential-env-table" (74 lines) · implementation review
@@ -137,8 +136,6 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
-- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
-- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -351,7 +348,7 @@ Referenced by:
 - docs/pi-engine.md:51 (mention) — ## Nested AGENTS.md
 - docs/plans/README.md:24 (mention) — findable without masquerading as current docs. Agent instruction files were named `CLAUDE.md` until 2026-10-09, in this
 - docs/plans/agent-docs.md:377 (mention) — directory's `AGENTS.md` marks the rest as steering docs).
-- docs/plans/asset-offbox-storage.md:365 (mention) — remote (`AGENTS.md`). Asset push belongs in the same place, so the
+- docs/plans/asset-offbox-storage.md:363 (mention) — remote (`AGENTS.md`). Asset push belongs in the same place, so the
 - docs/plans/box-commentary-surface.md:383 (mention) — (AGENTS.md exempts "per-box config, throwaway replies, and personal memory"),
 - docs/plans/change-based-test-selection.md:338 (mention) — per-worktree `AGENTS.md` mirrors regenerate from it.
 - docs/plans/chat-photo-batch-upload.md:53 (link) — - [`beebox/AGENTS.md`](../../AGENTS.md):101 — *"Read before writing. Don't
@@ -720,8 +717,8 @@ Referenced by:
 - docs/plans/agent-docs.md:398 (mention) — (`beebox/AGENTS.md`, `code-style.md`, `frontend.md`), which are the most
 - docs/plans/agent-points-at-ui.md:66 (mention) — - `beebox/code-style.md` — no default parameters, max two positional
 - docs/plans/android-companion-app.md:35 (mention) — - `code-style.md`: the box side of Track 0 (TypeScript) follows the usual
-- docs/plans/asset-annex.md:84 (mention) — - `beebox/code-style.md` — no `any`, max 2 positional params,
-- docs/plans/asset-offbox-storage.md:90 (mention) — - `code-style.md` — no `any`, max 2 positional params, `Result<T,E>`
+- docs/plans/asset-annex.md:83 (mention) — - `beebox/code-style.md` — no `any`, max 2 positional params,
+- docs/plans/asset-offbox-storage.md:88 (mention) — - `code-style.md` — no `any`, max 2 positional params, `Result<T,E>`
 - docs/plans/box-commentary-surface.md:100 (mention) — - `beebox/code-style.md` — no default parameters, max 2 positional
 - docs/plans/chat-photo-batch-upload.md:57 (link) — - [`code-style.md`](../../code-style.md) — no default parameters, max 2
 - docs/plans/chat-session-delete.md:77 (mention) — - **`code-style.md`:** exceptions carry causal detail for infrastructure
@@ -1632,8 +1629,8 @@ Referenced by:
 - docs/implemented-plans/workstreams.md:61 (mention) — - `docs/engineering-principles.md` §4 (resilient AND never silent — the
 - docs/plans/agent-points-at-ui.md:45 (mention) — - `docs/engineering-principles.md`
 - docs/plans/android-companion-app.md:24 (mention) — - `docs/engineering-principles.md`: **#1 types are structure** (bridge messages,
-- docs/plans/asset-annex.md:76 (mention) — - `docs/engineering-principles.md` **#4** (resilient AND never silent),
-- docs/plans/asset-offbox-storage.md:81 (mention) — - `docs/engineering-principles.md` **#4** (resilient AND never silent —
+- docs/plans/asset-annex.md:75 (mention) — - `docs/engineering-principles.md` **#4** (resilient AND never silent),
+- docs/plans/asset-offbox-storage.md:79 (mention) — - `docs/engineering-principles.md` **#4** (resilient AND never silent —
 - docs/plans/change-based-test-selection.md:74 (mention) — - `docs/engineering-principles.md` **#4 — "Resilient AND never silent."** The
 - docs/plans/change-based-test-selection.review.md:155 (mention) — > The real test runner is Tap plus `.taprc` node args, includes, excludes, and the doctest loader (`beebox/.taprc:7-14`)
 - docs/plans/chat-everywhere.md:45 (link) — - Principles [1, 3, 4, 8, 9, 10, 13](../engineering-principles.md): typed navigation intent; validation at the native/ne
@@ -2381,7 +2378,7 @@ Referenced by:
 - docs/implemented-plans/on-demand-job-triggers.md:79 (mention) — (`beebox/docs/design/processing.md`, `beebox/docs/scheduler.md`,
 - docs/implemented-plans/scanner-ingest.md:128 (mention) — - **Scheduler daemon on prod** — `docs/scheduler.md:21`: *"The daemon runs `bbx
 - docs/plans/agent-docs.md:69 (mention) — - Leak scan of the candidate set: `scheduler.md` names a real box in an
-- docs/plans/asset-annex.md:597 (mention) — `docs/scheduler.md`) rather than inline in wakeup. Read-only means
+- docs/plans/asset-annex.md:596 (mention) — `docs/scheduler.md`) rather than inline in wakeup. Read-only means
 - docs/plans/web-data-sources.md:260 (mention) — seconds: `docs/scheduler.md:21` "The daemon runs `bbx tick` every 60
 - src/core/reactor/DESIGN.md:66 (link) — Jobs with no `connector` (question follow-ups, contains backfill, full-wakeup and scan intake) match no filter, so they
 - ../dev/devprocess-talk/reports/sweep-unattended-multimodel.md:49 (mention) — - **Lives in:** `beebox/docs/scheduler.md`; box `_config/schedules/`.
@@ -2658,8 +2655,8 @@ Referenced by:
 - docs/implemented-plans/view-render-testing.md:40 (mention) — - `beebox/docs/testing.md` — tests as a design tool; doctests are the
 - docs/implemented-plans/web-push-notifications.md:491 (mention) — - **Test posture.** Doctests as a design tool (`docs/testing.md`): the load-bearing
 - docs/plans/agent-docs.md:383 (mention) — - held back (dev process or internal record): `testing.md`, `tours.md`,
-- docs/plans/asset-annex.md:1030 (mention) — **Test posture.** Per `docs/testing.md`, tests come first as a design
-- docs/plans/asset-offbox-storage.md:558 (mention) — **Test posture.** Per `docs/testing.md`, tests come first as a design
+- docs/plans/asset-annex.md:1028 (mention) — **Test posture.** Per `docs/testing.md`, tests come first as a design
+- docs/plans/asset-offbox-storage.md:556 (mention) — **Test posture.** Per `docs/testing.md`, tests come first as a design
 - docs/plans/change-based-test-selection.md:429 (mention) — implication about worth. `docs/testing.md:5-11` puts decomposition and
 - docs/plans/change-based-test-selection.review.md:251 (mention) — > The plan says a never-failed test is either load-bearing or dead weight and "there is no way to tell them apart", then
 - docs/plans/clerk-tab-arrangements.md:439 (mention) — - **Package gates.** Run Clerk test/typecheck/lint/build and the focused beebox doctests/typecheck/lint. Run the full be
@@ -3234,7 +3231,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 63 lines | current reference
+Title: "What's new in Bee Box" | 65 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -3329,8 +3326,8 @@ Referenced by:
 - docs/implemented-plans/vocab-glossary-sweep.md:59 (mention) — - `scripts/migrate/_harness.ts` (moved to `beebox/src/scripts/migrate/_harness.ts`) + `docs/cards/migrations.md` — migra
 - docs/install/docker.md:100 (link) — [`migrations.md`](../cards/migrations.md).
 - docs/plans/agent-docs.md:381 (mention) — `migrations.md`, `scheduler.md` (after its example loses the real box
-- docs/plans/asset-annex.md:763 (mention) — since it accurately records a system that existed. `docs/cards/migrations.md`
-- docs/plans/asset-offbox-storage.md:579 (mention) — nothing in `docs/cards/migrations.md`. The only state change is Track A2
+- docs/plans/asset-annex.md:762 (mention) — since it accurately records a system that existed. `docs/cards/migrations.md`
+- docs/plans/asset-offbox-storage.md:577 (mention) — nothing in `docs/cards/migrations.md`. The only state change is Track A2
 - docs/plans/migration-reliability.md:761 (link) — [migrations](../cards/migrations.md), [server operations](../server/operations.md),
 - docs/plans/scan-guide-card.md:90 (mention) — script + procedure kinds; `docs/cards/migrations.md`). NOT used — see
 - docs/reports/migration-rollout-2026-05-23.md:3 (mention) — Frozen 2026-09-25 from `docs/migrations.md`. The 2026-05-23 production
@@ -3865,6 +3862,7 @@ Referenced by:
 - docs/design/representation.md:71 (mention) — ladder instead (`trust.md`).
 - docs/implemented-plans/box-backups.md:72 (mention) — - `docs/architecture/spirit.md`, “You should be able to see the gears,” favors an inspectable result over a silent timer
 - docs/implemented-plans/composition-editor.design.md:74 (link) — [trust.md](../design/trust.md): the agent changes the composition on
+- docs/implemented-plans/composition-suggested-edits.md:73 (mention) — Per `docs/design/trust.md`, the agent's change to the person's words starts
 - docs/implemented-plans/design-md-retired-sections.md:55 (mention) — process-fields; see `../design/trust.md`.*
 - docs/implemented-plans/file-wordless-captures.md:52 (mention) — `beebox/docs/design/trust.md` names as what *"lets the box act forward on some
 - docs/implemented-plans/plugins.design.md:66 (mention) — Per `design/trust.md`, question then confirmation then automatic:
@@ -5474,9 +5472,12 @@ Title: "Companion-pane card activity awareness for chat" | 372 lines | shipped h
 References:
 - → code-style.md (mention)
 
-#### docs/implemented-plans/composition-copy-and-accept-all.md **[ORPHAN]**
+#### docs/implemented-plans/composition-copy-and-accept-all.md
 
 Title: "Composition: copy for publishing, a marks list, and resolving marks" | 470 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/composition-suggested-edits.md:149 (mention) — `docs/implemented-plans/composition-copy-and-accept-all.md:36-39`): "the
 
 References:
 - → docs/implemented-plans/composition-editor.md (link)
@@ -5490,6 +5491,7 @@ Title: "Composition editor: design" | 137 lines | shipped history | implemented
 Referenced by:
 - docs/implemented-plans/composition-copy-and-accept-all.md:24 (link) — its [design](composition-editor.design.md).
 - docs/implemented-plans/composition-editor.md:93 (link) — See [composition-editor.design.md](composition-editor.design.md).
+- docs/implemented-plans/composition-suggested-edits.md:156 (mention) — - `docs/design/composition-editor.design.md` ("Marks are placed by the agent
 
 References:
 - → docs/implemented-plans/composition-editor.md (link)
@@ -5517,6 +5519,18 @@ References:
 - → docs/implemented-plans/stable-card-body.md (mention)
 - → docs/plans/source-editor.md (mention)
 - → src/core/agent-guide/guide.md (mention)
+
+#### docs/implemented-plans/composition-suggested-edits.md
+
+Title: "Composition: suggested edits" | 529 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/features/2026-10-13-suggested-edits-tracked-changes.md:74 (link) — or declines in place ([plan](../../beebox/docs/implemented-plans/composition-suggested-edits.md)).
+
+References:
+- → docs/design/trust.md (mention)
+- → docs/implemented-plans/composition-copy-and-accept-all.md (mention)
+- → docs/implemented-plans/composition-editor.design.md (mention)
 
 #### docs/implemented-plans/concurrent-workstream-creation.md
 
@@ -5672,7 +5686,7 @@ Title: "Update to December 2026 dapple and migrate box figures" | 681 lines | sh
 Referenced by:
 - docs/unimplemented-plans/dapple-tiles-phase2.subplan.md:7 (frontmatter) — superseded-by: ../implemented-plans/dapple-december-migration.md
 - docs/unimplemented-plans/dapple-tiles.md:7 (frontmatter) — superseded-by: ../implemented-plans/dapple-december-migration.md
-- ../issues/decisions/2026-12-14-svg-renderer-for-untimed-box-figures.md:10 (frontmatter) — design: ../../beebox/docs/implemented-plans/dapple-december-migration.md
+- ../issues/closed/decisions/2026-12-14-svg-renderer-for-untimed-box-figures.md:10 (frontmatter) — design: ../../../beebox/docs/implemented-plans/dapple-december-migration.md
 
 References:
 - → ../issues/closed/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md (frontmatter)
@@ -10127,7 +10141,7 @@ Title: "Image orientation" | 55 lines | current reference
 Referenced by:
 - docs/implemented-plans/doc-structure-media.md:47 (mention) — | `image-orientation.md` | `media/image-orientation.md` |
 - docs/media.md:12 (link) — | [Image orientation](media/image-orientation.md) | The invariant that an image at rest is upright with no EXIF orientat
-- docs/plans/asset-annex.md:645 (mention) — renamed, re-encoded, and EXIF-rotated (`docs/media/image-orientation.md`)
+- docs/plans/asset-annex.md:644 (mention) — renamed, re-encoded, and EXIF-rotated (`docs/media/image-orientation.md`)
 - ../issues/closed/bugs/2026-07-17-image-orientation-exif-boundaries.md:19 (mention) — what's normalized vs. left: `docs/media/image-orientation.md`.
 
 #### docs/media/image-transforms.md
@@ -10248,7 +10262,7 @@ References:
 
 #### docs/plans/asset-annex.md
 
-Title: "Assets on git-annex" | 1087 lines | proposal | active
+Title: "Assets on git-annex" | 1085 lines | proposal | active
 
 Referenced by:
 - docs/implemented-plans/asset-manifests.md:35 (link) — [`../plans/asset-annex.md`](../plans/asset-annex.md); the short version is that
@@ -10274,11 +10288,11 @@ References:
 
 #### docs/plans/asset-offbox-storage.md
 
-Title: "Off-Box Asset Storage — Content-Addressable Backup to R2" | 599 lines | proposal | active
+Title: "Off-Box Asset Storage — Content-Addressable Backup to R2" | 597 lines | proposal | active
 
 Referenced by:
 - docs/media/assets.md:235 (link) — [`plans/asset-offbox-storage.md`](../plans/asset-offbox-storage.md).
-- docs/plans/asset-annex.md:54 (mention) — The earlier plan (`asset-offbox-storage.md`) proposed keeping manifests
+- docs/plans/asset-annex.md:53 (mention) — The earlier plan (`asset-offbox-storage.md`) proposed keeping manifests
 - ../issues/closed/docs-and-chores/2026-07-19-tech-talk-box-not-in-hub-config.md:38 (mention) — Historical mentions in `docs/plans/asset-offbox-storage.md`,
 
 References:
@@ -10929,7 +10943,7 @@ Referenced by:
 - ../issues/closed/features/2026-08-22-file-asks-agent-flagged-attention.md:70 (link) — - [document-comments](../../../beebox/docs/plans/document-comments.md) — the
 - ../issues/code-quality/2026-08-22-rename-drive-comments-sidecar-to-gcomments.md:19 (link) — ([document-comments](../../beebox/docs/plans/document-comments.md)) writes
 - ../issues/features/2026-08-22-orphaned-comment-namespaces-after-a-cull.md:14 (link) — ([document-comments](../../beebox/docs/plans/document-comments.md)) is
-- ../issues/features/2026-10-13-suggested-edits-tracked-changes.md:80 (link) — - [Document comments](../../beebox/docs/plans/document-comments.md) is the
+- ../issues/features/2026-10-13-suggested-edits-tracked-changes.md:91 (link) — - [Document comments](../../beebox/docs/plans/document-comments.md) is the
 
 References:
 - → ../issues/code-quality/2026-08-22-rename-drive-comments-sidecar-to-gcomments.md (frontmatter)
@@ -11694,7 +11708,7 @@ Referenced by:
 - docs/implemented-plans/workstreams.md:709 (mention) — status encodings would drift (§8). `docs/plans/README.md` is rewritten to
 - docs/plans/README.md:36 (mention) — Every plan (including `*.subplan.md`, excluding `README.md` and review
 - docs/plans/agent-docs.md:52 (mention) — (55 types), the prose docs from `docs/box/`, and a `README.md` index whose
-- docs/plans/asset-annex.md:1082 (mention) — the server. See that directory's `README.md` for the restore
+- docs/plans/asset-annex.md:1080 (mention) — the server. See that directory's `README.md` for the restore
 - docs/plans/canvas-brushes.md:311 (mention) — wire `makeLayer` in each runtime. Document in README.md, TEA.md, a new
 - docs/plans/container-first.md:324 (mention) — `tailscale.env.example`, `.gitignore`, `README.md`),
 - docs/plans/dapple-examples.review.md:19 (mention) — | 8 | The link-test scope differs between Track F and Failure modes | Accepted. TEA.md, BRUSHES.md and README.md in both
@@ -12896,7 +12910,7 @@ Referenced by:
 - docs/implemented-plans/tailscale-expose-and-protect.md:408 (mention) — on the server plus a short runbook note in `docs/server/health-checks.md`'s style
 - docs/implemented-plans/top-nav-ia.md:451 (mention) — | Health warnings unseen (Dashboard off all bars) | No | Server-side runbooks (`docs/server/health-checks.md`); Overview
 - docs/plans/agent-docs.md:382 (mention) — name), `health-checks.md`, `assets.md`, `adding-a-box.md`.
-- docs/plans/asset-annex.md:490 (mention) — the deploy runbooks (`docs/server/health-checks.md`) without touching
+- docs/plans/asset-annex.md:489 (mention) — the deploy runbooks (`docs/server/health-checks.md`) without touching
 - docs/reports/git-annex-conversion-2026-08-01.md:14 (link) — > and [`../server/health-checks.md`](../server/health-checks.md) for current health checks.
 - docs/server.md:19 (link) — | [Health checks](server/health-checks.md) | The runbooks: hub endpoints, engine quota, box growth, template updates, co
 - docs/server/deploying.md:50 (link) — localhost (see [`../docs/health-checks.md`](health-checks.md)): it polls
@@ -13765,21 +13779,14 @@ References:
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/dist/earcons/
-
-#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
-
-Title: "Earcon sources & attribution" | 23 lines
-
-No references in or out.
-
 ### src/frontend/public/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+#### src/frontend/public/earcons/SOURCES.md
 
 Title: "Earcon sources & attribution" | 23 lines
 
-No references in or out.
+Referenced by:
+- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
 
 ### src/frontend/src/components/chat/
 
@@ -13871,7 +13878,7 @@ Referenced by:
 - docs/implemented-plans/retire-doctest.md:1055 (mention) — `scan-uploader/AGENTS.md`, `src/services/AGENTS.md:44,78,87`,
 - docs/implemented-plans/semantic-search.md:41 (mention) — - `src/services/AGENTS.md`: *"if a library or function touches external
 - docs/implemented-plans/web-push-notifications.md:203 (mention) — `src/services/AGENTS.md`): `sendNotification(subscription, payload)` →
-- docs/plans/asset-offbox-storage.md:257 (mention) — `src/services/AGENTS.md`.
+- docs/plans/asset-offbox-storage.md:255 (mention) — `src/services/AGENTS.md`.
 - docs/plans/scan-vision-claude.md:363 (mention) — `src/services/AGENTS.md` named-params + describe rules.
 - docs/testing/check.md:245 (mention) — in-memory fakes. The service layer is documented in `src/services/AGENTS.md`.
 - src/connectors/AGENTS.md:15 (mention) — See `src/services/AGENTS.md` for the full service layer documentation: interfaces, fakes, call logging, and testing patt
