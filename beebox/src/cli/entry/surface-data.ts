@@ -196,6 +196,11 @@ export const SURFACE: readonly SurfaceEntry[] = [
     reason: "the stock question-review procedure's precheck and validate; `verify` writes the review latch, and the agent's side is the brief `check` prints",
   },
   {
+    name: "source-review",
+    audience: "engine",
+    reason: "the stock source-review procedure's precheck, record and validate; the agent's side is the brief `check` prints, which names `record`",
+  },
+  {
     name: "intentions",
     audience: "engine",
     reason: "the stock refresh-intentions procedure's precheck and validate; `verify` writes the review record, and the agent's side is the brief `check` prints",

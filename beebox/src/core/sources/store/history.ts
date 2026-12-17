@@ -57,8 +57,8 @@ export interface Retention {
 }
 
 const DAY_MS = 86_400_000;
-/** The logs' retention when the card names none. Record retention has no default: the card states it. */
-export const DEFAULT_LOG_RETENTION = { changes: 90 * DAY_MS, runs: 30 * DAY_MS };
+/** The logs' retention when the card names none: long enough for the monthly source review to see two quiet months. Record retention has no default: the card states it. */
+export const DEFAULT_LOG_RETENTION = { changes: 90 * DAY_MS, runs: 90 * DAY_MS };
 
 function cutoff(now: string, ms: number): string {
   return new Date(Date.parse(now) - ms).toISOString();

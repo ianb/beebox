@@ -218,6 +218,12 @@ Add an entry in the same commit that lands the idea. Name the source as its proj
 - **What we took:** A one-frame screenshot of the current tab through `getDisplayMedia` with `preferCurrentTab` and `selfBrowserSurface`. The stream closes at once.
 - **Where it landed:** `beebox/src/frontend/src/components/chat/screenshot-capture.ts`
 
+### Spidermon, by Scrapinghub (Zyte)
+
+- **Source:** [scrapinghub/spidermon](https://github.com/scrapinghub/spidermon) (BSD-3-Clause).
+- **What we took:** comparing a scrape's item count with earlier runs to catch a read that succeeded and is wrong. Here the check runs before the read is stored, for each part of a site, and holds that part back.
+- **Where it landed:** `beebox/src/core/sources/apply/screen.ts`
+
 ### Superpowers, by obra (Jesse Vincent)
 
 - **Source:** https://github.com/obra/superpowers (MIT)

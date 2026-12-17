@@ -135,6 +135,22 @@ export const DEFAULT_SCHEDULES: DefaultSchedule[] = [
     reason: "Daily early-morning sweep; precheck no-ops when no question needs review",
   },
   {
+    name: "source-review",
+    description:
+      "Monthly source review: an agent looks at web sources that keep failing, went quiet, or were never finished",
+    cron: "0 7 1 * *",
+    notBefore: "20d",
+    onWakeup: false,
+    // Seeded ENABLED (plan:source-runs-and-readers, Track G). The precheck
+    // exits CHECK_SKIP when no source needs a look, so a box with no sources,
+    // or only healthy ones, runs no agent.
+    enabled: true,
+    // A 40-turn agent plus up to the engine's review retries.
+    timeout: "30m",
+    runs: "bbx procedure run source-review",
+    reason: "Not urgent: a source's trouble reaches the person when it starts; this is for what nobody noticed",
+  },
+  {
     name: "refresh-intentions",
     description:
       "Daily intention review: an agent rewrites or removes the next-step line of each place that changed since its last review",

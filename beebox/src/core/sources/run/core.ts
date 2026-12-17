@@ -17,6 +17,7 @@ import { loadRecordSchema } from "../record-schemas.js";
 import { isFailure, parseRunResult, type AcceptDrop, type DropRefusal } from "../result.js";
 import type { StoreState } from "../state.js";
 import { appendRunEntry, archiveStore, ensureStoreDir, loadStore, saveStore, STORE_FILES } from "../store/core.js";
+import { cleanStore } from "../store/cleanup.js";
 import { pruneLogs, pruneRecords } from "../store/history.js";
 import type { SendNotice } from "../respond/deliver.js";
 import { sessionState } from "../respond/session.js";
@@ -188,6 +189,7 @@ async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSo
   if (opts.dryRun === true) return { ...applied.value, source, state: next };
   await saveStore(storeDir, { state: next, changes, runEntry });
   await pruneLogs(storeDir, retention);
+  await cleanStore(storeDir, { records: next.records, now: opts.now, archiveMs: source.retention.changes });
   const after = await afterRun(boxRoot, { source, result, meta: next.meta, now: opts.now, send: opts.send });
   if (after.undelivered.length > 0) throw new SourceRunError(source.name, { kind: "undelivered", titles: after.undelivered });
   return { ...applied.value, source, state: { meta: after.meta, records: next.records } };
