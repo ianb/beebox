@@ -19,7 +19,9 @@ timeout, a lock that keeps it from overlapping related tasks, and the connectors
 it requires. The box checks every sixty seconds for work that is due and runs it, and one
 box's failure does not affect another on the same machine. Work with several
 steps is a procedure card, with precheck, run, and validate phases. The agent can
-also set a timer from chat. Overdue and failing schedules are reported to you.
+also set a timer from chat. A box can also read a website on a schedule and
+tell you when something you named appears or changes, with no agent running for
+each read ([website watching](../capabilities/website-watching.md)). Overdue and failing schedules are reported to you.
 
 **What it needs.** A machine that stays on, so the box can keep checking for
 due work.

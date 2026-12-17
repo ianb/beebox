@@ -55,7 +55,7 @@ The iOS app is a native shell around the same web chat you use in a
 browser; it adds native pairing, recording, and speech input, delivered into
 the chat over a bridge. It opens on a native box screen, with a text box for a
 thought, your recent chats, and your other boxes; the chat itself loads when
-you open one. The app checks the box each time the box screen comes forward. When
+you open one. The app checks the box each time the box screen is shown, including when you come back to it from a chat. When
 the box cannot answer, it says so and how old the list is, and stops showing the
 first chat as the current one. When a hosted box has gone to sleep, the hub
 answers the phone with the chat list the box left behind when it went to sleep,

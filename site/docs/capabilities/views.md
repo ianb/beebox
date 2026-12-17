@@ -21,9 +21,13 @@ richer look than plain markdown, such as a chart, a table, or a form
   against the box.
 - Builds figures: small interactive or animated graphics that show one idea,
   such as a diagram you can drag or an experiment you can run. A figure is its
-  own card type. Its drawing and animation run in your browser on the graphics
-  chip through WebGPU, and the agent can run one without a screen and look at
-  the frames before it hands the figure over. A figure can show your pictures
+  own card type. Its drawing runs in your browser: a figure with no
+  animation draws as plain vector graphics (SVG) that any current browser can
+  show, including on phones and tablets, and an animated one draws on the
+  graphics chip through WebGPU. A figure that needs effects the vector drawing
+  leaves out, such as the bristle brush, switches to the graphics chip. The
+  agent can run a figure without a screen and look at the frames before it
+  hands the figure over. A figure can show your pictures
   and photos (PNG, JPEG, WebP, or AVIF files), use custom textures and color
   effects such as paper grain, and paint with oil, acrylic, or gouache brushes:
   thick strokes with raised edges that drag color from the paint beneath. A
@@ -61,8 +65,9 @@ the card in the box's own browser and look at it
 
 **Limits**
 
-A figure needs a browser and device with WebGPU; without it the figure's place
-says it cannot draw on this device. A figure written for an earlier version of
+An animated figure, and one that uses effects the vector drawing leaves out,
+needs a browser and device with WebGPU; without it the figure's place says it
+cannot draw on this device. A figure with no animation does not. A figure written for an earlier version of
 the drawing library shows "This figure is being updated" until the agent
 rewrites it; the drawing library changed in November 2026, so older figures
 are the likeliest to show that. The key brackets and hint apply to figures

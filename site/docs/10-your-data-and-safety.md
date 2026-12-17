@@ -38,7 +38,8 @@ chooses a GLM or OpenRouter model (the pi engine runs only OpenRouter models), t
 turns, and its account settings govern retention (for OpenRouter, the
 upstream host can change per request and the box cannot pin it). Voice goes to a
 transcription vendor you configure; if that is a model reached through
-OpenRouter, the recording passes through OpenRouter too. In desktop Chrome the live text shown while
+OpenRouter, the recording passes through OpenRouter too, and if it is Google's
+Gemini Transcribe, the recording goes to Google with the box's Gemini key. In desktop Chrome the live text shown while
 you dictate can be made on your computer instead, and is by default when Chrome
 has its speech download; the recording still goes to the box for the final
 transcript. Quick chat, the thought box on the box
@@ -58,7 +59,10 @@ each item and your filing rules go the same way, and a record of each decision
 stays in the box. A watch that
 notifies you when something changes in the box sends the text of the changed
 cards to the same routing model, with a request that the provider not retain
-it; it needs the same OpenRouter key. Push to the iPhone app goes through
+it; it needs the same OpenRouter key. A [website watch](capabilities/website-watching.md)
+fetches the sites you asked about directly from the machine the box runs on, so
+those sites see that machine's address, and it keeps what it read in files
+outside the box's git history. Push to the iPhone app goes through
 Apple, and push to a browser through that browser's vendor; a notification
 carries a title, a short body, and where a tap should land. Encrypted backups ([install/backups.md](install/backups.md)) send data only if
 you set them up, from Admin or the command line. A backup holds the box's git history and attachments, its

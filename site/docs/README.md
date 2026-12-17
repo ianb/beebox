@@ -113,7 +113,9 @@ the ones that bear on what the person is asking and open the pages named.
 - **Your words, kept distinct from the agent's.** What the person said is kept
   as they said it; what the agent inferred is marked as the agent's. In a
   piece the person is writing, the agent's words stay marked until the person
-  accepts them, and publishing a copy never requires accepting them.
+  accepts them, and publishing a copy never requires accepting them. The
+  agent can also propose a cut or rewording of the person's own words; each is
+  the person's to apply or decline, one at a time.
   ([provenance](capabilities/provenance.md),
   [enriched markdown](concepts/enriched-markdown.md))
 - **Cards: typed records that are also containers.** A card is a file named
@@ -128,8 +130,8 @@ the ones that bear on what the person is asking and open the pages named.
   them to understand how the box works. Recipes and courses are the first
   bundled add-ons a box switches on, but there are only two. The agent can
   also write cards with buttons that answer in the chat, and build interactive
-  figures and small watchers that notice when the person is stuck; the figure
-  and watcher code runs with the person's session and nothing
+  figures (a still one draws on any current browser) and small watchers that
+  notice when the person is stuck; the figure and watcher code runs with the person's session and nothing
   isolates it from the rest of the box yet.
   ([making it yours](13-making-it-yours.md), [views](capabilities/views.md),
   [procedures](capabilities/procedures.md))
@@ -138,8 +140,12 @@ the ones that bear on what the person is asking and open the pages named.
   iPhone it now also reaches Siri, the Action Button, and the share sheet, not
   yet tried on a real phone, and the browser extension can send the page you
   are on to whichever conversation fits. In desktop Chrome, dictation's live
-  text can be made on the computer itself.
+  text can be made on the computer itself. The box can also follow a website
+  for the person: it reads a page or feed on a schedule with no agent running
+  and says when something they named appears or changes. It reads public
+  pages only and is new.
   ([voice](capabilities/voice.md), [phone capture](capabilities/phone-capture.md),
+  [website watching](capabilities/website-watching.md),
   [an inbox for your thoughts](uses/an-inbox-for-your-thoughts.md))
 - **It asks instead of guessing.** Lacking confidence or authority the agent
   writes a question and waits; the answer becomes a rule it reads next time. A

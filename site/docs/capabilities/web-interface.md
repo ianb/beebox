@@ -103,7 +103,17 @@ out as plain text and leaves them marked in the box. If a gap or a note is still
 open, the panel instead says what is left and how to clear each one, so nothing
 publishes with a hole in it. A "Copy draft with marks" choice in the same panel
 gives another reader a copy that labels the agent's words. The button reads
-Copied once a copy is made. A long
+Copied once a copy is made. When the agent thinks a sentence of yours should be
+cut or reworded, it can mark the words as a suggested edit instead of changing
+them: your words show struck through, the proposed replacement sits beside them,
+and a reason shows on hover. In the editor, a ✓ on the mark makes that change
+and a ✗ keeps your words. Each edit is decided one at a time; there is no
+"apply all". An undecided edit blocks the publishing copy, like an open gap or
+note. The Copy panel lists each one with the reason and offers only "Keep as
+written" and a link to it; it never applies the agent's words, so publishing
+does not nudge you to adopt them. When you ask the agent directly to make a
+change, it makes it with no mark. It suits a phrase or a sentence, not a
+rewrite of several paragraphs. A long
 document, one with four or more headings, gets a
 Contents button that lists them and jumps to one. A code block in a card or
 chat has a Copy button, which is how a message the agent drafted for you gets
