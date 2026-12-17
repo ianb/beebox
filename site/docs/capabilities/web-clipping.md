@@ -49,7 +49,8 @@ for it. A saved page becomes a `webpage` card, with any comment attached as
 a `commentary` card. A sent tab arrangement becomes a `tab-arrangement` card
 the box can propose edits to; applying or undoing it relays back to the
 extension in your browser. Nothing here runs on a schedule: it acts when you
-use the extension.
+use the extension. Following a page over time is a different feature
+([website watching](website-watching.md)).
 
 **Limits**
 

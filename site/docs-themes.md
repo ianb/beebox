@@ -113,7 +113,11 @@ carry structured trailers naming what produced them. The History screen reads
 that record. Committing is what makes a thing durable.
 
 **Where it is thin.** Reading the history as an explanation is mostly a human
-act today: nothing synthesizes "why is this card like this" from the log.
+act today: nothing synthesizes "why is this card like this" from the log. What
+a website watch has read (December 2026) is kept in files beside its source
+card that git does not track, so those readings have no history in the box's
+log; their own change record is a separate store with a retention the source
+states.
 
 **Pages.** `07-how-it-works.md`, `capabilities/web-interface.md`,
 `design/durability-and-provenance.md`.
@@ -136,9 +140,16 @@ Accept (one selection, or all of them, each a separate commit). Copy for
 publishing sends the agent's words out as plain text and leaves them marked in
 the box, and refuses to copy while a gap or note is open; it never asks the
 person to accept agent words to get past it, a choice the boxholder made so
-publishing does not teach people to launder the agent's text.
+publishing does not teach people to launder the agent's text. The same holds in
+the other direction (December 2026): when the agent thinks the person's own
+words should be cut or reworded, it marks them as a suggested edit, with the
+replacement beside the struck words and a reason. The person applies one at a
+time in the editor; there is no apply-all, an undecided edit blocks the
+publishing copy, and the Copy panel offers only "Keep as written", never apply.
 
-**Where it is thin.** The design docs call full provenance an aspiration and
+**Where it is thin.** A suggested edit suits a phrase or a sentence, not a
+multi-paragraph rewrite, and the plan records an accepted risk that a concurrent
+agent change to the replacement text can ride along with an apply. The design docs call full provenance an aspiration and
 these the partial attempts. Naming the speaker is an agent convention that
 the system does not enforce. The composition editor's Commit button (renamed from Save on 2026-11-16) commits the whole
 card, so the agent's uncommitted edits outside the region go into the person's
@@ -207,7 +218,9 @@ when they are stuck or done. Figures also take images, textures and color effect
 oil, acrylic and gouache brushes (November 2026), and a figure that reads keys
 declares them and shows corner brackets until the person clicks or tabs in. A
 map-like figure can pan, pinch-zoom, and open cards with links over the
-picture. A card
+picture. A figure that declares no animation draws as SVG and so shows on any
+current browser, phones included (December 2026); an animated one, or one that
+needs the bristle brush, uses WebGPU. A card
 of plain markdown can carry buttons that send an answer to the chat or log a
 press (December 2026), so a quiz or a habit tracker needs no code at all, and
 the chat agent can open a card beside the conversation and say why. In
@@ -229,7 +242,7 @@ safety page pull against each other. A figure that reads keys and was written be
 in a page until the agent adds it; the key hint covers only the main drawing
 library, not other figure kinds. The background helper makes the first reply
 fast and the finished build slower and dearer, by the project's own
-measurements (200 s against 79 s for a view). A figure needs WebGPU and says so on a
+measurements (200 s against 79 s for a view). An animated figure needs WebGPU and says so on a
 device without it, and the drawing library changed shape repeatedly that
 month, so older figures can show "being updated" until rewritten. There are two
 plugins, both written by the project; the stated position is no registry and
@@ -252,7 +265,10 @@ with the box staying quiet and filing rather than chatting back. A capture
 session that groups a burst of photos and spoken remarks into one timeline.
 Scanned paper. A browser extension for the page you are reading. Connectors
 that sync email, calendar, and documents, and act as triggers as well as
-sources. On the iPhone, Siri, the Action Button, a Lock Screen control, and the
+sources. A website the person names, read on a schedule with no agent running
+(December 2026): a feed needs only its address, any other site gets a reader
+the agent writes and tests, and a watch decides when the person hears. A new
+watch is trial-only until the agent starts it. On the iPhone, Siri, the Action Button, a Lock Screen control, and the
 share sheet (with optional instructions) save a thought, a voice note, or
 shared material to a chosen capture-default box, kept on the phone until it
 uploads. Every dictated message also gets the higher-quality transcription
@@ -273,7 +289,12 @@ conversation, and an unclear thought waits for the person to choose.
 solved: speakers are numbered by first appearance, and a Voxtral recording up to
 an hour comes back as one transcript, but Microsoft's model (over OpenRouter)
 cuts at 30 minutes and OpenAI's at five, and either can rename a person in each
-piece; the same speaker across separate recordings is not tracked.
+piece; Google's Gemini Transcribe (added December 2026, a Gemini key, 30-minute
+pieces) gives no speaker labels; the same speaker across separate recordings is
+not tracked. Website watching is the newest path: it was exercised against
+stand-in sites, not real ones for weeks; it reads public pages only, with no
+logins; two people cannot mark one list separately; and building a reader for a
+particular site is the agent's skill, not a guarantee.
 Several capture paths are code-verified rather
 than exercised end to end; the Siri, voice-note control, and share paths have
 passed simulator and automated tests, and the project's plan lists the
@@ -283,7 +304,8 @@ cannot be moved; it sends the message and recent conversation text to a
 routing model through OpenRouter, and it needs that key.
 
 **Pages.** `capabilities/voice.md`, `capabilities/phone-capture.md`,
-`capabilities/web-clipping.md`, `uses/an-inbox-for-your-thoughts.md`,
+`capabilities/web-clipping.md`, `capabilities/website-watching.md`,
+`uses/an-inbox-for-your-thoughts.md`,
 `uses/paper-into-records.md`.
 
 ## 9. It asks instead of guessing

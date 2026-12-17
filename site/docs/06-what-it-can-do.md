@@ -20,6 +20,7 @@ its type; a **box** is the directory of them. One page per capability is in
 - [Triage](capabilities/triage.md): classify and file what arrives, with confidence levels.
 - [Questions](capabilities/questions.md): the agent asks instead of guessing.
 - [Schedules](capabilities/schedules.md): recurring runs and agent-set timers.
+- [Website watching](capabilities/website-watching.md): the box reads a page or feed on a schedule with no agent running, and tells you when something you named appears or changes.
 - [Notifications](capabilities/notifications.md): a badge, a quiet push, or a loud one when the box needs you, plus reminders and watches.
 - [Procedures](capabilities/procedures.md): declarative multi-step workflows.
 - [Dump it in now, shape it later](capabilities/shape-it-later.md): put things in before deciding their structure; what does not fit stays in your words and can be reshaped later.
@@ -41,7 +42,7 @@ Every card type has a reference page in
 - Mail and messages: email-thread, email-message, email-outbound, feedback, and chat-thread (a read-only record of conversations from a messaging app that older boxes may still hold).
 - Google material: gdoc, gsheet, gfolder, glink.
 - Teaching the agent: briefing, guide, personality, landmark, question.
-- Automation: procedure, procedure-run, scheduled-script, and the job cards the engine queues.
+- Automation: procedure, procedure-run, scheduled-script, source (a website the box reads on a schedule), and the job cards the engine queues.
 - Learning, once the courses add-on is on: course, concept-map, exposition-plan, lesson-plan, progress. Their reference pages live with the add-ons, not in the card index.
 - The interface itself: dashboard, settings, browse, questions, landmarks, history, admin, view, nav.
 

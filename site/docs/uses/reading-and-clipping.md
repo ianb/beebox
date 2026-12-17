@@ -31,8 +31,11 @@ agent's context, and you can open a chat with the page beside it.
 **Where it is still rough.** Chrome only; the documentation describes no
 extension for another browser. Tab arrangements always land in one fixed
 destination; only the page-and-comment path lets you choose where a clipping
-goes. Nothing here happens on a schedule, so a reading list you never clip stays
-outside the box. The extension cannot be driven by the project's automated
+goes. Clipping happens only when you use the extension, so a reading list you never
+clip stays outside the box. A page you want followed instead of saved, such as
+a blog or a jobs page, can be watched on a schedule
+([website watching](../capabilities/website-watching.md)); that is a separate
+feature with its own limits, and it reads public pages only. The extension cannot be driven by the project's automated
 browser checks, so saving a page and arranging tabs are verified in the code and
 not in use; in a checked box, neither saved page carried a frozen snapshot or a
 capture date.
