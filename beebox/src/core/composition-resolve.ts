@@ -28,6 +28,7 @@ const MESSAGES: Record<ResolveRequest["action"], string> = {
   "remove-notes": "Remove notes",
   "keep-check": "Keep a checked passage",
   "remove-note": "Remove a note",
+  "keep-edit": "Keep words as written",
 };
 
 const ENDPOINT = "card.resolveComposition";

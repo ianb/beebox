@@ -5,8 +5,11 @@
  * one warns and asks first, since it changes whose words they read as
  * (boxholder: "Warnings on that button are okay"). Each action writes the
  * text on screen, then commits it and the resolve separately on the server.
+ * A suggested edit's row is followed by its two decisions, which change the
+ * editor's text like the edit's ✓ and ✗ (`plan:composition-suggested-edits`);
+ * there is no bulk decision for edits.
  */
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { controlAddress } from "@shared/ui-scan/control-address";
 import { errorMessage } from "@shared/error-guards";
 import { trpcClient } from "../../../lib/trpc/client";
@@ -17,14 +20,27 @@ import { Text } from "../../ui/Text";
 import { resultMessage } from "../CompositionCopy";
 import { openConflictCount } from "./conflicts";
 import type { CompositionSync } from "./sync";
-import { openMarkRanges, selectOpenMark, type OpenMarkRange } from "./widgets";
+import { decideOpenEdit, openMarkRanges, selectOpenMark, type OpenMarkRange } from "./widgets";
 import type { EditorView } from "@codemirror/view";
 
-const KIND_LABELS: Record<OpenMarkRange["kind"], string> = { joiner: "Agent words", gap: "Gap", note: "Note", check: "Check" };
+const KIND_LABELS: Record<OpenMarkRange["kind"], string> = { joiner: "Agent words", gap: "Gap", note: "Note", check: "Check", edit: "Edit" };
 
-function snippet(words: string): string {
+function snippet(words: string, max: number): string {
   if (words === "") return "(empty)";
-  return words.length > 40 ? `${words.slice(0, 39)}…` : words;
+  return words.length > max ? `${words.slice(0, max - 1)}…` : words;
+}
+
+/** What a mark's row reads: its words, or for an edit the change it proposes. */
+function rowText(mark: OpenMarkRange): string {
+  if (mark.kind !== "edit") return snippet(mark.words, 40);
+  return mark.with === null ? `cut: ${snippet(mark.words, 40)}` : `${snippet(mark.words, 20)} → ${snippet(mark.with, 20)}`;
+}
+
+/** The row's tooltip: the whole change and its reason. */
+function rowTitle(mark: OpenMarkRange): string {
+  if (mark.kind !== "edit") return mark.words;
+  const change = mark.with === null ? `Cut “${mark.words}”` : `“${mark.words}” → “${mark.with}”`;
+  return mark.note === null || mark.note === "" ? change : `${change} (${mark.note})`;
 }
 
 export interface MarksMenuProps {
@@ -89,6 +105,16 @@ export function MarksMenu({ view, sync, marks, cardPath, instance, onMessage }: 
       onMessage(`That did not work: ${errorMessage(error)}`);
     }
   };
+  const decide = (mark: OpenMarkRange, decision: "apply" | "keep") => {
+    if (decideOpenEdit(view, { target: mark, decision })) {
+      onMessage(null);
+      view.focus();
+    } else if (openConflictCount(view.state) === 0) {
+      // A refused change reports its own reason; a changed mark is this one.
+      const still = openMarkRanges(view.state)[mark.index];
+      if (still?.kind !== "edit" || still.words !== mark.words || still.with !== mark.with) onMessage(MARKS_CHANGED);
+    }
+  };
   return (
     <Menu
       align="right"
@@ -103,12 +129,21 @@ export function MarksMenu({ view, sync, marks, cardPath, instance, onMessage }: 
       {confirming === null ? (
         <>
           {marks.map((mark) => (
-            <MenuItem key={mark.index} id={controlAddress(`bbx-composition-mark-${String(mark.index)}`, instance)} title={mark.words} onClick={() => { selectOpenMark(view, mark); }}>
-              <span className="flex min-w-0 items-baseline gap-2">
-                <span className="shrink-0 whitespace-nowrap text-xs font-medium text-card-soft">{KIND_LABELS[mark.kind]}</span>
-                <span className="truncate">{snippet(mark.words)}</span>
-              </span>
-            </MenuItem>
+            <Fragment key={mark.index}>
+              <MenuItem id={controlAddress(`bbx-composition-mark-${String(mark.index)}`, instance)} title={rowTitle(mark)} onClick={() => { selectOpenMark(view, mark); }}>
+                <span className="flex min-w-0 items-baseline gap-2">
+                  <span className="shrink-0 whitespace-nowrap text-xs font-medium text-card-soft">{KIND_LABELS[mark.kind]}</span>
+                  <span className="truncate">{rowText(mark)}</span>
+                </span>
+                {mark.kind === "edit" && mark.note !== null && mark.note !== "" ? <span className="block truncate text-xs text-card-soft">{mark.note}</span> : null}
+              </MenuItem>
+              {mark.kind === "edit" ? (
+                <>
+                  <MenuItem id={controlAddress(`bbx-composition-edit-apply-${String(mark.index)}`, instance)} onClick={() => decide(mark, "apply")}><span className="pl-4">✓ Make this change</span></MenuItem>
+                  <MenuItem id={controlAddress(`bbx-composition-edit-keep-${String(mark.index)}`, instance)} onClick={() => decide(mark, "keep")}><span className="pl-4">✗ Keep as written</span></MenuItem>
+                </>
+              ) : null}
+            </Fragment>
           ))}
           {count("check") > 0 ? <MenuItem id={controlAddress("bbx-composition-marks-keep-checks", instance)} onClick={() => run("keep-checks", wordsOf(marks, "check"))}>Keep all checked words</MenuItem> : null}
           {count("note") > 0 ? <MenuItem id={controlAddress("bbx-composition-marks-remove-notes", instance)} onClick={() => run("remove-notes", wordsOf(marks, "note"))}>Remove all notes</MenuItem> : null}

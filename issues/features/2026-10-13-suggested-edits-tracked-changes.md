@@ -67,6 +67,17 @@ that keep my voice and skip the ones that do not.*
 - **Overlap.** Two suggestions that touch the same text. Alternates are one
   case of this.
 
+## Compositions: inline marks (2026-12-16)
+
+For a doc card's composition, suggested edits are an inline editorial mark,
+`{% editorial kind="edit" with="…" note="…" %}`, which the person applies
+or declines in place ([plan](../../beebox/docs/implemented-plans/composition-suggested-edits.md)).
+This follows the composition editor's choice of inline marks, which the
+agent writes reliably, over the attachment files proposed above. The
+boxholder approved that for compositions only. Still open here:
+alternates, batches, stored suggestions and their culling, re-proposing,
+and other card types.
+
 ## Related
 
 - [Questions as inline annotations](../exploration/2026-08-01-questions-as-inline-annotations.md)

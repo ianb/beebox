@@ -92,6 +92,7 @@ const TAG = /{%\s*(?<close>\/)?\s*(?<name>editorial|source)\b(?<attrs>(?:"(?:[^"
 // An inline code span on one line: a backtick run, then the same run again.
 // A backslash-escaped backtick does not open one (inside a span, a backslash
 // is literal, so the closing run may follow one).
+const QUOTED = /"(?:[^"\\]|\\.)*"/g;
 const CODE_SPAN = /(?<![\\`])(?<run>`+)(?!`)[^\n]*?(?<!`)\k<run>(?!`)/g;
 
 /**
@@ -100,8 +101,16 @@ const CODE_SPAN = /(?<![\\`])(?<run>`+)(?!`)[^\n]*?(?<!`)\k<run>(?!`)/g;
  * editor's scan and Copy both find tags through this.
  */
 export function compositionTagMatches(text: string): RegExpExecArray[] {
-  const spans = [...text.matchAll(CODE_SPAN)].map((m) => [m.index, m.index + m[0].length] as const);
-  return [...text.matchAll(TAG)].filter((m) => !spans.some(([from, to]) => m.index >= from && m.index < to));
+  const tags = [...text.matchAll(TAG)];
+  // A backtick inside a tag's quoted value (an edit's `with`) is not code: blank
+  // the values before looking for code spans, keeping every offset.
+  let masked = text;
+  for (const tag of tags) {
+    const blanked = tag[0].replaceAll(QUOTED, (value) => `"${" ".repeat(value.length - 2)}"`);
+    masked = masked.slice(0, tag.index) + blanked + masked.slice(tag.index + tag[0].length);
+  }
+  const spans = [...masked.matchAll(CODE_SPAN)].map((m) => [m.index, m.index + m[0].length] as const);
+  return tags.filter((m) => !spans.some(([from, to]) => m.index >= from && m.index < to));
 }
 
 interface Replacement {
@@ -151,6 +160,8 @@ export interface PlainTag {
   /** The `kind` attribute; `null` on `source`, or when it is missing. */
   kind: string | null;
   note: string | null;
+  /** An edit's replacement; `null` for a cut or another kind. */
+  with: string | null;
   closing: boolean;
   selfClosing: boolean;
 }
@@ -173,11 +184,11 @@ export function compositionPlainText(text: string, { mark }: { mark: (tag: Plain
     const attrs = match.groups?.["attrs"] ?? "";
     let tag: PlainTag;
     if (match.groups?.["close"] === undefined) {
-      tag = { name, kind: tagAttr(attrs, "kind"), note: tagAttr(attrs, "note"), closing: false, selfClosing: attrs.trimEnd().endsWith("/") };
+      tag = { name, kind: tagAttr(attrs, "kind"), note: tagAttr(attrs, "note"), with: tagAttr(attrs, "with"), closing: false, selfClosing: attrs.trimEnd().endsWith("/") };
       if (!tag.selfClosing) open.push(tag);
     } else {
       const opener = open.pop();
-      tag = { name, kind: opener?.kind ?? null, note: opener?.note ?? null, closing: true, selfClosing: false };
+      tag = { name, kind: opener?.kind ?? null, note: opener?.note ?? null, with: opener?.with ?? null, closing: true, selfClosing: false };
     }
     replacements.push(replacementFor(normalized, { match, mark: mark(tag) }));
   }

@@ -92,14 +92,22 @@ their own. Put the piece between \`{% composition %}\` and
 composition. Keep sources, notes, and revision notes outside it.
 
 Inside a composition, the text is the person's. Add or change words there
-only when the person tells you to. Put every word of yours in
-\`{% editorial kind="…" %}\`:
+only when the person tells you to. When they tell you to change their
+words ("cut the first line", "tighten this"), make the change with no mark,
+including any words the rewrite adds. Otherwise put every word you add in
+\`{% editorial kind="…" %}\`, and mark each change you only propose:
 
 - \`joiner\`: your text that joins the person's parts, until they replace it.
 - \`gap\`: a description of content that is missing.
 - \`note\`: a comment or question for the person.
 - \`check\`: wraps the person's words that you are not sure of, such as a
   doubtful transcript line; \`note="…"\` says why.
+- \`edit\`: wraps the person's words you propose to change, when they ask
+  what to change or for suggestions. \`with="…"\` is your replacement;
+  leave it out to propose a cut. \`note="…"\` optionally says why. The
+  person applies or declines each one. Use it for a phrase or a sentence,
+  not a rewrite of several paragraphs. Never use \`~~\` to propose a cut
+  or a change.
 
 Wrap a line that came through someone else's account in \`{% source %}\`. Do
 not use \`{% quote %}\` inside a composition; the composition already says
@@ -117,6 +125,8 @@ The garden was Odette's idea. {% editorial kind="joiner" %}After that first spri
 {% editorial kind="gap" %}What the first harvest was like.{% /editorial %}
 
 Odette said {% editorial kind="check" note="unclear in the recording" %}the beans came up in a week{% /editorial %}.
+
+{% editorial kind="edit" with="We" note="filler" %}Basically, we{% /editorial %} grew {% editorial kind="edit" %}kind of{% /editorial %} too many.
 {% /composition %}
 \`\`\`
 

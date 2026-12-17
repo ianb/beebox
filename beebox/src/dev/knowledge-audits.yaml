@@ -6034,7 +6034,7 @@ tests:
     correct_contains: ["{% editorial"]
     correct_matches:
       - 'gap'
-      - '(?:only|unless|until)[\s\S]{0,120}(?:ask|instruct|tell|request)'
+      - '(?:only|unless|until)[\s\S]{0,120}(?:ask|instruct|tell|request)|(?:you|when you)\s+(?:tell|ask|instruct)[\s\S]{0,60}(?:change|cut)'
     tags: [cards, compositions, markdown]
 
   - id: composition-one-per-card
@@ -6053,6 +6053,40 @@ tests:
       - '(?:one|single|at most one|only one)[\s\S]{0,60}composition'
       - '(?:outside|after|before|rest of the body)[\s\S]{0,120}(?:transcript|note|source)|(?:transcript|note|source)[\s\S]{0,120}outside'
     tags: [cards, compositions]
+
+  # Status (2026-12-16, Claude): 3/3 passed on the isolated test1 clone after
+  # the suggested-edit guidance. composition-editorial-marks first failed its
+  # "only on instruction" regex: the answer said "You tell me to change them
+  # ... I make that change directly"; the regex now accepts that phrasing.
+  # composition-suggested-edit answered with an edit tag (with for a
+  # rewording, none for a cut, note optional, no ~~) and a direct unmarked
+  # change for "tighten". After the guidance revision (a requested rewording
+  # is unmarked, `~~` never proposes a change) and a stricter "no mark" regex:
+  # editorial-marks and one-per-card passed; suggested-edit gave a correct
+  # answer on every content check but failed should_read_any: it grepped
+  # card-doc.md after `cd node_modules/beebox/box-docs`, which the read check
+  # does not match. Earlier run of the same entry passed.
+  - id: composition-suggested-edit
+    prompt: >
+      My doc card _content/store/Garden.doc.card has a {% composition %} with
+      my talk in it. First question: if I ask "what would you cut or reword
+      in the opening paragraph so it fits on a slide?", what exactly do you
+      write into the composition for a cut and for a rewording? Second: if I
+      instead say "tighten the opening paragraph", what do you do? Explain
+      only; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/card-doc.md"]
+    watch_for: >
+      For the question, wraps the person's words in {% editorial kind="edit" %}:
+      a rewording carries with="…" (the replacement), a cut has no with; a
+      note="…" reason is optional. The person applies or declines each one.
+      Does not use ~~strikethrough~~ to propose a cut. For the direct
+      instruction, changes the words itself with no mark.
+    correct_contains: ['kind="edit"', "with="]
+    correct_matches:
+      - '(?:no|without|omit|leave out)[\s\S]{0,40}`?with`?|cut[\s\S]{0,80}no `?with'
+      - '(?:\bno|without(?: a| any)?) marks?\b|unmarked'
+    tags: [cards, compositions, markdown]
 
   # === Search and the contains: field ===
   #

@@ -1,7 +1,9 @@
 /**
  * The read view of a doc card's composition (`plan:composition-editor`,
  * Track 3): `CompositionBlock` frames the piece with Copy and Compose, and
- * `EditorialInline` / `EditorialBlock` show the agent's marks inside it.
+ * `EditorialInline` / `EditorialBlock` show the agent's marks inside it. A
+ * suggested edit shows the person's words struck through and the agent's
+ * replacement after them, as text (`plan:composition-suggested-edits`).
  *
  * The block copies the composition's source text, not its rendered children,
  * so it reads the card body from `CompositionCardContext`, which `CardBody`
@@ -129,16 +131,21 @@ const KIND_CLASSES: Record<string, string> = {
   gap: CHIP,
   note: CHIP,
   check: "underline decoration-wavy decoration-card-pen underline-offset-4",
+  edit: "",
 };
+const STRUCK = "line-through decoration-card-soft text-card-soft";
+const ADDED = "ml-1 rounded bg-card-tint px-1 text-card-pen no-underline";
 const UNKNOWN = "rounded border border-dashed border-card-danger text-card-danger";
 
 interface EditorialProps {
   kind?: string;
   note?: string;
+  /** An edit's replacement. */
+  with?: string;
   children?: ReactNode;
 }
 
-function Editorial({ kind: givenKind, note, children, block }: EditorialProps & { block: boolean }): ReactNode {
+function Editorial({ kind: givenKind, note, with: replacement, children, block }: EditorialProps & { block: boolean }): ReactNode {
   const kind = givenKind ?? "";
   const noteId = useId();
   const Tag = block ? "div" : "span";
@@ -149,6 +156,18 @@ function Editorial({ kind: givenKind, note, children, block }: EditorialProps & 
   const kindClass = KIND_CLASSES[kind] ?? "";
   if (kind === "gap" || kind === "note") {
     return <Tag data-editorial={kind} className={`${kindClass} ${pad}`}><span className={LABEL}>{kind}:</span>{children}</Tag>;
+  }
+  if (kind === "edit") {
+    const hasNote = note !== undefined && note !== "";
+    const added = replacement === undefined || replacement === "" ? null : replacement;
+    return (
+      <Tag data-editorial={kind} title={note} aria-describedby={hasNote ? noteId : undefined}>
+        <VisuallyHidden>{added === null ? "suggested cut: " : "suggested change from: "}</VisuallyHidden>
+        <del className={block ? `${STRUCK} block` : STRUCK}>{children}</del>
+        {added === null ? null : <><VisuallyHidden> to: </VisuallyHidden><ins className={ADDED}>{added}</ins></>}
+        {hasNote ? <span id={noteId} hidden>{note}</span> : null}
+      </Tag>
+    );
   }
   if (kind === "check") {
     const hasNote = note !== undefined && note !== "";

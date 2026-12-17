@@ -31,7 +31,7 @@ void test("a doc with a composition and marks lints clean", async (t) => {
 
 void test("an unknown editorial kind warns", async (t) => {
   t.check(await lintBody(t, '{% composition %}\nText {% editorial kind="other" %}x{% /editorial %}.\n{% /composition %}\n'), [
-    "warning: Markdoc body issue at line 2 (editorial): Attribute 'kind' must match one of [\"joiner\",\"gap\",\"note\",\"check\"]. Got 'other' instead.",
+    "warning: Markdoc body issue at line 2 (editorial): Attribute 'kind' must match one of [\"joiner\",\"gap\",\"note\",\"check\",\"edit\"]. Got 'other' instead.",
   ]);
 });
 

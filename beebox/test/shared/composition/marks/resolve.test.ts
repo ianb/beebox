@@ -61,3 +61,10 @@ void test("adjacent block notes", async (t) => {
   const text = 'Before.\n\n{% editorial kind="note" %}\nOne.\n{% /editorial %}\n\n{% editorial kind="note" %}\nTwo.\n{% /editorial %}\n\nAfter.';
   t.check(resolveEdit(text, { action: "remove-notes" }), { status: "edit", text: "Before.\n\nAfter." });
 });
+
+// ## Keep the words under one suggested edit; nothing here applies one (`plan:composition-suggested-edits`)
+void test("keep an edit", async (t) => {
+  const text = `We ${N("Shorter?")} planted {% editorial kind="edit" with="beans" %}some beans{% /editorial %} early.`;
+  t.check(resolveEdit(text, { action: "keep-edit", index: 1 }), { status: "edit", text: `We ${N("Shorter?")} planted some beans early.` });
+  t.check(resolveEdit(text, { action: "keep-edit", index: 0 }), { status: "refused" });
+});

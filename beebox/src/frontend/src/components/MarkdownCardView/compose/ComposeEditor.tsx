@@ -9,7 +9,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CompositionFrame as Frame, CompositionReadError } from "../CompositionFrame";
-import { Transaction } from "@codemirror/state";
+import { Transaction, type EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { errorMessage } from "@shared/error-guards";
@@ -28,7 +28,7 @@ import { Text } from "../../ui/Text";
 import type { ComposeEditorProps } from "../Composition";
 import { addConflicts, conflictWidgets, openConflictCount } from "./conflicts";
 import { CompositionSync, saveStateText, type ReadResult, type SaveState, type Schedule } from "./sync";
-import { acceptSelection, canAccept, isMalformed, markWidgets, openMarkRanges, selectOpenMark, type OpenMarkRange } from "./widgets";
+import { acceptSelection, canAccept, isMalformed, malformedProblem, markWidgets, openMarkRanges, refusalReporter, selectOpenMark, type OpenMarkRange } from "./widgets";
 import { MarksMenu } from "./MarksMenu";
 import { registerReloadBlocker } from "../../../lib/reload-blockers";
 
@@ -47,16 +47,23 @@ const theme = EditorView.theme({
   ".cm-content": { padding: "0.75rem 1rem", caretColor: "currentColor" },
 });
 
+function malformedState(state: EditorState): boolean | string {
+  return isMalformed(state) && (malformedProblem(state) ?? true);
+}
+
 interface Session {
   view: EditorView;
   sync: CompositionSync;
 }
 
-function createSession({ cardPath, initial, onState, onMalformed, onAcceptable, onMarks, focused }: {
+function createSession({ cardPath, initial, onState, onMalformed, onAcceptable, onMarks, onMessage, focused }: {
   cardPath: string;
   initial: { text: string; regionHash: string };
   onState: (state: SaveState) => void;
-  onMalformed: (malformed: boolean) => void;
+  /** `false`, or the text's problem: `true` when no specific reason is known. */
+  onMalformed: (malformed: boolean | string) => void;
+  /** A message to show under the bar; `null` clears it. */
+  onMessage: (message: string | null) => void;
   onAcceptable: (acceptable: boolean) => void;
   onMarks: (marks: OpenMarkRange[]) => void;
   focused: { current: boolean };
@@ -77,19 +84,21 @@ function createSession({ cardPath, initial, onState, onMalformed, onAcceptable, 
         return { top: (Number.parseFloat(getComputedStyle(bar).top) || 0) + bar.getBoundingClientRect().height };
       }),
       markWidgets(),
+      refusalReporter.of(onMessage),
       conflictWidgets(),
       theme,
       EditorView.updateListener.of((update) => {
         if (update.focusChanged) focused.current = update.view.hasFocus;
         if (update.docChanged || update.selectionSet) onAcceptable(canAccept(update.state));
         if (!update.docChanged) return;
-        onMalformed(isMalformed(update.state));
+        onMalformed(malformedState(update.state));
         onMarks(openMarkRanges(update.state));
+        if (update.transactions.some((tr) => tr.isUserEvent("delete.mark"))) onMessage(null);
         if (!update.transactions.some((tr) => tr.annotation(Transaction.remote) === true)) sync?.localChanged();
       }),
     ],
   });
-  onMalformed(isMalformed(view.state));
+  onMalformed(malformedState(view.state));
   onAcceptable(canAccept(view.state));
   onMarks(openMarkRanges(view.state));
   sync = new CompositionSync({
@@ -129,7 +138,7 @@ function Attach({ view, focused }: { view: EditorView; focused: { current: boole
 function Editor({ cardPath, onClose, host, instance, initialMark, initial }: ComposeEditorProps & { initial: { text: string; regionHash: string } }): ReactNode {
   const [session, setSession] = useState<Session | null>(null);
   const [saveState, setSaveState] = useState<SaveState>({ kind: "idle" });
-  const [malformed, setMalformed] = useState(false);
+  const [malformed, setMalformed] = useState<boolean | string>(false);
   const [acceptable, setAcceptable] = useState(false);
   const [marks, setMarks] = useState<OpenMarkRange[]>([]);
   const [resolveMessage, setResolveMessage] = useState<string | null>(null);
@@ -138,7 +147,7 @@ function Editor({ cardPath, onClose, host, instance, initialMark, initial }: Com
   // The session lives as long as this component, which `CardBody` keeps
   // mounted while composing; the frame around it may move between hosts.
   useEffect(() => {
-    const created = createSession({ cardPath, initial, onState: setSaveState, onMalformed: setMalformed, onAcceptable: setAcceptable, onMarks: setMarks, focused });
+    const created = createSession({ cardPath, initial, onState: setSaveState, onMalformed: setMalformed, onAcceptable: setAcceptable, onMarks: setMarks, onMessage: setResolveMessage, focused });
     setSession(created);
     let ended = false;
     const losesEdits = () => created.sync.hasUnsaved() || (!ended && openConflictCount(created.view.state) > 0);
@@ -179,7 +188,7 @@ function Editor({ cardPath, onClose, host, instance, initialMark, initial }: Com
     if (session === null || await session.sync.close()) onClose();
   };
   // A save of malformed text always fails: say what fixes it, not "retrying".
-  const stateText = malformed && saveState.kind === "not-saved" ? "Not saved until the broken tag is fixed" : saveStateText(saveState);
+  const stateText = malformed !== false && saveState.kind === "not-saved" ? "Not saved until the broken tag is fixed" : saveStateText(saveState);
   const alarming = saveState.kind === "not-saved" || saveState.kind === "not-synced" || saveState.kind === "removed";
   return (
     <Frame host={host}>
@@ -214,7 +223,13 @@ function Editor({ cardPath, onClose, host, instance, initialMark, initial }: Com
         <Button id={controlAddress("bbx-composition-done", instance)} label="Done editing composition" size="sm" intent="secondary" onClick={done}>Done</Button>
       </Row>
       {resolveMessage === null ? null : <ErrorText className="px-4 pt-2">{resolveMessage}</ErrorText>}
-      {malformed ? <ErrorText className="px-4 pt-2">A tag in this composition is broken, so the marks show as raw text and nothing saves. Undo (Ctrl/⌘+Z), or fix the tag in the text: each opening tag needs its closing tag.</ErrorText> : null}
+      {malformed === false ? null : (
+        <ErrorText className="px-4 pt-2">
+          {typeof malformed === "string"
+            ? `A suggested edit in this composition is broken, so the marks show as raw text and Copy has no publishing copy until it is fixed. ${malformed}. Undo (Ctrl/⌘+Z), or fix the tag in the text.`
+            : "A tag in this composition is broken, so the marks show as raw text and nothing saves. Undo (Ctrl/⌘+Z), or fix the tag in the text: each opening tag needs its closing tag."}
+        </ErrorText>
+      )}
       {session === null ? null : <Attach view={session.view} focused={focused} />}
     </Frame>
   );

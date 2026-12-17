@@ -6,13 +6,15 @@
  * and the words stay editable. A joiner's words are the agent's, underlined
  * dotted; a joiner left with no words goes away. Check's "✓" and source's
  * "×" remove the delimiters and keep the text. `acceptSelection` accepts
- * joiner and check words at the selection (`acceptChanges`). Malformed text
- * gets no widgets.
+ * joiner and check words at the selection (`acceptChanges`). An edit's
+ * words are struck through and stay editable; its closing delimiter shows
+ * the replacement with ✓ (make the change) and ✗ (keep the words)
+ * (`plan:composition-suggested-edits`). Malformed text gets no widgets.
  */
-import { EditorSelection, EditorState, Prec, StateField, Transaction, type Extension, type Range, type RangeSet } from "@codemirror/state";
+import { EditorSelection, EditorState, Facet, Prec, StateField, Transaction, type Extension, type Range, type RangeSet } from "@codemirror/state";
 import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from "@codemirror/view";
 import { el, widgetButton } from "./dom";
-import { acceptChanges, emptyJoinerRanges, keepDelimiters, scanMarks, wholeMarkRange, type MarkKind, type MarkRange, type Scan } from "@shared/composition/marks/scan";
+import { acceptChanges, editChanges, emptyMarkRanges, isEmptyWrap, keepDelimiters, scanMarks, wholeMarkRange, type MarkKind, type MarkRange, type Scan } from "@shared/composition/marks/scan";
 
 const WHOLE: ReadonlySet<MarkKind> = new Set(["gap", "note"]);
 
@@ -31,31 +33,51 @@ function unwrap(view: EditorView, mark: MarkRange): void {
   });
 }
 
-/** The mark whose widget starts where `dom` is now; positions move as the text changes. */
-function markAt(view: EditorView, dom: HTMLElement): MarkRange | undefined {
+/** The mark whose widget starts where `dom` is now (its opener's, or its closer's); positions move as the text changes. */
+function markAt(view: EditorView, { dom, opener }: { dom: HTMLElement; opener: boolean }): MarkRange | undefined {
   const pos = view.posAtDOM(dom);
-  return view.state.field(marksField).scan.marks.find((mark) => mark.openFrom === pos);
+  return view.state.field(marksField).scan.marks.find((mark) => (opener ? mark.openFrom === pos : mark.closeFrom === pos && mark.closeTo > mark.closeFrom));
+}
+
+/** Where a refused edit decision is reported: the editor shows it under its bar. */
+export const refusalReporter = Facet.define<(message: string) => void>();
+
+const EDIT_REFUSED = "That change would alter other marks, so it was not made. Edit the text by hand.";
+
+/** Decide one edit mark: `apply` makes the suggested change; `keep` keeps the person's words. */
+export function decideEdit(view: EditorView, { mark, decision }: { mark: MarkRange; decision: "apply" | "keep" }): boolean {
+  const { scan } = view.state.field(marksField);
+  if (scan.malformed) return false;
+  const changes = editChanges(view.state.doc.toString(), { mark, marks: scan.marks, decision });
+  if (changes.length === 0) {
+    for (const report of view.state.facet(refusalReporter)) report(EDIT_REFUSED);
+    return false;
+  }
+  view.dispatch({ changes, userEvent: "delete.mark" });
+  return true;
 }
 
 class MarkWidget extends WidgetType {
-  constructor(private readonly mark: { kind: MarkKind; content: string; note: string | null; opener: boolean }) {
+  constructor(private readonly mark: { kind: MarkKind; content: string; note: string | null; with: string | null; opener: boolean }) {
     super();
   }
 
   eq(other: MarkWidget): boolean {
     const a = this.mark;
     const b = other.mark;
-    return a.kind === b.kind && a.content === b.content && a.note === b.note && a.opener === b.opener;
+    return a.kind === b.kind && a.content === b.content && a.note === b.note && a.with === b.with && a.opener === b.opener;
   }
 
   toDOM(view: EditorView): HTMLElement {
     const { kind, content, note, opener } = this.mark;
     const act = (fn: (view: EditorView, mark: MarkRange) => void) => () => {
-      const mark = markAt(view, wrap);
+      const mark = markAt(view, { dom: wrap, opener });
       if (mark !== undefined) fn(view, mark);
     };
     let wrap: HTMLElement;
-    if (kind === "joiner") {
+    if (kind === "edit" && !opener) {
+      wrap = editCloser(this.mark, act);
+    } else if (kind === "joiner" || kind === "edit") {
       wrap = el("span", { className: "", text: "" });
     } else if (kind === "gap" || kind === "note") {
       wrap = el("span", { className: "rounded bg-card-tint px-1 text-card-ink", text: "" });
@@ -79,6 +101,23 @@ class MarkWidget extends WidgetType {
   }
 }
 
+/** An edit's closing widget: the replacement (none for a cut), then ✓ and ✗. */
+function editCloser({ note, with: replacement }: { note: string | null; with: string | null }, act: (fn: (view: EditorView, mark: MarkRange) => void) => () => void): HTMLElement {
+  const why = note === null || note === "" ? "" : ` (${note})`;
+  const wrap = el("span", { className: "text-card-soft", text: "" });
+  if (replacement !== null) {
+    const added = el("span", { className: "ml-1 rounded bg-card-tint px-1 text-card-pen underline decoration-card-pen underline-offset-4", text: replacement });
+    if (note !== null && note !== "") added.title = note;
+    wrap.append(added);
+  }
+  const change = replacement === null ? "Cut these words" : `Change to “${replacement}”`;
+  wrap.append(
+    widgetButton({ text: "✓", label: `${change}${why}`, onClick: act((view, mark) => decideEdit(view, { mark, decision: "apply" })) }),
+    widgetButton({ text: "✗", label: `Keep your words${why}`, onClick: act((view, mark) => decideEdit(view, { mark, decision: "keep" })) }),
+  );
+  return wrap;
+}
+
 interface MarksValue {
   scan: Scan;
   decorations: DecorationSet;
@@ -93,7 +132,7 @@ function build(state: EditorState): MarksValue {
   for (const mark of scan.marks) {
     if (mark.openFrom < hiddenTo) continue;
     const content = state.sliceDoc(mark.openTo, mark.closeFrom);
-    const widget = (opener: boolean) => Decoration.replace({ widget: new MarkWidget({ kind: mark.kind, content, note: mark.note, opener }) });
+    const widget = (opener: boolean) => Decoration.replace({ widget: new MarkWidget({ kind: mark.kind, content, note: mark.note, with: mark.with, opener }) });
     if (WHOLE.has(mark.kind)) {
       replaced.push(widget(true).range(mark.openFrom, mark.closeTo));
       hiddenTo = mark.closeTo;
@@ -105,6 +144,9 @@ function build(state: EditorState): MarksValue {
     if (mark.kind === "check") {
       const attributes = mark.note === null ? undefined : { title: mark.note };
       styled.push(Decoration.mark({ class: "underline decoration-wavy decoration-card-pen underline-offset-4", attributes }).range(mark.openTo, mark.closeFrom));
+    } else if (mark.kind === "edit") {
+      const attributes = mark.note === null ? undefined : { title: mark.note };
+      styled.push(Decoration.mark({ class: "line-through decoration-card-soft text-card-soft", attributes }).range(mark.openTo, mark.closeFrom));
     } else if (mark.kind === "joiner") {
       styled.push(Decoration.mark({ class: "underline decoration-dotted decoration-card-soft underline-offset-4", attributes: { title: "agent's words" } }).range(mark.openTo, mark.closeFrom));
     }
@@ -124,6 +166,11 @@ const marksField = StateField.define<MarksValue>({
 
 export function isMalformed(state: EditorState): boolean {
   return state.field(marksField).scan.malformed;
+}
+
+/** Why the text is malformed, when an edit mark's shape is the reason; else `null`. */
+export function malformedProblem(state: EditorState): string | null {
+  return state.field(marksField).scan.problem ?? null;
 }
 
 /** Whether the selection touches joiner or check words that `acceptSelection` would accept. */
@@ -158,6 +205,10 @@ export interface OpenMarkRange {
   to: number;
   /** The mark's words, whitespace collapsed. */
   words: string;
+  /** A check's or edit's reason. */
+  note: string | null;
+  /** An edit's replacement; `null` for a cut and other kinds. */
+  with: string | null;
 }
 
 /**
@@ -171,7 +222,7 @@ export function openMarkRanges(state: EditorState): OpenMarkRange[] {
     if (mark.kind === "source") continue;
     const words = state.sliceDoc(mark.openTo, mark.closeFrom).replaceAll(/\s+/g, " ").trim();
     const [from, to] = WHOLE.has(mark.kind) ? [mark.openFrom, mark.closeTo] : [mark.openTo, mark.closeFrom];
-    out.push({ kind: mark.kind, index: out.length, from, to, words });
+    out.push({ kind: mark.kind, index: out.length, from, to, words, note: mark.note, with: mark.with });
   }
   return out;
 }
@@ -189,13 +240,33 @@ export function selectOpenMark(view: EditorView, target: { index: number; kind: 
   return true;
 }
 
-/** A deletion that empties a joiner removes the joiner's tags too. */
+/**
+ * Decide the edit the "N marked" menu listed, if it is still the one at that
+ * place: same words and replacement. `false` when it changed or the change
+ * was refused.
+ */
+export function decideOpenEdit(view: EditorView, { target, decision }: { target: Pick<OpenMarkRange, "index" | "words" | "with">; decision: "apply" | "keep" }): boolean {
+  const now = openMarkRanges(view.state)[target.index];
+  if (now?.kind !== "edit" || now.words !== target.words || now.with !== target.with) return false;
+  const mark = view.state.field(marksField).scan.marks.find((m) => m.openTo === now.from && m.kind === "edit");
+  return mark !== undefined && decideEdit(view, { mark, decision });
+}
+
+/**
+ * A deletion that empties a joiner or an edit removes its tags too. A mark
+ * that was already empty before it (an edit around a lone space) stays:
+ * this deletion did not decide it.
+ */
 const dropEmptyJoiners = EditorState.transactionFilter.of((tr) => {
   if (!tr.docChanged || !tr.isUserEvent("delete") || tr.annotation(Transaction.remote) === true) return tr;
   const text = tr.newDoc.toString();
   const scan = scanMarks(text);
   if (scan.malformed) return tr;
-  const ranges = emptyJoinerRanges(text, scan.marks);
+  const before = tr.startState.field(marksField).scan;
+  const startText = tr.startState.doc.toString();
+  // Matched by opening tag: a removal range can reach past the tag for its spacing.
+  const wasEmpty = new Set(before.malformed ? [] : before.marks.filter((m) => isEmptyWrap(startText, m)).map((m) => tr.changes.mapPos(m.openFrom)));
+  const ranges = emptyMarkRanges(text, scan.marks.filter((m) => !wasEmpty.has(m.openFrom)));
   return ranges.length === 0 ? tr : [tr, { changes: ranges, sequential: true }];
 });
 
