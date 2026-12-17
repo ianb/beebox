@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-17T03:13:26Z
-Total documents: 781
+Generated: 2026-12-17T18:52:56Z
+Total documents: 782
 
 ## Issues
 
@@ -97,6 +97,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/scan-uploader-version-drift.md** — "The scan uploader learns when it has drifted from the box" (587 lines) · shipped history · implemented
 - **docs/implemented-plans/schema-validate-hook.md** — "Schema `validate` hook — co-locate non-Zod card validation with its schema" (382 lines) · shipped history · implemented
 - **docs/implemented-plans/secret-trick-runtime-delivery.md** — "Make granted secrets available through the standard trick runtime" (323 lines) · shipped history · implemented
+- **docs/implemented-plans/source-runs-and-readers.md** — "Sources: trust a run less, remember each reader, review old sources" (907 lines) · shipped history · implemented
 - **docs/implemented-plans/sticky-hq-transcription-preference.md** — "Sticky HQ transcription preference" (108 lines) · shipped history · implemented
 - **docs/implemented-plans/theme-authoring-studio.md** — "Theme authoring studio" (171 lines) · shipped history · implemented
 - **docs/implemented-plans/theme-check-shared-browser-and-batch.md** — "theme-check: workers as tabs in one Chrome, and batched steps" (305 lines) · shipped history · implemented
@@ -3114,11 +3115,12 @@ Referenced by:
 
 #### docs/box/sources.md
 
-Title: "Sources: reading a website on a schedule" | 606 lines | current reference
+Title: "Sources: reading a website on a schedule" | 631 lines | current reference
 
 Referenced by:
 - docs/box/agent-changes.md:14 (mention) — - 2026-12-12 (b181086a2): New: `bbx source create` sets up a scheduled, agent-free website watch that notifies on change
 - docs/box/tricks.md:64 (mention) — result and stores nothing. `sources.md` has the rules for a recipe.
+- docs/implemented-plans/source-runs-and-readers.md:628 (mention) — - `docs/box/sources.md` is 34 KB. Each stage removes as much as it adds. The
 - docs/plans/web-data-sources.md:1059 (mention) — - `docs/box/sources.md` (a box doc with `read-when:`), in this order:
 
 #### docs/box/speaking-to-the-person.md
@@ -3231,7 +3233,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 65 lines | current reference
+Title: "What's new in Bee Box" | 66 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -4121,6 +4123,7 @@ Referenced by:
 - docs/implemented-plans/agent-open-card.md:315 (mention) — (`prompts.ts`, the `strip` paragraph). Plus an `agent-changes.md` entry, a
 - docs/implemented-plans/dapple-text-and-radii.subplan.md:43 (mention) — agent-changes.md. About 120 lines.
 - docs/implemented-plans/figure-check.md:207 (mention) — (`src/templates/builtins/starters.ts:155-156`). An `agent-changes.md` entry.
+- docs/implemented-plans/source-runs-and-readers.md:578 (mention) — `agent-changes.md` line says so. An archive older than the change log's retention is deleted.
 - docs/implemented-plans/whats-new.md:131 (mention) — `_content/docs/generated/whats-new.md`. Not `agent-changes.md`, whose bar is
 - ../issues/closed/features/2026-11-01-box-agent-changelog.md:4 (frontmatter) — design: ../../../beebox/docs/implemented-plans/agent-changes.md
 
@@ -9308,6 +9311,16 @@ References:
 - → docs/connectors/drive.md (mention)
 - → docs/server/health-checks.md (mention)
 
+#### docs/implemented-plans/source-runs-and-readers.md **[ORPHAN]**
+
+Title: "Sources: trust a run less, remember each reader, review old sources" | 907 lines | shipped history | implemented
+
+References:
+- → ../issues/code-quality/2026-12-13-scheduled-consumers-keep-their-progress-by-hand-in-the-carry.md (frontmatter)
+- → docs/plans/web-data-sources.md (link)
+- → docs/implemented-plans/agent-changes.md (mention)
+- → docs/box/sources.md (mention)
+
 #### docs/implemented-plans/stable-card-body.md
 
 Title: "A card body does not remount when only its surroundings change" | 370 lines | shipped history | implemented
@@ -12001,6 +12014,7 @@ References:
 Title: "Web data sources: a source card, a run contract, and a record store" | 1872 lines | proposal | partial
 
 Referenced by:
+- docs/implemented-plans/source-runs-and-readers.md:10 (link) — Web data sources shipped in [web-data-sources.md](../plans/web-data-sources.md). The
 - ../issues/features/2026-12-10-sources-browser-route.md:14 (mention) — `beebox/docs/plans/web-data-sources.md` gated that route (Track F) on a
 - ../research/web-data-sources/README.md:3 (link) — Notes that feed [the web data sources plan](../../beebox/docs/plans/web-data-sources.md).
 - ../research/web-data-sources/browser-measurement.md:4 (link) — [the web data sources plan](../../beebox/docs/plans/web-data-sources.md).

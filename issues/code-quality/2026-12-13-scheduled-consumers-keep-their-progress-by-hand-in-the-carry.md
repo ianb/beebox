@@ -30,3 +30,11 @@ position, so a new consumer does not write this handling a third time.
 
 Evidence: web-data-sources/20261210T194615Z-plan-reviewed.md,
 web-data-sources/20261210T222924Z-implemented.md (CODING_FEEDBACK entries).
+
+## Update 2026-12-17 (web-data-sources, source-runs-and-readers)
+
+Partly addressed. `watch` and `due` now share one progress module
+(`src/core/sources/progress.ts`, `src/cli/commands/source/progress.ts`), and
+the scheduled-script instructions now say a carry is kept when a run fails.
+The proposal, a scheduler-owned position for any consumer, is not built. A
+third consumer would still write its own handling.

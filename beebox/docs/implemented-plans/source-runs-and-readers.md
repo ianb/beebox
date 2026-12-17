@@ -1,13 +1,13 @@
 ---
 title: "Sources: trust a run less, remember each reader, review old sources"
-status: active
+status: implemented
 workstream: web-data-sources
 issues:
   - ../../../issues/code-quality/2026-12-13-scheduled-consumers-keep-their-progress-by-hand-in-the-carry.md
 ---
 # Sources: trust a run less, remember each reader, review old sources
 
-Web data sources shipped in [web-data-sources.md](web-data-sources.md). The
+Web data sources shipped in [web-data-sources.md](../plans/web-data-sources.md). The
 first boxes that use them showed four weaknesses. Two watches in one schedule
 share one stored position, so changes repeat or are skipped. A run that
 "succeeded" with wrong data is believed at once. Some failures and floods
