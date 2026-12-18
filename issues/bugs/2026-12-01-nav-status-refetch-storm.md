@@ -35,7 +35,7 @@ the fix or the writes should not emit `file-change` events.
   (`scheduler/core.ts`, `intervalSeconds ?? 60`), the only minute cadence
   found on the server. One pass on the worktree's test1 clone (all schedules
   disabled) wrote no non-dot file, and a 4-minute watch of that box with an
-  app tab open saw no non-dot writes at all. So the writer depends on
+  app tab open saw one burst (below). So the writer depends on
   something production has and test1 lacks: an enabled schedule, connectors,
   or a live chat.
 - No default schedule runs every minute (`default-schedules.ts`; the most
@@ -50,3 +50,15 @@ on the `AppNav` call matches its comment either way, but a 500 ms window
 (the value other callers use) does not collapse nine events spread over
 10 s, so the event timing decides the window or whether the writes should
 emit at all.
+
+**2026-12-18, later:** the 4-minute watch with a tab open did catch one burst.
+A `source-review` procedure run updated
+`_bookkeeping/connectors/connector-activity.state.json` (`src/connector-activity/core.ts`),
+and within 0.1 s the watch saw five distinct non-dot paths: the file, its
+`.lock`, `.lock.guard`, and two `.tmp` files. The watcher's per-path coalescing
+does not merge them, so one state update sends about five `file-change`
+events, and `AppNav` fetches `navStatus` once per event. Not confirmed as the
+production minute source, but it is the same shape: several paths at once.
+Two small fixes, which can be combined: give `AppNav`'s `useLiveRefresh` a
+`burstMs` (the events arrive together, so 500 ms collapses them), or have the
+watcher skip lock and temp files from atomic writes.
