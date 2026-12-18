@@ -5,7 +5,10 @@ area: beebox
 priority: important
 filed-by: agent
 discovered-by: agent
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-18):** The test still expected the briefing sentence "This is a replay of run `<id>`"; 7e49a3d5c dropped the word "run" there because the id now starts with "run-". The test now expects the current sentence. The other bin/test/lib/schedules-*.test.ts files pass.
 
 The hourly batched full-suite run (`schedules/full-suite/`) went red on `main` at
 `cfc091f9`. Bisecting the landings since the last tested

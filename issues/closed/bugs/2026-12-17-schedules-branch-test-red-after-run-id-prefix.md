@@ -6,7 +6,10 @@ filed-by: agent
 discovered-by: agent
 discovered-in: worktree-sdk-update — full suite after the Agent SDK 0.3.348 / Codex 0.178.0 bump
 labels: [test-failure]
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-18):** The test still expected the briefing sentence "This is a replay of run `<id>`"; 7e49a3d5c dropped the word "run" there because the id now starts with "run-". The test now expects the current sentence. The other bin/test/lib/schedules-*.test.ts files pass.
 
 `bin/test/lib/schedules-branch.test.ts` fails on current main, alone and in
 the full suite (8 of 9 pass). The failing example is "This agent writes a file

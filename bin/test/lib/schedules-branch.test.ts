@@ -176,7 +176,7 @@ void test("This agent writes a file and ends without reporting on its first sess
   t.check(
     {
       body: seen.includes("remove them"),
-      note: seen.includes(`This is a replay of run \`${bailedId}\``),
+      note: seen.includes(`This is a replay of \`${bailedId}\``),
       parked: seen.includes(`refs/schedules/knip-sweep/parked/${replayId}`),
       lastRunAtKept: (await readScheduleState(flaky.fake.deps.storeRoot, "knip-sweep")).lastRunAt === before,
       exit: await readRunExit(flaky.fake.deps.storeRoot, { name: "knip-sweep", runId: replayId }).then((e) => [e?.runExit, e?.sessionLaunched]),
