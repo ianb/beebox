@@ -1,18 +1,21 @@
 ---
 title: "The app bar refetches status.navStatus about nine times in a burst, about once a minute"
-workstream: unattached
+workstream: small-fixes-dec18
 area: beebox
 labels: [performance]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-landmark-menu-slow — while looking for the cause of the slow landmark menu
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-18):** The watcher no longer emits file-change for atomic-write temp files and file-lock side files, and AppNav's refresh waits 500 ms to merge a burst. Shown on the test box (one locked state write sent five events); that this was production's once-a-minute source is not confirmed. A runtime-lint fetch-storm report for status.navStatus after the deploy would reopen it.
 
 A production box's client debug log has a runtime-lint `fetch-storm` report
 for `status.navStatus` (9 or more starts in 10 s) about once a minute while a
 tab is open. The access log shows the same bursts. Fresh tabs show them too.
 The storm did not cause the slow landmark menu
-([2026-12-01-landmark-menu-loads-a-minute-after-box-restart.md](../closed/bugs/2026-12-01-landmark-menu-loads-a-minute-after-box-restart.md)).
+([2026-12-01-landmark-menu-loads-a-minute-after-box-restart.md](2026-12-01-landmark-menu-loads-a-minute-after-box-restart.md)).
 
 Lead: `AppNav` (`beebox/src/frontend/src/components/AppNav/nav.tsx`) calls
 `useLiveRefresh` on `card-created`, `file-change`, and question events. Its
