@@ -1,12 +1,15 @@
 ---
 title: "`MODEL_ID.astra` still resolves to `gpt-6.2-astra`; Codex 0.177.3 made GPT-6.3 Astra the default"
-workstream: unattached
+workstream: small-fixes-dec18
 area: beebox
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-sdk-update — reviewing Codex 0.177.3
 labels: [sdk-update]
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-18):** MODEL_ID.astra is now gpt-6.3-astra (named in the pinned Codex 0.178.0 catalog; a codex exec turn on it answered); gpt-6.2-astra folds into it in the retired map.
 
 Codex 0.177.3 (2026-12-11): *"GPT-6.3 Astra is now the default model in the
 bundled catalog and is available on Amazon Bedrock and Google Vertex AI."*
