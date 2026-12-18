@@ -23,3 +23,30 @@ files about once a minute) then gives one fetch per event.
 
 Not yet checked: which writes make the burst, and whether `burstMs` alone is
 the fix or the writes should not emit `file-change` events.
+
+**2026-12-18:** source not found; left open. What was checked:
+
+- The box watcher (`beebox/src/core/box/file-watcher.ts`) drops paths with a
+  dot segment, so `.beebox/` writes (trigger trace, run-ended notes, scheduler
+  log) and `_bookkeeping/schedules/.state/` never emit `file-change`. It also
+  coalesces repeat writes per `(event, path)`, so a burst of nine means about
+  nine distinct paths, or another cause.
+- The scheduler daemon runs one pass per box every 60 s
+  (`scheduler/core.ts`, `intervalSeconds ?? 60`), the only minute cadence
+  found on the server. One pass on the worktree's test1 clone (all schedules
+  disabled) wrote no non-dot file, and a 4-minute watch of that box with an
+  app tab open saw no non-dot writes at all. So the writer depends on
+  something production has and test1 lacks: an enabled schedule, connectors,
+  or a live chat.
+- No default schedule runs every minute (`default-schedules.ts`; the most
+  frequent is `*/15`).
+- `useLiveRefresh` also refreshes on every socket reconnect, so a connection
+  dropped about once a minute (a proxy idle timeout) is a second candidate.
+  That would give one refetch per reconnect per hook, though, not nine.
+
+Next step: on the production box, log `file-change` paths (or watch the
+box root for non-dot writes) for a few minutes with a tab open. `burstMs`
+on the `AppNav` call matches its comment either way, but a 500 ms window
+(the value other callers use) does not collapse nine events spread over
+10 s, so the event timing decides the window or whether the writes should
+emit at all.
