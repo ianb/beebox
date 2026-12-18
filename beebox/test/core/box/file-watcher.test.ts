@@ -193,6 +193,54 @@ void test("Package-layout boxes serve cards from content/, but their authored vi
   t.check(seen, ["src/views/catalog.tsx"]);
 });
 
+// ## One locked write is one event
+//
+// A locked atomic write also touches the lock, its guard, the lock's sidecar
+// temp file, and the write's own temp file. Each was a `file-change`, so the
+// app bar fetched its counts once per side file
+// (issues/closed/bugs/2026-12-01-nav-status-refetch-storm.md). Only the protected
+// file's event goes out.
+void test("A locked state write emits one file-change, for the file itself.", async (t) => {
+  t.teardown(async () => {
+    try {
+      subscription.unsubscribe();
+      await closeBoxWatcher(box.root);
+      bus.close();
+      await box.cleanup();
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const box = await makeTmpBox();
+  const dir = join(box.root, "_bookkeeping", "connectors");
+  await mkdir(dir, { recursive: true });
+  const bus = createEventBus(box.root, { pollInterval: 60_000 });
+  const seen: string[] = [];
+  const subscription = bus.subscribe({
+    listener: (event) => {
+      const changed = fileChangePath(event);
+      if (changed !== undefined) seen.push(changed);
+    },
+  });
+  const fake = fakeWatch();
+  const watcher = ensureBoxWatcher(box.root, { eventBus: bus, watchDir: fake.watchDir });
+  await watcher.ready;
+
+  const names = [
+    "state.json.lock.327745a7d234bf11.tmp",
+    "state.json.lock",
+    "state.json.lock.guard",
+    "state.json.tmp-7874-7ff935861e45",
+    "state.json",
+  ];
+  for (const name of names) {
+    await writeFile(join(dir, name), "{}");
+    fake.fire({ dir, event: "rename", filename: name });
+  }
+  await watcher.settled();
+  t.check(seen, ["_bookkeeping/connectors/state.json"]);
+});
+
 // ## Watching 400 files costs a handful of descriptors, not 400
 //
 // The direct statement of the bug. On macOS this assertion is the one that would

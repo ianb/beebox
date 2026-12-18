@@ -39,7 +39,7 @@ void test("pick: each branch of the rule", async (t) => {
     earlyLow: pick(10, 0.5),
     // First day, 11% used: already spending fast.
     earlyHigh: pick(11, 0.5),
-  }, { roomAtThreshold: "gpt-6.2-astra", roomJustUnder: "gpt-6.2-sol", earlyLow: "gpt-6.2-astra", earlyHigh: "gpt-6.2-sol" });
+  }, { roomAtThreshold: "gpt-6.3-astra", roomJustUnder: "gpt-6.2-sol", earlyLow: "gpt-6.3-astra", earlyHigh: "gpt-6.2-sol" });
 });
 
 void test("pick: an unreadable quota picks Sol and says why", async (t) => {

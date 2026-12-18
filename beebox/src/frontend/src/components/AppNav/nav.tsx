@@ -152,6 +152,7 @@ export function AppNav({ onToggleDebugLog, onToggleSourceView, standalone: stand
   useLiveRefresh({
     when: oneOf("card-created", "file-change", "question-answered", "question-dismissed", "question-expired"),
     refresh: () => { void utils.status.navStatus.invalidate(); },
+    burstMs: 500,
   });
 
   const { boxName } = useBoxName();

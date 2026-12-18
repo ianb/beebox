@@ -105,12 +105,18 @@ export function serializeTraceLine(line: TraceLine): string {
   return `${text}\n`;
 }
 
-/** Append one line. Rotates first when due. Never throws on a write failure: a trace must not fail an evaluation. */
+/**
+ * Append one line. Rotates first when due, judged at the line's own time: the
+ * writer's clock (injected in tests) dates both the line and the file's first
+ * line, so the age check compares like with like. Never throws on a write
+ * failure: a trace must not fail an evaluation.
+ */
 export async function appendTrace(boxRoot: string, line: TraceLine): Promise<void> {
   const logPath = traceLogPath(boxRoot);
   try {
     const text = serializeTraceLine(line);
-    await rotateIfNeeded(boxRoot, { now: getBoxTime(boxRoot) });
+    const lineMs = Date.parse(line.at);
+    await rotateIfNeeded(boxRoot, { now: Number.isNaN(lineMs) ? getBoxTime(boxRoot) : new Date(lineMs) });
     fs.mkdirSync(path.dirname(logPath), { recursive: true });
     const fd = fs.openSync(logPath, "a");
     try {

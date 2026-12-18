@@ -47,7 +47,7 @@ void test("Fable 5 itself is retired the same way:", async (t) => {
 });
 
 // GPT-5.6 Luna moves to GPT-6 Luna; GPT-5.6, GPT-6 and GPT-6.1 Sol move to
-// GPT-6.2 Sol, and GPT-6 Astra to GPT-6.2 Astra. Terra stays on GPT-5.6 because GPT-6 has no Terra tier.
+// GPT-6.2 Sol, and GPT-6 and GPT-6.2 Astra to GPT-6.3 Astra. Terra stays on GPT-5.6 because GPT-6 has no Terra tier.
 void test("Retired GPT IDs move to the current Luna, Sol, and Astra", async (t) => {
   t.check(
     [
@@ -56,6 +56,7 @@ void test("Retired GPT IDs move to the current Luna, Sol, and Astra", async (t) 
       normalizeModelId("gpt-6-sol"),
       normalizeModelId("gpt-6.1-sol"),
       normalizeModelId("gpt-6-astra"),
+      normalizeModelId("gpt-6.2-astra"),
       normalizeModelId("gpt-5.6-terra"),
     ],
     [
@@ -63,7 +64,8 @@ void test("Retired GPT IDs move to the current Luna, Sol, and Astra", async (t) 
     "gpt-6.2-sol",
     "gpt-6.2-sol",
     "gpt-6.2-sol",
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
+    "gpt-6.3-astra",
     "gpt-5.6-terra",
   ],
   );
