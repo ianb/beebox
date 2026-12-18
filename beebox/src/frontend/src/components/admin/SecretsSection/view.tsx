@@ -56,6 +56,9 @@ export function SecretsSection() {
   }
 
   const grantedNames = status.data?.granted.map((secret) => secret.name) ?? [];
+  const requestedAccess = new Map(
+    (status.data?.declaredHere ?? []).flatMap((slot) => (slot.declaredAccess === undefined ? [] : [[slot.name, slot.declaredAccess] as const])),
+  );
   const grantable = machine.data ? grantableSecrets(machine.data, grantedNames) : [];
 
   return (
@@ -78,6 +81,7 @@ export function SecretsSection() {
             <ConnectServiceSection
               guides={guides.data}
               grantedNames={grantedNames}
+              requestedAccess={requestedAccess}
               boxSlug={status.data?.slug ?? ""}
               hints={hints.data}
               onSaved={refresh}

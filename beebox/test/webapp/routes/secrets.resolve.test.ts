@@ -107,7 +107,7 @@ void test("An `agent`-level grant resolves, with the token as a bearer", async (
     statusCode: 404,
     body: {
       kind: "unknown-secret",
-      message: "No secret named \"no-such-service\" exists on this machine. It can be declared (bbx secrets declare no-such-service), but only the boxholder can supply its value.",
+      message: "No secret named \"no-such-service\" exists on this machine. It can be declared (bbx secrets declare no-such-service --access agent|server --note ...), but only the boxholder can supply its value.",
     },
   });
 

@@ -31,12 +31,10 @@ The browse key clears the auth wall. What it *means* inside a box is the box's
 call: a box whose `_config/box.json` has `"agentBrowsing": "owner"` treats the key
 as the box owner — capture, device pairing, Settings, anything behind
 `ownerProcedure`, and chat sends attributed to the owner. `test1` sets it, so
-every worktree clone and journey box built from it does too. That includes the
-Secrets panel (`authenticatedOwnerProcedure`) **on a worktree**, because the
-dev router gives each worktree's box its own secret store
-(`~/.cache/beebox/secrets/<worktree>.json`); on `main`, whose box is on the
-real machine-level store, the panel still refuses the browse identity — no
-test box's opt-in reaches the boxholder's real keys.
+every worktree clone and journey box built from it does too. Panels behind
+`authenticatedOwnerProcedure` (Secrets, encrypted backups) still refuse it
+behind the dev hub, which turns the key into open access:
+[the open bug](../../../../issues/bugs/2026-10-09-browse-key-is-not-a-signed-in-owner.md).
 
 On a box **without** the field, the
 key is nobody: you get **403 "Owner access required"** on owner surfaces and

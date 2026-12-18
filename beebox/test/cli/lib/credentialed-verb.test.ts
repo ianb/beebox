@@ -299,7 +299,7 @@ void test("This box has no fakes, so the server meets the same two gates a produ
     ok: false,
     error: {
       kind: "PRECONDITION_FAILED",
-      message: "Google auth unavailable: No secret named \"google-oauth-client-id\" exists on this machine. It can be declared (bbx secrets declare google-oauth-client-id), but only the boxholder can supply its value.",
+      message: "Google auth unavailable: No secret named \"google-oauth-client-id\" exists on this machine. It can be declared (bbx secrets declare google-oauth-client-id --access agent|server --note ...), but only the boxholder can supply its value.",
       fix: "boxholder",
     },
   } as const;
@@ -309,7 +309,7 @@ void test("This box has no fakes, so the server meets the same two gates a produ
     await gwsVerb(["gmail", "messages", "list"]),
   ];
   t.check(gaps, [gap, gap, gap]);
-  const authGap = "Google auth unavailable: No secret named \"google-oauth-client-id\" exists on this machine. It can be declared (bbx secrets declare google-oauth-client-id), but only the boxholder can supply its value.";
+  const authGap = "Google auth unavailable: No secret named \"google-oauth-client-id\" exists on this machine. It can be declared (bbx secrets declare google-oauth-client-id --access agent|server --note ...), but only the boxholder can supply its value.";
   t.check(serverErrors(), [
     `[trpc] query calendar.available failed: ${authGap}`,
     `[trpc] mutation gmail.track failed: ${authGap}`,

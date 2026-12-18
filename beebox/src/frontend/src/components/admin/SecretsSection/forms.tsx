@@ -1,6 +1,7 @@
 /**
- * Forms for the admin Secrets section: supplying a value, and granting an
- * existing machine-level name to this box.
+ * The value form for the admin Secrets section: supplying or rotating a
+ * secret's value, and, for a name this box does not hold yet, granting it in
+ * the same save ("Use this key in this box", on by default).
  *
  * The value input is masked and write-only — nothing in this section can read a
  * stored value back, so "rotate" replaces and "set" fills, and neither ever
@@ -24,6 +25,7 @@ import { ErrorText } from "../../ui/ErrorText";
 import { Hint } from "../../ui/Hint";
 import { TextField } from "../../ui/fields/field";
 import { GuidePanel, postSaveMessage, type SecretGuideEntry } from "./guide";
+import { GrantChoice, initialAccess } from "./access";
 
 type FormatHints = RouterOutput["secrets"]["formatHints"];
 
@@ -76,6 +78,8 @@ export interface SecretValueFormIds {
   name: string;
   value: string;
   note: string;
+  grant: string;
+  access: string;
   submit: string;
 }
 
@@ -148,16 +152,22 @@ function ValueField({ id, entry, value, onChange }: { id?: string; entry: Format
 
 type SetValueResult = RouterOutput["secrets"]["setValue"];
 type SetValueInput = RouterInput["secrets"]["setValue"];
+type AccessLevel = NonNullable<SetValueInput["grant"]>["access"];
 
-/** The mutation input: blank optional fields are omitted, and a target box turns into a grant. */
-function setValueInput(fields: { name: string; value: string; note: string; use: string; grantBox: string | null | undefined }): SetValueInput {
-  const { name, value, note, use, grantBox } = fields;
+/** A box this form may grant the key to, and what its agent asked for. */
+export interface SecretGrantTarget {
+  box: string;
+  requested: AccessLevel | undefined;
+}
+
+/** The mutation input: a blank note is omitted, and a chosen grant rides along. */
+function setValueInput(fields: { name: string; value: string; note: string; grant: SetValueInput["grant"] }): SetValueInput {
+  const { name, value, note, grant } = fields;
   return {
     name: name.trim(),
     value,
     ...(note.trim() === "" ? {} : { note: note.trim() }),
-    ...(use.trim() === "" ? {} : { uses: [use.trim()] }),
-    ...(grantBox === null || grantBox === undefined ? {} : { grant: { box: grantBox, access: "server" } }),
+    ...(grant === undefined ? {} : { grant }),
   };
 }
 
@@ -179,33 +189,31 @@ function SavedStatus({ saved, uses }: { saved: SetValueResult; uses: string[] })
  * Set or rotate one secret's value. `name` fixed means "use this name" —
  * rotating an already-granted secret, filling a declared slot, or adding a
  * new one via a guide button; `name` editable means free-text entry
- * ("Something else"). `grantBox`, when set, makes the value this box's in the
- * same submit (Track 1) — omitted for a rotate/declared-slot save, which is
- * already granted, and for the Machine-wide tab's add form.
+ * ("Something else"). `grant`, when set, offers "Use this key in this box"
+ * (checked by default) and the access choice, starting at what the agent
+ * asked for — set for a new key and for an empty slot the agent declared;
+ * omitted for a rotation, whose grant already exists.
  */
 export function SecretValueForm({
   fixedName,
   hints,
   guides,
-  grantBox,
+  grant,
   ids,
-  showUsesField,
   onSaved,
 }: {
   fixedName: string | null;
   hints: FormatHints | undefined;
   guides?: SecretGuideEntry[];
-  grantBox?: string | null;
+  grant?: SecretGrantTarget;
   ids?: SecretValueFormIds;
-  showUsesField?: boolean;
   onSaved: () => void;
 }) {
   const [name, setName] = useState(fixedName ?? "");
   const [value, setValue] = useState("");
   const [note, setNote] = useState("");
-  // One reason, appended rather than replacing — a rotation must never erase why
-  // the key was granted, and further reasons accumulate as callers appear.
-  const [use, setUse] = useState("");
+  const [grantHere, setGrantHere] = useState(true);
+  const [access, setAccess] = useState<AccessLevel>(initialAccess(grant?.requested));
   const setValueMutation = trpc.secrets.setValue.useMutation();
   const effectiveName = fixedName ?? name.trim();
   const entry = formatHintFor(hints, effectiveName);
@@ -217,9 +225,9 @@ export function SecretValueForm({
     event.preventDefault();
     if (name.trim() === "" || value === "") return;
     try {
-      await setValueMutation.mutateAsync(setValueInput({ name, value, note, use, grantBox }));
+      const chosenGrant = grant !== undefined && grantHere ? { box: grant.box, access } : undefined;
+      await setValueMutation.mutateAsync(setValueInput({ name, value, note, grant: chosenGrant }));
       setValue("");
-      setUse("");
       onSaved();
     } catch (_error) {
       // The mutation's error state renders below the button.
@@ -254,15 +262,16 @@ export function SecretValueForm({
           )}
           <ValueField id={ids?.value} entry={entry} value={value} onChange={setValue} />
           {fixedName === null ? (
-            <TextField id={ids?.note} label="Note (optional)" value={note} onChange={setNote} placeholder="What it is for" />
+            <TextField id={ids?.note} label="Note (optional)" value={note} onChange={setNote} placeholder="What it is and what it is for" />
           ) : null}
-          {showUsesField === false ? null : (
-            <TextField
-              label="Used for (optional)"
-              value={use}
-              onChange={setUse}
-              placeholder="e.g. weather forecasts in the morning brief"
-              helper="Why this secret exists. Added to the reasons it already lists, never replacing them."
+          {grant === undefined ? null : (
+            <GrantChoice
+              ids={ids}
+              grantHere={grantHere}
+              onGrantHereChange={setGrantHere}
+              access={access}
+              onAccessChange={setAccess}
+              requested={grant.requested}
             />
           )}
 

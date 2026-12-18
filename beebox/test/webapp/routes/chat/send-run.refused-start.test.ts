@@ -69,7 +69,7 @@ void test("A refused run answers 409 with the reason, and nothing is recorded", 
     res: {
       statusCode: 409,
       body: {
-        error: "This run uses the OpenRouter model qwen/qwen3-coder, but no usable OpenRouter key is available for this box (No secret named \"openrouter\" exists on this machine. It can be declared (bbx secrets declare openrouter), but only the boxholder can supply its value.). Add one in Admin → Secrets and grant it to this box.",
+        error: "This run uses the OpenRouter model qwen/qwen3-coder, but no usable OpenRouter key is available for this box (No secret named \"openrouter\" exists on this machine. It can be declared (bbx secrets declare openrouter --access agent|server --note ...), but only the boxholder can supply its value.). Add one in Admin → Secrets and grant it to this box.",
       },
     },
     recorded: [],

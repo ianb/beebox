@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-17T18:52:56Z
-Total documents: 782
+Generated: 2026-12-18T19:58:00Z
+Total documents: 783
 
 ## Issues
 
@@ -397,7 +397,7 @@ Referenced by:
 - ../.claude/skills/bbx-issue-actions/SKILL.md:106 (mention) — `AGENTS.md`), so query that first; the `-S` guess is the fallback for
 - ../.claude/skills/bbx-plan/TEMPLATE.md:36 (mention) — - beebox/AGENTS.md — conventions, validation contract, "no features
 - ../.claude/skills/browse/SKILL.md:65 (mention) — failures. Package useful UI evidence as one labeled exhibit (root AGENTS.md). Commands
-- ../.claude/skills/browse/references/authentication.md:54 (mention) — live sessions (`beebox/AGENTS.md`). If you cannot get one, say which findings
+- ../.claude/skills/browse/references/authentication.md:52 (mention) — live sessions (`beebox/AGENTS.md`). If you cannot get one, say which findings
 - ../.claude/skills/knowledge-audit/SKILL.md:3 (mention) — description: Test what a real agent learned from its guidance. Box audits cover box-loaded guidance (box AGENTS.md, gene
 - ../.claude/skills/launch-worktree-session/SKILL.md:66 (mention) — `/finish` or `$finish` in prose. Both agents read `AGENTS.md`. Pass handoff
 - ../AGENTS.md:7 (link) — - **Main system:** [beebox/AGENTS.md](beebox/AGENTS.md).
@@ -803,6 +803,7 @@ Referenced by:
 - docs/implemented-plans/reload-after-deploy.md:115 (mention) — Docs: a paragraph in `beebox/frontend.md` or the deploy README (~15 lines). Not
 - docs/implemented-plans/remove-bbx-render.md:293 (mention) — plus its description in `frontend.md:60`.
 - docs/implemented-plans/responsive-figures.md:43 (mention) — writing"; frontend rules via frontend.md (`className` conventions).
+- docs/implemented-plans/secrets-add-grant.md:296 (mention) — checkbox field before writing (`frontend.md` primitives list). The
 - docs/implemented-plans/selection-commentary.md:112 (mention) — semantic palette.** Read frontend.md before writing UI."* The pill and
 - docs/implemented-plans/stack-and-text-roles.md:39 (mention) — | Docs (`beebox/frontend.md`) | ~30, reported separately |
 - docs/implemented-plans/theme-authoring-studio.md:128 (mention) — and a pointer in frontend.md, so no context or skill audit is needed.
@@ -1410,7 +1411,7 @@ Referenced by:
 - docs/server/health-checks.md:204 (link) — The connector activity record (see [connectors.md](../connectors.md#activity-record))
 - docs/unimplemented-plans/email-volume-and-materialization-superseded.md:27 (mention) — - **Filesystem is state.** `beebox/docs/connectors.md:8`: *"External service → Connector.sync() → Writes/reads card file
 - docs/user-stories/catalog/2026-08-21.md:6008 (mention) — **Code check** — core/docs-gen/index.ts generateDocs writes .beebox/agent-guide.md (via generateAgentGuide from core/age
-- src/core/agent-guide/guide.md:567 (mention) — procedure step resolves one by name at call time (`connectors.md`,
+- src/core/agent-guide/guide.md:568 (mention) — procedure step resolves one by name at call time (`connectors.md`,
 - test/user-stories/journeys/F-newcomer/reports/2026-10-22.md:71 (mention) — | 13 | Note 6: calendar: Google only, iCloud cannot connect; sign in and allow; changes only when asked; changes are kep
 - ../issues/closed/features/2026-04-27-gmail-sync-improvements.md:8 (mention) — **Closed:** Fully implemented: uncapped Gmail-id dedup checked before fetch, no date filters, incremental sync via the h
 - ../issues/closed/features/2026-12-10-web-page-data-sources.md:76 (mention) — - **Connectors** (`beebox/docs/connectors.md`). Built-in services sync into
@@ -1707,6 +1708,7 @@ Referenced by:
 - docs/implemented-plans/docs-reorg.md:342 (mention) — (triage.md, event-bus.md, knowledge-taxonomy.md, …) and ruled
 - docs/reports/plan-directory-migration-history-2026-09-13.md:36 (mention) — `event-bus.md`, `photo-storage-investigation.md`. Left in place
 - docs/unimplemented-plans/temporal-everywhere.md:536 (mention) — `docs/module-map.md:36`, `docs/event-bus.md:123` and
+- ../research/lifestreams-review.md:79 (mention) — | Viewports on any device; agents attached to stream events | **no change** | Present: web and iOS clients; triage, proc
 
 #### docs/example-names.md
 
@@ -2397,7 +2399,7 @@ References:
 
 #### docs/secrets.md
 
-Title: "Secrets: the machine-level store" | 548 lines | current reference
+Title: "Secrets: the machine-level store" | 536 lines | current reference
 
 Referenced by:
 - AGENTS.md:71 (link) — Use the [topic index](docs/guides.md) to find a guide, and [docs/README.md](docs/README.md) for documentation organizati
@@ -2419,6 +2421,7 @@ Referenced by:
 - docs/implemented-plans/secret-custody.md:751 (mention) — names per `docs/secrets.md`'s table, dedupes shared values into one entry with
 - docs/implemented-plans/secret-entry-guidance.md:85 (mention) — - **Access default.** `docs/secrets.md:52`: *"`server` (default, and all
 - docs/implemented-plans/secret-trick-runtime-delivery.md:172 (mention) — Update `beebox/docs/secrets.md` to retain the HTTP route only as a low-level
+- docs/implemented-plans/secrets-add-grant.md:142 (mention) — - `docs/secrets.md:41`: "Adding a secret and granting it are separate acts" —
 - docs/plans/agent-docs.md:290 (mention) — Promoted docs link each other relatively (`../plans/foo.md`, `secrets.md`).
 - docs/plans/document-comments.md:506 (mention) — unchanged; only this dev surface reuses the name. `beebox/docs/secrets.md`
 - docs/plans/publish-sites-admin.md:55 (mention) — - The machine secret store holds credentials outside box trees and applies per-box grants (`beebox/docs/secrets.md:1-16,
@@ -2431,6 +2434,7 @@ Referenced by:
 - docs/testing/real-models.md:31 (link) — the secret ([secrets](../secrets.md)). Grants are keyed by box slug, and a
 - ../issues/closed/bugs/2026-09-09-hq-transcription-fails-silently.md:21 (mention) — > `setHqService`/`setBackend`). See `beebox/docs/secrets.md#picking-a-service-the-box-cannot-reach-yet`.
 - ../issues/closed/features/2026-09-09-secrets-add-form-hides-the-names-that-work.md:18 (mention) — > `beebox/docs/secrets.md` and
+- ../issues/closed/features/2026-12-18-adding-a-secret-does-not-grant-it.md:17 (link) — granting are separate acts by design ([secrets.md](../../../beebox/docs/secrets.md)),
 - ../issues/features/2026-10-08-agent-files-a-grant-request.md:23 (mention) — (`beebox/docs/secrets.md`) and OAuth scopes on the connector, and does not add
 - ../research/box-backups/2026-10-25-portable-encrypted-backup.md:18 (mention) — | Per-box `~/.config/beebox/secrets.json` (or `BBX_SECRETS_FILE`), `~/.bbx-auth.json` (or override), session secret, Goo
 - ../research/embedded-browser/beebox-today.md:73 (mention) — - `beebox/docs/secrets.md`: connector credentials live in one machine-level store (`~/.config/beebox/secrets.json`, 0600
@@ -2439,6 +2443,7 @@ Referenced by:
 
 References:
 - → docs/implemented-plans/secret-custody.md (link)
+- → docs/implemented-plans/secrets-add-grant.md (mention)
 
 #### docs/security-overview.md
 
@@ -2685,6 +2690,7 @@ Referenced by:
 - ../issues/closed/features/2026-08-06-agent-driven-integration-tests.md:71 (mention) — `docs/testing.md`) already does multi-step end-to-end fixtures with checkpoints and
 - ../issues/code-quality/2026-07-11-v1-removal-residue-src-comments-and-scenario-boxes.md:55 (mention) — (`content/`-nested, `shapeVersion: 2`) layout. `docs/testing.md` was updated to
 - ../issues/code-quality/2026-08-09-src-untested-by-import.md:57 (mention) — `beebox/docs/testing.md` is explicit that tests are not for coverage
+- ../issues/code-quality/2026-12-17-select-tests-by-failure-likelihood.md:43 (link) — [testing.md](../../beebox/docs/testing.md) records why there is no full run
 - ../issues/docs-and-chores/2026-07-04-claude-md-review-docs-backlog.md:26 (mention) — `docs/testing.md`): which doctest tier to choose, what to fake vs. let run
 - ../issues/docs-and-chores/2026-07-30-run-skill-trigger-evals.md:87 (mention) — **Update 2026-10-07:** the bbx-debug, bbx-guide-testing, and bbx-frontend skills were retired; their repo-specific conte
 - ../issues/exploration/2026-08-12-evaluate-impeccable-skill.md:48 (mention) — **Update 2026-10-07:** the bbx-debug, bbx-guide-testing, and bbx-frontend skills were retired; their repo-specific conte
@@ -2794,6 +2800,7 @@ Referenced by:
 - ../issues/features/2026-07-20-clerk-import-dispatch-by-url.md:89 (mention) — (`docs/triage.md`) or a Drive-specific destination — the Drive connector may
 - ../research/fabric-review.md:72 (mention) — - **Organization is explicit and inspectable.** Cards in directories with git history; landmarks mark places; the intake
 - ../research/imbue-studio/comparison.md:200 (mention) — work (`docs/triage.md`). There is no Slack connector, and the todo sweep and
+- ../research/lifestreams-review.md:58 (mention) — - **Names and places are required, and the agent chooses them.** Every card is a named file in a folder; "The directory
 - ../research/pai/README.md:63 (mention) — | Pipeline | Algorithm doctrine (`$PAI/PAI/ALGORITHM/v6.3.0.md`, 673 lines of prompt) | reactor + intake→triage→handle i
 
 References:
@@ -2825,6 +2832,7 @@ Referenced by:
 - docs/implemented-plans/design-reconciliation.md:313 (mention) — history" (02-cards-and-memory.md:96; also 02:72-77, 83-91). The code agrees
 - docs/plans/agent-docs.md:376 (mention) — - architecture: `01-what-is-this.md`, `02-cards-and-memory.md` only (the
 - ../issues/closed/docs-and-chores/2026-10-08-architecture-narrative-rot.md:14 (mention) — spirit-phrased last row, in `01-what-is-this.md`, `02-cards-and-memory.md`,
+- ../research/lifestreams-review.md:58 (mention) — - **Names and places are required, and the agent chooses them.** Every card is a named file in a folder; "The directory
 
 #### docs/architecture/AGENTS.md
 
@@ -3068,7 +3076,7 @@ Referenced by:
 - docs/implemented-plans/publication-card-home.md:165 (mention) — - `docs/box/publishing.md`: rewrite sections at lines 14, 80, 82, 129, 542 and 645. One example card plus `static/`; the
 - docs/publishing.md:5 (link) — [`docs/box/publishing.md`](box/publishing.md); this page covers server custody,
 - docs/unimplemented-plans/temporal-everywhere.md:537 (mention) — `docs/box/publishing.md:416` (*`new Date().getFullYear()`* →
-- ../issues/bugs/2026-12-07-redacted-text-in-heading-ids-and-page-titles.md:16 (mention) — out (`docs/box/publishing.md`: "`redacted` content is left out").
+- ../issues/closed/bugs/2026-12-07-redacted-text-in-heading-ids-and-page-titles.md:19 (mention) — out (`docs/box/publishing.md`: "`redacted` content is left out").
 - ../issues/closed/features/2026-10-02-static-publications-render-markdown.md:11 (mention) — Closed: implemented on branch worktree-static-markdown-publish (commits db822652d, 407ea84bf, 058ab8a32). Open questions
 - ../issues/features/2026-10-20-host-real-websites-from-a-box.md:24 (link) — [Publishing](../../beebox/docs/box/publishing.md) serves a `publication`
 - ../issues/features/2026-11-28-publish-a-figure-as-a-site.md:14 (mention) — - Before the move, the map was a single-file HTML page of 3.8 MB built by a dev-repo script. A file over 1 MB in `static
@@ -3122,6 +3130,7 @@ Referenced by:
 - docs/box/tricks.md:64 (mention) — result and stores nothing. `sources.md` has the rules for a recipe.
 - docs/implemented-plans/source-runs-and-readers.md:628 (mention) — - `docs/box/sources.md` is 34 KB. Each stage removes as much as it adds. The
 - docs/plans/web-data-sources.md:1059 (mention) — - `docs/box/sources.md` (a box doc with `read-when:`), in this order:
+- ../research/lifestreams-review.md:74 (mention) — | Substreams as monitors of arriving information | **no change** | Present: web source watches (`beebox/docs/box/sources
 
 #### docs/box/speaking-to-the-person.md
 
@@ -3169,7 +3178,7 @@ Referenced by:
 
 #### docs/box/tricks.md
 
-Title: "Tricks" | 146 lines | current reference
+Title: "Tricks" | 148 lines | current reference
 
 Referenced by:
 - docs/box-guidance.md:139 (link) — `docs/box/` (for example [tricks](box/tricks.md) or
@@ -3178,8 +3187,9 @@ Referenced by:
 - docs/implemented-plans/agent-guide-spec.md:621 (mention) — | trick auto-commit and trailer | 6 | `tricks.md` | 5 |
 - docs/implemented-plans/box-agents-md.md:347 (mention) — (`docs/box-guidance.md`, `docs/box-layout.md`, `docs/box/tricks.md`), the
 - docs/implemented-plans/doc-structure-box-guidance.md:395 (mention) — | tricks | new `tricks.md` (execution model, auto-commit, parent process, deps, from the issue) | pointer + box conventi
+- docs/implemented-plans/secrets-add-grant.md:315 (mention) — - `docs/box/tricks.md` "Secrets": "declare it with `--access agent`".
 - docs/plans/web-data-sources.md:420 (mention) — or a *trick* (existing: `beebox/docs/box/tricks.md`,
-- src/core/agent-guide/guide.md:566 (mention) — (`node_modules/beebox/box-docs/tricks.md`), and a scheduled script or
+- src/core/agent-guide/guide.md:567 (mention) — (`node_modules/beebox/box-docs/tricks.md`), and a scheduled script or
 - ../issues/closed/bugs/2026-09-21-trick-auto-commit-whole-tree-race-and-secrets.md:160 (mention) — `beebox/docs/box/tricks.md`.
 - ../issues/closed/docs-and-chores/2026-09-21-trick-smoke-test-exit-code-masking.md:12 (mention) — **Closed (superseded, 2026-10-30):** Re-reviewed 2026-10-30: the premise is gone. The trick engine commits only the path
 - ../issues/closed/docs-and-chores/2026-09-21-tricks-claude-md-missing-commit-and-process-model-docs.md:14 (mention) — **Closed:** `beebox/docs/box/tricks.md` ("How the engine runs a trick") now
@@ -3233,7 +3243,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 66 lines | current reference
+Title: "What's new in Bee Box" | 67 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -4090,7 +4100,7 @@ Title: "Agent browsing as the owner: a box opts in, the browse key becomes a per
 Referenced by:
 - docs/testing/tours.md:79 (mention) — (`docs/implemented-plans/agent-browsing-owner.md`). A healthy tour takes tens of seconds — both
 - docs/user-stories/README.md:267 (mention) — `docs/implemented-plans/agent-browsing-owner.md` the browse key acts as the owner on a box whose
-- ../.claude/skills/browse/references/authentication.md:57 (mention) — Mechanism: `beebox/docs/implemented-plans/agent-browsing-owner.md`.
+- ../.claude/skills/browse/references/authentication.md:55 (mention) — Mechanism: `beebox/docs/implemented-plans/agent-browsing-owner.md`.
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:240 (mention) — - **Lives in:** `beebox/docs/implemented-plans/agent-browsing-owner.md`.
 - ../issues/closed/bugs/2026-08-26-chat-load-logs-resumable-capture-list-error.md:13 (mention) — agent browsing as its owner", `docs/plans/agent-browsing-owner.md` →
 
@@ -9183,6 +9193,20 @@ References:
 - → docs/implemented-plans/secret-endpoint-derivation.md (mention)
 - → docs/secrets.md (mention)
 
+#### docs/implemented-plans/secrets-add-grant.md
+
+Title: "Supplying a secret grants it; the agent says which access it needs" | 504 lines | shipped history | implemented
+
+Referenced by:
+- docs/secrets.md:137 (mention) — 2026-12-18 and was removed (`implemented-plans/secrets-add-grant.md`, Track D): nothing
+
+References:
+- → ../issues/closed/features/2026-12-18-adding-a-secret-does-not-grant-it.md (frontmatter)
+- → docs/secrets.md (mention)
+- → src/core/agent-guide/guide.md (mention)
+- → frontend.md (mention)
+- → docs/box/tricks.md (mention)
+
 #### docs/implemented-plans/see-as-the-user.md
 
 Title: "See as the user — screenshots of the live box UI for the chat agent" | 601 lines | shipped history | implemented
@@ -13672,7 +13696,7 @@ References:
 
 #### src/core/agent-guide/guide.md
 
-Title: "Bee Box Agent Guide" | 674 lines
+Title: "Bee Box Agent Guide" | 675 lines
 
 Referenced by:
 - docs/agent-guide.md:19 (mention) — - `guide.md` holds the text, written by hand as one document. Its header
@@ -13694,6 +13718,7 @@ Referenced by:
 - docs/implemented-plans/publication-card-home.md:143 (mention) — - Old-shape text in `docs/security-report.md:205-207`, `src/core/agent-guide/guide.md:365`, and `src/core/agent-guide/le
 - docs/implemented-plans/remove-telegram.md:152 (mention) — - **Agent-facing text:** `src/core/agent-guide/guide.md:309, 405`,
 - docs/implemented-plans/retire-memo.md:230 (mention) — memo mentions in `agent-guide/guide.md:79,285,406`, `capture-session.tsx:84`,
+- docs/implemented-plans/secrets-add-grant.md:182 (mention) — where to get it", `guide.md:560`) therefore never reaches the person filling
 - docs/implemented-plans/whats-new.md:155 (mention) — (`src/core/agent-guide/guide.md:136`, next to the `agent-changes.md` line)
 - docs/plans/prompt-surface-cleanup-evaluation.md:655 (mention) — moot (the prose moved into `src/core/agent-guide/guide.md`). The rest of this
 - docs/prompts/review.md:67 (mention) — - **Elevate only the inviolable.** A truly inviolable rule moves into The Laws (the `## THE_LAWS` section of `src/core/a

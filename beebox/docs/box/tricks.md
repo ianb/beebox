@@ -114,8 +114,10 @@ If the trick needs a credential, declare it in a `secrets.json` beside
 [{"name":"openai-images","reason":"image-generation","env":"OPENAI_API_KEY"}]
 ```
 
-The boxholder supplies and grants the secret; you never see the value in the
-tree. `bbx trick <name>` resolves each declaration at launch and injects the
+If the box has no such key yet, ask for it with `bbx secrets declare <name>
+--access agent --note "…"`: a trick reads the key itself, so it needs `agent`
+access. The boxholder supplies and grants the secret; you never see the value
+in the tree. `bbx trick <name>` resolves each declaration at launch and injects the
 value only into that trick process under the declared environment name. Every
 resolve is logged with the reason. A refusal or unreachable server is reported
 without the value; relay the message rather than trying a raw `curl` (which

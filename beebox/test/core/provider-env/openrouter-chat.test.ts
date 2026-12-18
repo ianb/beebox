@@ -260,7 +260,7 @@ void test("An added model without a key refuses too, naming the key setup.", asy
   const box = await boxWith({ openrouterModels: [kimi] });
   t.check(
     await refusal(() => providerEnvAdditions({ boxRoot: box.root, model: kimi.id, purpose: "test" })),
-    'OpenRouterSetupError: This run uses the OpenRouter model moonshotai/kimi-k2-0905:exacto, but no usable OpenRouter key is available for this box (No secret named "openrouter" exists on this machine. It can be declared (bbx secrets declare openrouter), but only the boxholder can supply its value.). Add one in Admin → Secrets and grant it to this box.',
+    'OpenRouterSetupError: This run uses the OpenRouter model moonshotai/kimi-k2-0905:exacto, but no usable OpenRouter key is available for this box (No secret named "openrouter" exists on this machine. It can be declared (bbx secrets declare openrouter --access agent|server --note ...), but only the boxholder can supply its value.). Add one in Admin → Secrets and grant it to this box.',
   );
 
   await box.cleanup();

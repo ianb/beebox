@@ -42,7 +42,6 @@ import {
 } from "../../../core/secrets/lifecycle.js";
 import { secretAccessLevelSchema, type SecretAccessLevel } from "../../../core/secrets/store.js";
 import { formatSecretUsesLines } from "../../../core/secrets/uses.js";
-import { describeCommand } from "./describe.js";
 import { promptHidden } from "../../lib/prompt-hidden.js";
 import {
   failWith,
@@ -129,11 +128,19 @@ export async function runDeclareSecret(opts: {
   name: string;
   note?: string | undefined;
   formatHint?: string | undefined;
-  /** Why the slot is wanted — appended to whatever the entry already says. */
-  uses?: string[] | undefined;
+  /** The access level the agent needs, as given on the command line (validated here). */
+  access: string;
   /** The declaring box; omitted, it is found from the working directory. */
   boxRoot?: string | undefined;
 }): Promise<void> {
+  const parsedAccess = secretAccessLevelSchema.safeParse(opts.access);
+  if (!parsedAccess.success) {
+    console.error(
+      `Unknown access level "${opts.access}" — use "agent" (code you write reads the key) or "server" (only built-in features read it).`,
+    );
+    process.exit(1);
+  }
+  const access = parsedAccess.data;
   try {
     // Attribution, not access: recording which box asked is what lets
     // `bbx secrets status <box>` show the slot back. Best-effort — `bbx secrets
@@ -144,8 +151,8 @@ export async function runDeclareSecret(opts: {
       name: opts.name,
       note: opts.note,
       formatHint: opts.formatHint,
-      uses: opts.uses,
       declaredBy,
+      access,
     });
     console.log(
       created
@@ -153,7 +160,10 @@ export async function runDeclareSecret(opts: {
         : `"${opts.name}" already exists; its note and format hint were refreshed.`,
     );
     if (declaredBy !== undefined) {
-      console.log(`Attributed to box "${declaredBy}" — it shows up in \`bbx secrets status ${declaredBy}\`.`);
+      console.log(
+        `Attributed to box "${declaredBy}", asking for ${access} access — it shows up in \`bbx secrets status ${declaredBy}\`. ` +
+          "The boxholder decides what to grant.",
+      );
     }
   } catch (e) {
     failWith(e);
@@ -240,7 +250,10 @@ export async function runSecretsStatus(opts: {
       console.log("  granted: none");
     } else {
       for (const grant of status.granted) {
-        console.log(`  granted: ${grant.name} (${grant.access}${grant.hasValue ? "" : ", NO VALUE YET"})`);
+        const asked = grant.declaredAccess !== undefined && grant.declaredAccess !== grant.access
+          ? `, this box's agent asked for ${grant.declaredAccess}`
+          : "";
+        console.log(`  granted: ${grant.name} (${grant.access}${grant.hasValue ? "" : ", NO VALUE YET"}${asked})`);
         for (const line of formatSecretUsesLines(grant.uses)) console.log(`    ${line}`);
       }
     }
@@ -252,7 +265,8 @@ export async function runSecretsStatus(opts: {
     }
     for (const slot of status.declaredHere) {
       console.log(
-        `  declared here: ${slot.name} — ${slot.hasValue ? "has a value" : "no value yet"}, not granted to this box`,
+        `  declared here: ${slot.name} — ${slot.hasValue ? "has a value" : "no value yet"}, not granted to this box`
+          + (slot.declaredAccess === undefined ? "" : `; asked for ${slot.declaredAccess} access`),
       );
       for (const line of formatSecretUsesLines(slot.uses)) console.log(`    ${line}`);
     }
@@ -310,15 +324,17 @@ const declareCmd = secretsCommand
   .command("declare")
   .description("Create an empty, ungranted slot for a secret you need (the agent-facing surface)")
   .argument("<name>", "Secret name")
-  .option("--note <note>", "What this secret is for, and where to obtain it")
-  .option("--format-hint <hint>", "Expected shape of the value, e.g. a prefix")
-  // Repeatable and additive: one key usually earns its grant several times over,
-  // and a second trick's reason must not overwrite the first's.
-  .option("--use <reason>", "Why you need it, repeatable", (value: string, previous: string[]) => [...previous, value], []);
+  .requiredOption(
+    "--access <level>",
+    "agent: code you write (a trick, a script) reads the key; server: only Bee Box's built-in features read it. "
+      + "A request only — the boxholder decides what to grant",
+  )
+  .option("--note <note>", "What it is, where to get it, and what you need it for")
+  .option("--format-hint <hint>", "Expected shape of the value, e.g. a prefix");
 
 declareCmd.action(async (name: string) => {
-  const options = declareCmd.opts<{ note?: string; formatHint?: string; use?: string[] }>();
-  await runDeclareSecret({ name, note: options.note, formatHint: options.formatHint, uses: options.use });
+  const options = declareCmd.opts<{ note?: string; formatHint?: string; access: string }>();
+  await runDeclareSecret({ name, note: options.note, formatHint: options.formatHint, access: options.access });
 });
 
 secretsCommand
@@ -362,7 +378,6 @@ secretsCommand
 
 // The two bulk/provisioning subcommands live in their own module (the file-size
 // rule, and they share only the guards in `cli/lib/secrets-guard.ts`).
-secretsCommand.addCommand(describeCommand);
 secretsCommand.addCommand(copyGrantsCommand);
 secretsCommand.addCommand(exportBoxCommand);
 secretsCommand.addCommand(migrateCommand);

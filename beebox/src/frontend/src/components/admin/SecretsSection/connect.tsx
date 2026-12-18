@@ -15,6 +15,8 @@ const PRIMARY_IDS: SecretValueFormIds = {
   name: "bbx-admin-secrets-add-name",
   value: "bbx-admin-secrets-add-value",
   note: "bbx-admin-secrets-add-note",
+  grant: "bbx-admin-secrets-add-grant",
+  access: "bbx-admin-secrets-add-access",
   submit: "bbx-admin-secrets-add-submit",
 };
 
@@ -32,12 +34,15 @@ function connectableGuides(guides: SecretGuideEntry[], grantedNames: string[]): 
 export function ConnectServiceSection({
   guides,
   grantedNames,
+  requestedAccess,
   boxSlug,
   hints,
   onSaved,
 }: {
   guides: SecretGuideEntry[] | undefined;
   grantedNames: string[];
+  /** Name → the access this box's agent asked for, for names it declared. */
+  requestedAccess: ReadonlyMap<string, "server" | "agent">;
   boxSlug: string;
   hints: FormatHints | undefined;
   onSaved: () => void;
@@ -71,9 +76,8 @@ export function ConnectServiceSection({
           fixedName={target.key}
           hints={hints}
           guides={guides}
-          grantBox={boxSlug}
+          grant={{ box: boxSlug, requested: target.key === null ? undefined : requestedAccess.get(target.key) }}
           ids={PRIMARY_IDS}
-          showUsesField={false}
           onSaved={onSaved}
         />
       )}

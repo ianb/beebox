@@ -196,15 +196,13 @@ export const secretsRouter = router({
         value: z.string().min(1),
         note: z.string().max(500).optional(),
         formatHint: z.string().max(100).optional(),
-        /** Reasons this secret exists — APPENDED to whatever it already states,
-         *  so rotating a key never quietly erases why it was granted. */
-        uses: z.array(z.string().min(1).max(200)).max(12).optional(),
         /**
          * Make the value THIS box's in the same write. From a box's own admin
          * page, adding a key means "and use it here" — the case the boxholder
          * hit twice was a verified key granted to nothing, reported as saved.
-         * Absent (the machine-wide view) the value is stored and granted to
-         * no one.
+         * Absent (the person cleared "Use this key in this box") the value is
+         * stored and granted to no one. A grant the box already holds keeps
+         * its level: a save never raises or lowers access.
          */
         grant: z.object({ box: z.string().min(1), access: secretAccessLevelSchema }).optional(),
       }),
@@ -220,7 +218,8 @@ export const secretsRouter = router({
         granted: { box: string; access: "server" | "agent" } | null;
       }> => {
         const warnings = secretFormatWarnings({ name: input.name, value: input.value, formatHint: input.formatHint });
-        const common = { name: input.name, value: input.value, note: input.note, formatHint: input.formatHint, uses: input.uses };
+        const common = { name: input.name, value: input.value, note: input.note, formatHint: input.formatHint };
+        let granted: { box: string; access: "server" | "agent" } | null = null;
         if (input.grant === undefined) {
           await lifecycle(() => setSecret(common));
         } else {
@@ -228,10 +227,11 @@ export const secretsRouter = router({
           // exists ungranted — `setAndGrantSecret` rather than set-then-grant.
           const { box, access } = input.grant;
           await assertReachableBox(ctx.boxRoot, box);
-          await lifecycle(() => setAndGrantSecret({ ...common, slug: box, access }));
+          const committed = await lifecycle(() => setAndGrantSecret({ ...common, slug: box, access }));
+          granted = { box, access: committed.access };
         }
         const verified = await probeSecret({ name: input.name });
-        return { warnings, verified, granted: input.grant === undefined ? null : { ...input.grant } };
+        return { warnings, verified, granted };
       },
     ),
 

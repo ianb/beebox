@@ -16,8 +16,15 @@ import { Stack } from "../../ui/Stack";
 import { Text } from "../../ui/Text";
 import { ErrorText } from "../../ui/ErrorText";
 import { SelectField } from "../../ui/fields/field";
+import { AccessField, initialAccess } from "./access";
 
 type MachineView = RouterOutput["secrets"]["machineView"];
+type MachineSecret = MachineView["secrets"][number];
+
+/** What this box's agent asked for on a name, when it declared it. */
+function requestedHere(secret: MachineSecret | undefined, thisBox: string): MachineSecret["declaredAccess"] {
+  return secret?.declaredBy === thisBox ? secret.declaredAccess : undefined;
+}
 
 /** The names another box holds that this box does not, filtered by shareability — shared
  *  by {@link GrantExistingForm} and the parent's decision whether to show the disclosure at all. */
@@ -43,22 +50,32 @@ export function GrantExistingForm({
   grantedNames: string[];
   onGranted: () => void;
 }) {
+  const grantable = grantableSecrets(machine, grantedNames);
   const [name, setName] = useState("");
-  const [access, setAccess] = useState("server");
+  // A name a refresh removed from the options (granted meanwhile) is never
+  // submitted: the selection falls back to the first one still offered.
+  const chosenName = grantable.some((secret) => secret.name === name) ? name : grantable[0]?.name;
+  const requested = requestedHere(grantable.find((secret) => secret.name === chosenName), machine.thisBox);
+  // The access choice belongs to one key: on any other key the control
+  // starts over at what the agent asked for on that one.
+  const [choice, setChoice] = useState<{ name: string; access: "server" | "agent" } | null>(null);
+  const access = choice !== null && choice.name === chosenName ? choice.access : initialAccess(requested);
+  const setAccess = (next: "server" | "agent") => {
+    if (chosenName !== undefined) setChoice({ name: chosenName, access: next });
+  };
   const grant = trpc.secrets.grant.useMutation();
 
-  const grantable = grantableSecrets(machine, grantedNames);
   if (grantable.length === 0) {
     return <Text size="sm" tone="muted">Every secret on this machine is already granted to this box.</Text>;
   }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const chosen = name === "" ? grantable[0]?.name : name;
-    if (chosen === undefined) return;
+    if (chosenName === undefined) return;
     try {
-      await grant.mutateAsync({ box: machine.thisBox, name: chosen, access: access === "agent" ? "agent" : "server" });
+      await grant.mutateAsync({ box: machine.thisBox, name: chosenName, access });
       setName("");
+      setChoice(null);
       onGranted();
     } catch (_error) {
       // The mutation's error state renders below the button.
@@ -72,20 +89,11 @@ export function GrantExistingForm({
           id="bbx-admin-secrets-grant-name"
           label="Grant a key this machine already has"
           helper="Keys another box owns exclusively are not offered."
-          value={name === "" ? (grantable[0]?.name ?? "") : name}
-          onChange={setName}
+          value={chosenName ?? ""}
+          onChange={(next) => { setName(next); setChoice(null); }}
           options={grantable.map((secret) => ({ value: secret.name, label: secret.name }))}
         />
-        <SelectField
-          id="bbx-admin-secrets-grant-access"
-          label="Access"
-          value={access}
-          onChange={setAccess}
-          options={[
-            { value: "server", label: "server — connectors only, never disclosed to the agent" },
-            { value: "agent", label: "agent — box code may resolve the value at call time" },
-          ]}
-        />
+        <AccessField idPrefix="bbx-admin-secrets-grant-access" value={access} onChange={setAccess} requested={requested} />
         <Row gap="sm" wrap>
           <Button id="bbx-admin-secrets-grant-submit" type="submit" intent="primary" loading={grant.isPending} loadingLabel="Granting…">Grant</Button>
         </Row>

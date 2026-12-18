@@ -5,6 +5,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-12-18 **Changed**: Saving an API key in Admin → Secrets now lets this box use it at once. You choose whether only built-in features, or also the agent's code, may use it.
 - 2026-12-17 **Changed**: A website watch says something is gone only after it is missing twice, and sends one notice, not hundreds, when a site changes everything at once.
 - 2026-12-16 **New**: When you write with the box, it can suggest cutting or rewording your words. Tap ✓ to take its version or ✗ to keep yours.
 - 2026-12-14 **Changed**: Interactive figures that do not animate now also show on phones, tablets and browsers that could not draw them before. Animated figures still need a recent browser.

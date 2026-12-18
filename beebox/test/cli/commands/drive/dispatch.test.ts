@@ -297,7 +297,7 @@ Who can fix it: the caller — adjust the command and run it again.`);
     ok: false,
     error: {
       kind: "PRECONDITION_FAILED",
-      message: "Google auth unavailable: No secret named \"google-oauth-client-id\" exists on this machine. It can be declared (bbx secrets declare google-oauth-client-id), but only the boxholder can supply its value.",
+      message: "Google auth unavailable: No secret named \"google-oauth-client-id\" exists on this machine. It can be declared (bbx secrets declare google-oauth-client-id --access agent|server --note ...), but only the boxholder can supply its value.",
       fix: "boxholder",
     },
   });

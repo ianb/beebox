@@ -74,6 +74,7 @@ void test("Adding a secret and granting it are separate acts — adding makes th
       owningBox: undefined,
       shareable: undefined,
       declaredBy: undefined,
+      declaredAccess: undefined,
       grants: { "demo-box": "server" },
       lastUsed: undefined,
       uses: {
@@ -81,7 +82,6 @@ void test("Adding a secret and granting it are separate acts — adding makes th
           "audio transcription (Voxtral — recordings and live chat dictation)",
           "Mistral API calls from box views, through the server-side adapter",
         ],
-        declared: [],
         observed: [],
       },
     },
@@ -134,8 +134,8 @@ void test("declare is the agent's surface:", async (t) => {
     }
   });
   const dir = await useTempStore();
-  t.check(await declareSecret({ name: "weatherapi", note: "for a trick" }), { created: true });
-  t.check(await declareSecret({ name: "weatherapi" }), { created: false });
+  t.check(await declareSecret({ name: "weatherapi", note: "for a trick", access: "agent" }), { created: true });
+  t.check(await declareSecret({ name: "weatherapi", access: "agent" }), { created: false });
   await grantSecret({ slug: "demo-box", name: "weatherapi", access: "agent" });
   await setSecret({ name: "mistral", value: "placeholder-value-3" });
   await grantSecret({ slug: "demo-box", name: "mistral", access: "server" });
@@ -194,7 +194,7 @@ void test("A bucket-scoped publish token works for one bucket only, so a second 
   });
   await grantSecret({ slug: "demo-box", name: "bucket-token/demo-box", access: "server" });
   t.check((await boxSecretStatus("demo-box")).granted, [
-    { name: "bucket-token/demo-box", access: "server", hasValue: true, uses: { builtin: [], declared: [], observed: [] } },
+    { name: "bucket-token/demo-box", access: "server", hasValue: true, uses: { builtin: [], observed: [] }, declaredAccess: undefined },
   ]);
 
   await t.checkThrows(async () => (await grantSecret({ slug: "other-box", name: "bucket-token/demo-box", access: "server" })), "SecretNotShareableError: The secret \"bucket-token/demo-box\" is marked single-box (it belongs to \"demo-box\") and cannot also be granted to \"other-box\". Some credentials bind to one box structurally — a bucket-scoped publish token works for one bucket only — so sharing one would break the box already using it. Create a separate secret for this box.");
@@ -239,4 +239,99 @@ void test("A bucket-scoped publish token works for one bucket only, so a second 
     access: "server",
   });
   t.check((await listSecrets()).map((entry) => [entry.name, entry.owningBox, Object.keys(entry.grants)]), [["bucket-token/demo-box", "demo-box", ["demo-box"]]]);
+});
+
+// ## A declaration records the access level the agent asked for
+//
+// `declaredAccess` is written together with `declaredBy` and nowhere else: it is
+// attribution, so a declaration that names no box must not relabel a request a
+// box made. The last box to declare owns both fields.
+void test("declaredAccess travels with declaredBy", async (t) => {
+  t.teardown(async () => {
+    try {
+      await rm(dir, { recursive: true, force: true });
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const dir = await useTempStore();
+  const asked = async () => {
+    const [entry] = await listSecrets();
+    return { declaredBy: entry?.declaredBy, declaredAccess: entry?.declaredAccess };
+  };
+
+  await declareSecret({ name: "weatherapi", note: "for a trick", declaredBy: "box-a", access: "agent" });
+  t.check(await asked(), { declaredBy: "box-a", declaredAccess: "agent" });
+
+  // Another box declaring the same name moves both fields together:
+
+  await declareSecret({ name: "weatherapi", declaredBy: "box-b", access: "server" });
+  t.check(await asked(), { declaredBy: "box-b", declaredAccess: "server" });
+
+  // A declaration with no box leaves both as they were, whatever access it names:
+
+  await declareSecret({ name: "weatherapi", access: "agent" });
+  t.check(await asked(), { declaredBy: "box-b", declaredAccess: "server" });
+});
+
+// ## Status shows the request next to the slot, for the declaring box only
+//
+// `declaredHere` carries the note and the asked-for level so the page can start the
+// grant control there. A granted row repeats the asked-for level only for the box
+// that asked; another box holding a grant on the same name sees nothing.
+void test("status carries declaredAccess for the declaring box only", async (t) => {
+  t.teardown(async () => {
+    try {
+      await rm(dir, { recursive: true, force: true });
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const dir = await useTempStore();
+  await declareSecret({ name: "weatherapi", note: "for a trick", declaredBy: "box-a", access: "agent" });
+
+  t.check((await boxSecretStatus("box-a")).declaredHere, [
+    { name: "weatherapi", hasValue: false, uses: { builtin: [], observed: [] }, note: "for a trick", declaredAccess: "agent" },
+  ]);
+
+  await setSecret({ name: "weatherapi", value: "placeholder-value-6" });
+  await grantSecret({ slug: "box-a", name: "weatherapi", access: "server" });
+  await grantSecret({ slug: "box-b", name: "weatherapi", access: "server" });
+  t.check((await boxSecretStatus("box-a")).granted, [
+    { name: "weatherapi", access: "server", hasValue: true, uses: { builtin: [], observed: [] }, declaredAccess: "agent" },
+  ]);
+  t.check((await boxSecretStatus("box-b")).granted, [
+    { name: "weatherapi", access: "server", hasValue: true, uses: { builtin: [], observed: [] }, declaredAccess: undefined },
+  ]);
+});
+
+// ## Saving a value never changes a grant the box already holds
+//
+// `setAndGrantSecret` grants at the requested level only when the box has no grant
+// yet; an existing level is kept and reported back, so a save never raises or
+// lowers access.
+void test("setAndGrantSecret keeps an existing grant's access level", async (t) => {
+  t.teardown(async () => {
+    try {
+      await rm(dir, { recursive: true, force: true });
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const dir = await useTempStore();
+  await setSecret({ name: "weatherapi", value: "placeholder-value-7" });
+  await grantSecret({ slug: "demo-box", name: "weatherapi", access: "agent" });
+
+  t.check(
+    await setAndGrantSecret({ name: "weatherapi", value: "placeholder-value-8", slug: "demo-box", access: "server" }),
+    { access: "agent" },
+  );
+  t.check((await listSecrets())[0]?.grants, { "demo-box": "agent" });
+
+  // A box with no grant yet gets the requested level:
+
+  t.check(
+    await setAndGrantSecret({ name: "weatherapi", value: "placeholder-value-9", slug: "new-box", access: "server" }),
+    { access: "server" },
+  );
 });

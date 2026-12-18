@@ -43,7 +43,7 @@ void test("resolveSecret returns typed refusals carrying, in its own words, \"a 
   const ungranted = await explainGoogleAuthGap(bare.root);
   t.checkText(
     ungranted,
-    'Google auth unavailable: No secret named "google-oauth-client-id" exists on this machine. It can be declared (bbx secrets declare google-oauth-client-id), but only the boxholder can supply its value.',
+    'Google auth unavailable: No secret named "google-oauth-client-id" exists on this machine. It can be declared (bbx secrets declare google-oauth-client-id --access agent|server --note ...), but only the boxholder can supply its value.',
   );
 
   await bare.cleanup();

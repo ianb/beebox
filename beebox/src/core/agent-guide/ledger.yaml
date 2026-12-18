@@ -1031,7 +1031,7 @@ rows:
     reason: An agent building anything that calls an API reaches for a key file or an inline value, and a copy in the tree is the leak and the rotation failure this design removes. The separate "never paste the value" bullet folded in here.
     audits: [secrets-provisioning, secrets-adhoc-use]
   - id: secrets.declare
-    rule: A credential you were not given is a question for the boxholder; `bbx secrets declare <name> --note … --use …` names the slot, and they supply and grant the value.
+    rule: A credential you were not given is a question for the boxholder; `bbx secrets declare <name> --access agent|server --note …` names the slot (agent when code you write reads it, server when only a built-in feature does), and they supply and grant the value.
     handle: SECRETS
     bin: core
     reason: The moment an agent needs a key is the moment it is tempted to engineer around the missing one; the command is short enough to state with the rule.
@@ -1044,11 +1044,11 @@ rows:
     audits: [secrets-adhoc-use]
     mechanics: box-docs/tricks.md, box-docs/connectors.md
   - id: secrets.describe-status
-    rule: "`bbx secrets describe <name> --add-use` records a new use of a granted key (reasons are additive; removing one is the boxholder's), and `bbx secrets status <this box>` shows what this box has and awaits."
+    rule: "`bbx secrets status <this box>` shows what this box has and awaits."
     handle: SECRETS
     bin: indirect
-    reason: Needed only when building on an existing key or checking grants. Moved verbatim to a new `bbx secrets` entry in bbx-commands.md; the guide keeps a pointer line.
-    audits: [secrets-describe-add-use]
+    reason: Needed only when checking grants. Lives in the `bbx secrets` entry in bbx-commands.md; the guide keeps a pointer line. `describe --add-use` was removed 2026-12-18 (plan:secrets-add-grant).
+    audits: [secrets-declare-missing-key]
     mechanics: box-docs/bbx-commands.md
 
   # --- TOOLS ---

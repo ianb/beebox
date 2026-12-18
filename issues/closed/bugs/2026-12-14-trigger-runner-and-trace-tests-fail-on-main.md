@@ -17,3 +17,5 @@ In `runner.test.ts`, the test "A disarm during an evaluation drops the result as
 Not investigated: whether the tests depend on timing (they ran once alone and once inside a 12-minute change-selected run, and failed both times) or on a recent change. `issues/bugs/2026-12-09-full-suite-red-canvas-brushes-e4b35623.md` records the separate `doc-lifecycle-check` failure, which also still fails on main.
 
 **2026-12-18:** still fails. Both files fail on main at `af26dc323` when run alone.
+
+**2026-12-18 (secrets-add-grant):** `runner.test.ts` fails the same way three times in a row when run alone in this worktree, which does not touch trigger code.
