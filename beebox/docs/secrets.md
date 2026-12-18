@@ -134,7 +134,7 @@ What a key is, where it came from, and why someone wanted it is the entry's
 `note`: one free-text description, written by the boxholder on the admin page
 or by an agent with `bbx secrets declare --note`. A separate list of declared
 reasons (`uses`, `declare --use`, `bbx secrets describe`) existed until
-2026-12-18 and was removed (`plans/secrets-add-grant.md`, Track D): nothing
+2026-12-18 and was removed (`implemented-plans/secrets-add-grant.md`, Track D): nothing
 acted on it, and observed purposes already record what a trick spends a key
 on. The store schema drops an old `uses` list on the next write.
 

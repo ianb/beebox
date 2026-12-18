@@ -1,9 +1,9 @@
 ---
 title: "Supplying a secret grants it; the agent says which access it needs"
-status: draft
+status: implemented
 workstream: secrets-add-grant
 issues:
-  - ../../../issues/features/2026-12-18-adding-a-secret-does-not-grant-it.md
+  - ../../../issues/closed/features/2026-12-18-adding-a-secret-does-not-grant-it.md
 ---
 # Supplying a secret grants it; the agent says which access it needs
 
@@ -483,8 +483,8 @@ reporting.
   required and validated; status prints the request.
 - The checkbox default and the access starting value are decided by a pure
   helper `initialAccess(requested)` in `access.tsx`; no frontend test tier is
-  added for it (no SecretsSection frontend tests exist today). The exhibit
-  shows the page.
+  added for it (no SecretsSection frontend tests exist today). No exhibit
+  was made; the admin page was not exercised in a browser.
 
 ## Implementation order
 

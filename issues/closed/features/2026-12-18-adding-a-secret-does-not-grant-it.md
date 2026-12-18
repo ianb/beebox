@@ -4,14 +4,17 @@ workstream: secrets-add-grant
 area: beebox
 labels: [secrets, admin]
 discovered-by: Ian
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-18):** Resolved by fa47dbd6e and follow-ups: supplying a value grants it; declared uses field removed; bbx secrets declare --access added. Admin UI not browser-verified.
 
 Three problems with adding a secret, reported by the boxholder.
 
 ## 1. A supplied key is not granted to the box
 
 The boxholder added a key and the box still could not use it. Adding and
-granting are separate acts by design ([secrets.md](../../beebox/docs/secrets.md)),
+granting are separate acts by design ([secrets.md](../../../beebox/docs/secrets.md)),
 but the admin page does not offer the grant where the person supplies the
 value.
 
