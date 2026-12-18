@@ -52,7 +52,9 @@ export function GrantExistingForm({
 }) {
   const grantable = grantableSecrets(machine, grantedNames);
   const [name, setName] = useState("");
-  const chosenName = name === "" ? grantable[0]?.name : name;
+  // A name a refresh removed from the options (granted meanwhile) is never
+  // submitted: the selection falls back to the first one still offered.
+  const chosenName = grantable.some((secret) => secret.name === name) ? name : grantable[0]?.name;
   const requested = requestedHere(grantable.find((secret) => secret.name === chosenName), machine.thisBox);
   // The access choice belongs to one key: on any other key the control
   // starts over at what the agent asked for on that one.
