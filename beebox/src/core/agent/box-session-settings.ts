@@ -16,7 +16,7 @@ import { dirname, join, resolve } from "node:path";
 import type { Options } from "@anthropic-ai/claude-agent-sdk";
 import { AGENTS_MD, CLAUDE_MD } from "../agent-instruction-files.js";
 
-type BoxSessionSettings = Required<Pick<Options, "settingSources" | "settings" | "disallowedTools">>;
+type BoxSessionSettings = Required<Pick<Options, "settingSources" | "settings" | "settingsDelivery" | "disallowedTools">>;
 
 /**
  * Claude Code built-ins that act through the host's Claude account, not the
@@ -78,6 +78,13 @@ function ancestorInstructionFiles(boxRoot: string): string[] {
  * Claude account ({@link HOST_ACCOUNT_TOOLS}), and both turn off Claude Code's
  * commit and PR attribution: every box commit is an agent's, and the engine
  * adds its own trailers, so a `Co-Authored-By` line is noise.
+ *
+ * The inline `settings` reach Claude Code over stdin (`settingsDelivery:
+ * "initialize"`), not as a `--settings` argument that every user of the host
+ * can read in a process listing; leaving it unset is deprecated and printed
+ * a warning on every run. It needs Claude Code 2.1.327 or newer, which the
+ * SDK's bundled binary is (`sdk-binary-path.ts`), and it refuses a caller's
+ * own `--settings` in `extraArgs`, which no caller passes.
  */
 export function boxSessionSettings(
   { boxRoot, loadBoxContext }: { boxRoot: string; loadBoxContext: boolean },
@@ -89,6 +96,7 @@ export function boxSessionSettings(
       claudeMdExcludes: ancestorInstructionFiles(boxRoot),
       attribution: { commit: "", pr: "", sessionUrl: false },
     },
+    settingsDelivery: "initialize",
     disallowedTools: [...HOST_ACCOUNT_TOOLS],
   };
 }

@@ -81,3 +81,10 @@ void test("The same host-account built-ins a chat may not use (scheduling, push,
     boxSessionSettings({ boxRoot: "/box", loadBoxContext: false }).disallowedTools,
   );
 });
+
+// The inline settings above go to Claude Code over stdin, not as a
+// `--settings` argument any user of the host can read in a process listing.
+void test("A run sends its inline settings over stdin, off the command line", async (t) => {
+  t.check(optionsFor({ loadBoxContext: true }).settingsDelivery, "initialize");
+  t.check(optionsFor({ loadBoxContext: false }).settingsDelivery, "initialize");
+});
