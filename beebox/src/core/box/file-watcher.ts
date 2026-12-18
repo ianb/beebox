@@ -182,8 +182,13 @@ class BoxWatcher implements BoxWatcherHandle {
     const root = this.rootFor(absPath);
     if (root === null) return true;
     const rel = path.relative(root.path, absPath);
-    // Dot-segments, dependency trees, and publication build output are not box content.
-    if (DOT_SEGMENT.test(rel) || /(^|[/\\])node_modules([/\\]|$)/.test(rel) || isPublicationBuildOutputPath(rel.split(path.sep).join("/"))) return true;
+    // Dot-segments, dependency trees, and publication build output are not box
+    // content. Nor are the side files of an atomic write and a file lock, named
+    // from the file they protect: `<file>.tmp-<pid>-<hex>` (`lib/atomic-write.ts`),
+    // and `<file>.lock`, its `.lock.guard` directory, and its `.lock.<hex>.tmp`
+    // sidecar write (`lib/file-lock.ts`). One locked state write touches all of
+    // them at once, and a view that refreshes per event would fetch once for each.
+    if (DOT_SEGMENT.test(rel) || /\.tmp-\d+-[\da-f]+$|\.lock(\.guard|\.[\da-f]+\.tmp)?$/.test(rel) || /(^|[/\\])node_modules([/\\]|$)/.test(rel) || isPublicationBuildOutputPath(rel.split(path.sep).join("/"))) return true;
     return root.path === this.boxRoot && HIGH_CHURN_DIRS.some((dir) => rel === dir || rel.startsWith(dir + path.sep));
   }
 

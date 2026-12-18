@@ -1,12 +1,15 @@
 ---
 title: "test/deploy/figure-gpu.test.ts fails on main: beebox does not declare dapple's new marked dependency"
-workstream: unattached
+workstream: small-fixes-dec18
 area: beebox
 labels: [test-failure]
 filed-by: agent
 discovered-by: agent
 discovered-in: knip-sweep schedule run 20261202-081931 — full suite before landing
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-18):** Already fixed on main: beebox/package.json declares marked 18.2.1, matching dapple; the test passes.
 
 `beebox/test/deploy/figure-gpu.test.ts` checks that beebox declares every
 runtime dependency of dapple at the same version, so that a packed install
