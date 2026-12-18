@@ -1,12 +1,15 @@
 ---
 title: "Redacted words in a heading leak into its id and the published page title"
-workstream: unattached
+workstream: small-fixes-dec18
 area: beebox
 labels: [publishing, privacy]
 filed-by: agent
 discovered-by: cross-model review (codex gpt-6.2-astra)
 discovered-in: card-action-buttons workstream, round-2 diff review
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-18):** headingText skips redacted subtrees, so the heading id and the published title (both derived from it) leave the words out; test in test/publish/prepare.anchors.test.ts.
 
 `headingText` (`beebox/src/shared/markdoc-config/heading-ids.ts`) walks every
 text node under a heading, including the children of a `{% redacted %}` tag.
