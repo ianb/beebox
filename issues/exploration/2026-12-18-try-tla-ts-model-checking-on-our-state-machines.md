@@ -85,3 +85,33 @@ machines, waiting for the tool to mature, and dropping it.
 To decide first: whether a version 0.0.x tool from a seven-week-old repository
 may run against our source at all, and whether as a dev dependency or only by
 `npx` in a scratch worktree.
+
+**2026-12-18, boxholder:** use it only on very small pieces of code, extracted if needed, that are both important and hard to get right. Run an experiment on that basis.
+
+## First run, 2026-12-18
+
+Installed `tla@0.0.22` in a scratch directory outside the repository, with
+`npm install --ignore-scripts` (3 packages). It did not read the repository.
+
+1. The project's counter example ran and failed as its docs say, in 4 s.
+2. An extracted model of a past bug of ours:
+   [a send rejected as busy is still recorded](../closed/bugs/2026-10-14-busy-rejected-send-recorded-then-orphaned.md).
+   The model is 30 lines of plain TypeScript: a chat state (`busy`, `recorded`,
+   `dedup`, `delivered`), a `send` function with a flag for the old order
+   (record the message, then find the session busy) or the fixed order, and
+   `endTurn`. A 15-line `.tla.ts` file exports `sendMessage(id: 0 | 1 | 2)`,
+   `turnEnds()`, and one invariant: every recorded message was delivered.
+   - Old order: fails in 3.6 s with the trace `sendMessage(0)`, `sendMessage(1)`
+     and the state after each call. That is the bug as reported: two sends
+     close together.
+   - Fixed order: passes in 3.3 s, 31 distinct states.
+
+What this shows: the tool installs, runs on Node 24, handles objects, arrays,
+spread, `includes`, `every`, and an import between two files, and its trace is
+readable without knowing TLA+.
+
+What it does not show: I wrote the model knowing the bug, and the model is a
+hand copy of the logic, not our code. Whether the tool can translate a real
+module of ours, and whether a model written without knowing the bug finds one,
+are the next two questions. A real pure module to try next: one with state and
+no I/O, imported unchanged into a `.tla.ts` file.
