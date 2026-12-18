@@ -37,3 +37,11 @@ Report: [F](../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-0
 ## Re-encounter 2026-10-26 (encrypted backup Admin)
 
 On the isolated worktree `test1` box, the browse key reaches Admin and the ordinary owner-only Backup section, but `admin.encryptedBackupStatus` returns 403 from `authenticatedOwnerProcedure`. The hub process and box child both have `BBX_SECRETS_STORE_ISOLATED=1` and the worktree-specific secret-store path. The hub's `decideHubAuth` (`beebox/src/hub/server/core.ts`) converts browse-key access into `x-bbx-hub-auth: off`; it does not pass a signed-in owner identity to the child. The child has no `BBX_BROWSE_API_KEY` and treats the request as open access, which `authenticatedOwnerProcedure` correctly refuses. This also reproduces with `secrets.boxStatus`. The Encrypted backups UI now explains that a signed-in owner is required, but the browse-key walk cannot exercise its setup form.
+
+## Re-encounter 2026-12-18 (secrets-add-grant worktree)
+
+`secrets.boxStatus` returns 403 for the browse key on the worktree `test1` clone, which sets `agentBrowsing: "owner"` and runs on the isolated store. `voice.capabilities`, a plain `ownerProcedure`, returns 200 on the same request. Cause, read in source: `decideHubAuth` (`beebox/src/hub/server/core.ts:257-261`) answers a browse-key request with `x-bbx-hub-auth: off`; `resolveRequestIdentity` in hub mode turns that header into `source: "open"` (`beebox/src/webapp/auth.ts:475-477`); `resolveBoxIdentity` returns an open identity before the browse rung (`beebox/src/webapp/box-identity.ts:89`). So behind a hub the box's `agentBrowsing` setting is never read.
+
+A second consequence, not yet tested: `isOwner` is true for an open identity (`server-box-scope.ts:329`), so behind a hub the browse key is the owner on plain owner procedures of a box that does NOT set `agentBrowsing: "owner"`. `.claude/skills/browse/references/authentication.md` says the key is nobody on such a box.
+
+Smallest fix suggested: in the `browseAuthed` branch send only the hub secret, not the auth-off header, so the child runs the browse rung. That needs the child to verify the browse key, and the 2026-10-26 note says the child has no `BBX_BROWSE_API_KEY`; check how `serverSecret` reaches the child first.

@@ -1,6 +1,6 @@
 ---
 title: "Supplying a secret does not grant it to the box; drop the reason field; let the agent say which access it needs"
-workstream: unattached
+workstream: secrets-add-grant
 area: beebox
 labels: [secrets, admin]
 discovered-by: Ian
