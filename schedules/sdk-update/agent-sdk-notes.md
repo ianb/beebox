@@ -33,12 +33,12 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.346`, Codex `0.177.4` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.348`, Codex `0.178.0` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.351` (SDK), `2.1.351` (Claude Code), `0.178.0` (Codex)
+- **Latest reviewed upstream version:** `0.3.352` (SDK), `2.1.352` (Claude Code), `0.179.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
 - **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
   to `0.3.330`, Codex to `0.171.0`; Agent SDK to `0.3.331` on 2026-11-25; both
@@ -49,10 +49,10 @@ Codex entries here are labeled as such; they carry their own pin.
   its production start check; both families to `0.3.340` / `0.175.0` on
   2026-12-10; Agent SDK to `0.3.341` on 2026-12-11; both to `0.3.345` /
   `0.177.0` on 2026-12-12; both to `0.3.346` / `0.177.3` on 2026-12-13; Codex to `0.177.4` on
-  2026-12-14. Next: **take `0.3.347` and `0.3.348` together** (2.1.348 fixes
-  2.1.347 regressions; 0.3.348 settles 2026-12-17T17:16Z), Codex `0.178.0`
-  (2026-12-17T22:13Z), then `0.3.349`–`0.3.351` (2026-12-18T15:21Z to
-  2026-12-18T22:48Z). Codex memory v2
+  2026-12-14; both to `0.3.348` (with `0.3.347`) / `0.178.0` on 2026-12-17.
+  Next: `0.3.349`–`0.3.351` (2026-12-18T15:21Z to 22:48Z), `0.3.352`
+  (2026-12-19T15:29Z; wanted, see its entry), Codex `0.179.0`
+  (2026-12-19T22:51Z). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -88,6 +88,38 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 
 ## Release ledger
 
+### Codex 0.179.0 — pending (published 2026-12-17T22:51Z)
+
+Retrying a sandboxed command without sandbox restrictions now needs separate
+approval; read-only sandbox restrictions hold through symlinks; MCP tools come
+back on later turns after a temporary HTTP startup failure; no duplicate or
+partial replies after reconnecting to Cloud threads. TUI conveniences
+otherwise. Nothing beebox must adjust.
+- **Action:** Settled path; takeable 2026-12-19T22:51Z.
+- **Sources:** [rust-v0.179.0](https://github.com/openai/codex/releases/tag/rust-v0.179.0)
+
+### 0.3.352 / Claude Code 2.1.352 — pending (published 2026-12-17T15:29Z); wanted
+
+- **RUNTIME, wanted:** *"Fixed `result` holding only the last text block of
+  Claude's final reply, or nothing when the reply ended in thinking."* beebox
+  agent runs copy `result` into `resultText` (`core/agent/invoke/run.ts:166`),
+  and `core/agent/json.ts:89` extracts structured output from it when none was
+  returned, so a truncated `result` could lose JSON in an earlier block.
+  Whether the current pin has the bug is not stated; settled path, not
+  act-now. Also wanted: resumed sessions no longer lose earlier conversation
+  after an empty message or a background job's report (beebox resumes chats);
+  an empty `content: []` user message no longer fails with "does not support
+  assistant message prefill".
+- **RUNTIME, other:** subagents stopped by `TaskStop` or a budget limit are no
+  longer told the user refused; Esc after a command started no longer reads as
+  a rejection (Claude could redo the work); very long sessions' transcripts no
+  longer grow by gigabytes from repeated compaction tool lists.
+- **HARNESS:** removing a worktree no longer deletes files of a mount inside it
+  (Linux/WSL); `claude purge` no longer deletes a similarly named project's
+  sessions; deny/ask rules can target one MCP tool parameter.
+- **Action:** Settled path; takeable 2026-12-19T15:29Z.
+- **Sources:** [SDK 0.3.352](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03352), [Claude Code 2.1.352](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21352)
+
 ### 0.3.349 – 0.3.351 / Claude Code 2.1.349 – 2.1.351 — pending (published 2026-12-16T15:21Z to 22:48Z)
 
 0.3.350 / 0.3.351 are parity-only and 2.1.350 / 2.1.351 are unitemized.
@@ -111,7 +143,7 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
   2026-12-18T22:48Z (0.3.351).
 - **Sources:** [SDK changelog](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md), [Claude Code 2.1.349](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21349)
 
-### Codex 0.178.0 — pending (published 2026-12-15T22:13Z)
+### Codex 0.178.0 — APPLIED 2026-12-17 (published 2026-12-15T22:13Z)
 
 New chats with no model configured default to GPT-6.3 Astra for eligible
 accounts (box Codex chats that set no model follow it; the stale `astra` alias
@@ -120,10 +152,10 @@ Switching, resuming or forking keeps each chat's permissions and workspace
 folders; `codex exec resume`/`fork` keep model and effort; Unix shutdown stops
 child processes left by local MCP servers; Linux/macOS sandboxes keep
 workspace metadata read-only when writable folders overlap.
-- **Action:** Settled path; takeable 2026-12-17T22:13Z.
+- **Action:** Applied 2026-12-17; the deploy gate passed on `codex-cli 0.178.0`.
 - **Sources:** [rust-v0.178.0](https://github.com/openai/codex/releases/tag/rust-v0.178.0)
 
-### 0.3.348 / Claude Code 2.1.348 — pending (published 2026-12-15T17:16Z); take with 0.3.347
+### 0.3.348 / Claude Code 2.1.348 — APPLIED 2026-12-17 with 0.3.347 (published 2026-12-15T17:16Z)
 
 - **Pairs with 0.3.347:** 2.1.348 fixes 2.1.347 regressions: HTTP MCP servers
   losing tools after a short network loss; every message failing behind a
@@ -144,10 +176,10 @@ workspace metadata read-only when writable folders overlap.
   GitHub CLI (`gh` 2.103+); marketplace updates no longer delete unpushed
   changes in the marketplace folder; a symlinked `.git/hooks` is renamed, not
   deleted, after a sandboxed command.
-- **Action:** Settled path; take with 0.3.347 at 2026-12-17T17:16Z.
+- **Action:** Applied 2026-12-17 with 0.3.347. Verified: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.348, `pnpm -C beebox test` (17,225 pass, 7 fail, 8 skip on a quiet host; all filed or known: `doc-lifecycle-check`, `issues/bugs/2026-12-14-trigger-runner-and-trace-tests-fail-on-main.md`, the card-shot os error 35, and the new `issues/bugs/2026-12-17-schedules-branch-test-red-after-run-id-prefix.md`).
 - **Sources:** [SDK 0.3.348](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03348), [Claude Code 2.1.348](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21348)
 
-### 0.3.347 / Claude Code 2.1.347 — pending (published 2026-12-14T17:04Z)
+### 0.3.347 / Claude Code 2.1.347 — APPLIED 2026-12-17 with 0.3.348 (published 2026-12-14T17:04Z)
 
 - **SDK, breaking for some hosts:** read-only or `acceptEdits` Bash commands
   containing `$`, brackets, comments, assignments, newlines or non-ASCII now go
@@ -164,7 +196,7 @@ workspace metadata read-only when writable folders overlap.
 - **HARNESS:** a new check refuses `rm` of the home folder, whole disk or a
   top-level system folder, even in scripts; `/rewind` stops agents the removed
   messages started; subagents can write report/summary `.md` files again.
-- **Action:** Settled 2026-12-16T17:04Z, but take together with 0.3.348 (its 2.1.347 regressions are fixed there).
+- **Action:** Applied 2026-12-17 together with 0.3.348.
 - **Sources:** [SDK 0.3.347](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03347), [Claude Code 2.1.347](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21347)
 
 ### Codex 0.177.4 — APPLIED 2026-12-14, nothing relevant (published 2026-12-12T21:59Z)
