@@ -97,6 +97,7 @@ void test("A run that does not pass tools keeps the harness default:", async (t)
     "plugins",
     "settingSources",
     "settings",
+    "settingsDelivery",
     "verbatimPrompts",
   ]);
 });

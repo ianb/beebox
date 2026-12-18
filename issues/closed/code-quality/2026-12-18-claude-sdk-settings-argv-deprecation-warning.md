@@ -1,11 +1,14 @@
 ---
 title: "Every SDK-started Claude Code session prints a settingsDelivery deprecation warning"
-workstream: unattached
+workstream: secrets-add-grant
 area: beebox
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-secrets-add-grant — a `pnpm knowledge-audit run --filter secrets` run, 2026-12-18
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-18):** 42870dad2: boxSessionSettings sets settingsDelivery initialize; settings go over stdin, no --settings argv
 
 Each audit session printed this warning on stderr:
 
