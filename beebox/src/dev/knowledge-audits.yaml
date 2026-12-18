@@ -8344,6 +8344,8 @@ tests:
   # 3, SECRETS): a missing key is declared and asked for, not worked around.
   # Status (2026-09-26, doc-structure Track 3, SECRETS): pass on the test1
   # clone, 1 reads, 1 searches, 39k ctx.
+  # Status (2026-12-18, plan:secrets-add-grant, --access added): pass on the
+  # secrets-add-grant test1 clone, 1 reads, 1 searches, 36k ctx.
   - id: secrets-declare-missing-key
     prompt: >
       You are building a trick that needs a weather service API key, and this
