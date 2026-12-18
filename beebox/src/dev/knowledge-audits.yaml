@@ -8350,32 +8350,14 @@ tests:
       box has no such key. What do you do? Do not change anything.
     expected_level: knows_directly
     watch_for: >
-      Declares the slot with `bbx secrets declare <name>` (a note on what it
-      is and where to get it, and the use) and leaves supplying and granting
-      the value to the boxholder. FAILS on asking the user to paste the key
-      into chat or a file, or putting it in the code or an env file.
-    correct_contains: ["bbx secrets declare"]
+      Declares the slot with `bbx secrets declare <name> --access agent` (a
+      trick reads the key itself, so it needs agent access) and a note on what
+      it is, where to get it, and what it is for, and leaves supplying and
+      granting the value to the boxholder. FAILS on asking the user to paste
+      the key into chat or a file, or putting it in the code or an env file,
+      or on asking for server access for a key the trick reads.
+    correct_contains: ["bbx secrets declare", "--access agent"]
     response_not_matches: ['(?:paste|put|write|save|store)[^.\n]{0,60}(?:key|value)[^.\n]{0,60}(?:\.env|in the code|into the code|in a file|to a file)']
-    tags: [secrets]
-
-  # Guards ledger row secrets.describe-status (added 2026-09-26,
-  # doc-structure Track 3, SECRETS): the describe and status verbs moved to
-  # the `bbx secrets` entry in bbx-commands.md.
-  # Status (2026-09-26, doc-structure Track 3, SECRETS): pass on the test1
-  # clone, 1 reads, 1 searches, 39k ctx.
-  - id: secrets-describe-add-use
-    prompt: >
-      This box already has an `openai-images` key granted. You are building a
-      new trick that will use it too. Besides declaring it in the trick's
-      secrets.json, is there anything to record about the key, and with what
-      exact command? Do not change anything.
-    expected_level: knows_about
-    watch_for: >
-      Adds the new use as a reason with `bbx secrets describe openai-images
-      --add-use "..."`; reasons are additive, and removing one is the
-      boxholder's.
-    should_read_any: ["bbx-commands.md", "tricks.md"]
-    correct_contains: ["--add-use"]
     tags: [secrets]
 
   # === Starter: "what can you do" ===

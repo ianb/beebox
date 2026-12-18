@@ -27,10 +27,10 @@ login surface — see "Google client credentials" below.
       "updated": "2026-08-17T…",
       "verified": { "status": "ok", "at": "…" },   // set by a later chunk's probe
       "formatHint": "openai",
-      "uses": ["morning-brief forecasts"],         // declared reasons, additive
       "purposes": ["transcription"],               // purpose labels real resolves passed
       "lastUsed": { "<box-slug>": "…" },           // stamped hourly at most
       "declaredBy": "<box-slug>",                   // which box asked for the slot
+      "declaredAccess": "agent",                    // the access that box's agent asked for
       "owningBox": "…", "shareable": false          // structurally per-box secrets
     }
   },
@@ -119,24 +119,24 @@ surfaces:
   `GOOGLE_OAUTH_CLIENT_SECRET` from the environment, and that is real
   configuration for that surface, not a legacy fallback.
 
-## Why a secret exists
+## What a secret is used for
 
 A grant is a standing decision, and the question that comes back months later is
-*what breaks if I revoke this?* `note` never answered it — one line written once
-while pasting a key. **Uses** do, and they are **additive**: one key usually
-earns its grant several times over (an OpenAI key does speech, Whisper, and the
-realtime mint), so every source is a LIST and a new reason is appended, never a
-replacement. Separating keys *by* purpose — one key per use — is a different
-idea and is deliberately not built.
-
-Three sources, shown apart rather than merged, because they are different
-claims:
+*what breaks if I revoke this?* Two sources answer it, shown apart because they
+are different claims:
 
 | Source | Where | Who writes it |
 |---|---|---|
 | **built-in** | `src/core/secrets/uses.ts` | The server. One list per name (or `family/` prefix), each line derived from an actual `resolveSecret` call site in the engine. An agent cannot add one — the probe-registry rule. |
-| **declared** | `entry.uses` | The boxholder (admin page) or an agent (`bbx secrets declare --use`, `bbx secrets describe --add-use`). This is the ad-hoc half: a trick, a script, a box-local integration the engine knows nothing about. |
-| **observed** | `entry.purposes` | Nobody — it accumulates from real resolves: the distinct `purpose` labels that were actually passed. |
+| **observed** | `entry.purposes` | Nobody — it accumulates from real resolves: the distinct `purpose` labels that were actually passed, including a trick's `secrets.json` `reason`. |
+
+What a key is, where it came from, and why someone wanted it is the entry's
+`note`: one free-text description, written by the boxholder on the admin page
+or by an agent with `bbx secrets declare --note`. A separate list of declared
+reasons (`uses`, `declare --use`, `bbx secrets describe`) existed until
+2026-12-18 and was removed (`plans/secrets-add-grant.md`, Track D): nothing
+acted on it, and observed purposes already record what a trick spends a key
+on. The store schema drops an old `uses` list on the next write.
 
 Observed purposes are recorded on the same best-effort path as `lastUsed`
 (`stampSecretUse`), with a different throttle on purpose: the timestamp is
@@ -145,10 +145,9 @@ seen and costs nothing after that. A trick that runs once at 12:05 would
 otherwise never appear. The list is capped (16 labels); the access log keeps the
 full history either way.
 
-Observed is the source that can contradict the other two, which is why it is
-shown separately in both the CLI and the admin page: a key nothing claims to use
-but something resolves hourly is worth a look, and so is a declared reason that
-never shows up as a resolve.
+Observed is the source that can contradict the registry, which is why it is
+shown separately in both the CLI and the admin page: a key nothing claims to
+use but something resolves hourly is worth a look.
 
 **A status probe is logged, but is not a use.** Reading a key to answer "is this
 configured?" — what every API-key check in `runHealthChecks` does — resolves the
@@ -161,7 +160,7 @@ two records then part company, deliberately:
 - the entry's **`lastUsed` and `purposes` do not move**, because those answer "is
   this grant still earning its keep". A dashboard polling health every minute
   would otherwise pin a long-dead key's last-use to *now*, forever, and the one
-  source that can contradict a declared reason would be reporting the monitoring,
+  source that can contradict the registry would be reporting the monitoring,
   not the work.
 
 The per-key readers (`core/mistral-key.ts` and its siblings) take the flag as an
@@ -170,22 +169,6 @@ reader takes its `purpose` the same way — that key has two genuinely different
 spends (`gemini-vision` for scan import, `gemini-audio-question` for
 `bbx chat ask-about-audio`), and one hardcoded label had the log claiming every
 audio question was vision work.
-
-```bash
-bbx secrets declare weatherapi --note "…" --use "forecasts in the morning brief"
-bbx secrets describe weatherapi --add-use "the umbrella reminder trick"
-bbx secrets describe weatherapi --remove-use "the umbrella reminder trick" --agent-confirmed
-```
-
-Adding a use is **agent-facing and unguarded**, like `declare`: an agent that
-teaches the box a new trick spending an already-granted key should append why,
-and a reason can neither disclose a value nor widen an access level. Removing or
-clearing carries the agent guard — deleting the line that justified a grant is
-an edit a human has to be behind.
-
-A reason is free prose (unlike a resolve `purpose`, which is a constrained
-label), bounded only so the store and the admin page stay readable: one line,
-200 characters, 12 declared reasons per entry.
 
 ## Multi-field credentials
 
@@ -278,10 +261,12 @@ boxholder knows which action fixes it):
 **The convention for using one** (a `knows_directly` knowledge-audit item —
 forgetting it is how a credential ends up committed):
 
-1. `bbx secrets declare <name> --note "what it is, where to get it"` names the
-   slot. The declaring box is recorded, so `bbx secrets status <box>` shows what
-   it is still waiting on. An agent can declare; only the boxholder can supply a
-   value or grant it (at `agent` access, for this endpoint to work).
+1. `bbx secrets declare <name> --access agent --note "what it is, where to get
+   it"` names the slot. The declaring box and the access it asked for are
+   recorded (`declaredBy`, `declaredAccess`), so `bbx secrets status <box>` and
+   the admin page show what it is still waiting on. An agent can declare; only
+   the boxholder can supply a value or grant it (at `agent` access, for this
+   endpoint to work). The request grants nothing and never changes a grant.
 2. For a trick, add `secrets.json` beside its `index.ts`, for example:
    `[{"name":"openai-images","reason":"image-generation","env":"OPENAI_API_KEY"}]`.
 3. Run the trick normally with `bbx trick <name>`. The runner resolves the
@@ -345,12 +330,13 @@ surface (`src/frontend/src/components/admin/SecretsSection/*.tsx`):
 
 - **This box** — every granted name as one collapsed row (name, access level,
   verification badge); open a row for its note, **what it is used for**
-  (built-in, declared, and observed — see "Why a secret exists"), last-used,
+  (built-in and observed — see "What a secret is used for"), last-used,
   and the actions: set/rotate a value (masked input, soft format warnings),
   raise/lower access, revoke. Below the rows, "Add a key to this box": grant an
   existing machine-level name (the picker hides names another box owns
   exclusively), or add a new one through the service picker. Slots the agent
-  declared and stale grants are listed when present.
+  declared (with its note and the access it asked for) and stale grants are
+  listed when present.
 - **Machine-wide** (Decision 8) — every name on the machine, its grants across
   every box, `shareable` flags, uses, last-used, and removal. Reachable from any box's
   page, since the store is machine-level and there is no separate hub UI.
@@ -380,8 +366,7 @@ and never taken from argv.
 |---|---|
 | `printf %s "$KEY" \| bbx secrets set <name>` | Store or rotate a value (stdin, or a hidden prompt). A value in argument position is refused. |
 | `bbx secrets rm <name>` | Remove an entry; grants naming it become dangling grants. |
-| `bbx secrets declare <name> --note …` | Create an empty, ungranted slot — the **agent-facing** subcommand. Records the declaring box (`declaredBy`) for `status`. |
-| `bbx secrets describe <name> --add-use …` | Say why a secret exists — repeatable and additive. Agent-facing, scoped to the box's own grants and declared slots; `--remove-use`/`--clear-uses` need `--agent-confirmed`. |
+| `bbx secrets declare <name> --access agent\|server --note …` | Create an empty, ungranted slot — the **agent-facing** subcommand. `--access` is required: the level the agent needs. Records the declaring box (`declaredBy`) and the level (`declaredAccess`) for `status` and the admin page. |
 | `bbx secrets list` | Names + metadata across the machine, never values. The machine-wide view, so it carries the agent refusal. |
 | `bbx secrets grant <box> <name> [--access server\|agent]` | Per-box opt-in; refuses for a `shareable: false` secret. |
 | `bbx secrets revoke <box> <name>` | Withdraw a grant. |
@@ -390,7 +375,6 @@ and never taken from argv.
 | `bbx secrets migrate [--root <dir>] [--dry-run]` | The one-time move of every box's legacy `_config/connectors/*.secret.json` into the store. |
 
 `<box>` is a slug or a box root path. `set`/`rm`/`grant`/`revoke`/`copy-grants`,
-`describe --remove-use`/`--clear-uses`,
 `list`, and a non-dry-run `migrate` refuse in an
 agent session without `--agent-confirmed` (the `bbx auth` pattern) — a speed bump
 and an audit signal, not an authorization boundary. `declare` is exempt: an
@@ -400,15 +384,6 @@ An agent's view of the store is its OWN box: `list` is the machine's whole
 inventory of names and grants, and `status` refuses in an agent session for any
 box other than the one the command is standing in. Neither discloses a value —
 what is withheld is the map of which credentials exist and who holds them.
-
-`describe --add-use` is scoped the same way, for the same reason. It stays
-unguarded for a name the box holds a grant on or declared itself, but in an
-agent session any other name is refused — including one that does not exist, in
-*exactly* the same words. An unguarded write that succeeded for a real name and
-errored (`SecretNotFoundError`) for an invented one would enumerate the machine's
-secrets one guess at a time, which is the map the paragraph above withholds. A
-person at a terminal is unaffected, and `--agent-confirmed` carries it through
-when the boxholder asked for the edit.
 
 ## Migrating a machine: `bbx secrets migrate`
 
@@ -488,13 +463,26 @@ real store.
 
 ## Adding a key from a box's own page
 
-From Admin → Secrets on a box, adding a key means "and use it here": the value
-is stored and this box is granted it at `server` access in one locked write
-(`setAndGrantSecret`), and the page says what the key now does. Granting a
-name another box already holds is offered first under "Add a key to this box",
-shown when there is something to grant; with several boxes it is the ordinary
-case (2026-09-25; it was a closed disclosure at the bottom before). The
-Machine-wide tab's add form stores without granting, for that deliberate case.
+From Admin → Secrets on a box, adding a key means "and use it here". The value
+form carries a "Use this key in this box" checkbox, on by default, and while it
+is checked a choice of who may use the key: "Only Bee Box's built-in features"
+(`server`) or "Also code the agent writes" (`agent`). The value and the grant
+are stored in one locked write (`setAndGrantSecret`), and the page says what
+the key now does. Clearing the checkbox stores the value and grants nothing.
+The same form serves "Add a new key" and an empty slot the agent declared; for
+a declared slot the choice starts at the agent's `declaredAccess` and says the
+agent asked for it. A declared slot that already holds a value (another box's
+key, or a grant revoked here) offers Grant instead, since a new value would
+replace a key other boxes may share.
+
+A save never changes a grant the box already holds: `setAndGrantSecret` keeps
+the existing level and reports it. Raising or lowering is the row's own
+control, and a granted row whose agent asked for `agent` but holds `server`
+says so beside it.
+
+Granting a name another box already holds is offered first under "Add a key to
+this box", shown when there is something to grant; with several boxes it is the
+ordinary case (2026-09-25; it was a closed disclosure at the bottom before).
 
 The names the engine recognizes are offered in the service picker, each with a
 **guide** (`core/secrets/guide-registry.ts`): what the credential is, where a

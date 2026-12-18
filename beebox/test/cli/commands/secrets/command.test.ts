@@ -22,8 +22,7 @@ import {
   runSecretsStatus,
   runSetSecret,
 } from "../../../../src/cli/commands/secrets/command.js";
-import { runDescribeSecret } from "../../../../src/cli/commands/secrets/describe.js";
-import { grantSecret, setSecret } from "../../../../src/core/secrets/lifecycle.js";
+import { listSecrets, setSecret } from "../../../../src/core/secrets/lifecycle.js";
 
 // The guard is deliberately loose — a non-TTY stdin alone reads as "agent".
 // Pinning both signals keeps these cases deterministic wherever the suite runs.
@@ -78,21 +77,9 @@ box a live credential; setting one rotates the single copy every box shares.
 If the person you are working for explicitly asked you to do this, re-run with
 --agent-confirmed.
 
-If you need a secret for work you are doing: \`bbx secrets declare <name> --note ...\`
+If you need a secret for work you are doing: \`bbx secrets declare <name> --access agent|server --note ...\`
 names the slot, and the boxholder supplies and grants the value. Needing a credential
 you were not given is a question for a human, not an obstacle to work around.`;
-
-/** The uniform refusal of `describe` for a name outside the agent's own box. */
-const describeRefusal = ({ name, why, tail }: { name: string; why: string; tail: string }) => str`Refusing to describe "${name}": this looks like an agent session (CLAUDECODE is set in the environment), and
-${why}
-
-An agent may say why ITS OWN box spends a key. The rest of the machine's secrets are the
-boxholder's record, and this command deliberately answers the same way whether the name
-belongs to another box or does not exist at all — a reply that told them apart would let
-this command enumerate the machine's secrets one guess at a time.
-
-${tail}
-If the person you are working for explicitly asked for this edit, re-run with --agent-confirmed.`;
 
 /** The refusal `status` gives an agent for a box other than its own. */
 const statusRefusal = ({ head, why, tail }: { head: string; why: string; tail: string }) => str`${head}: this looks like an agent session (CLAUDECODE is set in the environment), and
@@ -161,7 +148,7 @@ void test("grant hands another box a live credential, so it needs a human's expl
   const after = await runCaptured(() => runSecretsStatus({ boxOrRoot: "demo-box", boxRoot: demoBox }));
   t.check(seen(after), { exitCode: undefined, logs: ["Box: demo-box", "  granted: none"], errors: [] });
 
-  const declared = await runCaptured(() => runDeclareSecret({ name: "weatherapi", note: "for a trick" }));
+  const declared = await runCaptured(() => runDeclareSecret({ name: "weatherapi", note: "for a trick", access: "agent" }));
   t.check(seen(declared), {
     exitCode: undefined,
     logs: ["Declared \"weatherapi\" — an empty, ungranted slot. Ask the boxholder to supply the value and grant it."],
@@ -227,13 +214,13 @@ void test("Declaring grants nothing, so without attribution the slot would vanis
   const boxDir = await mkdtemp(join(tmpdir(), "weather-box-"));
 
   const declared = await runCaptured(() =>
-    runDeclareSecret({ name: "weatherapi", note: "for the forecast trick", boxRoot: boxDir }),
+    runDeclareSecret({ name: "weatherapi", note: "for the forecast trick", access: "agent", boxRoot: boxDir }),
   );
   t.check(seen(declared, boxDir), {
     exitCode: undefined,
     logs: [
       "Declared \"weatherapi\" — an empty, ungranted slot. Ask the boxholder to supply the value and grant it.",
-      "Attributed to box \"<box>\" — it shows up in `bbx secrets status <box>`.",
+      "Attributed to box \"<box>\", asking for agent access — it shows up in `bbx secrets status <box>`. The boxholder decides what to grant.",
     ],
     errors: [],
   });
@@ -241,7 +228,7 @@ void test("Declaring grants nothing, so without attribution the slot would vanis
   const status = await runCaptured(() => runSecretsStatus({ boxOrRoot: boxDir, boxRoot: boxDir }));
   t.check(seen(status, boxDir), {
     exitCode: undefined,
-    logs: ["Box: <box>", "  granted: none", "  declared here: weatherapi — no value yet, not granted to this box"],
+    logs: ["Box: <box>", "  granted: none", "  declared here: weatherapi — no value yet, not granted to this box; asked for agent access"],
     errors: [],
   });
 
@@ -258,13 +245,12 @@ void test("Declaring grants nothing, so without attribution the slot would vanis
   t.check(seen(after, boxDir), { exitCode: undefined, logs: ["Box: <box>", "  granted: weatherapi (agent)"], errors: [] });
 });
 
-// ## `declare --use` and `describe --add-use` say why a secret exists
+// ## `declare` requires a valid access level and stores it
 //
-// Reasons are additive: a second trick spending the same key appends its own
-// rather than overwriting the first's. Adding one is agent-facing (an agent should
-// say why it now needs a key); removing one carries the agent guard, because
-// deleting the line that justified a grant is a human's decision.
-void test("Reasons are additive:", async (t) => {
+// `--access` is the level the agent asks for; a value other than `server` or
+// `agent` exits 1 before anything is written. `status` shows the ask back, and
+// repeats it on a grant only when the boxholder chose a different level.
+void test("declare stores the asked-for access level and refuses an invalid one", async (t) => {
   t.teardown(async () => {
     try {
       await rm(dir, { recursive: true, force: true });
@@ -276,125 +262,32 @@ void test("Reasons are additive:", async (t) => {
   const dir = await useTempStore();
   const boxDir = await mkdtemp(join(tmpdir(), "weather-box-"));
 
-  await runCaptured(() =>
-    runDeclareSecret({ name: "weatherapi", uses: ["forecasts in the morning brief"], boxRoot: boxDir }),
-  );
-  const described = await runCaptured(() =>
-    runDescribeSecret({ name: "weatherapi", addUses: ["the umbrella reminder trick"], boxRoot: boxDir }),
-  );
-  t.check(seen(described, boxDir), {
-    exitCode: undefined,
-    logs: [`"weatherapi" is used for:
-  - forecasts in the morning brief
-  - the umbrella reminder trick`],
-    errors: [],
-  });
+  const bad = await runCaptured(() => runDeclareSecret({ name: "weatherapi", access: "root", boxRoot: boxDir }));
+  t.check(seen(bad, boxDir), { exitCode: 1, logs: [], errors: ["Unknown access level \"root\" — use \"server\" (default) or \"agent\"."] });
+  t.check(await listSecrets(), []);
 
-  const status = await runCaptured(() => runSecretsStatus({ boxOrRoot: boxDir, boxRoot: boxDir }));
-  t.check(seen(status, boxDir), {
+  const declared = await runCaptured(() => runDeclareSecret({ name: "weatherapi", access: "agent", boxRoot: boxDir }));
+  t.check(seen(declared, boxDir), {
     exitCode: undefined,
     logs: [
-      "Box: <box>",
-      "  granted: none",
-      "  declared here: weatherapi — no value yet, not granted to this box",
-      "    also declared: forecasts in the morning brief; the umbrella reminder trick",
+      "Declared \"weatherapi\" — an empty, ungranted slot. Ask the boxholder to supply the value and grant it.",
+      "Attributed to box \"<box>\", asking for agent access — it shows up in `bbx secrets status <box>`. The boxholder decides what to grant.",
     ],
     errors: [],
   });
+  t.check((await listSecrets()).map((entry) => ({ name: entry.name, declaredBy: entry.declaredBy === undefined ? undefined : "<box>", declaredAccess: entry.declaredAccess })), [
+    { name: "weatherapi", declaredBy: "<box>", declaredAccess: "agent" },
+  ]);
 
-  // Dropping`);
+  // The boxholder granted a lower level than the agent asked for; `status` says so:
 
-  // Dropping a reason in an agent session is refused without `--agent-confirmed`:
-
-  const blocked = await runCaptured(() =>
-    runDescribeSecret({ name: "weatherapi", clearUses: true, boxRoot: boxDir }),
-  );
-  t.check(seen(blocked, boxDir), {
-    exitCode: 1,
-    logs: [],
-    errors: [machineRefusal("Refusing to remove a secret's stated uses: this looks like an agent session (CLAUDECODE is set in the environment).")],
-  });
-
-  const cleared = await runCaptured(() =>
-    runDescribeSecret({ name: "weatherapi", clearUses: true, agentConfirmed: true }),
-  );
-  t.check(seen(cleared), { exitCode: undefined, logs: ["\"weatherapi\" now states no uses of its own."], errors: [] });
-});
-
-// ## `describe --add-use` is scoped to the agent's own box
-//
-// Adding a reason is unguarded *for the box the agent is standing in* — its own
-// grants, and the slots it declared and is still waiting on. Anything else is
-// refused, because an unguarded write that succeeded for a real name and errored
-// for an invented one would enumerate the machine's secrets one guess at a time.
-// So the refusal is uniform: another box's secret and a name that does not exist
-// get the same words.
-void test("Adding a reason is unguarded for the box the agent is standing in — its own g...", async (t) => {
-  t.teardown(async () => {
-    try {
-      await rm(dir, { recursive: true, force: true });
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  const dir = await useTempStore();
-  const ownBox = join(dir, "own-box");
-  await mkdir(ownBox);
-  await setSecret({ name: "weatherapi", value: "placeholder-value-5" });
-  await grantSecret({ slug: "own-box", name: "weatherapi", access: "agent" });
-  await setSecret({ name: "someone-elses", value: "placeholder-value-6" });
-
-  const mine = await runCaptured(() =>
-    runDescribeSecret({ name: "weatherapi", addUses: ["the umbrella reminder trick"], boxRoot: ownBox }),
-  );
-  t.check(seen(mine), {
+  await setSecret({ name: "weatherapi", value: "placeholder-value-7" });
+  await runCaptured(() => runGrantSecret({ boxOrRoot: boxDir, name: "weatherapi", access: "server", agentConfirmed: true }));
+  const status = await runCaptured(() => runSecretsStatus({ boxOrRoot: boxDir, boxRoot: boxDir }));
+  t.check(seen(status, boxDir), {
     exitCode: undefined,
-    logs: [`"weatherapi" is used for:
-  - the umbrella reminder trick`],
+    logs: ["Box: <box>", "  granted: weatherapi (server, this box's agent asked for agent)"],
     errors: [],
-  });
-
-  // A secret this box holds no grant on, and a name nobody ever declared, are
-  // answered identically — the only difference between the two messages is the name
-  // the caller supplied:
-
-  const foreign = await runCaptured(() =>
-    runDescribeSecret({ name: "someone-elses", addUses: ["curiosity"], boxRoot: ownBox }),
-  );
-  const unknown = await runCaptured(() =>
-    runDescribeSecret({ name: "no-such-secret", addUses: ["curiosity"], boxRoot: ownBox }),
-  );
-  t.check(seen(foreign), {
-    exitCode: 1,
-    logs: [],
-    errors: [describeRefusal({ name: "someone-elses", why: "\"someone-elses\" is not granted to — or declared by — the box you are working in (\"own-box\").", tail: "To name a slot this box needs: bbx secrets declare someone-elses --note ..." })],
-  });
-  t.check(seen(unknown), {
-    exitCode: 1,
-    logs: [],
-    errors: [describeRefusal({ name: "no-such-secret", why: "\"no-such-secret\" is not granted to — or declared by — the box you are working in (\"own-box\").", tail: "To name a slot this box needs: bbx secrets declare no-such-secret --note ..." })],
-  });
-
-  // `--agent-confirmed` — a human explicitly asked — carries it through, and outside
-  // a box there is no own-box view at all:
-
-  const confirmed = await runCaptured(() =>
-    runDescribeSecret({ name: "someone-elses", addUses: ["the boxholder asked"], boxRoot: ownBox, agentConfirmed: true }),
-  );
-  t.check(seen(confirmed), {
-    exitCode: undefined,
-    logs: [`"someone-elses" is used for:
-  - the boxholder asked`],
-    errors: [],
-  });
-
-  const nowhere = await runCaptured(() =>
-    runDescribeSecret({ name: "weatherapi", addUses: ["curiosity"], boxRoot: null }),
-  );
-  t.check(seen(nowhere), {
-    exitCode: 1,
-    logs: [],
-    errors: [describeRefusal({ name: "weatherapi", why: "the working directory is not inside a box, so there is no own-box secret this could be.", tail: "Run this from inside a box." })],
   });
 });
 

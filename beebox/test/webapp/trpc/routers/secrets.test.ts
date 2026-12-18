@@ -18,7 +18,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TRPCError } from "@trpc/server";
 import { appRouter } from "../../../../src/webapp/trpc/routers.js";
-import { setAndGrantSecret } from "../../../../src/core/secrets/lifecycle.js";
+import { declareSecret, setAndGrantSecret } from "../../../../src/core/secrets/lifecycle.js";
 import { boxSlug } from "../../../../src/lib/box-slug.js";
 import { accessLogSegmentPath } from "../../../../src/core/secrets/access-log.js";
 import { getBoxTimeISO } from "../../../../src/lib/time.js";
@@ -44,7 +44,6 @@ const OPENAI_USES = {
     "embeddings for semantic and hybrid card search",
     "OpenAI API calls from box views, through the server-side adapter",
   ],
-  declared: [],
   observed: [],
 };
 
@@ -55,6 +54,7 @@ function openaiGranted(access: "agent" | "server") {
     access,
     hasValue: true,
     uses: OPENAI_USES,
+    declaredAccess: undefined,
     note: "embeddings",
     updated: isoDate(),
     verified: undefined,
@@ -80,9 +80,9 @@ const OPENROUTER_GRANTED = {
       "the MAI-Transcribe high-quality transcription pass, which is reachable no other way",
       "OpenRouter API calls from box views, through the server-side adapter",
     ],
-    declared: [],
-    observed: [],
+      observed: [],
   },
+  declaredAccess: undefined,
   note: undefined,
   updated: isoDate(),
   verified: undefined,
@@ -98,7 +98,6 @@ const MISTRAL_USES = {
     "audio transcription (Voxtral — recordings and live chat dictation)",
     "Mistral API calls from box views, through the server-side adapter",
   ],
-  declared: [],
   observed: [],
 };
 
@@ -107,6 +106,7 @@ const MISTRAL_GRANTED = {
   access: "server" as const,
   hasValue: true,
   uses: MISTRAL_USES,
+  declaredAccess: undefined,
   note: undefined,
   updated: isoDate(),
   verified: undefined,
@@ -121,7 +121,8 @@ const WEATHER_GRANTED = {
   name: "weatherapi",
   access: "agent" as const,
   hasValue: true,
-  uses: { builtin: [], declared: ["forecasts in the morning brief"], observed: [] },
+  uses: { builtin: [], observed: [] },
+  declaredAccess: undefined,
   note: undefined,
   updated: isoDate(),
   verified: undefined,
@@ -140,6 +141,7 @@ const NO_EXTRAS = {
   owningBox: undefined,
   shareable: undefined,
   declaredBy: undefined,
+  declaredAccess: undefined,
   lastUsed: undefined,
 };
 
@@ -167,7 +169,7 @@ function weatherRow(slug: string) {
     ...NO_EXTRAS,
     updated: isoDate(),
     grants: { [slug]: "agent" as const },
-    uses: { builtin: [], declared: ["forecasts in the morning brief", "tide times"], observed: [] },
+    uses: { builtin: [], observed: [] },
     probe: null,
   };
 }
@@ -180,7 +182,7 @@ const OTHERBOX_ROW = {
   owningBox: "otherbox",
   shareable: false,
   grants: { otherbox: "server" as const },
-  uses: { builtin: [], declared: [], observed: [] },
+  uses: { builtin: [], observed: [] },
   probe: null,
 };
 
@@ -372,13 +374,12 @@ void test("A box member who is not the owner gets nothing, not even the list of 
   // The admin page is where a boxholder decides whether a grant still earns its
   // keep, so both views answer "what breaks if I revoke this?" — the built-in
   // registry's reasons where the engine reads the name itself, plus whatever a save
-  // declared, plus (once resolves happen) the purposes actually observed. Still no
-  // value, on either view.
+  // and (once resolves happen) the purposes actually observed. Still no value, on
+  // either view.
 
   const withUse = await owner.secrets.setValue({
     name: "weatherapi",
     value: "placeholder-weather-key",
-    uses: ["forecasts in the morning brief"],
   });
   await owner.secrets.setValue({ name: "mistral", value: "placeholder-mistral-key" });
   await owner.secrets.grant({ box: slug, name: "weatherapi", access: "agent" });
@@ -387,10 +388,9 @@ void test("A box member who is not the owner gets nothing, not even the list of 
   t.check(granted, [MISTRAL_GRANTED, WEATHER_GRANTED]);
   t.check(withUse, { warnings: [], verified: UNCHECKED, granted: null });
 
-  // A rotation appends rather than replaces — the reasons outlive the key, which is
-  // the point of writing them down:
+  // A rotation leaves the grants and the rest of the entry as they were:
 
-  await owner.secrets.setValue({ name: "weatherapi", value: "placeholder-weather-key-2", uses: ["tide times"] });
+  await owner.secrets.setValue({ name: "weatherapi", value: "placeholder-weather-key-2" });
   const machine2 = await owner.secrets.machineView();
   t.check(machine2, { thisBox: slug, boxes: [slug, "otherbox"], secrets: [mistralRow(slug), OTHERBOX_ROW, weatherRow(slug)], scope: "machine" });
 
@@ -442,6 +442,56 @@ void test("The boxholder's failure on 2026-09-09 was a verified key granted to n
   const machineOnly = await owner2.secrets.setValue({ name: "replicate", value: "placeholder-replicate-token" });
   t.check(machineOnly, { warnings: [], verified: UNCHECKED, granted: null });
   t.check((await owner2.secrets.boxStatus()).granted, [OPENROUTER_GRANTED]);
+
+  // A box already holding the name keeps its level: a save never raises or lowers
+  // access, and the response reports what was committed, not what was requested.
+
+  await t.check(
+    owner2.secrets.setValue({ ...addInput, grant: { box: slug2, access: "agent" } }),
+    { warnings: [], verified: UNCHECKED, granted: { box: slug2, access: "server" } },
+  );
+  t.check((await owner2.secrets.boxStatus()).granted, [OPENROUTER_GRANTED]);
+});
+
+// ## Saving a declared slot grants it at the level the agent asked for
+//
+// The reported bug: an agent declared a slot, the boxholder typed the value on the
+// box's page, and the slot stayed in "declared here" instead of becoming a grant.
+// `setValue` with the box's grant fixes that in one write; the grant control starts
+// at the level the page sent (`declaredAccess`), and the row remembers the ask.
+void test("a declared slot saved with a grant moves from declaredHere to granted", async (t) => {
+  t.teardown(async () => {
+    try {
+      await box3.cleanup();
+      await rm(dir3, { recursive: true, force: true });
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const dir3 = await mkdtemp(join(tmpdir(), "bbx-secrets-declared-"));
+  process.env.BBX_SECRETS_FILE = join(dir3, "secrets.json");
+  const box3 = await makeTmpBox({ git: true });
+  const owner3 = caller(box3.root);
+  const slug3 = await boxSlug(box3.root);
+  await declareSecret({ name: "weatherapi", note: "for the forecast trick", declaredBy: slug3, access: "agent" });
+
+  const before = await owner3.secrets.boxStatus();
+  t.check(before.declaredHere, [
+    { name: "weatherapi", hasValue: false, uses: { builtin: [], observed: [] }, note: "for the forecast trick", declaredAccess: "agent" },
+  ]);
+
+  await t.check(
+    owner3.secrets.setValue({ name: "weatherapi", value: "placeholder-weather-key", grant: { box: slug3, access: "agent" } }),
+    { warnings: [], verified: UNCHECKED, granted: { box: slug3, access: "agent" } },
+  );
+  const after = await owner3.secrets.boxStatus();
+  t.check(after, {
+    slug: slug3,
+    granted: [{ ...WEATHER_GRANTED, note: "for the forecast trick", declaredAccess: "agent" }],
+    emptySlots: [],
+    danglingGrants: [],
+    declaredHere: [],
+  });
 });
 
 // ## Explicit reveal is owner-gated and audited

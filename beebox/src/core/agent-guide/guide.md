@@ -557,16 +557,17 @@ rotation touches one place.
 
 <!-- rules: secrets.declare -->
 Needing a credential you were not given is a question for the boxholder, not
-an obstacle to work around. `bbx secrets declare <name> --note "what it is and
-where to get it" --use "why you need it"` names the slot; they supply the
-value and grant it.
+an obstacle to work around. `bbx secrets declare <name> --access agent|server
+--note "what it is, where to get it, why"` names the slot; they supply and
+grant it. `agent` if code you write reads it, `server` if only a built-in
+feature does.
 
 <!-- rules: secrets.from-code, secrets.describe-status -->
 From code, a trick declares its key in `secrets.json`
 (`node_modules/beebox/box-docs/tricks.md`), and a scheduled script or
 procedure step resolves one by name at call time (`connectors.md`,
-Credentials). Adding your use to a key already granted, and checking what
-this box has: `bbx secrets` in `bbx-commands.md`.
+Credentials). Checking what this box has and awaits: `bbx secrets` in
+`bbx-commands.md`.
 
 ## TOOLS — External Tools
 

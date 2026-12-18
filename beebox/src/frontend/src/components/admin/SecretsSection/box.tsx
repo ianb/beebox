@@ -21,6 +21,7 @@ import { ErrorText } from "../../ui/ErrorText";
 import { Hint } from "../../ui/Hint";
 import { Heading } from "../../ui/Heading";
 import { SecretValueForm } from "./forms";
+import { DeclaredGrantForm } from "./DeclaredGrantForm";
 import { SecretUsesBlock } from "./uses";
 import { RevealSecretValue } from "./RevealSecretValue";
 import { friendlyDate } from "../../ui/FriendlyDate";
@@ -68,6 +69,9 @@ function GrantedRow({
     >
       <Stack gap="sm">
         {secret.note === undefined ? null : <Hint>{secret.note}</Hint>}
+        {secret.declaredAccess === "agent" && secret.access === "server" ? (
+          <Hint>The agent asked for code it writes to read this key. Raise to agent access if you agree.</Hint>
+        ) : null}
         <SecretUsesBlock uses={secret.uses} />
         {secret.hasValue ? <RevealSecretValue name={secret.name} /> : null}
         <Text size="xs" tone="muted">
@@ -129,7 +133,7 @@ export function BoxSecretsView({ status, hints, refresh }: { status: BoxStatus; 
             Declared slots waiting on a value and a grant — the agent named what it needs and can do nothing more.
           </Hint>
           {status.declaredHere.map((slot) => (
-            <DeclaredRow key={slot.name} slot={slot} hints={hints} refresh={refresh} />
+            <DeclaredRow key={slot.name} slot={slot} slug={status.slug} hints={hints} refresh={refresh} />
           ))}
         </Stack>
       )}
@@ -149,16 +153,25 @@ export function BoxSecretsView({ status, hints, refresh }: { status: BoxStatus; 
   );
 }
 
+/**
+ * A slot this box's agent asked for. Empty: supply a value, granted here by
+ * default at the level the agent asked for. Already holding a value (another
+ * box's key, or a grant revoked here): grant it, because a new value would
+ * replace a key other boxes may share.
+ */
 function DeclaredRow({
   slot,
+  slug,
   hints,
   refresh,
 }: {
   slot: BoxStatus["declaredHere"][number];
+  slug: string;
   hints: FormatHints | undefined;
   refresh: () => void;
 }) {
   const [filling, setFilling] = useState(false);
+  const action = slot.hasValue ? "Grant to this box" : "Supply value";
   return (
     <Card border="subtle" padding="sm">
       <Stack gap="sm">
@@ -168,13 +181,21 @@ function DeclaredRow({
             {slot.hasValue ? "has a value, not granted" : "empty slot"}
           </Badge>
         </Row>
-        {/* The reasons matter most here: this is a slot the agent asked for, and
-            the boxholder is deciding whether to supply a key at all. */}
+        {slot.note === undefined ? null : <Hint>{slot.note}</Hint>}
         <SecretUsesBlock uses={slot.uses} />
         <Row gap="sm" wrap>
-          <Button intent="secondary" onClick={() => setFilling(!filling)}>{filling ? "Close" : "Supply value"}</Button>
+          <Button intent="secondary" onClick={() => setFilling(!filling)}>{filling ? "Close" : action}</Button>
         </Row>
-        {filling ? <SecretValueForm fixedName={slot.name} hints={hints} onSaved={refresh} /> : null}
+        {!filling ? null : slot.hasValue ? (
+          <DeclaredGrantForm name={slot.name} slug={slug} requested={slot.declaredAccess} onGranted={refresh} />
+        ) : (
+          <SecretValueForm
+            fixedName={slot.name}
+            hints={hints}
+            grant={{ box: slug, requested: slot.declaredAccess }}
+            onSaved={refresh}
+          />
+        )}
       </Stack>
     </Card>
   );

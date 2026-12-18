@@ -30,5 +30,5 @@ void test("A GLM run without a usable key refuses with the two setup commands �
   t.check(error.name, "GlmKeyError");
 
   // the error names both setup commands:
-  t.check(error.message, "This run selected a GLM model, but no usable GLM key is available for this box (No secret named \"glm\" exists on this machine. It can be declared (bbx secrets declare glm), but only the boxholder can supply its value.) — set one up with `bbx secrets set glm` and grant it with `bbx secrets grant <box-slug> glm`.");
+  t.check(error.message, "This run selected a GLM model, but no usable GLM key is available for this box (No secret named \"glm\" exists on this machine. It can be declared (bbx secrets declare glm --access agent|server --note ...), but only the boxholder can supply its value.) — set one up with `bbx secrets set glm` and grant it with `bbx secrets grant <box-slug> glm`.");
 });

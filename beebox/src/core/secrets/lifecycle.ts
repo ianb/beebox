@@ -22,7 +22,7 @@ import {
   SecretStoreAccessError,
 } from "./errors.js";
 import { probeSecretInBackground } from "./probe-registry.js";
-import { appendSecretUses, secretUsesFor, type SecretUses } from "./uses.js";
+import { secretUsesFor, type SecretUses } from "./uses.js";
 import {
   loadSecretStore,
   mutateSecretStore,
@@ -44,17 +44,26 @@ export interface SecretListing {
   shareable: boolean | undefined;
   /** The box whose agent declared this slot, when one did (attribution only). */
   declaredBy: string | undefined;
+  /** The access level that box's agent said it needs (attribution only). */
+  declaredAccess: SecretAccessLevel | undefined;
   /** Box slug → access level, across every box on the machine. */
   grants: Record<string, SecretAccessLevel>;
   lastUsed: Record<string, string> | undefined;
-  /** Why this secret exists: built-in, declared, and observed (`uses.ts`). */
+  /** What this secret is spent on: built-in and observed (`uses.ts`). */
   uses: SecretUses;
 }
 
 /** What one box has, needs, and is stale about. */
 export interface BoxSecretStatus {
   slug: string;
-  granted: { name: string; access: SecretAccessLevel; hasValue: boolean; uses: SecretUses }[];
+  granted: {
+    name: string;
+    access: SecretAccessLevel;
+    hasValue: boolean;
+    uses: SecretUses;
+    /** What this box's agent asked for, when it declared this name (else undefined). */
+    declaredAccess: SecretAccessLevel | undefined;
+  }[];
   /** Granted names whose entry exists but holds no value yet. */
   emptySlots: string[];
   /** Granted names whose entry no longer exists. */
@@ -65,7 +74,13 @@ export interface BoxSecretStatus {
    * box's own view the moment it is created (declaring grants nothing), which
    * is exactly the state an agent needs to be able to report.
    */
-  declaredHere: { name: string; hasValue: boolean; uses: SecretUses }[];
+  declaredHere: {
+    name: string;
+    hasValue: boolean;
+    uses: SecretUses;
+    note: string | undefined;
+    declaredAccess: SecretAccessLevel | undefined;
+  }[];
 }
 
 function requireEntry(store: SecretStoreData, name: string): SecretEntry {
@@ -86,8 +101,6 @@ export async function setSecret(opts: {
   formatHint?: string | undefined;
   owningBox?: string | undefined;
   shareable?: boolean | undefined;
-  /** Reasons this secret exists — APPENDED, never replacing what is there. */
-  uses?: string[] | undefined;
 }): Promise<void> {
   if (opts.value === "") throw new EmptySecretValueError();
   await mutateSecretStore({ purpose: "set" }, (store) => {
@@ -97,7 +110,6 @@ export async function setSecret(opts: {
       value: opts.value,
       updated: getBoxTimeISO(),
       note: opts.note ?? existing?.note,
-      uses: appendSecretUses({ name: opts.name, existing: existing?.uses, added: opts.uses }),
       formatHint: opts.formatHint ?? existing?.formatHint,
       owningBox: opts.owningBox ?? existing?.owningBox,
       shareable: opts.shareable ?? existing?.shareable,
@@ -112,12 +124,11 @@ export async function setSecret(opts: {
  * Declare an empty, ungranted slot: name + note, no value. This is the AGENT's
  * surface — an agent writing an integration can say what it needs, and only the
  * boxholder can fill or grant it. Idempotent: re-declaring an existing name
- * refreshes its note/hint and never clobbers a value.
+ * refreshes its note/hint and never clobbers a value or a grant.
  *
- * `uses` is the WHY, and it is appended rather than replaced: a second trick
- * declaring the same name adds its reason to the first one's, which is the
- * whole shape of the question "why does this key exist" — a granted key
- * accumulates callers, and the answer is a list.
+ * `access` is the level the agent says it needs. It is stored as
+ * `declaredAccess` only together with `declaredBy`: a declaration from outside
+ * a box names no box, so it must not relabel a request another box made.
  */
 export async function declareSecret(opts: {
   name: string;
@@ -125,8 +136,8 @@ export async function declareSecret(opts: {
   formatHint?: string | undefined;
   /** Slug of the box that asked for the slot, for `status` attribution. */
   declaredBy?: string | undefined;
-  /** Reasons this secret is wanted — appended to any already recorded. */
-  uses?: string[] | undefined;
+  /** The access level the declaring agent needs. */
+  access: SecretAccessLevel;
 }): Promise<{ created: boolean }> {
   return mutateSecretStore({ purpose: "declare" }, (store) => {
     const existing = store.secrets[opts.name];
@@ -135,9 +146,9 @@ export async function declareSecret(opts: {
       value: existing?.value,
       updated: existing?.updated ?? getBoxTimeISO(),
       note: opts.note ?? existing?.note,
-      uses: appendSecretUses({ name: opts.name, existing: existing?.uses, added: opts.uses }),
       formatHint: opts.formatHint ?? existing?.formatHint,
       declaredBy: opts.declaredBy ?? existing?.declaredBy,
+      declaredAccess: opts.declaredBy === undefined ? existing?.declaredAccess : opts.access,
     };
     return { created: existing === undefined };
   });
@@ -199,11 +210,9 @@ export async function setAndGrantSecret(opts: {
   formatHint?: string | undefined;
   owningBox?: string | undefined;
   shareable?: boolean | undefined;
-  /** Reasons this secret exists — APPENDED, never replacing what is there. */
-  uses?: string[] | undefined;
-}): Promise<void> {
+}): Promise<{ access: SecretAccessLevel }> {
   if (opts.value === "") throw new EmptySecretValueError();
-  await mutateSecretStore({ purpose: "set-and-grant" }, (store) => {
+  const committed = await mutateSecretStore({ purpose: "set-and-grant" }, (store) => {
     const existing = store.secrets[opts.name];
     // Ownership is read off the STORE, never off the caller's options: an
     // `opts.owningBox ?? existing?.owningBox` would let a flow name itself the
@@ -224,18 +233,22 @@ export async function setAndGrantSecret(opts: {
       value: opts.value,
       updated: getBoxTimeISO(),
       note: opts.note ?? existing?.note,
-      uses: appendSecretUses({ name: opts.name, existing: existing?.uses, added: opts.uses }),
       formatHint: opts.formatHint ?? existing?.formatHint,
       owningBox,
       shareable: opts.shareable ?? existing?.shareable,
       // A rotated value invalidates whatever the last probe concluded.
       verified: undefined,
     };
+    // A grant this box already holds is kept as it is: saving a value never
+    // raises or lowers access (that is the Raise/Lower control's decision).
     const boxGrants = store.grants[opts.slug] ?? {};
-    boxGrants[opts.name] = opts.access;
+    const access = boxGrants[opts.name] ?? opts.access;
+    boxGrants[opts.name] = access;
     store.grants[opts.slug] = boxGrants;
+    return { access };
   });
   probeSecretInBackground(opts.name);
+  return committed;
 }
 
 /** What {@link copyBoxGrants} did, per name — never a value. */
@@ -333,9 +346,10 @@ export async function listSecrets(): Promise<SecretListing[]> {
         owningBox: entry.owningBox,
         shareable: entry.shareable,
         declaredBy: entry.declaredBy,
+        declaredAccess: entry.declaredAccess,
         grants,
         lastUsed: entry.lastUsed,
-        uses: secretUsesFor({ name, uses: entry.uses, purposes: entry.purposes }),
+        uses: secretUsesFor({ name, purposes: entry.purposes }),
       };
     })
     .toSorted((a, b) => a.name.localeCompare(b.name));
@@ -359,7 +373,13 @@ export async function boxSecretStatus(slug: string): Promise<BoxSecretStatus> {
       continue;
     }
     const hasValue = entry.value !== undefined && entry.value !== "";
-    status.granted.push({ name, access, hasValue, uses: secretUsesFor({ name, uses: entry.uses, purposes: entry.purposes }) });
+    status.granted.push({
+      name,
+      access,
+      hasValue,
+      uses: secretUsesFor({ name, purposes: entry.purposes }),
+      declaredAccess: entry.declaredBy === slug ? entry.declaredAccess : undefined,
+    });
     if (!hasValue) status.emptySlots.push(name);
   }
   for (const name of Object.keys(store.secrets).toSorted()) {
@@ -369,7 +389,9 @@ export async function boxSecretStatus(slug: string): Promise<BoxSecretStatus> {
     status.declaredHere.push({
       name,
       hasValue: entry.value !== undefined && entry.value !== "",
-      uses: secretUsesFor({ name, uses: entry.uses, purposes: entry.purposes }),
+      uses: secretUsesFor({ name, purposes: entry.purposes }),
+      note: entry.note,
+      declaredAccess: entry.declaredAccess,
     });
   }
   return status;

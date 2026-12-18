@@ -38,7 +38,7 @@ void test("No listener: refused, nothing thrown", async (t) => {
     ],
   });
   // The server log carries the whole refusal, including why the key is unusable:
-  t.check(errors(), ['[chat-preflight] run refused: This run uses the OpenRouter model qwen/qwen3-coder, but no usable OpenRouter key is available for this box (No secret named "openrouter" exists on this machine. It can be declared (bbx secrets declare openrouter), but only the boxholder can supply its value.). Add one in Admin → Secrets and grant it to this box.']);
+  t.check(errors(), ['[chat-preflight] run refused: This run uses the OpenRouter model qwen/qwen3-coder, but no usable OpenRouter key is available for this box (No secret named "openrouter" exists on this machine. It can be declared (bbx secrets declare openrouter --access agent|server --note ...), but only the boxholder can supply its value.). Add one in Admin → Secrets and grant it to this box.']);
 
   await box.cleanup();
 });

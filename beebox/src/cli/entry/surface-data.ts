@@ -160,7 +160,7 @@ export const SURFACE: readonly SurfaceEntry[] = [
   },
   {
     name: "secrets",
-    subcommands: ["declare", "describe", "status"],
+    subcommands: ["declare", "status"],
     audience: "agent",
     smoke: { skip: "`status` takes a box slug this test does not know" },
   },

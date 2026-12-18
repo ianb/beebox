@@ -127,7 +127,7 @@ void test("Each condition is distinct because its remediation is:", async (t) =>
   await setSecret({ name: "ungranted", value: "placeholder-value-4" });
   t.check(await outcome({ boxRoot: box.root, name: "ungranted", purpose: "p", access: "server" }), "not-granted");
 
-  await declareSecret({ name: "declared", note: "awaiting a value" });
+  await declareSecret({ name: "declared", note: "awaiting a value", access: "server" });
   await grantSecret({ slug, name: "declared", access: "server" });
   t.check(await outcome({ boxRoot: box.root, name: "declared", purpose: "p", access: "server" }), "empty-slot");
 

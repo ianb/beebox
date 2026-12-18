@@ -15,6 +15,8 @@ const PRIMARY_IDS: SecretValueFormIds = {
   name: "bbx-admin-secrets-add-name",
   value: "bbx-admin-secrets-add-value",
   note: "bbx-admin-secrets-add-note",
+  grant: "bbx-admin-secrets-add-grant",
+  access: "bbx-admin-secrets-add-access",
   submit: "bbx-admin-secrets-add-submit",
 };
 
@@ -71,9 +73,8 @@ export function ConnectServiceSection({
           fixedName={target.key}
           hints={hints}
           guides={guides}
-          grantBox={boxSlug}
+          grant={{ box: boxSlug, requested: undefined }}
           ids={PRIMARY_IDS}
-          showUsesField={false}
           onSaved={onSaved}
         />
       )}

@@ -48,11 +48,9 @@ const secretEntrySchema = z.object({
   value: z.string().optional(),
   note: z.string().optional(),
   updated: z.string(),
-  /** Why this secret exists, in the boxholder's or an agent's own words —
-   *  ADDITIVE (one key usually serves several tricks). The built-in registry
-   *  (`uses-registry.ts`) covers what the engine's own readers do; this is the
-   *  ad-hoc half, appended by `bbx secrets declare --use` / `describe --add-use`. */
-  uses: z.array(z.string()).optional(),
+  /* A `uses` list of declared reasons lived here until 2026-12-18
+   * (`plan:secrets-add-grant`, Track D). The schema strips it from an old
+   * store on the next write; `note` is the one free-text description. */
   /** Distinct `purpose` labels seen on real resolves — what this secret is
    *  ACTUALLY used for, as opposed to what anyone said. Recorded on the same
    *  best-effort path as `lastUsed`; the access log holds the full history. */
@@ -68,6 +66,11 @@ const secretEntrySchema = z.object({
    *  until the boxholder grants it), but without it `bbx secrets status <box>`
    *  cannot show a box the slots it asked for and is still waiting on. */
   declaredBy: z.string().optional(),
+  /** The access level `declaredBy`'s agent said it needs. Attribution only,
+   *  like `declaredBy`, and written only together with it: it grants nothing,
+   *  never changes a grant, and only sets where the admin page's grant
+   *  control starts for that box. */
+  declaredAccess: secretAccessLevelSchema.optional(),
   /** Set for structurally per-box secrets (a publish token scoped to
    *  one bucket), together with `shareable: false`. */
   owningBox: z.string().optional(),

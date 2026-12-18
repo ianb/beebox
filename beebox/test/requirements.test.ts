@@ -75,7 +75,7 @@ void test("A granted secret with a value configures the connector", async (t) =>
   // A granted-but-empty slot is a declared intention, not a configured connector —
   // the script would fail exactly as it does with no grant at all.
 
-  await declareSecret({ name: "someservice", note: "waiting on the boxholder" });
+  await declareSecret({ name: "someservice", note: "waiting on the boxholder", access: "agent" });
   await grantSecret({ slug, name: "someservice", access: "agent" });
   t.check(await missing(box.root, "someservice"), ["someservice"]);
 
