@@ -145,7 +145,7 @@ void test("Only a real authenticated owner may manage this machine-wide credenti
       ok: false,
       error: {
         name: "UnknownSecretError",
-        message: "No secret named \"cloudflare-publish/studio\" exists on this machine. It can be declared (bbx secrets declare cloudflare-publish/studio), but only the boxholder can supply its value.",
+        message: "No secret named \"cloudflare-publish/studio\" exists on this machine. It can be declared (bbx secrets declare cloudflare-publish/studio --access agent|server --note ...), but only the boxholder can supply its value.",
         secretName: "cloudflare-publish/studio",
         kind: "unknown-secret",
       },

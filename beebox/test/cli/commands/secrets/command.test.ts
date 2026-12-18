@@ -263,7 +263,7 @@ void test("declare stores the asked-for access level and refuses an invalid one"
   const boxDir = await mkdtemp(join(tmpdir(), "weather-box-"));
 
   const bad = await runCaptured(() => runDeclareSecret({ name: "weatherapi", access: "root", boxRoot: boxDir }));
-  t.check(seen(bad, boxDir), { exitCode: 1, logs: [], errors: ["Unknown access level \"root\" — use \"server\" (default) or \"agent\"."] });
+  t.check(seen(bad, boxDir), { exitCode: 1, logs: [], errors: ["Unknown access level \"root\" — use \"agent\" (code you write reads the key) or \"server\" (only built-in features read it)."] });
   t.check(await listSecrets(), []);
 
   const declared = await runCaptured(() => runDeclareSecret({ name: "weatherapi", access: "agent", boxRoot: boxDir }));

@@ -89,7 +89,7 @@ export function GrantChoice({
       <CheckboxField
         id={ids?.grant}
         label="Use this key in this box"
-        helper={grantHere ? undefined : "The key is stored for this machine; no box can use it until one is granted it."}
+        helper={grantHere ? undefined : "This save grants the key to no box. A box that already holds a grant for this name keeps using it."}
         checked={grantHere}
         onChange={onGrantHereChange}
       />

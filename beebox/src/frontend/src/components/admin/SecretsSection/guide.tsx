@@ -80,10 +80,14 @@ export function postSaveMessage(opts: {
   const { granted, verified, uses } = opts;
   if (verified.status === "failed") {
     const reason = verified.reason ?? "the provider rejected this credential";
-    return `Saved, but the provider rejected it: ${reason}. This box will use it once the value is fixed — Rotate to replace it.`;
+    return granted === null
+      ? `Saved, but the provider rejected it: ${reason}. Paste a corrected value to replace it.`
+      : `Saved, but the provider rejected it: ${reason}. This box will use it once the value is fixed — Rotate to replace it.`;
   }
   if (granted === null) {
-    return verified.status === "ok" ? "Saved and verified. No box uses it yet." : "Saved. No live check exists for this key.";
+    return verified.status === "ok"
+      ? "Saved and verified. This save granted it to no box."
+      : "Saved. No live check exists for this key, and this save granted it to no box.";
   }
   const usesClause = uses.length === 0 ? "it" : `it for: ${uses.join("; ")}`;
   return verified.status === "ok"

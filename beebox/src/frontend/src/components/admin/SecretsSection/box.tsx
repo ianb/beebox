@@ -170,7 +170,9 @@ function DeclaredRow({
   hints: FormatHints | undefined;
   refresh: () => void;
 }) {
-  const [filling, setFilling] = useState(false);
+  // Which form opened is fixed when it opens: a save that fills the slot must
+  // not swap the value form, and the verdict it shows, for the Grant form.
+  const [open, setOpen] = useState<"supply" | "grant" | null>(null);
   const action = slot.hasValue ? "Grant to this box" : "Supply value";
   return (
     <Card border="subtle" padding="sm">
@@ -184,9 +186,11 @@ function DeclaredRow({
         {slot.note === undefined ? null : <Hint>{slot.note}</Hint>}
         <SecretUsesBlock uses={slot.uses} />
         <Row gap="sm" wrap>
-          <Button intent="secondary" onClick={() => setFilling(!filling)}>{filling ? "Close" : action}</Button>
+          <Button intent="secondary" onClick={() => setOpen(open !== null ? null : slot.hasValue ? "grant" : "supply")}>
+            {open !== null ? "Close" : action}
+          </Button>
         </Row>
-        {!filling ? null : slot.hasValue ? (
+        {open === null ? null : open === "grant" ? (
           <DeclaredGrantForm name={slot.name} slug={slug} requested={slot.declaredAccess} onGranted={refresh} />
         ) : (
           <SecretValueForm

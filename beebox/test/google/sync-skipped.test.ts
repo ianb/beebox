@@ -29,7 +29,7 @@ function skipped(reason: "not-allowed" | "not-configured", detail: string) {
 
 const NO_CLIENT_ID = skipped(
   "not-configured",
-  'Google auth unavailable: No secret named "google-oauth-client-id" exists on this machine. It can be declared (bbx secrets declare google-oauth-client-id), but only the boxholder can supply its value.',
+  'Google auth unavailable: No secret named "google-oauth-client-id" exists on this machine. It can be declared (bbx secrets declare google-oauth-client-id --access agent|server --note ...), but only the boxholder can supply its value.',
 );
 
 /** Rewrite the box's Google policy and drop the mtime-keyed config cache. */

@@ -306,8 +306,8 @@ No design decision depends on an external premise; no search made.
   `docs/secrets.md`.
 - **Direction:**
   - `agent-guide/guide.md:558-562` (rule `secrets.declare`): `bbx secrets
-    declare <name> --access agent|server --note "what it is and where to get
-    it" --use "why"`, with: "`agent` when code you write reads the key (a
+    declare <name> --access agent|server --note "what it is, where to get it,
+    why"`, with: "`agent` when code you write reads the key (a
     trick, a script); `server` when only a built-in feature reads it. The
     boxholder decides; asking for `agent` grants nothing." Ledger row
     `secrets.declare` rule text updated to match.

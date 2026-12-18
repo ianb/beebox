@@ -34,12 +34,15 @@ function connectableGuides(guides: SecretGuideEntry[], grantedNames: string[]): 
 export function ConnectServiceSection({
   guides,
   grantedNames,
+  requestedAccess,
   boxSlug,
   hints,
   onSaved,
 }: {
   guides: SecretGuideEntry[] | undefined;
   grantedNames: string[];
+  /** Name → the access this box's agent asked for, for names it declared. */
+  requestedAccess: ReadonlyMap<string, "server" | "agent">;
   boxSlug: string;
   hints: FormatHints | undefined;
   onSaved: () => void;
@@ -73,7 +76,7 @@ export function ConnectServiceSection({
           fixedName={target.key}
           hints={hints}
           guides={guides}
-          grant={{ box: boxSlug, requested: undefined }}
+          grant={{ box: boxSlug, requested: target.key === null ? undefined : requestedAccess.get(target.key) }}
           ids={PRIMARY_IDS}
           onSaved={onSaved}
         />

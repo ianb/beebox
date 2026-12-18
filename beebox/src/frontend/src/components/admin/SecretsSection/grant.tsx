@@ -88,7 +88,7 @@ export function GrantExistingForm({
           label="Grant a key this machine already has"
           helper="Keys another box owns exclusively are not offered."
           value={chosenName ?? ""}
-          onChange={setName}
+          onChange={(next) => { setName(next); setChoice(null); }}
           options={grantable.map((secret) => ({ value: secret.name, label: secret.name }))}
         />
         <AccessField idPrefix="bbx-admin-secrets-grant-access" value={access} onChange={setAccess} requested={requested} />

@@ -133,7 +133,14 @@ export async function runDeclareSecret(opts: {
   /** The declaring box; omitted, it is found from the working directory. */
   boxRoot?: string | undefined;
 }): Promise<void> {
-  const access = parseAccess(opts.access);
+  const parsedAccess = secretAccessLevelSchema.safeParse(opts.access);
+  if (!parsedAccess.success) {
+    console.error(
+      `Unknown access level "${opts.access}" — use "agent" (code you write reads the key) or "server" (only built-in features read it).`,
+    );
+    process.exit(1);
+  }
+  const access = parsedAccess.data;
   try {
     // Attribution, not access: recording which box asked is what lets
     // `bbx secrets status <box>` show the slot back. Best-effort — `bbx secrets
