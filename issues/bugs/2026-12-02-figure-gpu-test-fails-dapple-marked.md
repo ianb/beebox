@@ -23,3 +23,5 @@ The failure reproduces in the main checkout at d9d6a02a3.
 Fix: decide whether `bbx figure run` loads dapple's HTML layer. If it does,
 add `"marked": "18.2.1"` to beebox's dependencies and the test's expected list.
 If it does not, the test's notion of "runtime dependency" needs narrowing.
+
+**2026-12-18:** no longer fails. `npx tap test/deploy/figure-gpu.test.ts` passes on main at `af26dc323`; `beebox/package.json` declares `"marked": "18.2.1"`, the same version as dapple. Ready to close.

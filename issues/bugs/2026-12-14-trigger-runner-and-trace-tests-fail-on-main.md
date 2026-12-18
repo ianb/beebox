@@ -12,3 +12,5 @@ discovered-in: worktree-dapple-migration — change-selected test run, 2026-12-1
 In `runner.test.ts`, the test "A disarm during an evaluation drops the result as stale; delivery failure is terminal; a failed activation recovers." expects the outcome list `["stale", "error", "none", "fired", "suppressed", "delivery-failed"]` and gets `["suppressed", "delivery-failed"]`.
 
 Not investigated: whether the tests depend on timing (they ran once alone and once inside a 12-minute change-selected run, and failed both times) or on a recent change. `issues/bugs/2026-12-09-full-suite-red-canvas-brushes-e4b35623.md` records the separate `doc-lifecycle-check` failure, which also still fails on main.
+
+**2026-12-18:** still fails. Both files fail on main at `af26dc323` when run alone.
