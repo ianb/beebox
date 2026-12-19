@@ -62,8 +62,9 @@ For a diff, write `git diff main...HEAD > scratch/cross-model/review.diff`
    findings cap. For diffs, name first-hop files and allow only directly
    relevant call sites, sibling paths, and shared-state owners. Require the
    reviewer to name every extra file it opened.
-4. **Authority.** Include in every mode. Paste decisive human wording whole,
-   with any option chosen in session; a cut quote invites re-litigation:
+4. **Authority.** Include in every mode. Paste decisive human wording whole
+   (a cut quote is re-argued), with any option chosen in session; label a
+   paraphrase only if no wording exists:
 
 ```text
 Review authority (highest to lowest):
@@ -142,9 +143,8 @@ also kills Codex.app and sibling sessions.
 After adjudicating a diff review, write a second CODING_FEEDBACK entry the same
 way with `--checkpoint review-adjudicated`.
 
-Validating other work: lead with the work outcome; mention the review only for
-a material change, an unresolved risk, or a decision the human may override. No
-transcript, no second conclusion.
+Validating other work: lead with the outcome; mention the review only for a
+material change, an open risk, or a decision the human may override; no transcript.
 
 When the review is the deliverable: give a concise ranked summary in your own
 words, then your adjudication. Quote the reviewer only where exact wording
