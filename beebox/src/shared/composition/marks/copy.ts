@@ -9,7 +9,8 @@
 import { scanMarks, type MarkKind } from "./scan.js";
 import { compositionPlainText, normalizeComposition, type PlainTag } from "./text.js";
 
-export type BlockerKind = "gap" | "note" | "check" | "edit";
+const BLOCKER_KINDS = ["gap", "note", "check", "edit"] as const;
+export type BlockerKind = (typeof BLOCKER_KINDS)[number];
 
 /** An open mark, by its place among the composition's open marks; the editor finds it by the same count. */
 export interface OpenMark {
@@ -29,7 +30,7 @@ export type PublishingCopy =
   | { status: "blocked"; blockers: (OpenMark & { kind: BlockerKind })[] }
   | { status: "malformed" };
 
-const BLOCKERS: ReadonlySet<string> = new Set<BlockerKind>(["gap", "note", "check", "edit"]);
+const BLOCKERS: ReadonlySet<string> = new Set<BlockerKind>(BLOCKER_KINDS);
 
 function isBlocker(mark: OpenMark): mark is OpenMark & { kind: BlockerKind } {
   return BLOCKERS.has(mark.kind);
