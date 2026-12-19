@@ -62,8 +62,8 @@ For a diff, write `git diff main...HEAD > scratch/cross-model/review.diff`
    findings cap. For diffs, name first-hop files and allow only directly
    relevant call sites, sibling paths, and shared-state owners. Require the
    reviewer to name every extra file it opened.
-4. **Authority.** Include in every mode; quote decisive human wording, or label
-   a faithful paraphrase:
+4. **Authority.** Include in every mode. Paste decisive human wording whole,
+   with any option chosen in session; a cut quote invites re-litigation:
 
 ```text
 Review authority (highest to lowest):
@@ -113,9 +113,8 @@ silent data corruption. No compliments, just the problems."
 
 ## Run it
 
-If you wrote or delegated the change, write a CODING_FEEDBACK entry before
-sending its diff: pipe your answers to the four prompts (`bin/coding-feedback
-help`) into `bin/coding-feedback add --checkpoint implemented`.
+If you wrote or delegated the change, first pipe your answers to the four
+prompts (`bin/coding-feedback help`) into `bin/coding-feedback add --checkpoint implemented`.
 
 Write the prompt to `scratch/cross-model/<name>.prompt.md`, then run it in
 the background and wait for its completion notice (a review can outlast the
@@ -129,10 +128,10 @@ It runs the reviewer read-only at `--effort high` and prints the answer path
 and answer. Claude defaults to `claude-opus-5-5`; Codex defaults to
 `gpt-6.2-sol`. Pass `--hard` for a difficult review (an open design, concurrency,
 security, a large or cross-cutting diff, a disputed finding): Codex then picks
-`gpt-6.3-astra` when the weekly quota has room (`bin/quota-room`). Routine
-reviews, about half, stay on Sol. With `--engine claude`, use `--model fable` for plan mode;
-honor a human's model override within the family. `--help`
-lists `--out`, `--cwd`, and `--timeout` (default 30 min). A nonzero exit (127
+`gpt-6.3-astra` when the weekly quota has room (`bin/quota-room`). With
+`--engine claude`, use `--model fable` for plan mode; honor a human's model
+override within the family. `--help` lists `--out`, `--cwd`, and `--timeout`
+(default 30 min). A nonzero exit (127
 missing engine, 124 timeout, 1 failure or empty answer) prints the raw-log
 tail; report it. If a Codex model stalls, retry once with an older model the
 account allows. Stop only the exact orphaned reviewer PID; `pkill -f codex`
