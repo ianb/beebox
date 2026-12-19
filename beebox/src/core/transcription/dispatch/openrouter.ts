@@ -69,7 +69,7 @@ import type {
   WordTimestamp,
 } from "./core.js";
 import type { MaiHqService } from "./core.js";
-import type { WhisperVariant } from "./whisper.js";
+import { AUDIO_CONTENT_TYPES, type WhisperVariant } from "./whisper.js";
 
 /**
  * OpenRouter answered, but not with a transcript. Permanent: a response
@@ -177,7 +177,7 @@ let warnedAboutDroppedPrompt = false;
  * MIME type, but the mapping from a filename must agree: the same recording
  * must not be read as webm on one route and something else on the other.
  */
-const AUDIO_FORMATS = new Set(["webm", "mp3", "m4a", "wav", "ogg", "flac"]);
+const AUDIO_FORMATS: ReadonlySet<string> = new Set(Object.keys(AUDIO_CONTENT_TYPES));
 
 /**
  * `memo.wav` → `wav`. An unrecognized or absent extension falls back to `webm`
