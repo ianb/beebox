@@ -5,7 +5,10 @@ needs: [decision]
 area: beebox
 labels: [tests, external-tool]
 discovered-by: Ian
+resolution: wontfix
 ---
+
+**Closed (wontfix, 2026-12-18):** 2026-12-18: Both experiment runs worked, and the boxholder decided not to adopt the tool. The pure state machines we have are small and already correct (the voice staging machine has 31 reachable states and passed every rule). Our ordering bugs were in code that mixes state with saving, scheduling, and retries, which the tool cannot read; checking that code needs the decisions extracted into pure functions first, and ordinary tests can then cover them. Remaining use: when an ordering bug appears, write a small model from a scratch install (no repo dependency), as in the first run.
 
 The boxholder pointed at the article "Formally Verified TypeScript" by
 Aiden Bai (2026-12-06, <https://www.tla-ts.com/blog>) and asked what it says
@@ -64,7 +67,7 @@ bugs have been ordering bugs:
   composer, transcription, speech playback, the two auth machines).
 - The trigger runner, `beebox/src/core/triggers/runner/`. Its test for "a
   disarm during an evaluation drops the result as stale" is red on main
-  ([issue](../bugs/2026-12-14-trigger-runner-and-trace-tests-fail-on-main.md)),
+  ([issue](../../bugs/2026-12-14-trigger-runner-and-trace-tests-fail-on-main.md)),
   and that is an ordering property.
 - Question aging and expiry, `beebox/src/core/question-aging.ts`.
 - The schedule runner's run, bail and replay states, `bin/lib/schedules-*.ts`.
@@ -95,7 +98,7 @@ Installed `tla@0.0.22` in a scratch directory outside the repository, with
 
 1. The project's counter example ran and failed as its docs say, in 4 s.
 2. An extracted model of a past bug of ours:
-   [a send rejected as busy is still recorded](../closed/bugs/2026-10-14-busy-rejected-send-recorded-then-orphaned.md).
+   [a send rejected as busy is still recorded](../bugs/2026-10-14-busy-rejected-send-recorded-then-orphaned.md).
    The model is 30 lines of plain TypeScript: a chat state (`busy`, `recorded`,
    `dedup`, `delivered`), a `send` function with a flag for the old order
    (record the message, then find the session busy) or the fixed order, and
@@ -119,7 +122,7 @@ no I/O, imported unchanged into a `.tla.ts` file.
 ## Second run, 2026-12-18: a real module, unchanged
 
 The planned target, the trigger runner's red test, was a clock bug in log
-rotation ([closed issue](../closed/bugs/2026-12-14-trigger-runner-and-trace-tests-fail-on-main.md)),
+rotation ([closed issue](../bugs/2026-12-14-trigger-runner-and-trace-tests-fail-on-main.md)),
 not an ordering bug, so it was dropped.
 
 Target: `beebox/src/core/voice-recording/voice-staging/state.ts`, the pure
