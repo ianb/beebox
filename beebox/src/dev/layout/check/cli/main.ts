@@ -40,7 +40,7 @@ class MissingExplainValueError extends Error {
 class NoPackageRootError extends Error {
   readonly dir: string;
   constructor(dir: string) {
-    super(`--explain: no package root contains ${dir}`);
+    super(`--explain: no package root contains ${dir}; give a repo-root-relative path such as beebox/src/core`);
     this.name = "NoPackageRootError";
     this.dir = dir;
   }
