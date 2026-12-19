@@ -10,6 +10,8 @@ resolution: wontfix
 
 **Closed (wontfix, 2026-12-18):** 2026-12-18: Both experiment runs worked, and the boxholder decided not to adopt the tool. The pure state machines we have are small and already correct (the voice staging machine has 31 reachable states and passed every rule). Our ordering bugs were in code that mixes state with saving, scheduling, and retries, which the tool cannot read; checking that code needs the decisions extracted into pure functions first, and ordinary tests can then cover them. Remaining use: when an ordering bug appears, write a small model from a scratch install (no repo dependency), as in the first run.
 
+**This result is not conclusive (boxholder, 2026-12-18).** It rests on two small runs against tla 0.0.22. Revisit when the tool develops (for example, when it can check code that awaits or does I/O), or when we pick a piece of logic to harden and extract it into a pure function.
+
 The boxholder pointed at the article "Formally Verified TypeScript" by
 Aiden Bai (2026-12-06, <https://www.tla-ts.com/blog>) and asked what it says
 for this codebase.
