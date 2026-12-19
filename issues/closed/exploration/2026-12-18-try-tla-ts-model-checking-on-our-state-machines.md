@@ -67,7 +67,7 @@ bugs have been ordering bugs:
   composer, transcription, speech playback, the two auth machines).
 - The trigger runner, `beebox/src/core/triggers/runner/`. Its test for "a
   disarm during an evaluation drops the result as stale" is red on main
-  ([issue](../../bugs/2026-12-14-trigger-runner-and-trace-tests-fail-on-main.md)),
+  ([issue](../bugs/2026-12-14-trigger-runner-and-trace-tests-fail-on-main.md)),
   and that is an ordering property.
 - Question aging and expiry, `beebox/src/core/question-aging.ts`.
 - The schedule runner's run, bail and replay states, `bin/lib/schedules-*.ts`.
