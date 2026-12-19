@@ -180,7 +180,8 @@ export async function transcribeAudioWhisper(
 }
 
 
-const AUDIO_CONTENT_TYPES: Record<string, string> = {
+/** Audio extension → MIME type. `openrouter.ts` derives its accepted formats from these keys. */
+export const AUDIO_CONTENT_TYPES: Readonly<Record<string, string>> = {
   webm: "audio/webm",
   mp3: "audio/mpeg",
   m4a: "audio/m4a",

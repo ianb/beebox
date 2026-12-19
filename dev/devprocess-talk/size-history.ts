@@ -7,7 +7,8 @@
 //
 //   node --import tsx dev/devprocess-talk/size-history.ts
 //
-// Classification mirrors bin/project-size.ts (code / tests / docs), collapsed
+// Classification mirrors bin/project-size.ts (code / tests / docs; the code
+// extensions and lockfiles come from bin/lib/project-size-files.ts), collapsed
 // to four buckets. Blob line counts are cached by object id, so a week costs
 // only the blobs that changed.
 
@@ -15,13 +16,11 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CODE_EXTENSIONS, LOCKFILES } from "../../bin/lib/project-size-files.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..", "..");
 const BRANCH = "main";
-
-const CODE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs", ".swift", ".css", ".sh", ".html", ".py"]);
-const LOCKFILES = new Set(["pnpm-lock.yaml", "package-lock.json"]);
 
 type Bucket = "code" | "tests" | "docs" | "other";
 

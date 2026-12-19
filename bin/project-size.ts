@@ -18,6 +18,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { addToBranch, newBranch, toTreeNode, type Tree, type TreeCategory } from "./lib/project-size-tree.js";
+import { CODE_EXTENSIONS, LOCKFILES } from "./lib/project-size-files.js";
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
 const outDir = path.join(repoRoot, "dev", "project-size", "data");
@@ -61,9 +62,6 @@ interface Snapshot {
   datasets: Record<string, Dataset>;
   trees: Record<string, Tree>;
 }
-
-const CODE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs", ".swift", ".css", ".sh", ".html", ".py"]);
-const LOCKFILES = new Set(["pnpm-lock.yaml", "package-lock.json"]);
 
 function isTestPath(file: string): boolean {
   const base = path.basename(file);
