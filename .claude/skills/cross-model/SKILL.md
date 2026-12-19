@@ -68,7 +68,7 @@ For a diff, write `git diff main...HEAD > scratch/cross-model/review.diff`
 
 ```text
 Review authority (highest to lowest):
-- Direct human requirements/decisions: <wording, labeled paraphrase, or none available>
+- Direct human requirements/decisions: <wording whole, else a labeled paraphrase, or none available>
 - Originating issue or brief: <repo path or none available>
 - Plan under review or being implemented: <repo path or none available>
 
