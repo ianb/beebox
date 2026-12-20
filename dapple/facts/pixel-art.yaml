@@ -90,6 +90,69 @@
     - `toSrgb(c)` from `/color`: an OKLCH color as sRGB `[r, g, b]`, 0..1, for
       shader constants.
 
+- id: pixel-art-surface
+  kind: api
+  tier: topic
+  source: new
+  text: |
+    For a small sprite with a moving lamp, draw once into a `pixelSurface`
+    from `@ianb/dapple/pixel`. Each mark stores a material, a shade and a
+    facing. Move the lamp by calling `light` again on the same surface.
+    Paint in local pixel coordinates. A lamp to the left of a prop at
+    x = 100 might have local x = −20.
+
+    ```ts
+    import { pixelPaths, pixelSurface } from "@ianb/dapple/pixel";
+
+    const tile = pixelSurface({ width: 32, height: 32 }, {
+      slate: { palette: [0x191927, 0x494762, 0x857688, 0xe0bb90] },
+      gold: { palette: [0x301b29, 0x99502a, 0xf0ad54, 0xfff5ce], shine: .8 },
+    });
+    const left = tile.ink("slate", { step: 1, facing: [-.3, -.5] });
+    const right = tile.ink("slate", { step: 1, facing: [1, 0] });
+    tile.pen.poly([[2, 22], [12, 6], [16, 10], [16, 26]], left);
+    tile.pen.poly([[16, 10], [27, 15], [30, 25], [16, 26]], right);
+    tile.decorate("slate", pen => {
+      pen.line(0, 14, 31, 21, tile.ink("gold", { step: 0 }));
+    });
+    const lit = tile.light({ lights: [{ at: [3, 9], reach: 34 }] });
+    return pixelPaths(lit).map(({ path, fill }) => d.path(path, { fill }));
+    ```
+
+    - Use 1–4096 pixels per axis and 1–256 named materials. A `PixelMaterial`
+      has a `palette` of 1–256 packed RGB numbers from dark to light.
+      `step` indexes that palette from zero. Use only ink from the same
+      surface with its `pen`, which supports the `pixelPen` operations.
+      Unpainted pixels stay transparent. Raw RGB and inks from other
+      surfaces can silently select the wrong material or shade.
+    - `facing` defaults to `[0, 0]`. Each component runs from −1 to 1 in
+      15 steps, with positive x right and positive y down. Use `"fixed"`
+      to skip lighting, base, floor and dither for that pixel. `decorate(name, draw)`
+      replaces the material and step only on existing, unfixed pixels of
+      that material. A stripe inherits the underlying facing. Later
+      decorations see the new material name. Decoration ignores its own
+      facing. Paint fixed details with the main pen afterward.
+    - `diffuse` gives broad shading, `shine` adds a traveling highlight
+      and `transmission` brightens faces pointing away from the light.
+      All three run from 0 to 1 and default to 1, 0 and 0 respectively.
+      A highlight peaks when the facing points toward the lamp with a
+      magnitude near 0.68 for a distant light. Try partial facings on
+      rounded shapes. Set shine to zero to see the difference on the gold.
+      Higher positive `sharpness` narrows the highlight (default 12).
+      `floor` sets the minimum palette index (default 0). A bright
+      floor does not illuminate neighbors. Place a lamp there for that.
+    - `light({ lights, base?, dither? })` returns a fresh `PixelBuffer`.
+      Each lamp takes a finite `at` pair, positive `reach` in pixels
+      and nonnegative `power` (default 1). Falloff is linear. Supply
+      `visibility(x, y)` per lamp for shadows, from 0 blocked to 1 clear
+      (default 1). The painted step is the starting shade. Lamps only add brightness
+      in fractions of each palette’s span.
+      Apply a signed `base` in shade steps and checkerboard `dither`
+      from 0 to 1 before rounding. Both default to 0.
+    - These are 2D shading rules. Draw cast shadows, displaced background
+      pixels or special glints yourself when the scene calls for them.
+      Compare a single shape under identical lamps before tuning the art.
+
 - id: pixel-art-edges
   kind: taste
   tier: topic

@@ -131,20 +131,8 @@ test("audit warns once about opacity on a shared batch", () => {
   assert.deepEqual(frame().warnings, []);
 });
 
-test("MIGRATION-HINT an old camera option cannot silently lose its opacity", () => {
-  const layer = regions({ key: "town" }, [house]);
-  const old = { ...camera, place: { opacity: 0.5 } };
-  assert.throws(() => new SceneRecorder(canvas).record((d) => layer(d, old)), /place was renamed to use/u);
-});
-
-test("MIGRATION-HINT retired region and detail fields name their replacements", () => {
-  const build = (r: Region) => regions({ key: "town" }, [r]);
-  const old = { ...house, box };
-  const narrow = { ...house, width: 2 };
-  assert.throws(() => build(old), /box was renamed to cullBox/u);
-  assert.throws(() => build(narrow), /width was renamed to referenceWidth/u);
-  for (const [field, next] of [["box", "cullBox"], ["minPx", "minWidthPx"], ["fadePx", "fadeOverPx"]] as const) {
-    const detail = { ...windowArt, [field]: 2 };
-    assert.throws(() => build({ ...house, details: [detail] }), (e: unknown) => e instanceof Error && e.message.includes(`${field} was renamed to ${next}`));
-  }
+test("a region without a cull box says what a box is", () => {
+  const { cullBox: _cullBox, ...bare } = house;
+  // @ts-expect-error -- cullBox is required
+  assert.throws(() => regions({ key: "town" }, [bare]), /cullBox must be a box \{ x, y, w, h \}, got undefined/u);
 });

@@ -80,7 +80,7 @@ export interface SelectParam extends Setting {
   default: string;
 }
 /**
- * Typed text: `{ type: "text", default, placeholder?, multiline?, maxLength? }`.
+ * Typed text: `{ type: "text", default, placeholder?, multiline?, maxLength?, suggestions? }`.
  * A native text box (a textarea with `multiline`); empty is allowed. With notify, each edit
  * arrives as a `param` msg, and a link can set it like any other param.
  */
@@ -92,6 +92,11 @@ export interface TextParam extends Setting {
   multiline?: boolean;
   /** The longest value accepted; the box stops typing there and a longer value is rejected. */
   maxLength?: number;
+  /**
+   * Values the box offers, as an HTML `<datalist>` does: the person may pick one or type anything else.
+   * The value is still any string within `maxLength`. Not with `multiline`.
+   */
+  suggestions?: readonly string[];
 }
 /** A fire-and-forget button — no value, arrives only as a `button` Msg. */
 export interface ButtonParam extends ParamText {
@@ -339,8 +344,6 @@ interface RuntimeTools<D extends ParamsDecl> {
    * @see docs/input-params.md
    */
   readonly params: ParamValues<D>;
-  /** Internal date for legacy hosts. Declared figures read u.clock. */
-  readonly today: string;
   /**
    * Tick-tagged log line into the transcript.
    * @see docs/draw-basics.md
@@ -532,7 +535,7 @@ interface DrawingTools {
    * `children` top to bottom by their layout boxes, `gap` apart; its baseline is the first available child baseline.
    * @see docs/draw-layout.md
    */
-  column(options: Omit<FlowOptions, "valign"> & { valign?: "top" | "middle" | "bottom" }, children: Drawing): DrawingNode;
+  column(options: Omit<FlowOptions, "valign"> & { valign?: "top" | "middle" | "bottom" | undefined }, children: Drawing): DrawingNode;
   /**
    * Transform children together. They draw directly onto the current target unless opacity below 1,
    * non-normal blend, effects, lighting, a clip or `isolate: true` calls for a single composite.
@@ -656,11 +659,19 @@ interface DrawingTools {
   snapshot(label?: string): void;
 }
 
-/** Optional `size` export: the logical size (default 400×300). */
+/** The logical size of a figure (default 400×300). */
 export interface CanvasSize {
   width: number;
   height: number;
 }
+
+/**
+ * The optional `size` export: a size, or a function that gives one for the
+ * params the figure starts with. The function runs once, before `init`; a
+ * later change to a param does not resize the figure (a host mounts it again).
+ * @see docs/contract.md
+ */
+export type FigureSizeExport<I extends AcceptsDecl = Record<never, never>> = CanvasSize | ((params: ParamValues<Settings<I>>) => CanvasSize);
 
 /**
  * Internal form of accepts.keys: the keys the figure uses in a page, and a short hint
@@ -702,7 +713,7 @@ export type Wake = "never" | "next" | { readonly at: number };
  * @see docs/contract.md
  */
 export type TeaModule<I extends AcceptsDecl = Record<never, never>, M = undefined> = {
-  size?: CanvasSize;
+  size?: FigureSizeExport<I>;
   draw(d: DrawTools<I>, model: DeepReadonly<M>, p: ParamValues<Settings<I>>): RootDrawing;
   images?: Readonly<Record<string, Uint8Array>>;
   /**

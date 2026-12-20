@@ -6,33 +6,15 @@ import type { ScriptEntry } from "./tea-inputs.js";
 import { DEFAULT_TODAY, todayProblem } from "../core/today.js";
 import type { ParamsDecl } from "../core/tea.js";
 
-/** An inputs file with optional clock, legacy date and motion metadata. */
+/** An inputs file with optional clock and motion metadata. */
 export interface TeaScript {
   inputs: ScriptEntry[];
   clock?: ClockStart;
-  today: string | undefined;
   reducedMotion?: boolean;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
-}
-
-/** The date of the file's one `today` line, or undefined without one. */
-function scriptToday(raw: readonly unknown[]): string | undefined {
-  let today: string | undefined;
-  for (const [index, entry] of raw.entries()) {
-    if (!isRecord(entry) || entry["type"] !== "today") continue;
-    const where = `input[${index}]`;
-    if (today !== undefined) throw new InputsFileError({ detail: `${where}: a second "today" line; an inputs file has at most one` });
-    const extra = Object.keys(entry).filter((key) => key !== "type" && key !== "date");
-    if (extra.length > 0) throw new InputsFileError({ detail: `${where}: a "today" line has only "type" and "date"; got ${extra.map((k) => JSON.stringify(k)).join(", ")}` });
-    const date = entry["date"];
-    const problem = todayProblem(date);
-    if (problem !== undefined || typeof date !== "string") throw new InputsFileError({ detail: `${where}: "date": ${problem ?? "not a string"}` });
-    today = date;
-  }
-  return today;
 }
 
 /** Read environment metadata separately from ordered inputs. */
@@ -57,30 +39,21 @@ export function parseTeaScript(raw: unknown, decl: ParamsDecl): TeaScript {
     return false;
   });
   const inputs = parseInputLines(actions, decl);
-  const today = Array.isArray(raw) ? scriptToday(raw) : undefined;
-  if (today && clock) throw new InputsFileError({ detail: "cannot combine today and clock-start" });
   if (!clock && inputs.some(e => e.type === "clock" && e.reading)) throw new InputsFileError({ detail: "recorded clock changes need clock-start" });
-  return { inputs, today, ...(clock && { clock }), ...(reducedMotion !== undefined && { reducedMotion }) };
+  return { inputs, ...(clock && { clock }), ...(reducedMotion !== undefined && { reducedMotion }) };
 }
 
-/**
- * The date a headless run gives `u.clock.date`: `--date`, else the inputs file's
- * `today` line, else `DEFAULT_TODAY`. Both given and different is an error: the
- * recording was made on its date, and a replay on another would not match.
- */
-export function runToday(a: { date: string | undefined; recorded: string | undefined }): string {
-  const problem = a.date === undefined ? undefined : todayProblem(a.date);
+/** The date a headless run gives `u.clock.date` without a clock: `--date`, else `DEFAULT_TODAY`. */
+export function runToday(date: string | undefined): string {
+  const problem = date === undefined ? undefined : todayProblem(date);
   if (problem !== undefined) throw new CliError({ detail: `--date: ${problem}` });
-  if (a.date !== undefined && a.recorded !== undefined && a.date !== a.recorded) {
-    throw new CliError({ detail: `--date ${a.date} differs from the inputs file's today line, ${a.recorded}; drop --date to replay the recording, or edit its today line` });
-  }
-  return a.date ?? a.recorded ?? DEFAULT_TODAY;
+  return date ?? DEFAULT_TODAY;
 }
 
 /** Resolve flags and moment settings before opening a renderer. */
 export function clockOptions(
   flags: { date?: string | undefined; instant?: string | undefined; zone?: string | undefined },
-  script: Pick<TeaScript, "today" | "clock">,
+  script: Pick<TeaScript, "clock">,
 ) {
   const { date, instant, zone } = flags;
   if (script.clock) {
@@ -88,10 +61,10 @@ export function clockOptions(
     return { clock: script.clock };
   }
   if (instant !== undefined || zone !== undefined) {
-    if (date !== undefined || script.today) throw new CliError({ detail: "--date or recorded today cannot be combined with --clock or --zone" });
+    if (date !== undefined) throw new CliError({ detail: "--date cannot be combined with --clock or --zone" });
     const clock = { instant: instant ?? DEFAULT_TODAY + "T00:00:00Z", zone: zone ?? "UTC" };
     new WallClock("date", clock);
     return { clock };
   }
-  return { today: runToday({ date, recorded: script.today }) };
+  return { today: runToday(date) };
 }

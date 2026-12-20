@@ -84,7 +84,7 @@ test("a target entry clicks the named drawing's center; a later move keeps the p
 test("the scale example adds weights by pan name and removes a nested weight", async () => {
   const module = toTeaModule(scaleTea);
   const own = parseTeaScript(JSON.parse(readFileSync(fileURLToPath(new URL("../../src/examples/scale/inputs.json", import.meta.url)), "utf8")), module.params);
-  const today = runToday({ date: undefined, recorded: own.today });
+  const today = runToday(undefined);
   const inputs = [...own.inputs, { tick: 75, type: "mousedown" as const, x: 240, y: 20 }];
   const dir = tmpDir();
   const result = await teaRun(teaRunOptions(module, { outDir: dir, ticks: 90, inputs, today }));

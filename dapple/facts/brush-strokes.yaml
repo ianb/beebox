@@ -84,6 +84,21 @@
     | `smudge` | smear | drags the paint already under it along the stroke; adds no color | 10–40 |
     | `wet` | smear | wet paint: lays down the stroke color mixed with the paint it crosses | 10–40 |
 
+- id: brushes-sample-image
+  kind: feature
+  tier: topic
+  source: new
+  why: "owner, 15 December 2026: 'an agent can understand an image in a different way, and it might be useful for selection. Just like a singular sample image.' The layout of the sheet is the agent's choice."
+  text: |
+    ![Every brush preset: a thin stroke and a wide tapered stroke crossing a dark bar and a light bar](brush-samples.jpg)
+
+    Open the picture before choosing a brush: the words in the table do not
+    separate `oil` from `acrylic` or `wash` from `airbrush` the way the marks do.
+    It shows each preset at the two widths beside its name, the wide
+    stroke with `pressure: "taper"`, over paper grain 0.2 and across two filled
+    bars. It is the render of the [`brush-samples`](../src/examples/brush-samples/figure.ts)
+    example, written by `pnpm run brush-samples:build`.
+
 - id: brushes-wash
   kind: feature
   tier: topic

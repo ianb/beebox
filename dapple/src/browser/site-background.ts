@@ -7,6 +7,7 @@ import manifest from "../site/file-room/dapple.json" with { type: "json" };
 import * as fileRoom from "../site/file-room/figure.js";
 import { attachFigure } from "./mount.js";
 import { coerceModule } from "./coerce-module.js";
+import { startSize } from "./mount-size.js";
 
 const SEED = 1;
 /** After `ready`, this many milliseconds of visible time are measured. */
@@ -27,7 +28,7 @@ export interface MountedRoom {
  */
 export function mountFileRoom(): MountedRoom {
   const module = coerceModule(fileRoom);
-  const size = module.size ?? { width: 1600, height: 1500 };
+  const size = module.size === undefined ? { width: 1600, height: 1500 } : startSize(module, undefined);
   const canvas = document.createElement("canvas");
   canvas.className = "site-room";
   canvas.setAttribute("aria-hidden", "true");

@@ -93,6 +93,34 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
 - `paper` sets the paper the symbol's brushes use. A symbol never takes
   the paper of the container it is placed in.
 
+## The same art inline
+
+A symbol does not draw pixel for pixel what the same nodes draw inline.
+Moving static art into a symbol saves work in `draw` and can change the
+image slightly, in three ways:
+
+- **Position.** A use lands on whole device pixels: the translation of its
+  final transform is rounded. Inline art keeps a fractional position, so
+  at `translate: [20.3, 20.7]` every edge and glyph is antialiased
+  differently. Place a symbol on whole pixels to avoid this, or expect it.
+- **Slanted and curved edges.** The GPU draws a flat symbol from triangles
+  tested at four points per device pixel, so an edge covers 0, ¼, ½, ¾ or
+  all of a pixel. Inline shapes use the exact area covered. Edges along
+  the pixel grid on whole pixels are identical.
+- **Rounding.** A symbol is composited as a layer. Text and translucent
+  fills can differ by 1 in 255 per channel across their area.
+
+Measured headless at ratio 1, each against the same nodes inline at
+`translate: [20, 20]`: a filled rectangle, 0 pixels differ. A circle of
+radius 14: 100 pixels differ, 50 by more than 8 in 255, at most 40. A
+1.5-pixel diagonal line 67 long: 182 differ, 122 by more than 8. Two lines
+of text: 571 differ, none by more than 1. At `translate: [20.3, 20.7]` the
+same text differs in 1,302 pixels, 1,121 by more than 8.
+
+The warning that `draw` rebuilt the same nodes is about cost. When a run
+is compared exactly with earlier images, compare again after moving art
+into a symbol, and keep art inline where the match matters more.
+
 ## Raw pixels
 
 `d.pixels({ key, width, height, deps? }, fill)` makes a fixed-resolution

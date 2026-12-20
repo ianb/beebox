@@ -32,11 +32,19 @@ export interface RunMeta {
   inputsPath: string | undefined;
   width: number;
   height: number;
+  /** Where the size came from: the figure's `size` export, that export called with the starting params, or the default. */
+  sizeFrom?: "export" | "params" | "default";
   /** The device pixel ratio (`--ratio`). */
   ratio?: number;
   /** The GPU adapter the scene renderer drew with. */
   adapter?: string;
 }
+
+const SIZE_NOTE = {
+  export: "",
+  default: " (the default: the figure exports no size; set it with export const size = { width, height })",
+  params: " (from the figure's size(params) at the starting params; a later param change does not resize)",
+};
 
 function renderHeader(meta: RunMeta): string {
   return [
@@ -48,7 +56,7 @@ function renderHeader(meta: RunMeta): string {
     ...(meta.clock ? [`- clock: ${meta.clock.instant} ${meta.clock.zone} ${JSON.stringify(meta.clock.reading)}`] : []),
     ...(meta.untimed ? [`- actions: ${Math.max(0, meta.ticks - 1)}`] : [`- tick rate: ${meta.tickRate}`, `- ticks: ${meta.ticks}`]),
     `- inputs: ${meta.inputsPath === undefined ? "none" : `\`${meta.inputsPath}\``}`,
-    `- logical size: ${meta.width}x${meta.height}`,
+    `- logical size: ${meta.width}x${meta.height}${SIZE_NOTE[meta.sizeFrom ?? "export"]}`,
     ...(meta.ratio === undefined ? [] : [`- ratio: ${meta.ratio}`]),
     ...(meta.adapter === undefined ? [] : [`- adapter: ${meta.adapter}`]),
   ].join("\n");

@@ -172,7 +172,7 @@ export function buildTransport(deps: { runtime: Runtime; tickLabel: HTMLElement;
   restart.className = "dapple-btn";
   restart.textContent = "Restart";
   restart.addEventListener("click", () => {
-    runtime.restart(runtime.seed);
+    runtime.restart();
     deps.renderPanel();
   });
   toolbar.append(deps.tickLabel, playPause, restart);

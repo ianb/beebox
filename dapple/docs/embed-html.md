@@ -146,7 +146,7 @@ attach). Its opts: `module` (validated TEA module object), `seed?`,
 module declares params), `transport?` (play/pause/restart; default off —
 embeds are frameless), `initialParams?` (validated against the declaration;
 unknown names or mismatched types warn and fall back to defaults),
-`onParamsChange?`, `onEvent?`, `onError?`. Pass `manifest` for the accessible
+`onParamsChange?`, `onEvent?`, `onError?`, `moment?` and `momentInputs?` (start at a manifest moment). Pass `manifest` for the accessible
 description, presentation defaults and renderer preference. An explicit
 `renderer` (`"gpu"` or `"svg"`) takes precedence over `renderers.preferred`.
 Otherwise an untimed figure starts in SVG if the first drawing is supported.
@@ -207,6 +207,66 @@ slider.addEventListener("input", () => handle.setParam("size", slider.valueAsNum
 chime.addEventListener("click", () => handle.press("ring")); // a button outside the figure plays the figure's sound
 ```
 
+## Time and moments from the page
+
+A host that builds its own controls leaves `transport` and `panel` off and
+drives the figure through the handle. `paused` says whether time is stopped
+and `setPaused(paused)` stops or starts it, as the transport's Pause and Play
+do. A paused figure still takes inputs. `tick` is the count of completed ticks
+(the tick the next `tick` message carries), `furthestTick` the furthest the
+run has reached, `seed` the run's seed and `params` the current values
+(frozen, replaced on each change). Read them each animation frame to show
+them. `restart(seed?)` starts the run again from its first image and clears
+the recording. Before the figure runs, `tick` is 0, `seed` is `undefined`
+and `params` is empty, and the calls wait.
+
+`seek(tick)` goes to a tick and shows it as one frame. Back, it replays the
+recorded inputs unseen, from a checkpoint kept every 120 ticks (further apart
+on a long run), and reaches the state a straight run reached; the figure's
+`draw` can be called on the way, unseen, to find what a recorded pointer hit.
+Forward past `furthestTick` it folds the ticks between with no inputs: the
+future has none. One seek plays at most an hour of ticks past the furthest.
+Inputs stamped with the tick itself count as part of it, since a paused
+figure records its inputs at the tick it waits at; play that reaches a tick
+has them too. Inputs made and not yet folded are folded first, at the tick
+the figure is at. Inputs recorded later are kept, and play again as time
+reaches them (their `onEvent` entry carries `replayed: true`), until a new
+input at an earlier tick drops them, like an edit after an undo. A seek
+keeps the pause, plays no sound and reports the params it leaves through
+`onParamsChange`. A `seek` or `restart` called from `onEvent` waits until
+the inputs being folded are done. A figure with `accepts.clock` or a `sound`
+export replays from the start on each seek back, and a live wall clock goes
+on reading the present, so its next reading is a new input. For a figure
+without time, `seek(n)` is the state after its first n inputs. The built-in
+transport's button does not follow `setPaused`: leave `transport` off when
+the page has its own.
+
+`recording()` returns what replays to the state now in a manifest moment's
+terms: `{ seed, tick, at, exact, params, inputs }`. Save `inputs` as a sibling
+file and `{ inputs: file, seed, at, params }` as a moment. `at` is `tick - 1`.
+When inputs were made at this tick while the figure waited, or nothing has
+run, `at` is `tick` and `exact` is false: the moment is one tick later than
+the state now. `params` holds the values the run started with; later changes
+are in `inputs`. For a figure without time `tick` stays 0, `at` counts the
+inputs folded and `exact` is true.
+
+To start at a moment pass `moment`, its name in `manifest.moments` or the
+recipe itself, and `momentInputs`, the parsed content of the recipe's inputs
+file. The figure takes the recipe's `params`, `seed`, `clock` and
+`reducedMotion` in place of the mount's, folds the inputs up to `at` without
+drawing, draws once and waits paused; `autoplay: true` plays on. It is in the
+state `dapple run --moment` reaches, and is live from there. A moment the
+mount can tell it cannot start at (an unknown name, a param or an input the
+figure does not accept) throws as a bad module does, and leaves nothing in the
+page; one that fails as it runs (a `target` that names nothing drawn) goes to
+`onError`. A recorded clock start keeps its civil reading.
+
+```ts
+const handle = mountFigure(el, { module: figure, manifest, moment: "dusk", momentInputs: await (await fetch("tour.json")).json() });
+play.addEventListener("click", () => handle.setPaused(!handle.paused));
+scrub.addEventListener("input", () => handle.seek(scrub.valueAsNumber));
+```
+
 ## Controls from a live page's script
 
 The controls and diagnostics on a `dapple page` preview can make the document
@@ -264,6 +324,9 @@ canvas keeps its aspect ratio and pointer input stays accurate.
   ("Tap" on a coarse pointer, a finger). Engaged without a hint, the pill
   says "Keys on", "Scroll on" or "Keys and scroll on". The hint and its
   corner are written once, in `accepts`.
+- On a touch-only device (a finger, no hover, no mouse or trackpad) the
+  overlay is hidden, since there is likely no keyboard or wheel; the first
+  key pressed on the page shows it. A tap still focuses the figure.
 - A figure that takes only the wheel is focusable by a press but is not a
   tab stop. A pinch needs no engagement: it goes to a figure that declares
   `"pinch"` whenever it runs, and shows no overlay when that is all the

@@ -13,7 +13,7 @@ import { toTeaModule } from "../tea-load.js";
 import { parseTeaScript, clockOptions } from "../inputs-file.js";
 import { runPrepared } from "../tea-runtime/runner.js";
 import { cropName, encodeZoomPng, parseZoom } from "../recorder/zoom.js";
-import { dateOption, parseCommand } from "./args.js";
+import { dateOption, paramOptions, parseCommand } from "./args.js";
 import { COMMANDS, helpRequest, invocation, isCommand, pageNote } from "../help.js";
 import { agentSetup } from "./agent-setup.js";
 import { reportRun } from "./report.js";
@@ -288,13 +288,15 @@ async function runSketch({ sketchArg, outDir, values, svgFile }: { svgFile?: str
 
   const module = toTeaModule(imported);
   if (values.moment !== undefined && [values.inputs, values.ticks, values.date, values.clock, values.zone, values.seed, values["tick-rate"]].some(v => v !== undefined)) {
-    throw new CliError({ detail: "--moment supplies the inputs, ticks, clock, seed and tick rate" });
+    throw new CliError({ detail: "--moment supplies the inputs, ticks, clock, seed and tick rate (--param may change its starting params)" });
   }
   const script = parseTeaScript(inputsPath === undefined ? [] : readInputsJson(resolve(inputsPath)), module.params);
   const recipe = values.moment === undefined
     ? { inputs: script.inputs, ...clockOptions({ date, instant: values.clock, zone: values.zone }, script), reducedMotion: script.reducedMotion ?? false, inputsPath }
     : momentRun(sketchArg, { module, manifest, name: values.moment });
-  const options = { module, ...common, ...recipe, svgMetadata: manifest };
+  const params = paramOptions(values.param, module.params);
+  const initialParams = { ...("initialParams" in recipe ? recipe.initialParams : {}), ...params };
+  const options = { module, ...common, ...recipe, ...(Object.keys(initialParams).length > 0 && { initialParams }), svgMetadata: manifest };
   if (svgFile !== undefined) {
     const { renderSvg } = await import("../scene/svg-check.js");
     const result = await renderSvg(options, values.moment === undefined);

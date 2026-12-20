@@ -64,7 +64,7 @@ export async function perfCli(argv: readonly string[]): Promise<void> {
     dev: values.dev === true,
     panel: values["no-panel"] !== true,
     headed: values.headed === true,
-    ...clockOptions({ date: values.date, instant: values.clock, zone: values.zone }, { today: undefined }),
+    ...clockOptions({ date: values.date, instant: values.clock, zone: values.zone }, {}),
     renderer: values.renderer === "svg" ? "svg" : "gpu",
   });
   console.log(report(result));

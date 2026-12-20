@@ -14,7 +14,8 @@ test("the site publishes readable guides with working local links and a discover
   site.writeDocs(out);
   const dir = join(out, "docs");
   const pages = [...readdirSync(new URL("docs/", dappleRoot)).filter((f) => f.endsWith(".md")), "USING.md"];
-  assert.deepEqual(readdirSync(dir).toSorted(), pages.toSorted());
+  const pictures = readdirSync(new URL("docs/", dappleRoot)).filter((f) => f.endsWith(".jpg"));
+  assert.deepEqual(readdirSync(dir).toSorted(), [...pages, ...pictures].toSorted());
   const index = readFileSync(join(out, "llms.txt"), "utf8");
   assert.doesNotMatch(index, /AGENTS\.md/u);
   assert.match(index, /^# Dapple\n\n> /u, "llmstxt.org: a title, then a summary");
@@ -30,7 +31,7 @@ test("the site publishes readable guides with working local links and a discover
       if (href.startsWith("#")) continue;
       assert.match(href, /^https:\/\//u, `${name}: ${href} is not a full URL`);
       const local = /^https:\/\/dappledraw\.dev\/docs\/([^#]+)/u.exec(href)?.[1];
-      if (href.startsWith("https://dappledraw.dev/docs/")) assert.ok(local !== undefined && pages.includes(local), `${name} links to ${href}`);
+      if (href.startsWith("https://dappledraw.dev/docs/")) assert.ok(local !== undefined && (pages.includes(local) || pictures.includes(local)), `${name} links to ${href}`);
     }
   }
   assert.match(read("site/html.ts"), /href="docs\/start.md"/u);

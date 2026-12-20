@@ -7,6 +7,8 @@
 // and a browser web font that loads later changes them (`clear()` on load).
 import type { TextBounds, TextBox, TextOptions, TextRun, FontFaceOptions } from "../paint.js";
 import type { Ctx2D, CtxTextBaseline, CtxTransform, MakeLayer } from "../ctx2d.js";
+import { defined } from "../records.js";
+import type { Defined } from "../records.js";
 import { layoutText } from "./layout.js";
 import type { TextLayout } from "./layout.js";
 import { runSpecs, runsText } from "./runs.js";
@@ -19,7 +21,7 @@ export const TEXT_DEFAULTS = { fontSize: 12, fontFamily: "sans-serif", fontWeigh
 /** Text laid out for one call, ready to draw. */
 export interface LaidText {
   box: TextBox;
-  options: TextOptions & Required<Pick<TextOptions, "fontSize" | "fontFamily" | "fontWeight" | "fontStyle" | "fill" | "align" | "valign">>;
+  options: Defined<TextOptions> & Required<Pick<Defined<TextOptions>, "fontSize" | "fontFamily" | "fontWeight" | "fontStyle" | "fill" | "align" | "valign">>;
   layout: TextLayout | undefined;
   bounds: TextBounds;
 }
@@ -27,10 +29,10 @@ export interface LaidText {
 /** Width of a halo's band around text of `size`. */
 export const haloWidth = (size: number): number => Math.max(2, size / 4);
 
-export type FontSpec = Required<FontFaceOptions> & { fontSize: number; fontFamily: string };
+export type FontSpec = Required<Defined<FontFaceOptions>> & { fontSize: number; fontFamily: string };
 
 /** Canvas font shorthand, shared by measuring and rasterizing glyphs. */
-export function fontPrefix(face: Required<FontFaceOptions>): string {
+export function fontPrefix(face: Required<Defined<FontFaceOptions>>): string {
   const { fontWeight, fontStyle } = face;
   if (fontWeight === 400) return fontStyle;
   return fontStyle === "normal" ? String(fontWeight) : `${fontWeight} ${fontStyle}`;
@@ -39,7 +41,7 @@ export function fontPrefix(face: Required<FontFaceOptions>): string {
 export const fontString = (font: FontSpec): string => `${fontPrefix(font)} ${font.fontSize}px ${font.fontFamily}`;
 
 /** One run laid out: its text, its pen offset from the line's start, width, size, style, and baseline move (down is positive). */
-export interface LaidRun extends Required<FontFaceOptions> {
+export interface LaidRun extends Required<Defined<FontFaceOptions>> {
   readonly text: string;
   readonly x: number;
   readonly w: number;
@@ -107,7 +109,7 @@ export class TextMeasurer {
 
   /** The width `text` would take with these options, in logical pixels. */
   width(content: string | readonly TextRun[], options?: TextOptions): number {
-    const o = { ...TEXT_DEFAULTS, ...options };
+    const o = { ...TEXT_DEFAULTS, ...defined(options ?? {}) };
     return typeof content === "string" ? this.measure(content, fontString(o)) : this.runs(content, o).width;
   }
 
@@ -142,7 +144,7 @@ export class TextMeasurer {
    * width the sum of the runs' widths at each trial size.
    */
   #lay(content: string | readonly TextRun[], at: { box: TextBox; options: TextOptions }): LaidText {
-    const options = { ...TEXT_DEFAULTS, ...at.options };
+    const options = { ...TEXT_DEFAULTS, ...defined(at.options) };
     const { box } = at;
     const text = runsText(content);
     const measure = (row: string, fontSize: number): number => (typeof content === "string" ? this.measure(row, fontString({ ...options, fontSize })) : this.runs(content, { ...options, fontSize }).width);

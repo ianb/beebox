@@ -133,7 +133,7 @@ export function draw(d: DrawTools) {
 - Still diagram → draw-shapes.md, draw-text.md and [callouts.md](callouts.md) for labels and leaders.
 - Interactive figure → [input-messages.md](input-messages.md#message-types) (message table), input-hits.md and input-params.md.
 - Figure inside your own HTML page → [embed-html.md](embed-html.md) for controls, size and an accessible name.
-- Painted scene → brush-strokes.md and brush-gestures.md.
+- Painted scene → brush-strokes.md, brush-gestures.md; first open [brush-samples.jpg](brush-samples.jpg).
 - Sound → sound-voices.md and sound-samples.md.
 - Map or large scene → regions.md and draw-symbols.md.
 

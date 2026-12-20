@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SketchUsageError } from "../../src/core/errors.js";
 import type { DrawingSymbol, DrawTools } from "../../src/core/tea.js";
-import { RemovedCallError } from "../../src/scene/errors.js";
 import type { PixelsVersion } from "../../src/scene/nodes.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 
@@ -31,11 +30,11 @@ test("d.image with an undeclared name lists the declared ones; with none declare
   throws(new Map(), /the figure declares none \(export const images = { photo }/);
 });
 
-test("MIGRATION-HINT d.image given the old arguments (not a name) is the removed call, with the symbol hint", () => {
+test("d.image given something that is not a name says what a name is", () => {
   const rec = new SceneRecorder({ width: 10, height: 10 }, { images });
   assert.throws(
     () => rec.record((d) => Reflect.apply(Reflect.get(d, "image"), d, [{ width: 3 }, 0, 0])),
-    (e: unknown) => e instanceof RemovedCallError && e.call === "d.image(image, x, y)" && /takes the name of an image .* d\.symbol\({ key/.test(e.message),
+    (e: unknown) => e instanceof SketchUsageError && /d\.image\(name\): name must be a string, the name of an image the figure declares/.test(e.message),
   );
 });
 

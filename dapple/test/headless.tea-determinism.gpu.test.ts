@@ -15,7 +15,7 @@ test("two TEA runs of the same sketch produce byte-identical output", async () =
   const module = toTeaModule(orbitTea);
   const script = parseTeaScript(JSON.parse(readFileSync(eventsJson, "utf8")), module.params);
   const { inputs } = script;
-  const today = runToday({ date: undefined, recorded: script.today });
+  const today = runToday(undefined);
   const dirA = tmpDir();
   const dirB = tmpDir();
   await teaRun(teaRunOptions(module, { outDir: dirA, ticks: 120, inputs, today }));
@@ -67,7 +67,7 @@ test("param changes are logged and selection hit-tests land on moving planets", 
   const module = toTeaModule(orbitTea);
   const script = parseTeaScript(JSON.parse(readFileSync(eventsJson, "utf8")), module.params);
   const { inputs } = script;
-  const today = runToday({ date: undefined, recorded: script.today });
+  const today = runToday(undefined);
   const dir = tmpDir();
   await teaRun(teaRunOptions(module, { outDir: dir, ticks: 120, inputs, today }));
   const transcript = readFileSync(`${dir}/transcript.md`, "utf8");

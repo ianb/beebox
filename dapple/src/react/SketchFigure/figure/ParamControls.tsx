@@ -71,11 +71,22 @@ function TextRow(props: { model: Extract<ControlModel, { kind: "text" }>; onPara
     setSent((before) => [...before, value]);
     props.onParam(model.name, value);
   };
+  const listId = useId();
+  const suggests = model.suggestions.length > 0 && !model.multiline;
   const shared = { className: "dapple-text", value: draft, placeholder: model.placeholder, maxLength: model.maxLength, spellCheck: false, disabled: props.disabled };
   return (
     <label className="dapple-param-row">
       <span className="dapple-param-name">{model.label}</span>
-      {model.multiline ? <textarea {...shared} onChange={(e) => onChange(e.target.value)} /> : <input type="text" {...shared} onChange={(e) => onChange(e.target.value)} />}
+      {model.multiline ? <textarea {...shared} onChange={(e) => onChange(e.target.value)} /> : <input type="text" {...shared} list={suggests ? listId : undefined} onChange={(e) => onChange(e.target.value)} />}
+      {suggests ? (
+        <datalist id={listId}>
+          {model.suggestions.map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+        </datalist>
+      ) : null}
       <Hint hint={model.hint} />
     </label>
   );

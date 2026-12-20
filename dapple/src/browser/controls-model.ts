@@ -19,7 +19,7 @@ export type ControlModel =
   | (ControlText & { kind: "number"; min: number; max: number; step: number | "any"; value: number; control: "slider" | "field" })
   | (ControlText & { kind: "boolean"; value: boolean })
   | (ControlText & { kind: "select"; options: readonly string[]; value: string })
-  | (ControlText & { kind: "text"; value: string; placeholder: string | undefined; multiline: boolean; maxLength: number | undefined })
+  | (ControlText & { kind: "text"; value: string; placeholder: string | undefined; multiline: boolean; maxLength: number | undefined; suggestions: readonly string[] })
   | (ControlText & { kind: "button" });
 
 function modelFor(deps: { name: string; param: ParamDecl; value: number | boolean | string | undefined }): ControlModel {
@@ -48,6 +48,7 @@ function modelFor(deps: { name: string; param: ParamDecl; value: number | boolea
         placeholder: param.placeholder,
         multiline: param.multiline ?? false,
         maxLength: param.maxLength,
+        suggestions: param.suggestions ?? [],
       };
     case "button":
       return { kind: "button", ...text };

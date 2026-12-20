@@ -20,7 +20,7 @@ import type { TextMeasurer } from "../../core/text/measure.js";
 import { checkContent } from "../../core/text/measure.js";
 import type { ButtonItem, ButtonsAnchor, ControlBox, CursorKind, PopupOptions, Vec2Like } from "../../core/tea.js";
 import type { GroupOptions, Light, Paper, DrawingSymbol, DrawingSymbolOptions, UseOptions, Style, DrawTools } from "../../core/tea.js";
-import { RemovedCallError, STATEMENT_DRAW, UnsupportedCallError } from "../errors.js";
+import { DRAW_RETURNED_NOTHING, UnsupportedCallError } from "../errors.js";
 import { IDENTITY, matrixOf } from "../mat.js";
 import type { ColorParser } from "../colors.js";
 import { fitImage } from "./fit-image.js";
@@ -60,7 +60,8 @@ export class SceneRecorder extends PureHelpers implements DrawTools {
   readonly #text: TextMeasurer | undefined;
   /** Testing mode's checks (audit.ts); undefined when not testing. */
   readonly #audit: Audit | undefined;
-  readonly #seed: number;
+  /** The run's seed, which `noise` follows; a browser restart sets a new one. */
+  seed: number;
   readonly #params: ControlParams | undefined;
   readonly #table = new SymbolTable();
   readonly #colors: ColorParser | undefined;
@@ -101,7 +102,7 @@ export class SceneRecorder extends PureHelpers implements DrawTools {
     this.#size = size;
     this.#text = options?.text;
     this.#audit = options?.audit === true ? new Audit(size, { glyphMissing: options.glyphMissing, fontKnown: options.fontKnown, warn: (once, a) => this.#notes.warnAt(once, { ...a, message: `${a.message} (docs/draw-text.md#measuring-and-overlap)` }) }) : undefined;
-    this.#seed = options?.seed ?? 0;
+    this.seed = options?.seed ?? 0;
     this.#params = options?.params;
     this.#colors = options?.colors;
     this.#images = options?.images ?? new Map();
@@ -128,7 +129,7 @@ export class SceneRecorder extends PureHelpers implements DrawTools {
   readonly forgetSymbols = (): void => this.#table.clear();
   readonly holdSymbols = (held: (v: SymbolVersion | PixelsVersion) => boolean): void => this.#table.holdWhile(held);
 
-  /** Run `draw`, resolve the drawing it returns, and return the frame. A `draw` that returns `undefined` is the retired statement form. */
+  /** Run `draw`, resolve the drawing it returns, and return the frame. A `draw` that returns `undefined` is an error. */
   record(draw: (d: DrawTools<{ seed: true }>) => unknown): FrameRecord {
     const out: FrameOutputs = { logs: [], snapshots: [], cursor: undefined, controls: [], symbols: [] };
     ({ size: this.#size, symbol: this.#symbol, out: this.#out } = { size: this.#canvas, symbol: undefined, out });
@@ -145,8 +146,7 @@ export class SceneRecorder extends PureHelpers implements DrawTools {
     const top: ResolveContext = { matrix: IDENTITY, size: this.#canvas, symbol: undefined, lit: 0, inMask: false, paper: DEFAULT_PAPER };
     try {
       const drawn = draw(this);
-      // MIGRATION-HINT
-      if (drawn === undefined) throw new RemovedCallError(STATEMENT_DRAW);
+      if (drawn === undefined) throw new SketchUsageError({ detail: DRAW_RETURNED_NOTHING });
       const list = this.#children.list("draw", drawn);
       root = this.#resolver.resolve(list, top);
       this.#notes.warnUnreturned(this.#made, this.#sites);
@@ -276,11 +276,8 @@ export class SceneRecorder extends PureHelpers implements DrawTools {
     return this.#stamp({ kind: "at", name: checkName(a.options.name, call), hitPad: checkHitPad(a.options.hitPad, call), matrix: IDENTITY, children: kids }, call);
   }
   /** R9 (draft 2.11): the paper for every brushed stroke and effect in `children`. */
-  paper(...args: [Paper, unknown] | [Paper]): DrawingNode {
+  paper(settings: Paper, children: unknown): DrawingNode {
     this.#notes.live("paper");
-    // MIGRATION-HINT
-    if (args.length === 1) throw new RemovedCallError({ call: "d.paper(settings) as a statement", replacement: "d.paper(settings, children) sets the paper for the drawing it holds" });
-    const [settings, children] = args;
     const kids = this.#children.list("paper", children);
     const node = this.#stamp({ kind: "at", name: undefined, hitPad: 0, matrix: IDENTITY, children: kids }, "paper");
     this.#papers.set(node, resolvePaper(settings));
@@ -355,7 +352,7 @@ export class SceneRecorder extends PureHelpers implements DrawTools {
     return this.#stamp({ kind: "light", light: resolveLight(light) }, "light");
   }
   noise(...[x, y, z]: [number, number?, number?]): number {
-    return valueNoise(this.#seed, { x, y: y ?? 0, z: z ?? 0 });
+    return valueNoise(this.seed, { x, y: y ?? 0, z: z ?? 0 });
   }
 
   // ── HTML over the canvas (html.ts): an empty `at` node the resolve walk gathers with its canvas anchor ──

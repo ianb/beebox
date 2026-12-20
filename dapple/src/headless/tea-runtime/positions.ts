@@ -1,7 +1,17 @@
 import type { Schedule } from "../../core/wake.js";
 import { CliError } from "../errors.js";
-import { bucketTeaByTick, isTimeline, type TeaScriptInput } from "../tea-inputs.js";
-import type { TeaRunOptions } from "./run-options.js";
+import { bucketTeaByTick, isTimeline, type ScriptEntry, type TeaScriptInput } from "../tea-inputs.js";
+
+/** What a plan is made from; `from` continues a timeline at a later position (a browser seek), with the inputs from there on. */
+export interface PositionOptions {
+  readonly inputs: readonly ScriptEntry[];
+  /** Exact simulated horizon. Omit for the mode's default. */
+  readonly ticks?: number | undefined;
+  /** Maximum deliveries per automatic or explicit wait for rest. */
+  readonly restLimit?: number | undefined;
+  readonly tickRate: number;
+  readonly from?: number;
+}
 
 export interface Position {
   at: number;
@@ -10,9 +20,9 @@ export interface Position {
 
 /** Resume after each fold, with the request for the next position. Observations
  * attach to the still-open position. The recorder closes it at the next yield. */
-export function* positions(options: TeaRunOptions, { schedule, snapshot }: { schedule: Schedule; snapshot: (label?: string) => void }): Generator<Position> {
+export function* positions(options: PositionOptions, { schedule, snapshot }: { schedule: Schedule; snapshot: (label?: string) => void }): Generator<Position> {
   const { inputs, ticks, restLimit = 36000 } = options;
-  let cursor = 0;
+  let cursor = options.from ?? 0;
   function* visit(at: number, actions?: TeaScriptInput[]): Generator<Position> {
     if (!Number.isSafeInteger(at + 1) || at >= (ticks ?? Infinity)) throw new CliError({ detail: `sequence needs tick ${at} outside the run. Extend --ticks or shorten the sequence.` });
     cursor = at + 1;

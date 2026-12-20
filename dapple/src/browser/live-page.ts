@@ -98,6 +98,7 @@ export function livePage(entries: readonly LivePageEntry[]): void {
   try {
     mounted = mountFigure(host, {
       module: chosen.module,
+      transport: !!chosen.manifest?.presentation?.soundtrack,
       panel: chosen.manifest?.presentation?.panel ?? true,
       costWarnings: true,
       collectSymbolCosts: true,

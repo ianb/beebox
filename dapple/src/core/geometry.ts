@@ -135,3 +135,31 @@ export function twoBone(...args: [root: Vec2, target: Vec2, a: { readonly upper:
     reached: Math.abs(reach - d) < 1e-9,
   };
 }
+
+/** Trace equal steps from a root. Sample absolute screen headings in degrees
+ * at segment midpoints, so a bend changes the shape without stretching it. */
+export function traceGuide(
+  root: Vec2,
+  options: {
+    readonly length: number;
+    readonly segments: number;
+    readonly heading: (fraction: number) => number;
+  },
+): Vec2[] {
+  const { length, segments, heading } = options;
+  let [x, y] = root;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(length) || length <= 0
+    || !Number.isSafeInteger(segments) || segments < 1) {
+    throw new SketchUsageError({ detail: "traceGuide needs a finite root, positive finite length and positive integer segment count" });
+  }
+  const points: Vec2[] = [[x, y]];
+  const step = length / segments;
+  for (let i = 0; i < segments; i++) {
+    const theta = radians(heading((i + 0.5) / segments));
+    if (!Number.isFinite(theta)) throw new SketchUsageError({ detail: "traceGuide needs finite headings in degrees" });
+    x += step * Math.cos(theta);
+    y += step * Math.sin(theta);
+    points.push([x, y]);
+  }
+  return points;
+}

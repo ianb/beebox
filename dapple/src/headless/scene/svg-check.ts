@@ -1,5 +1,6 @@
 // Verify a moment without opening a GPU. Use the same fold, image decoder,
 // hit testing, text measurement and SVG lowering as an ordinary replay.
+import { runSize } from "../tea-runtime/start-params.js";
 import { node2d, openTextMeasurer } from "../../device/open.js";
 import { colorsFrom } from "../../scene/colors.js";
 import { SceneRecorder } from "../../scene/recorder/view.js";
@@ -27,7 +28,8 @@ export async function renderSvg(options: TeaRunOptions, initialOnly?: boolean) {
 async function lowerMoment(options: TeaRunOptions, initialOnly?: boolean) {
   validateRun(options);
   const { module, seed, outDir } = options;
-  const size = module.size ?? { width: 400, height: 300 };
+  const { width, height } = runSize(options);
+  const size = { width, height };
   const state = { params: guardParams(module.params, startParams(module.params, options.initialParams ?? {})) };
   const text = await openTextMeasurer();
   const colors = colorsFrom(await node2d());

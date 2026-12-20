@@ -55,6 +55,7 @@ export const COMMANDS = {
       ["--tick-rate <n>", "ticks per second of simulated time (default 60)"],
       ["--every <n>", "capture every nth tick (default 30, 0 disables periodic capture); logs, inputs and snapshots also capture"],
       ["--seed <n>", "random seed (default 42)"],
+      ["--param <name=value>", "a starting param value, before init (repeatable); with --moment it replaces that param of the moment's"],
       ...CLOCK_FLAGS,
       ["--zoom <x,y,w,h[@scale]>", "also write an enlarged crop of that region beside each snapshot (repeatable, whole canvas pixels, scale 1–16, default 3, max side 2400)"],
       ["--ratio <r>", "pixel density (default 1)"],

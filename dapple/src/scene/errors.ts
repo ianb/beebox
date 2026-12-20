@@ -1,6 +1,5 @@
 // Errors raised by the scene recorder and GPU renderer. Misuse of the API stays `SketchUsageError`
 // (core/errors.ts); these name what they do not do yet, or a GPU fault.
-import { SketchUsageError } from "../core/errors.js";
 
 /**
  * A draft 2.2 call or option the scene recorder or renderer does not support
@@ -18,46 +17,8 @@ export class UnsupportedCallError extends Error {
   }
 }
 
-/** The migration hint for the removed caching calls (and for `d.image` given the old arguments). */
-// MIGRATION-HINT
-export const SYMBOLS = "use d.symbol({ key, width, height, deps }, body) and d.use(symbol, x, y) (dapple docs, draw-symbols)";
-
-/** Each removed DrawTools member and what replaces it: the recorder's `RemovedCallError` and the figure type check both say it. */
-// MIGRATION-HINT
-export const REPLACEMENTS = {
-  // MIGRATION-HINT
-  "d.picture": "use d.symbol({ key }, () => children) to record reusable artwork (dapple docs, draw-symbols)",
-  // MIGRATION-HINT
-  "d.place": "draw the symbol with d.use(symbol, x, y) (dapple docs, draw-symbols)",
-  // MIGRATION-HINT
-  "d.ctx": "draw with the calls on DrawTools; a transform with d.group({ matrix }, children) or d.group({ skew }, children), pixel fields with d.pixels, hand-built lighting with group({ lighting }) (dapple docs, draw-layout, draw-symbols and light)",
-  // MIGRATION-HINT
-  "d.cache": SYMBOLS,
-  // MIGRATION-HINT
-  "d.sprite": SYMBOLS,
-  // MIGRATION-HINT
-  "d.paperTexture": "use group({ effects: { paper: amount } }, children), an effect scoped to the group (dapple docs, brush-gestures)",
-} as const;
-
-/** A `draw` that makes drawing calls as statements and returns nothing: the recorder's `RemovedCallError` and the figure type check both say it. */
-// MIGRATION-HINT
-export const STATEMENT_DRAW = {
-  call: "drawing calls as statements",
-  replacement: "return the drawing from draw: return [d.rect(…), d.group(options, [children])] (a node, a list, or null for nothing)",
-} as const;
-
-/** A DrawTools member today's API had and the scene API removed: `call` names it, `replacement` what to use instead. */
-// MIGRATION-HINT
-export class RemovedCallError extends SketchUsageError {
-  name = "RemovedCallError";
-  readonly call: string;
-  readonly replacement: string;
-  constructor(options: { call: string; replacement: string }) {
-    super({ detail: `${options.call} was removed: ${options.replacement}` });
-    this.call = options.call;
-    this.replacement = options.replacement;
-  }
-}
+/** What a `draw` that returns nothing is told, by the recorder and by the figure type check. */
+export const DRAW_RETURNED_NOTHING = "draw returned nothing. Return the drawing: return [d.rect(…), d.group(options, [children])] (a node, a list, or null for nothing)";
 
 /**
  * The GPU rejected work, or the scene does not fit the renderer's limits.

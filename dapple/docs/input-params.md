@@ -32,7 +32,7 @@ with its name. A button cannot take `notify`.
 | number | `{ type: "number", min, max, default, step?, control? }` | `number` — a slider, or with `control: "field"` a box the person types into (only a valid, in-range value is sent; `step: 1` requires a whole number) |
 | boolean | `{ type: "boolean", default }` | `boolean` |
 | select | `{ type: "select", options: [...] as const, default }` | union of `options` — a row of toggle buttons, one per option |
-| text | `{ type: "text", default, placeholder?, multiline?, maxLength? }` | `string`, empty allowed — a text box (a textarea with `multiline`) for typed answers, formulas, predictions |
+| text | `{ type: "text", default, placeholder?, multiline?, maxLength?, suggestions? }` | `string`, empty allowed — a text box (a textarea with `multiline`) for typed answers, formulas, predictions |
 | button | `{ type: "button" }` | — (arrives only as a `button` msg) |
 
 Use `as const satisfies AcceptsDecl` so selects narrow to their option union.
@@ -48,6 +48,15 @@ keeps the param out of the side panel.
 Scripted numbers need only be finite. Replay ignores `min`, `max` and `step`.
 Browser validation clamps to bounds and `setParam` rejects values off an
 integer step. Use values the control can reach when testing a browser flow.
+
+`suggestions: ["warm", "cool"]` on a text param offers those values, as
+an HTML `<datalist>` does. The panel's box and a `d.control` box list them,
+and the person may type anything else. The value is still any string within
+`maxLength`; a link, `initialParams` or `setParam` can set one that is not
+listed. Use it where a select is too strict: a list with one value known
+only to the page. Give a non-empty list of distinct strings, each within
+`maxLength`. `suggestions` with `multiline` is an error: a textarea has no
+list.
 
 Example: [`orbit`](../src/examples/orbit/figure.ts) — every param kind but `text`; a button resets the model and leaves the params.
 

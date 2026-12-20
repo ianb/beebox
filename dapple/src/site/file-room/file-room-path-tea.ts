@@ -1,9 +1,8 @@
 // The clerk's schedule as a pure function of the tick: a list of segments
 // (walking, climbing a ladder, standing at a drawer) built from the route in
 // the layout file, and the lamp levels that follow from it.
-import { LADDER_X, MIDDLE, STOPS, TAU, clamp01, lerp, smooth, standX, standY, stopAt } from "./file-room-layout-tea.js";
+import { LADDER_X, MIDDLE, STOPS, clamp01, lerp, smooth, standX, standY, stopAt } from "./file-room-layout-tea.js";
 
-export { TAU };
 /** Ticks in one loop. The room is dark and empty again at the end. */
 export const LOOP = 2800;
 const START = 60;
@@ -47,7 +46,7 @@ function pieces(x0: number, x1: number): readonly [number, number][] {
   return xs.slice(1).map((x, i): [number, number] => [xs[i] ?? x0, x]);
 }
 
-function buildSegs(): { segs: Seg[]; end: number } {
+function buildSegs(): readonly Seg[] {
   const segs: Seg[] = [];
   let t = START;
   let base = 0;
@@ -93,12 +92,9 @@ function buildSegs(): { segs: Seg[]; end: number } {
   }
   carrying = false;
   add({ kind: "walk", x0: px, y0: py, x1: px < 800 ? ENTRY_X : 1730, y1: py, dir: px < 800 ? -1 : 1, stop: -1, carrying, speed: WALK });
-  return { segs, end: t };
+  return segs;
 }
-const BUILT = buildSegs();
-const SEGS: readonly Seg[] = BUILT.segs;
-/** The tick the clerk has left; every lamp is off 280 ticks later. */
-export const SCHEDULE_END = BUILT.end;
+const SEGS = buildSegs();
 
 export interface BeeState {
   x: number;
@@ -164,9 +160,3 @@ export function lampLevel(cab: number, tick: number): number {
   }
   return level;
 }
-
-/** Tick at which the clerk arrives at a stop. */
-export const arrivalOf = (stop: number): number => SEGS.find((s) => s.kind === "stay" && s.stop === stop)?.t0 ?? 0;
-export const phaseOf = (walked: number, stride: number): number => (walked / stride) % 1;
-export const DWELL_TICKS = DWELL;
-export const TAU2 = TAU;

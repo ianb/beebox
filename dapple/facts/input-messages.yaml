@@ -59,19 +59,15 @@
       `motion: true` enables `u.reducedMotion`. Use `clock: "date"`, `"hour"`, `"minute"` or
       `"second"` for [wall time](contract.md#wall-clock). A `clock` message signals a new reading.
 
-# MIGRATION-HINT Old message names.
-- id: msg-union-migrate
+- id: msg-helper-types
   kind: feature
   tier: topic
-  why: "plan:dapple-wheel-and-pinch: the old names are gone, and the type check says where to look."
-  evidence: ["audit: history/2026-11-27-migration-msg-categories.md; src/core/tea.ts PointerMsg, KeyMsg, WheelMsg, PinchMsg"]
+  why: "plan:dapple-wheel-and-pinch: the helper types a figure can name."
+  evidence: ["audit: src/core/tea.ts PointerMsg, KeyMsg, WheelMsg, PinchMsg"]
   needs: ["msg-union"]
   source: new
   text: |
-    The helper types are `PointerMsg`, `KeyMsg`, `WheelMsg` and `PinchMsg`. A
-    figure still written for the old `mousedown` and `keydown` names fails its
-    type check with a line such as `msg.type "mousedown" was removed: …`, which
-    points to [the migration guide](../history/2026-11-27-migration-msg-categories.md).
+    The helper types are `PointerMsg`, `KeyMsg`, `WheelMsg` and `PinchMsg`.
 
 - id: keydown-one-per-press
   kind: rule

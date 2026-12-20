@@ -58,6 +58,11 @@ export abstract class RecordingSurface {
     };
   }
 
+  /** A restart took a new seed. */
+  reseed(seed: number): void {
+    this.recorder.seed = seed;
+  }
+
   /** The runtime's log sink and its tick now; set once the runtime exists. */
   bind(...[log, tick]: [SurfaceLog, (() => number)?]): this {
     this.log = log;

@@ -83,7 +83,7 @@ test("a clockless figure records only admitted actions, applies settings and del
     accepts: contract,
     init(u: UpdateTools<typeof contract>) {
       assert.equal(u.reducedMotion, true);
-      for (const field of ["clock", "today", "random", "randomChoice"]) assert.throws(() => Reflect.get(u, field), SketchUsageError);
+      for (const field of ["clock", "random", "randomChoice"]) assert.throws(() => Reflect.get(u, field), SketchUsageError);
       return 0;
     },
     update(m: number, msg: Msg<typeof contract>) {

@@ -35,3 +35,7 @@ before drawing. Its answer should include the installed path to `docs/start.md`.
 The owner asked for this entry on 13 December 2026: "an included chunk in
 AGENTS.md that is a suggested installation procedure of sorts, a few
 sentences to tell it when to go to the docs; or a skill doing the same".
+
+For a character study, follow [From a moving body to a drawn character](character-animation.md).
+
+For scans, cutouts and generated poses, see [Animate a drawing from paper](hand-drawn-animation.md).

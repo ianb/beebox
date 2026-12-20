@@ -26,13 +26,6 @@ function setupFailure() {
   return { fails, sketch, inputs };
 }
 
-test("MIGRATION-HINT retired flags name their replacements in the transcript", () => {
-  const { fails, inputs } = setupFailure();
-  fails(["--events", inputs], /--events was renamed to --inputs/u);
-  fails(["--frames=12"], /--frames was renamed to --ticks/u);
-  fails(["--fps", "12"], /--fps was renamed to --tick-rate/u);
-});
-
 test("failed setup replaces stale ticks and transcript before opening a device", () => {
   const { fails, sketch, inputs } = setupFailure();
   fails([], /import failed/u);

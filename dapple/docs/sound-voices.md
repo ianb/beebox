@@ -95,3 +95,13 @@ the step in range (`count % 10` stays within two octaves). Call it in
 | `kalimba` | thumb-piano tines, a bright pluck | 1.5 s |
 | `epiano` | electric piano, soft and round | 1.5 s |
 | `pad` | a sustained, soft synth tone | `duration` (1.5 s) |
+
+## Recorded soundtracks
+
+For a recorded song that drives an animation, use `accepts.time` of
+`"always"` and declare `presentation.soundtrack` in the manifest.
+Give it a `src` naming an MP3, WAV, M4A or Ogg file directly inside
+`assets/` and a `title`. Optional fields are `artist`, `credit` and
+`loop`. The browser's `mountFigure` and `dapple page` follow the
+recording with the regular tick messages. Headless runs reproduce
+the visuals and omit the soundtrack audio.

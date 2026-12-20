@@ -52,6 +52,13 @@ export class HitScenes {
     this.#again = undefined;
   }
 
+  /** The scene pointer messages hit now (recorded again when the shown one is of another state), for a scripted `target`. */
+  scene(): Scene | undefined {
+    const end = this.#end;
+    if (end === undefined) return undefined;
+    return this.#drawn !== undefined && same(this.#drawn, end) ? this.#drawn.scene : this.#again_(end);
+  }
+
   /** The named drawings under `point` (canvas pixels). */
   at(point: Vec2): Hit {
     return this.lazyAt(point)();

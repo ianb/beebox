@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import { failedArguments } from "../run-output.js";
 import { todayProblem } from "../../core/today.js";
 import { CliError } from "../errors.js";
+import type { ParamsDecl } from "../../core/tea.js";
 
 /**
  * `--scene` takes an optional value: alone it outlines every snapshot,
@@ -26,6 +27,29 @@ export function dateOption(value: string | undefined): string | undefined {
   return value;
 }
 
+/**
+ * `--param name=value` (repeatable): starting params, read by each param's declared type. The run
+ * checks the values as it checks a moment's (`startParams`): an out-of-range number is refused.
+ */
+export function paramOptions(specs: readonly string[] | undefined, decl: ParamsDecl): Record<string, number | boolean | string> {
+  const out: Record<string, number | boolean | string> = {};
+  for (const spec of specs ?? []) {
+    const eq = spec.indexOf("=");
+    const name = eq === -1 ? spec : spec.slice(0, eq);
+    const text = spec.slice(eq + 1);
+    const param = Object.hasOwn(decl, name) ? decl[name] : undefined;
+    if (eq < 1 || param === undefined) {
+      const declared = Object.entries(decl).filter(([, p]) => p.type !== "button").map(([n]) => n);
+      throw new CliError({ detail: `--param ${spec}: ${eq < 1 ? "expected name=value" : `the figure declares no param "${name}"`} (declared: ${declared.length === 0 ? "none" : declared.join(", ")})` });
+    }
+    if (param.type === "button") throw new CliError({ detail: `--param ${spec}: "${name}" is a button; press it from an inputs file` });
+    if (param.type === "boolean" && text !== "true" && text !== "false") throw new CliError({ detail: `--param ${spec}: "${name}" is true or false` });
+    if (param.type === "number" && (text.trim() === "" || !Number.isFinite(Number(text)))) throw new CliError({ detail: `--param ${spec}: "${name}" takes a number` });
+    out[name] = param.type === "number" ? Number(text) : param.type === "boolean" ? text === "true" : text;
+  }
+  return out;
+}
+
 const options = {
   check: { type: "boolean" },
   moment: { type: "string" },
@@ -35,6 +59,7 @@ const options = {
   inputs: { type: "string" },
   out: { type: "string" },
   seed: { type: "string" },
+  param: { type: "string", multiple: true },
   date: { type: "string" },
   clock: { type: "string" },
   zone: { type: "string" },
@@ -68,17 +93,6 @@ const options = {
 export function parseCommand() {
   const args = sceneArgs(process.argv.slice(2));
   try {
-    // MIGRATION-HINT
-    for (const arg of args) {
-      if (arg === "--") break;
-      const flag = arg.split("=")[0];
-      // MIGRATION-HINT
-      if (flag === "--events") throw new CliError({ detail: "--events was renamed to --inputs" });
-      // MIGRATION-HINT
-      if (flag === "--frames") throw new CliError({ detail: "--frames was renamed to --ticks" });
-      // MIGRATION-HINT
-      if (flag === "--fps" && args[0] === "run") throw new CliError({ detail: "run --fps was renamed to --tick-rate" });
-    }
     return parseArgs({ args, allowPositionals: true, options });
   } catch (error) {
     if (args[0] === "run") {

@@ -5,6 +5,105 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- `size` may be a function of the params a figure starts with: `export
+  const size = (p: ParamValues<typeof accepts.params>) => ({ width: 300,
+  height: 40 * p.rows })`. It is called once, before `init`, with the
+  defaults under a moment's params, `--param`, a link's values or
+  `initialParams`. A later param change does not resize the figure; a host
+  mounts it again. The manifest records the size at the default params
+  with `"fromParams": true`, each moment is drawn at its own size, and the
+  transcript's size line says when the size came from params.
+  `figureSize(module, params)` and `defaultParams(decl)` are exported from
+  `@ianb/dapple/browser` and `@ianb/dapple/headless` for hosts. The owner,
+  14 December 2026: "Yes, seems reasonable".
+- **Breaking for hosts.** A loaded module's `size` can be a function: read
+  it with `figureSize`, not `module.size ?? default`. `mountFigure` throws
+  for a `size` that is not finite and positive.
+- A text param takes `suggestions`, a list of strings the box offers as
+  an HTML `<datalist>` does: `{ type: "text", default: "warm", suggestions:
+  ["warm", "cool"] }`. The value is still any string within `maxLength`,
+  and a link or host can set one that is not listed. The built-in panel,
+  `<DappleFigure>`'s panel and a `d.control` box all show the list.
+  `suggestions` with `multiline` is an error. The owner, 14 December 2026:
+  "Sure, seems interesting".
+- **Breaking.** The `today` line in an inputs file is gone (the owner, 14
+  December 2026: "oh, just get rid of today."). `{"type":"today"}` now
+  fails as any unknown input type does, a browser recording of a figure
+  without a clock starts with no date line, and `parseTeaScript` returns no
+  `today`. `runToday` takes the `--date` value alone. `u.today`, which only
+  a figure without typed `accepts` could reach, is removed with it (the
+  agent's reading of the same instruction). A date comes from `--date`,
+  `--clock` and `--zone`, a recording's `clock-start`, a moment's `clock`
+  or the mount's `today`, `clock` and `zone` options, and a figure reads it
+  as `u.clock.date`.
+- **Breaking.** The hints for retired names are gone (the owner, 14
+  December 2026: "the migration has finished and we can do the hint purge
+  here"). An old spelling now fails as any unknown name does: a type error
+  such as `Property 'cache' does not exist on type 'DrawTools'`, `Unknown
+  option '--events'`, `unknown field manifest.inputs`, with nothing about
+  what it used to be. Removed with them: `RemovedCallError` (from
+  `@ianb/dapple/browser`), `MSG_MIGRATION_DOC`, `msgMigrationHint`,
+  `htmlMigrationHint` and the `migrationDoc` option (from
+  `@ianb/dapple/sketch-check`), the checks for the `canvas`, `activity`,
+  `inputs`, `params`, `keys`, `gestures`, `hint`, `hintCorner` and `setup`
+  exports (an export dapple does not know is ignored), and `u.today`'s
+  message. The guides in `history/` are the map from old to new.
+- A `draw` that returns nothing fails with `draw returned nothing. Return
+  the drawing: …`, and a function passed where children go (a `clip`,
+  `group`, `mask` or `paper` body, a list entry) with `a function is not a
+  drawing. Pass the drawings themselves…`; the type check adds the same
+  line under `'() => void' is not assignable to … 'Drawing'`. A region
+  without a `cullBox` is told what a box is.
+- Text, style, group, use, image-box, row and column options take an
+  explicit `undefined` under `exactOptionalPropertyTypes`, with the
+  meaning of leaving the option out (`fontWeight: bold ? "bold" :
+  undefined`). Text options set to `undefined` used to replace the
+  default at run time; they now keep it.
+- A run of a figure with no `size` export says so in the transcript's
+  header: `logical size: 400x300 (the default: the figure exports no
+  size; set it with export const size = { width, height })`.
+- [Symbols](docs/draw-symbols.md#the-same-art-inline) says how a symbol
+  differs from the same nodes drawn inline (its place rounds to whole
+  device pixels, slanted edges are sampled at four points a pixel, text
+  can differ by 1 in 255), with measured amounts. The warning that `draw`
+  rebuilt the same nodes now says so and links there.
+- [What no error tells a migrating figure](history/2026-12-14-migration-findings.md):
+  radians, `isolate`, the miter limit, a missing `size`, scripted
+  `mouseup`, dead `msg.type` guards and transcript differences, from the
+  migration of 33 figures.
+- A mount can start live at a manifest moment: `mountFigure` and
+  `attachFigure` take `moment` (a name in `manifest.moments`, or the
+  recipe) and `momentInputs` (the parsed inputs file). The figure takes
+  the recipe's params, seed, clock and motion, folds its inputs up to `at`
+  without drawing, draws once and waits paused (`autoplay: true` plays
+  on). The plan is the headless runner's (`src/headless/moment-plan.ts`),
+  and every example moment is checked to reach the same model and params
+  both ways.
+- The mount handle carries the transport for a host with its own
+  controls: `paused`, `setPaused`, `tick`, `furthestTick`, `seed`,
+  `params`, `restart(seed?)`, `seek(tick)` and `recording()`. A seek back
+  replays the recording from a checkpoint; a seek past the furthest tick
+  folds ticks with no inputs. Later recorded inputs are kept, and play
+  again (`onEvent` entries with `replayed: true`), until a new input at an
+  earlier tick drops them. `recording()` gives `{ seed, tick, at, exact,
+  params, inputs }` for saving a moment.
+  ([docs](docs/embed-html.md#time-and-moments-from-the-page))
+- Breaking: `Runtime.restart(seed?)` keeps the seed by default.
+  `Runtime.inputsJSON()` gives the inputs of the state now, which after a
+  seek back is less than all recorded. A new input made after a seek back
+  drops the inputs recorded after it. `validateRun` reads only the fields
+  it checks (`RunCheck`).
+- Breaking, live play: once time moves past a tick, the state there is what
+  the next pointer hits, also when inputs were made at that tick while the
+  figure was paused and no tick was due after it (it was so only for
+  figures with a clock). `atRest` is false while recorded inputs wait
+  ahead. `restart(seed)` with a new seed reseeds `d.noise` too.
+- An untimed moment's `at` no longer counts a `rest` line as an input
+  (a snapshot never counted). A mount given a recorded `clock-start`
+  keeps its civil reading (`reading` beside `clock` in the mount options).
+- `dapple run --param name=value` (repeatable) sets starting params,
+  checked as a moment's are; with `--moment` it replaces that param of the
+  recipe.
 - SVG: a clipped group drawn as one layer now starts with an unpainted
   `<rect>` over the clip. Chrome then keeps the group out of its compositor:
   on a 10,000-element map a panned frame went from 49 ms to 8 ms. A clip

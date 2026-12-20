@@ -37,6 +37,16 @@ test("no GPU adapter: the transcript is written, then NoGpuAdapterError names it
   assert.match(transcript, /^error in setup: NoGpuAdapterError: no GPU adapter: /mu);
 });
 
+test("a figure with no size export runs at 400×300, and the transcript says that is the default and how to set one", async () => {
+  const module = toTeaModule({ draw: () => null });
+  const outDir = tmpDir();
+  const unused = (): never => assert.fail("nothing is drawn without an adapter");
+  // eslint-disable-next-line no-restricted-syntax -- test stand-in: openOn calls only requestAdapter before it finds none
+  const openGpu = () => openOn(noAdapters as unknown as GPU, { colors: unused, raster: unused, timestamps: false });
+  await assert.rejects(teaRun(teaRunOptions(module, { outDir, openGpu })), NoGpuAdapterError);
+  assert.match(readTranscript(outDir), /^- logical size: 400x300 \(the default: the figure exports no size; set it with export const size = \{ width, height \}\)$/mu);
+});
+
 test("a programmatic run replaces old output even when the options fail validation", async () => {
   const outDir = tmpDir();
   writeFileSync(join(outDir, "transcript.md"), "old");

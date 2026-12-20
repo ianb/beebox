@@ -52,6 +52,15 @@ A style's `brush` is a preset name or a preset with fields changed. The presets:
 | `smudge` | smear | drags the paint already under it along the stroke; adds no color | 10–40 |
 | `wet` | smear | wet paint: lays down the stroke color mixed with the paint it crosses | 10–40 |
 
+![Every brush preset: a thin stroke and a wide tapered stroke crossing a dark bar and a light bar](brush-samples.jpg)
+
+Open the picture before choosing a brush: the words in the table do not
+separate `oil` from `acrylic` or `wash` from `airbrush` the way the marks do.
+It shows each preset at the two widths beside its name, the wide
+stroke with `pressure: "taper"`, over paper grain 0.2 and across two filled
+bars. It is the render of the [`brush-samples`](../src/examples/brush-samples/figure.ts)
+example, written by `pnpm run brush-samples:build`.
+
 The `wash` brush is one stroke of tone; `effects: { wash }` ([effects.md](effects.md)) turns a
 whole group into watercolor.
 

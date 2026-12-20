@@ -194,7 +194,7 @@ export const rafState: {
 };
 
 /** Holds the fake document's listeners (figures watch `visibilitychange`). */
-const documentEvents = new FakeElement("#document");
+export const documentEvents = new FakeElement("#document");
 
 Object.assign(globalThis, {
   HTMLElement: FakeElement,

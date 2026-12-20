@@ -17,3 +17,10 @@ For a still, just open its one image.
 `npx dapple --help`
 lists the other commands. To put a figure in a page or a React app, read
 `node_modules/@ianb/dapple/USING.md`.
+For character motion, projected meshes or sprite animation, also read
+`node_modules/@ianb/dapple/for-agents/character-animation.md`.
+For paper cutouts or animating hand drawings, read
+`node_modules/@ianb/dapple/for-agents/hand-drawn-animation.md`.
+Use `node node_modules/@ianb/dapple/for-agents/art.mjs frames` for local
+cutout and alignment. Claude can use the same launcher with `pose` to
+delegate requested image edits to Codex.

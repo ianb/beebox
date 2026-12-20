@@ -21,6 +21,22 @@
     pixel coordinates (`px.pos`), and shapes move over it the way they would
     over a printed sheet.
 
+- id: print-presets
+  kind: api
+  tier: topic
+  source: new
+  text: |
+    Import `printShader` from `@ianb/dapple/pixel`. Set `const PRINT = printShader()`
+    for the reference shader below, also called `printShader("screen")`.
+    Try `printShader("light")` for small moving faces and hands. It makes
+    smaller patches of wear and leaves more ink in each speck. Both expect
+    paper near `#efe2c4`. Keep controls outside the printed group.
+
+    Check the flat drawing first at its intended size. A torn edge, an uneven
+    sleeve or a thumb overlapping a page gives the ink a shape. The shader
+    only changes the color at each pixel. Compare adjacent frames to see
+    whether a speck interrupts an eye or fingertip as it moves.
+
 - id: print-shader
   kind: api
   tier: topic

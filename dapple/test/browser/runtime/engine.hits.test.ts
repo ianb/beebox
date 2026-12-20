@@ -148,7 +148,7 @@ test("a recorded shift double-click replays headless to the same messages, witho
   }
   runtime.stop();
   const log: unknown = JSON.parse(runtime.inputsJSON());
-  assert.deepEqual(Array.isArray(log) ? log.slice(1).map((e: { shift?: boolean; button?: string }) => [e.shift, e.button]) : [], [[true, undefined], [true, undefined], [true, undefined], [true, undefined]], "the log keeps shift and leaves out the default button");
+  assert.deepEqual(Array.isArray(log) ? log.map((e: { shift?: boolean; button?: string }) => [e.shift, e.button]) : [], [[true, undefined], [true, undefined], [true, undefined], [true, undefined]], "the log keeps shift and leaves out the default button");
   const pointer = new ScriptedPointer(false);
   const replayed = parseTeaScript(log, {}).inputs.flatMap((e) => (e.type === "mousedown" || e.type === "mouseup" ? [pointer.msg({ ...e, tick: e.tick ?? 0 }, undefined)] : []));
   const strip = (m: Msg): unknown => ({ ...m, target: undefined, targets: [] });
@@ -179,7 +179,6 @@ test("recorded wheel and pinch lines replay headless to the same messages", () =
   runtime.stop();
   const log: unknown = JSON.parse(runtime.inputsJSON());
   assert.deepEqual(log, [
-    { type: "today", date: "2026-11-29" },
     { tick: 0, type: "wheel", x: 3, y: 4, dx: 0, dy: 33.333333 },
     { tick: 0, type: "wheel", x: 3, y: 4, dx: 12.5, dy: -12.5 },
     { tick: 0, type: "pinch", x: 6, y: 2, scale: 1.0123 },

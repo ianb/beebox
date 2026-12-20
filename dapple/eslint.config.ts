@@ -12,7 +12,7 @@ import teaPlugin from "@ianb/dapple/eslint";
 const base = vibeCheck({
   react: true,
   roots: ["src", "test", "site", "gallery"],
-  ignores: ["**/*.mjs", "out/**"],
+  ignores: ["**/*.mjs", "out/**", "experiments/**", "test/docs/knowledge-audit/figure.ts"],
 });
 
 // The TEA discipline (see docs/contract.md) applies to TEA figures only: it keys off

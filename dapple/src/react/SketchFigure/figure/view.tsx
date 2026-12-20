@@ -26,15 +26,17 @@ import type { AttachFigureOptions } from "../../../browser/mount.js";
 //     params effect calls `runtime.setParam`), never by poking model state.
 //   • `onEvent` streams every recorded `{tick, type, …}` entry — watching
 //     generalizes past params, since every input is already a logged msg.
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { JSX, RefObject } from "react";
 import type { ControlBox } from "../../../core/tea.js";
 import { ControlOverlay } from "../../../browser/controls/overlay.js";
 import type { EmittedEvent } from "../../../browser/runtime/engine-types.js";
 import { asPlaygroundModule, type PlaygroundModule } from "../../../browser/sketch-types.js";
 import type { Runtime } from "../../../browser/runtime/engine.js";
-import { checkExportNames, runtimeModule } from "../../../headless/tea-load.js";
-import { DEFAULT_SIZE, attachFigure } from "../../../browser/mount.js";
+import { runtimeModule } from "../../../headless/tea-load.js";
+import type { CanvasSize, ParamsDecl } from "../../../core/tea.js";
+import { attachFigure } from "../../../browser/mount.js";
+import { startSize } from "../../../browser/mount-size.js";
 import type { FigureGpu } from "../../../browser/scene/figure/start.js";
 import { ParamControls } from "./ParamControls.js";
 import { RecorderPanel } from "./RecorderPanel.js";
@@ -45,8 +47,9 @@ export type { ParamRecord } from "../figure-internals.js";
 
 // A figure's functions can require narrower arguments than the host's
 // opaque model, messages and tools. The runtime supplies them after validation.
-type FigureModule = Pick<PlaygroundModule, "accepts" | "size" | "images"> & {
+type FigureModule = Pick<PlaygroundModule, "accepts" | "images"> & {
   draw: (...args: never[]) => unknown;
+  size?: CanvasSize | ((...args: never[]) => CanvasSize);
 } & {
   [K in "init" | "update" | "summary" | "sound" | "wake"]?: (...args: never[]) => ReturnType<NonNullable<PlaygroundModule[K]>>;
 };
@@ -56,7 +59,9 @@ export interface DappleFigureProps extends Pick<AttachFigureOptions, "renderer" 
    * The figure restarts when a reference changes (`init`, `update`, `draw`,
    * `accepts`, `summary`, `sound`, `images` or `wake`), or when
    * the logical width or height changes. An inline module wrapper is fine.
-   * Keep the exports themselves stable across parent renders.
+   * Keep the exports themselves stable across parent renders. A `size`
+   * function is read with the starting params when the figure mounts for a
+   * new module or seed; a later param change does not resize it.
    */
   module: FigureModule;
   /** PRNG seed; changing it re-runs the figure from starting image. Default 42. */
@@ -195,6 +200,25 @@ function catchUp(rt: Runtime, a: { now: LatestProps | null; autoplay: boolean })
   return { ...(now?.controlled === true && now.params !== undefined ? now.params : rt.paramValues()) };
 }
 
+/**
+ * The figure's logical size. A size function is read with the params the figure starts with, when
+ * the figure mounts or mounts again for a new module or seed; a later param change does not resize.
+ * Define the function at module scope, as the module's others.
+ */
+function useStartSize(props: DappleFigureProps, a: { decl: ParamsDecl; remounts: readonly unknown[] }): CanvasSize {
+  const sizeExport = asPlaygroundModule(props.module).size;
+  const sizeFn = typeof sizeExport === "function" ? sizeExport : undefined;
+  const [fixedWidth, fixedHeight] = typeof sizeExport === "function" ? [] : [sizeExport?.width, sizeExport?.height];
+  const [init, update, draw] = a.remounts;
+  const sized = useMemo(
+    () => startSize({ params: a.decl, size: sizeFn ?? (fixedWidth === undefined || fixedHeight === undefined ? undefined : { width: fixedWidth, height: fixedHeight }) }, props.params ?? props.initialParams),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once per mount: the starting params and the declaration are not dependencies; what remounts the figure is
+    [sizeFn, fixedWidth, fixedHeight, init, update, draw, props.seed],
+  );
+  const { width, height } = sized;
+  return useMemo(() => ({ width, height }), [width, height]);
+}
+
 export function DappleFigure(props: DappleFigureProps): JSX.Element {
   const isClient = useSyncExternalStore(subscribeNoop, clientSnapshot, serverSnapshot);
   const controlled = props.params !== undefined;
@@ -203,9 +227,7 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
   // from module-scope functions then stays stable across re-renders.
   const { accepts: modAccepts, init: modInit, update: modUpdate, draw: modDraw, summary: modSummary, wake: modWake, sound: modSound, images: modImages } = asPlaygroundModule(props.module);
   const decl = runtimeModule(props.module).params;
-  // MIGRATION-HINT
-  checkExportNames(props.module);
-  const size = props.module.size ?? DEFAULT_SIZE;
+  const size = useStartSize(props, { decl, remounts: [modInit, modUpdate, modDraw] });
   const { width: logicalWidth, height: logicalHeight } = size;
   const { today, clock, zone } = props;
   const opened = useRef<number | undefined>(undefined);

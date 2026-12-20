@@ -9,14 +9,12 @@ import type { TextMeasurer } from "../../src/core/text/measure.js";
 import { openTextMeasurer } from "../../src/device/open.js";
 import { GlyphWatch } from "../../src/gpu/glyphs.js";
 import { SketchUsageError } from "../../src/core/errors.js";
-import { RemovedCallError } from "../../src/scene/errors.js";
 import type { CallSite } from "../../src/scene/call-site.js";
 import type { Drawing, DrawTools } from "../../src/core/tea.js";
 import { offCanvasMessages } from "../../src/scene/recorder/off-canvas.js";
 import type { OffLine } from "../../src/scene/recorder/off-canvas.js";
 import { MAX_PAIRS, glyphMessage, newOverlaps, overlapMessage, placedRect, textRect } from "../../src/scene/recorder/text-checks.js";
 import type { TextRect } from "../../src/scene/recorder/text-checks.js";
-import { REPLACEMENTS } from "../../src/scene/errors.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 
 let text: TextMeasurer;
@@ -179,22 +177,6 @@ test("missing glyph: the glyph atlas's rasterizer tells a private-use character 
   const font = { style: "normal", family: "sans-serif" };
   assert.equal(watch.missing("a", font), false);
   assert.equal(watch.missing("", font), true);
-});
-
-test("MIGRATION-HINT removed DrawTools calls fail with RemovedCallError naming the replacement", () => {
-  const rec = new SceneRecorder({ width: 10, height: 10 });
-  for (const call of Object.keys(REPLACEMENTS)) {
-    const member = call.slice(2);
-    assert.throws(
-      () =>
-        rec.record((d) => {
-          const got: unknown = Reflect.get(d, member);
-          if (typeof got === "function") Reflect.apply(got, d, []);
-        }),
-      (e: unknown) => e instanceof RemovedCallError && e instanceof SketchUsageError && e.call === call && e.replacement.length > 0 && e.message.includes(`${call} was removed: `) && /\(dapple docs, [a-z-]+(?:(?:, | and )[a-z-]+)*\)$/u.test(e.message),
-      call,
-    );
-  }
 });
 
 test("effects.shader is checked at the call, on a group or a style, and copied", () => {

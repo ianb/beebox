@@ -61,11 +61,11 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
 
 | Mistake | What you see |
 | --- | --- |
-| `draw` has no `return` | `dapple run` stops on a type error: `TS2355: A function whose declared type is neither 'undefined', 'void', nor 'any' must return a value`, or without a return type, `the export "draw" does not fit the figure contract … Type 'void' is not assignable to type 'RootDrawing'`. With `--no-typecheck`: `RemovedCallError: … drawing calls as statements was removed: return the drawing from draw`. |
+| `draw` has no `return` | `dapple run` stops on a type error: `TS2355: A function whose declared type is neither 'undefined', 'void', nor 'any' must return a value`, or without a return type, `the export "draw" does not fit the figure contract … Type 'void' is not assignable to type 'RootDrawing'`. With `--no-typecheck`: `SketchUsageError: draw returned nothing. Return the drawing: return [d.rect(…), d.group(options, [children])]`. |
 | A node made and not returned (`d.circle(…);` as a statement, a helper's result dropped) | The image omits it. The transcript reports up to eight new unreturned drawings per draw by source line, for example `warn: d.circle made a drawing that was not returned; put it in the list draw returns, or in a container's children (docs/draw-basics.md#mistakes-and-what-you-see) (at figure.ts:10:5)`. |
 | A node kept and returned in a later draw | The draw fails: `group: this drawing was made in an earlier draw; make it again in draw, or record it once as a symbol (at …)`. |
 | A number where a child goes (`count && d.rect(…)` with `count` 0) | A type error: `Type 'number' is not assignable to type 'Drawing'`. With `--no-typecheck`: `a child must be a drawing …; got the number 0`. Write `count > 0 && …`. |
-| A body function (`d.group({ ...options, isolate: true }, () => { … })`, the old form) | A type error. With `--no-typecheck`: `RemovedCallError: group(options, body function) was removed: group takes its children as a list`. |
+| A function where children go (`d.group(options, () => { … })`, `d.clip(shape, () => { … })`) | A type error, `Type '() => void' is not assignable to type 'Drawing'`, with the line `a function is not a drawing. Pass the drawings themselves, a node or a list`. With `--no-typecheck`: `group: a function is not a drawing. Pass the drawings themselves, a node or a list such as [d.rect(…), d.circle(…)]`. |
 
 ## Other DrawTools members
 
@@ -109,8 +109,6 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
 - `d.snapshot(label?)`: capture this image.
 
 `d.image(name)` returns a symbol for a declared image. Draw it with
-`d.use`. The removed calls `d.ctx`, `d.cache`, `d.sprite` and `d.paperTexture`
-throw `RemovedCallError`. Use `DrawTools` calls or `d.pixels` for `ctx`, symbols
-for `cache` and `sprite`, and `effects: { paper }` for `paperTexture`.
+`d.use`.
 
 Example: [`lamps`](../src/examples/lamps/figure.ts) — animation as tweens of the ticks since a recorded click.

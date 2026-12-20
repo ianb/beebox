@@ -170,3 +170,34 @@
     Open question: gentle, happy motion tops out at "cute". "Awesome" likely
     needs stakes and contrast: a build-up and a payoff, near misses, scale
     contrast, camera moves.
+
+- id: character-direction-review
+  kind: api
+  tier: topic
+  source: new
+  text: |
+    ## Directing an illustrated walk
+
+    1. Give the actor a destination, a stop and a reason to turn. Establish
+       the resting pose separately. A frozen passing step can look like a
+       stumble. Let one leg take the weight and give the hands a resting place.
+    2. Compare the skeleton, filled silhouette and finished drawing at the
+       same instant. If only the drawing looks awkward, inspect the neck,
+       sleeve ends, wrists, shoe pitch and overlap before changing the gait.
+    3. Hold time still and turn the camera through eight directions. Also
+       inspect frames just to either side of front and back. Sort arms by
+       shoulders and legs by hips independently. Turn hair, ears and face
+       together. Preserve left and right identity through the back view.
+    4. Run both directions past a fixed mark. During support, track the sole
+       in world coordinates. Check the toe through lift and landing. Mirror
+       shoe rotation with heading. Inspect a turn at speed and a pivot at rest.
+    5. Choose a consistent degree of stretch, drawing cadence and follow-through
+       for the piece. To convey fatigue try shorter travel, a longer transfer
+       of weight and a lower gaze together. Compare unlabelled versions at
+       normal speed before deciding whether the difference reads.
+
+    For a small sprite, draw front, three-quarter and profile heads around
+    the same neck pixel. Move the whole cluster as one. Blink by exchanging
+    marks within it. Inspect at native scale for recognition and enlarged
+    for stray pixels. See [the stamp example](helpers.md#draw-at-sprite-resolution)
+    and [the stride example](helpers.md#start-with-a-captured-stride).

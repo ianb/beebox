@@ -17,7 +17,7 @@ test("civil boundaries include short and long days, skipped and repeated hours a
 });
 
 test("a headless instant is unambiguous and cannot override a recording", () => {
-  const empty = { today: undefined };
+  const empty = {};
   for (const instant of ["2026-01-01", "2026-01-01T00:00", "2026-02-30T00:00:00Z"]) {
     assert.throws(() => clockOptions({ instant }, empty), /ISO instant/u);
   }
