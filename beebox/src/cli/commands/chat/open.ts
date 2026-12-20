@@ -1,6 +1,6 @@
 /**
  * `bbx chat open <card> --why "<reason>"` — open an existing card in front of
- * the person, beside the chat, through their visible chat client
+ * the person, beside the chat, through their open chat client
  * (`plan:agent-open-card`). The client opens it as if they had clicked a link
  * to it and keeps keyboard focus where it was. The chat shows the open, with
  * the reason, as its own row in the reply, read from this command's output.

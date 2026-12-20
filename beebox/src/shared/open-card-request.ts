@@ -3,7 +3,7 @@
  * asks the person's live chat client to open an existing card beside the chat.
  *
  * The CLI posts a request to `/api/chat/open/request`; the server broadcasts a
- * transient `open-card-request` bus event; the visible tab holding that chat
+ * transient `open-card-request` bus event; the tab holding that chat
  * session acks, opens the card, and answers on `/api/chat/open/:requestId`.
  */
 

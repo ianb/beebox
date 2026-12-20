@@ -1,7 +1,8 @@
 // # A tab answering `bbx chat open`
 //
 // The browser half of `plan:agent-open-card`. A tab acts only when it holds the
-// request's session and the page is visible. It opens only after the server
+// request's session; whether the person can see the page now does not matter.
+// It opens only after the server
 // accepted its ack, so a request already settled as `no-client` never changes
 // the screen. It answers where the card landed, or why it could not open.
 
@@ -30,13 +31,12 @@ interface Run {
   opened: ViewTarget[];
 }
 
-/** Run one request against a fake tab; `visibleAfterAck` models the page being hidden during the ack. */
-async function run(opts: { session?: string | null; visible?: boolean; visibleAfterAck?: boolean; switchedAfterAck?: boolean; ack?: OpenPostOutcome; openThrows?: boolean }): Promise<Run> {
+/** Run one request against a fake tab. */
+async function run(opts: { session?: string | null; switchedAfterAck?: boolean; ack?: OpenPostOutcome; openThrows?: boolean }): Promise<Run> {
   const result: Run = { posts: [], opened: [] };
   let acked = false;
   const deps: OpenCardDeps = {
     viewSession: opts.session === undefined ? "s1" : opts.session,
-    visible: () => (acked ? opts.visibleAfterAck ?? opts.visible ?? true : opts.visible ?? true),
     nowMs: () => NOW,
     channel: () => "web-desktop",
     workspaceIdentity: () => (acked && opts.switchedAfterAck === true ? "chat-b" : "chat-a"),
@@ -62,7 +62,7 @@ async function run(opts: { session?: string | null; visible?: boolean; visibleAf
 //
 // The target's query and fragment become the view state and the place to
 // scroll to, as for a chat link (`resolveContentTarget`).
-void test("a visible tab on the session acks, opens, and says where", async (t) => {
+void test("a tab on the session acks, opens, and says where", async (t) => {
   t.check(await run({}), {
     posts: [{ ack: true }, { shown: true, placement: "beside-chat", channel: "web-desktop" }],
     opened: [{ path: "_content/lessons/Electron_Shells.doc.card", viewer: null, params: {}, viewState: { step: 2 }, fragment: "exercise-2" }],
@@ -71,12 +71,11 @@ void test("a visible tab on the session acks, opens, and says where", async (t) 
 
 // ## Tabs that stay out of it
 //
-// Another conversation's tab, and a background browser tab, say nothing: the
-// agent hears `no-client` unless a screen the person can see takes it.
-void test("other sessions and hidden pages do not act", async (t) => {
-  t.check({ other: await run({ session: "s2" }), hidden: await run({ visible: false }), noSession: await run({ session: null }) }, {
+// Another conversation's tab says nothing: the agent hears `no-client` unless
+// a tab holding this conversation takes it.
+void test("other sessions do not act", async (t) => {
+  t.check({ other: await run({ session: "s2" }), noSession: await run({ session: null }) }, {
     other: { posts: [], opened: [] },
-    hidden: { posts: [], opened: [] },
     noSession: { posts: [], opened: [] },
   });
 });
@@ -97,9 +96,8 @@ void test("an ack the server refused stops the open", async (t) => {
 // Once acked, silence would read as `timeout`; a reason is better.
 //
 // A switch to another conversation during the ack must not put the card there.
-void test("hidden or switched during the ack, or a throwing open, is reported as failed", async (t) => {
-  t.check({ hiddenAfterAck: await run({ visibleAfterAck: false }), switched: await run({ switchedAfterAck: true }), throws: await run({ openThrows: true }) }, {
-    hiddenAfterAck: { posts: [{ ack: true }, { failed: "the page was hidden before the card could open" }], opened: [] },
+void test("switched during the ack, or a throwing open, is reported as failed", async (t) => {
+  t.check({ switched: await run({ switchedAfterAck: true }), throws: await run({ openThrows: true }) }, {
     switched: { posts: [{ ack: true }, { failed: "the person switched to another conversation before the card could open" }], opened: [] },
     throws: { posts: [{ ack: true }, { failed: "workspace not ready" }], opened: [] },
   });

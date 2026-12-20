@@ -3,9 +3,10 @@
  *
  * The server broadcasts a transient `open-card-request` carrying the target
  * chat session, the card, and a deadline. A tab
- * acts only when it holds exactly that session and the page is visible: a
- * background browser tab is not a screen the person is looking at, and its
- * `shown` would be false.
+ * acts only when it holds exactly that session. A page the person cannot see
+ * now (a background tab, a covered window) opens the card too: someone talking
+ * to the chat by voice often has the window covered, and the card is there
+ * when they look. Every tab on the session opens it.
  *
  * Order matters. The tab acks first and opens only when the server accepts
  * the ack: a 404 means the request already settled (`no-client`, timeout, or
@@ -39,8 +40,6 @@ export type OpenPostOutcome = "delivered" | "settled-elsewhere" | "rejected";
 
 export interface OpenCardDeps {
   viewSession: string | null;
-  /** Whether the person can see this page now (`document.visibilityState`). */
-  visible: () => boolean;
   nowMs: () => number;
   channel: () => ChatChannel;
   /** The conversation the workspace is showing now (the store's identity). */
@@ -53,22 +52,18 @@ export interface OpenCardDeps {
 /** Whether this tab should take the request at all. */
 function openCardRequestApplies(
   request: OpenCardRequest,
-  at: { viewSession: string | null; visible: boolean; nowMs: number },
+  at: { viewSession: string | null; nowMs: number },
 ): boolean {
-  return matchesRequestSession(request.session, at.viewSession) && at.visible && !isRequestExpired(request.expiresAt, at.nowMs);
+  return matchesRequestSession(request.session, at.viewSession) && !isRequestExpired(request.expiresAt, at.nowMs);
 }
 
 /** Ack, open, answer. Resolves when the tab has said everything it will say. */
 export async function fulfillOpenCardRequest(request: OpenCardRequest, deps: OpenCardDeps): Promise<void> {
-  if (!openCardRequestApplies(request, { viewSession: deps.viewSession, visible: deps.visible(), nowMs: deps.nowMs() })) return;
+  if (!openCardRequestApplies(request, { viewSession: deps.viewSession, nowMs: deps.nowMs() })) return;
   const identity = deps.workspaceIdentity();
   if ((await deps.post(request.requestId, { ack: true })) !== "delivered") return;
-  // The ack round trip took time; the page may have been hidden or the deadline passed meanwhile.
+  // The ack round trip took time; the deadline may have passed meanwhile.
   if (isRequestExpired(request.expiresAt, deps.nowMs())) return;
-  if (!deps.visible()) {
-    await deps.post(request.requestId, { failed: "the page was hidden before the card could open" });
-    return;
-  }
   // The person may have switched conversations while the ack was in flight;
   // the card must not land in the other one.
   if (deps.workspaceIdentity() !== identity) {
@@ -122,7 +117,6 @@ export function useOpenCardRequests(
   return useCallback((request: OpenCardRequest) => {
     void fulfillOpenCardRequest(request, {
       viewSession,
-      visible: () => document.visibilityState === "visible",
       nowMs: () => Date.now(),
       channel: currentChatChannel,
       workspaceIdentity: () => workspaceRef.current.workspaceIdentity(),

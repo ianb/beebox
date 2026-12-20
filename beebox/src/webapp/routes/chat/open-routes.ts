@@ -1,7 +1,7 @@
 /**
  * Agent-initiated card open (`bbx chat open`, `plan:agent-open-card`): the chat
  * agent puts an existing card in front of the person, beside the chat, through
- * the visible browser tab holding a specific chat session.
+ * the browser tab holding a specific chat session.
  *
  * POST /api/chat/open/request     — long-poll from `bbx chat open`
  * POST /api/chat/open/:requestId  — a tab's answer: JSON `{ack:true}`,
@@ -10,7 +10,7 @@
  *
  * The same shape as `ui-routes.ts`: the request parks in
  * {@link createPendingBrowserRequests} with a 2 s ack window, so `no-client`
- * (no visible tab took it) and `timeout` (a tab took it and never confirmed)
+ * (no tab took it) and `timeout` (a tab took it and never confirmed)
  * stay distinct. The id is minted server-side and broadcast on a transient
  * `open-card-request` bus event.
  *
@@ -44,7 +44,7 @@ const DEFAULT_TIMEOUT_MS = 15_000;
 /** Kept above {@link ACK_WINDOW_MS} so `no-client` can still resolve before the overall timeout. */
 const MIN_TIMEOUT_MS = 3_000;
 const MAX_TIMEOUT_MS = 60_000;
-/** How long a request waits for a visible tab to ack before resolving `no-client`. */
+/** How long a request waits for a tab to ack before resolving `no-client`. */
 const ACK_WINDOW_MS = 2_000;
 
 /** A pending id is always a `crypto.randomUUID`. */
