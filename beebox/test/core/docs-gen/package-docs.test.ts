@@ -17,7 +17,7 @@ import { cardSchema } from "../../../src/exports/cards.js";
 import { z } from "zod";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { DAPPLE_MSG_MIGRATION_DOC, DAPPLE_TOPICS, dappleBoxDoc } from "../../../src/core/docs-gen/package-docs/dapple-doc.js";
+import { DAPPLE_TOPICS, dappleBoxDoc } from "../../../src/core/docs-gen/package-docs/dapple-doc.js";
 import { engineDocs, ensurePackageDocs, engineDocFilenames, replaceDirContents } from "../../../src/core/docs-gen/package-docs/core.js";
 import { BOX_PACKAGE_DOCS } from "../../../src/core/docs-gen/shared.js";
 import { cardSchemas } from "../../../src/schemas.js";
@@ -32,9 +32,8 @@ void test("Every built-in schema with instructions has a doc, and the index list
 
   const index = byName.get("README.md") ?? "";
   // One index row per doc (every doc but the index itself), except dapple's topic files: dapple.md
-  // indexes them (plan:dapple-doc-staging); and its Msg migration note, which the type error that needs
-  // it names (plan:dapple-wheel-and-pinch). The list is the docs missing a row.
-  const topics = new Set([...DAPPLE_TOPICS.map((topic) => dappleBoxDoc(topic)), DAPPLE_MSG_MIGRATION_DOC]);
+  // indexes them (plan:dapple-doc-staging). The list is the docs missing a row.
+  const topics = new Set(DAPPLE_TOPICS.map((topic) => dappleBoxDoc(topic)));
   t.check(docs.filter((d) => d.filename !== "README.md" && !topics.has(d.filename) && !index.includes(`| \`${d.filename}\` |`)).map((d) => d.filename), []);
 
   // The index tells the agent where it is from a box. The index is a large generated text, so the check is narrow.

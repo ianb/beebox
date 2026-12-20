@@ -44,7 +44,7 @@ const job = (over: Partial<FigureJob>): FigureJob => ({
 const module = (accepts: Record<string, unknown>) =>
   toTeaModule({ accepts, size: { width: 10, height: 10 }, init: () => 0, update: (m: unknown) => m, draw: () => null, ...(accepts["time"] === "request" ? { wake: () => "never" } : {}) });
 
-void test("The run's options: --ticks only when given, the inputs file's clock or today, and its motion line", (t) => {
+void test("The run's options: --ticks only when given, the inputs file's clock or --date, and its motion line", (t) => {
   const timed = module({ time: "always", params: { speed: { type: "number", min: 0, max: 5, default: 1 }, go: { type: "button" } } });
   const plain = runOptions({ module: timed, job: job({ cardDefaults: { speed: 2, go: true } }), script: parseTeaScript([], timed.params) });
   // No ticks key at all: dapple picks the horizon by the figure's time. A card default for a button is not a start value.

@@ -4,11 +4,9 @@
  * in every state, so a figure that cannot draw keeps the card's description
  * (page) or the embed's `![caption]` (embed).
  *
- * The notices (dapple box figures plan, "When it goes wrong"): a figure
- * written for the earlier dapple and a device without WebGPU each get a
- * plain-words warning; any other failure keeps the technical "Figure error".
- * The outdated notice is for learners, so its technical line goes only to the
- * console warning (view.tsx) and to `bbx figure run`.
+ * The notices (dapple box figures plan, "When it goes wrong"): a device
+ * without WebGPU gets a plain-words warning; any other failure keeps the
+ * technical "Figure error".
  */
 
 import type { ReactNode } from "react";
@@ -63,10 +61,6 @@ const CANNOT_DRAW = "This figure can't draw on this device";
 
 /** The warning texts, by kind. */
 const WARNINGS = {
-  outdated: {
-    heading: "This figure is being updated",
-    text: "It will be back soon.",
-  },
   "no-webgpu": {
     heading: CANNOT_DRAW,
     text: "It draws with WebGPU, which this browser or device does not offer. Updating the browser or the operating system may add it, or the figure may work on another device.",

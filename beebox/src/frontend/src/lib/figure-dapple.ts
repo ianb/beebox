@@ -55,10 +55,11 @@ const MODULE_TYPES_FOR: Record<FigureParamType, readonly string[]> = { string: [
  * The activity detail for one recorded input, or null when it says nothing
  * the agent should hear: a param change names the param and its value; any
  * other input counts only when the figure marked it handled, and a pointer
- * input adds the innermost named drawing it landed on.
+ * input adds the innermost named drawing it landed on. An input dapple
+ * replays after a seek back is not reported again.
  */
 function figureActivityDetail(event: EmittedEvent): string | null {
-  if (event.type === "wheel" || event.type === "pinch") return null;
+  if (event.replayed === true || event.type === "wheel" || event.type === "pinch") return null;
   let detail: string;
   if (event.type === "param") detail = `set ${event.name} = ${String(event.value)}`;
   else if (event.handled !== undefined && event.handled.length > 0) {
@@ -164,9 +165,9 @@ export function wrapDappleLib<L extends Pick<DappleLib, "mountFigure">>(lib: L, 
 
 /** What the card shows in a figure's place when it cannot draw (dapple box figures plan, C3). */
 export interface FigureNotice {
-  /** `outdated`: written for the earlier dapple; `no-webgpu`, `no-adapter`: this device cannot draw it; `error`: anything else. */
-  kind: "outdated" | "no-webgpu" | "no-adapter" | "error";
-  /** The technical line: for `outdated`, the retired spelling (`<call> was removed: <replacement>`, `<name> was renamed to <name>`). */
+  /** `no-webgpu`, `no-adapter`: this device cannot draw it; `error`: anything else. */
+  kind: "no-webgpu" | "no-adapter" | "error";
+  /** The technical line. */
   detail: string;
 }
 
@@ -178,9 +179,6 @@ export interface FigureNotice {
 export function figureNotice(error: unknown): FigureNotice {
   if (typeof error === "string") return { kind: "error", detail: error };
   const name = isRecord(error) && typeof error.name === "string" ? error.name : "";
-  if (name === "RemovedCallError" && isRecord(error) && typeof error.call === "string" && typeof error.replacement === "string") {
-    return { kind: "outdated", detail: `${error.call} was removed: ${error.replacement}` };
-  }
   const detail = errorMessage(error);
   if (name === "NoWebGpuError") return { kind: "no-webgpu", detail };
   if (name === "NoGpuAdapterError") return { kind: "no-adapter", detail };

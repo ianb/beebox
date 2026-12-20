@@ -4,8 +4,7 @@
  *
  * The card's `entry` (e.g. `attach/figure.ts`) is resolved against the card
  * path, compiled by `/api/figure/module.js`, and dynamically imported. Compile
- * errors arrive as a `figureError` export (with `figureOutdated` when a
- * dapple type error names a retired spelling); a dapple figure's manifest
+ * errors arrive as a `figureError` export; a dapple figure's manifest
  * arrives as `bbxFigureManifest`. Runtime/mount errors are
  * caught by the harness and surfaced through this component's notice state
  * (the React error boundary is only a backstop for synchronous render throws).
@@ -42,8 +41,6 @@ import { FigureLayout, FigureNotice } from "./FigureLayout";
 interface FigureModule {
   default?: FigureSketch;
   figureError?: string;
-  /** The retired spelling a dapple type error names: the figure was written for the earlier dapple. */
-  figureOutdated?: string;
   /** A dapple figure's `dapple.json`, the fields its mount reads. */
   bbxFigureManifest?: FigureManifest;
 }
@@ -60,7 +57,6 @@ function parseRuntime(value: unknown): FigureRuntime | null {
 
 /** The notice for a module the route compiled: a compile or type error, or none. */
 function moduleNotice(imported: FigureModule): NoticeInfo | null {
-  if (imported.figureOutdated !== undefined) return { kind: "outdated", detail: imported.figureOutdated };
   return imported.figureError === undefined ? null : { kind: "error", detail: imported.figureError };
 }
 
@@ -84,13 +80,7 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
   const [mod, setMod] = useState<FigureModule | null>(null);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<NoticeInfo | null>(null);
-  // One console warning per outdated figure, with the card path: it reaches
-  // the box's client debug log, where the agent can find it.
-  const showNotice = useCallback((next: NoticeInfo | null) => {
-    if (next?.kind === "outdated") console.warn(`figure ${data.path}: needs regenerating: ${next.detail}`);
-    setNotice(next);
-  }, [data.path]);
-  const onFigureError = useCallback((error: unknown) => { showNotice(figureNotice(error)); }, [showNotice]);
+  const onFigureError = useCallback((error: unknown) => { setNotice(figureNotice(error)); }, []);
   // Cache-bust suffix for re-imports; bumped per (re)load. Starts at 0 — the
   // first loadModule() writes a real timestamp (Date.now() in render is barred
   // by react-hooks purity).
@@ -101,7 +91,7 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
   const loadModule = useCallback(async () => {
     if (entryPath === "") {
       loads.supersede();
-      showNotice({ kind: "error", detail: "Figure card is missing a valid `entry` source pointer" });
+      setNotice({ kind: "error", detail: "Figure card is missing a valid `entry` source pointer" });
       setLoading(false);
       return;
     }
@@ -112,11 +102,11 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
     await loads.run(async () => await import(/* @vite-ignore */ url) as FigureModule, (outcome) => {
       if (outcome.ok) {
         setMod(outcome.value);
-        showNotice(moduleNotice(outcome.value));
-      } else showNotice(figureNotice(errorMessage(outcome.error)));
+        setNotice(moduleNotice(outcome.value));
+      } else setNotice(figureNotice(errorMessage(outcome.error)));
       setLoading(false);
     });
-  }, [apiBase, entryPath, showNotice, loads]);
+  }, [apiBase, entryPath, loads]);
 
   useEffect(() => {
     void loadModule();

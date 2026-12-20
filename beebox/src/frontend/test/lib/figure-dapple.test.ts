@@ -12,7 +12,7 @@
 import "../helpers/dom-globals.js";
 import { test, type Test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { NoGpuAdapterError, NoWebGpuError, RemovedCallError, SketchMountError, type EmittedEvent, type MountFigureOptions, type MountHandle } from "@ianb/dapple/browser";
+import { NoGpuAdapterError, NoWebGpuError, SketchMountError, type EmittedEvent, type MountFigureOptions, type MountHandle } from "@ianb/dapple/browser";
 import { figureNotice, wrapDappleLib } from "../../src/lib/figure-dapple.js";
 
 /** The host's error handler, for the tests that raise no error. */
@@ -24,6 +24,7 @@ function fakeLib() {
   const handle: MountHandle = Object.assign(() => {}, {
     accepts: { time: "none" as const }, nextWake: undefined, asleepUntil: undefined, clockExpiresAt: undefined, atRest: false, suspended: true,
     setParam: () => {}, press: () => {}, dispose: () => {},
+    paused: true, setPaused: () => {}, tick: 0, furthestTick: 0, seed: undefined, params: {}, restart: () => {}, seek: () => {}, recording: () => ({ seed: 0, tick: 0, at: 0, exact: true, params: {}, inputs: [] }),
   });
   return { calls, lib: { mountFigure: (_mount: HTMLElement, opts: MountFigureOptions) => { calls.push(opts); return handle; } } };
 }
@@ -174,6 +175,20 @@ void test("wheel and pinch inputs report nothing", async (t) => {
   t.check(reports, ["pressed open on park"]);
 });
 
+// After a seek back, dapple plays recorded inputs again and marks each
+// `replayed`; the learner did not make them now, so the card does not report
+// them. The figure's own onEvent still hears them.
+void test("replayed inputs report nothing", async (t) => {
+  const reports: string[] = [];
+  const heard: number[] = [];
+  const { calls, lib } = fakeLib();
+  wrapDappleLib(lib, { onError, declared: [], module: {}, report: (_kind, detail) => void reports.push(detail ?? "") }).mountFigure(mount, { onEvent: (event) => void heard.push(event.tick) });
+  calls[0]?.onEvent?.({ tick: 1, type: "param", name: "mass", value: 2 });
+  calls[0]?.onEvent?.({ tick: 1, type: "param", name: "mass", value: 2, replayed: true });
+  calls[0]?.onEvent?.({ tick: 3, type: "mousedown", x: 4, y: 5, handled: ["open"], changed: true, targets: ["park"], replayed: true });
+  t.check({ reports, heard }, { reports: ["set mass = 2"], heard: [1, 1, 3] });
+});
+
 // A mount failure goes to the card first, then to the figure's own onError,
 // each in its own try: a figure callback that throws cannot keep the error
 // from the card, and its throw is logged.
@@ -201,18 +216,16 @@ void test("a mount error reaches the host when the figure has no onError", async
 });
 
 // dapple's own error classes. The card matches them by name, since they
-// arrive from a lazily loaded chunk. The notice kinds: a removed call is `outdated` with its replacement line;
-// no WebGPU and no adapter each have their own kind; anything else, and a
-// compile error string from the module route, is `error`.
+// arrive from a lazily loaded chunk. The notice kinds: no WebGPU and no
+// adapter each have their own kind; anything else, and a compile error
+// string from the module route, is `error`.
 void test("figureNotice picks the notice by the error's name", async (t) => {
   t.check([
-    figureNotice(new RemovedCallError({ call: "d.cache", replacement: "use d.symbol" })),
     figureNotice(new NoWebGpuError()),
     figureNotice(new NoGpuAdapterError({ browser: true })),
     figureNotice(new SketchMountError({ detail: "module must be a TEA figure module object with a draw export" })),
     figureNotice("Build failed with 1 error"),
   ], [
-    { kind: "outdated", detail: "d.cache was removed: use d.symbol" },
     { kind: "no-webgpu", detail: "no WebGPU: this browser has no navigator.gpu, so the figure cannot draw (dapple figures need WebGPU)" },
     { kind: "no-adapter", detail: "no GPU adapter: the browser has WebGPU but gave no adapter, so the figure cannot draw. Possible causes: the GPU is blocked for this browser or site, or unavailable" },
     { kind: "error", detail: "mountFigure: module must be a TEA figure module object with a draw export" },

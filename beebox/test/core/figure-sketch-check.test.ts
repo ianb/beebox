@@ -1,9 +1,9 @@
 // # Figure sketch check
 //
 // `checkFigureSketch` type-checks a dapple figure's entry against dapple's
-// figure contract. Box figures may use dapple's helper modules, and a figure
-// written for an earlier dapple is told apart from one with an ordinary type
-// error: its `removed` line drives the card's "being updated" notice.
+// figure contract. Box figures may use dapple's helper modules. A figure
+// written for an earlier dapple fails as any figure with an unknown name
+// does: dapple dropped its hints for retired names (CHANGELOG, December 2026).
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
@@ -45,8 +45,7 @@ void test("A figure that imports every helper subpath passes the check.", async 
 
 // A figure written for the earlier dapple: a standalone `params` export,
 // `canvas`, `View`/`Util`, a `trigger` param and the factory's `mountSketch`
-// (the old smoke fixture and starter, cut down). The checker names each
-// retired spelling; the first one becomes `removed`, the card's notice.
+// (the old smoke fixture and starter, cut down). It fails with plain type errors.
 const OLD_FIGURE = `import type { DeepReadonly, Msg, ParamsDecl, RootDrawing, Util, View } from "@ianb/dapple";
 export const params = { reset: { type: "trigger" } } as const satisfies ParamsDecl;
 export const canvas = { width: 60, height: 40 };
@@ -56,17 +55,23 @@ export function draw(v: View, m: DeepReadonly<number>): RootDrawing { return [v.
 export default (cl, { mount, figure }) => cl.mountSketch(mount, { module: { params, canvas, init, update, draw }, initialParams: figure.params });
 `;
 
-void test("A figure in the earlier dapple's spellings is outdated.", async (t) => {
+void test("A figure in the earlier dapple's spellings fails with plain type errors.", async (t) => {
   const result = await check(OLD_FIGURE);
-  t.check(result.ok ? undefined : result.removed, "move the \"params\" export into accepts");
+  t.check(result.ok ? undefined : result.own, [
+    "figure.ts:1:59 - error TS2305: Module '\"@ianb/dapple\"' has no exported member 'Util'.",
+    "figure.ts:1:65 - error TS2305: Module '\"@ianb/dapple\"' has no exported member 'View'.",
+    "figure.ts:2:34 - error TS2322: Type '\"trigger\"' is not assignable to type '\"boolean\" | \"button\" | \"number\" | \"select\" | \"text\"'.",
+    "figure.ts - error TS2322: the update message (use Msg<typeof accepts>) does not fit the figure contract (TeaModule, with the model init returns and the declared params): Type 'true' is not assignable to type 'false'.",
+    "figure.ts:7:46 - error: mountSketch is not in the dapple library: call dapple.mountFigure",
+  ]);
 });
 
-// Each shape of line the checker prints for a retired spelling, one per
-// figure: the current figure above with one old spelling put back. The
-// `canvas` export's line is rephrased as the loader says it. A factory that
-// still calls `mountSketch` type-checks (its parameters are implicit `any`)
-// and would fail only in the browser, so the check refuses it itself.
-void test("Each retired spelling is named as the figure's removed line.", async (t) => {
+// The current figure above with one old spelling put back. A retired name in
+// a typed position is an unknown name; a retired export (`canvas`,
+// `activity`) is an export dapple does not know, so it is ignored. A factory
+// that still calls `mountSketch` type-checks (its parameters are implicit
+// `any`) and would fail only in the browser, so the check refuses it itself.
+void test("Each retired spelling fails as an unknown name, or passes when dapple ignores it.", async (t) => {
   const variants: Record<string, string> = {
     params: HELPERS_FIGURE.replace("export const accepts = { time: \"always\" }", "export const params = {};\nexport const accepts = { time: \"always\" }"),
     canvas: HELPERS_FIGURE.replace("export function init", "export const canvas = { width: 60, height: 40 };\nexport function init"),
@@ -77,34 +82,32 @@ void test("Each retired spelling is named as the figure's removed line.", async 
     cache: HELPERS_FIGURE.replace("return [d.circle", "return [d.cache(\"ring\", 10, 10, () => null), d.circle"),
     mountSketch: HELPERS_FIGURE.replace("dapple.mountFigure(", "dapple.mountSketch("),
   };
-  const removed: Record<string, string | undefined> = {};
+  // The first error line of each; "passes" for a clean check.
+  const outcomes: Record<string, string | undefined> = {};
   for (const [name, source] of Object.entries(variants)) {
     const result = await check(source);
-    removed[name] = result.ok ? "(passes)" : result.removed;
+    outcomes[name] = result.ok ? "passes" : result.own[0];
   }
-  t.check(removed, {
-    params: "move the \"params\" export into accepts",
-    canvas: "the canvas export was renamed to size",
-    view: "View was renamed to DrawTools",
-    trigger: "params.reset: type \"trigger\" was renamed to \"button\"",
-    message: "msg.type \"mousedown\" was removed: input messages are grouped now ({ type: \"pointer\", phase: \"down\" }, { type: \"key\", phase: \"down\" }); migrate the sketch by dapple-msg-categories.md (box-docs)",
-    activity: "the activity export was renamed to summary",
-    cache: "d.cache was removed: use d.symbol({ key, width, height, deps }, body) and d.use(symbol, x, y) (dapple docs, draw-symbols)",
-    mountSketch: "mountSketch was renamed to mountFigure",
+  t.check(outcomes, {
+    params: "passes",
+    canvas: "passes",
+    view: "figure.ts:1:47 - error TS2305: Module '\"@ianb/dapple\"' has no exported member 'View'.",
+    trigger: "figure.ts - error TS2322: dapple: params.reset: \"type\" must be number|boolean|select|text|button",
+    message: "figure.ts:9:106 - error TS2367: This comparison appears to be unintentional because the types '\"tick\"' and '\"mousedown\"' have no overlap.",
+    activity: "passes",
+    cache: "figure.ts:12:13 - error TS2339: Property 'cache' does not exist on type 'DrawTools'.",
+    mountSketch: "figure.ts:14:54 - error: mountSketch is not in the dapple library: call dapple.mountFigure",
   });
 });
 
 // A migrated figure may say what it used to call; only a call counts.
-void test("A comment that mentions mountSketch( does not mark a migrated figure outdated.", async (t) => {
+void test("A comment that mentions mountSketch( is not an error.", async (t) => {
   const result = await check(`// Before December 2026 this called cl.mountSketch(mount, …).\n/* mountSketch(x) */\n${HELPERS_FIGURE}`);
   t.check(result.ok, true);
 });
 
-// An ordinary type error in a current figure is an error, not an outdated figure.
-void test("An ordinary type error in a current figure is not outdated.", async (t) => {
+// An ordinary type error in a current figure is reported as the entry's own.
+void test("An ordinary type error in a current figure is the entry's own error.", async (t) => {
   const result = await check(HELPERS_FIGURE.replace("const [x, y]", "const label: number = \"4\";\n  const [x, y]"));
-  t.check(result.ok ? undefined : { own: result.own, removed: result.removed }, {
-    own: ["figure.ts:11:9 - error TS2322: Type 'string' is not assignable to type 'number'."],
-    removed: undefined,
-  });
+  t.check(result.ok ? undefined : result.own, ["figure.ts:11:9 - error TS2322: Type 'string' is not assignable to type 'number'."]);
 });

@@ -15,7 +15,7 @@ import { FigureLayout, FigureNotice } from "../../../src/components/FigureView/F
 
 globalThis.React = React;
 
-const OUTDATED = { kind: "outdated", detail: "d.cache was removed: use d.symbol" } as const;
+const NO_ADAPTER = { kind: "no-adapter", detail: "no GPU adapter" } as const;
 
 /** The page's visible text, one entry per text run. */
 function text(html: string): string[] {
@@ -27,13 +27,12 @@ void test("page mode keeps the description below a notice", async (t) => {
     mode: "page",
     caption: undefined,
     description: React.createElement("p", null, "Balance the reaction by dragging molecules."),
-    children: React.createElement(FigureNotice, { notice: OUTDATED }),
+    children: React.createElement(FigureNotice, { notice: NO_ADAPTER }),
   }));
-  // The learner sees no technical line: `d.cache was removed` goes only to
-  // the console warning and `bbx figure run` (boxholder's wording, Checkpoint 5).
+  // A warning shows no technical line: the detail goes only to the console.
   t.check(text(html), [
-    "This figure is being updated",
-    "It will be back soon.",
+    "This figure can&#x27;t draw on this device",
+    "This browser has WebGPU turned off, or has no graphics hardware it can use for it.",
     "Balance the reaction by dragging molecules.",
   ]);
   t.check(/role="(\w+)"/u.exec(html)?.[1], "status");

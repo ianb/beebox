@@ -7,17 +7,16 @@
  * Read from the sibling `dapple/` package at build time; doc names are
  * rewritten to the box-docs names (an example link to its section of
  * `dapple-examples.md`), and other links into dapple's source tree
- * become plain text. A packed install has no sibling `dapple/`: there the
- * copy built into its `box-docs/` is used, so the topic names are a constant.
+ * become plain text. The pictures in its `docs/` that the docs show ship
+ * beside them as `dapple-<name>`. A packed install has no sibling `dapple/`:
+ * there the copy built into its `box-docs/` is used, so the topic and picture
+ * names are constants.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PACKAGE_ROOT } from "../../../lib/package-root.js";
 import { invariant } from "../../../shared/invariant.js";
 import { PACKAGE_DOCS_DIR_NAME } from "../shared.js";
-import { DAPPLE_MSG_MIGRATION_DOC } from "../../figure-sketch-check.js";
-
-export { DAPPLE_MSG_MIGRATION_DOC };
 
 const DAPPLE_DIR = join(PACKAGE_ROOT, "..", "dapple");
 
@@ -35,6 +34,21 @@ export const DAPPLE_TOPICS = [
  * link them, a box factory calls the `mountFigure` the first describes, and a box manifest's `renderers` are in the second.)
  */
 const DEV_ONLY_TOPICS = new Set<string>(["references"]);
+
+/** dapple's pictures in `docs/` (`brush-strokes.md` shows one). A test checks this against `docs/`. */
+export const DAPPLE_DOC_IMAGES = ["brush-samples.jpg"] as const;
+
+/** The box-docs file name of a dapple picture. */
+const dappleBoxImage = (name: string): string => `dapple-${name}`;
+
+/** The pictures the dapple box docs show, by box-docs file name. */
+export function generateDappleDocImages(): { filename: string; bytes: Buffer }[] {
+  return DAPPLE_DOC_IMAGES.map((name) => {
+    const filename = dappleBoxImage(name);
+    const from = existsSync(DAPPLE_DIR) ? join(DAPPLE_DIR, "docs", name) : join(PACKAGE_ROOT, PACKAGE_DOCS_DIR_NAME, filename);
+    return { filename, bytes: readFileSync(from) };
+  });
+}
 
 /** The box-docs file name of a dapple doc (`start` or a topic). */
 export const dappleBoxDoc = (name: string): string => (name === "start" ? "dapple.md" : `dapple-${name}.md`);
@@ -54,9 +68,13 @@ const BOX_NOTE = `> **In a box:** this is part of dapple's own reference, writte
 
 const DOC_NAMES = new Set<string>(["start", ...DAPPLE_TOPICS]);
 
-/** Rename dapple doc names (`perf.md`, `docs/perf.md`; not part of another path or name) to their box-docs names. */
+const IMAGE_NAMES = new Set<string>(DAPPLE_DOC_IMAGES);
+
+/** Rename dapple doc and picture names (`perf.md`, `docs/perf.md`; not part of another path or name) to their box-docs names. */
 const boxNames = (text: string): string =>
-  text.replace(/(?<![\w.-])(?:docs\/)?([a-z][a-z-]*)\.md\b/gu, (m, name: string) => (DOC_NAMES.has(name) ? dappleBoxDoc(name) : m));
+  text
+    .replace(/(?<![\w.-])(?:docs\/)?([a-z][a-z-]*)\.md\b/gu, (m, name: string) => (DOC_NAMES.has(name) ? dappleBoxDoc(name) : m))
+    .replace(/(?<![\w.-])(?:docs\/)?([a-z][a-z-]*\.(?:jpg|png))\b/gu, (m, name: string) => (IMAGE_NAMES.has(name) ? dappleBoxImage(name) : m));
 
 /** Rewrite a produced doc's links (relative to `docs/`) for box-docs. */
 function boxLinks(markdown: string): string {
@@ -114,13 +132,6 @@ export function generateDappleTopicDocs(): { filename: string; readWhen: string;
     invariant(holds !== undefined, `dapple.md has no index line for ${topic}`);
     return { filename: dappleBoxDoc(topic), readWhen: `dapple topic file, indexed in dapple.md: ${holds}.`, content };
   });
-}
-
-/** `dapple-msg-categories.md`: the mechanical migration a figure written for the old message names follows. */
-export function generateDappleMsgMigrationDoc(): string {
-  if (!existsSync(DAPPLE_DIR)) return readFileSync(join(PACKAGE_ROOT, PACKAGE_DOCS_DIR_NAME, DAPPLE_MSG_MIGRATION_DOC), "utf8");
-  const text = readFileSync(join(DAPPLE_DIR, "history", "2026-11-27-migration-msg-categories.md"), "utf8");
-  return text.replaceAll("`cli run`, or `bbx figure run` in a box", "`bbx figure run <card>`");
 }
 
 const EXAMPLES_DIR = join(DAPPLE_DIR, "src", "examples");

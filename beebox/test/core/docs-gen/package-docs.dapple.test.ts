@@ -6,6 +6,7 @@
 // `dapple-<topic>.md`, except the dev-only references; only `dapple.md`
 // gets a row in the box-docs index, and every shipped topic file goes to the
 // public export with a `readWhen`.
+// The pictures in its `docs/` ship beside them as `dapple-<name>`.
 // `dapple-examples.md` holds a section for every example, and every
 // example link in the docs and README.md names one that exists. In the box
 // docs every link lands on a box doc and heading that exist, and no link is
@@ -16,11 +17,14 @@ import "@ianbicking/tap-check/tap";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { PACKAGE_ROOT } from "../../../src/lib/package-root.js";
+import { sha256Hex } from "../../../src/lib/content-hash.js";
 import {
+  DAPPLE_DOC_IMAGES,
   DAPPLE_TOPICS,
   dappleBoxDoc,
   dappleExampleNames,
   generateDappleDoc,
+  generateDappleDocImages,
   generateDappleExamplesDoc,
   generateDappleTopicDocs,
 } from "../../../src/core/docs-gen/package-docs/dapple-doc.js";
@@ -37,7 +41,7 @@ const LINK = /]\(([^\s)]+)\)/g;
 const linked = (text: string, pattern: RegExp): string[] => [...text.matchAll(pattern)].map((m) => m[1] ?? "");
 const distinct = (names: readonly string[]): string[] => [...new Set(names)].toSorted();
 const read = (rel: string): string => fs.readFileSync(path.join(DAPPLE, rel), "utf8");
-const EXAMPLES = ["answer-box", "bounce", "brushes", "callouts", "creature", "effects", "images", "lamps", "looks", "motion", "night-room", "orbit", "paint", "paint-mixing", "pan-zoom", "pendulum", "pinwheel", "regions", "scale", "shader", "sound", "town-map"];
+const EXAMPLES = ["answer-box", "bounce", "brush-samples", "brushes", "callouts", "creature", "effects", "images", "lamps", "looks", "motion", "night-room", "orbit", "paint", "paint-mixing", "pan-zoom", "pendulum", "pinwheel", "regions", "scale", "shader", "sound", "town-map"];
 const produced = (): string[] => fs.readdirSync(path.join(DAPPLE, "docs")).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -".md".length));
 
 /** The dapple box docs, by box-docs file name. */
@@ -50,6 +54,15 @@ const anchors = (markdown: string): Set<string> =>
 
 void test("the topic list is dapple's docs/ less start.md", async (t) => {
   t.check(produced().filter((n) => n !== "start").toSorted(), [...DAPPLE_TOPICS].toSorted());
+});
+
+void test("the pictures are dapple's docs/ files other than Markdown, each shipped with its bytes", async (t) => {
+  const pictures = fs.readdirSync(path.join(DAPPLE, "docs")).filter((f) => !f.endsWith(".md"));
+  t.check(pictures.toSorted(), [...DAPPLE_DOC_IMAGES].toSorted());
+  t.check(
+    generateDappleDocImages().map((i) => ({ filename: i.filename, sha256: sha256Hex(i.bytes) })),
+    DAPPLE_DOC_IMAGES.map((name) => ({ filename: `dapple-${name}`, sha256: sha256Hex(fs.readFileSync(path.join(DAPPLE, "docs", name))) })),
+  );
 });
 
 void test("the examples doc has a section for every example, in name order", async (t) => {
@@ -68,7 +81,7 @@ void test("every example link in docs/ and README.md names an example that exist
 void test("in the box docs, every link lands on a box doc and heading that exist, and none is dropped", async (t) => {
   const docs = boxDocs();
   const examples = generateDappleExamplesDoc();
-  const others = new Map([["dapple-examples.md", examples], ["card-figure.md", "## Checking a dapple figure\n"]]);
+  const others = new Map([["dapple-examples.md", examples], ["card-figure.md", "## Checking a dapple figure\n"], ...generateDappleDocImages().map((i) => [i.filename, ""] as const)]);
   const broken: string[] = [];
   const dropped: string[] = [];
   for (const [file, content] of docs) {
