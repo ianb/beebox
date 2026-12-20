@@ -194,12 +194,13 @@ export function engineDocs(options?: { packageRoot?: string }): EngineDoc[] {
 }
 
 /**
- * Filenames the package holds. `generateDocs` unlinks these from a box's
+ * The doc filenames the package holds. `generateDocs` unlinks these from a box's
  * `DOCS_DIR`, so a box upgraded from the engine that used to write them there
- * doesn't keep a stale copy beside the live one.
+ * doesn't keep a stale copy beside the live one. The pictures are left out: no
+ * engine wrote them into a box.
  */
 export function engineDocFilenames(): string[] {
-  return [...engineDocs().map((d) => d.filename), ...engineDocImages().map((i) => i.filename)];
+  return engineDocs().map((d) => d.filename);
 }
 
 export function docsFingerprint(docs: EngineDoc[], images: readonly EngineDocImage[]): string {

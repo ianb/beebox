@@ -62,7 +62,7 @@ void test("A figure in the earlier dapple's spellings fails with plain type erro
     "figure.ts:1:65 - error TS2305: Module '\"@ianb/dapple\"' has no exported member 'View'.",
     "figure.ts:2:34 - error TS2322: Type '\"trigger\"' is not assignable to type '\"boolean\" | \"button\" | \"number\" | \"select\" | \"text\"'.",
     "figure.ts - error TS2322: the update message (use Msg<typeof accepts>) does not fit the figure contract (TeaModule, with the model init returns and the declared params): Type 'true' is not assignable to type 'false'.",
-    "figure.ts:7:46 - error: mountSketch is not in the dapple library: call dapple.mountFigure",
+    "figure.ts:7:46 - error: Property 'mountSketch' does not exist on the dapple library.",
   ]);
 });
 
@@ -96,13 +96,13 @@ void test("Each retired spelling fails as an unknown name, or passes when dapple
     message: "figure.ts:9:106 - error TS2367: This comparison appears to be unintentional because the types '\"tick\"' and '\"mousedown\"' have no overlap.",
     activity: "passes",
     cache: "figure.ts:12:13 - error TS2339: Property 'cache' does not exist on type 'DrawTools'.",
-    mountSketch: "figure.ts:14:54 - error: mountSketch is not in the dapple library: call dapple.mountFigure",
+    mountSketch: "figure.ts:14:54 - error: Property 'mountSketch' does not exist on the dapple library.",
   });
 });
 
-// A migrated figure may say what it used to call; only a call counts.
-void test("A comment that mentions mountSketch( is not an error.", async (t) => {
-  const result = await check(`// Before December 2026 this called cl.mountSketch(mount, …).\n/* mountSketch(x) */\n${HELPERS_FIGURE}`);
+// A migrated figure may say what it used to call; only a property call counts.
+void test("A comment or a string that mentions mountSketch( is not an error.", async (t) => {
+  const result = await check(`// Before December 2026 this called cl.mountSketch(mount, …).\n/* mountSketch(x) */\nexport const note = "mountSketch(";\n${HELPERS_FIGURE}`);
   t.check(result.ok, true);
 });
 

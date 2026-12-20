@@ -34,7 +34,7 @@ export interface FigureJob {
   inputs: string | undefined;
   /** `--ticks`; undefined leaves the horizon to dapple, which has a default for each kind of time. */
   ticks: number | undefined;
-  /** `--date` for `u.clock.date`; without it, the inputs file's `today` line or dapple's default. */
+  /** `--date` for `u.clock.date`; without it, dapple's default; an inputs file's `clock-start` refuses it. */
   date: string | undefined;
   every: number;
   /** Capture snapshots only (and every `every`-th tick), or the last image when no snapshot ran; false with `--capture-inputs`. */

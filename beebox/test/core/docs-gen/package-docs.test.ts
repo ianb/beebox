@@ -18,7 +18,7 @@ import { z } from "zod";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { DAPPLE_TOPICS, dappleBoxDoc } from "../../../src/core/docs-gen/package-docs/dapple-doc.js";
-import { engineDocs, ensurePackageDocs, engineDocFilenames, replaceDirContents } from "../../../src/core/docs-gen/package-docs/core.js";
+import { engineDocImages, engineDocs, ensurePackageDocs, engineDocFilenames, replaceDirContents } from "../../../src/core/docs-gen/package-docs/core.js";
 import { BOX_PACKAGE_DOCS } from "../../../src/core/docs-gen/shared.js";
 import { cardSchemas } from "../../../src/schemas.js";
 
@@ -72,7 +72,7 @@ void test("ensurePackageDocs writes once, then reports current; a changed finger
   t.check(await readdir(packageRoot), ["box-docs"]);
 
   // The filenames the box pruner uses are exactly what the package holds
-  t.check(files.filter((f) => f !== ".hash").toSorted(), engineDocFilenames().toSorted());
+  t.check(files.filter((f) => f !== ".hash").toSorted(), [...engineDocFilenames(), ...engineDocImages().map((i) => i.filename)].toSorted());
 
   await rm(packageRoot, { recursive: true, force: true });
 });

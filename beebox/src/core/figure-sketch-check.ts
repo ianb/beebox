@@ -48,10 +48,10 @@ function dappleRoot(): string {
 const IMPLICIT_ANY_PARAM = new Set([7006, 7031]);
 
 /** A call the type check cannot see: a factory's parameters are implicit `any`, so `dapple.mountSketch(…)` fails only in the browser. */
-const MOUNT_SKETCH = /\bmountSketch\s*\(/u;
-const MOUNT_SKETCH_UNKNOWN = "mountSketch is not in the dapple library: call dapple.mountFigure";
+const MOUNT_SKETCH = /(?<=\.\s*)mountSketch\s*\(/u;
+const MOUNT_SKETCH_UNKNOWN = "Property 'mountSketch' does not exist on the dapple library.";
 
-/** `file:line:col - error: …` for each `mountSketch(` call in the entry's source; a mention in a comment is not a call. */
+/** `file:line:col - error: …` for each `.mountSketch(` call in the entry's source; a mention in a comment, or a function of that name, is not a call. */
 function mountSketchLines(source: string, where: string): string[] {
   // Comments become spaces of the same length, so lines and columns stay true.
   const code = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/gu, (comment) => comment.replace(/[^\n]/gu, " "));

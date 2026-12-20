@@ -144,8 +144,9 @@ export function wrapDappleLib<L extends Pick<DappleLib, "mountFigure">>(lib: L, 
     }
     const figureOnEvent = opts.onEvent;
     const onEvent = report === undefined ? figureOnEvent : (event: EmittedEvent) => {
-      figureOnEvent?.(event);
+      // Read before the figure's callback, which could change the event.
       const detail = figureActivityDetail(event);
+      figureOnEvent?.(event);
       if (detail === null) return;
       report("explored", detail, event.summary);
     };
