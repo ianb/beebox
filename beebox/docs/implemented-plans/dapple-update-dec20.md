@@ -1,6 +1,6 @@
 ---
 title: "Pin dapple to upstream main (December 20) and adapt the host"
-status: draft
+status: implemented
 workstream: dapple-update-dec20
 issues: []
 ---
@@ -159,7 +159,7 @@ No new nouns. One is removed: the figure notice kind `outdated`
   (`package-docs.dapple.test.ts`, "every link lands on a box doc").
   Upstream's `docs/brush-strokes.md:55` shows the picture and says "Open
   the picture before choosing a brush"; `docs/start.md:136` says "first
-  open [brush-samples.jpg](brush-samples.jpg)". The engine docs were text
+  open `brush-samples.jpg`". The engine docs were text
   only, so a box agent was sent to a file that does not exist.
 - **Direction:** `DAPPLE_DOC_IMAGES` and `generateDappleDocImages()` in
   `dapple-doc.ts` (a test checks the constant against `docs/`);
