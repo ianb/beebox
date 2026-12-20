@@ -33,7 +33,7 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.351`, Codex `0.178.0` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.352`, Codex `0.179.0` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
@@ -50,9 +50,9 @@ Codex entries here are labeled as such; they carry their own pin.
   2026-12-10; Agent SDK to `0.3.341` on 2026-12-11; both to `0.3.345` /
   `0.177.0` on 2026-12-12; both to `0.3.346` / `0.177.3` on 2026-12-13; Codex to `0.177.4` on
   2026-12-14; both to `0.3.348` (with `0.3.347`) / `0.178.0` on 2026-12-17.
-  Agent SDK to `0.3.351` (with `0.3.349`/`0.3.350`) on 2026-12-18. Next:
-  `0.3.352` (2026-12-19T15:29Z; wanted, see its entry), Codex `0.179.0`
-  (2026-12-19T22:51Z), `0.3.353` (2026-12-20T17:39Z; also wanted). Codex memory v2
+  Agent SDK to `0.3.351` (with `0.3.349`/`0.3.350`) on 2026-12-18; both to
+  `0.3.352` / `0.179.0` on 2026-12-19. Next: `0.3.353` (2026-12-20T17:39Z;
+  wanted). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -107,17 +107,17 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 - **Action:** Settled path; takeable 2026-12-20T17:39Z.
 - **Sources:** [SDK 0.3.353](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03353), [Claude Code 2.1.353](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21353)
 
-### Codex 0.179.0 — pending (published 2026-12-17T22:51Z)
+### Codex 0.179.0 — APPLIED 2026-12-19 (published 2026-12-17T22:51Z)
 
 Retrying a sandboxed command without sandbox restrictions now needs separate
 approval; read-only sandbox restrictions hold through symlinks; MCP tools come
 back on later turns after a temporary HTTP startup failure; no duplicate or
 partial replies after reconnecting to Cloud threads. TUI conveniences
 otherwise. Nothing beebox must adjust.
-- **Action:** Settled path; takeable 2026-12-19T22:51Z.
+- **Action:** Applied 2026-12-19; the deploy gate passed on `codex-cli 0.179.0`.
 - **Sources:** [rust-v0.179.0](https://github.com/openai/codex/releases/tag/rust-v0.179.0)
 
-### 0.3.352 / Claude Code 2.1.352 — pending (published 2026-12-17T15:29Z); wanted
+### 0.3.352 / Claude Code 2.1.352 — APPLIED 2026-12-19 (published 2026-12-17T15:29Z)
 
 - **RUNTIME, wanted:** *"Fixed `result` holding only the last text block of
   Claude's final reply, or nothing when the reply ended in thinking."* beebox
@@ -136,7 +136,7 @@ otherwise. Nothing beebox must adjust.
 - **HARNESS:** removing a worktree no longer deletes files of a mount inside it
   (Linux/WSL); `claude purge` no longer deletes a similarly named project's
   sessions; deny/ask rules can target one MCP tool parameter.
-- **Action:** Settled path; takeable 2026-12-19T15:29Z.
+- **Action:** Applied 2026-12-19. Verified: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.352, `pnpm -C beebox test` (17,241 pass, 1 fail, 8 skip on a quiet host; the filed `doc-lifecycle-check` failure).
 - **Sources:** [SDK 0.3.352](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03352), [Claude Code 2.1.352](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21352)
 
 ### 0.3.349 – 0.3.351 / Claude Code 2.1.349 – 2.1.351 — APPLIED 2026-12-18 (published 2026-12-16T15:21Z to 22:48Z)
