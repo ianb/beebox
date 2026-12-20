@@ -191,3 +191,79 @@ void test("Removed records appear only when requested", async (t) => {
     stderr: `workstreams list: ignoring non-worktree directory: ${join(worktreeRoot, "scratch")}\n`,
   });
 });
+
+// ## The one-pass projection agrees with the per-record functions
+//
+// `list` answers plain registry records in one jq pass
+// (`workstream_registry_fast_rows`) and sends the rest through the per-record
+// functions. `WORKSTREAMS_LIST_SLOW=1` sends every record through the
+// per-record functions; both must print the same rows.
+void test("The one-pass projection agrees with the per-record functions", async (t) => {
+  t.teardown(async () => {
+    try {
+      await rm(root, { recursive: true, force: true });
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const root = await mkdtemp(join(tmpdir(), "workstream-list-test-"));
+  const stateDir = join(root, "state");
+  const worktreeRoot = join(root, "worktrees");
+  await mkdir(join(stateDir, "workstreams"), { recursive: true });
+  await mkdir(worktreeRoot, { recursive: true });
+  const recent = new Date(Date.now() - 3600_000).toISOString().replace(/\.\d{3}Z$/, "Z");
+  const records: Record<string, string> = {
+    "removed-plain": JSON.stringify({ agent: "codex", description: "d", removed: { at: "2026-08-09T00:00:00Z", merged: true } }),
+    "removed-pretty": JSON.stringify({ launch: null, removed: { at: "2026-08-10T00:00:00Z" }, launchedAt: "2026-08-11T00:00:00Z" }, null, 2),
+    "removed-archived": JSON.stringify({ removed: { at: "2026-08-09T00:00:00Z" }, archived: { at: "2026-08-10T00:00:00Z" } }),
+    "removed-no-stamp-old": JSON.stringify({ removed: { merged: true }, launchedAt: "2026-01-01T00:00:00Z" }),
+    "removed-no-stamp-recent": JSON.stringify({ removed: { merged: true }, launchedAt: recent }),
+    "removed-no-stamp-at-all": JSON.stringify({ removed: { merged: true } }),
+    "removed-bad-stamp": JSON.stringify({ removed: { at: "yesterday" } }),
+    "removed-as-string": JSON.stringify({ removed: "2026-08-09T00:00:00Z" }),
+    "scheduled-resting": JSON.stringify({ kind: "scheduled", description: "a schedule" }),
+    "never-removed": JSON.stringify({ agent: "claude", sessionId: "s" }),
+    "failed-launch": JSON.stringify({ launch: { token: "x", startedAt: "2026-01-01T00:00:00Z", failedAt: "2026-01-01T00:01:00Z" } }),
+    "not-json": "{ nope",
+    "not-an-object": "[1, 2]",
+    "empty-file": "",
+  };
+  for (const [name, text] of Object.entries(records)) {
+    await writeFile(join(stateDir, `workstreams/${name}.json`), text);
+  }
+  const run = async (includeRemoved: boolean, slow: boolean) => {
+    const args = ["list", "--json"];
+    if (includeRemoved) args.push("--include-removed");
+    const result = await execFileAsync(workstreams, args, {
+      env: {
+        ...process.env,
+        BBX_BOX_ROOT: join(stateDir, "boxes"),
+        BBX_STATE_DIR: stateDir,
+        BBX_WORKTREE_ROOT: worktreeRoot,
+        WORKSTREAMS_LIST_SLOW: slow ? "1" : "0",
+      },
+    });
+    return { rows: JSON.parse(result.stdout), stderr: result.stderr };
+  };
+  const slowAll = await run(true, true);
+  const fastAll = await run(true, false);
+  t.check(fastAll, slowAll);
+  t.check(
+    slowAll.rows.map((row: { name: string; routing: { state: string } }) => `${row.name}: ${row.routing.state}`),
+    [
+      "failed-launch: uncertain",
+      "removed-archived: uncertain",
+      "removed-as-string: uncertain",
+      "removed-bad-stamp: removed",
+      "removed-no-stamp-at-all: uncertain",
+      "removed-no-stamp-old: stale",
+      "removed-no-stamp-recent: uncertain",
+      "removed-plain: removed",
+      "removed-pretty: removed",
+      "scheduled-resting: scheduled",
+    ],
+  );
+  const slowOrdinary = await run(false, true);
+  const fastOrdinary = await run(false, false);
+  t.check(fastOrdinary, slowOrdinary);
+});

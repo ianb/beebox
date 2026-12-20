@@ -742,11 +742,38 @@ case "$cmd" in
     done
 
     if [ -d "$WT_STATE_DIR/workstreams" ]; then
+      # Removed workstreams keep their records, so this loop is the part of the
+      # listing that grows. workstream_registry_fast_rows answers the plain
+      # records in one jq pass; its lines arrive in this loop's own order, and a
+      # record it did not answer (or whose line is missing) takes the per-record
+      # path below.
+      registry_rows=""
+      scheduled_names=$(jq -r '.schedules[].name' <<<"$schedules_json")
+      exec 3< <(workstream_registry_fast_rows "$include_removed" "$now_epoch" "$WT_STATE_DIR"/workstreams/*.json 2>/dev/null)
+      fast_name=""; fast_kind=""; fast_row=""
+      IFS=$'\t' read -r fast_name fast_kind fast_row <&3 || fast_name=""
       for registry_file in "$WT_STATE_DIR"/workstreams/*.json; do
         [ -f "$registry_file" ] || continue
-        name=$(basename "$registry_file" .json)
+        name=${registry_file##*/}
+        name=${name%.json}
+        row_kind=slow
+        row_json=""
+        if [ "$name" = "$fast_name" ]; then
+          row_kind=$fast_kind
+          row_json=$fast_row
+          IFS=$'\t' read -r fast_name fast_kind fast_row <&3 || fast_name=""
+        fi
         wt_paths_valid_name "$name" || continue
         [ -d "$WT_ROOT/$name" ] && continue
+        if [ "${WORKSTREAMS_LIST_SLOW:-}" = 1 ] || [ -e "$WT_BOX_ROOT/$name/test1" ]; then
+          row_kind=slow
+        fi
+        case $'\n'"$scheduled_names"$'\n' in *$'\n'"$name"$'\n'*) row_kind=slow ;; esac
+        [ "$row_kind" = skip ] && continue
+        if [ "$row_kind" = fast ]; then
+          registry_rows="${registry_rows}${row_json}"$'\n'
+          continue
+        fi
         record=$(session_registry_read "$name" || true)
         [ -n "$record" ] || continue
         session=$(session_registry_summary "$name")
@@ -774,8 +801,7 @@ case "$cmd" in
         box_state=$(workstream_box_state "$WT_BOX_ROOT/$name/test1" "$WT_BOX_SRC")
         branch=$(printf '%s' "$record" | jq -r --arg name "$name" '.branch // ("worktree-" + $name)')
         schedule=$(workstream_schedule_row "$schedules_json" "$name")
-        rows=$(jq -c \
-          --argjson rows "$rows" \
+        registry_rows="${registry_rows}$(jq -c \
           --argjson schedule "$schedule" \
           --arg name "$name" \
           --arg branch "$branch" \
@@ -784,12 +810,14 @@ case "$cmd" in
           --argjson boxState "$box_state" \
           --arg agentState "$registry_agent_state" \
           --arg agentReason "$registry_agent_reason" \
-          -n '$rows + [{
+          -n '{
             name:$name, branch:$branch, path:null, box:null, url:null, git:null,
             runtime:{state:"absent"}, agent:{state:$agentState, reason:$agentReason},
             session:$session, routing:$routing, boxState:$boxState, schedule:$schedule
-          }]')
+          }')"$'\n'
       done
+      exec 3<&-
+      rows=$(jq -c -s --argjson rows "$rows" '$rows + .' <<<"$registry_rows")
     fi
 
     if [ "$as_json" = true ]; then
