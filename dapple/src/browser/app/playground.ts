@@ -4,14 +4,14 @@
 import { attachFigure } from "../mount.js";
 import { logicalSizeOf, sizeCanvas } from "../canvas-dom.js";
 import type { FigureAttachment } from "../mount.js";
-import type { CanvasSize, ControlBox } from "../../core/tea.js";
+import type { ControlBox } from "../../core/tea.js";
+import { startSize } from "../mount-size.js";
 import { buildControls, ControlOverlay } from "../controls/overlay.js";
 import { exampleSources, meterFps, showAbout } from "./about-example.js";
 import { REGISTRY } from "./registry.js";
 import type { RegistryEntry } from "../sketch-types.js";
 import type { Runtime, RuntimeLog } from "../runtime/engine.js";
 
-const DEFAULT_SIZE: CanvasSize = { width: 400, height: 300 };
 const MAX_LOG_LINES = 200;
 
 interface Session {
@@ -128,7 +128,8 @@ class Playground {
     this.#logHost.textContent = "";
     const untimed = (entry.module.accepts?.time ?? "none") === "none";
     this.#frameReadout.hidden = this.#pauseBtn.hidden = untimed;
-    const size = entry.module.size ?? DEFAULT_SIZE;
+    const { width, height } = startSize(entry.module, undefined);
+    const size = { width, height };
     const canvas = document.createElement("canvas");
     sizeCanvas(canvas, size);
     canvas.className = "sketch-canvas";

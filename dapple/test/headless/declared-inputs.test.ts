@@ -39,30 +39,9 @@ test("Omitting accepts declares a still, the declaration is a frozen copy and ca
   assert.deepEqual(mod.gestures, { use: ["wheel"] });
   assert.deepEqual(mod.params["color"], { ...params.color, options: ["red"] });
   assert.ok(Object.isFrozen(mod.accepts) && Object.isFrozen(mod.params["color"]));
-  for (const name of ["keys", "params", "gestures", "hint", "hintCorner"]) {
-    assert.throws(() => parseDeclaration({ accepts: {}, [name]: {} }), /move the/u);
-  }
   for (const accepts of [undefined, null, [], new Date(), { seed: undefined }, { get time() { return "none"; } }]) {
     assert.throws(() => parseDeclaration({ accepts }), /accepts must be/u);
   }
-});
-
-test("MIGRATION-HINT the checker and loaders reject inputs and hold and name their replacements", async () => {
-  const old = fixture("old", 'import type { InputsDecl } from "@ianb/dapple"; export const inputs = {} as const satisfies InputsDecl;' + source);
-  const hold = fixture("hold", 'export const accepts = { pointer: ["hold", "hover"] } as const;' + source);
-  const errors = await checkSketchTypes([old, hold]);
-  const messages = (file: string) => errors.filter(e => e.file === file).map(e => e.message).join("\n");
-  const rename = /inputs export was renamed to accepts/u;
-  const pair = /replace "hold" with "down", "up"/u;
-  assert.match(messages(old), rename);
-  assert.match(messages(old), /InputsDecl was renamed to AcceptsDecl/u);
-  assert.match(messages(hold), pair);
-  const mixed = { ...base, inputs: {}, accepts: {} };
-  for (const load of [toTeaModule, coerceModule, parseDeclaration]) {
-    assert.throws(() => load(mixed), rename);
-    assert.throws(() => load({ ...base, accepts: { pointer: ["hold"] } }), pair);
-  }
-  assert.throws(() => runtimeModule({ ...mixed, inputVersion: 1 }), rename);
 });
 
 test("stills need only draw, including settings, seed and motion without messages", async () => {
@@ -184,8 +163,6 @@ test("entry annotations stay narrow, including names, correlated values and capa
       u.reducedMotion;
       // @ts-expect-error requires clock
       u.clock;
-      // @ts-expect-error v0 only
-      u.today;
       return m;
     }
     const entry: TeaModule<I, number> = { accepts, init, update, draw };

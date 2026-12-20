@@ -26,7 +26,7 @@
   --dapple-keys-pill-paper: rgba(15, 23, 42, 0.55);
 }
 .dapple-keys { position: absolute; pointer-events: none; --dapple-keys-arm: var(--dapple-keys-bracket); --dapple-keys-w: var(--dapple-keys-bracket-width); --dapple-keys-color: var(--dapple-keys-wants); }
-.dapple-keys[data-dapple-keys="none"] { display: none; }
+.dapple-keys[data-dapple-keys="none"], .dapple-keys[data-dapple-keys-touch] { display: none; }
 .dapple-keys[data-dapple-keys="engaged"] { --dapple-keys-arm: var(--dapple-keys-bracket-engaged); --dapple-keys-w: var(--dapple-keys-bracket-width-engaged); --dapple-keys-color: var(--dapple-keys-ring); }
 .dapple-keys[data-dapple-keys-all] { --dapple-keys-color: var(--dapple-keys-ring-all); }
 /* A thin shadow keeps the brackets visible on a light canvas and a dark one. */
@@ -50,6 +50,11 @@
 }
 .dapple-placeholder { border-radius: 6px; background: #0b0e17; }
 .dapple-toolbar { display: flex; align-items: center; gap: 8px; }
+.dapple-soundtrack { flex-wrap: wrap; }
+.dapple-soundtrack > input { flex: 1 1 8em; min-width: 0; }
+.dapple-soundtrack label { display: flex; gap: 6px; align-items: center; }
+.dapple-soundtrack label input { width: 7em; }
+.dapple-soundtrack .dapple-ticks { min-width: 3em; }
 .dapple-ticks { font-variant-numeric: tabular-nums; color: #64748b; min-width: 72px; }
 .dapple-btn { background: #eef2ff; color: #1e293b; border: 1px solid #c7d2fe; border-radius: 5px; padding: 3px 10px; cursor: pointer; font: inherit; }
 .dapple-btn:hover { background: #e0e7ff; }

@@ -1,5 +1,6 @@
 // Generate the machine-owned fields of dapple.json from the same module
 // the runner loads. A host can then read them without importing the figure.
+import { defaultParams, figureSize } from "../core/figure-size.js";
 import { compileFunction } from "node:vm";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
@@ -23,9 +24,12 @@ function record(value: unknown): value is Record<string, unknown> {
  * loads figures its own way (its own bundler and import) writes these.
  */
 export function manifestFacts(mod: LoadedTeaModule) {
+  // The size at the default params. `fromParams` tells a host the figure's `size` is a function: with
+  // other starting params (a moment's, a link's), ask for the size (`figureSize`) and do not assume this one.
+  const { width, height, from } = figureSize(mod, defaultParams(mod.params));
   return {
     inputVersion: mod.inputVersion, accepts: mod.accepts,
-    size: mod.size ?? { width: 400, height: 300 }, images: Object.keys(mod.images ?? {}).toSorted(),
+    size: { width, height, ...(from === "params" && { fromParams: true as const }) }, images: Object.keys(mod.images ?? {}).toSorted(),
     sound: !!mod.sound, summary: !!mod.summary,
   };
 }
@@ -54,6 +58,8 @@ export async function figureManifest(entry: string, options?: { out?: string | u
   const mod = toTeaModule(loaded.exports);
 
   const facts = manifestFacts(mod);
+  const declared: Manifest = existing;
+  if (declared.presentation?.soundtrack && facts.accepts?.time !== "always") throw new CliError({ detail: "a soundtrack requires accepts.time always" });
   const generated = { ...facts, digest: hash.update(JSON.stringify(facts)).digest("hex") };
   if (options?.check) {
     for (const [key, expected] of Object.entries(generated)) {

@@ -210,6 +210,17 @@ void test("The live SDK vocabulary maps through a separate typed entry point whi
     }),
     { type: "tool_use", id: "mcp-1", name: "drive.find", input: {} },
   );
+  // Codex SDK 0.179.0 reports a tool attempt with no richer item as `tool_call`, by tool name only;
+  // the items that are not tool calls render nothing.
+  t.check(
+    [
+      normalizeCodexSdkToolItem({ id: "tc-1", type: "tool_call", tool: "apply_patch" }),
+      normalizeCodexSdkToolItem({ id: "fo-1", type: "function_call_output", name: "apply_patch" }),
+      normalizeCodexSdkToolItem({ id: "hp-1", type: "hook_prompt" }),
+      normalizeCodexSdkToolItem({ id: "sa-1", type: "sub_agent_activity", kind: "completed" }),
+    ],
+    [{ type: "tool_use", id: "tc-1", name: "apply_patch", input: {} }, null, null, null],
+  );
 });
 
 // SDK threads are created by `codex exec`. The history app-server defaults to

@@ -55,22 +55,24 @@ export function checkParam(param: ParamDecl, value: number | boolean | string): 
  * over the runtime's own handling, which silently ignores unknown names and
  * never type-checks.
  */
-export function sanitizeInitialParams(deps: { decl: ParamsDecl; overrides: ParamOverrides | undefined }): ParamOverrides | undefined {
+export function sanitizeInitialParams(deps: { decl: ParamsDecl; overrides: ParamOverrides | undefined; quiet?: boolean }): ParamOverrides | undefined {
   const { decl, overrides } = deps;
   if (overrides === undefined) return undefined;
   const out: Record<string, number | boolean | string> = {};
+  // `quiet`: a second reader of the same overrides (the mount's size) does not repeat the warnings.
+  const warn = (message: string): void => { if (deps.quiet !== true) console.warn(message); };
   for (const [name, value] of Object.entries(overrides)) {
     const param = Object.hasOwn(decl, name) ? decl[name] : undefined;
     if (param === undefined) {
-      console.warn(`dapple: ignoring initial param "${name}" — the figure declares no such param (docs/embed-html.md#controls-from-the-page)`);
+      warn(`dapple: ignoring initial param "${name}" — the figure declares no such param (docs/embed-html.md#controls-from-the-page)`);
       continue;
     }
     const check = checkParam(param, value);
     if (!check.ok) {
-      console.warn(`dapple: ignoring initial param "${name}" — ${check.reason}; using its default (docs/embed-html.md#controls-from-the-page)`);
+      warn(`dapple: ignoring initial param "${name}" — ${check.reason}; using its default (docs/embed-html.md#controls-from-the-page)`);
       continue;
     }
-    if (check.note !== undefined) console.warn(`dapple: initial param "${name}" ${check.note} (docs/embed-html.md#controls-from-the-page)`);
+    if (check.note !== undefined) warn(`dapple: initial param "${name}" ${check.note} (docs/embed-html.md#controls-from-the-page)`);
     out[name] = check.value;
   }
   return out;

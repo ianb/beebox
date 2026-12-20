@@ -30,6 +30,8 @@ import paintManifest from "../../examples/paint/dapple.json" with { type: "json"
 import * as paint from "../../examples/paint/figure.js";
 import brushesManifest from "../../examples/brushes/dapple.json" with { type: "json" };
 import * as brushes from "../../examples/brushes/figure.js";
+import brushSamplesManifest from "../../examples/brush-samples/dapple.json" with { type: "json" };
+import * as brushSamples from "../../examples/brush-samples/figure.js";
 import paintMixingManifest from "../../examples/paint-mixing/dapple.json" with { type: "json" };
 import * as paintMixing from "../../examples/paint-mixing/figure.js";
 import looksManifest from "../../examples/looks/dapple.json" with { type: "json" };
@@ -65,6 +67,7 @@ export const REGISTRY: readonly RegistryEntry[] = [
   { id: "pendulum", label: "Pendulum", manifest: pendulumManifest, module: asPlaygroundModule(pendulum) },
   { id: "paint", label: "Paint", manifest: paintManifest, module: asPlaygroundModule(paint) },
   { id: "brushes", label: "Brushes", manifest: brushesManifest, module: asPlaygroundModule(brushes) },
+  { id: "brush-samples", label: "Brush samples", manifest: brushSamplesManifest, module: asPlaygroundModule(brushSamples) },
   { id: "paint-mixing", label: "Paint mixing", manifest: paintMixingManifest, module: asPlaygroundModule(paintMixing) },
   { id: "looks", label: "Looks", manifest: looksManifest, module: asPlaygroundModule(looks) },
   { id: "effects", label: "Effects", manifest: effectsManifest, module: asPlaygroundModule(effects) },

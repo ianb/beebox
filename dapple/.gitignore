@@ -2,3 +2,6 @@ out/
 dapple-pages/
 out-*/
 node_modules/
+
+# Optional local illustration workshop with its own history.
+/experiments/

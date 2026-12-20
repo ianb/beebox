@@ -1,4 +1,4 @@
-import { WallClock, type Grain, type ClockSample } from "../../core/wall-clock.js";
+import { WallClock, type Grain, type ClockSample, type Reading } from "../../core/wall-clock.js";
 import { SketchUsageError } from "../../core/errors.js";
 
 export interface ClockOptions {
@@ -8,13 +8,15 @@ export interface ClockOptions {
   clock?: string | undefined;
   /** IANA zone, fixed for the run. */
   zone?: string | undefined;
+  /** With `clock`: the civil reading recorded for that instant (a replayed recording's), used as given. */
+  reading?: Reading | undefined;
   /** Mount time before asynchronous device acquisition. */
   opened?: number;
 }
 
-export function clockSettings({ today, clock, zone, opened }: ClockOptions): ClockOptions {
+export function clockSettings({ today, clock, zone, opened, reading }: ClockOptions): ClockOptions {
   return {
-    ...(today !== undefined && { today }), ...(clock !== undefined && { clock }),
+    ...(today !== undefined && { today }), ...(clock !== undefined && { clock }), ...(reading !== undefined && { reading }),
     ...(zone !== undefined && { zone }), ...(opened !== undefined && { opened }),
   };
 }
@@ -28,11 +30,12 @@ export class LiveClock extends WallClock {
   #last = -Infinity;
 
   constructor(grain: Grain, options: ClockOptions) {
-    const { today, clock, zone, opened } = options;
+    const { today, clock, zone, opened, reading } = options;
     if (today !== undefined && (clock !== undefined || zone !== undefined)) throw new SketchUsageError({ detail: "today cannot be combined with clock or zone" });
     super(grain, {
       instant: today ? today + "T00:00:00Z" : clock ?? new Date(opened ?? Date.now()).toISOString(),
       zone: today ? "UTC" : zone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone,
+      ...(clock !== undefined && reading !== undefined && { reading }),
     });
     this.#live = today === undefined && clock === undefined;
     if (this.#live) this.#expires = this.next(Date.parse(this.initial.instant));

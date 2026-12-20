@@ -119,11 +119,3 @@ test("mouse entries take modifier keys, a pointer type and, on a press or releas
   assert.deepEqual(parseTeaInputs([{ tick: 1, type: "mousedown", x: 1, y: 2, handled: ["knob"], changed: true, targets: ["knob"] }], decl), [{ tick: 1, type: "mousedown", x: 1, y: 2 }]);
 });
 
-test("MIGRATION-HINT old button presses name the new input type", () => {
-  assert.throws(() => parseTeaInputs([{ tick: 0, type: "trigger", name: "burst" }], decl), /"trigger" was renamed to "button"/u);
-});
-
-test("MIGRATION-HINT old scheduling fields name their replacements even alongside the new key", () => {
-  assert.throws(() => parseTeaInputs([{ frame: 2, tick: 2, type: "snapshot" }], decl), /"frame" was renamed to "tick"/u);
-  assert.throws(() => parseTeaInputs([{ tick: 2, type: "mousepath", frames: 5 }], decl), /"frames" was renamed to "ticks"/u);
-});

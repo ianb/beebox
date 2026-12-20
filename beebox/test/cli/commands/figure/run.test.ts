@@ -114,20 +114,21 @@ void test("--params overrides a default; a param the figure lacks is an error", 
   t.check(goodText, not(any(String).includes("error in setup")));
 });
 
-void test("--date sets u.clock.date; without it the inputs file's today line; a bad one is refused", async (t) => {
+// dapple dropped the inputs file's `today` line (CHANGELOG, December 2026): a recorded one fails as any unknown input type.
+void test("--date sets u.clock.date; an inputs file's today line fails; a bad date is refused", async (t) => {
   const box = await makeTmpBox();
   t.teardown(() => box.cleanup());
   await box.write(CARD, card(""));
   await box.write("_content/figs/Dot.attach/figure.ts", ENTRY.replace('time: "always",', 'time: "always", clock: "date",').replace("export function init(u: UpdateTools<typeof accepts>) {", "export function init(u: UpdateTools<typeof accepts>) { u.log(`today ${u.clock.date}`);"));
-  const transcript = async (args: { date?: string; inputs?: string }): Promise<string> => {
-    const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, ticks: 1, params: {}, ...args });
-    const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000 });
-    t.check(result.errors, []);
-    return fs.readFile(path.join(box.root, result.transcript ?? ""), "utf8");
-  };
-  t.check(await transcript({ date: "2026-11-29" }), any(String).includes("- today: 2026-11-29").includes("today 2026-11-29"));
+  const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, ticks: 1, params: {}, date: "2026-11-29" });
+  const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000 });
+  t.check(result.errors, []);
+  t.check(await fs.readFile(path.join(box.root, result.transcript ?? ""), "utf8"), any(String).includes("- today: 2026-11-29").includes("today 2026-11-29"));
   await box.write("_content/figs/Dot.attach/recorded.json", JSON.stringify([{ type: "today", date: "2026-06-21" }]));
-  t.check(await transcript({ inputs: "attach/recorded.json" }), any(String).includes("- today: 2026-06-21").includes("today 2026-06-21"));
+  const recorded = await prepareFigureJob({ boxRoot: box.root, card: CARD, ticks: 1, params: {}, inputs: "attach/recorded.json" });
+  t.check((await runFigureJob({ boxRoot: box.root, cardRel: recorded.cardRel, job: recorded.job, timeoutMs: 60_000 })).errors, [
+    'Invalid inputs file: input[0]: "type" must be one of mousedown|mouseup|mousemove|mousepath|mouseleave|keydown|keyup|wheel|pinch|html|param|button|snapshot|clock',
+  ]);
   await t.checkThrows(() => prepareFigureJob({ boxRoot: box.root, card: CARD, params: {}, date: "2026-13-01" }), 'FigureRunError: --date: "2026-13-01" is not a calendar date');
 });
 
@@ -199,12 +200,14 @@ void test("A shared helper's type error is reported once for its importers; tras
   ]);
 });
 
-void test("A removed drawing call is named with what replaces it", async (t) => {
+// dapple no longer names a retired call's replacement (CHANGELOG, December 2026): `d.cache` is an unknown name.
+void test("A removed drawing call fails the type check as an unknown name", async (t) => {
   const box = await makeTmpBox();
   t.teardown(() => box.cleanup());
   await box.write(CARD, card(""));
   await box.write("_content/figs/Dot.attach/figure.ts", ENTRY.replace('d.background("#fff"),', 'd.background("#fff"), d.cache("k", 10, 10, () => null),'));
-  t.check(await prepareError(box.root), any(String).includes("Property 'cache' does not exist on type 'DrawTools").includes("d.cache was removed: use d.symbol"));
+  t.check(await prepareError(box.root), `FigureRunError: _content/figs/Dot.attach/figure.ts: the figure does not type-check, so it was not run. Fix these and run again:
+_content/figs/Dot.attach/figure.ts:11:29 - error TS2339: Property 'cache' does not exist on type 'DrawTools'.`);
 });
 
 void test("The dapple starter, scaffolded by bbx create, runs clean with its inputs and its manifest", async (t) => {

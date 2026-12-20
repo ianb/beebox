@@ -1,6 +1,5 @@
-// `cli run` gives the figure `u.clock.date`: 2026-01-01 by default, `--date`, or the
-// inputs file's `today` line (a browser recording's date), and names it in the
-// transcript header. A bad `--date`, or one that differs from the recording, stops the run.
+// `cli run` gives the figure `u.clock.date`: 2026-01-01 by default, or `--date`,
+// and names it in the transcript header. A bad `--date` stops the run.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -46,18 +45,13 @@ test("cli run: u.clock.date is 2026-01-01 by default and --date otherwise, in in
   assert.match(dated.transcript(), /update 2026-11-29/u);
 });
 
-test("cli run: a recording replays on its today line; a bad --date or one that differs from it is an error", () => {
+test("cli run: a today line in an inputs file is an unknown input type; a bad --date is an error", () => {
   const { dir, run } = setup();
   const recording = join(dir, "recording.json");
-  writeFileSync(recording, JSON.stringify([{ type: "today", date: "2026-06-21" }, { tick: 1, type: "keydown", key: "a" }]));
+  writeFileSync(recording, JSON.stringify([{ tick: 0, type: "today", date: "2026-06-21" }, { tick: 1, type: "keydown", key: "a" }]));
   const replay = run(["--no-typecheck", "--inputs", recording]);
-  assert.equal(replay.status, 0, replay.stderr);
-  assert.match(replay.transcript(), /^- today: 2026-06-21$/mu);
-  assert.match(replay.transcript(), /update 2026-06-21/u);
-  assert.equal(run(["--no-typecheck", "--inputs", recording, "--date", "2026-06-21"]).status, 0);
-  const differs = run(["--no-typecheck", "--inputs", recording, "--date", "2026-11-29"]);
-  assert.equal(differs.status, 1);
-  assert.match(differs.stderr, /--date 2026-11-29 differs from the inputs file's today line, 2026-06-21/u);
+  assert.equal(replay.status, 1);
+  assert.match(replay.stderr, /input\[0\]: "type" must be one of /u);
   const bad = run(["--no-typecheck", "--date", "2026-02-30"]);
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /--date: "2026-02-30" is not a calendar date/u);

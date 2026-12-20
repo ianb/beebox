@@ -51,7 +51,8 @@ function positive(n: number, what: string): void {
   if (!Number.isFinite(n) || n <= 0) throw new SketchUsageError({ detail: `${what} must be finite and positive, got ${n}` });
 }
 
-function checkBox(b: Rect, what: string): void {
+function checkBox(b: Rect | undefined, what: string): void {
+  if (b === undefined) throw new SketchUsageError({ detail: `${what} must be a box { x, y, w, h }, got undefined` });
   positive(b.w, `${what}.w`);
   positive(b.h, `${what}.h`);
   if (!Number.isFinite(b.x + b.w) || !Number.isFinite(b.y + b.h)) throw new SketchUsageError({ detail: `${what} needs finite coordinates` });
@@ -67,22 +68,12 @@ function checkKeys(items: readonly { key: string }[], where: string): void {
 
 function checkRegion<D extends readonly unknown[]>(r: Region<D>, layer: string): void {
   const name = `regions "${layer}" / "${r.key}"`;
-  // MIGRATION-HINT
-  if ("box" in r) throw new SketchUsageError({ detail: `${name}: box was renamed to cullBox` });
-  // MIGRATION-HINT
-  if ("width" in r) throw new SketchUsageError({ detail: `${name}: width was renamed to referenceWidth` });
   const b = r.cullBox;
   checkBox(b, `${name} cullBox`);
   positive(r.referenceWidth ?? b.w, `${name} referenceWidth`);
   checkKeys(r.details ?? [], name);
   for (const d of r.details ?? []) {
     const label = `${name} detail "${d.key}"`;
-    // MIGRATION-HINT
-    if ("box" in d) throw new SketchUsageError({ detail: `${label}: box was renamed to cullBox` });
-    // MIGRATION-HINT
-    if ("minPx" in d) throw new SketchUsageError({ detail: `${label}: minPx was renamed to minWidthPx` });
-    // MIGRATION-HINT
-    if ("fadePx" in d) throw new SketchUsageError({ detail: `${label}: fadePx was renamed to fadeOverPx` });
     positive(d.minWidthPx, `${label} minWidthPx`);
     if (d.fadeOverPx !== undefined) positive(d.fadeOverPx, `${label} fadeOverPx`);
     const q = d.cullBox ?? b;
@@ -190,8 +181,6 @@ export function regions<D extends readonly unknown[] = []>(
   const declaration = {};
   const grouped = entries.some((b) => b.items.length > 1);
   return (...[d, camera, ...deps]: [RegionTools, Camera, ...D]) => {
-    // MIGRATION-HINT
-    if ("place" in camera) throw new SketchUsageError({ detail: "regions camera: place was renamed to use" });
     checkBox(camera.view, "regions view");
     positive(camera.scale, "regions scale");
     const hits: typeof entries = [];

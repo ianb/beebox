@@ -54,10 +54,7 @@ An empty or omitted `accepts` means a still figure with no inputs.
   `motion: true` enables `u.reducedMotion`. Use `clock: "date"`, `"hour"`, `"minute"` or
   `"second"` for [wall time](contract.md#wall-clock). A `clock` message signals a new reading.
 
-The helper types are `PointerMsg`, `KeyMsg`, `WheelMsg` and `PinchMsg`. A
-figure still written for the old `mousedown` and `keydown` names fails its
-type check with a line such as `msg.type "mousedown" was removed: …`, which
-points to [the migration guide](../history/2026-11-27-migration-msg-categories.md).
+The helper types are `PointerMsg`, `KeyMsg`, `WheelMsg` and `PinchMsg`.
 
 ## Keys
 

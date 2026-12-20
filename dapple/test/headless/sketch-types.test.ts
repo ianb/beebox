@@ -60,6 +60,37 @@ test("one check over several sketches: each case fails where it should, and the 
   assert.deepEqual(errors.filter((e) => e.file === undefined || !e.file.startsWith(dir)), []);
 });
 
+test("accepts takes keys and select options from a shared constant declared as const", async () => {
+  writeFileSync(join(dir, "shared-keys.ts"), 'export const TYPING_KEYS = ["a", "b", "Enter", "Backspace"] as const;\nexport const TONES = ["warm", "cool"] as const;\n');
+  const path = join(dir, "shared-tea.ts");
+  writeFileSync(path, `import type { AcceptsDecl, DrawTools, Msg, UpdateTools } from "@ianb/dapple";
+import { TONES, TYPING_KEYS } from "./shared-keys.ts";
+export const accepts = { keys: TYPING_KEYS, params: { tone: { type: "select", options: TONES, default: TONES[0] } } } as const satisfies AcceptsDecl;
+export function init(): number { return 0; }
+export function update(n: number, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): number {
+  // The options kept their literal types: tone is "warm" | "cool", not string.
+  const tone: "warm" | "cool" = u.params.tone;
+  return msg.type === "key" && msg.phase === "down" ? n + tone.length : n;
+}
+export function draw(d: DrawTools<typeof accepts>, n: number) {
+  return d.rect(0, 0, n, 1, { fill: "#a00" });
+}
+`);
+  assert.deepEqual(await checkSketchTypes([path]), []);
+});
+
+test("the type check takes text suggestions from a shared constant and refuses them with multiline", async () => {
+  const body = "export function draw(d: DrawTools) { return d.rect(0, 0, 1, 1, { fill: \"#000\" }); }\n";
+  const head = 'import type { AcceptsDecl, DrawTools } from "@ianb/dapple";\nconst TONES = ["warm", "cool"] as const;\n';
+  const ok = join(dir, "suggest-tea.ts");
+  writeFileSync(ok, `${head}export const accepts = { params: { tone: { type: "text", default: "", suggestions: TONES } } } as const satisfies AcceptsDecl;\n${body}`);
+  const both = join(dir, "suggest-lines-tea.ts");
+  writeFileSync(both, `${head}export const accepts = { params: { tone: { type: "text", default: "", multiline: true, suggestions: TONES } } } as const satisfies AcceptsDecl;\n${body}`);
+  const errors = await checkSketchTypes([ok, both]);
+  assert.deepEqual(errors.filter((e) => e.file === ok), []);
+  assert.match(errors.filter((e) => e.file === both).map((e) => e.message).join("\n"), /params\.tone: "suggestions" cannot be combined with "multiline"/u);
+});
+
 test("an accepts value that lost its literal type is named with its field and type", async () => {
   const body = "export function draw(d: DrawTools) { return d.rect(0, 0, 1, 1, { fill: \"#000\" }); }\n";
   const wide = join(dir, "wide-tea.ts");
@@ -85,12 +116,10 @@ test("a sketch exporting only init, update and draw has no errors", async () => 
   assert.deepEqual(await checkSketchTypes([path]), []);
 });
 
-test("MIGRATION-HINT a removed DrawTools member gets what replaces it, as the recorder's RemovedCallError would say", async () => {
+test("a retired DrawTools member fails as any unknown member does, with nothing about the past", async () => {
   const path = sketch("cache-tea.ts", { draw: "export function draw(d: DrawTools): RootDrawing {\n  return d.cache(\"k\", 10, 10, () => null);\n}" });
   const errors = errorsIn(await checkSketchTypes([path]), path);
-  assert.deepEqual(errors.map((e) => [e.line, e.code, e.message]), [
-    [6, 2339, "Property 'cache' does not exist on type 'DrawTools'.\n  d.cache was removed: use d.symbol({ key, width, height, deps }, body) and d.use(symbol, x, y) (dapple docs, draw-symbols)"],
-  ]);
+  assert.deepEqual(errors.map((e) => [e.line, e.code, e.message]), [[6, 2339, "Property 'cache' does not exist on type 'DrawTools'."]]);
 });
 
 test("a draw that returns a component's Drawing is told to wrap it in a list", async () => {
@@ -100,10 +129,10 @@ test("a draw that returns a component's Drawing is told to wrap it in a list", a
   assert.ok(errors[0]?.message.endsWith("\n  a Drawing may be undefined, which draw may not return (it means a draw that forgot to return); return a list instead: return [tree(d, model)]"), errors[0]?.message);
 });
 
-test("MIGRATION-HINT a draw that returns nothing gets the statement-draw replacement, as the recorder's RemovedCallError would say", async () => {
+test("a draw that returns nothing is told to return the drawing, in the recorder's words", async () => {
   const errors = errorsIn(await checkSketchTypes([cases.nothing]), cases.nothing);
   assert.equal(errors.length, 1, JSON.stringify(errors));
-  assert.ok(errors[0]?.message.endsWith("\n  drawing calls as statements was removed: return the drawing from draw: return [d.rect(…), d.group(options, [children])] (a node, a list, or null for nothing)"), errors[0]?.message);
+  assert.ok(errors[0]?.message.endsWith("\n  draw returned nothing. Return the drawing: return [d.rect(…), d.group(options, [children])] (a node, a list, or null for nothing)"), errors[0]?.message);
 });
 
 test("dom adds the DOM library, for a box figure's factory; packageRoot names the package", async () => {
@@ -208,20 +237,26 @@ test("examples check fails when it finds no examples", async () => {
   assert.deepEqual(result, { entries: [{ name: "(examples)", ok: false, detail: `no */figure.ts files in ${examples}/` }], ok: false });
 });
 
-test("MIGRATION-HINT DrawTools hints cover group transforms and reusable artwork", async () => {
-  const path = sketch("group-tea.ts", { draw: `export function draw(d: DrawTools): RootDrawing {
+test("a clip, group or list entry written as a callback is told that a function is not a drawing", async () => {
+  const path = sketch("callback-tea.ts", { draw: `export function draw(d: DrawTools): RootDrawing {
     return [
-      d.at({ translate: [2, 3] }, []),
-      d.group({ transform: "rotate(30 80 60)" }, []),
-      d.picture({ key: "badge" }, () => []), d.place(null, 0, 0),
+      d.clip([[0, 0], [9, 0], [9, 9]], () => { d.rect(0, 0, 10, 10, { fill: "red" }); }),
+      d.group({ translate: [5, 5] }, () => { d.rect(0, 0, 10, 10, { fill: "red" }); }),
+      d.group({}, [() => d.rect(0, 0, 10, 10, { fill: "red" })]),
     ];
   }` });
   const errors = errorsIn(await checkSketchTypes([path]), path);
+  assert.equal(errors.length, 3, JSON.stringify(errors));
+  for (const e of errors) assert.ok(e.message.endsWith("\n  a function is not a drawing. Pass the drawings themselves, a node or a list: d.clip(shape, [d.rect(…), d.circle(…)]), d.group(options, [children])"), e.message);
+});
+
+test("a group given an SVG transform string is told the structured fields", async () => {
+  const path = sketch("group-tea.ts", { draw: `export function draw(d: DrawTools): RootDrawing {
+    return [d.group({ transform: "rotate(30 80 60)" }, [])];
+  }` });
+  const errors = errorsIn(await checkSketchTypes([path]), path);
   assert.deepEqual(errors.map((e) => e.message.split("\n")[1]?.trim()), [
-    "d.at was removed: use d.group({ translate: [x, y] }, children) with the same transform fields",
     "use structured fields translate, rotate, scale, skew, matrix and pivot, for example d.group({ rotate: 30, pivot: [80, 60] }, children)",
-    "d.picture was removed: use d.symbol({ key }, () => children) to record reusable artwork (dapple docs, draw-symbols)",
-    "d.place was removed: draw the symbol with d.use(symbol, x, y) (dapple docs, draw-symbols)",
   ]);
 });
 
@@ -243,23 +278,6 @@ test("shape hints give positional arguments only for DrawTools calls with an obj
     "use positional arguments: d.path(commands, style)",
     undefined, undefined,
   ]);
-});
-
-test("MIGRATION-HINT retired names get migration hints, including otherwise unchecked optional exports", async () => {
-  const path = sketch("names-tea.ts", {
-    imports: 'import type { View, Util, Picture, PictureOptions, PlaceOptions } from "@ianb/dapple";\nimport { regions } from "@ianb/dapple/regions";\n',
-    draw: `export const canvas = { width: 40, height: 20 };
-export function activity() { return {}; }
-const controls = { reset: { type: "trigger" } } as const satisfies ParamsDecl;
-const map = regions({ key: "town" }, [{ key: "house", box: { x: 0, y: 0, w: 1, h: 1 }, draw: () => null }]);
-export function draw(d: DrawTools) {
-  return map(d, { view: { x: 0, y: 0, w: 1, h: 1 }, scale: 1, place: {} });
-}`,
-  });
-  const messages = (await checkSketchTypes([path])).map((e) => e.message).join("\n");
-  for (const name of ["DrawTools", "UpdateTools", "DrawingSymbol", "DrawingSymbolOptions", "UseOptions", "use", "size", "summary", '"button"', "cullBox"]) {
-    assert.ok(messages.includes(`renamed to ${name}`), messages);
-  }
 });
 
 test("request requires a typed wake, forbidden for other time modes", async () => {

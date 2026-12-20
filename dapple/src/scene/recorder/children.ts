@@ -4,20 +4,15 @@
 // skipped, as React skips them. Anything else is refused at the call, so the
 // stack names the figure's line: a number (`count && d.rect(…)` with count 0),
 // a string, `true`, a plain object, a node from an earlier draw, and a
-// function (the retired body form).
+// function.
 import { SketchUsageError } from "../../core/errors.js";
 import { MADE_IN } from "../../core/paint.js";
-import { RemovedCallError } from "../errors.js";
 import type { SceneNode } from "../nodes.js";
 
 /** A node a drawing call made: only the recorder stamps `MADE_IN`. */
 function isNode(x: object): x is SceneNode & { readonly [MADE_IN]: object } {
   return MADE_IN in x;
 }
-
-/** The scope calls, whose retired form took a body function. */
-// MIGRATION-HINT
-const SCOPES = new Set(["group", "clip", "mask", "paper"]);
 
 function described(x: unknown): string {
   if (typeof x === "number") return `the number ${String(x)} (a condition like \`count && d.rect(…)\` gives 0 when count is 0; write \`count > 0 && …\`)`;
@@ -61,9 +56,7 @@ export class Children {
       return;
     }
     if (typeof x === "function") {
-      // MIGRATION-HINT
-      if (SCOPES.has(a.call)) throw new RemovedCallError({ call: `${a.call}(${a.call === "mask" ? "mask art" : "options"}, body function)`, replacement: `${a.call} takes its children as a list: d.${a.call}(…, [d.rect(…), …])` });
-      throw new SketchUsageError({ detail: `${a.call}: a function is not a drawing; call it and use what it returns` });
+      throw new SketchUsageError({ detail: `${a.call}: a function is not a drawing. Pass the drawings themselves, a node or a list such as [d.rect(…), d.circle(…)]; a function that builds them must be called and must return them` });
     }
     if (typeof x === "object" && isNode(x)) {
       if (x[MADE_IN] !== a.frame) throw new SketchUsageError({ detail: `${a.call}: this drawing was made in an earlier draw; make it again in draw, or record it once as a symbol` });

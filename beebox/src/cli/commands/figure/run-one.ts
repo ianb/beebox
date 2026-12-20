@@ -58,13 +58,13 @@ class RunOptionsError extends Error {
 /**
  * The `teaRun` options for a job: `ticks` only when the caller gave
  * `--ticks` (an untimed figure refuses it, and each kind of time has its own
- * default), the inputs file's recorded clock or `today` and its motion
+ * default), the inputs file's recorded clock (else `--date`) and its motion
  * preference, and the host's fixed seed and tick rate.
  */
 export function runOptions(a: { module: LoadedTeaModule; job: FigureJob; script: TeaScript }): TeaRunOptions {
   const { module, job, script } = a;
   if (script.clock !== undefined && job.date !== undefined) throw new RunOptionsError({ detail: "--date cannot override the inputs file's clock-start line; drop --date to replay the recording" });
-  const time = script.clock === undefined ? { today: runToday({ date: job.date, recorded: script.today }) } : { clock: script.clock };
+  const time = script.clock === undefined ? { today: runToday(job.date) } : { clock: script.clock };
   return {
     module,
     sketchPath: job.sketchPath,

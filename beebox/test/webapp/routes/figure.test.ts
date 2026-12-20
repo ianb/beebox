@@ -375,9 +375,9 @@ export {
 // against dapple's figure contract before it compiles it, as `bbx figure
 // run` does (`core/figure-sketch-check.ts`). The starter passes. A type error
 // in a file the entry imports comes back through `figureError`, with the
-// helper's line. A spelling dapple retired also sets `figureOutdated`,
-// which the card shows as "This figure is being updated". Figures in other
-// runtimes are not checked (the untyped sketches above compile).
+// helper's line. A name dapple retired is an unknown name, with no hint
+// (dapple CHANGELOG, December 2026). Figures in other runtimes are not
+// checked (the untyped sketches above compile).
 const DAPPLE_CARD = "---\nruntime: dapple\nentry: attach/figure.ts\n---\n";
 
 // A typed figure that passes the check; the tests below change one line of it.
@@ -433,9 +433,7 @@ void test("A dapple figure's entry is type-checked against the figure contract b
   t.check({ statusCode: shared.statusCode, compiled: shared.payload.startsWith("// ") }, { statusCode: 200, compiled: true });
 
   const cached = await seedFigure("Cached", DAPPLE_FIGURE.replace("d.background(\"#0b0e17\"),", "d.background(\"#0b0e17\"),\n    d.cache(\"ring\", 10, 10, () => null),"));
-  t.check(cached.payload.split("\n").filter((line) => line.startsWith("export const figureOutdated")), [
-    `export const figureOutdated = ${JSON.stringify("d.cache was removed: use d.symbol({ key, width, height, deps }, body) and d.use(symbol, x, y) (dapple docs, draw-symbols)")};`,
-  ]);
+  t.check(cached.payload, `export const figureError = ${JSON.stringify("_content/figures/Cached.attach/figure.ts: the figure does not type-check:\n_content/figures/Cached.attach/figure.ts:10:7 - error TS2339: Property 'cache' does not exist on type 'DrawTools'.")};\n`);
 });
 
 // ## A dapple figure's manifest rides along with its module

@@ -1,3 +1,4 @@
+import { Soundtrack } from "./soundtrack.js";
 import { FrameClock, TICK_MS } from "./frame-clock.js";
 
 /** One scheduling slot per mount. Intentional sleep uses real elapsed time.
@@ -12,6 +13,8 @@ export class Playback {
   #last: number | undefined;
   #continuous = false;
   #acc = 0;
+  soundtrack: Soundtrack | undefined;
+  #following = false;
   readonly #run: (now: number) => void;
   readonly #work: () => { dirty: boolean; delay: number };
 
@@ -23,6 +26,24 @@ export class Playback {
   get running(): boolean { return this.#running; }
   get paused(): boolean { return this.#paused; }
   get suspended(): boolean { return this.#hidden || this.#paused; }
+
+  bind(audio: HTMLAudioElement, options: { tick: number; pause: () => void }): void {
+    this.soundtrack?.dispose();
+    this.soundtrack = new Soundtrack(audio, options.pause);
+    if (options.tick) this.soundtrack.seek(options.tick);
+  }
+
+  // Rewind on loop and silently replay long gaps (such as a background
+  // tab). The replay must never move the audio back to its starting time.
+  catchUp(start: number, timeline: { seek: (tick: number) => void }): boolean {
+    if (!this.soundtrack || this.#paused) return false;
+    const target = this.soundtrack.tick;
+    if (target >= start - 1 && target <= start + 5) return false;
+    this.#following = true;
+    try { timeline.seek(target); }
+    finally { this.#following = false; }
+    return true;
+  }
 
   start(): void {
     this.#running = true;
@@ -36,11 +57,14 @@ export class Playback {
   }
 
   stop(): void {
+    this.soundtrack?.dispose();
+    this.soundtrack = undefined;
     this.#running = false;
     this.#cancel();
   }
 
-  reset(): void {
+  reset(tick: number): void {
+    if (!this.#following) this.soundtrack?.seek(tick);
     this.#cancel();
     this.#frame.reset();
     this.#last = undefined;
@@ -56,7 +80,11 @@ export class Playback {
       if (this.available) this.#run(now);
     }
     this.#hidden = change.hidden ?? this.#hidden;
-    this.#paused = change.paused ?? this.#paused;
+    if (change.paused !== undefined && change.paused !== this.#paused) {
+      this.#paused = change.paused;
+      if (this.#paused) this.soundtrack?.pause();
+      else this.soundtrack?.play();
+    }
     const after = this.#hidden || this.#paused;
     if (after !== before) this.#last = undefined;
     this.#cancel();
@@ -104,7 +132,8 @@ export class Playback {
       if (pending.length > 0) dispatch(start, pending.splice(0).map(e => e.intent));
       return start;
     }
-    const end = start + this.available;
+    // A soundtrack supplies an absolute position, including during buffering.
+    const end = this.soundtrack ? Math.max(start, this.soundtrack.tick) : start + this.available;
     let cursor = start;
     let deliveries = 0;
     while (cursor < end && deliveries < 5) {
@@ -119,7 +148,7 @@ export class Playback {
       if (dispatch(cursor, batch)) deliveries++;
       cursor++;
     }
-    this.#acc -= (cursor - start) * TICK_MS;
+    this.#acc = !this.soundtrack ? this.#acc - (cursor - start) * TICK_MS : 0;
     return cursor;
   }
 

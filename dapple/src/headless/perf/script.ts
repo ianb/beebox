@@ -58,8 +58,6 @@ function parseStep(o: unknown, i: number): Step {
   const where = `step ${String(i + 1)}`;
   if (typeof o !== "object" || o === null) throw new CdpError({ detail: `${where} must be an object` });
   const kind: unknown = Reflect.get(o, "do");
-  // MIGRATION-HINT
-  if (kind === "trigger") throw new CdpError({ detail: `${where}: "trigger" was renamed to "press"` });
   if (typeof kind !== "string" || !KINDS.has(kind)) throw new CdpError({ detail: `${where}: "do" must be one of ${[...KINDS].join(", ")}` });
   const g = (k: string): unknown => Reflect.get(o, k);
   const ms = opt(o, { k: "ms", where });

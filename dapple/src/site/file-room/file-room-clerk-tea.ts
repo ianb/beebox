@@ -8,8 +8,8 @@
 import type { Drawing, DrawingSymbol, Vec2, DrawTools } from "@ianb/dapple";
 import { type Act, holdOffset } from "./file-room-act-tea.js";
 import { INK, penLine } from "./file-room-ink-tea.js";
-import { S, smooth } from "./file-room-layout-tea.js";
-import { type BeeState, LOOP, TAU } from "./file-room-path-tea.js";
+import { S, TAU, smooth } from "./file-room-layout-tea.js";
+import { type BeeState, LOOP } from "./file-room-path-tea.js";
 
 const FUR = "#f2b52b";
 const FUR_DARK = "#c98f1c";

@@ -10,7 +10,6 @@ import { SketchUsageError } from "../../src/core/errors.js";
 import type { Drawing, DrawingNode, DrawTools } from "../../src/core/tea.js";
 import type { TextMeasurer } from "../../src/core/text/measure.js";
 import { openTextMeasurer } from "../../src/device/open.js";
-import { RemovedCallError } from "../../src/scene/errors.js";
 import type { SceneNode, TextNode } from "../../src/scene/nodes.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 
@@ -79,7 +78,7 @@ test("children: a number, a string, true and a plain object are refused at the c
   for (const [what, draw, message] of refused) assert.throws(() => rec.record(draw), (e: unknown) => e instanceof SketchUsageError && message.test(e.message), what);
 });
 
-test("MIGRATION-HINT containers reject a body function and suggest a list", () => {
+test("containers reject a function as a child and say to pass the drawings", () => {
   const rec = new SceneRecorder({ width: 10, height: 10 });
   for (const call of ["plain", "group", "clip", "mask"] as const) {
     const draw = (d: DrawTools): unknown => {
@@ -95,7 +94,7 @@ test("MIGRATION-HINT containers reject a body function and suggest a list", () =
           return d.mask(identity(body), []);
       }
     };
-    assert.throws(() => rec.record(draw), (e: unknown) => e instanceof RemovedCallError && e.call === `${call === "plain" ? "group" : call}(${call === "mask" ? "mask art" : "options"}, body function)` && e.replacement.includes("as a list"), call);
+    assert.throws(() => rec.record(draw), (e: unknown) => e instanceof SketchUsageError && e.message.includes(`${call === "plain" ? "group" : call}: a function is not a drawing. Pass the drawings themselves`), call);
   }
 });
 
@@ -132,15 +131,15 @@ test("a node may appear twice in its frame; a node from an earlier draw is refus
   assert.throws(() => rec.record((d) => d.group({ isolate: true }, kept ?? null)), (e: unknown) => e instanceof SketchUsageError && /^.*group: this drawing/.test(e.message));
 });
 
-test("MIGRATION-HINT a draw that returns undefined is the retired statement form, whatever it made; null, false and [] draw nothing", () => {
+test("a draw that returns undefined is an error that says to return the drawing, whatever it made; null, false and [] draw nothing", () => {
   const rec = new SceneRecorder({ width: 10, height: 10 });
   const statements = (d: DrawTools): void => void d.rect(0, 0, 1, 1, FILL);
   assert.throws(
     () => rec.record(statements),
-    (e: unknown) => e instanceof RemovedCallError && e.call === "drawing calls as statements" && e.replacement.startsWith("return the drawing from draw"),
+    (e: unknown) => e instanceof SketchUsageError && e.message.includes("draw returned nothing. Return the drawing: return [d.rect("),
   );
   const nothing = (): void => {};
-  assert.throws(() => rec.record(nothing), RemovedCallError, "nothing made");
+  assert.throws(() => rec.record(nothing), SketchUsageError, "nothing made");
   for (const empty of [null, false, []]) assert.deepEqual(rec.record(() => empty).scene.children, []);
 });
 

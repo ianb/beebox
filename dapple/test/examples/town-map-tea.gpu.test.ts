@@ -26,8 +26,8 @@ function blockAt(transcript: string, n: number): string {
 test("a click opens a card, a #msg: link moves to the next, a close leaves none", async () => {
   const module = toTeaModule(townMap);
   const raw: unknown = JSON.parse(readFileSync(fileURLToPath(new URL("../../src/examples/town-map/inputs.json", import.meta.url)), "utf8"));
-  const { inputs, today: recorded } = parseTeaScript(raw, module.params);
-  const today = runToday({ date: undefined, recorded });
+  const { inputs } = parseTeaScript(raw, module.params);
+  const today = runToday(undefined);
   const dir = tmpDir();
   const result = await teaRun(teaRunOptions(module, { outDir: dir, inputs, today, timing: true }));
   assert.deepEqual(result.errors, []);

@@ -1,0 +1,22 @@
+{
+  "title": "Brush samples",
+  "description": "Every brush preset at two widths, crossing a dark bar and a light bar.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json"
+    }
+  },
+  "preview": "preview",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "none"
+  },
+  "size": {
+    "width": 720,
+    "height": 578
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "241d70b1581efed004d7c746651691598bf370c78b5e61cb9e4a94c29b9026ca"
+}

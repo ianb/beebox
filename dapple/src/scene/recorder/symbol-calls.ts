@@ -7,7 +7,6 @@
 // are not asked for again, warns.
 import { SketchUsageError } from "../../core/errors.js";
 import type { DecodedImages } from "../images/preload.js";
-import { SYMBOLS, RemovedCallError } from "../errors.js";
 import type { RegionLayer } from "../../core/regions.js";
 import type { DrawingSymbolOptions } from "../../core/tea.js";
 import { versionName } from "../outline/describe.js";
@@ -133,8 +132,7 @@ export function recordPixels(s: SymbolScope, a: { options: DrawingSymbolOptions;
  */
 export function recordImage(images: DecodedImages, a: { name: unknown; frame: object }): SymbolHandle {
   const { name } = a;
-  // MIGRATION-HINT
-  if (typeof name !== "string") throw new RemovedCallError({ call: "d.image(image, x, y)", replacement: `d.image(name) now takes the name of an image the sketch declares in \`export const images\` (dapple docs, draw-images); for a drawing kept as an image, ${SYMBOLS}` });
+  if (typeof name !== "string") throw new SketchUsageError({ detail: "d.image(name): name must be a string, the name of an image the figure declares in `export const images` (dapple docs, draw-images)" });
   const version = images.get(name);
   if (version !== undefined) return new SymbolHandle(version, a.frame);
   const declared = images.size === 0 ? 'the figure declares none (export const images = { photo } with import photo from "./photo.png"; dapple docs, draw-images)' : `the declared images are ${[...images.keys()].map((n) => `"${n}"`).join(", ")}`;

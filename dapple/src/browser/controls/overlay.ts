@@ -89,6 +89,23 @@ function checkboxInput(deps: Deps<"boolean">): HTMLInputElement {
   return input;
 }
 
+let lists = 0;
+
+/**
+ * The `<datalist>` of a text param's suggestions, tied to `input` by its `list` attribute, or undefined
+ * without suggestions. It must be in the same document as the input: the caller puts it beside the input.
+ */
+function suggestionList(input: HTMLElement, deps: Deps<"text">): HTMLElement | undefined {
+  const { suggestions } = deps.model;
+  if (suggestions.length === 0 || deps.model.multiline) return undefined;
+  const list = document.createElement("datalist");
+  lists += 1;
+  list.id = `${deps.prefix}suggestions-${String(lists)}`;
+  for (const value of suggestions) list.append(Object.assign(document.createElement("option"), { value }));
+  input.setAttribute("list", list.id);
+  return list;
+}
+
 /** A text box (a textarea when multi-line): sends every edit, empty included. */
 function textInput(deps: Deps<"text">): HTMLInputElement | HTMLTextAreaElement {
   const { model } = deps;
@@ -129,6 +146,8 @@ function numberControl(deps: Deps<"number">): HTMLElement {
 /** A param's bare input and how to show a new value in it. */
 export interface BareInput {
   element: HTMLElement;
+  /** An element the input needs beside it in the document (a text box's `<datalist>`). */
+  beside?: HTMLElement;
   /** Show `model`'s value, unless the person is editing this input. */
   show: (model: ControlModel) => void;
 }
@@ -166,7 +185,8 @@ export function bareInput(deps: { model: ControlModel; onParam: ControlDeps["onP
         return bareChoices({ model, onParam, prefix });
       case "text": {
         const input = textInput({ model, onParam, prefix });
-        return { element: input, show: shower(input) };
+        const beside = suggestionList(input, { model, onParam, prefix });
+        return { element: input, show: shower(input), ...(beside === undefined ? {} : { beside }) };
       }
       case "button":
         return { element: paramButton({ model, onPress: deps.onPress, prefix }), show: () => {} };
@@ -186,8 +206,13 @@ function controlFor(deps: { model: ControlModel; onParam: ControlDeps["onParam"]
       return row(model, { control: checkboxInput({ model, onParam: deps.onParam, prefix }), prefix });
     case "select":
       return choiceRow({ model, onParam: deps.onParam, prefix });
-    case "text":
-      return row(model, { control: textInput({ model, onParam: deps.onParam, prefix }), prefix });
+    case "text": {
+      const input = textInput({ model, onParam: deps.onParam, prefix });
+      const list = suggestionList(input, { model, onParam: deps.onParam, prefix });
+      const wrap = row(model, { control: input, prefix });
+      if (list !== undefined) wrap.append(list);
+      return wrap;
+    }
     case "button":
       return paramButton({ model, onPress: deps.onPress, prefix });
   }
@@ -277,6 +302,7 @@ export class ControlOverlay {
         element.style.margin = "0";
         this.#inputs.set(name, input);
         this.#stage.append(element);
+        if (input.beside !== undefined) this.#stage.append(input.beside);
       }
       this.#place(input.element, { box, scale });
       input.show(model);
@@ -306,7 +332,10 @@ export class ControlOverlay {
   }
 
   remove(): void {
-    for (const input of this.#inputs.values()) input.element.remove();
+    for (const input of this.#inputs.values()) {
+      input.element.remove();
+      input.beside?.remove();
+    }
     this.#inputs.clear();
   }
 }

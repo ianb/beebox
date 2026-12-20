@@ -176,7 +176,3 @@ test("a figure that fails gives the wheel and the pinch back to the page", async
   teardown();
 });
 
-test("old engagement exports point to accepts", () => {
-  const raw = { init: () => null, update: (m: null) => m, draw: () => null, keys: { use: ["a"], hint: "A" }, gestures: { use: ["wheel"], hint: "B" } };
-  assert.throws(() => attachFigure(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() }), /move the "keys" export into accepts/u);
-});

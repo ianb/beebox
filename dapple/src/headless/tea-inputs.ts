@@ -263,19 +263,11 @@ function parseOne(params: { raw: unknown; index: number; decl: ParamsDecl }): Te
   const { raw, index, decl } = params;
   const where = `input[${index}]`;
   if (!isRecord(raw)) throw new InputsFileError({ detail: `${where} must be an object` });
-  // MIGRATION-HINT
-  if (Object.hasOwn(raw, "frame")) throw new InputsFileError({ detail: where + ': "frame" was renamed to "tick"' });
-  // MIGRATION-HINT
-  if (raw["type"] === "mousepath" && Object.hasOwn(raw, "frames")) throw new InputsFileError({ detail: where + ': mousepath "frames" was renamed to "ticks"' });
-  // The file's date, not an input (inputs-file.ts reads it).
-  if (raw["type"] === "today") return [];
   const tick = readTick(raw, where);
   const type = raw["type"];
   if (typeof type !== "string") throw new InputsFileError({ detail: `${where}: "type" must be a string` });
   if (type === "clock") return { type, tick, ...clockInput(raw) };
   if (type === "param") return parseParamInput({ record: raw, tick, decl, where });
-  // MIGRATION-HINT
-  if (type === "trigger") throw new InputsFileError({ detail: `${where}: type "trigger" was renamed to "button"` });
   if (type === "button") return parseButtonInput({ record: raw, tick, decl, where });
   if (type === "snapshot") return parseSnapshotInput({ record: raw, tick, where });
   if (type === "mouseleave") return parseLeaveInput({ record: raw, tick, where });
@@ -285,18 +277,18 @@ function parseOne(params: { raw: unknown; index: number; decl: ParamsDecl }): Te
   if (type === "wheel" || type === "pinch") return parseGestureInput({ record: raw, tick, type, where });
   if (type === "html") return parseHtmlInput({ record: raw, tick, where });
   throw new InputsFileError({
-    detail: `${where}: "type" must be one of mousedown|mouseup|mousemove|mousepath|mouseleave|keydown|keyup|wheel|pinch|html|param|button|snapshot|clock|today`,
+    detail: `${where}: "type" must be one of mousedown|mouseup|mousemove|mousepath|mouseleave|keydown|keyup|wheel|pinch|html|param|button|snapshot|clock`,
   });
 }
 
-/** The inputs of an inputs file, its `today` line skipped: `parseTeaScript` reads that line. */
+/** The inputs of an inputs file, already without its `clock-start` and `motion` lines (`parseTeaScript` reads those). */
 export function parseInputLines(raw: unknown, decl: ParamsDecl): ScriptEntry[] {
   if (!Array.isArray(raw)) {
     throw new InputsFileError({ detail: "top level must be a JSON array of inputs" });
   }
   let timeline: boolean | undefined;
   return raw.flatMap((entry: unknown, index): ScriptEntry[] => {
-    if (!isRecord(entry) || entry["type"] === "today") return [parseOne({ raw: entry, index, decl })].flat();
+    if (!isRecord(entry)) return [parseOne({ raw: entry, index, decl })].flat();
     const where = `input[${index}]`;
     timeline ??= "tick" in entry;
     if (timeline !== ("tick" in entry)) throw new InputsFileError({ detail: `${where}: cannot mix a sequence and a timeline. Give every entry a tick or omit all ticks.` });
@@ -312,8 +304,6 @@ export function parseInputLines(raw: unknown, decl: ParamsDecl): ScriptEntry[] {
       if (typeof ticks !== "number" || !Number.isSafeInteger(ticks) || ticks < 1) throw new InputsFileError({ detail: `${where}: advance needs a positive integer "ticks"` });
       return [{ type, ticks, ...named }];
     }
-    // MIGRATION-HINT
-    if (type === "mousepath" && "frames" in entry) return [parseOne({ raw: entry, index, decl })].flat();
     const parsed = type === "mousepath"
       ? parsePathInput({ record: entry, tick: 0, where, details: readDetails(entry, { where, press: false }), sequence: true })
       : parseOne({ raw: { ...entry, tick: 0 }, index, decl });
@@ -324,11 +314,9 @@ export function parseInputLines(raw: unknown, decl: ParamsDecl): ScriptEntry[] {
 /**
  * Validate and normalize a TEA inputs JSON array against the figure's param
  * declaration; a `mousepath` becomes its moves, in its place in file order. A
- * file with a `today` line (a recording) is refused: its date would be lost.
+ * recording's `motion` and `clock-start` lines are refused: they would be lost.
  */
 export function parseTeaInputs(raw: unknown, decl: ParamsDecl): ScriptEntry[] {
-  const today = Array.isArray(raw) ? raw.findIndex((entry) => isRecord(entry) && entry["type"] === "today") : -1;
-  if (today >= 0) throw new InputsFileError({ detail: `input[${today}] is a "today" line, the date the recording ran on: read the file with parseTeaScript and give its today to the run` });
   if (Array.isArray(raw) && raw.some(entry => isRecord(entry) && ["motion", "clock-start"].includes(String(entry["type"])))) throw new InputsFileError({ detail: "use parseTeaScript to preserve the motion preference or initial clock" });
   return parseInputLines(raw, decl);
 }

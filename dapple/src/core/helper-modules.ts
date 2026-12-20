@@ -5,7 +5,7 @@
 // disagree about what a figure may import.
 
 /** The helper subpaths: `@ianb/dapple/<name>`. Each is pure (docs/helpers.md). */
-export const HELPERS = ["motion", "random", "geometry", "color", "creature", "pixel", "regions"] as const;
+export const HELPERS = ["motion", "random", "geometry", "color", "creature", "pixel", "regions", "body", "performance", "movements"] as const;
 export type HelperName = (typeof HELPERS)[number];
 
 /** The package name figures import. */

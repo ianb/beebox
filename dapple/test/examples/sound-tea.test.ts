@@ -16,7 +16,6 @@ import type { Model } from "../../src/examples/sound/figure.js";
 const util = new TeaUtil({
   random: new SeededRandom(1),
   getParams: () => ({}),
-  today: "2026-01-01",
   onHandled: () => {},
   log: () => {},
   warn: () => {},

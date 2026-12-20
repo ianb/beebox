@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title><!--TITLE--></title>
+    <style>
+      :root {
+        --paper: #f4efe4;
+        --ink: #2a1d3d;
+        --muted: #6b5f7d;
+        --card: #fffdf8;
+        --line: #ddd3c2;
+        --accent: #7048e8;
+        --floor: #c9b48f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #1d1726;
+          --ink: #f1ecf8;
+          --muted: #a99cbd;
+          --card: #2a2236;
+          --line: #43385a;
+          --accent: #9775fa;
+          --floor: #5a4a3a;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.45 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 20px 16px 40px;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 1.5rem;
+      }
+      .note {
+        color: var(--muted);
+        margin: 0 0 16px;
+        max-width: 70ch;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        gap: 16px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px;
+      }
+      .card h2 {
+        margin: 0 0 8px;
+        font-size: 0.95rem;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .stage {
+        height: 300px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        position: relative;
+      }
+      .stage img {
+        max-height: 280px;
+        max-width: 100%;
+      }
+      .onion img {
+        position: absolute;
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        opacity: 0.35;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      button {
+        font: inherit;
+        font-size: 0.9rem;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+      }
+      button[aria-pressed="true"] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .strip {
+        height: 170px;
+        position: relative;
+        overflow: hidden;
+        border-bottom: 6px solid var(--floor);
+      }
+      .strip img {
+        position: absolute;
+        bottom: 0;
+        height: 140px;
+      }
+      .frames {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 16px;
+      }
+      .frames figure {
+        margin: 0;
+        text-align: center;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px;
+      }
+      .frames img {
+        height: 130px;
+        display: block;
+        border-bottom: 1px dashed var(--muted);
+      }
+      .frames figcaption {
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      .frames figure.on {
+        outline: 3px solid var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="title"></h1>
+      <p class="note" id="note"></p>
+      <div class="grid">
+        <section class="card">
+          <h2>Loop</h2>
+          <div class="stage"><img id="loop" alt="The animation, looping" /></div>
+          <div class="controls" id="fps"></div>
+          <div class="controls" id="seqs"></div>
+        </section>
+        <section class="card">
+          <h2>Onion skin (every frame at once: lines that should stay still blur if they drift)</h2>
+          <div class="stage onion" id="onion"></div>
+        </section>
+      </div>
+      <section class="card" style="margin-top: 16px">
+        <h2>Walking across</h2>
+        <div class="strip"><img id="walker" alt="" /></div>
+      </section>
+      <div class="frames" id="frames"></div>
+    </main>
+    <script>
+      const DATA = /*DATA*/ null;
+      document.getElementById("title").textContent = DATA.title;
+      document.getElementById("note").textContent = DATA.note;
+      let fps = 8;
+      let seq = DATA.sequences[0];
+      let tick = 0;
+      const loop = document.getElementById("loop");
+      const walker = document.getElementById("walker");
+      function buttons(el, items, current, onPick) {
+        el.replaceChildren(
+          ...items.map((item) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.textContent = item.label;
+            b.setAttribute("aria-pressed", String(item.value === current()));
+            b.addEventListener("click", () => {
+              onPick(item.value);
+              buttons(el, items, current, onPick);
+            });
+            return b;
+          }),
+        );
+      }
+      buttons(
+        document.getElementById("fps"),
+        [4, 6, 8, 12].map((v) => ({ label: `${v} fps`, value: v })),
+        () => fps,
+        (v) => {
+          fps = v;
+          restart();
+        },
+      );
+      buttons(
+        document.getElementById("seqs"),
+        DATA.sequences.map((s) => ({ label: s.name, value: s })),
+        () => seq,
+        (v) => {
+          seq = v;
+          tick = 0;
+        },
+      );
+      for (const f of DATA.frames) {
+        const img = document.createElement("img");
+        img.src = f.src;
+        img.alt = "";
+        document.getElementById("onion").append(img);
+      }
+      const figures = DATA.frames.map((f) => {
+        const fig = document.createElement("figure");
+        const img = document.createElement("img");
+        img.src = f.src;
+        img.alt = f.label;
+        const cap = document.createElement("figcaption");
+        cap.textContent = f.label;
+        fig.append(img, cap);
+        document.getElementById("frames").append(fig);
+        return fig;
+      });
+      let x = -140;
+      let timer;
+      function show() {
+        const i = seq.order[tick % seq.order.length];
+        const f = DATA.frames[i];
+        loop.src = f.src;
+        walker.src = f.src;
+        figures.forEach((fig, j) => fig.classList.toggle("on", j === i));
+        tick++;
+      }
+      function restart() {
+        clearInterval(timer);
+        timer = setInterval(show, 1000 / fps);
+      }
+      function walk(t0) {
+        let last = t0;
+        function frame(t) {
+          const width = walker.parentElement.clientWidth;
+          // About one body-width per two frames, so the feet roughly match the ground.
+          x += ((t - last) / 1000) * fps * 30;
+          last = t;
+          if (x > width + 20) x = -160;
+          walker.style.left = `${x}px`;
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      }
+      show();
+      restart();
+      requestAnimationFrame(walk);
+    </script>
+  </body>
+</html>

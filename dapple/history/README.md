@@ -19,7 +19,7 @@ add to the record, write a new dated file rather than revising an old one.
 | File | What it records |
 | --- | --- |
 | [2026-07-library-plan.md](2026-07-library-plan.md) | The founding plan: turning the sandbox into a library. Implemented in July 2026. |
-| [2026-11-27-migration-msg-categories.md](2026-11-27-migration-msg-categories.md) | Migrating a sketch to the grouped `Msg` (pointer, key, wheel, pinch). The type check still names this file for sketches that use the old message names. |
+| [2026-11-27-migration-msg-categories.md](2026-11-27-migration-msg-categories.md) | Migrating a sketch to the grouped `Msg` (pointer, key, wheel, pinch). |
 | [2026-12-12-svg-plan.md](2026-12-12-svg-plan.md) | The SVG renderer: static export, the live prototype, layers, and the start of coverage. |
 | [2026-12-13-regions-plan.md](2026-12-13-regions-plan.md) | Regions in place of tiles, Powderhorn's deeper detail, and the owner's decisions of 13 December. |
 | [2026-12-13-vocabulary/](2026-12-13-vocabulary/README.md) | The vocabulary designed on purpose: the owner's boundary decisions, the names chosen and who chose them, and the tests with bare agents (questions and raw answers included). |
@@ -37,7 +37,10 @@ add to the record, write a new dated file rather than revising an old one.
 | [2026-12-14-migration-figure-directories.md](2026-12-14-migration-figure-directories.md) | Moving a sketch file into a figure directory with `figure.ts` and `dapple.json`. |
 | [2026-12-14-migration-runs-and-wake.md](2026-12-14-migration-runs-and-wake.md) | Migrating to declared time, `wake`, and inputs files as sequences. |
 | [2026-12-14-migration-accepts.md](2026-12-14-migration-accepts.md) | The `inputs` export renamed to `accepts`, and pointer `"hold"` replaced by separate `"down"` and `"up"`. |
+| [2026-12-14-migration-findings.md](2026-12-14-migration-findings.md) | What no error tells a migrating figure (radians, `isolate`, the miter limit, a missing `size`), script and message changes, and transcript differences; from the migration of 33 figures. Also records that the hints for old spellings were purged. |
 | [2026-12-14-readme-plan.md](2026-12-14-readme-plan.md) | Drafting notes for the December README, formerly in `facts/README-PLAN.md`. |
+| [2026-12-16-codapple-music/](2026-12-16-codapple-music/README.md) | Music authoring, listening, rhythm tracing and an executable score. |
+| [2026-12-17-illustration/](2026-12-17-illustration/README.md) | The 2.5D animation brief and code audit, pixel art and generated references, and ideas from Tufte for comparing drawings. |
 
 Two running logs stay at the repository root because they still take
 entries: [CHANGELOG.md](../CHANGELOG.md) and
@@ -50,17 +53,12 @@ decided what). Keeping them there was Claude's choice, not the owner's.
   with current GPU frames in Chrome, especially additive blending, textured
   strokes and painterly filters. Review the GPU preferences for Looks and
   the Powderhorn atlas after that comparison.
-- **Purge the hints for old spellings.** The type check and the CLI
-  currently explain each retired name (`v.at`, `View`, `canvas`,
-  `"trigger"`, `--events`, `"frame":` and the rest) to help migration. The
-  owner, 13 December 2026: "I want to be sure to purge those hints after we
-  migrate everything. The ambiguity is a serious issue, so we should purge
-  the past!" Once Bee Box and the boxes are migrated, remove every such
-  hint, and the old words with them, from code, diagnostics and current
-  docs; only `history/` and the changelog keep them. Each hint is marked
-  `MIGRATION-HINT`. Run `rg -n MIGRATION-HINT src test facts` to find the checks,
-  messages, tests and related facts. At purge time, empty the inventory in
-  [the inventory test](https://github.com/ianb/dapple/blob/main/test/migration-hints.test.ts).
-- **Bee Box and its boxes** have not been migrated to the December 2026
-  vocabulary; the owner will sign off before that starts (the migration
-  record has the quote and the regions plan has Bee Box's stills list).
+- **Purge the hints for old spellings.** Done on 14 December 2026, after
+  the owner said "also the migration has finished and we can do the hint
+  purge here". A retired name now fails as any unknown name does. Only
+  `history/` and the changelog keep the old words, and
+  [the inventory test](https://github.com/ianb/dapple/blob/main/test/migration-hints.test.ts)
+  holds an empty inventory.
+- **Bee Box and its boxes.** Migrated by 14 December 2026, when the owner
+  said "the migration has finished"; what the migration of 33 box figures
+  found is in [the findings record](2026-12-14-migration-findings.md).

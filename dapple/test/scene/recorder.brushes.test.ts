@@ -7,7 +7,7 @@ import { SketchUsageError } from "../../src/core/errors.js";
 import type { TextMeasurer } from "../../src/core/text/measure.js";
 import type { Drawing, DrawTools } from "../../src/core/tea.js";
 import { openTextMeasurer } from "../../src/device/open.js";
-import { RemovedCallError, UnsupportedCallError } from "../../src/scene/errors.js";
+import { UnsupportedCallError } from "../../src/scene/errors.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import type { SceneNode, ShapeNode } from "../../src/scene/nodes.js";
 
@@ -69,11 +69,6 @@ test("paper applies to the drawing it holds, through at and group; the innermost
   // @ts-expect-error -- not a paper field; the runtime must refuse it
   assert.throws(() => record((d) => d.paper({ grit: 1 }, [])), usage(/paper has no "grit"/));
   assert.throws(() => record((d) => d.paper({ contrast: 2 }, [])), usage(/paper contrast must be a number in 0..1/));
-});
-
-test("MIGRATION-HINT paper as a statement needs children", () => {
-  // @ts-expect-error -- the retired statement form: no children
-  assert.throws(() => record((d) => d.paper({ seed: 2 })), (e: unknown) => e instanceof RemovedCallError && /d\.paper\(settings, children\)/.test(e.message));
 });
 
 test("a symbol's paper is part of its version (R9)", () => {

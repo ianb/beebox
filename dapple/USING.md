@@ -59,7 +59,7 @@ until-rest recordings include the tail.
 
 ```sh
 dapple run <figure-dir> [--moment name] \
-  [--ticks 120] [--inputs inputs.json] [--out out/] [--seed 42] [--tick-rate 60] \
+  [--ticks 120] [--inputs inputs.json] [--out out/] [--seed 42] [--param name=value]... [--tick-rate 60] \
   [--date 2026-01-01 | --clock 2026-01-01T00:00:00Z --zone UTC] [--rest-limit 36000] [--input-ms 1000] \
   [--every 30] [--zoom x,y,w,h[@scale]]... [--ratio 2] [--scene [first]] [--no-scene-lines] [--detail] \
   [--outline] [--hits] [--timing] [--tiles] [--svg] [--note text] [--no-typecheck]
@@ -218,7 +218,7 @@ work in the same lock.
 
 ## Inputs file
 
-Use one JSON array. Choose one form for the whole file, apart from the recorded `clock-start`, `today` and `motion` metadata.
+Use one JSON array. Choose one form for the whole file, apart from the recorded `clock-start` and `motion` metadata.
 
 **Sequence.** Omit tick numbers. Each action can target what the preceding
 one drew. A request figure normally runs to rest after each action. To see
@@ -315,7 +315,6 @@ drawing. At tick 0 this is the initial drawing.
   sends a `clock` message. A browser recording includes `clock-start`
   with `instant`, `zone` and `reading`, then each change with its `reading`.
   `parseTeaScript` preserves that metadata. Pass its `clock` to `teaRun`.
-  A legacy `today` line supplies the date and rejects a conflicting `--date`.
 
 Each interaction line in the transcript gets an engagement verdict
 (`pointer down (200,150) → grab`); see
@@ -395,6 +394,7 @@ a checkout builds it with `pnpm run build:playground <file.html>`.
 | [`pendulum`](./src/examples/pendulum/figure.ts) | physics advanced in `update` at a fixed tick rate; a slider on the canvas |
 | [`paint`](./src/examples/paint/figure.ts) | strokes from the pointer kept as data, drawn through a chain of symbols |
 | [`brushes`](./src/examples/brushes/figure.ts) | ten brush presets and five pressure profiles |
+| [`brush-samples`](./src/examples/brush-samples/figure.ts) | every brush preset in one picture, at two widths |
 | [`paint-mixing`](./src/examples/paint-mixing/figure.ts) | color jitter, smudge, wet paint and paper |
 | [`looks`](./src/examples/looks/figure.ts) | wash and hatching on one drawing |
 | [`effects`](./src/examples/effects/figure.ts) | blur, glow, shadow, mask fade, tween, color adjustment |
@@ -474,6 +474,9 @@ keyed on the module's **sub-references** (`init`, `update`, `draw`, `accepts`,
 also restart it. Wrapper identity is ignored. An inline literal built from
 top-level functions is stable across parent re-renders. Include `wake`
 exactly when `accepts.time` is `"request"`, as in this example.
+A [`size` function](docs/contract.md) is read with the starting params
+(`params`, else `initialParams`) when the figure mounts for a new module
+or seed. A later param change does not resize the figure.
 
 ```tsx
 // Safe: composed from stable top-level references — the figure keeps
@@ -575,6 +578,39 @@ in your own layout.
 ```sh
 dapple page <figure-dir>… [--name n] --out page.html
 ```
+
+### Soundtracks
+
+For an animation with `accepts.time` set to `"always"`, put one MP3, WAV,
+M4A or Ogg recording in the figure's assets folder. Give it a title in
+the authored part of `dapple.json`. Artist, credit and loop are optional.
+
+```json
+{
+  "presentation": {
+    "soundtrack": {
+      "src": "assets/song.mp3",
+      "title": "Night ride",
+      "artist": "Example artist",
+      "loop": true
+    }
+  }
+}
+```
+
+Use the ordinary tick message's `t` in seconds for cues. A browser mount
+waits for Play. During playback the recording sets the pace of the 60 Hz
+timeline. A seek, restart or preset moves the song with the picture.
+After a loop or a long gap between frames, the animation replays to the
+recording's position. Muting keeps the clock running.
+
+`dapple page` embeds the recording and credits in the HTML. For a custom
+page, serve the asset relative to that page, pass the manifest to
+`mountFigure` and set `transport: true` or supply your own controls.
+The handle's `soundtrack` exposes `durationTicks`, `volume` (0–1), `muted`
+and `error`. The existing `seek`, `restart` and `setPaused` control both.
+Headless runs still use the scripted timeline and omit the recording
+from their audio output.
 
 ## Development
 

@@ -21,20 +21,25 @@ import { mountHandle, type MountHandle } from "./mount-handle.js";
 // hosts with a strict CSP import the stylesheet instead:
 //
 //   import "@ianb/dapple/browser/figure.css";
-import type { CanvasSize, ControlBox, Wake } from "../core/tea.js";
+import type { ControlBox, Wake } from "../core/tea.js";
 import { coerceModule } from "./coerce-module.js";
 import { buildControls, ControlOverlay } from "./controls/overlay.js";
 import { checkParam } from "./param-validate.js";
 import type { Runtime, EmittedEvent, ParamOverrides, RuntimeLog } from "./runtime/engine.js";
 import type { FigureGpu, SceneFigure, StartedFigure } from "./scene/figure/start.js";
 import type { FigurePresentation, PlaygroundModule } from "./sketch-types.js";
-import { buildNotice, buildShell, buildTransport, fitRatio, pixelRatioOf, setDensity, wireInput } from "./canvas-dom.js";
+import { startsPaused, setupTransport } from "./soundtrack-controls.js";
+import { buildNotice, buildShell, fitRatio, pixelRatioOf, setDensity, wireInput } from "./canvas-dom.js";
 import { noticeWithKeys, watchActed, wireKeys, type KeysHandle } from "./keys/engage.js";
-import { checkExportNames, runtimeModule } from "../headless/tea-load.js";
+import { runtimeModule } from "../headless/tea-load.js";
 import { declaresGesture } from "../headless/gestures-decl.js";
 import { preloadImages } from "../scene/images/preload.js";
 import { decodeInBrowser } from "./scene/image-decode.js";
 import { HtmlLayer } from "./html/layer.js";
+import { atMoment, type MomentOptions } from "./moment-start.js";
+import { mountSize, startSize } from "./mount-size.js";
+
+export type { FigureRecording, MomentOptions, MomentRecipe } from "./moment-start.js";
 
 export { buildTransport, fillWidth, fitRatio, pixelRatioOf, setDensity, sizeCanvas, wireInput } from "./canvas-dom.js";
 
@@ -43,7 +48,7 @@ export { buildTransport, fillWidth, fitRatio, pixelRatioOf, setDensity, sizeCanv
 export type { EmittedEvent } from "./runtime/engine.js";
 export type { FigureGpu, SceneFigure } from "./scene/figure/start.js";
 // The errors a host matches on, by class.
-export { NoGpuAdapterError, NoWebGpuError, RemovedCallError, SketchMountError } from "../scene/errors.js";
+export { NoGpuAdapterError, NoWebGpuError, SketchMountError } from "../scene/errors.js";
 export { coerceModule } from "./coerce-module.js";
 
 // Re-exported here so the public `./browser` subpath keeps exporting it (the
@@ -51,12 +56,12 @@ export { coerceModule } from "./coerce-module.js";
 export { sanitizeInitialParams } from "./param-validate.js";
 
 /** Default logical size when a figure declares no `size`. */
-export const DEFAULT_SIZE: CanvasSize = { width: 400, height: 300 };
+export { DEFAULT_SIZE, defaultParams, figureSize, type FigureSize } from "../core/figure-size.js";
 
 const DEFAULT_SEED = 42;
 
 /** Options for {@link attachFigure} on an existing canvas. */
-export interface AttachFigureOptions extends ClockOptions {
+export interface AttachFigureOptions extends ClockOptions, MomentOptions {
   manifest?: FigurePresentation;
   reducedMotion?: boolean;
   onWakeChange?: (wake: Wake) => void;
@@ -78,8 +83,7 @@ export interface AttachFigureOptions extends ClockOptions {
   /**
    * Called once if the figure fails: no WebGPU (`NoWebGpuError`), no adapter
    * (`NoGpuAdapterError`), a canvas without a WebGPU context
-   * (`SketchMountError`), a frame that throws (a removed call is a
-   * `RemovedCallError`), or a GPU fault. The loop stops and the GPU resources
+   * (`SketchMountError`), a frame that throws, or a GPU fault. The loop stops and the GPU resources
    * are freed. Default: `console.error`.
    */
   onError?: (error: unknown) => void;
@@ -123,12 +127,11 @@ export interface FigureAttachment {
  * width/height attributes (the backing store) from the width it is shown at,
  * and again whenever that changes.
  */
-export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOptions): FigureAttachment {
+export function attachFigure(canvas: HTMLCanvasElement, given: AttachFigureOptions): FigureAttachment {
   const state: { torn: boolean; reported: boolean; started: StartedFigure | undefined; runtime: Runtime | undefined; detachInput: (() => void) | undefined; keys: KeysHandle | undefined; stopBuilding: (() => void) | undefined; layer: HtmlLayer | undefined } = { torn: false, reported: false, started: undefined, runtime: undefined, detachInput: undefined, keys: undefined, stopBuilding: undefined, layer: undefined };
   // Validated here too: the playground and the React figure reach attachFigure without coerceModule.
-  // MIGRATION-HINT
-  checkExportNames(opts.module);
-  const module = runtimeModule(opts.module);
+  const module = runtimeModule(given.module);
+  const opts = atMoment({ ...module, size: module.size }, given);
   const { renderer, restore } = present(canvas, opts);
   const { keys, gestures } = module;
   const engages = keys !== undefined || declaresGesture(gestures, "wheel");
@@ -163,7 +166,7 @@ export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOption
     // a teardown meanwhile starts no further decode and closes the one in flight unread.
     const images = await preloadImages(opts.module.images, { decode: decodeInBrowser, stopped: torn });
     if (images === undefined || torn()) return;
-    const size = opts.module.size ?? DEFAULT_SIZE;
+    const size = startSize(module, opts.initialParams); // Read once: a later param change does not resize.
     // Starting image is drawn at the width the canvas is shown (not laid out yet: the screen density); resizes follow (visibility.ts).
     const shown = canvas.clientWidth;
     setDensity(canvas, { ...size, ratio: fitRatio({ size, shown }) });
@@ -241,7 +244,7 @@ export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOption
 }
 
 /** Options for {@link mountFigure}. */
-export interface MountFigureOptions extends ClockOptions, Pick<AttachFigureOptions, "manifest" | "reducedMotion" | "onWakeChange" | "renderer" | "costWarnings" | "collectSymbolCosts" | "inspect" | "gpu"> {
+export interface MountFigureOptions extends ClockOptions, MomentOptions, Pick<AttachFigureOptions, "manifest" | "reducedMotion" | "onWakeChange" | "renderer" | "costWarnings" | "collectSymbolCosts" | "inspect" | "gpu"> {
   /**
    * A figure exports `draw`, `init` for a model and `update` for messages.
    * The shared loader validates the module against the TEA contract. An
@@ -251,7 +254,7 @@ export interface MountFigureOptions extends ClockOptions, Pick<AttachFigureOptio
   module: unknown;
   /** PRNG seed. Default 42. */
   seed?: number;
-  /** Start the rAF loop immediately. Default true; false renders a paused starting image. */
+  /** Start the rAF loop immediately. Default true; false renders a paused starting image. With `moment`, default false: the figure waits at the moment. */
   autoplay?: boolean;
   /** Show the declaration-generated param panel. Default: true iff the module declares params. */
   panel?: boolean;
@@ -289,7 +292,7 @@ export type { MountHandle } from "./mount-handle.js";
 export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): MountHandle {
   const module = coerceModule(opts.module);
   const decl = module.params ?? {};
-  const size = module.size ?? DEFAULT_SIZE;
+  const size = mountSize({ ...runtimeModule(module), size: module.size }, opts);
   const shell = buildShell(size);
   // Over-canvas inputs. The first draw runs before `ready`, so the latest placements are kept and synced after.
   let placed: ReadonlyMap<string, ControlBox> = new Map();
@@ -321,11 +324,13 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
     },
   });
   const notice = buildNotice(shell.stage, () => void figure?.setOnScreen(true));
-  mount.append(shell.container);
+  // A figure started at a moment waits there unless asked to play on.
+  const paused = startsPaused(opts, module.accepts?.time);
   const attached = attachFigure(shell.canvas, {
     module,
     seed: opts.seed ?? DEFAULT_SEED,
-    paused: !(opts.autoplay ?? opts.manifest?.presentation?.autoplay ?? true),
+    paused,
+    ...(opts.moment === undefined ? {} : { moment: opts.moment, momentInputs: opts.momentInputs }),
     ...presentationOptions(opts),
     ...(opts.initialParams === undefined ? {} : { initialParams: opts.initialParams }),
     ...clockSettings(opts),
@@ -339,9 +344,7 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
       figure = f;
       opts.inspect?.(f);
     },
-    onCompletedTicks: (completedTicks) => {
-      shell.tickLabel.textContent = `completed ticks: ${completedTicks}`;
-    },
+    onCompletedTicks: (ticks) => { if (!opts.manifest?.presentation?.soundtrack) shell.tickLabel.textContent = `completed ticks: ${ticks}`; },
     onPlace: (placements) => {
       placed = placements;
       const rt = attached.runtime;
@@ -352,7 +355,7 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
       const rt = attached.runtime;
       if (entry.type !== "param" || rt === undefined) return;
       opts.onParamsChange?.(rt.paramValues());
-      if (!hostPending.delete(entry.name) || decl[entry.name]?.panel === false || excluded.has(entry.name) || panelStale) return;
+      if (!(hostPending.delete(entry.name) || entry.replayed === true) || decl[entry.name]?.panel === false || excluded.has(entry.name) || panelStale) return;
       // After the frame's whole input batch, so several host writes in one frame show the last.
       panelStale = true;
       queueMicrotask(() => {
@@ -361,6 +364,14 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
       });
     },
   });
+  // A restart or a seek replaces the params and drops any host write still waiting for a frame: the panel and the host hear the values, as they hear any change.
+  const refreshed = (): void => {
+    hostPending.clear();
+    renderPanel();
+    if (attached.runtime !== undefined) opts.onParamsChange?.(attached.runtime.paramValues());
+  };
+  // In the page only once the figure is one the mount can start (a bad moment throws above, and leaves nothing behind).
+  mount.append(shell.container);
   const panelHost = document.createElement("div");
   let torn = false;
   attached.ready
@@ -369,14 +380,7 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
       const showPanel = opts.panel ?? opts.manifest?.presentation?.panel ?? Object.keys(decl).length > 0;
       // No panel shown: nothing to rebuild when a param changes.
       renderPanel = showPanel ? (): void => panelHost.replaceChildren(buildControls({ decl, values: rt.paramValues(), onParam, onPress, classPrefix: "dapple-", exclude: excluded })) : (): void => {};
-      // A restart resets the params: the host hears the reset values, as it hears any change.
-      const restarted = (): void => {
-        // The restart dropped any host write still waiting for a frame.
-        hostPending.clear();
-        renderPanel();
-        opts.onParamsChange?.(rt.paramValues());
-      };
-      if (opts.transport && module.accepts?.time !== "none") shell.container.append(buildTransport({ runtime: rt, tickLabel: shell.tickLabel, renderPanel: restarted }));
+      setupTransport(opts, { runtime: rt, container: shell.container, tickLabel: shell.tickLabel, renderPanel: refreshed });
       if (showPanel) {
         renderPanel();
         shell.container.append(panelHost);
@@ -429,5 +433,5 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
     }
     whenRunning(() => attached.runtime?.press(name));
   };
-  return mountHandle({ setParam, press, dispose }, { accepts: module.accepts, runtime: () => attached.runtime });
+  return mountHandle({ setParam, press, dispose }, { accepts: module.accepts, runtime: () => attached.runtime, startsPaused: paused, unlock, refreshed, whenRunning: (call) => whenRunning(() => attached.runtime && !torn && call(attached.runtime)) });
 }

@@ -9,6 +9,10 @@ export class SeededRandom {
     this.#state = seed >>> 0;
   }
 
+  /** Where the stream is: read at a checkpoint and set to return to it (a browser seek). */
+  get state(): number { return this.#state; }
+  set state(state: number) { this.#state = state | 0; }
+
   /** Next float in [0, 1). */
   next(): number {
     this.#state = (this.#state + 0x6d2b79f5) | 0;

@@ -47,13 +47,9 @@ interface RegisterFigureRoutesOptions {
   boxRoot: string;
 }
 
-/**
- * A module the figure harness recognizes as a compile failure. `outdated`,
- * when given, is the removed call the error names (`figureOutdated`): the card
- * then says the figure needs updating.
- */
-function figureErrorModule(message: string, outdated?: string): string {
-  return `export const figureError = ${JSON.stringify(message)};\n${outdated === undefined ? "" : `export const figureOutdated = ${JSON.stringify(outdated)};\n`}`;
+/** A module the figure harness recognizes as a compile failure. */
+function figureErrorModule(message: string): string {
+  return `export const figureError = ${JSON.stringify(message)};\n`;
 }
 
 /**
@@ -151,9 +147,7 @@ async function isDappleCard(card: string): Promise<boolean> {
 /**
  * For a dapple figure, the figure contract check
  * (`core/figure-sketch-check.ts`): a type error becomes the figure's error,
- * as `bbx figure run` reports it, and one that names a spelling dapple
- * retired also marks the figure as written for the earlier dapple. Null
- * when the figure is clean.
+ * as `bbx figure run` reports it. Null when the figure is clean.
  */
 async function sketchCheckModule(options: { source: string; root: string }): Promise<string | null> {
   const { source, root } = options;
@@ -166,7 +160,7 @@ async function sketchCheckModule(options: { source: string; root: string }): Pro
   }
   if (check.ok) return null;
   const message = `${path.relative(root, source)}: the figure does not type-check:\n${check.lines.join("\n")}`;
-  return figureErrorModule(message, check.removed);
+  return figureErrorModule(message);
 }
 
 export function registerFigureRoutes(options: RegisterFigureRoutesOptions): void {

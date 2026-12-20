@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { attachFigure, mountFigure } from "@ianb/dapple/browser";
 import type { KeysDecl, Msg, DrawTools } from "@ianb/dapple";
 import { asPlaygroundModule } from "../../../src/browser/sketch-types.js";
-import { FakeElement, asHTMLCanvas, asHTMLElement, fakeGpu, runFrames, settle } from "../../fake-dom.js";
+import { FakeElement, asHTMLCanvas, asHTMLElement, documentEvents, fakeGpu, runFrames, settle } from "../../fake-dom.js";
 
 function sketch(keys: KeysDecl | undefined, opts?: { throwOn?: string }): { raw: object; seen: string[] } {
   const seen: string[] = [];
@@ -327,4 +327,25 @@ test("a press on the figure's buttons or cards engages it and still acts; a keyb
   layer.fire("keydown", esc());
   assert.equal(canvas.getAttribute("data-dapple-keys"), "wants");
   teardown();
+});
+
+test("on a touch-only device the overlay is hidden until a key is pressed; a device with a mouse shows it", async () => {
+  const withMedia = async (matches: (query: string) => boolean): Promise<Awaited<ReturnType<typeof attach>>> => {
+    Object.assign(globalThis, { matchMedia: (query: string) => ({ matches: matches(query) }) });
+    try {
+      return await attach({ use: [" "] });
+    } finally {
+      Reflect.deleteProperty(globalThis, "matchMedia");
+    }
+  };
+  const phone = await withMedia((q) => q !== "(any-pointer: fine)");
+  const overlay = phone.canvas.parent?.children[1];
+  assert.equal(overlay?.getAttribute("data-dapple-keys-touch"), "");
+  documentEvents.fire("keydown", {});
+  assert.equal(overlay?.getAttribute("data-dapple-keys-touch"), null, "a key was pressed: there is a keyboard");
+  phone.teardown();
+  // A tablet with a trackpad joined: coarse first pointer, but a fine one too.
+  const tablet = await withMedia(() => true);
+  assert.equal(tablet.canvas.parent?.children[1]?.getAttribute("data-dapple-keys-touch"), null);
+  tablet.teardown();
 });

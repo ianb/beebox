@@ -12,6 +12,17 @@ running, inputs, capture and `<DappleFigure>`; the
 renderer, see `RENDERER.md` in the repository.
 Search docs/ and USING.md for figure guidance and src/examples/ for working code.
 
+For character motion, projected bodies, clothing or animated sprites, read
+[the character guide](for-agents/character-animation.md). It covers pose comparisons and
+optional Three.js authoring. If a local workshop is present, read its
+README under experiments. Keep its source and raw assets out of Dapple.
+
+For paper cutouts and generated poses, see [Animate a drawing from paper](for-agents/hand-drawn-animation.md).
+Dapple ships separate commands for local cutout and Codex image editing.
+For a requested image edit of a hand drawing, delegate a pose to Codex with
+`node for-agents/art.mjs pose <drawing.png> "<pose>" --out <result.png>` and
+inspect the result. Background removal alone uses `node for-agents/art.mjs frames`.
+
 ## The loop
 
 1. Write `figure.ts` in its own directory. Declare the inputs it needs in
@@ -78,7 +89,12 @@ wrapper for other GPU work.
   its one point and names the doc section that links it.
   Add it to `src/browser/app/registry.ts`, then run `pnpm run examples:check`:
   it fails on a warning and on a scripted input that reads `(unhandled)`. Do
-  not commit PNGs or transcripts.
+  not commit PNGs or transcripts. The one render kept in the repository is
+  `docs/brush-samples.jpg`, which the owner allowed on 15 December 2026
+  ("You can commit this one png. It should be small."; it became a JPEG the
+  same day, at the owner's suggestion, because it is smaller); when a brush changes,
+  `pnpm run brush-samples:build` renders the `brush-samples` example and
+  writes the picture again.
 - **Exports.** The package paths a figure may import are one list,
   `src/core/helper-modules.ts`; its header names the readers. A module's
   fields are picked in `toTeaModule` (`src/headless/tea-load.ts`),
@@ -89,7 +105,14 @@ wrapper for other GPU work.
   no state and needs no capability.
 - **Experiments.** The owner asked that experiments be written down, kept
   or not; `EXPERIMENTS.md` in the repository quotes the request and holds
-  the entries. Add an entry for each measured experiment.
+  the entries. Add an entry for each measured experiment. For illustration
+  and animation research, [the working queue](research/README.md) links
+  open questions to earlier studies. Update the relevant entry with the
+  result and the next decision. Register a new technique as
+  `uninvestigated` in [technique decisions](research/techniques.md) before
+  the trial. Update its tag in place with evidence, including when discarded.
+  Record sources in [credits](research/credits.md) and keep attribution with
+  reused material. Run `node research/check.mjs` to check the tags.
 - **History.** A document that records the past (a finished plan, the
   reasoning behind a change, a migration guide) goes in
   [history/](history/README.md) under a name that starts with its date.

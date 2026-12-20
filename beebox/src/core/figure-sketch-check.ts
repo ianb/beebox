@@ -47,40 +47,21 @@ function dappleRoot(): string {
 /** TS7006 and TS7031: a parameter, or a destructured one, with an implicit `any` type. */
 const IMPLICIT_ANY_PARAM = new Set([7006, 7031]);
 
-/**
- * The lines dapple's checker prints for a spelling the current contract
- * retired, each a whole line of an error's message:
- * `<call> was removed: <replacement>`, `msg.type "html" was added: …`,
- * `<name> was renamed to <name>`, and the loader's
- * `move the "params" export into accepts`.
- */
-const RETIRED_LINE = /^\s*(?:dapple: )?(\S.*(?: was (?:removed|added): | was renamed to ).*|move the "\w+" export into accepts)$/mu;
+/** A call the type check cannot see: a factory's parameters are implicit `any`, so `dapple.mountSketch(…)` fails only in the browser. */
+const MOUNT_SKETCH = /(?<=\.\s*)mountSketch\s*\(/u;
+const MOUNT_SKETCH_UNKNOWN = "Property 'mountSketch' does not exist on the dapple library.";
 
-/** The boundary check's line for an export the contract renamed: `the canvas export (renamed to size) does not fit the figure contract …`. */
-const RENAMED_EXPORT = /^the (\w+) export \(renamed to (\w+)\) does not fit the figure contract/u;
-
-/** The spelling a type error says the figure uses and the current dapple retired, or undefined. */
-function retiredSpelling(message: string): string | undefined {
-  const renamed = RENAMED_EXPORT.exec(message);
-  if (renamed !== null) return `the ${renamed[1] ?? ""} export was renamed to ${renamed[2] ?? ""}`;
-  return RETIRED_LINE.exec(message)?.[1];
-}
-
-/** The rename the type check cannot see: a factory's parameters are implicit `any`, so `cl.mountSketch(…)` fails only in the browser. */
-const MOUNT_SKETCH = /\bmountSketch\s*\(/u;
-const MOUNT_SKETCH_RENAMED = "mountSketch was renamed to mountFigure";
-
-/** `file:line:col - error: …` for each `mountSketch(` call in the entry's source; a mention in a comment is not a call. */
+/** `file:line:col - error: …` for each `.mountSketch(` call in the entry's source; a mention in a comment, or a function of that name, is not a call. */
 function mountSketchLines(source: string, where: string): string[] {
   // Comments become spaces of the same length, so lines and columns stay true.
   const code = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/gu, (comment) => comment.replace(/[^\n]/gu, " "));
   return code.split("\n").flatMap((text, i) => {
     const column = MOUNT_SKETCH.exec(text)?.index;
-    return column === undefined ? [] : [`${where}:${i + 1}:${column + 1} - error: ${MOUNT_SKETCH_RENAMED}`];
+    return column === undefined ? [] : [`${where}:${i + 1}:${column + 1} - error: ${MOUNT_SKETCH_UNKNOWN}`];
   });
 }
 
-/** The check's outcome: clean, or the errors as text plus the first removed call any of them names. */
+/** The check's outcome: clean, or the errors as text. */
 export type FigureSketchCheck =
   | { ok: true }
   | {
@@ -91,19 +72,14 @@ export type FigureSketchCheck =
     own: string[];
     /** The errors in files other than the entry (shared code, a helper), by box-relative file: a whole-box run prints each once. */
     shared: Array<{ file: string; lines: string[] }>;
-    /** `d.cache was removed: use d.symbol …` or `View was renamed to DrawTools`, when an error names a spelling dapple retired: the figure was written for the earlier dapple. */
-    removed: string | undefined;
   };
 
-/** The box-docs name of dapple's migration note for the grouped `Msg` (its `history/2026-11-27-migration-msg-categories.md`), which a type error naming an old message type points to. */
-export const DAPPLE_MSG_MIGRATION_DOC = "dapple-msg-categories.md";
-
 /** The settings a box figure is checked with: DOM types, and `@/…` from the box root. */
-function boxOptions(boxRoot: string): { packageRoot: string; dom: true; paths: Record<string, string[]>; migrationDoc: string } {
+function boxOptions(boxRoot: string): { packageRoot: string; dom: true; paths: Record<string, string[]> } {
   // dapple's helper subpaths resolve here as the figure bundler resolves
   // them (webapp/views/compiler/dapple-helpers.ts): from the workspace
   // source, or a packed install's shipped declarations.
-  return { packageRoot: dappleRoot(), dom: true, paths: { "@/*": [path.join(boxRoot, "*")] }, migrationDoc: `${DAPPLE_MSG_MIGRATION_DOC} (box-docs)` };
+  return { packageRoot: dappleRoot(), dom: true, paths: { "@/*": [path.join(boxRoot, "*")] } };
 }
 
 /** Type-check a dapple figure's entry (absolute path) against the figure contract. */
@@ -116,7 +92,6 @@ export async function checkFigureSketch(boxRoot: string, entry: string): Promise
   const errors = (await checkSketchTypes([entry], boxOptions(boxRoot))).filter((e) => !inFactory(e));
   const mountSketch = mountSketchLines(source, path.relative(boxRoot, entry));
   if (errors.length === 0 && mountSketch.length === 0) return { ok: true };
-  const removed = errors.map((e) => retiredSpelling(e.message)).find((line) => line !== undefined) ?? (mountSketch.length > 0 ? MOUNT_SKETCH_RENAMED : undefined);
   const own: string[] = [];
   const shared = new Map<string, string[]>();
   for (const e of errors) {
@@ -128,7 +103,7 @@ export async function checkFigureSketch(boxRoot: string, entry: string): Promise
     }
   }
   own.push(...mountSketch);
-  return { ok: false, lines: [...errors.map((e) => formatSketchTypeError(e, boxRoot)), ...mountSketch], own, shared: [...shared].map(([file, lines]) => ({ file, lines })), removed };
+  return { ok: false, lines: [...errors.map((e) => formatSketchTypeError(e, boxRoot)), ...mountSketch], own, shared: [...shared].map(([file, lines]) => ({ file, lines })) };
 }
 
 /**

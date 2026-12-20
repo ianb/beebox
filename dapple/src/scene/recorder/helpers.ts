@@ -1,6 +1,5 @@
 // Pure helpers on DrawTools, which compute values and record nothing: curve
 // paths, tubes, offsets, gradients, tweens, easing and `toCanvas`, as today's DrawTools has them.
-// Below them, the members the scene API removed (removed.ts).
 import { curveCommands } from "../../core/contours.js";
 import { ease, tween, tweenPoint } from "../../core/ease.js";
 import type { EaseName, Keyframe } from "../../core/ease.js";
@@ -13,9 +12,8 @@ import type { GroupOptions } from "../../core/tea.js";
 import { IDENTITY, apply, matrixOf, mul } from "../mat.js";
 import { checkGroupTransform } from "./checks.js";
 import { checkHitPad } from "./options.js";
-import { RemovedCalls } from "./removed.js";
 
-export class PureHelpers extends RemovedCalls {
+export class PureHelpers {
   curvePath(points: readonly Vec2[], closed?: boolean): PathCommand[] {
     return curveCommands(points, closed ?? false);
   }

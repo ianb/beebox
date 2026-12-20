@@ -154,7 +154,7 @@
     - Still diagram → draw-shapes.md, draw-text.md and [callouts.md](callouts.md) for labels and leaders.
     - Interactive figure → [input-messages.md](input-messages.md#message-types) (message table), input-hits.md and input-params.md.
     - Figure inside your own HTML page → [embed-html.md](embed-html.md) for controls, size and an accessible name.
-    - Painted scene → brush-strokes.md and brush-gestures.md.
+    - Painted scene → brush-strokes.md, brush-gestures.md; first open [brush-samples.jpg](brush-samples.jpg).
     - Sound → sound-voices.md and sound-samples.md.
     - Map or large scene → regions.md and draw-symbols.md.
 
@@ -331,7 +331,7 @@
       time: "always",
       params: { speed: { type: "number", min: 0, max: 5, default: 1 } },
     } as const satisfies AcceptsDecl;
-    export const size = { width: 500, height: 400 };                   // optional logical size (default 400×300)
+    export const size = { width: 500, height: 400 };                   // optional logical size (default 400×300), or a function of the starting params
 
     export type Model = { /* your state */ };                          // figure-defined
 
@@ -339,6 +339,37 @@
     export declare function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model;
     export declare function draw(d: DrawTools<typeof accepts>, model: DeepReadonly<Model>, p: ParamValues<typeof accepts.params>): RootDrawing;
     ```
+
+- id: contract-size-from-params
+  kind: feature
+  tier: topic
+  why: "box-figure migration, 14 December 2026: five figures built their module in a factory to choose a size from params. The owner, on size as a function evaluated once at mount from the initial params, 14 December 2026: \"Yes, seems reasonable\". The signature, the manifest's fromParams mark and the React remount rule are the agent's choices."
+  evidence: ["audit: src/core/figure-size.ts figureSize; test/core/figure-size.test.ts, test/browser/mount.size.test.tsx, test/headless/tea-runtime.size.gpu.test.ts"]
+  source: new
+  text: |
+    `size` may be a function of the params the figure starts with:
+
+    ```ts
+    export const size = (p: ParamValues<typeof accepts.params>) =>
+      ({ width: 300, height: 40 * p.rows });
+    ```
+
+    It is called once, before `init`, with the declared defaults under the
+    starting values: a moment's `params`, `--param`, a link's values or a
+    host's `initialParams`. **A later change to a param does not resize the
+    figure.** To resize, the host mounts the figure again with the new
+    starting values (`<DappleFigure>` reads the size when it mounts for a new
+    module or seed). Return finite positive numbers; anything else stops the
+    run or the mount with an error naming the figure's `size`. Keep the
+    function pure: it reads only `p`.
+
+    The manifest then records the size at the default params and marks it:
+    `"size": { "width": 300, "height": 80, "fromParams": true }`. A host that
+    starts the figure with other params asks for the size with
+    `figureSize(module, params)` from `@ianb/dapple/browser` or
+    `@ianb/dapple/headless` and does not assume the recorded one. Each moment
+    is drawn at the size its own params give. The transcript's size line says
+    when the size came from params.
 
 - id: contract-params
   kind: feature
@@ -387,6 +418,12 @@
     apply before `init`. A timed `at` includes that tick. Without ticks it counts
     actions, with zero for the initial drawing. Omit it for the full run.
     Try `dapple run src/examples/lamps --moment warming --out out`.
+    A timeline's inputs after `at` are left out; a sequence that needs more ticks
+    than `at` is an error. A snapshot or a rest does not count toward an untimed `at`.
+    `--param name=value` gives a run a starting param, repeatable and checked as
+    a moment's `params` are; with `--moment` it replaces that param of the recipe.
+    A page can start a live figure at a moment and save one from a running
+    figure ([time and moments from the page](embed-html.md#time-and-moments-from-the-page)).
     Use `dapple manifest <figure-dir> --check` to verify the generated fields
     and render every moment on each checked renderer. SVG reports unsupported
     features and fails the check unless their kinds appear in `renderers.accepted`
@@ -485,7 +522,7 @@
     Simulated ticks alone never move the wall clock. A recording supplies
     `clock-start` metadata with the initial instant, zone and reading, then
     ordered changes with their readings. Replay uses those readings even if zone
-    rules differ. Omit clock flags when replaying. Older `today` lines still work.
+    rules differ. Omit clock flags when replaying.
     For a declared clock each snapshot in `captures.json` has a `history` digest
     of the starting settings, zone, readings and inputs through that position.
 
@@ -537,7 +574,7 @@
     screen. Sleeping consumes no random numbers.
 
     An inputs file is one JSON array. Give every action a `tick` for a timeline
-    or omit them all for a sequence. The `clock-start`, `today` and `motion` lines are metadata in either.
+    or omit them all for a sequence. The `clock-start` and `motion` lines are metadata in either.
     This sequence shows the middle of the dip, presses again and waits for rest.
 
     ```json
@@ -673,7 +710,7 @@
 - id: util-today
   kind: api
   tier: index
-  why: "an agent that needs the date and finds `Date` disabled must find `u.today` from the index (issues/closed/features/2026-11-29-figure-has-no-sanctioned-way-to-know-todays-date.md)."
+  why: "an agent that needs the date and finds `Date` disabled must find `u.clock.date` from the index (issues/closed/features/2026-11-29-figure-has-no-sanctioned-way-to-know-todays-date.md)."
   source: new
   text: |
     `u.clock.date` (the date)

@@ -6,7 +6,8 @@
 // (what a live page's handle calls). It keeps animation-frame times, long animation frames with their
 // script attribution, and the probe's frames, presents and inputs. The page
 // sets `__dapplePerf` before this bundle loads (perf-probe.ts reads it).
-import { coerceModule, DEFAULT_SIZE, mountFigure } from "./mount.js";
+import { coerceModule, mountFigure } from "./mount.js";
+import { startSize } from "./mount-size.js";
 import type { MountHandle, SceneFigure } from "./mount.js";
 import { PerfProbe } from "./perf-probe.js";
 import type { PerfLongFrame, PerfRun } from "../core/perf-data.js";
@@ -57,7 +58,7 @@ function longFrame(e: PerformanceEntry): PerfLongFrame {
 export function perfPage(module: unknown, opts: { costWarnings: boolean; panel: boolean; today?: string; clock?: { instant: string; zone: string }; renderer?: "gpu" | "svg" }): void {
   const h = harness();
   const coerced = coerceModule(module);
-  const size = coerced.size ?? DEFAULT_SIZE;
+  const size = startSize(coerced, undefined);
   const gestures = coerced.gestures?.use ?? [];
   const host = document.createElement("main");
   // Shown at its logical width (narrower in a narrower window), so runs at one viewport and dpr draw the same device pixels.

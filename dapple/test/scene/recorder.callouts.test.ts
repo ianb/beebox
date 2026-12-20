@@ -152,7 +152,7 @@ test("pinned crossings and automatic overflow are reported", () => {
 test("update and draw share metrics, and a saved layout draws the same nodes as the shorthand", () => {
   const d = new SceneRecorder(size, { text });
   const where = { transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, pixelRatio: 1, canvas: size };
-  const u = new TeaUtil({ random: new SeededRandom(1), getParams: () => ({}), today: "2026-01-01",
+  const u = new TeaUtil({ random: new SeededRandom(1), getParams: () => ({}),
     onHandled() {}, log() {}, warn() {}, text: { width: text.width.bind(text),
       bounds: (...[s, box, options]) => text.place(s, { box, options: options ?? {}, where }).bounds } });
   const options = { bounds, marker: "none", halo: "none" } as const;

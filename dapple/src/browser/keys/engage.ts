@@ -173,7 +173,25 @@ function wireLayer(canvas: HTMLCanvasElement, a: { html: FigureHtml | undefined;
   };
 }
 
-const coarsePointer = (): boolean => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+const media = (query: string): boolean => typeof matchMedia === "function" && matchMedia(query).matches;
+const coarsePointer = (): boolean => media("(pointer: coarse)");
+/** A phone or a tablet on its own: a finger, nothing that hovers, no mouse or trackpad. No keyboard or wheel is likely, so the overlay would offer what the device cannot do. */
+const touchOnly = (): boolean => media("(hover: none) and (pointer: coarse)") && !media("(any-pointer: fine)");
+/** On the overlay while the device is touch-only and no key has been pressed: figure.css hides it. */
+export const TOUCH_ONLY = "data-dapple-keys-touch";
+
+/** On a touch-only device, keep the overlay out of sight until a key is pressed (a keyboard was joined to it after all). Returns the stop. */
+function hideOnTouchOnly(overlay: HTMLElement): () => void {
+  if (!touchOnly()) return () => {};
+  const stop = (): void => document.removeEventListener("keydown", onKey, true);
+  const onKey = (): void => {
+    overlay.removeAttribute(TOUCH_ONLY);
+    stop();
+  };
+  overlay.setAttribute(TOUCH_ONLY, "");
+  document.addEventListener("keydown", onKey, true);
+  return stop;
+}
 
 /**
  * Wire engagement onto `canvas` for a figure declaring `keys` or gestures;
@@ -194,6 +212,7 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
   // The pill's press engages while waiting, as a press on the canvas does, and leaves while engaged; `send` is defined below and runs later.
   const overlay = buildOverlay(canvas, { corner: look.corner, onPillPress: (shown) => send({ type: shown === "wants" ? "press" : "leave" }) });
   canvas.setAttribute("aria-describedby", overlay.pillId);
+  const stopTouchWatch = hideOnTouchOnly(overlay.element);
 
   const render = (): void => {
     const shown = shownState(state);
@@ -324,6 +343,7 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
       document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("pointerdown", onActed, true);
       document.removeEventListener("keydown", onActed, true);
+      stopTouchWatch();
       document.removeEventListener("focusin", onActed, true);
       document.removeEventListener("wheel", onActed, true);
       for (const target of wheelTargets) target.removeEventListener("wheel", onWheel);

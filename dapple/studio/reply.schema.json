@@ -1,0 +1,73 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "text",
+    "from",
+    "to",
+    "mix",
+    "edits"
+  ],
+  "properties": {
+    "text": {
+      "type": "string"
+    },
+    "from": {
+      "type": "integer"
+    },
+    "to": {
+      "type": "integer"
+    },
+    "mix": {
+      "type": "string"
+    },
+    "edits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "part",
+          "lane",
+          "from",
+          "to",
+          "beat",
+          "gain",
+          "shiftMs",
+          "transpose"
+        ],
+        "properties": {
+          "part": {
+            "type": "string",
+            "enum": [
+              "Strings",
+              "Bass",
+              "Drums"
+            ]
+          },
+          "lane": {
+            "type": "integer"
+          },
+          "from": {
+            "type": "integer"
+          },
+          "to": {
+            "type": "integer"
+          },
+          "beat": {
+            "type": "number"
+          },
+          "gain": {
+            "type": "number"
+          },
+          "shiftMs": {
+            "type": "number"
+          },
+          "transpose": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  }
+}

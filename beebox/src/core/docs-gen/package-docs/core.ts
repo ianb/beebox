@@ -25,7 +25,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { chmod, mkdtemp, readdir, readFile, rename, rm, rmdir, writeFile } from "node:fs/promises";
 import { parseFrontmatterObject, splitCardContent } from "../../../cards/frontmatter.js";
 import { PACKAGE_ROOT } from "../../../lib/package-root.js";
-import { contentHash } from "../../../lib/content-hash.js";
+import { contentHash, sha256Hex } from "../../../lib/content-hash.js";
 import { errnoCode } from "../../../shared/error-guards.js";
 import { cardSchemas } from "../../../schemas.js";
 import { getBuiltinTemplates } from "../../../templates-registry.js";
@@ -40,12 +40,23 @@ import { generateBbxCommands } from "./bbx-commands.js";
 import { generateCardDoc, generateConnectorsDocs } from "../content.js";
 import { generateProcedureGuide } from "./procedure-guide.js";
 import { generateTriageGuide } from "./triage.js";
-import { DAPPLE_MSG_MIGRATION_DOC, generateDappleDoc, generateDappleExamplesDoc, generateDappleMsgMigrationDoc, generateDappleTopicDocs } from "./dapple-doc.js";
+import { generateDappleDoc, generateDappleDocImages, generateDappleExamplesDoc, generateDappleTopicDocs } from "./dapple-doc.js";
 import { BOX_PACKAGE_DOCS, PACKAGE_DOCS_DIR_NAME, WHATS_NEW_FILE } from "../shared.js";
 
 export interface EngineDoc {
   filename: string;
   content: string;
+}
+
+/** A picture an engine doc shows, written beside the docs. */
+export interface EngineDocImage {
+  filename: string;
+  bytes: Uint8Array;
+}
+
+/** The pictures the engine docs show: dapple's (`dapple-doc.ts`). */
+export function engineDocImages(): EngineDocImage[] {
+  return generateDappleDocImages();
 }
 
 interface StaticDoc {
@@ -169,9 +180,7 @@ export function engineDocEntries(options?: { packageRoot?: string }): EngineDocE
   const prose = proseDocs(packageRoot);
   const cards = builtinCardDocs();
   const dappleTopics = generateDappleTopicDocs().map(({ filename, readWhen, content }) => ({ doc: { filename, content }, readWhen, unlisted: true as const }));
-  // Reached from the type error that names it (figure-sketch-check.ts), not from the index.
-  const msgMigration = { doc: { filename: DAPPLE_MSG_MIGRATION_DOC, content: generateDappleMsgMigrationDoc() }, readWhen: "A dapple figure fails with `msg.type \"mousedown\" was removed` (or another old message name): the mechanical migration to the grouped `Msg`.", unlisted: true as const };
-  return [...statics, ...dappleTopics, msgMigration, ...prose, ...cards];
+  return [...statics, ...dappleTopics, ...prose, ...cards];
 }
 
 /** Every engine doc, computed from the running source (and `docs/box/`). */
@@ -185,16 +194,17 @@ export function engineDocs(options?: { packageRoot?: string }): EngineDoc[] {
 }
 
 /**
- * Filenames the package holds. `generateDocs` unlinks these from a box's
+ * The doc filenames the package holds. `generateDocs` unlinks these from a box's
  * `DOCS_DIR`, so a box upgraded from the engine that used to write them there
- * doesn't keep a stale copy beside the live one.
+ * doesn't keep a stale copy beside the live one. The pictures are left out: no
+ * engine wrote them into a box.
  */
 export function engineDocFilenames(): string[] {
   return engineDocs().map((d) => d.filename);
 }
 
-export function docsFingerprint(docs: EngineDoc[]): string {
-  return contentHash(docs.map((d) => `${d.filename}\n${d.content}`).join("\0"));
+export function docsFingerprint(docs: EngineDoc[], images: readonly EngineDocImage[]): string {
+  return contentHash([...docs.map((d) => `${d.filename}\n${d.content}`), ...images.map((i) => `${i.filename}\n${sha256Hex(i.bytes)}`)].join("\0"));
 }
 
 export type EnsurePackageDocsResult =
@@ -237,20 +247,22 @@ export async function ensurePackageDocs(options?: { packageRoot?: string }): Pro
 async function ensurePackageDocsUncontended(packageRoot: string): Promise<EnsurePackageDocsResult> {
   const dir = join(packageRoot, PACKAGE_DOCS_DIR_NAME);
   const docs = engineDocs();
-  const want = docsFingerprint(docs);
+  const images = engineDocImages();
+  const want = docsFingerprint(docs, images);
   if (await storedFingerprint(dir) === want) return { status: "current" };
 
   let tmp: string | undefined;
   try {
     tmp = await mkdtemp(join(packageRoot, `.${PACKAGE_DOCS_DIR_NAME}-`));
     for (const d of docs) await writeFile(join(tmp, d.filename), d.content);
+    for (const i of images) await writeFile(join(tmp, i.filename), i.bytes);
     await writeFile(join(tmp, FINGERPRINT_FILE), `${want}\n`);
     // Readable by every user: `mkdtemp` makes a 0700 directory, and on a unit
     // host (plan:per-box-units) the deploy's build is read by each
     // box user, whose `bbx engine init` otherwise cannot open the fingerprint
     // (found on the VM, 2026-10-24). The writer's umask may be 077 too.
     await chmod(tmp, 0o755);
-    for (const name of [...docs.map((d) => d.filename), FINGERPRINT_FILE]) await chmod(join(tmp, name), 0o644);
+    for (const name of [...docs.map((d) => d.filename), ...images.map((i) => i.filename), FINGERPRINT_FILE]) await chmod(join(tmp, name), 0o644);
     await swapIn({ tmp, dir, packageRoot });
     return { status: "written", dir };
   } catch (e) {

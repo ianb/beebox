@@ -15,6 +15,11 @@ A drawing made with dapple is a figure: a directory with `figure.ts` and
    effects), open the topic file the index names. Do not guess calls or
    options from SVG, Canvas or p5, and do not search the project for them:
    dapple's names follow SVG's, but its rules are its own.
+   For character motion, projected bodies or sprite animation, also read
+   `node_modules/@ianb/dapple/for-agents/character-animation.md`.
+   For hand drawings and cutouts, read
+   `node_modules/@ianb/dapple/for-agents/hand-drawn-animation.md`.
+   Claude can use `node node_modules/@ianb/dapple/for-agents/art.mjs pose` to delegate requested poses to Codex.
 3. Declare the inputs the figure needs in `accepts`. Omit it for a still
    figure. Run `dapple manifest <figure-dir>` to refresh `dapple.json`.
 4. See what the figure draws: `dapple run <figure-dir> --out out`, then

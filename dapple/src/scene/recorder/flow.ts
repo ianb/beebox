@@ -3,6 +3,7 @@
 // one drawn at its own origin and one drawn at (240, 80) land the same. A
 // child that draws nothing a layout can place keeps its place in the list but
 // takes no room and no gap. The positions are fixed when the call returns.
+import type { Defined } from "../../core/records.js";
 import { SketchUsageError } from "../../core/errors.js";
 import type { Bounds, FlowOptions } from "../../core/paint.js";
 import type { AtNode, SceneNode } from "../nodes.js";
@@ -16,7 +17,7 @@ const ALIGNS = ["left", "center", "right"];
 const VALIGNS = { row: ["top", "middle", "bottom", "baseline"], column: ["top", "middle", "bottom"] } as const;
 
 /** The options, checked at the call: known keys, finite numbers, and the alignments this flow takes. */
-function checked(call: Flow, options: FlowOptions): Required<Omit<FlowOptions, "name" | "hitPad">> {
+function checked(call: Flow, options: FlowOptions): Required<Defined<Omit<FlowOptions, "name" | "hitPad">>> {
   if (typeof options !== "object" || Array.isArray(options)) throw new SketchUsageError({ detail: `${call}: the first argument is an options object ({ x, y, gap, align, valign }); the children come second` });
   checkKeys(call, { options, keys: KEYS, what: "option" });
   const o = { x: options.x ?? 0, y: options.y ?? 0, gap: options.gap ?? 0, align: options.align ?? "left", valign: options.valign ?? "top" };

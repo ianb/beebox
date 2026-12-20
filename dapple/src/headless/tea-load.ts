@@ -1,9 +1,10 @@
 import { checkMissingUpdate } from "./input-gate.js";
 import { CliError } from "./errors.js";
+import type { SizeExport } from "../core/figure-size.js";
 import { readImagesExport } from "../scene/images/preload.js";
 import { parseKeysDecl } from "./keys-decl.js";
 import { parseGesturesDecl } from "./gestures-decl.js";
-import type { Wake, AcceptsDecl, Voice, CanvasSize, GesturesDecl, KeysDecl, ClickMsg, Msg, ParamDecl, ParamsDecl, ParamValues, UpdateTools, DrawTools } from "../core/tea.js";
+import type { Wake, AcceptsDecl, Voice, GesturesDecl, KeysDecl, ClickMsg, Msg, ParamDecl, ParamsDecl, ParamValues, UpdateTools, DrawTools } from "../core/tea.js";
 
 /**
  * A TEA figure module after validation; the model is opaque to the runtime.
@@ -16,7 +17,8 @@ export interface LoadedTeaModule {
   inputVersion?: 1;
   accepts?: AcceptsDecl;
   params: ParamsDecl;
-  size: CanvasSize | undefined;
+  /** The `size` export: a size, or a function of the starting params. Read it with `figureSize` (core/figure-size.ts). */
+  size: SizeExport | undefined;
   /** The keys the figure uses in a page (`undefined`: none). */
   keys?: KeysDecl;
   /** The wheel and pinch gestures the figure takes in a page (`undefined`: none). */
@@ -86,11 +88,22 @@ function selectParam(record: Record<string, unknown>, where: string): ParamDecl 
   return { type: "select", options: [...options], default: fallback };
 }
 
+/** A text param's `suggestions`: a non-empty list of distinct strings, each one a value the box would accept. */
+function textSuggestions(raw: unknown, a: { where: string; multiline: boolean; maxLength: number | undefined }): string[] {
+  const { where, maxLength } = a;
+  if (a.multiline) throw new CliError({ detail: `${where}: "suggestions" cannot be combined with "multiline": a multi-line box has no list to offer. Remove one of the two` });
+  if (!Array.isArray(raw) || raw.length === 0 || !raw.every((s): s is string => typeof s === "string")) throw new CliError({ detail: `${where}: "suggestions" must be a non-empty list of strings` });
+  if (new Set(raw).size !== raw.length) throw new CliError({ detail: `${where}: "suggestions" must be distinct` });
+  const long = maxLength === undefined ? undefined : raw.find((s) => s.length > maxLength);
+  if (long !== undefined) throw new CliError({ detail: `${where}: the suggestion ${JSON.stringify(long)} is longer than "maxLength" ${String(maxLength)}` });
+  return [...raw];
+}
+
 function textParam(record: Record<string, unknown>, where: string): ParamDecl {
   const fallback = record["default"];
   if (typeof fallback !== "string") throw new CliError({ detail: `${where}: text param "default" must be a string ("" for empty)` });
   const decl: ParamDecl = { type: "text", default: fallback };
-  const { placeholder, multiline, maxLength } = record;
+  const { placeholder, multiline, maxLength, suggestions } = record;
   if (placeholder !== undefined) {
     if (typeof placeholder !== "string") throw new CliError({ detail: `${where}: "placeholder" must be a string` });
     decl.placeholder = placeholder;
@@ -104,6 +117,7 @@ function textParam(record: Record<string, unknown>, where: string): ParamDecl {
     if (fallback.length > maxLength) throw new CliError({ detail: `${where}: "default" is longer than "maxLength"` });
     decl.maxLength = maxLength;
   }
+  if (suggestions !== undefined) decl.suggestions = textSuggestions(suggestions, { where, multiline: decl.multiline === true, maxLength: decl.maxLength });
   return decl;
 }
 
@@ -113,7 +127,7 @@ function parseParam(raw: unknown, name: string): ParamDecl {
   const decl = parseParamKind(raw, where);
   const fields = {
     number: ["min", "max", "step", "control"], boolean: [], select: ["options"],
-    text: ["placeholder", "multiline", "maxLength"], button: [],
+    text: ["placeholder", "multiline", "maxLength", "suggestions"], button: [],
   };
   const allowed = ["type", "label", "hint", "panel", ...fields[decl.type]];
   if (decl.type !== "button") {
@@ -151,9 +165,6 @@ function parseParamKind(raw: Record<string, unknown>, where: string): ParamDecl 
       return selectParam(raw, where);
     case "text":
       return textParam(raw, where);
-    // MIGRATION-HINT
-    case "trigger":
-      throw new CliError({ detail: `${where}: type "trigger" was renamed to "button"` });
     case "button":
       return { type: "button" };
     default:
@@ -208,8 +219,6 @@ function immutable<T>(value: T): T {
 function list<const T extends string>(raw: unknown, ...[name, choices]: [string, readonly T[]]): T[] {
   const result: T[] = [];
   if (!Array.isArray(raw) || raw.length === 0) throw new CliError({ detail: `accepts.${name} must be a non-empty list` });
-  // MIGRATION-HINT
-  if (name === "pointer" && raw.includes("hold")) throw new CliError({ detail: 'accepts.pointer: replace "hold" with "down", "up"' });
   for (const item of raw) {
     const found = choices.find((v) => v === item);
     if (!found || result.includes(found)) throw new CliError({ detail: `accepts.${name}: expected distinct values from ${choices.join(", ")}` });
@@ -221,12 +230,6 @@ function list<const T extends string>(raw: unknown, ...[name, choices]: [string,
 /** Single declaration reader for the runtime loaders and the literal type check.
  * Already loaded modules have derived params, keys and gestures. Ignore those copies. */
 export function parseDeclaration(mod: object, loaded?: boolean) {
-  // MIGRATION-HINT
-  if (Object.hasOwn(mod, "inputs")) throw new CliError({ detail: "the inputs export was renamed to accepts" });
-  // MIGRATION-HINT
-  for (const key of ["params", "keys", "gestures", "hint", "hintCorner"]) {
-    if (!loaded && Object.hasOwn(mod, key)) throw new CliError({ detail: `move the "${key}" export into accepts` });
-  }
   const raw: unknown = loaded || Object.hasOwn(mod, "accepts") ? Reflect.get(mod, "accepts") : {};
   if (!isRecord(raw) || Array.isArray(raw)) throw new CliError({ detail: "accepts must be an object" });
   checkData(raw, new Set());
@@ -275,22 +278,16 @@ function inputFields(raw: Record<string, unknown>, params: ParamsDecl): AcceptsD
   };
 }
 
-function parseSize(raw: unknown): CanvasSize | undefined {
+function parseSize(raw: unknown): SizeExport | undefined {
   if (raw === undefined) return undefined;
-  if (!isRecord(raw)) throw new CliError({ detail: '"size" export must be { width, height }' });
+  // A function of the starting params: `figureSize` calls it and checks what it returns.
+  // eslint-disable-next-line no-restricted-syntax -- a loaded module's export is untyped; figureSize validates the result
+  if (typeof raw === "function") return raw as Extract<SizeExport, (...args: never[]) => unknown>;
+  if (!isRecord(raw)) throw new CliError({ detail: '"size" export must be { width, height }, or a function of the starting params that returns one' });
   return {
     width: requireFiniteNumber({ record: raw, key: "width", where: "size" }),
     height: requireFiniteNumber({ record: raw, key: "height", where: "size" }),
   };
-}
-
-/** Typed callers can bypass the loader. Catch old optional exports before a host silently ignores them. */
-// MIGRATION-HINT
-export function checkExportNames(mod: object): void {
-  // MIGRATION-HINT
-  if (Object.hasOwn(mod, "canvas")) throw new CliError({ detail: "the canvas export was renamed to size" });
-  // MIGRATION-HINT
-  if (Object.hasOwn(mod, "activity")) throw new CliError({ detail: "the activity export was renamed to summary" });
 }
 
 // Stable defaults keep a still figure mounted across React renders.
@@ -322,13 +319,6 @@ export function runtimeModule<T extends { draw: unknown; accepts?: AcceptsDecl; 
 
 /** Validate a dynamically-imported module against the TEA contract. */
 export function toTeaModule(mod: Record<string, unknown>): LoadedTeaModule {
-  // MIGRATION-HINT
-  checkExportNames(mod);
-  // MIGRATION-HINT
-  if (typeof mod["setup"] === "function") {
-    // MIGRATION-HINT
-    throw new CliError({ detail: "this module exports setup(): the p5-style sketch form is retired. Write a TEA figure with draw(d), adding init(u) for a model and update(model, msg, u) for messages (dapple docs, start)" });
-  }
   const { keys, gestures, params, inputVersion, accepts } = parseDeclaration(mod);
   const { init, update, draw } = figureFunctions(mod, accepts);
   if (mod["sound"] !== undefined && typeof mod["sound"] !== "function") {

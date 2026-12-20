@@ -332,7 +332,7 @@ export class SameDrawingWatch {
     this.#saidStatic = true;
     this.#run.still = undefined;
     return [
-      `ticks ${run.from}–${a.tick}: \`draw\` rebuilt the same ${kept} nodes, glyphs and points at each of ${count} redraws while other parts changed. Most in ${named([...parts.values()])}. Keep art that does not change in a \`d.symbol\`: reuse the recording each tick (docs/perf.md#cost-warnings).`,
+      `ticks ${run.from}–${a.tick}: \`draw\` rebuilt the same ${kept} nodes, glyphs and points at each of ${count} redraws while other parts changed. Most in ${named([...parts.values()])}. Keep art that does not change in a \`d.symbol\`: reuse the recording each tick (docs/perf.md#cost-warnings). A symbol is not pixel-identical to the same art inline: its place rounds to whole pixels and slanted edges are sampled differently (docs/draw-symbols.md#the-same-art-inline).`,
     ];
   }
 

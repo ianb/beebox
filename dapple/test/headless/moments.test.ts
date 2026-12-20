@@ -25,12 +25,6 @@ test("a host derives the generated manifest fields from a module it loaded itsel
   validateManifest(facts);
 });
 
-test("MIGRATION-HINT only top-level inputs was renamed in a manifest", () => {
-  const manifest = { accepts: {}, moments: { demo: { inputs: "tour.json" } } };
-  validateManifest(manifest);
-  assert.throws(() => validateManifest({ ...manifest, inputs: {} }), /top-level inputs was renamed to accepts/u);
-});
-
 test("a moment replays the recorded preference and initial settings through a position", () => {
   const dir = tmpDir();
   const file = "tour.json";
@@ -93,4 +87,14 @@ test("a tick 30 moment keeps short call sites even with a large inline asset", a
     assert.deepEqual(policy.mock.calls.filter(c => c.result).map(c => c.arguments[0]), [0, 30]);
     policy.mock.resetCalls();
   }
+});
+
+test("a soundtrack names a local asset with credit and optional looping", () => {
+  const validate = (src: string, loop: unknown): void =>
+    validateManifest({ presentation: { soundtrack: { src, title: "Test", artist: "A", credit: "B", loop } } });
+  validate("assets/one.mp3", true);
+  for (const path of ["assets/../secret.mp3", "https://example.com/a.mp3", "assets/file.js", "/assets/audio.wav"]) {
+    assert.throws(() => validate(path, false), /local audio/u);
+  }
+  assert.throws(() => validate("assets/test.wav", "yes"), /boolean/u);
 });

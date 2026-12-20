@@ -4,6 +4,13 @@ import type { AcceptsDecl, ParamsDecl, ParamValues, Wake } from "./tea.js";
 type Params = ParamValues<ParamsDecl>;
 type Query = (model: unknown, params: Params) => Wake;
 
+export interface ScheduleSnapshot {
+  readonly previous: { model: unknown; params: Params } | undefined;
+  readonly wake: Wake;
+  readonly lastDelivery: number | undefined;
+  readonly running: boolean;
+}
+
 /** Absolute positions, including the tick still available after a batch of inputs. */
 export class Schedule {
   readonly mode: NonNullable<AcceptsDecl["time"]>;
@@ -38,6 +45,18 @@ export class Schedule {
   }
 
   get wake(): Wake { return this.#wake; }
+
+  /** The schedule as it stands, to return to with `restore` (a browser seek's checkpoint). */
+  snapshot(): ScheduleSnapshot {
+    return { previous: this.#previous, wake: this.#wake, lastDelivery: this.#lastDelivery, running: this.#running };
+  }
+
+  restore(s: ScheduleSnapshot): void {
+    this.#previous = s.previous;
+    this.#wake = s.wake;
+    this.#lastDelivery = s.lastDelivery;
+    this.#running = s.running;
+  }
 
   due(position: number): number {
     return this.#wake === "never" ? Infinity : this.#wake === "next" ? position : this.#wake.at;

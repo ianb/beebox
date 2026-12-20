@@ -217,9 +217,6 @@ inside a view. Other \`mountFigure\` options (\`autoplay\`, \`seed\`, \`panel\`,
   say so in the manifest: \`"renderers": { "preferred": "gpu" }\`. On the GPU, a
   device without WebGPU shows "This figure can't draw on this device". Do not
   switch a figure to another runtime for this unless the boxholder asks.
-- **"This figure is being updated"** in a figure's place means its source
-  uses a name dapple has retired. \`bbx figure run <card>\` names each one
-  and what replaces it; rewrite the figure until the run is clean.
 - **Cards and buttons a reader selects or follows**: \`d.popup\` Markdown and
   \`d.buttons\` (\`dapple-html-layer.md\`), not text on the canvas.
 - **What the learner does goes to the activity log** when the figure is open

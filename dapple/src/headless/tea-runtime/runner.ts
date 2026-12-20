@@ -1,4 +1,5 @@
 // Set up the headless surface and run one deterministic fold at a time.
+import { runSize } from "./start-params.js";
 import { withRunOutput } from "../run-output.js";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -8,14 +9,12 @@ import { TickRecorder } from "../recorder/tick-recorder.js";
 import type { RunResult } from "../recorder/tick-recorder.js";
 import { runtimeModule } from "../tea-load.js";
 import { renderTranscript } from "../transcript.js";
-import type { CanvasSize, ParamsDecl, ParamValues } from "../../core/tea.js";
+import type { ParamsDecl, ParamValues } from "../../core/tea.js";
 import type { TickSurface } from "../tick-surface.js";
 import { NoGpuAdapterError } from "../../scene/errors.js";
 import type { PixelsVersion } from "../../scene/nodes.js";
 import { validateRun, type TeaRunOptions } from "./run-options.js";
 import { TeaRunner, runMeta } from "./fold.js";
-
-const DEFAULT_SIZE: CanvasSize = { width: 400, height: 300 };
 
 export type { TeaRunOptions };
 
@@ -25,8 +24,8 @@ let running = false;
 /** The scene surface; undefined when Dawn finds no GPU adapter. */
 async function openSurface(options: TeaRunOptions, a: { recorder: TickRecorder; getParams: () => ParamValues<ParamsDecl>; images: Map<string, PixelsVersion> }): Promise<TickSurface | undefined> {
   const { module } = options;
-  const size = module.size ?? DEFAULT_SIZE;
-  const common = { ...size, host: a.recorder, decl: module.params, getParams: a.getParams, images: a.images, imageNames: Object.keys(module.images ?? {}), outline: options.outline === true, svg: options.svg === true, svgMetadata: options.svgMetadata, hits: options.hits === true };
+  const { width, height } = runSize(options);
+  const common = { width, height, host: a.recorder, decl: module.params, getParams: a.getParams, images: a.images, imageNames: Object.keys(module.images ?? {}), outline: options.outline === true, svg: options.svg === true, svgMetadata: options.svgMetadata, hits: options.hits === true };
   // Loaded only here: the scene surface opens Dawn, a native module (`webgpu`).
   const { openSceneSurface } = await import("../scene/surface.js");
   return openSceneSurface({

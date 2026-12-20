@@ -19,6 +19,8 @@ export type { TeaScriptInput, ScriptEntry, SequenceStep } from "../headless/tea-
 export { TeaUtil } from "../headless/tea-util.js";
 export type { UtilText } from "../headless/tea-util.js";
 export { NoGpuAdapterError } from "../scene/errors.js";
+/** A figure's size for its starting params: its `size` export, or that export called with them. @see docs/contract.md */
+export { DEFAULT_SIZE, defaultParams, figureSize, type FigureSize, type SizeExport } from "../core/figure-size.js";
 
 /** The figure contract check (`cli run`, `examples check`). @see USING.md */
 export { checkSketchTypes, formatSketchTypeError } from "../headless/sketch-types.js";
@@ -36,5 +38,6 @@ export type { DiffStats } from "../headless/diff.js";
 export { CHECKPOINT_ENV, saveCheckpoint } from "../headless/checkpoint/save.js";
 export type { CheckpointMeta } from "../headless/checkpoint/save.js";
 export { checkpointPage, lineChanges } from "../headless/checkpoint/page.js";
-export { momentRun, readManifest, validateManifest, type Manifest } from "../headless/moments.js";
+export { momentRun, readManifest, validateManifest, type Manifest, type MomentRecipe } from "../headless/moments.js";
+export { momentPlan } from "../headless/moment-plan.js";
 export { figureManifest, manifestFacts } from "../headless/manifest.js";

@@ -447,13 +447,6 @@ export const CASES: readonly DevLoopCase[] = [
     },
   },
   {
-    id: "removed-call",
-    mistake: "MIGRATION-HINT an old figure calls d.cache, which the scene API removed",
-    channel: "error",
-    names: [/RemovedCallError/, /d\.cache was removed/, /d\.symbol/, /d\.use/, /dapple docs, draw-symbols/],
-    draw: (d) => Reflect.apply(Reflect.get(d, "cache"), d, ["key", () => d.rect(0, 0, 10, 10, fill)]),
-  },
-  {
     id: "moving-offscreen",
     mistake: "a camera pans toward drawings it never reaches in the run",
     channel: "warning",

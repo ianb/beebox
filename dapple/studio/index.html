@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Evening Tide · Codapple</title>
+    <link rel="stylesheet" href="/studio.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg
+          width="34"
+          height="36"
+          viewBox="0 0 34 36"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="4"
+          stroke-linecap="round"
+        >
+          <path d="M3 16v6m7-13v18m7-23v28m7-21v13m7-9v5" /></svg
+        >Codapple
+      </div>
+      <span class="studio">Music studio</span>
+      <div class="space"></div>
+      <button id="midi" title="Connect a MIDI controller" data-icon="piano">MIDI</button>
+      <button id="help" aria-haspopup="dialog" title="Studio guide and shortcuts">Help</button>
+      <button
+        id="export"
+        title="Save score, takes and notes to JSON. Audio stays on this Mac."
+        data-icon="download"
+      >
+        Export
+      </button>
+    </header>
+    <main>
+      <section class="work">
+        <div class="song">
+          <div class="sleeve" aria-hidden="true">
+            <svg viewBox="0 0 64 64">
+              <rect width="64" height="64" fill="#efac69" />
+              <circle fill="#ffedb0" cx="40" cy="25" r="14" />
+              <path fill="#df603b" d="M0 19Q16 20 34 34L64 30V64H0" />
+              <path fill="#497c70" d="M0 33Q15 41 35 34T64 22V64H0" />
+              <path fill="#123f3c" d="M0 38Q14 29 37 41T64 43V64H0" />
+              <path
+                stroke="#efbe81"
+                fill="none"
+                d="M0 51Q15 42 35 49T69 50M0 57Q16 48 35 55T69 56M0 45Q15 36 35 43T69 44"
+              />
+            </svg>
+          </div>
+          <div class="piece">
+            <h1>Evening Tide</h1>
+            <div>8 bars <i></i> C major <i></i> 4/4</div>
+          </div>
+          <div class="space"></div>
+          <div class="transport">
+            <button
+              id="restart"
+              aria-label="Back to loop start"
+              title="Back to loop start"
+              data-icon="restart"
+            ></button>
+            <button id="play" aria-label="Play" title="Play / pause (Space)" data-icon="play"></button>
+            <div class="reading"><strong id="counter">01.1</strong><small>BAR · BEAT</small></div>
+            <label class="tempo"
+              ><input
+                aria-label="Tempo in beats per minute"
+                id="tempo"
+                type="number"
+                min="55"
+                max="160"
+                value="92"
+              /><small>BPM</small></label
+            >
+            <button id="mute" aria-label="Mute" data-icon="volume"></button
+            ><input type="range" id="level" aria-label="Master volume" value="72" />
+          </div>
+        </div>
+        <section class="score" aria-label="Score and loop">
+          <div class="scorehead">
+            <div class="segments" id="ranges">
+              <button data-loop="0,8" class="chosen">Whole piece</button>
+              <button data-loop="0,4">Opening</button>
+              <button data-loop="4,8">Return</button>
+            </div>
+            <div class="space"></div>
+            <button id="lead" title="Include a bar before the selection" aria-pressed="false" data-icon="lead">
+              Lead-in
+            </button>
+            <div class="loopinfo"><span data-icon="loop"></span><span id="range">1–8</span></div>
+          </div>
+          <p class="tip" id="loopTip"></p>
+          <div id="timeline" aria-describedby="loopTip">
+            <div id="barlabels"></div>
+            <svg id="chart" viewBox="0 0 960 158" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div id="selection"></div>
+            <div id="pins"></div>
+            <div id="needle"></div>
+          </div>
+          <div class="scorefoot">
+            <div id="parts">
+              <button data-part="Strings" aria-pressed="true">Strings</button>
+              <button data-part="Bass" aria-pressed="false">Bass</button>
+              <button data-part="Drums" aria-pressed="false">Drums</button>
+            </div>
+            <div class="space"></div>
+            <label class="focus"
+              >Full mix
+              <input id="focus" aria-describedby="mixTip" aria-label="Foreground selected part" type="range" value="0" /> Solo</label
+            >
+          </div>
+          <p class="tip" id="mixTip"></p>
+        </section>
+        <div class="compare">
+          <div class="segments" id="editions">
+            <button data-ed="A" class="chosen">A <span>Original</span></button
+            ><button data-ed="B">B <span>Variation</span></button>
+          </div>
+          <select id="takes" aria-describedby="compareTip" aria-label="Variation to compare"></select>
+          <button id="alternate" data-icon="swap" title="Switch A and B on each pass" aria-pressed="false">
+            Alternate
+          </button>
+          <div class="space"></div>
+          <button id="mark" title="Mark this moment (M)" data-icon="flag">Mark</button>
+        </div>
+        <p class="tip" id="compareTip"></p>
+        <section class="instrument">
+          <div class="insthead">
+            <h2>Five strings</h2>
+            <select id="voice" aria-label="Live instrument">
+              <option value="epiano">Electric piano</option>
+              <option value="kalimba">Kalimba</option>
+              <option value="marimba">Marimba</option>
+            </select>
+            <div class="space"></div>
+            <button id="record" aria-describedby="takeTip" title="Record a string performance (R)"><b></b><span>Record take</span></button>
+          </div>
+          <p class="tip" id="takeTip">Sweep across the strings to play along. Record take saves your playing as B and keeps A intact.</p>
+          <div id="board">
+            <svg id="grain" viewBox="0 0 920 185" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div id="strings"></div>
+          </div>
+          <div class="instfoot">
+            <span id="now">Cmaj7</span>
+            <span id="hint">Sweep across the strings or play A S D F G.</span>
+            <span class="space"></span>
+            <span id="pass">Ready</span>
+          </div>
+        </section>
+      </section>
+      <aside>
+        <div class="noteshead">
+          <h2>Studio notes</h2>
+          <div class="space"></div>
+          <button id="new" title="Write a note" aria-label="Write a note" data-icon="edit"></button>
+        </div>
+        <div id="notes"></div>
+        <div id="agentline">
+          <span id="agentstatus" role="status">Connecting…</span>
+          <button id="retry" hidden>Retry</button>
+        </div>
+        <div class="composer">
+          <div id="context"></div>
+          <div id="surface" hidden>Draw a gesture while you listen</div>
+          <div id="clip"></div>
+          <textarea aria-label="Studio note" rows="2" maxlength="3000"></textarea>
+          <div class="row">
+            <button id="talk" aria-label="Talk" data-icon="mic" title="Record speech and transcribe locally">
+              Talk
+            </button>
+            <button id="sing" data-icon="wave" title="Capture a musical idea, up to 30 seconds">Sing</button>
+            <button id="tap" data-icon="tap" title="Tap a rhythm into the note">Tap</button>
+            <button id="draw" data-icon="edit" title="Draw a gesture into the note">Draw</button>
+            <div class="space"></div>
+            <button id="send" data-icon="up" aria-label="Send note" title="Send note (Enter)"></button>
+          </div>
+        </div>
+        <div class="saved" id="saved">Local session</div>
+      </aside>
+    </main>
+    <div role="status" id="toast"></div>
+    <dialog id="guide" aria-labelledby="guideTitle">
+      <form method="dialog"><button aria-label="Close" data-icon="close"></button></form>
+      <h2 id="guideTitle">Studio guide</h2>
+      <label class="tipsSwitch"><input id="tips" type="checkbox" checked /> Show hints beside controls</label>
+      <p>Start with <strong>Hear the turn</strong> in Studio notes. It loops the last three bars.
+        Choose <strong>Alternate</strong> and listen to how the high note arrives in bar 7.</p>
+      <details>
+        <summary>Read the music and loop a passage</summary>
+        <p>Each column is a bar of four beats (4/4). The counter shows bar and beat. BPM sets the speed
+          in beats per minute. Names like Cmaj7 and Fm tell you which notes sound together as a chord.</p>
+        <p>Gold dots show when strings sound. Higher lines mean higher notes. Green dashes are bass notes.
+          Taller orange ticks are stronger drum hits.</p>
+        <p>Choose Opening for bars 1–4 or Return for 5–8. Drag across columns for your own loop.
+          Lead-in plays the previous bar before each repeat, so it’s available from bar 2 onward.
+          A pass is one trip through the loop.</p>
+        <p>Pick a part and slide toward Solo to quiet the other two. Full mix brings them back.
+          This changes what you hear and leaves the arrangement alone.</p>
+      </details>
+      <details>
+        <summary>Compare A and B</summary>
+        <p>A is always the original. Pick a version from the menu to hear it as B.
+          In Hand sweep the five notes start one after another, like a strum. In A they start together.</p>
+        <p>Alternate switches versions each time the loop repeats. Choose A or B to stay on one version.</p>
+      </details>
+      <details>
+        <summary>Play the strings and record a take</summary>
+        <p>Pick a sound and drag across the strings, low to high. They change notes with the song.
+          Try a slow sweep, then a quick one. Play freely until you want to save a performance.</p>
+        <p>Record take starts immediately during playback, or after four beats when stopped.
+          Finish the take or let the loop end. Your strikes replace the original strings only in bars
+          you played. The other bars come from A. Earlier takes stay in the B menu.</p>
+      </details>
+      <details>
+        <summary>Mark a moment and ask for changes</summary>
+        <p>Mark drops a flag as you listen. Use Annotate to add a thought later.
+          Select a flag to hear the moment with a little context.</p>
+        <p>When Codex is connected, send a note with Enter or the arrow. Try “Can you make the drums lighter here?”
+          Codex can suggest a version of B. Choose the play button in its reply to hear it.
+          A flag alone saves the spot without asking for a reply.</p>
+        <p>Codex gets the score, recent notes and gesture data, including pitch estimates. Audio files stay on this Mac.</p>
+      </details>
+      <details>
+        <summary>Talk, sing, tap or draw</summary>
+        <p><strong>Talk</strong> pauses playback for dictation. Stop to put the words in your draft.
+          <strong>Sing</strong> keeps playing and captures up to 30 seconds with a rough outline of the pitches.</p>
+        <p><strong>Tap</strong> once per beat you want to demonstrate. Try five taps in less than one bar.
+          After sending, choose Trace strings to play the five notes of the chord with your timing as a new B.</p>
+        <p><strong>Draw</strong> captures one gesture. Say what it means, like “Follow this curve for the volume.”
+          Drawing alone leaves the sound unchanged.</p>
+      </details>
+      <details>
+        <summary>Keyboard shortcuts and MIDI</summary>
+        <dl>
+          <dt>Space</dt>
+          <dd>Play or pause</dd>
+          <dt>A S D F G</dt>
+          <dd>Play strings from low to high</dd>
+          <dt>R</dt>
+          <dd>Record or finish a take</dd>
+          <dt>M</dt>
+          <dd>Mark a moment</dd>
+          <dt>1 / 2</dt>
+          <dd>Original / variation</dd>
+          <dt>T</dt>
+          <dd>Tap a rhythm</dd>
+        </dl>
+        <p>
+          MIDI note-ons play the five strings in order, repeating every five notes from middle C. CC 1 adjusts
+          foreground. No controller required.
+        </p>
+      </details>
+      <details>
+        <summary>Saving and exporting</summary>
+        <p>Sent notes, marks and takes save on this Mac. Export downloads a JSON file with the score,
+          performances and notes. Recordings stay in the local session folder.</p>
+      </details>
+    </dialog>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

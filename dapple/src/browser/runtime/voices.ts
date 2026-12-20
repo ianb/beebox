@@ -30,6 +30,12 @@ export class SessionVoices {
     this.playDue(tick);
   }
 
+  /** As `add`, during a seek: the voices join the score and none plays; one declared ahead still waits for its tick. */
+  addSilent(...[voices, tick, timed = true]: [readonly Voice[], number, boolean?]): void {
+    this.#waiting.push(...this.#score.add(voices, tick, timed).added);
+    this.#waiting = this.#waiting.filter((voice) => voice.at > tick);
+  }
+
   get next(): number {
     return this.#waiting.reduce((n, v) => Math.min(n, v.at), Infinity);
   }

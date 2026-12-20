@@ -1,28 +1,20 @@
+import type { SoundtrackSpec } from "../core/soundtrack.js";
 import { readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { CanvasSize, AcceptsDecl } from "../core/tea.js";
-import { todayProblem } from "../core/today.js";
 import { parseDeclaration } from "./tea-load.js";
-import { CliError } from "./errors.js";
-import { parseTeaScript, clockOptions } from "./inputs-file.js";
-import { startParams } from "./tea-runtime/guards.js";
+import { checkMoment, fail, fields, momentPlan, type MomentRecipe } from "./moment-plan.js";
 import { validateRun } from "./tea-runtime/run-options.js";
 import type { LoadedTeaModule } from "./tea-load.js";
 import { unsupportedKinds } from "../svg/coverage.js";
 
-interface Moment {
-  inputs?: string;
-  at?: number;
-  seed?: number;
-  clock?: { date: string } | { instant: string; zone?: string };
-  params?: Record<string, number | boolean | string>;
-  reducedMotion?: boolean;
-}
+export type { MomentRecipe } from "./moment-plan.js";
 
 export interface Manifest {
   inputVersion?: 1;
   accepts?: AcceptsDecl;
-  size?: CanvasSize;
+  /** The size at the default params; `fromParams` when the figure's `size` is a function of its starting params. */
+  size?: CanvasSize & { fromParams?: true };
   images?: string[];
   sound?: boolean;
   summary?: boolean;
@@ -31,23 +23,18 @@ export interface Manifest {
   description?: string;
   credits?: string[];
   sources?: string[];
-  presentation?: { panel?: boolean; autoplay?: boolean };
-  moments?: Record<string, Moment>;
+  presentation?: { panel?: boolean; autoplay?: boolean; soundtrack?: SoundtrackSpec };
+  moments?: Record<string, MomentRecipe>;
   preview?: string;
   renderers?: { preferred?: "gpu" | "svg"; checked?: ("gpu" | "svg")[]; accepted?: string[] };
   hosts?: Record<string, unknown>;
 }
 
-function fail(detail: string): never {
-  throw new CliError({ detail: "dapple.json: " + detail });
-}
-
-function fields(value: unknown, ...[name, allowed]: [string, string[]?]): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) fail(name + " must be an object");
-  // MIGRATION-HINT
-  if (name === "manifest" && Object.hasOwn(value, "inputs")) fail("top-level inputs was renamed to accepts. Remove that field and run dapple manifest again");
-  if (allowed) for (const k of Object.keys(value)) if (!allowed.includes(k)) fail(`unknown field ${name}.${k}`);
-  return Object.fromEntries(Object.entries(value));
+/** Resolve a validated recording for both standalone and gallery pages. */
+export function soundtrackPath(dir: string, track: SoundtrackSpec): string {
+  const path = realpathSync(join(dir, track.src));
+  if (dirname(path) !== join(realpathSync(dir), "assets")) fail("soundtrack must stay inside the figure's assets folder");
+  return path;
 }
 
 function strings(value: unknown, ...[name, choices]: [string, string[]?]): void {
@@ -56,28 +43,19 @@ function strings(value: unknown, ...[name, choices]: [string, string[]?]): void 
   }
 }
 
-function checkClock(value: unknown, name: string): void {
-  const clock = fields(value, name + ".clock", ["date", "instant", "zone"]);
-  if ("date" in clock) {
-    const problem = todayProblem(clock.date);
-    if (problem || Object.keys(clock).length !== 1) fail(name + ".clock: " + (problem ?? "date means UTC midnight"));
-  } else {
-    if (typeof clock.instant !== "string" || ("zone" in clock && typeof clock.zone !== "string")) fail(name + ".clock needs an instant and optional zone");
-    clockOptions({ instant: clock.instant, zone: typeof clock.zone === "string" ? clock.zone : undefined }, { today: undefined });
-  }
-}
-
-function checkMoment(value: unknown, name: string): void {
-  const m = fields(value, name, ["at", "inputs", "seed", "clock", "params", "reducedMotion"]);
-  if ("inputs" in m && (typeof m.inputs !== "string" || !/^[^/\\]+\.json$/u.test(m.inputs) || m.inputs === "dapple.json")) fail(name + ".inputs must name a sibling JSON file");
-  if ("at" in m && (typeof m.at !== "number" || !Number.isSafeInteger(m.at + 1) || m.at < 0)) fail(name + ".at must be a nonnegative position");
-  if ("seed" in m && !Number.isSafeInteger(m.seed)) fail(name + ".seed must be a safe integer");
-  if ("reducedMotion" in m && typeof m.reducedMotion !== "boolean") fail(name + ".reducedMotion must be boolean");
-  if ("clock" in m) checkClock(m.clock, name);
-  if ("params" in m) {
-    for (const v of Object.values(fields(m.params, name + ".params"))) {
-      if (typeof v !== "boolean" && typeof v !== "string" && !Number.isFinite(v)) fail(name + ".params requires scalar settings");
+function checkPresentation(presentation: unknown): void {
+  const p = fields(presentation, "presentation", ["panel", "autoplay", "soundtrack"]);
+  for (const key of ["panel", "autoplay"]) if (key in p && typeof p[key] !== "boolean") fail("presentation values must be boolean");
+  if ("soundtrack" in p) {
+    const track = fields(p.soundtrack, "presentation.soundtrack", ["src", "title", "artist", "credit", "loop"]);
+    if (typeof track.src !== "string" || !/^assets\/[a-zA-Z0-9_-][a-zA-Z0-9_. -]*\.(?:mp3|wav|ogg|m4a)$/u.test(track.src)) fail("soundtrack.src must name a local audio file in assets/");
+    for (const key of ["title", "artist", "credit"]) {
+      if (key === "title" || key in track) {
+        const value = track[key];
+        if (typeof value !== "string" || !value.trim()) fail("soundtrack." + key + " must be nonempty text");
+      }
     }
+    if ("loop" in track && typeof track.loop !== "boolean") fail("soundtrack.loop must be boolean");
   }
 }
 
@@ -89,10 +67,7 @@ export function validateManifest(value: unknown): asserts value is Manifest {
   for (const k of ["credits", "sources"]) if (k in m) strings(m[k], k);
   checkGenerated(m);
   if ("hosts" in m) fields(m.hosts, "hosts");
-  if ("presentation" in m) {
-    const p = fields(m.presentation, "presentation", ["panel", "autoplay"]);
-    if (Object.values(p).some(v => typeof v !== "boolean")) fail("presentation values must be boolean");
-  }
+  if ("presentation" in m) checkPresentation(m.presentation);
   const moments = "moments" in m ? fields(m.moments, "moments") : {};
   for (const [name, moment] of Object.entries(moments)) {
     if (!name.trim()) fail("empty moment name");
@@ -128,22 +103,8 @@ export function momentRun(dir: string, a: { module: LoadedTeaModule; manifest: M
   const m = manifest.moments?.[name];
   if (!m || !Object.hasOwn(manifest.moments ?? {}, name)) fail("unknown moment " + name);
   const inputsPath = sibling(dir, m.inputs);
-  const script = parseTeaScript(inputsPath ? JSON.parse(readFileSync(inputsPath, "utf8")) : [], module.params);
-  const clock = clockOptions(m.clock ?? {}, script);
-  if (m.reducedMotion !== undefined && script.reducedMotion !== undefined && m.reducedMotion !== script.reducedMotion) fail("motion differs from recording");
-  const initialParams = m.params ?? {};
-  startParams(module.params, initialParams);
-  const none = module.accepts?.time === "none";
-  const at = m.at;
-  let inputs = script.inputs;
-  if (at !== undefined && none) {
-    let i = 0;
-    inputs = inputs.filter(e => e.type === "snapshot" ? i <= at : ++i <= at);
-    if (at > i) fail(name + ".at exceeds the number of inputs");
-  } else if (at !== undefined && inputs[0]?.tick !== undefined) inputs = inputs.filter(e => e.tick !== undefined && e.tick <= at);
-  const run = { inputsPath, inputs, ...clock, seed: m.seed ?? 42, initialParams, reducedMotion: m.reducedMotion ?? script.reducedMotion ?? false,
-    ...(!none && at !== undefined && { ticks: at + 1 }) };
-  validateRun({ ...run, module, tickRate: 60, every: 30, outDir: "", sketchPath: join(dir, "figure.ts") });
+  const run = { inputsPath, ...momentPlan({ module, moment: m, name, inputs: inputsPath ? JSON.parse(readFileSync(inputsPath, "utf8")) : [] }) };
+  validateRun({ ...run, module, tickRate: 60 });
   return run;
 }
 
@@ -152,7 +113,8 @@ function checkGenerated(m: Record<string, unknown>): void {
   if ("inputVersion" in m && m.inputVersion !== 1) fail("invalid inputVersion");
   if ("images" in m) strings(m.images, "images");
   if ("size" in m) {
-    const size = fields(m.size, "size", ["width", "height"]);
+    const size = fields(m.size, "size", ["width", "height", "fromParams"]);
+    if ("fromParams" in size && size.fromParams !== true) fail("size.fromParams must be true or absent");
     for (const v of [size.width, size.height]) if (typeof v !== "number" || !Number.isFinite(v) || v <= 0) fail("invalid size");
   }
   for (const k of ["sound", "summary"]) if (k in m && typeof m[k] !== "boolean") fail(k + " must be boolean");

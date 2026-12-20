@@ -276,9 +276,8 @@ function codexSdkItemId(item: CodexSdkItem): string | null {
 
 /** Convert the official SDK item vocabulary used by live batch and chat runs. */
 export function normalizeCodexSdkToolItem(item: CodexSdkItem): CodexToolContent | null {
-  // The CLI emits this official exec-stream item, but the SDK's ThreadItem
-  // union does not include it yet. Parse at the provider boundary so the
-  // temporary upstream type lag cannot make collaboration invisible here.
+  // Parsed at the provider boundary, as the app-server path does: the SDK
+  // types the item but does not check it.
   const collab = collabToolCallSchema.safeParse(item);
   if (collab.success) return normalizeCollabToolCall(collab.data);
   const id = codexSdkItemId(item);
@@ -310,6 +309,13 @@ export function normalizeCodexSdkToolItem(item: CodexSdkItem): CodexToolContent 
       };
     case "todo_list":
       return { type: "tool_use", id, name: "TodoWrite", input: { items: item.items } };
+    case "tool_call":
+      // A tool attempt the SDK reports without inputs or outputs.
+      return { type: "tool_use", id, name: item.tool, input: {} };
+    case "collab_tool_call": // a shape collabToolCallSchema refused above
+    case "function_call_output":
+    case "hook_prompt":
+    case "sub_agent_activity":
     case "agent_message":
     case "reasoning":
     case "error":

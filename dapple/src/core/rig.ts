@@ -3,10 +3,11 @@
 // by hand; the figure keeps the drawing, draw order and any decoration (pins, tabs) to itself.
 import { radians } from "./angles.js";
 import { SketchUsageError } from "./errors.js";
-import type { Vec2 } from "./paint.js";
+import { apply, IDENTITY, matrixOf, mul, type Mat } from "./affine.js";
+import type { AtOptions, Vec2 } from "./paint.js";
 
 /** A 2D transform in the `[a, b, c, d, e, f]` form `d.group({ matrix })` takes: x' = a·x + c·y + e, y' = b·x + d·y + f. */
-export type RigMatrix = readonly [number, number, number, number, number, number];
+export type RigMatrix = Mat;
 
 /** One piece of a rig: its parent (null for the root) and the point, in source pixels, it turns about. */
 export interface RigPiece {
@@ -21,12 +22,6 @@ export interface RigPose {
   readonly offset?: Vec2;
 }
 
-/** m·n: first n, then m. */
-const compose = (m: RigMatrix, n: RigMatrix): RigMatrix => [
-  m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1],
-  m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
-  m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5],
-];
 /** A turn by `a` degrees about point `p`. */
 const turnAbout = (p: Vec2, a: number): RigMatrix => {
   const c = Math.cos(radians(a)), s = Math.sin(radians(a));
@@ -57,7 +52,7 @@ export function poseRig<P extends RigPiece>(rig: readonly P[], pose: RigPose): {
       if (parent === undefined) throw new SketchUsageError({ detail: `poseRig: "${piece.id}" names a parent "${parentId}" that is not in the rig` });
       base = place(parent, [...seen, piece.id]);
     }
-    const m = compose(base, turnAbout(piece.pivot, angleOf(pose, piece.id)));
+    const m = mul(base, turnAbout(piece.pivot, angleOf(pose, piece.id)));
     placed.set(piece.id, m);
     return m;
   };
@@ -70,8 +65,7 @@ export function poseRig<P extends RigPiece>(rig: readonly P[], pose: RigPose): {
  * (a lantern from a hand) or to root a limb drawn in code at a hip.
  */
 export function rigPoint(...args: [matrix: RigMatrix, p: Vec2]): Vec2 {
-  const [m, [x, y]] = args;
-  return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+  return apply(...args);
 }
 
 /** A pose's angle for a piece, 0 when it has none (only its own entries: a piece named `constructor` is not inherited). */
@@ -96,4 +90,18 @@ export function blendPose(...args: [a: RigPose, b: RigPose, t: number]): RigPose
   const angles: Record<string, number> = Object.fromEntries([...ids].map((id) => [id, blendAngle(angleOf(a, id), angleOf(b, id), t)]));
   const oa = a.offset ?? [0, 0], ob = b.offset ?? [0, 0];
   return { angles, offset: [oa[0] + (ob[0] - oa[0]) * t, oa[1] + (ob[1] - oa[1]) * t] };
+}
+
+/** Place named local points under the same transforms as their drawing.
+ * List containers outermost first, up to the desired coordinate space. */
+export function attachments<Name extends string>(
+  points: Readonly<Record<Name, Vec2>>,
+  containers: readonly AtOptions[],
+): Readonly<Record<Name, Vec2>> {
+  let matrix = IDENTITY;
+  for (const at of containers) matrix = mul(matrix, matrixOf(at));
+  const local: Readonly<Record<string, Vec2>> = points;
+  // Object.fromEntries loses the key union. Every named point contributes exactly one entry.
+  // eslint-disable-next-line no-restricted-syntax
+  return Object.fromEntries(Object.entries(local).map(([name, p]) => [name, apply(matrix, p)])) as Record<Name, Vec2>;
 }

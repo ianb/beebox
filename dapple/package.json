@@ -24,6 +24,18 @@
       "types": "./src/exports/core.ts",
       "default": "./src/exports/core.ts"
     },
+    "./body": {
+      "types": "./src/exports/body.ts",
+      "default": "./src/exports/body.ts"
+    },
+    "./movements": {
+      "types": "./src/exports/movements.ts",
+      "default": "./src/exports/movements.ts"
+    },
+    "./performance": {
+      "types": "./src/exports/performance.ts",
+      "default": "./src/exports/performance.ts"
+    },
     "./motion": {
       "types": "./src/exports/motion.ts",
       "default": "./src/exports/motion.ts"
@@ -98,6 +110,7 @@
     "build:dev-demo": "node --import tsx src/dev-demo/build.ts",
     "examples:check": "sh src/headless/with-gpu.sh node --import tsx src/headless/cli/main.ts examples check",
     "sounds:build": "node --import tsx src/headless/sound-library-build.ts",
+    "brush-samples:build": "node --import tsx src/headless/brush-samples-build.ts",
     "site": "node --import tsx site/build.ts",
     "typecheck:site": "tsc --noEmit -p site/tsconfig.json && tsc --noEmit -p gallery/tsconfig.json"
   },

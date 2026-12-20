@@ -18,7 +18,7 @@ import { restrictDrawing } from "../../../headless/input-gate.js";
 import { Runtime } from "../../runtime/engine.js";
 import { watchVisibility } from "./visibility.js";
 import { fitRatio } from "../../density.js";
-import type { EmittedEvent, ParamOverrides, RuntimeLog } from "../../runtime/engine.js";
+import type { EmittedEvent, ParamOverrides, RuntimeLog, StartScript } from "../../runtime/engine.js";
 import type { PlaygroundModule } from "../../sketch-types.js";
 import { leaseGpu } from "../shared-gpu.js";
 import type { GpuLease, LeaseGpu } from "../shared-gpu.js";
@@ -60,6 +60,8 @@ export interface FigureOptions extends ClockOptions {
   /** The module's images, decoded (`attachFigure` preloads them). */
   readonly images?: DecodedImages;
   readonly initialParams?: ParamOverrides;
+  /** Folded before the first frame is shown (a moment). */
+  readonly script?: StartScript;
   readonly onCompletedTicks: (completedTicks: number) => void;
   readonly onEvent?: (entry: EmittedEvent) => void;
   readonly onPlace?: (placements: ReadonlyMap<string, ControlBox>) => void;
@@ -207,6 +209,7 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
       ...motionOptions(opts),
       surface: (log, tick) => surface.bind(log, tick),
       ...(initialParams === undefined ? {} : { initialParams }),
+      ...(opts.script === undefined ? {} : { script: opts.script }),
       ...clockSettings(opts),
       onCompletedTicks: probedSpan("onCompletedTicks", (count: number) => {
         completedTicks = count;

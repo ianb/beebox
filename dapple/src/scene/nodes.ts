@@ -5,6 +5,7 @@
 // versions shared by reference between the frames that place them.
 import type { Brush, Gesture } from "../core/brush/types.js";
 import type { BlendMode, FillRule, Paint, PathCommand, FontFaceOptions, Vec2 } from "../core/paint.js";
+import type { Defined } from "../core/records.js";
 import type { Effects, Light, Material } from "../core/tea.js";
 
 /** A 2D affine transform `[a, b, c, d, e, f]`: x' = a·x + c·y + e, y' = b·x + d·y + f (Canvas2D order). */
@@ -147,14 +148,14 @@ export interface TextLine {
   readonly y: number;
 }
 /** One run of a runs text, over line 0's glyphs `from` to `to`: its size, style, and baseline move (down positive). */
-export interface TextRunSpan extends Readonly<Required<FontFaceOptions>> {
+export interface TextRunSpan extends Readonly<Required<Defined<FontFaceOptions>>> {
   readonly from: number;
   readonly to: number;
   readonly fontSize: number;
   readonly dy: number;
 }
 /** `text`: measured and laid out when recorded (draft section 7); drawn through a glyph atlas. */
-export interface TextNode extends Readonly<Required<FontFaceOptions>> {
+export interface TextNode extends Readonly<Required<Defined<FontFaceOptions>>> {
   readonly kind: "text";
   /** The drawing's `name` option: a target for pointer messages; undefined when unnamed. */
   readonly name: string | undefined;
