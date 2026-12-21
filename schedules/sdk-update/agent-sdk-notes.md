@@ -33,7 +33,7 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.352`, Codex `0.179.0` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.353`, Codex `0.179.0` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
@@ -51,8 +51,8 @@ Codex entries here are labeled as such; they carry their own pin.
   `0.177.0` on 2026-12-12; both to `0.3.346` / `0.177.3` on 2026-12-13; Codex to `0.177.4` on
   2026-12-14; both to `0.3.348` (with `0.3.347`) / `0.178.0` on 2026-12-17.
   Agent SDK to `0.3.351` (with `0.3.349`/`0.3.350`) on 2026-12-18; both to
-  `0.3.352` / `0.179.0` on 2026-12-19. Next: `0.3.353` (2026-12-20T17:39Z;
-  wanted). Codex memory v2
+  `0.3.352` / `0.179.0` on 2026-12-19; Agent SDK to `0.3.353` on 2026-12-20.
+  Nothing newer is published. Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -88,7 +88,7 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 
 ## Release ledger
 
-### 0.3.353 / Claude Code 2.1.353 — pending (published 2026-12-18T17:39Z); wanted
+### 0.3.353 / Claude Code 2.1.353 — APPLIED 2026-12-20 (published 2026-12-18T17:39Z)
 
 - **RUNTIME, wanted with 0.3.352:** `result` is no longer empty when a reply
   switches to a fallback model partway through (the same `resultText` path as
@@ -104,7 +104,7 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
   deleted files in the pruned folder); `/rewind` no longer overwrites files
   only a previous conversation edited; subagents no longer start in an empty
   folder after the launch folder is renamed (2.1.348 regression).
-- **Action:** Settled path; takeable 2026-12-20T17:39Z.
+- **Action:** Applied 2026-12-20. Verified: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.353, `pnpm -C beebox test` (17,246 pass, 2 fail, 8 skip on a quiet host; the filed `doc-lifecycle-check` failure and the card-shot os error 35).
 - **Sources:** [SDK 0.3.353](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03353), [Claude Code 2.1.353](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21353)
 
 ### Codex 0.179.0 — APPLIED 2026-12-19 (published 2026-12-17T22:51Z)
