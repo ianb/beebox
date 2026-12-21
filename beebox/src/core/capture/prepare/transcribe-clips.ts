@@ -83,9 +83,9 @@ export async function transcribeCaptureClips(opts: {
     if (fields.transcript !== undefined) {
       transcribed += 1;
       durationSeconds += durationOf(fields);
-      // Summary comes from the first SUCCEEDED clip, not clip 0 — a partial
-      // failure where clip 0 failed must still yield a meaningful summary.
-      if (firstTranscript === undefined) firstTranscript = fields.transcript;
+      // Summary comes from the first clip that has text, not clip 0 — clip 0
+      // may have failed, or may hold no speech.
+      if (firstTranscript === undefined && fields.transcript.trim() !== "") firstTranscript = fields.transcript;
       continue;
     }
 
@@ -123,7 +123,7 @@ export async function transcribeCaptureClips(opts: {
       fields.filename.duration = `${String(Math.round(result.duration))}s`;
       delete fields["transcription-error"];
       await saveAudioCard(cardPath, fields);
-      if (firstTranscript === undefined) firstTranscript = result.text;
+      if (firstTranscript === undefined && result.text.trim() !== "") firstTranscript = result.text;
 
       const audioBasename = cardFile.replace(/\.audio\.card$/, "");
       const audioCardAttachDir = attachDirFor(cardPath);

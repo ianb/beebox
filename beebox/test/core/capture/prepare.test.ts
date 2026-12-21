@@ -253,6 +253,55 @@ Found the recipe.`);
   );
 });
 
+// ## A clip with no word timing still prepares
+//
+// A transcription service leaves `words` out for a clip with no speech in it (a
+// one-second clip cut off by a phone call did this), and some services never
+// return word timing. The first kind adds nothing to the timeline; the second
+// keeps its text as one run. The summary comes from the first clip with text.
+void test("A clip with no word timing still prepares", async (t) => {
+  t.teardown(async () => {
+    try {
+      close();
+      await box.cleanup();
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const box = await makeTmpBox({ git: true });
+  await configureBox(box, {
+    script: {
+      "audio-001.webm": { text: "", duration: 1, wordTiming: false },
+      "audio-002.webm": { text: "Found the recipe.", duration: 3, wordTiming: false },
+    },
+  });
+  const id = await stageSealedSession(box.root);
+  const warnings = consoleLines(t, "warn");
+  const { eventBus, attach, docRel, close } = await prepareOn(box, { id });
+  t.check(warnings(), [noTargetWarning(box)]);
+
+  await t.checkText(splitCardContent(await box.read(docRel)).body.trim(), `[photo-001](attach/photo-001.image.card)
+«blankline»
+Found the recipe.`);
+
+  const doc = await box.read(docRel);
+  const expectedWrapper = buildCaptureWrapper({ docPath: docRel, imageCount: 1, audioSeconds: 4, summary: "Found the recipe." });
+  t.check(
+    ({
+      timingKeys: Object.keys(JSON.parse(await box.read(`${attach}/audio-001.attach/audio-001.timing.json`))),
+      transcriptionFailedFlag: doc.includes("transcription-failed"),
+      delivered: doc.includes("delivered: true"),
+      wrapperMatches: userMessages(eventBus.readSince(0))[0]?.message === expectedWrapper,
+    }),
+    {
+    timingKeys: ["duration", "language"],
+    transcriptionFailedFlag: false,
+    delivered: true,
+    wrapperMatches: true,
+  },
+  );
+});
+
 // ## Native M4A stays M4A through preparation
 //
 // A native segment is one complete M4A file. Preparation must not concatenate it

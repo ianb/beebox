@@ -16,6 +16,7 @@ import type {
   DetailedTranscriptionResult,
   TranscribeAudioParams,
   TranscriptionError,
+  TranscriptionResult,
   WordTimestamp,
 } from "./core.js";
 import { errorMessage } from "../../../shared/error-guards.js";
@@ -35,6 +36,8 @@ const fakeTranscriptionEntrySchema = z.object({
     .optional(),
   duration: z.number().optional(),
   language: z.string().optional(),
+  /** `false` returns the result with no `words` key, as a service does when it has no word timing for the clip. */
+  wordTiming: z.boolean().optional(),
 });
 
 /**
@@ -80,7 +83,7 @@ class FakeTranscriptionScriptError extends Error implements TranscriptionError {
  */
 export async function transcribeAudioFake(
   params: TranscribeAudioParams,
-): Promise<DetailedTranscriptionResult> {
+): Promise<TranscriptionResult | DetailedTranscriptionResult> {
   const { boxRoot, filename } = params;
   if (!boxRoot) throw new FakeTranscriptionNoBoxError();
   const configPath = path.join(boxRoot, FAKE_SCRIPT_REL_PATH);
@@ -92,6 +95,9 @@ export async function transcribeAudioFake(
   }
   const entry = script[filename] ?? script["*"];
   if (!entry) throw new FakeTranscriptionScriptError({ configPath, filename });
+  if (entry.wordTiming === false) {
+    return { text: entry.text, duration: entry.duration ?? 0, language: entry.language ?? "en" };
+  }
   // Zod's `.optional()` types `confidence` as `number | undefined`, which
   // exactOptionalPropertyTypes rejects against WordTimestamp's `confidence?:
   // number` (present-or-absent, never explicitly undefined) — rebuild each

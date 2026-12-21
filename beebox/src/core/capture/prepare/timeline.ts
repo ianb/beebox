@@ -100,7 +100,9 @@ async function loadClipTiming(sessionAttachDir: string, ac: string): Promise<Cli
 
   const audioBasename = ac.replace(/\.audio\.card$/, "");
   const timingPath = path.join(attachDirFor(audioCardPath), `${audioBasename}.timing.json`);
-  let timingData: { words: Array<{ word: string; start: number; end: number }> };
+  // `words` is absent when the service returned no word timing: a clip with no
+  // speech in it, or a service that never returns word timing.
+  let timingData: { words?: Array<{ word: string; start: number; end: number }>; duration?: number };
   try {
     timingData = JSON.parse(await fs.readFile(timingPath, "utf-8"));
   } catch (e) {
@@ -110,6 +112,15 @@ async function loadClipTiming(sessionAttachDir: string, ac: string): Promise<Cli
       console.warn(`Could not load timing data ${timingPath} for ${ac}:`, e);
     }
     return { kind: "untranscribed", clip: { absoluteTime: recordedMs, label: clipLabel(ac) } };
+  }
+
+  if (timingData.words === undefined) {
+    // Keep the clip's text in the timeline as one run across the clip. A clip
+    // with no speech has no text and adds nothing.
+    const text = (acFields.transcript ?? "").trim();
+    if (text === "") return { kind: "words", words: [] };
+    const absoluteEnd = recordedMs + (timingData.duration ?? 0) * 1000;
+    return { kind: "words", words: [{ word: text, absoluteStart: recordedMs, absoluteEnd }] };
   }
 
   return {
