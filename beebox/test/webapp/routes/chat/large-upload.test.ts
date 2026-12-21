@@ -11,7 +11,7 @@ import { any, str } from "@ianbicking/tap-check/check";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { appendToLargeUpload, startLargeUpload } from "../../../../src/core/chat/large-upload.js";
+import { appendToLargeUpload, cancelLargeUpload, startLargeUpload } from "../../../../src/core/chat/large-upload.js";
 import { CHAT_LARGE_FILE_MAX_BYTES, CHAT_LARGE_FILE_PIECE_BYTES } from "../../../../src/shared/chat-upload-limit.js";
 import { makeTestServer } from "../../../helpers/test-route-server.js";
 
@@ -81,4 +81,11 @@ void test("The disk is never filled, and nobody else can read or extend an uploa
   await t.checkThrows(() => appendToLargeUpload(ref, { offset: 0, bytes: Buffer.from("x"), freeBytes: async () => 2 * GB }), noRoom);
   t.check(await appendToLargeUpload({ ...ref, owner: "bob@example.com" }, { offset: 0, bytes: Buffer.from("x") }), { status: "missing" });
   t.check(await appendToLargeUpload(ref, { offset: 0, bytes: Buffer.from("x"), freeBytes: async () => 4 * GB }), { status: "appended", received: 1 });
+  // Someone else's cancel is refused, and does not let two pieces in at once.
+  const room = async () => 4 * GB;
+  const piece = () => appendToLargeUpload(ref, { offset: 1, bytes: Buffer.from("y"), freeBytes: room });
+  const refused = cancelLargeUpload({ ...ref, owner: "bob@example.com" });
+  const queued = piece();
+  t.check(await refused, false);
+  t.check((await Promise.all([queued, piece()])).map((outcome) => outcome.status), ["appended", "wrong-offset"]);
 });

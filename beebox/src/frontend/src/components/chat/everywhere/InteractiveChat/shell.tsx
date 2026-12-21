@@ -259,14 +259,14 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
   // Set by the draft hook further down; threaded into voice so a committed
   // segment drops the persisted draft. A ref breaks the voice→draft→voice
   // cycle.
-  const clearDraftRef = useRef<() => void>(() => {});
-  const { sendWait, waitForUploads, ...attach } = useChatAttachments({ draftOwner: `${boxSlug ?? ""}/${logicalConversation}`, emissionStore, textareaRef, ensureComposerVisibleRef });
+  const clearDraftRef = useRef<() => void>(() => {}); const sendTypedRef = useRef<() => void>(() => {}); // set by useChatActions; a spoken send that waits long becomes a typed one
+  const { sendWait, waitForUploads, ...attach } = useChatAttachments({ draftOwner: `${boxSlug ?? ""}/${sendDisabledReasonFor(conversationSelection) ?? logicalConversation}`, emissionStore, textareaRef, ensureComposerVisibleRef });
   const selections = useChatSelections({ emissionStore, textareaRef });
   const { captureEmissionDispatch, dispatchNativeEmission, sendVoiceSegment, sendStopSend, failedRegion } = useEmissionDispatch({
     send, pool, target, selection: conversationSelection, attention,
     captureCardSend: cardSend.capture, boxSlug, activeView, messages, emissionStore,
     selections: selections.selections, resetSelections: selections.resetSelections,
-    resetAttachments: attach.resetAttachments, waitForUploads,
+    resetAttachments: attach.resetAttachments, waitForUploads, sendTypedRef,
     onSent: bumpSendSignal,
   });
   const voice = useChatVoice({
@@ -275,7 +275,7 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
     selections: selections.selections, resetSelections: selections.resetSelections,
     emissionStore, resetAttachments: attach.resetAttachments,
     clearDraftRef, inputStore, captureEmissionDispatch, nativeComposer: usesNativeComposer,
-    waitForUploads,
+    waitForUploads, sendTypedRef,
   });
   useNativeBridges({
     enabled: usesNativeShell, dispatchEmission: dispatchNativeEmission, boxSlug, sessionId,
@@ -320,7 +320,7 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
     // Both addFiles and dispatchEmission already catch their own errors
     // internally; voided here so useChatActions' option types can stay
     // honestly void-returning.
-    addFiles: (files) => { void attach.addFiles(files); }, sendWait, waitForUploads,
+    addFiles: (files) => { void attach.addFiles(files); }, sendWait, waitForUploads, sendTypedRef,
     onSend: voice.notifySent, isTranscribing: voice.isTranscribing, textareaRef, transcription: voice.transcription, ensureComposerVisibleRef,
     transcriptTick: voice.transcription.transcript, typingMode, typingLocked, setTypingMode,
     captureEmissionDispatch, sendDisabledReason: sendDisabledReasonFor(conversationSelection), shortcutsEnabled: !usesNativeComposer,

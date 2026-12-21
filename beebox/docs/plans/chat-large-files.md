@@ -92,7 +92,8 @@ Smallest fix: the waiting line alone (track 1), which is worth landing by itself
 - **A second send while one waits:** a typed one does nothing, as today. A spoken one puts its words in the draft by the existing refusal path, so they go with the waiting message.
 - **Direction:** the line shows only if uploads are still running 400 ms after Send, so an ordinary small file does not flash it. The Send button stays enabled; while a send waits it shows a spinner and its title says why. With an upload running and nothing sent yet, its title is "Send when the upload finishes".
 - **Cancel:** typed text was never cleared, so it is still in the composer. A canceled voice send puts its words in the draft, without an error toast. Switching chats cancels.
-- **The microphone:** after a wait of more than 10 s it does not re-open by itself, so it never starts listening minutes after the person last spoke.
+- **A spoken message that waits over 10 s** becomes a typed one: its words go into the message box by the existing stop-to-edit path (which still improves them from the recording), dictation ends, and the send waits on. Spoken words are otherwise nowhere on screen or saved for the length of the upload. The message then goes as typed text. With live text paused the words come only from the recording, so the message is not sent by itself: a notice says to send when they appear.
+- **A file that fails ends the wait at once,** even with others still going.
 - **What sends:** the draft as it is when the upload finishes, as today, so edits made while waiting are included.
 - **First chunk:** the helper, the store and the line, for all three send paths.
 
@@ -111,7 +112,7 @@ Smallest fix: the waiting line alone (track 1), which is worth landing by itself
 - `routeAddedFiles` gains `large`. `addFiles` opens the dialog at once, with no request to the box. On Upload, the chip and token go in synchronously, as for any file, and `start` runs as the first step of that chip's upload, so its failure is the chip's failure. On Cancel, nothing was created.
 - `lib/large-file-upload.ts`: `start`, then pieces in order over XHR with the existing stall watchdog, then `GET` for the record. Large files upload one at a time. A network error, a stall, or a 502, 503 or 504 waits, asks the box for the offset, and goes on; the pauses grow to 10 s, and the count starts over whenever a piece lands. After 60 failures in a row (about ten minutes), the chip fails with Retry, which continues from the box's offset. A 507 fails at once: "The box does not have room for this file."
 - `FileTransferState` `uploading` gains `waiting?: true`, for "Waiting for the connection".
-- Removing the chip aborts and sends the `DELETE`.
+- Removing the chip aborts and sends the `DELETE`. A file that has landed is left to the weekly sweep: another tab with the same draft may have sent it.
 
 ### 4. Docs
 
@@ -138,6 +139,8 @@ None.
 | Chat switched while a send waits | helper test | send canceled, draft kept | clear |
 | Spoken send while a typed one waits | helper test | words join the draft | clear |
 | Canceled wait resolves later | helper test | the helper settles once | n/a |
+
+Accepted, after two review rounds: an upload that ends in the instant between choosing another chat and that choice taking effect still sends to the first chat; within 10 s, or while a recording with no live text is transcribed, switching boxes can lose the spoken words and two spoken segments can change places; a message that became typed can go ahead of an earlier spoken one still being transcribed.
 
 ## Agent-flow / user-flow edge cases
 

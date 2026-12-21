@@ -39,7 +39,7 @@ export interface ComposerFileUploads {
   uploadImageOriginal: (id: number, file: File) => void;
   /** Re-run a failed upload from the handle kept for it. */
   retryFileUpload: (id: number) => void;
-  /** Resolves once no upload is still running. Never rejects. */
+  /** Resolves once no upload is still running, or a file has failed: a send cannot go then. Never rejects. */
   awaitPendingUploads: () => Promise<void>;
   /** Drop one file's handles — its chip was removed. */
   forget: (id: number) => void;
@@ -63,7 +63,10 @@ interface Attempt {
   readonly large: LargeUploadSession | null;
 }
 
-/** Stop an attempt whose attachment is gone, on this side and on the box. */
+/**
+ * Stop an attempt whose attachment is gone, on this side and on the box. Never
+ * for a file that has landed: another tab may have sent it. The sweep has those.
+ */
 function discard(attempt: Attempt): void {
   attempt.controller.abort();
   if (attempt.large !== null) discardLargeUpload(attempt.large);
@@ -153,11 +156,11 @@ export function useComposerFileUploads(editor: EmissionStore["editor"]): Compose
   const awaitPendingUploads = useCallback(async (): Promise<void> => {
     // A retry started while we wait registers a new promise, so loop until the
     // maps are genuinely empty rather than snapshotting them once.
-    // `Promise.all` drains the iterator synchronously, so the live view is
-    // safe to pass.
     const { file, image } = uploadsInFlightRef.current;
-    while (file.size > 0 || image.size > 0) {
-      await Promise.all([...file.values(), ...image.values()]);
+    // An attempt that is kept but not running is a failed one.
+    const fileFailed = () => [...attemptsRef.current.file.keys()].some((id) => !file.has(id));
+    while ((file.size > 0 || image.size > 0) && !fileFailed()) {
+      await Promise.race([...file.values(), ...image.values()]);
     }
   }, []);
 

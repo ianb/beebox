@@ -14,8 +14,6 @@ import { toastError } from "../../ui/toast-store";
 const SHOW_AFTER_MS = 400;
 
 export interface WaitingSend {
-  /** Words said rather than typed. They are not in the composer while the send waits. */
-  readonly spoken: string | null;
   readonly cancel: () => void;
 }
 
@@ -35,17 +33,25 @@ export class AnotherSendWaitingError extends Error {
   }
 }
 
+/** The uploads need longer than this send can wait. */
+export class UploadsOutlastSendError extends Error {
+  constructor() {
+    super("The uploads are taking longer than this message can wait.");
+    this.name = "UploadsOutlastSendError";
+  }
+}
+
 /** Report a refused send, unless the person took it back or it joined the waiting one. */
 export function toastRefusedSend(message: string, error: unknown): void {
-  if (error instanceof SendCanceledError || error instanceof AnotherSendWaitingError) return;
+  if (error instanceof SendCanceledError || error instanceof AnotherSendWaitingError || error instanceof UploadsOutlastSendError) return;
   toastError(message, { cause: error });
 }
 
 export interface SendWait {
   get: () => WaitingSend | null;
   subscribe: (listener: () => void) => () => void;
-  /** Resolves when `uploads` does. Rejects if canceled, or if a send already waits. */
-  wait: (opts: { uploads: () => Promise<void>; spoken: string | null }) => Promise<void>;
+  /** Resolves when `uploads` does. Rejects if canceled, after `limitMs`, or if a send already waits. */
+  wait: (opts: { uploads: () => Promise<void>; limitMs?: number | undefined }) => Promise<void>;
 }
 
 export function createSendWait(): SendWait {
@@ -61,26 +67,36 @@ export function createSendWait(): SendWait {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
     },
-    wait: async ({ uploads, spoken }) => {
+    wait: async ({ uploads, limitMs }) => {
       if (waiting !== null) throw new AnotherSendWaitingError();
+      let timer: ReturnType<typeof setTimeout> | undefined;
       const canceled = new Promise<never>((_resolve, reject) => {
-        set({ spoken, cancel: () => { reject(new SendCanceledError()); } });
+        if (limitMs !== undefined) timer = setTimeout(() => { reject(new UploadsOutlastSendError()); }, limitMs);
+        set({ cancel: () => { reject(new SendCanceledError()); } });
       });
       try {
         await Promise.race([uploads(), canceled]);
       } finally {
+        clearTimeout(timer);
         set(null);
       }
     },
   };
 }
 
-/** Waits for the draft's uploads; `spoken` is shown while it does. */
-export type WaitForUploads = (spoken: string | null) => Promise<void>;
+/** Waits for the draft's uploads, for at most `limitMs` if given. */
+export type WaitForUploads = (limitMs?: number) => Promise<void>;
 
 /**
- * The composer's {@link SendWait}. Changing `draftOwner` (the conversation) takes
- * a waiting send back: the draft is shared by the box's chats, so words typed
+ * How long a spoken message waits as speech. Its words are not in the composer
+ * meanwhile, so past this they are put there, and the message waits as a typed
+ * one: on screen, saved, and in order with whatever is said next.
+ */
+export const SPOKEN_WAIT_LIMIT_MS = 10_000;
+
+/**
+ * The composer's {@link SendWait}. Changing `draftOwner` (the conversation, or
+ * that another is being opened) takes a waiting send back: the draft is shared by the box's chats, so words typed
  * after a switch would otherwise go to the chat that was left.
  */
 export function useSendWait(opts: { draftOwner: string; awaitPendingUploads: () => Promise<void> }): { sendWait: SendWait; waitForUploads: WaitForUploads } {
@@ -88,7 +104,7 @@ export function useSendWait(opts: { draftOwner: string; awaitPendingUploads: () 
   const sendWait = useMemo(() => createSendWait(), []);
   useEffect(() => () => { sendWait.get()?.cancel(); }, [sendWait, draftOwner]);
   const waitForUploads = useCallback<WaitForUploads>(
-    (spoken) => sendWait.wait({ uploads: awaitPendingUploads, spoken }),
+    (limitMs) => sendWait.wait({ uploads: awaitPendingUploads, limitMs }),
     [sendWait, awaitPendingUploads],
   );
   return { sendWait, waitForUploads };

@@ -121,8 +121,10 @@ export function useChatVoice(opts: {
   nativeComposer: boolean;
   /** Resolves once no file attachment is still uploading; a voice send waits on it. */
   waitForUploads: WaitForUploads;
+  /** The composer's own send, which takes over a spoken one that waits long. */
+  sendTypedRef: React.MutableRefObject<() => void>;
 }) {
-  const { snapshot, sessionId, narrationEnabled, selections, resetSelections, emissionStore, resetAttachments, clearDraftRef, inputStore, nativeComposer, waitForUploads } = opts;
+  const { snapshot, sessionId, narrationEnabled, selections, resetSelections, emissionStore, resetAttachments, clearDraftRef, inputStore, nativeComposer, waitForUploads, sendTypedRef } = opts;
 
   // Live device handles, in a ref the command subscriber reads at emit time
   // (never during render). Effects below keep its fields current.
@@ -175,7 +177,7 @@ export function useChatVoice(opts: {
           void runKeywordSend({
             intent, transcription, stopTickRef, composerSend,
             selectionsRef, resetSelections, emissionStore, resetAttachments,
-            captureEmissionDispatch: opts.captureEmissionDispatch, clearDraftRef, inputStore, waitForUploads,
+            captureEmissionDispatch: opts.captureEmissionDispatch, clearDraftRef, inputStore, waitForUploads, sendTypedRef, runEdit,
           }).catch((error: unknown) => toastError("Voice message kept for recovery", { cause: error }));
           break;
         case "cancel":

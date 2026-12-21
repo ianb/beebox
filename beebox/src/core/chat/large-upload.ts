@@ -137,13 +137,14 @@ export function appendToLargeUpload(ref: UploadRef, piece: { offset: number; byt
 }
 
 /** Remove the upload and what has arrived of it. False when there is none of this owner's. */
-export async function cancelLargeUpload(ref: UploadRef): Promise<boolean> {
-  const removed = await withStagingLock(ref.uploadId, async () => {
+export function cancelLargeUpload(ref: UploadRef): Promise<boolean> {
+  return withStagingLock(ref.uploadId, async () => {
     const upload = await openUpload(ref);
     if (upload === null) return false;
     await fs.rm(path.dirname(upload.filePath), { recursive: true, force: true });
+    // Only now: with the upload gone, a piece still queued finds nothing to add
+    // to. Dropping the lock of a live upload would let two pieces in at once.
+    releaseStagingLock(ref.uploadId);
     return true;
   });
-  releaseStagingLock(ref.uploadId);
-  return removed;
 }

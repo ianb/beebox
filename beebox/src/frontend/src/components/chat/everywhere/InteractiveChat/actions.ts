@@ -50,6 +50,8 @@ interface ChatActionsOpts {
   addFiles: (files: File[]) => void;
   /** Resolves when no file attachment is still uploading; a send waits on it. */
   waitForUploads: WaitForUploads;
+  /** Filled here with this hook's send, for the voice paths. */
+  sendTypedRef: React.MutableRefObject<() => void>;
   /** The send that is waiting, if any. */
   sendWait: SendWait;
   onSend: () => void;
@@ -72,7 +74,7 @@ export function useChatActions(opts: ChatActionsOpts) {
     send, sessionId, boxSlug, effectiveContextDir, messages, totalEntries, loadingOlder, setLoadingOlder,
     inputStore, emissionStore, resetAttachments, resetSelections, addFiles,
     onSend, isTranscribing, textareaRef, transcriptTick, typingMode, typingLocked, setTypingMode,
-    sendWait, waitForUploads, captureEmissionDispatch, sendDisabledReason, transcription, ensureComposerVisibleRef, shortcutsEnabled,
+    sendWait, waitForUploads, sendTypedRef, captureEmissionDispatch, sendDisabledReason, transcription, ensureComposerVisibleRef, shortcutsEnabled,
   } = opts;
   const navigate = useNavigate();
 
@@ -87,7 +89,7 @@ export function useChatActions(opts: ChatActionsOpts) {
     unlockAudioContext();
 
     await submitTypedDraft({
-      emissionStore, capture: captureEmissionDispatch, awaitUploads: () => waitForUploads(null),
+      emissionStore, capture: captureEmissionDispatch, awaitUploads: () => waitForUploads(),
       onCommitted: () => {
         onSend();
         resetAttachments();
@@ -105,6 +107,8 @@ export function useChatActions(opts: ChatActionsOpts) {
    * nothing to resume on, and `runSend` reports its own failures with a toast.
    */
   const handleSend = useCallback(() => { void runSend().catch((error: unknown) => { toastRefusedSend("Message kept for recovery", error); }); }, [runSend]);
+
+  useEffect(() => { sendTypedRef.current = handleSend; });
 
   // A card button's press or an opener (plan:card-action-buttons): its own
   // words, marked with its card, dispatched as a fresh typed emission. The

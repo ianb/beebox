@@ -19,9 +19,8 @@ const reasonOf = (e: unknown) => (e instanceof Error ? e.name : e);
 void test("The send goes when the uploads end; a second one is refused meanwhile", async (t) => {
   const wait = createSendWait();
   const { uploads, finish } = upload();
-  const first = wait.wait({ uploads, spoken: null }).then(() => "sent");
-  t.check(await wait.wait({ uploads, spoken: "and this" }).catch(reasonOf), "AnotherSendWaitingError");
-  t.check(wait.get(), { spoken: null });
+  const first = wait.wait({ uploads }).then(() => "sent");
+  t.check(await wait.wait({ uploads }).catch(reasonOf), "AnotherSendWaitingError");
   finish();
   t.check(await first, "sent");
   t.check(wait.get(), null);
@@ -30,15 +29,24 @@ void test("The send goes when the uploads end; a second one is refused meanwhile
 void test("Taken back, it does not go when the uploads end, and another can wait", async (t) => {
   const wait = createSendWait();
   const { uploads, finish } = upload();
-  const first = wait.wait({ uploads, spoken: "hello" }).catch(reasonOf);
+  const first = wait.wait({ uploads }).catch(reasonOf);
   const stale = wait.get();
   stale?.cancel();
   t.check(await first, "SendCanceledError");
-  const second = wait.wait({ uploads, spoken: null }).then(() => "sent");
+  const second = wait.wait({ uploads }).then(() => "sent");
   // The first one's button, pressed late, does not reach the second.
   stale?.cancel();
   finish();
   t.check(await second, "sent");
+});
+
+void test("A send with a limit gives up its place when the uploads outlast it", async (t) => {
+  const wait = createSendWait();
+  const { uploads, finish } = upload();
+  t.check(await wait.wait({ uploads, limitMs: 5 }).catch(reasonOf), "UploadsOutlastSendError");
+  const next = wait.wait({ uploads }).then(() => "sent");
+  finish();
+  t.check(await next, "sent");
 });
 
 void test("What it says it is waiting for", async (t) => {

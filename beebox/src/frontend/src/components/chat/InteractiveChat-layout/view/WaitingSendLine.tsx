@@ -36,7 +36,7 @@ export function WaitingSendLine() {
 }
 
 function Line({ waiting }: { waiting: WaitingSend }) {
-  const { spoken, cancel: handleCancel } = waiting;
+  const { cancel: handleCancel } = waiting;
   const store = useEmissionStore();
   const { what, progress } = describeUploads(useSyncExternalStore(store.subscribe, store.get, store.get));
   return (
@@ -46,7 +46,6 @@ function Line({ waiting }: { waiting: WaitingSend }) {
         {/* Only this sentence is announced: the count beside it changes many times a second. */}
         <span role="status" className="break-words">Waiting for {what} to upload. Your message will send then.</span>
         {progress === null ? null : <span className="ml-1 text-warm-700 tabular-nums">{progress}</span>}
-        {spoken === null ? null : <p className="truncate text-warm-700">{spoken}</p>}
       </div>
       <InlineAction id="bbx-composer-cancel-waiting-send" onClick={handleCancel} className="shrink-0">Don&apos;t send yet</InlineAction>
     </div>
