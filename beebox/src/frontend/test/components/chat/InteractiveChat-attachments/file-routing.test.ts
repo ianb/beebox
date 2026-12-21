@@ -24,7 +24,7 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { anything } from "@ianbicking/tap-check/check";
-import { CHAT_UPLOAD_CLIENT_MAX_BYTES } from "../../../../../shared/chat-upload-limit.js";
+import { CHAT_LARGE_FILE_MAX_BYTES, CHAT_UPLOAD_CLIENT_MAX_BYTES } from "../../../../../shared/chat-upload-limit.js";
 import { INLINE_PHOTO_LIMIT, routeAddedFiles, tooLargeMessage } from "../../../../src/components/chat/InteractiveChat-attachments/file-routing.js";
 
 /** Stand-ins for `File`s — routing reads the MIME type, and the name when the type is empty. */
@@ -124,6 +124,7 @@ void test("They aren't refused and they don't open anything — they just travel
     cameraRoll: {
       inline: [],
       upload: anything(),
+      large: [],
       tooLarge: [],
     },
   },
@@ -248,15 +249,17 @@ void test("An untyped HEIC is a photo", async (t) => {
 // The refusal comes before the photo count, so a photo that is refused does not
 // push the others out of the message's inline photos. A file exactly at the
 // limit is accepted.
-void test("A file over the limit is refused, and the rest of the selection attaches", async (t) => {
+void test("Over 50 MB is asked about, over 1 GB is refused, and the rest attaches", async (t) => {
   const clip = { type: "video/quicktime", name: "clip.mov", size: 340 * 1024 * 1024 };
   const pano = { type: "image/jpeg", name: "pano.jpg", size: CHAT_UPLOAD_CLIENT_MAX_BYTES + 1 };
   const atLimit = { type: "video/mp4", name: "at-limit.mp4", size: CHAT_UPLOAD_CLIENT_MAX_BYTES };
-  const routed = routeAddedFiles({ files: [clip, pano, atLimit, ...photos(3)], existingInlinePhotos: 0 });
+  const biggest = { type: "video/mp4", name: "biggest.mp4", size: CHAT_LARGE_FILE_MAX_BYTES };
+  const film = { type: "video/mp4", name: "film.mp4", size: 3 * CHAT_LARGE_FILE_MAX_BYTES };
+  const routed = routeAddedFiles({ files: [clip, pano, atLimit, biggest, film, ...photos(3)], existingInlinePhotos: 0 });
   t.check(
-    [routed.inline, routed.upload, routed.tooLarge].map((part) => part.map((f) => f.name)),
-    [["p0", "p1", "p2"], ["at-limit.mp4"], ["clip.mov", "pano.jpg"]],
+    [routed.inline, routed.upload, routed.large, routed.tooLarge].map((part) => part.map((f) => f.name)),
+    [["p0", "p1", "p2"], ["at-limit.mp4"], ["clip.mov", "pano.jpg", "biggest.mp4"], ["film.mp4"]],
   );
-  t.check(tooLargeMessage([clip]), '"clip.mov" (340 MB) is too large to attach. The limit is 50 MB per file.');
-  t.check(tooLargeMessage([clip, { ...clip, name: "b.mov" }]), '"clip.mov" (340 MB), "b.mov" (340 MB) are too large to attach. The limit is 50 MB per file.');
+  t.check(tooLargeMessage([film]), '"film.mp4" (3 GB) is too large to attach. The limit is 1 GB per file.');
+  t.check(tooLargeMessage([film, { ...film, name: "b.mov" }]), '"film.mp4" (3 GB), "b.mov" (3 GB) are too large to attach. The limit is 1 GB per file.');
 });

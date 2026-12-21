@@ -5,7 +5,9 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
-- 2026-12-21 **Changed**: A file over 50 MB is refused as soon as you add it to a message. If an upload stops, the attachment says why and offers Retry.
+- 2026-12-21 **New**: In the web chat you can attach files up to 1 GB, such as a long video. It asks first, and carries on after a dropped connection.
+- 2026-12-21 **Changed**: If you press Send while a file is uploading, the chat says what it is waiting for and for how long. "Don't send yet" takes the message back.
+- 2026-12-21 **Changed**: If an upload stops, the attachment says why and offers Retry. The iPhone app refuses a file over 50 MB as soon as you add it.
 - 2026-12-19 **Agent**: When the agent opens a card for you beside the chat, it now opens even if the chat's window is covered or in a background tab.
 - 2026-12-18 **Changed**: Saving an API key in Admin → Secrets now lets this box use it at once. You choose whether only built-in features, or also the agent's code, may use it.
 - 2026-12-17 **Changed**: A website watch says something is gone only after it is missing twice, and sends one notice, not hundreds, when a site changes everything at once.

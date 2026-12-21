@@ -24,6 +24,7 @@ import { recordingStop } from "../../../../lib/audio/earcons";
 import { joinTranscript } from "../../InteractiveChat-helpers";
 import type { EmissionStore } from "../../../../input/emission-store";
 import { runKeywordSend } from "./voice-keyword-send";
+import type { WaitForUploads } from "../../conversation/send-wait";
 import { useDictationEdit } from "./voice-edit";
 import { requestHqSendLive } from "../../../../lib/audio/await-hq";
 import { useDictationEscape } from "../../shortcuts";
@@ -119,9 +120,9 @@ export function useChatVoice(opts: {
   /** Native shell (§3.2): the app owns the microphone, and the screen (§4.10). */
   nativeComposer: boolean;
   /** Resolves once no file attachment is still uploading; a voice send waits on it. */
-  awaitPendingUploads: () => Promise<void>;
+  waitForUploads: WaitForUploads;
 }) {
-  const { snapshot, sessionId, narrationEnabled, selections, resetSelections, emissionStore, resetAttachments, clearDraftRef, inputStore, nativeComposer, awaitPendingUploads } = opts;
+  const { snapshot, sessionId, narrationEnabled, selections, resetSelections, emissionStore, resetAttachments, clearDraftRef, inputStore, nativeComposer, waitForUploads } = opts;
 
   // Live device handles, in a ref the command subscriber reads at emit time
   // (never during render). Effects below keep its fields current.
@@ -174,7 +175,7 @@ export function useChatVoice(opts: {
           void runKeywordSend({
             intent, transcription, stopTickRef, composerSend,
             selectionsRef, resetSelections, emissionStore, resetAttachments,
-            captureEmissionDispatch: opts.captureEmissionDispatch, clearDraftRef, inputStore, awaitPendingUploads,
+            captureEmissionDispatch: opts.captureEmissionDispatch, clearDraftRef, inputStore, waitForUploads,
           }).catch((error: unknown) => toastError("Voice message kept for recovery", { cause: error }));
           break;
         case "cancel":

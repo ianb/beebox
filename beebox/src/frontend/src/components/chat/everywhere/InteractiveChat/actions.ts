@@ -10,7 +10,7 @@ import type { EmissionDispatch } from "../../conversation/use-bound-emission/hoo
  * body stays focused on composition.
  */
 
-import { useEffect, useCallback, useRef } from "react";
+import { useEffect, useCallback } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { getChatHistory, restartChatSubprocess, type SessionEntry } from "../../../../api";
 import { extractTransferFiles } from "../../../../lib/image-paste";
@@ -22,6 +22,7 @@ import { useActivityRecorder } from "../../../../lib/activity/scope";
 import type { ActivityReport, RecordOutcome } from "../../../../lib/activity/page-queue";
 import { useTranscriptAutoscroll } from "../../../../hooks/useTranscriptAutoscroll";
 import { submitTypedDraft } from "../../conversation/typed-submit";
+import { toastRefusedSend, type SendWait, type WaitForUploads } from "../../conversation/send-wait";
 import type { InputStore } from "../../input-store";
 import type { EmissionStore } from "../../../../input/emission-store";
 import { MAX_RETAINED_MESSAGES, type ChatEvent } from "../../../../machines/chat-types";
@@ -48,7 +49,9 @@ interface ChatActionsOpts {
   /** Composer file ingest — routing decides inline vs. upload (`file-routing.ts`). */
   addFiles: (files: File[]) => void;
   /** Resolves when no file attachment is still uploading; a send waits on it. */
-  awaitPendingUploads: () => Promise<void>;
+  waitForUploads: WaitForUploads;
+  /** The send that is waiting, if any. */
+  sendWait: SendWait;
   onSend: () => void;
   isTranscribing: boolean;
   textareaRef: React.RefObject<HTMLTextAreaElement>;
@@ -69,20 +72,13 @@ export function useChatActions(opts: ChatActionsOpts) {
     send, sessionId, boxSlug, effectiveContextDir, messages, totalEntries, loadingOlder, setLoadingOlder,
     inputStore, emissionStore, resetAttachments, resetSelections, addFiles,
     onSend, isTranscribing, textareaRef, transcriptTick, typingMode, typingLocked, setTypingMode,
-    awaitPendingUploads, captureEmissionDispatch, sendDisabledReason, transcription, ensureComposerVisibleRef, shortcutsEnabled,
+    sendWait, waitForUploads, captureEmissionDispatch, sendDisabledReason, transcription, ensureComposerVisibleRef, shortcutsEnabled,
   } = opts;
   const navigate = useNavigate();
 
-  /**
-   * True while a send is waiting on uploads. Sending is no longer instantaneous
-   * — it can sit on a slow upload for seconds — so a second Enter would
-   * otherwise start a second send that wakes up after the first cleared the
-   * composer and dispatches an EMPTY message (nothing downstream rejects one).
-   */
-  const sendInFlightRef = useRef(false);
-
   const runSend = useCallback(async (): Promise<void> => {
-    if (sendInFlightRef.current) return;
+    // One send waits at a time, and the composer says so (`conversation/send-wait.ts`).
+    if (sendWait.get() !== null) return;
     if (sendDisabledReason !== undefined) return;
     // Point-in-time read, not a subscription — attachments aren't reactive
     // props here (see module doc); this only runs on an actual send click.
@@ -90,31 +86,25 @@ export function useChatActions(opts: ChatActionsOpts) {
     if (!inputStore.get().trim() && pre.images.length === 0 && pre.files.length === 0 && pre.selections.length === 0) return;
     unlockAudioContext();
 
-    sendInFlightRef.current = true;
-    try {
-      await submitTypedDraft({
-        emissionStore, capture: captureEmissionDispatch, awaitUploads: awaitPendingUploads,
-        onCommitted: () => {
-          onSend();
-          resetAttachments();
-          resetSelections();
-          inputStore.set("");
-          if (typingMode && !typingLocked) setTypingMode(false);
-        },
-        onReceipt: (receipt) => { void receipt.catch((error: unknown) => toastError("Message kept for recovery", { cause: error })); },
-      });
-    } finally {
-      sendInFlightRef.current = false;
-    }
-
-  }, [inputStore, emissionStore, captureEmissionDispatch, typingMode, typingLocked, onSend, resetAttachments, resetSelections, setTypingMode, awaitPendingUploads, sendDisabledReason]);
+    await submitTypedDraft({
+      emissionStore, capture: captureEmissionDispatch, awaitUploads: () => waitForUploads(null),
+      onCommitted: () => {
+        onSend();
+        resetAttachments();
+        resetSelections();
+        inputStore.set("");
+        if (typingMode && !typingLocked) setTypingMode(false);
+      },
+      onReceipt: (receipt) => { void receipt.catch((error: unknown) => toastError("Message kept for recovery", { cause: error })); },
+    });
+  }, [inputStore, emissionStore, captureEmissionDispatch, typingMode, typingLocked, onSend, resetAttachments, resetSelections, setTypingMode, sendWait, waitForUploads, sendDisabledReason]);
 
   /**
    * The send every caller uses. Void-returning: sending now waits on in-flight
    * uploads, but a click handler, a key handler and a composer prop all have
    * nothing to resume on, and `runSend` reports its own failures with a toast.
    */
-  const handleSend = useCallback(() => { void runSend().catch((error: unknown) => toastError("Message kept for recovery", { cause: error })); }, [runSend]);
+  const handleSend = useCallback(() => { void runSend().catch((error: unknown) => { toastRefusedSend("Message kept for recovery", error); }); }, [runSend]);
 
   // A card button's press or an opener (plan:card-action-buttons): its own
   // words, marked with its card, dispatched as a fresh typed emission. The

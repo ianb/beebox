@@ -48,7 +48,7 @@ const BATCH_ID_RE = /^[\w-]{8,64}$/;
  * Sanitize a user-supplied filename to a safe basename. Strips path
  * components, replaces unsafe characters, prevents leading dots, caps length.
  */
-function sanitizeFilename(name: string): string {
+export function sanitizeFilename(name: string): string {
   const base = path.basename(name);
   let out = base.replace(/[^\w.-]/g, "_").replace(/^\.+/, "");
   const MAX = 100;

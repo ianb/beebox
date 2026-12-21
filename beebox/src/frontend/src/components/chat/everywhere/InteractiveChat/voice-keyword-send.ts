@@ -1,4 +1,5 @@
 import { captureVoiceSend } from "../../conversation/capture-voice-send";
+import { toastRefusedSend, type WaitForUploads } from "../../conversation/send-wait";
 import type { EmissionDispatch } from "../../conversation/use-bound-emission/hook";
 import type { ComposerEvent } from "../../../../machines/composerMachine";
 import { markVoiceAudioAbsent } from "../../../../lib/audio/last-audio";
@@ -17,6 +18,9 @@ import type { SelectionItem } from "../../../../lib/selection/serialize";
 import type { InputStore } from "../../input-store";
 import { toastError } from "../../../ui/toast-store";
 
+/** The longest wait for uploads after which the mic still re-opens. */
+const MIC_REARM_LIMIT_MS = 10_000;
+
 export interface RunKeywordSendOpts {
   /** The realtime keyword spotter's "submit" intent (plan:input-extraction, chunk 5). */
   intent: Extract<VoiceIntent, { kind: "submit" }>;
@@ -33,7 +37,7 @@ export interface RunKeywordSendOpts {
   /** Composer text store; the latest text is prepended at fire time so it isn't dropped. */
   inputStore: InputStore;
   /** Resolves once no file attachment is still uploading — see the freeze below. */
-  awaitPendingUploads: () => Promise<void>;
+  waitForUploads: WaitForUploads;
 }
 
 /**
@@ -60,13 +64,17 @@ export async function runKeywordSend(opts: RunKeywordSendOpts): Promise<void> {
 }
 
 async function sendVoiceSegment(opts: RunKeywordSendOpts, slot: VoiceSendSlot): Promise<void> {
-  const { intent, transcription, stopTickRef, composerSend, resetSelections, emissionStore, resetAttachments, clearDraftRef, inputStore, awaitPendingUploads } = opts;
+  const { intent, transcription, stopTickRef, composerSend, resetSelections, emissionStore, resetAttachments, clearDraftRef, inputStore, waitForUploads } = opts;
   const { text, recording, closeMic } = intent;
   // Restart the mic for a continuous conversation, or — for "send and close" —
   // end dictation (STOP_DICTATION clears turnTaking, suppressing the
   // post-response re-arm too). Called at every exit below.
+  //
+  // A long wait for an upload also ends dictation: the mic must not open by
+  // itself minutes after the person last spoke.
+  const startedAt = Date.now();
   const settleMic = () => {
-    if (closeMic) composerSend({ type: "STOP_DICTATION" });
+    if (closeMic || Date.now() - startedAt > MIC_REARM_LIMIT_MS) composerSend({ type: "STOP_DICTATION" });
     else transcription.start();
   };
   // A segment recorded while live text was paused has no text of its own; it
@@ -79,10 +87,10 @@ async function sendVoiceSegment(opts: RunKeywordSendOpts, slot: VoiceSendSlot): 
     return;
   }
   const captured = await captureVoiceSend({
-    capture: opts.captureEmissionDispatch, awaitUploads: awaitPendingUploads,
+    capture: opts.captureEmissionDispatch, awaitUploads: () => waitForUploads(text),
     readDraft: emissionStore.get,
     preserve: () => inputStore.set(joinTranscript(inputStore.get(), text)),
-    refused: (error) => { settleMic(); toastError("Voice text remains in the draft", { cause: error }); },
+    refused: (error) => { settleMic(); toastRefusedSend("Voice text remains in the draft", error); },
   });
   if (captured === null) {
     // The text went back to the draft; there is no message to run HQ for.

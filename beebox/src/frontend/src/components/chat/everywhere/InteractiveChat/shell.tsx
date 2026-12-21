@@ -34,6 +34,7 @@ import { useProcessingStatusPoll } from "./processing-status-display";
 import { useChatCatchUp } from "./catch-up";
 import { useCompanionCard } from "../../InteractiveChat-card-hooks";
 import { useChatAttachments, useEnsureComposerVisible } from "../../InteractiveChat-attachments/attachments";
+import { SendWaitProvider } from "../../conversation/send-wait";
 import { useChatSelections } from "./selections";
 import { useChatVoice } from "./voice";
 import { useChatWs } from "./ws";
@@ -259,13 +260,13 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
   // segment drops the persisted draft. A ref breaks the voice→draft→voice
   // cycle.
   const clearDraftRef = useRef<() => void>(() => {});
-  const attach = useChatAttachments({ emissionStore, textareaRef, ensureComposerVisibleRef });
+  const { sendWait, waitForUploads, ...attach } = useChatAttachments({ draftOwner: `${boxSlug ?? ""}/${logicalConversation}`, emissionStore, textareaRef, ensureComposerVisibleRef });
   const selections = useChatSelections({ emissionStore, textareaRef });
   const { captureEmissionDispatch, dispatchNativeEmission, sendVoiceSegment, sendStopSend, failedRegion } = useEmissionDispatch({
     send, pool, target, selection: conversationSelection, attention,
     captureCardSend: cardSend.capture, boxSlug, activeView, messages, emissionStore,
     selections: selections.selections, resetSelections: selections.resetSelections,
-    resetAttachments: attach.resetAttachments, awaitPendingUploads: attach.awaitPendingUploads,
+    resetAttachments: attach.resetAttachments, waitForUploads,
     onSent: bumpSendSignal,
   });
   const voice = useChatVoice({
@@ -274,7 +275,7 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
     selections: selections.selections, resetSelections: selections.resetSelections,
     emissionStore, resetAttachments: attach.resetAttachments,
     clearDraftRef, inputStore, captureEmissionDispatch, nativeComposer: usesNativeComposer,
-    awaitPendingUploads: attach.awaitPendingUploads,
+    waitForUploads,
   });
   useNativeBridges({
     enabled: usesNativeShell, dispatchEmission: dispatchNativeEmission, boxSlug, sessionId,
@@ -319,14 +320,14 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
     // Both addFiles and dispatchEmission already catch their own errors
     // internally; voided here so useChatActions' option types can stay
     // honestly void-returning.
-    addFiles: (files) => { void attach.addFiles(files); }, awaitPendingUploads: attach.awaitPendingUploads,
+    addFiles: (files) => { void attach.addFiles(files); }, sendWait, waitForUploads,
     onSend: voice.notifySent, isTranscribing: voice.isTranscribing, textareaRef, transcription: voice.transcription, ensureComposerVisibleRef,
     transcriptTick: voice.transcription.transcript, typingMode, typingLocked, setTypingMode,
     captureEmissionDispatch, sendDisabledReason: sendDisabledReasonFor(conversationSelection), shortcutsEnabled: !usesNativeComposer,
   });
 
   return (
-    <InputStoreProvider value={inputStore}><ActivityScopeProvider getScope={getActivityScope}>
+    <InputStoreProvider value={inputStore}><SendWaitProvider value={sendWait}><ActivityScopeProvider getScope={getActivityScope}>
       <InteractiveChatBody
       conversationKey={logicalConversation}
       sendDisabledReason={sendDisabledReasonFor(conversationSelection)}
@@ -381,6 +382,6 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
       openers={openers} openersLandmark={openersLandmark} unstarted={unstarted}
       />
       <ChatModeOverlays captureMode={captureMode} usesNativeShell={usesNativeShell} sessionId={sessionId} onExitCapture={exitCapture} />
-    </ActivityScopeProvider></InputStoreProvider>
+    </ActivityScopeProvider></SendWaitProvider></InputStoreProvider>
   );
 }

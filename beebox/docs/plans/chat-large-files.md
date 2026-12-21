@@ -1,6 +1,6 @@
 ---
 title: "Attach files up to 1 GB to a chat message"
-status: draft
+status: active
 workstream: chat-upload-failures
 issues:
   - ../../../issues/features/2026-12-21-attach-files-over-50-mb-in-chat.md
@@ -92,24 +92,26 @@ Smallest fix: the waiting line alone (track 1), which is worth landing by itself
 - **A second send while one waits:** a typed one does nothing, as today. A spoken one puts its words in the draft by the existing refusal path, so they go with the waiting message.
 - **Direction:** the line shows only if uploads are still running 400 ms after Send, so an ordinary small file does not flash it. The Send button stays enabled; while a send waits it shows a spinner and its title says why. With an upload running and nothing sent yet, its title is "Send when the upload finishes".
 - **Cancel:** typed text was never cleared, so it is still in the composer. A canceled voice send puts its words in the draft, without an error toast. Switching chats cancels.
+- **The microphone:** after a wait of more than 10 s it does not re-open by itself, so it never starts listening minutes after the person last spoke.
 - **What sends:** the draft as it is when the upload finishes, as today, so edits made while waiting are included.
 - **First chunk:** the helper, the store and the line, for all three send paths.
 
 ### 2. The box takes a file in pieces
 
-- `chat.largeUpload.start({ name, size, mimetype })` → `{ uploadId }`. Refuses over 1 GB, and refuses when the box's disk would be left with under 2 GB.
-- `PUT /api/chat/large-upload/:uploadId?offset=N`, `application/octet-stream`. Raw route: it is a byte transport. Its own `bodyLimit` is 8 MB, so a larger body is refused before it is buffered. Under a per-upload lock it appends when `N` equals the file's size, and answers `{ received }`. Any other offset is a 409 with `{ received }`, and the client continues from there. Bytes past the declared size are a 400. Each append checks free space again, because several uploads can pass the check at `start` together; no room is a 507.
-- `chat.largeUpload.status({ uploadId })` → `{ received }`, plus the record `/upload-file` returns when the file is complete. It changes nothing, so there is no publish step to lose or repeat.
-- `chat.largeUpload.cancel({ uploadId })` removes the directory.
+- Four raw routes under `/api/chat/large-upload` (`routes/chat/large-upload.ts`, over `core/chat/large-upload.ts`). Raw rather than tRPC, for the three small ones too: they share the piece route's owner check, which needs the request, and the client must keep talking to the box it started on while the person visits another, where the tRPC client's address follows the page.
+- `POST` starts one: `{ name, size, mimetype }` → `{ uploadId }`. Refuses over 1 GB, and refuses when the box's disk would be left with under 2 GB.
+- `PUT …/:uploadId?offset=N` adds a piece. Its own `bodyLimit` is 8 MB, so a larger body is refused before it is buffered. Under a per-upload lock it appends when `N` equals the file's size, and answers `{ received }`. Any other offset is a 409 with `{ received }`, and the client continues from there. Bytes past the declared size are a 400. Each append checks free space again, because several uploads can pass the check at the start together; no room is a 507.
+- `GET …/:uploadId` → `{ received, file }`, where `file` is the record `/upload-file` returns, once complete. It changes nothing, so there is no publish step to lose or repeat.
+- `DELETE …/:uploadId` removes the directory.
 - Every operation checks the owner in `.upload.json`.
 - Images: no HEIC conversion at this size. The file is stored as sent.
 
 ### 3. The composer sends one
 
 - `routeAddedFiles` gains `large`. `addFiles` opens the dialog at once, with no request to the box. On Upload, the chip and token go in synchronously, as for any file, and `start` runs as the first step of that chip's upload, so its failure is the chip's failure. On Cancel, nothing was created.
-- `lib/large-file-upload.ts`: `start`, then pieces in order over XHR with the existing stall watchdog, then `status` for the record. Large files upload one at a time. A network error, a stall, or a 502, 503 or 504 waits, asks `status` for the offset, and goes on; the delays are `transient.ts`'s, and start over whenever a piece lands. When they run out, the chip fails with Retry, which continues from the box's offset. A 507 fails at once: "The box does not have room for this file."
+- `lib/large-file-upload.ts`: `start`, then pieces in order over XHR with the existing stall watchdog, then `GET` for the record. Large files upload one at a time. A network error, a stall, or a 502, 503 or 504 waits, asks the box for the offset, and goes on; the pauses grow to 10 s, and the count starts over whenever a piece lands. After 60 failures in a row (about ten minutes), the chip fails with Retry, which continues from the box's offset. A 507 fails at once: "The box does not have room for this file."
 - `FileTransferState` `uploading` gains `waiting?: true`, for "Waiting for the connection".
-- Removing the chip aborts and calls `cancel`.
+- Removing the chip aborts and sends the `DELETE`.
 
 ### 4. Docs
 

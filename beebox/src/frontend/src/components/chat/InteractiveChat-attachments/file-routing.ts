@@ -32,10 +32,11 @@
  *   token carrying only its path, so it adds nothing to the send payload
  *   however large it is. No count limit applies.
  *
- * A file over the upload limit (`shared/chat-upload-limit.ts`) gets neither: it
- * is refused here, before it has a chip, a token or a byte on the wire. That
- * holds for photos too, so the answer does not depend on what a file was
- * picked with.
+ * A file too large for one request (`shared/chat-upload-limit.ts`) is uploaded
+ * too, in pieces, but only after the person confirms it. One over the large-file
+ * limit gets neither: it is refused here, before it has a chip, a token or a
+ * byte on the wire. Both hold for photos too, so the answer does not depend on
+ * what a file was picked with.
  *
  * A selection accumulates rather than replacing: the counts are read off the
  * composer's current contents, so picking twice before sending builds one
@@ -43,7 +44,7 @@
  * which is why picking twice has to keep working.)
  */
 
-import { CHAT_UPLOAD_CLIENT_MAX_BYTES, CHAT_UPLOAD_LIMIT_SENTENCE } from "@shared/chat-upload-limit";
+import { CHAT_LARGE_FILE_LIMIT_SENTENCE, CHAT_LARGE_FILE_MAX_BYTES, CHAT_UPLOAD_CLIENT_MAX_BYTES } from "@shared/chat-upload-limit";
 import { humanBytes } from "@shared/human-bytes";
 
 /**
@@ -75,7 +76,9 @@ export interface RoutedFiles<T> {
   readonly inline: T[];
   /** Files to upload ahead of the send and anchor with `[file#N]`. */
   readonly upload: T[];
-  /** Files over the upload limit. Not attached; the caller says so. */
+  /** Files to upload in pieces, once the person has confirmed. */
+  readonly large: T[];
+  /** Files over the large-file limit. Not attached; the caller says so. */
   readonly tooLarge: T[];
 }
 
@@ -85,6 +88,11 @@ export interface RoutedFiles<T> {
  * sign it is a photo; the image path then checks the bytes (`shared/heif/sniff.ts`).
  */
 const UNTYPED_PHOTO_NAME = /\.hei[cf]$/i;
+
+/** Whether a file is too large for one request, and so goes up in pieces. */
+export function isLargeFile(file: { readonly size: number }): boolean {
+  return file.size > CHAT_UPLOAD_CLIENT_MAX_BYTES;
+}
 
 function isPhoto(file: RoutableFile): boolean {
   return file.type.startsWith("image/") || (file.type === "" && UNTYPED_PHOTO_NAME.test(file.name));
@@ -113,17 +121,18 @@ export function routeAddedFiles<T extends RoutableFile>(opts: {
   existingInlinePhotos: number;
 }): RoutedFiles<T> {
   const { existingInlinePhotos } = opts;
-  const tooLarge = opts.files.filter((file) => file.size > CHAT_UPLOAD_CLIENT_MAX_BYTES);
-  const files = opts.files.filter((file) => file.size <= CHAT_UPLOAD_CLIENT_MAX_BYTES);
+  const tooLarge = opts.files.filter((file) => file.size > CHAT_LARGE_FILE_MAX_BYTES);
+  const large = opts.files.filter((file) => isLargeFile(file) && file.size <= CHAT_LARGE_FILE_MAX_BYTES);
+  const files = opts.files.filter((file) => !isLargeFile(file));
   const photos = files.filter(isPhoto);
   if (existingInlinePhotos + photos.length > INLINE_PHOTO_LIMIT) {
-    return { inline: [], upload: files, tooLarge };
+    return { inline: [], upload: files, large, tooLarge };
   }
-  return { inline: photos, upload: files.filter((file) => !isPhoto(file)), tooLarge };
+  return { inline: photos, upload: files.filter((file) => !isPhoto(file)), large, tooLarge };
 }
 
 /** What the person is told about the files {@link routeAddedFiles} refused. */
 export function tooLargeMessage(files: ReadonlyArray<{ name: string; size: number }>): string {
   const named = files.map((file) => `"${file.name}" (${humanBytes(file.size)})`).join(", ");
-  return `${named} ${files.length === 1 ? "is" : "are"} too large to attach. ${CHAT_UPLOAD_LIMIT_SENTENCE}`;
+  return `${named} ${files.length === 1 ? "is" : "are"} too large to attach. ${CHAT_LARGE_FILE_LIMIT_SENTENCE}`;
 }

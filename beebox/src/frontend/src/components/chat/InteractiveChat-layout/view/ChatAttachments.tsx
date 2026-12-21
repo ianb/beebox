@@ -16,6 +16,7 @@ import { Image } from "../../../ui/Image/view";
 import { CloseButton } from "../../../ui/CloseButton";
 import { useLightbox } from "../../../LightboxProvider";
 import { humanBytes } from "@shared/human-bytes";
+import { timeLeftLabel } from "../../../../lib/time-left";
 import type { ImageItem, FileItem } from "../../../../input/emission-store";
 import { Spinner } from "../../../ui/Spinner";
 import { InlineAction } from "../../../ui/InlineAction";
@@ -146,6 +147,13 @@ export function FileAttachmentPanel({
   );
 }
 
+function uploadingLabel(sizeLabel: string, state: Extract<FileItem["state"], { status: "uploading" }>): string {
+  if (state.waiting === true) return "Waiting for the connection";
+  // Known only for an upload that has run for a while, which is when it matters.
+  if (state.secondsLeft === undefined) return `${sizeLabel} · uploading…`;
+  return `${sizeLabel} · ${String(Math.floor(state.progress * 100))}%, ${timeLeftLabel(state.secondsLeft)}`;
+}
+
 /**
  * One file attachment, showing where it is in its trip to the box: a progress
  * bar while it uploads, its size once it lands, and if it doesn't, the reason,
@@ -165,7 +173,7 @@ function FileChip({
   const sizeLabel = humanBytes(attachment.size);
   const statusLabel = state.status === "uploaded"
     ? sizeLabel
-    : state.status === "failed" ? state.message : `${sizeLabel} · uploading…`;
+    : state.status === "failed" ? state.message : uploadingLabel(sizeLabel, state);
   return (
     <div
       className={`relative group flex items-center gap-2 pl-2 pr-7 py-1.5 rounded border max-w-xs ${
