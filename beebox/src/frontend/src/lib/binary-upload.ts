@@ -19,6 +19,7 @@
  */
 
 import { registerReloadBlocker } from "./reload-blockers";
+import { startStallWatch } from "./stall-watch";
 
 /** Bytes moved so far for one upload. `total` is 0 when the length is unknown. */
 export interface UploadProgressEvent {
@@ -62,12 +63,6 @@ export class UploadResponseError extends Error {
   }
 }
 
-/**
- * How often the watchdog compares now against the last progress event. Finer
- * than the stall window itself so the abort lands promptly once it trips.
- */
-const STALL_CHECK_INTERVAL_MS = 2_000;
-
 export interface BinaryUploadOptions {
   url: string;
   body: Blob;
@@ -90,7 +85,6 @@ export function uploadBinary(options: BinaryUploadOptions): Promise<void> {
 
     const xhr = new XMLHttpRequest();
     const teardown: Array<() => void> = [registerReloadBlocker("upload", () => true)];
-    let lastProgressAt = Date.now();
     let settled = false;
 
     const settle = (outcome: () => void): void => {
@@ -100,29 +94,16 @@ export function uploadBinary(options: BinaryUploadOptions): Promise<void> {
       outcome();
     };
 
-    // The watchdog measures *stalled* time, and a backgrounded tab isn't
-    // stalled — mobile browsers suspend timers and throttle transfers when the
-    // page is hidden, so counting that as a stall would abort healthy uploads
-    // the moment the user glances at another app. Hidden time is forgiven by
-    // restamping when the page comes back.
-    const watchdog = window.setInterval(() => {
-      if (document.visibilityState === "hidden") {
-        lastProgressAt = Date.now();
-        return;
-      }
-      if (Date.now() - lastProgressAt < stallTimeoutMs) return;
-      settle(() => {
-        xhr.abort();
-        reject(new UploadStalledError(stallTimeoutMs));
-      });
-    }, STALL_CHECK_INTERVAL_MS);
-    teardown.push(() => window.clearInterval(watchdog));
-
-    const handleVisibility = (): void => {
-      if (document.visibilityState === "visible") lastProgressAt = Date.now();
-    };
-    document.addEventListener("visibilitychange", handleVisibility);
-    teardown.push(() => document.removeEventListener("visibilitychange", handleVisibility));
+    const watch = startStallWatch({
+      windowMs: stallTimeoutMs,
+      onStall: () => {
+        settle(() => {
+          xhr.abort();
+          reject(new UploadStalledError(stallTimeoutMs));
+        });
+      },
+    });
+    teardown.push(watch.stop);
 
     if (signal) {
       const handleAbort = (): void => {
@@ -136,7 +117,7 @@ export function uploadBinary(options: BinaryUploadOptions): Promise<void> {
     }
 
     xhr.upload.onprogress = (event: ProgressEvent): void => {
-      lastProgressAt = Date.now();
+      watch.touch();
       onProgress?.({ loaded: event.loaded, total: event.lengthComputable ? event.total : 0 });
     };
 

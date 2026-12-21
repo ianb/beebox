@@ -15,9 +15,10 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { any, str } from "@ianbicking/tap-check/check";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
+import { CHAT_UPLOAD_MAX_BYTES } from "../../../../src/shared/chat-upload-limit.js";
 import { makeTestServer } from "../../../helpers/test-route-server.js";
 
 // The upload route's success body; a failed upload fails the parse rather than yielding `undefined`.
@@ -167,4 +168,32 @@ void test("A HEIC photo is stored as WebP, and the response names the WebP", asy
   });
   const stored = await readFile(join(ctx.boxRoot, UploadedFile.parse(res.body).path));
   t.check(stored.toString("latin1", 0, 4) + stored.toString("latin1", 8, 12), "RIFFWEBP");
+});
+
+// ## A file over the limit is refused, and nothing of it is kept
+//
+// The parser stops reading at the limit, so a route that wrote what it had
+// would store a truncated file under a good name. The reason names the limit:
+// the iOS app shows it as it is.
+void test("A file over the limit is a 413 naming the limit, and no file is stored", async (t) => {
+  t.teardown(async () => {
+    try {
+      await ctx.cleanup();
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const ctx = await makeTestServer();
+  const send = (size: number, batch: string) => ctx.request({
+    method: "POST", url: "/api/chat/upload-file",
+    ...multipart({ filename: "clip.mov", mimetype: "video/quicktime", bytes: Buffer.alloc(size), batch }),
+  });
+  t.check(await send(CHAT_UPLOAD_MAX_BYTES + 1, "batch-too-large"), {
+    statusCode: 413, body: { error: "This file is too large. The limit is 50 MB per file." },
+  });
+  t.check((await readdir(join(ctx.boxRoot, "_tmp"))), [".gitkeep"]);
+  t.check(await send(CHAT_UPLOAD_MAX_BYTES, "batch-at-limit"), {
+    statusCode: 200,
+    body: { path: "_tmp/chat/batch-at-limit/clip.mov", originalName: "clip.mov", size: CHAT_UPLOAD_MAX_BYTES, mimetype: "video/quicktime" },
+  });
 });

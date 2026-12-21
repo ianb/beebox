@@ -127,7 +127,7 @@ export function FileAttachmentPanel({
 }: {
   attachments: FileAttachmentItem[];
   onRemove: (id: number) => void;
-  /** Re-run a failed upload. The chip offers this in place of its size line. */
+  /** Re-run a failed upload. The chip offers this under the reason. */
   onRetry: (id: number) => void;
 }) {
   if (attachments.length === 0) return null;
@@ -148,8 +148,8 @@ export function FileAttachmentPanel({
 
 /**
  * One file attachment, showing where it is in its trip to the box: a progress
- * bar while it uploads, its size once it lands, and the failure with a retry if
- * it doesn't. The token is already in the text by the time this renders, so the
+ * bar while it uploads, its size once it lands, and if it doesn't, the reason,
+ * with a retry when that could help. The token is already in the text by the time this renders, so the
  * chip is the only place the user can see that the bytes haven't arrived yet.
  */
 function FileChip({
@@ -172,7 +172,7 @@ function FileChip({
         state.status === "failed" ? "bg-danger-muted border-danger" : "bg-warm-200 border-warm-300"
       }`}
       data-bbx-source={`file-attachment-${attachment.id}`}
-      data-bbx-upload-state={state.status === "failed" && state.unreadable === true ? "unreadable" : state.status}
+      data-bbx-upload-state={state.status}
       title={`file#${String(attachment.id)} · ${attachment.originalName} · ${statusLabel}`}
     >
       <TokenTag>{attachment.id}</TokenTag>
@@ -183,16 +183,17 @@ function FileChip({
         <span className="truncate text-xs font-medium text-warm-800">
           {attachment.originalName}
         </span>
-        {state.status === "failed" && state.unreadable === true ? (
-          // Nothing to retry: the bytes are gone. The message says to pick it again.
-          <span className="text-[0.625rem] text-danger" role="status">Can't read this file — remove it and pick it again</span>
-        ) : state.status === "failed" ? (
-          <InlineAction intent="danger" onClick={onRetry} className="text-[0.625rem] text-left truncate">
-            Upload failed — retry
+        <span
+          className={`text-[0.625rem] ${state.status === "failed" ? "text-danger" : "text-warm-700"}`}
+          role={state.status === "failed" ? "status" : undefined}
+        >
+          {statusLabel}
+        </span>
+        {state.status === "failed" && state.final !== true ? (
+          <InlineAction intent="danger" onClick={onRetry} label={`Retry uploading ${attachment.originalName}`} className="mt-0.5 self-start text-[0.625rem]">
+            Retry
           </InlineAction>
-        ) : (
-          <span className="text-[0.625rem] text-warm-700">{statusLabel}</span>
-        )}
+        ) : null}
         {state.status === "uploading" ? (
           // No `value` until the first progress event reports a total: a
           // `<progress>` without one is indeterminate, so it reads as

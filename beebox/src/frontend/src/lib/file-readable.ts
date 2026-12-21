@@ -20,9 +20,16 @@ export class UnreadableFileError extends Error {
   }
 }
 
-/** Resolves when the first chunk of `blob` reads; rejects with {@link UnreadableFileError} otherwise. */
-export async function assertReadable(blob: Blob, opts: { name: string }): Promise<void> {
+/**
+ * Resolves when the first chunk of `blob` reads; rejects with
+ * {@link UnreadableFileError} otherwise. A read can hang (a file still in cloud
+ * storage); aborting `signal` ends it, and the caller then ignores the result.
+ */
+export async function assertReadable(blob: Blob, opts: { name: string; signal?: AbortSignal }): Promise<void> {
   const reader = blob.stream().getReader();
+  opts.signal?.addEventListener("abort", () => {
+    reader.cancel().catch(() => { /* the stream already errored — nothing to release */ });
+  }, { once: true });
   try {
     await reader.read();
   } catch (e) {

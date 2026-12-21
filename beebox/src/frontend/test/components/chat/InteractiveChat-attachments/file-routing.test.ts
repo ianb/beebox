@@ -12,7 +12,9 @@
 //   (`issues/bugs/2026-07-30-many-photos-to-chat-fails-ios.md`).
 // - **upload** — everything else: any non-image, and photos over that limit.
 //   Uploaded ahead of the send and anchored by `[file#N]`, carrying only a path,
-//   so it adds nothing to the payload however large it is. No count or size limit.
+//   so it adds nothing to the payload however large it is. No count limit.
+//
+// A file over the upload limit gets neither: it is refused before it is attached.
 //
 // An earlier version routed every non-image to the full-screen bulk-upload
 // overlay, which sends a message of its own — so a PDF could not be attached to
@@ -22,15 +24,16 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { anything } from "@ianbicking/tap-check/check";
-import { INLINE_PHOTO_LIMIT, routeAddedFiles } from "../../../../src/components/chat/InteractiveChat-attachments/file-routing.js";
+import { CHAT_UPLOAD_CLIENT_MAX_BYTES } from "../../../../../shared/chat-upload-limit.js";
+import { INLINE_PHOTO_LIMIT, routeAddedFiles, tooLargeMessage } from "../../../../src/components/chat/InteractiveChat-attachments/file-routing.js";
 
 /** Stand-ins for `File`s — routing reads the MIME type, and the name when the type is empty. */
-const photo = (name: string) => ({ type: "image/jpeg", name });
-const pdf = (name: string) => ({ type: "application/pdf", name });
+const photo = (name: string) => ({ type: "image/jpeg", name, size: 1000 });
+const pdf = (name: string) => ({ type: "application/pdf", name, size: 1000 });
 const photos = (n: number) => Array.from({ length: n }, (_v, i) => photo(`p${String(i)}`));
 
 /** Report the split by name, so which file went where is visible. */
-const split = (files: { type: string; name: string }[], existingInlinePhotos: number) => {
+const split = (files: { type: string; name: string; size: number }[], existingInlinePhotos: number) => {
   const r = routeAddedFiles({ files, existingInlinePhotos });
   return { inline: r.inline.map((f) => f.name), upload: r.upload.map((f) => f.name) };
 };
@@ -73,7 +76,7 @@ void test("The everyday case, and the one the regression broke:", async (t) => {
   );
 });
 
-// ## Non-images have no count or size limit
+// ## Non-images have no count limit
 //
 // Their bound was the payload, and they aren't in it — a `[file#N]` carries a
 // path. So "a couple of files" and "a folder of scans" differ only in how many
@@ -121,6 +124,7 @@ void test("They aren't refused and they don't open anything — they just travel
     cameraRoll: {
       inline: [],
       upload: anything(),
+      tooLarge: [],
     },
   },
   );
@@ -233,8 +237,26 @@ void test("Paste and drop both route through here, and both can fire with nothin
 // `type`. Its name still marks it as a photo, so it takes the photo path, where
 // the HEIF decoder checks the bytes. Other untyped files stay uploads.
 void test("An untyped HEIC is a photo", async (t) => {
-  t.check(split([{ type: "", name: "IMG_4521.HEIC" }, { type: "", name: "scan.heif" }, { type: "", name: "notes" }], 0), {
+  t.check(split([{ type: "", name: "IMG_4521.HEIC", size: 1 }, { type: "", name: "scan.heif", size: 1 }, { type: "", name: "notes", size: 1 }], 0), {
     inline: ["IMG_4521.HEIC", "scan.heif"],
     upload: ["notes"],
   });
+});
+
+// ## A file over the limit is refused, and the rest of the selection attaches
+//
+// The refusal comes before the photo count, so a photo that is refused does not
+// push the others out of the message's inline photos. A file exactly at the
+// limit is accepted.
+void test("A file over the limit is refused, and the rest of the selection attaches", async (t) => {
+  const clip = { type: "video/quicktime", name: "clip.mov", size: 340 * 1024 * 1024 };
+  const pano = { type: "image/jpeg", name: "pano.jpg", size: CHAT_UPLOAD_CLIENT_MAX_BYTES + 1 };
+  const atLimit = { type: "video/mp4", name: "at-limit.mp4", size: CHAT_UPLOAD_CLIENT_MAX_BYTES };
+  const routed = routeAddedFiles({ files: [clip, pano, atLimit, ...photos(3)], existingInlinePhotos: 0 });
+  t.check(
+    [routed.inline, routed.upload, routed.tooLarge].map((part) => part.map((f) => f.name)),
+    [["p0", "p1", "p2"], ["at-limit.mp4"], ["clip.mov", "pano.jpg"]],
+  );
+  t.check(tooLargeMessage([clip]), '"clip.mov" (340 MB) is too large to attach. The limit is 50 MB per file.');
+  t.check(tooLargeMessage([clip, { ...clip, name: "b.mov" }]), '"clip.mov" (340 MB), "b.mov" (340 MB) are too large to attach. The limit is 50 MB per file.');
 });
