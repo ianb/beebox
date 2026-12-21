@@ -30,14 +30,21 @@
  * - **upload** — everything else: any non-image, and photos over the inline
  *   limit. Uploaded to the box ahead of the send and anchored by a `[file#N]`
  *   token carrying only its path, so it adds nothing to the send payload
- *   however large it is. No count or size limit applies — the cost that would
- *   justify one isn't there.
+ *   however large it is. No count limit applies.
+ *
+ * A file over the upload limit (`shared/chat-upload-limit.ts`) gets neither: it
+ * is refused here, before it has a chip, a token or a byte on the wire. That
+ * holds for photos too, so the answer does not depend on what a file was
+ * picked with.
  *
  * A selection accumulates rather than replacing: the counts are read off the
  * composer's current contents, so picking twice before sending builds one
  * message. (On iOS a pick is per-source — photos or files, not both at once —
  * which is why picking twice has to keep working.)
  */
+
+import { CHAT_UPLOAD_CLIENT_MAX_BYTES, CHAT_UPLOAD_LIMIT_SENTENCE } from "@shared/chat-upload-limit";
+import { humanBytes } from "@shared/human-bytes";
 
 /**
  * The most photos allowed to ride inline in a single chat message. Photos past
@@ -52,21 +59,24 @@
  */
 export const INLINE_PHOTO_LIMIT = 3;
 
-/** What routing reads off a file: the MIME type the browser gave it, and its name when that type is empty. */
+/** What routing reads off a file: its size, the MIME type the browser gave it, and its name when that type is empty. */
 export interface RoutableFile {
+  readonly size: number;
   readonly type: string;
   readonly name: string;
 }
 
 /**
- * A selection split by representation. Both halves belong to the same message;
- * either may be empty.
+ * A selection split by representation. `inline` and `upload` belong to the same
+ * message; any part may be empty.
  */
 export interface RoutedFiles<T> {
   /** Photos to downscale, encode, and anchor with `[image#N]`. */
   readonly inline: T[];
   /** Files to upload ahead of the send and anchor with `[file#N]`. */
   readonly upload: T[];
+  /** Files over the upload limit. Not attached; the caller says so. */
+  readonly tooLarge: T[];
 }
 
 /**
@@ -102,10 +112,18 @@ export function routeAddedFiles<T extends RoutableFile>(opts: {
   files: readonly T[];
   existingInlinePhotos: number;
 }): RoutedFiles<T> {
-  const { files, existingInlinePhotos } = opts;
+  const { existingInlinePhotos } = opts;
+  const tooLarge = opts.files.filter((file) => file.size > CHAT_UPLOAD_CLIENT_MAX_BYTES);
+  const files = opts.files.filter((file) => file.size <= CHAT_UPLOAD_CLIENT_MAX_BYTES);
   const photos = files.filter(isPhoto);
   if (existingInlinePhotos + photos.length > INLINE_PHOTO_LIMIT) {
-    return { inline: [], upload: [...files] };
+    return { inline: [], upload: files, tooLarge };
   }
-  return { inline: photos, upload: files.filter((file) => !isPhoto(file)) };
+  return { inline: photos, upload: files.filter((file) => !isPhoto(file)), tooLarge };
+}
+
+/** What the person is told about the files {@link routeAddedFiles} refused. */
+export function tooLargeMessage(files: ReadonlyArray<{ name: string; size: number }>): string {
+  const named = files.map((file) => `"${file.name}" (${humanBytes(file.size)})`).join(", ");
+  return `${named} ${files.length === 1 ? "is" : "are"} too large to attach. ${CHAT_UPLOAD_LIMIT_SENTENCE}`;
 }

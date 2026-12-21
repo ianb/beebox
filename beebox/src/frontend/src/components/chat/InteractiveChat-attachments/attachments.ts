@@ -15,6 +15,7 @@
  * Everything else — any non-image, and photos over the inline limit — is
  * uploaded to the box's `_tmp/` dir and anchored by a `[file#N]` token carrying
  * only its path, so it adds nothing to the send payload however large it is.
+ * A file over the upload limit is refused with a toast and never attached.
  * Its token goes in **immediately**, before the bytes have moved, so the user
  * can keep writing around it; the chip shows the upload's progress and the send
  * sites hold until nothing is in flight.
@@ -42,7 +43,7 @@ import { useComposerFileUploads } from "./composer-file-uploads";
 import { useEmissionStore } from "../input-store";
 import { toastError } from "../../ui/toast-store";
 import { useFilePicker } from "../../ui/fields/field";
-import { routeAddedFiles } from "./file-routing";
+import { routeAddedFiles, tooLargeMessage } from "./file-routing";
 import type { EmissionStore, ImageItem, FileItem } from "../../../input/emission-store";
 import { composerToken } from "@shared/composer-tokens";
 
@@ -236,6 +237,12 @@ export function useChatAttachments(opts: {
       files,
       existingInlinePhotos: draft.images.length + draft.pendingImages,
     });
+
+    if (routed.tooLarge.length > 0) {
+      const sizes = routed.tooLarge.map((file) => `${String(file.size)} bytes ${file.type}`).join(", ");
+      console.warn(`[chat] Refused files over the upload limit: ${sizes}`);
+      toastError(tooLargeMessage(routed.tooLarge));
+    }
 
     // Uploads first, and synchronously: their tokens and chips exist before any
     // bytes move, so the user can keep writing around a file that hasn't landed

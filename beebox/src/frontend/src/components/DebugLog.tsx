@@ -10,6 +10,8 @@
 import { errorMessage } from "@shared/error-guards";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { trpcClient } from "../lib/trpc/client";
+import { isBoxUnreachable, onBoxAnswered } from "../lib/trpc/transient";
+import { createDebugLogForwarder } from "../lib/debug-log-forwarder";
 import { describeArg } from "../lib/debug-log-format";
 import { CloseButton } from "./ui/CloseButton";
 import { TextField } from "./ui/fields/field";
@@ -26,19 +28,20 @@ const MAX_ENTRIES = 100;
 const logEntries: LogEntry[] = [];
 const listeners: Set<() => void> = new Set();
 let patched = false;
-let sendBuffer: Array<{ level: LogEntry["level"]; message: string }> = [];
-let sendTimer: ReturnType<typeof setTimeout> | null = null;
+const forwarder = createDebugLogForwarder({
+  // The box shows a line's own time only beside a source, so a late batch names one.
+  submit: (entries, { late }) => trpcClient.debugLog.submit.mutate(late ? { source: "web", entries } : { entries }),
+  isUnreachable: isBoxUnreachable,
+});
 let verboseForwarding = false;
 let errorCount = 0;
 const errorCountListeners: Set<() => void> = new Set();
 
 /**
- * Mirrors `debugLog.submit`'s server caps (trpc/routers/debugLog.ts). The server
- * rejects an oversized message or an over-long batch outright — and this buffer
- * is already cleared by then, so an unenforced cap here is silent loss.
+ * Mirrors `debugLog.submit`'s server cap (`trpc/routers/debug-log.ts`). The server
+ * rejects an oversized message outright, so an unenforced cap here is silent loss.
  */
 const MAX_SERVER_MESSAGE_LENGTH = 4000;
-const MAX_SERVER_BATCH = 100;
 
 /** Zod's `.max()` counts UTF-16 units, which is exactly what `String.length` is. */
 function truncateForServer(message: string): string {
@@ -47,16 +50,6 @@ function truncateForServer(message: string): string {
   // a pair, i.e. exactly when the cut would split one.
   const splitsSurrogatePair = (message.codePointAt(MAX_SERVER_MESSAGE_LENGTH - 1) ?? 0) > 0xffff;
   return message.slice(0, splitsSurrogatePair ? MAX_SERVER_MESSAGE_LENGTH - 1 : MAX_SERVER_MESSAGE_LENGTH);
-}
-
-function flushToServer() {
-  if (sendBuffer.length === 0) return;
-  const batch = sendBuffer;
-  sendBuffer = [];
-  sendTimer = null;
-  for (let i = 0; i < batch.length; i += MAX_SERVER_BATCH) {
-    trpcClient.debugLog.submit.mutate({ entries: batch.slice(i, i + MAX_SERVER_BATCH) }).catch(() => {});
-  }
 }
 
 function isNetworkNoise(message: string): boolean {
@@ -74,10 +67,7 @@ function queueForServer(level: LogEntry["level"], message: string) {
   // The development build's console copy of a runtime-lint record: the record
   // already went to the server under its own source.
   if (isRuntimeLintLine(message)) return;
-  sendBuffer.push({ level, message: truncateForServer(message) });
-  if (!sendTimer) {
-    sendTimer = setTimeout(flushToServer, 500);
-  }
+  forwarder.add({ level, message: truncateForServer(message), at: new Date().toISOString() });
 }
 
 function patchConsole() {
@@ -132,6 +122,7 @@ export function enableDebugLogCapture() {
   // would hit it on import.
   if (typeof window === "undefined") return;
   patchConsole();
+  onBoxAnswered(forwarder.boxAnswered);
   setRuntimeLintSink((lines) => {
     const entries = lines.map((message) => ({ level: "warn" as const, message: truncateForServer(message) }));
     // Diagnostics only: a failed submit must not raise its own errors (they would feed back into the log).

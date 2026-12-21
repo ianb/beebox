@@ -70,8 +70,8 @@ export type FileTransferState =
   | {
     status: "failed";
     message: string;
-    /** The picked file's bytes could not be read (moved or deleted since the pick); a retry would fail the same way. */
-    unreadable?: true;
+    /** A retry would fail the same way: the file is too large, or its bytes can no longer be read. */
+    final?: true;
   };
 
 /**
