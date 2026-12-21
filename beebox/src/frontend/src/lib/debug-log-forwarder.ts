@@ -6,6 +6,10 @@
  * send fails. A batch the box never answered is kept, and goes out again when
  * the box next answers anything. A batch the box answered with an error is
  * dropped: it would be refused again.
+ *
+ * An in-app link can switch the page to another box, and a line belongs to the
+ * box it was logged in. A line whose box is not the current one is kept until
+ * the page is back there, and never sent anywhere else.
  */
 
 export interface ForwardedLine {
@@ -28,28 +32,43 @@ export interface DebugLogForwarder {
   boxAnswered: () => void;
 }
 
+interface BoxLine {
+  box: string;
+  line: ForwardedLine;
+}
+
 export function createDebugLogForwarder(deps: {
+  /** The box a submit made now would reach. */
+  currentBox: () => string;
   /** `late` marks lines the box is getting well after they were logged. */
   submit: (batch: ForwardedLine[], opts: { late: boolean }) => Promise<unknown>;
   isUnreachable: (error: unknown) => boolean;
 }): DebugLogForwarder {
-  let fresh: ForwardedLine[] = [];
-  let kept: ForwardedLine[] = [];
+  let fresh: BoxLine[] = [];
+  let kept: BoxLine[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
 
-  function send(lines: ForwardedLine[], opts: { late: boolean }): void {
-    for (let i = 0; i < lines.length; i += MAX_BATCH) {
-      const batch = lines.slice(i, i + MAX_BATCH);
-      deps.submit(batch, opts).catch((error: unknown) => {
+  function keep(lines: BoxLine[]): void {
+    kept = [...kept, ...lines].slice(-MAX_KEPT);
+  }
+
+  /** Send the current box's lines; keep the others. */
+  function send(lines: BoxLine[], opts: { late: boolean }): void {
+    const box = deps.currentBox();
+    keep(lines.filter((entry) => entry.box !== box));
+    const ours = lines.filter((entry) => entry.box === box);
+    for (let i = 0; i < ours.length; i += MAX_BATCH) {
+      const batch = ours.slice(i, i + MAX_BATCH);
+      deps.submit(batch.map((entry) => entry.line), opts).catch((error: unknown) => {
         // Never logged: a line about a failed log send would itself be sent.
-        if (deps.isUnreachable(error)) kept = [...kept, ...batch].slice(-MAX_KEPT);
+        if (deps.isUnreachable(error)) keep(batch);
       });
     }
   }
 
   return {
     add: (line) => {
-      fresh.push(line);
+      fresh.push({ box: deps.currentBox(), line });
       timer ??= setTimeout(() => {
         timer = null;
         const lines = fresh;

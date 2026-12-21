@@ -50,7 +50,8 @@ Shows only. The box takes no action, and nothing retries by itself.
 | All bytes sent, no answer for 2 min | The file was sent, but the box did not answer. | yes |
 | Connection lost | The connection dropped during the upload. | yes |
 | 413 from the box or a proxy | This file is too large. The limit is 50 MB per file. | no |
-| 401, 403, 408, 429 | The box refused the file: *its reason* | yes |
+| 401 | You are signed out. Sign in again, then retry. | yes |
+| 403, 408, 429 | The box refused the file: *its reason* | yes |
 | Other 4xx | The box refused the file: *its reason* | no |
 | 5xx, or a proxy's HTML page | The box could not take the file (error 502). | yes |
 | 2xx that is not an upload record | The box's answer could not be read. | yes |
@@ -112,7 +113,7 @@ No decision depends on an external premise. Why Chrome showed no error for the o
 
 ### 4. Say why
 
-- **What:** `uploadChatFile` rejects with one error class carrying `kind`, the message in the table above, and `final`. The "Not sent" message offers Retry only when a file has one. `FileChip` shows the message, with Retry below it unless `final`. One `console.error` per failure carries kind, size and percent sent, so it reaches `client-debug.log`. The forwarder drops a batch whose submit fails, which is the usual case when the connection has just died; it now keeps up to 100 entries and sends them again.
+- **What:** `uploadChatFile` rejects with one error class carrying `kind`, the message in the table above, and `final`. The "Not sent" message offers Retry only when a file has one. `FileChip` shows the message, with Retry below it unless `final`. One `console.error` per failure carries kind, size and percent sent, so it reaches `client-debug.log`. The forwarder drops a batch whose submit fails, which is the usual case when the connection has just died; it now keeps up to 100 entries and sends them again when that same box next answers. An entry never goes to a box other than the one it was logged in.
 
 ## Could this be simpler?
 

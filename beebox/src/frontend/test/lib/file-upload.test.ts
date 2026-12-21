@@ -113,7 +113,8 @@ void test("A file over the limit is refused before a request exists", async (t) 
 // browser is still trying to open the file.
 void test("Removing the file ends the upload, and so does a file that never opens", async (t) => {
   page(t);
-  const never = () => Object.assign(notes(), { stream: () => new ReadableStream({ pull: () => new Promise<void>(() => {}) }) });
+  let cancelled = 0;
+  const never = () => Object.assign(notes(), { stream: () => new ReadableStream({ pull: () => new Promise<void>(() => {}), cancel: () => { cancelled += 1; } }) });
   const removed = await start(never());
   removed.remove();
   t.check(await removed.outcome(), { kind: "aborted", message: "The upload was interrupted.", final: false });
@@ -121,6 +122,8 @@ void test("Removing the file ends the upload, and so does a file that never open
   const stuck = await start(never());
   mock.timers.tick(122 * SECOND);
   t.check(await stuck.outcome(), { kind: "read-stalled", message: "This device did not hand over the file.", final: false });
+  // Neither leaves its read open behind it.
+  t.check(cancelled, 2);
 
   const sending = await start(notes());
   sending.remove();
@@ -140,6 +143,6 @@ void test("Each answer reads as a reason, and Retry is offered only when it can 
   t.check(await answered(413, nginxPage), { kind: "too-large", message: "This file is too large. The limit is 50 MB per file.", final: true });
   t.check(await answered(502, "<html>Bad gateway</html>"), { kind: "server", message: "The box could not take the file (error 502).", final: false });
   t.check(await answered(400, '{"error":"No file uploaded"}'), { kind: "refused", message: "The box refused the file: No file uploaded", final: true });
-  t.check(await answered(401, "<html>Sign in</html>"), { kind: "refused", message: "The box refused the file: error 401", final: false });
+  t.check(await answered(401, "<html>Sign in</html>"), { kind: "refused", message: "You are signed out. Sign in again, then retry.", final: false });
   t.check(await answered(200, "<html>Sign in</html>"), { kind: "malformed", message: "The box's answer could not be read.", final: false });
 });

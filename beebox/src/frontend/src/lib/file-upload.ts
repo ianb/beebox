@@ -61,12 +61,15 @@ function tooLarge(): ChatFileUploadError {
   return new ChatFileUploadError({ kind: "too-large", message: `This file is too large. ${CHAT_UPLOAD_LIMIT_SENTENCE}`, final: true });
 }
 
-/** Refusals that can end without the file changing: a new sign-in, a quieter box. */
-const PASSING_REFUSALS = new Set([401, 403, 408, 429]);
+/** Refusals that can end without the file changing: access given back, a quieter box. */
+const PASSING_REFUSALS = new Set([403, 408, 429]);
 
 /** What a non-2xx answer means. The body is the route's `{error}`, or a proxy's error page. */
 function refusal({ status, responseText }: { status: number; responseText: string }): ChatFileUploadError {
   if (status === 413) return tooLarge();
+  if (status === 401) {
+    return new ChatFileUploadError({ kind: "refused", message: "You are signed out. Sign in again, then retry." });
+  }
   if (status < 400 || status >= 500) {
     return new ChatFileUploadError({ kind: "server", message: `The box could not take the file (error ${String(status)}).` });
   }
@@ -111,13 +114,15 @@ function checkReadable(file: File, signal: AbortSignal): Promise<void> {
       onStall: () => { finish(() => { reject(new ChatFileUploadError({ kind: "read-stalled", message: "This device did not hand over the file." })); }); },
     });
     const handleAbort = (): void => { finish(() => { reject(aborted()); }); };
+    const read = new AbortController();
     const finish = (outcome: () => void): void => {
       watch.stop();
+      read.abort();
       signal.removeEventListener("abort", handleAbort);
       outcome();
     };
     signal.addEventListener("abort", handleAbort);
-    assertReadable(file, { name: file.name }).then(
+    assertReadable(file, { name: file.name, signal: read.signal }).then(
       () => { finish(resolve); },
       (cause: unknown) => {
         finish(() => {

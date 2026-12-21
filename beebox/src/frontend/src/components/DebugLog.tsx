@@ -9,6 +9,7 @@
 
 import { errorMessage } from "@shared/error-guards";
 import { useState, useEffect, useRef, useCallback } from "react";
+import { getApiBase } from "../api";
 import { trpcClient } from "../lib/trpc/client";
 import { isBoxUnreachable, onBoxAnswered } from "../lib/trpc/transient";
 import { createDebugLogForwarder } from "../lib/debug-log-forwarder";
@@ -29,6 +30,7 @@ const logEntries: LogEntry[] = [];
 const listeners: Set<() => void> = new Set();
 let patched = false;
 const forwarder = createDebugLogForwarder({
+  currentBox: getApiBase,
   // The box shows a line's own time only beside a source, so a late batch names one.
   submit: (entries, { late }) => trpcClient.debugLog.submit.mutate(late ? { source: "web", entries } : { entries }),
   isUnreachable: isBoxUnreachable,

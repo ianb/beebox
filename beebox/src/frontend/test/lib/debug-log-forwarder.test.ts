@@ -29,7 +29,9 @@ void test("Lines the box never answered go out again; lines it refused do not", 
   t.teardown(() => { mock.timers.reset(); });
   const sent: string[] = [];
   let failure: Error | null = new AwayError();
+  let box = "a";
   const forwarder = createDebugLogForwarder({
+    currentBox: () => box,
     submit: async (batch, { late }) => {
       sent.push(`${late ? "late" : "fresh"}: ${batch.length > 3 ? `${String(batch.length)} from ${batch[0]?.message ?? ""}` : batch.map((l) => l.message).join(",")}`);
       if (failure !== null) throw failure;
@@ -44,8 +46,15 @@ void test("Lines the box never answered go out again; lines it refused do not", 
   await settle();
   t.check(sent.splice(0), ["fresh: a,b", "late: a,b"]);
 
-  // Still kept after a second failure; gone once the box takes them.
+  // Another box answering does not get this box's lines.
   failure = null;
+  box = "b";
+  forwarder.boxAnswered();
+  await settle();
+  t.check(sent, []);
+  box = "a";
+
+  // Still kept after a second failure; gone once the box takes them.
   forwarder.boxAnswered();
   await settle();
   forwarder.boxAnswered();
