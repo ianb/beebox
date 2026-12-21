@@ -1,6 +1,6 @@
 ---
 title: "Chat file upload: refuse too-large files, end every failure visibly"
-status: active
+status: implemented
 workstream: chat-upload-failures
 issues: []
 ---
