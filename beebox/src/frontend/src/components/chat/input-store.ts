@@ -123,3 +123,16 @@ export function useInputValue(): string {
   const store = useInputStore();
   return useSyncExternalStore(store.subscribe, store.get, store.get);
 }
+
+const uploadingIn = (store: EmissionStore | undefined): boolean => {
+  if (store === undefined) return false;
+  const { files, images } = store.get();
+  return files.some((file) => file.state.status === "uploading") || images.some((image) => image.original.status === "uploading");
+};
+
+/** Whether anything attached to the draft is still uploading. Re-renders only when that changes. */
+export function useDraftUploading(): boolean {
+  const store = useInputStore();
+  const get = () => uploadingIn(store.emissionStore);
+  return useSyncExternalStore(store.subscribe, get, get);
+}

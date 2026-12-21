@@ -21,7 +21,7 @@ import { isRecord } from "@shared/is-record";
 import { CHAT_UPLOAD_CLIENT_MAX_BYTES, CHAT_UPLOAD_LIMIT_SENTENCE } from "@shared/chat-upload-limit";
 
 /** Server response shape of POST /api/chat/upload-file (see routes/chat-uploads.ts). */
-const uploadedFileSchema = z.object({
+export const uploadedFileSchema = z.object({
   /** Path relative to box root, e.g. "_tmp/2026-04-27T15-30-12-987Z_report.pdf". */
   path: z.string(),
   originalName: z.string(),
@@ -42,18 +42,21 @@ const SILENT_WINDOW_MS = 120_000;
 
 export type ChatUploadFailureKind =
   | "too-large" | "unreadable" | "read-stalled" | "stalled" | "no-answer"
-  | "network" | "aborted" | "refused" | "server" | "malformed";
+  | "network" | "aborted" | "no-room" | "refused" | "server" | "malformed";
 
 /** An upload that did not land. `message` is written for the person whose file it is. */
 export class ChatFileUploadError extends Error {
   readonly kind: ChatUploadFailureKind;
   /** Whether sending the same file again would fail the same way. */
   readonly final: boolean;
-  constructor(opts: { kind: ChatUploadFailureKind; message: string; final?: boolean; cause?: unknown }) {
+  /** The HTTP status, when the box or a proxy answered with one. */
+  readonly status: number | null;
+  constructor(opts: { kind: ChatUploadFailureKind; message: string; final?: boolean; status?: number; cause?: unknown }) {
     super(opts.message, { cause: opts.cause });
     this.name = "ChatFileUploadError";
     this.kind = opts.kind;
     this.final = opts.final ?? false;
+    this.status = opts.status ?? null;
   }
 }
 
@@ -65,13 +68,14 @@ function tooLarge(): ChatFileUploadError {
 const PASSING_REFUSALS = new Set([403, 408, 429]);
 
 /** What a non-2xx answer means. The body is the route's `{error}`, or a proxy's error page. */
-function refusal({ status, responseText }: { status: number; responseText: string }): ChatFileUploadError {
+export function refusal({ status, responseText }: UploadAnswer): ChatFileUploadError {
   if (status === 413) return tooLarge();
   if (status === 401) {
     return new ChatFileUploadError({ kind: "refused", message: "You are signed out. Sign in again, then retry." });
   }
+  if (status === 507) return new ChatFileUploadError({ kind: "no-room", message: "The box does not have room for this file." });
   if (status < 400 || status >= 500) {
-    return new ChatFileUploadError({ kind: "server", message: `The box could not take the file (error ${String(status)}).` });
+    return new ChatFileUploadError({ kind: "server", status, message: `The box could not take the file (error ${String(status)}).` });
   }
   let detail = `error ${String(status)}`;
   try {
@@ -101,12 +105,12 @@ export async function uploadChatFile(file: File, opts: {
   return transfer(file, opts);
 }
 
-function aborted(): ChatFileUploadError {
+export function aborted(): ChatFileUploadError {
   return new ChatFileUploadError({ kind: "aborted", message: "The upload was interrupted." });
 }
 
 /** {@link assertReadable}, ended by an abort or by a read that never answers. */
-function checkReadable(file: File, signal: AbortSignal): Promise<void> {
+export function checkReadable(file: File, signal: AbortSignal): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     if (signal.aborted) { reject(aborted()); return; }
     const watch = startStallWatch({
@@ -133,22 +137,51 @@ function checkReadable(file: File, signal: AbortSignal): Promise<void> {
   });
 }
 
-/**
- * `XMLHttpRequest` rather than `fetch`: only the former reports upload
- * progress, and a file attachment that shows no sign of moving is
- * indistinguishable from a hung one (the composer renders this as the chip's
- * progress bar). The body is multipart, which is what the route parses —
- * unlike the bulk route's raw octet-stream.
- */
-function transfer(file: File, opts: { onProgress: (fraction: number) => void; batch: string; signal: AbortSignal }): Promise<UploadedFile> {
+async function transfer(file: File, opts: { onProgress: (fraction: number) => void; batch: string; signal: AbortSignal }): Promise<UploadedFile> {
   const { onProgress, batch, signal } = opts;
   const form = new FormData();
   // Text fields BEFORE the file part: the route reads them off the file
   // stream, and only sees what arrived ahead of it.
   form.append("batch", batch);
   form.append("file", file, file.name);
-  const init = withMobileAuth({ method: "POST", body: form });
-  return new Promise<UploadedFile>((resolve, reject) => {
+  onProgress(0);
+  const answer = await sendUploadRequest({
+    method: "POST", url: `${getApiBase()}/chat/upload-file`, body: form, signal,
+    onSent: (loaded, total) => { if (total !== null) onProgress(loaded / total); },
+  });
+  if (answer.status < 200 || answer.status >= 300) throw refusal(answer);
+  const parsed = parseAnswer(uploadedFileSchema, answer);
+  onProgress(1);
+  return parsed;
+}
+
+export interface UploadAnswer {
+  status: number;
+  responseText: string;
+}
+
+/**
+ * One request to the box that always ends: with the box's answer, whatever its
+ * status, or with a {@link ChatFileUploadError}.
+ *
+ * `XMLHttpRequest` rather than `fetch`: only the former reports upload
+ * progress, and a file attachment that shows no sign of moving is
+ * indistinguishable from a hung one (the composer renders this as the chip's
+ * progress bar).
+ */
+export function sendUploadRequest(opts: {
+  method: "GET" | "POST" | "PUT";
+  url: string;
+  body: FormData | Blob | string | null;
+  contentType?: string;
+  signal: AbortSignal;
+  /** Bytes sent so far, and the total once it is known. */
+  onSent?: (loaded: number, total: number | null) => void;
+}): Promise<UploadAnswer> {
+  const { method, body, signal } = opts;
+  const init = withMobileAuth({ method });
+  return new Promise<UploadAnswer>((resolve, reject) => {
+    if (signal.aborted) { reject(aborted()); return; }
     const xhr = new XMLHttpRequest();
     let settled = false;
     let bodySent = false;
@@ -173,19 +206,19 @@ function transfer(file: File, opts: { onProgress: (fraction: number) => void; ba
     });
     signal.addEventListener("abort", handleAbort);
 
-    xhr.open("POST", `${getApiBase()}/chat/upload-file`);
+    xhr.open(method, opts.url);
     // `withMobileAuth` decorates a fetch init; carry whatever headers it added
     // (the paired-device token) onto the equivalent XHR.
     for (const [name, value] of new Headers(init.headers).entries()) {
       xhr.setRequestHeader(name, value);
     }
-    onProgress(0);
+    if (opts.contentType !== undefined) xhr.setRequestHeader("Content-Type", opts.contentType);
     xhr.upload.onprogress = (e) => {
       if (e.loaded > loaded) {
         loaded = e.loaded;
         watch.touch();
       }
-      if (e.lengthComputable && e.total > 0) onProgress(e.loaded / e.total);
+      opts.onSent?.(e.loaded, e.lengthComputable && e.total > 0 ? e.total : null);
     };
     xhr.upload.onload = () => {
       bodySent = true;
@@ -194,30 +227,16 @@ function transfer(file: File, opts: { onProgress: (fraction: number) => void; ba
     xhr.onerror = () => { fail(new ChatFileUploadError({ kind: "network", message: "The connection dropped during the upload." })); };
     // Our own aborts have settled by now; this is the page navigating away.
     xhr.onabort = () => { fail(aborted()); };
-    xhr.onload = () => {
-      if (xhr.status < 200 || xhr.status >= 300) {
-        fail(refusal(xhr));
-        return;
-      }
-      const parsed = parseUploadedFile(xhr.responseText);
-      if (parsed instanceof ChatFileUploadError) {
-        fail(parsed);
-        return;
-      }
-      settle(() => {
-        onProgress(1);
-        resolve(parsed);
-      });
-    };
-    xhr.send(form);
+    xhr.onload = () => { settle(() => { resolve({ status: xhr.status, responseText: xhr.responseText }); }); };
+    xhr.send(body);
   });
 }
 
-/** The 2xx body, or the failure when it isn't an uploaded-file record (a login page, say). */
-function parseUploadedFile(responseText: string): UploadedFile | ChatFileUploadError {
+/** The body as `schema` describes it, or a failure when it is something else (a login page, say). */
+export function parseAnswer<T>(schema: z.ZodType<T>, { responseText }: UploadAnswer): T {
   try {
-    return uploadedFileSchema.parse(JSON.parse(responseText));
+    return schema.parse(JSON.parse(responseText));
   } catch (cause) {
-    return new ChatFileUploadError({ kind: "malformed", message: "The box's answer could not be read.", cause });
+    throw new ChatFileUploadError({ kind: "malformed", message: "The box's answer could not be read.", cause });
   }
 }

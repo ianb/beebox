@@ -1750,7 +1750,9 @@ without the other is a contract break.
   - **upload** — everything else: any **non-image**, and **photos past the limit**. Uploaded ahead
     of the send (`/chat/upload-file`) and anchored by `[file#N]`, which carries only a path — so it
     adds nothing to the send payload however large it is. **No count limit applies.** A file over the
-    upload limit (below) is refused when it is added and never attached.
+    upload limit (below) is refused by the native composer when it is added and never attached. The
+    web composer asks first, then uploads it in pieces, up to 1 GB (`routes/chat/large-upload.ts`);
+    native has no counterpart, and never calls those routes.
 
   A file's token goes in the moment it is picked, before its bytes move, so the user keeps writing
   around it; the surface shows the upload's progress and offers a retry on failure. **A send waits

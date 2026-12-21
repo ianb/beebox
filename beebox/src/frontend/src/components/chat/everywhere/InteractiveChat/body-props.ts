@@ -35,7 +35,7 @@ export interface ChatBodyProps {
   recoveredDictation: ReactNode;
   /** Dismissible notice for attachments dropped on emission restore, or null when none. */
   expiredAttachmentsNotice: ReactNode;
-  attach: ReturnType<typeof useChatAttachments>;
+  attach: Omit<ReturnType<typeof useChatAttachments>, "sendWait" | "waitForUploads">;
   selections: ReturnType<typeof useChatSelections>;
   actions: ReturnType<typeof useChatActions>;
   schedules: ReturnType<typeof useChatSchedules>;

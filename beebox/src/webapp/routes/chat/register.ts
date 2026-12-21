@@ -42,6 +42,7 @@ import { escapeXmlAttr } from "../../../shared/self-note.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 import { notifyTurnCallouts } from "../../../core/chat/callout-tags.js";
 import { registerChatUploadRoutes } from "./uploads.js";
+import { registerLargeUploadRoutes } from "./large-upload.js";
 import type { ChatRoutesContext } from "./context.js";
 import { setChatRuntime, clearChatRuntime } from "../../chat-runtime.js";
 import { startTriggerRunner } from "./triggers.js";
@@ -110,6 +111,7 @@ export async function registerChatRoutes(options: RegisterChatRoutesOptions): Pr
 
   // File-upload endpoint for chat attachments (writes to <boxRoot>/tmp/).
   await registerChatUploadRoutes({ server, boxRoot });
+  registerLargeUploadRoutes({ server, boxRoot });
 
   // One-shot backfill of pre-existing chat sessions into the history file,
   // then the husk reconcile that gives each of them a card. Husks are what the

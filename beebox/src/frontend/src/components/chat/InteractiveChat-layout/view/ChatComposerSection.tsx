@@ -14,6 +14,7 @@ import { ComposerMaterial } from "../../ComposerMaterial";
 import type { ReactNode, SyntheticEvent } from "react";
 import { AttachmentPanel, FileAttachmentPanel, type AttachmentItem, type FileAttachmentItem } from "./ChatAttachments";
 import { SelectionPanel } from "./ChatSelections";
+import { WaitingSendLine } from "./WaitingSendLine";
 import { type SelectionItem } from "../../../../lib/selection/serialize";
 import { getTTSClient } from "../../../../lib/audio/tts-client/client";
 import { chatMute } from "../../../../lib/audio/chat-mute";
@@ -153,6 +154,8 @@ export function ChatComposerSection(props: ComposerSectionProps) {
 
       {/* File attachment panel: chips for non-image uploads */}
       <FileAttachmentPanel attachments={fileAttachments} onRemove={onRemoveFileAttachment} onRetry={onRetryFileAttachment} />
+
+      <WaitingSendLine />
 
       {/* Hidden file input — opened by the "+" attach button. */}
       {fileInput}

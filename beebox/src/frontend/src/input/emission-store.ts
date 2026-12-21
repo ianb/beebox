@@ -65,7 +65,15 @@ export interface ImageItem {
  * (`ios-app/BeeBox/Models/ComposerDraft.swift`).
  */
 export type FileTransferState =
-  | { status: "uploading"; /** 0–1, or 0 while the total is unknown. */ progress: number }
+  | {
+    status: "uploading";
+    /** 0–1, or 0 while the total is unknown. */
+    progress: number;
+    /** Absent until the upload has moved long enough to tell. */
+    secondsLeft?: number | undefined;
+    /** The connection dropped; the upload goes on by itself when it is back. */
+    waiting?: true;
+  }
   | { status: "uploaded"; /** Path relative to box root, e.g. "_tmp/2026-04-27T15-30-12-987Z_report.pdf". */ path: string }
   | {
     status: "failed";
