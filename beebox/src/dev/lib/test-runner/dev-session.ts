@@ -31,7 +31,7 @@ import { parseUsage, summarizeContextUsage, type TurnUsage } from "../context-us
 import { isRecord } from "../../../shared/is-record.js";
 import { errnoCode } from "../../../shared/error-guards.js";
 
-export const DEFAULT_DEV_AUDIT_MODEL = "claude-opus-5-5";
+export const DEFAULT_DEV_AUDIT_MODEL = "claude-opus-5-6";
 const DEFAULT_MAX_TURNS = 10;
 const SESSION_TIMEOUT_MS = 10 * 60_000;
 /** Delay between SIGTERM and SIGKILL when a session overruns its timeout. */
