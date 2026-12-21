@@ -1,3 +1,4 @@
+import Combine
 import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
@@ -130,7 +131,6 @@ struct NativeComposerView: View {
     private var composerClock: some View {
         composerSurface
             .background(.regularMaterial)
-            .ignoresSafeArea(.container, edges: .bottom)
             .onReceive(pendingClockTicker) { date in
                 reportWedgedSendBlockers(now: date)
                 guard scenePhase == .active, hasUnconfirmedPendingEmission else {
