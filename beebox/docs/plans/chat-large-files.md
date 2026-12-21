@@ -42,7 +42,7 @@ The upload is confirmed by the person each time. Nothing learns to skip the ques
 
 ### When it goes wrong or does nothing
 
-- **Dialog:** "Upload clip.mov? It is 340 MB. The box deletes it after a week unless it is filed." Upload / Cancel. Several large files in one selection share one dialog that lists them.
+- **Dialog:** "Upload clip.mov? It is 340 MB." It does not mention the weekly cleanup (boxholder: no reason to). Upload / Cancel. Several large files in one selection share one dialog that lists them.
 - **Waiting line:** "Waiting for clip.mov to upload: 43%, about 2 min left. Your message will send then." with **Don't send yet**. With several uploads: "Waiting for 3 files to upload: 43%…". No time estimate until 5 s of movement has been seen. When only a photo's original is still going, there is no name to show: "Waiting for a photo to upload."
 - **A file fails while Send waits:** nothing is sent. (A photo's original that fails does not stop the message; it goes with the reduced photo, as today.) The line goes, the chip says why, and the existing "Not sent" toast names the file.
 - **The person switches to another chat while Send waits:** the send is taken back and the draft kept. The draft is shared by the box's chats, so words typed after the switch could otherwise go to the first chat.
@@ -145,7 +145,7 @@ Accepted, after two review rounds: an upload that ends in the instant between ch
 ## Agent-flow / user-flow edge cases
 
 - Way in: walkthrough. Way out: Remove cancels and deletes the directory; a closed tab leaves it for the weekly sweep.
-- Stale ref: a message older than a week names a file that is gone. True today for every attachment; the dialog now says so.
+- Stale ref: a message older than a week names a file that is gone. True today for every attachment.
 - Fabricated value: `size` and `name` come from the client. `size` only bounds the file; `name` goes through `sanitizeFilename`.
 - `uploadId` is minted by the server and accepted only in its exact pattern, so it is never a path.
 - A spoken send that lands while the dialog is open goes without the file, which then joins the next draft.

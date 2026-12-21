@@ -36,7 +36,7 @@ export function LargeFileDialog({ files, onUpload, onCancel }: {
         </List>
       )}
       <p className="mt-2 text-sm text-warm-700">
-        {one ? `It is ${total}. The box deletes it` : `They are ${total} together. The box deletes them`} after a week unless {one ? "it is" : "they are"} filed.
+        {one ? `It is ${total}.` : `They are ${total} together.`}
       </p>
       <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button id="bbx-large-file-cancel" intent="secondary" onClick={onCancel}>Cancel</Button>
