@@ -5,6 +5,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-12-21 **Changed**: Chat now uses Claude Opus 5.6 and Sonnet 5.6, the newest versions. A chat you set to Opus 5.5 or Sonnet 5.5 moves to 5.6 on its own.
 - 2026-12-19 **Agent**: When the agent opens a card for you beside the chat, it now opens even if the chat's window is covered or in a background tab.
 - 2026-12-18 **Changed**: Saving an API key in Admin → Secrets now lets this box use it at once. You choose whether only built-in features, or also the agent's code, may use it.
 - 2026-12-17 **Changed**: A website watch says something is gone only after it is missing twice, and sends one notice, not hundreds, when a site changes everything at once.
