@@ -7,9 +7,9 @@
  * DELETE /api/chat/large-upload/:uploadId           - cancel
  *
  * Raw routes, all four: a piece is a byte transport, and the others share its
- * owner check and its address. An upload can outlast the page's stay on one
- * box, so the client pins the box it started on, which the tRPC client (whose
- * URL follows the page) cannot do.
+ * owner check and its address. Opening another box stops the upload, and the
+ * cancel has to reach the box it started on: the client pins that address,
+ * which the tRPC client (whose URL follows the page) cannot do.
  */
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";

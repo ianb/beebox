@@ -24,7 +24,7 @@ const MAX_TRIES = 60;
 
 /** The box's side of one upload, kept so a retry continues it. */
 export interface LargeUploadSession {
-  /** The box's API address when the file was added: the person may open another box meanwhile. */
+  /** The box's API address when the file was added: the cancel sent on opening another box still has to reach it. */
   readonly apiBase: string;
   uploadId: string | null;
 }

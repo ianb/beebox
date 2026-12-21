@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-21T21:46:53Z
-Total documents: 786
+Generated: 2026-12-21T22:43:00Z
+Total documents: 787
 
 ## Issues
 
@@ -27,6 +27,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/card-self-refs.md** — "Card self-refs: attach-scope repair, bbx mv fixes, lock guard vocabulary" (367 lines) · shipped history · implemented
 - **docs/implemented-plans/chat-activity-stages.md** — "Chat activity row shows stages, and Codex steps get real labels" (381 lines) · shipped history · implemented
 - **docs/implemented-plans/chat-composer-rerender.md** — "Plan: stop composer keystrokes from re-rendering chat history" (163 lines) · shipped history · implemented
+- **docs/implemented-plans/chat-large-files.md** — "Attach files up to 1 GB to a chat message" (181 lines) · shipped history · implemented
 - **docs/implemented-plans/chat-persona.md** — "Persona spans in chat replies" (277 lines) · shipped history · implemented
 - **docs/implemented-plans/chat-upload-failures.md** — "Chat file upload: refuse too-large files, end every failure visibly" (173 lines) · shipped history · implemented
 - **docs/implemented-plans/codex-diagnostic-parity.md** — "Provider-aware agent diagnostics" (168 lines) · shipped history · implemented
@@ -1060,6 +1061,7 @@ Referenced by:
 - docs/guides.md:31 (link) — | Adding an API endpoint (tRPC by default) | [adding-api-endpoints](adding-api-endpoints.md) |
 - docs/implemented-plans/activity-log.md:122 (mention) — - `beebox/docs/adding-api-endpoints.md`: tRPC is the default. The record
 - docs/implemented-plans/activity-triggers.md:213 (mention) — - `beebox/docs/adding-api-endpoints.md`: tRPC is the default. `triggers.list`
+- docs/implemented-plans/chat-large-files.md:64 (mention) — - `adding-api-endpoints.md`: tRPC by default; raw routes for transports that do not fit it.
 - docs/implemented-plans/docs-reorg.gap-analysis.md:166 (mention) — `docs/adding-api-endpoints.md`, `docs/asset-manifests.md`,
 - docs/implemented-plans/docs-reorg.md:151 (mention) — - **Skill-promotion candidates**: `adding-api-endpoints.md` (tRPC-vs-REST
 - docs/plans/chat-search.md:218 (mention) — (`docs/adding-api-endpoints.md`); chat search is chat-domain, not
@@ -1928,7 +1930,7 @@ References:
 
 #### docs/mobile-contract.md
 
-Title: "Cross-Platform Mobile Contract" | 1974 lines | current reference
+Title: "Cross-Platform Mobile Contract" | 1976 lines | current reference
 
 Referenced by:
 - AGENTS.md:71 (link) — Use the [topic index](docs/guides.md) to find a guide, and [docs/README.md](docs/README.md) for documentation organizati
@@ -1941,6 +1943,7 @@ Referenced by:
 - docs/implemented-plans/agent-open-card.md:401 (mention) — surface is touched (`beebox/docs/mobile-contract.md` unchanged).
 - docs/implemented-plans/chat-calls.md:166 (mention) — restores `.playback`). Both are recorded in `docs/mobile-contract.md`.
 - docs/implemented-plans/chat-image-files.md:143 (mention) — says `_tmp/` (`docs/mobile-contract.md:880-881`), so every `[file#N]` line
+- docs/implemented-plans/chat-large-files.md:119 (mention) — `mobile-contract.md`: large files are web only; iOS keeps refusing at 50 MB. A what's-new line. The box agent's guidance
 - docs/implemented-plans/chat-presence.md:111 (mention) — note in `docs/mobile-contract.md` that presence rides web visibility (~5).
 - docs/implemented-plans/chat-upload-failures.md:101 (mention) — - **Contract:** the status and the `{error}` shape do not change. `mobile-contract.md` §5.4 and §8 gain the limit, and i
 - docs/implemented-plans/clerk-quick-send.md:471 (mention) — `docs/mobile-contract.md` §5.11, security report §3, `box-layout.md`).
@@ -2015,6 +2018,7 @@ Referenced by:
 - ../issues/closed/features/2026-08-21-capture-confirmation-misses-a-user-who-left.md:50 (mention) — rather than invent a second one; see `docs/mobile-contract.md`.
 - ../issues/closed/features/2026-10-15-ios-box-screen-shows-clerk-page-sends.md:30 (link) — shape is in [mobile contract §5.11](../../../beebox/docs/mobile-contract.md).
 - ../issues/closed/features/2026-11-11-chat-shows-who-is-present-and-typing.md:51 (mention) — bridge contract (`beebox/docs/mobile-contract.md`).
+- ../issues/closed/features/2026-12-21-attach-files-over-50-mb-in-chat.md:26 (mention) — that the iOS composer shares (`beebox/docs/mobile-contract.md` §5.4). The capture
 - ../issues/code-quality/2026-07-19-mobile-device-token-no-expiry.md:31 (mention) — web (`docs/mobile-contract.md` §2).
 - ../issues/code-quality/2026-10-16-retire-memo-legacy-source-guard.md:38 (mention) — - `docs/mobile-contract.md`: the sentence on `migration-pending`.
 - ../issues/decisions/2026-09-15-dev-router-is-load-bearing-and-cannot-survive-its-own-restart.md:59 (mention) — `docs/mobile-contract.md:21-23` records the shape: *"A paired box's `baseURL`
@@ -2030,7 +2034,6 @@ Referenced by:
 - ../issues/features/2026-10-07-mac-companion-app.md:31 (mention) — the selections the iOS composer already carries (`beebox/docs/mobile-contract.md`,
 - ../issues/features/2026-10-08-web-warns-when-ios-app-is-out-of-date.md:35 (mention) — (`beebox/docs/mobile-contract.md`) should also count, since a contract change
 - ../issues/features/2026-11-12-chat-shows-who-is-typing-or-speaking.md:29 (mention) — so iOS typing needs a native→web bridge message (`beebox/docs/mobile-contract.md`).
-- ../issues/features/2026-12-21-attach-files-over-50-mb-in-chat.md:23 (mention) — that the iOS composer shares (`beebox/docs/mobile-contract.md` §5.4). The capture
 - ../research/embedded-browser/beebox-today.md:83 (mention) — - Mobile: the iOS app is a WKWebView of the web app (`ios-app/BeeBox/Views/ChatWebView.swift`); contract in `beebox/docs
 - ../research/installable-app/tailscale.md:103 (mention) — (`beebox/docs/mobile-contract.md` §1.1). A box-owned node gives that URL a
 - ../research/modern-web-guidance/audit/a11y-html-ux.md:462 (mention) — - Safe-area: `viewport-fit=cover` absent from `index.html`; the one `env(safe-area-inset-bottom)` at `chat/everywhere/In
@@ -3247,7 +3250,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 69 lines | current reference
+Title: "What's new in Bee Box" | 71 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -5139,6 +5142,15 @@ Referenced by:
 References:
 - → ../issues/closed/features/2026-09-16-uploaded-chat-images-have-no-file-the-agent-can-use.md (frontmatter)
 - → docs/engineering-principles.md (mention)
+- → docs/mobile-contract.md (mention)
+
+#### docs/implemented-plans/chat-large-files.md **[ORPHAN]**
+
+Title: "Attach files up to 1 GB to a chat message" | 181 lines | shipped history | implemented
+
+References:
+- → ../issues/closed/features/2026-12-21-attach-files-over-50-mb-in-chat.md (frontmatter)
+- → docs/adding-api-endpoints.md (mention)
 - → docs/mobile-contract.md (mention)
 
 #### docs/implemented-plans/chat-math-rendering.md
@@ -7623,7 +7635,7 @@ References:
 Title: "Mobile device token: replace `?mobileToken=` with a box-scoped session cookie" | 513 lines | shipped history | implemented
 
 Referenced by:
-- docs/mobile-contract.md:1795 (mention) — `docs/implemented-plans/mobile-token-handshake.md`.
+- docs/mobile-contract.md:1797 (mention) — `docs/implemented-plans/mobile-token-handshake.md`.
 - ../issues/closed/bugs/2026-07-17-mobile-token-in-url-query.md:11 (mention) — `../../../beebox/docs/implemented-plans/mobile-token-handshake.md`. The query-param carrier is gone: the
 - ../issues/closed/code-quality/2026-07-17-mobile-auth-parser-plumbing-cleanups.md:13 (mention) — `../../../beebox/docs/implemented-plans/mobile-token-handshake.md`; the single resolver every mobile
 - ../issues/closed/decisions/2026-07-19-boxes-share-one-origin.md:42 (mention) — The mobile-token work (`docs/implemented-plans/mobile-token-handshake.md`) ran into this and deliberately
@@ -11335,7 +11347,7 @@ References:
 Title: "iOS Companion — follow-up code review (2026-07-17)" | 157 lines | proposal | active
 
 Referenced by:
-- docs/mobile-contract.md:1789 (mention) — reproduction, proposed fixes) is in `docs/plans/ios-companion-review-2026-07-17.md`.
+- docs/mobile-contract.md:1791 (mention) — reproduction, proposed fixes) is in `docs/plans/ios-companion-review-2026-07-17.md`.
 - docs/plans/android-companion-app.md:40 (mention) — `docs/plans/ios-companion-review-2026-07-17.md`. This plan ports the iOS
 - docs/plans/ios-companion-review-2026-07-09.md:11 (mention) — **Superseded:** follow-up review at `ios-companion-review-2026-07-17.md` (2026-07-17) — most iOS findings closed by the
 - ../issues/bugs/2026-07-17-ios-pairing-flow-robustness.md:6 (mention) — discovered-in: 2026-07-17 iOS companion review — beebox/docs/plans/ios-companion-review-2026-07-17.md

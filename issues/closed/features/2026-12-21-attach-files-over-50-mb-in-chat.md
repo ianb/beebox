@@ -1,10 +1,13 @@
 ---
 title: "A file over 50 MB cannot be attached to a chat message"
-workstream: unattached
+workstream: chat-upload-failures
 area: beebox
 filed-by: agent
 discovered-in: worktree-chat-upload-failures — a phone video too large to attach
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-21):** 053827b81, eea960efc, 9deea1048. The web composer uploads up to 1 GB in 8 MB pieces after a confirmation. The iOS composer still refuses over 50 MB; that was left out of scope. What the box does with a large video was not addressed.
 
 The chat composer sends each attached file as one multipart POST to
 `/api/chat/upload-file`. A file over 50 MB cannot arrive. Phone videos are often

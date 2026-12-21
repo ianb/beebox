@@ -1,9 +1,9 @@
 ---
 title: "Attach files up to 1 GB to a chat message"
-status: active
+status: implemented
 workstream: chat-upload-failures
 issues:
-  - ../../../issues/features/2026-12-21-attach-files-over-50-mb-in-chat.md
+  - ../../../issues/closed/features/2026-12-21-attach-files-over-50-mb-in-chat.md
 ---
 # Attach files up to 1 GB to a chat message
 
@@ -99,7 +99,7 @@ Smallest fix: the waiting line alone (track 1), which is worth landing by itself
 
 ### 2. The box takes a file in pieces
 
-- Four raw routes under `/api/chat/large-upload` (`routes/chat/large-upload.ts`, over `core/chat/large-upload.ts`). Raw rather than tRPC, for the three small ones too: they share the piece route's owner check, which needs the request, and the client must keep talking to the box it started on while the person visits another, where the tRPC client's address follows the page.
+- Four raw routes under `/api/chat/large-upload` (`routes/chat/large-upload.ts`, over `core/chat/large-upload.ts`). Raw rather than tRPC, for the three small ones too: they share the piece route's owner check, which needs the request, and the cancel sent when the person opens another box must reach the box the upload started on, where the tRPC client's address follows the page.
 - `POST` starts one: `{ name, size, mimetype }` → `{ uploadId }`. Refuses over 1 GB, and refuses when the box's disk would be left with under 2 GB.
 - `PUT …/:uploadId?offset=N` adds a piece. Its own `bodyLimit` is 8 MB, so a larger body is refused before it is buffered. Under a per-upload lock it appends when `N` equals the file's size, and answers `{ received }`. Any other offset is a 409 with `{ received }`, and the client continues from there. Bytes past the declared size are a 400. Each append checks free space again, because several uploads can pass the check at the start together; no room is a 507.
 - `GET …/:uploadId` → `{ received, file }`, where `file` is the record `/upload-file` returns, once complete. It changes nothing, so there is no publish step to lose or repeat.
@@ -140,7 +140,7 @@ None.
 | Spoken send while a typed one waits | helper test | words join the draft | clear |
 | Canceled wait resolves later | helper test | the helper settles once | n/a |
 
-Accepted, after two review rounds: an upload that ends in the instant between choosing another chat and that choice taking effect still sends to the first chat; within 10 s, or while a recording with no live text is transcribed, switching boxes can lose the spoken words and two spoken segments can change places; a message that became typed can go ahead of an earlier spoken one still being transcribed.
+Accepted: opening another box stops a large upload and cancels it on the box; the file has to be picked again. Also, after two review rounds: an upload that ends in the instant between choosing another chat and that choice taking effect still sends to the first chat; within 10 s, or while a recording with no live text is transcribed, switching boxes can lose the spoken words and two spoken segments can change places; a message that became typed can go ahead of an earlier spoken one still being transcribed.
 
 ## Agent-flow / user-flow edge cases
 
