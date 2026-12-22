@@ -113,7 +113,10 @@ this one:
    keeping any field the plugin does not cover in an `extendSchema`.
 3. Run `bbx validate`, and open one recipe in each layout.
 
-Until then the box's own schema and view keep working beside the plugin.
+Until then the box's own schema and view keep working beside the plugin, with
+one exception: a box schema that itself declares `before-you-start` or
+`core-ingredients` fails to load, because the plugin declares them now. Remove
+those two from the box's schema.
 
 ### From an engine where `recipe` was built in
 

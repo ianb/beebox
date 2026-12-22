@@ -40,6 +40,7 @@ void test("Careful rounding keeps a baking amount within 2% or says the exact am
   t.check(show("2/3|cup", { scale: 1.3 }), "3/4 cup + 2 Tbsp");
   t.check(show("3|g", { scale: 1.5 }), "4.5 g");
   t.check(show("125|g", { scale: 1.5 }), "188 g");
+  t.check(show("1/4|tsp", { scale: 1.5 }), "3/8 tsp");
   t.check(show("1|", { scale: 1.4 }), "1 1/3 (1.4)");
   t.check(show("1/8|tsp", { scale: 0.5 }), "1/16 tsp");
   t.end();
@@ -50,6 +51,7 @@ void test("Loose rounding changes spoons and cups when that is simpler", (t) => 
   t.check(show("1|tsp", { scale: 10 / 3, isLoose: true }), "1 Tbsp (3.33 tsp)");
   t.check(show("2|tsp", { scale: 8 / 3, isLoose: true }), "2 Tbsp (5.33 tsp)");
   t.check(show("3|Tbsp", { scale: 8 / 3, isLoose: true }), "1/2 cup");
+  t.check(show("1|g", { scale: 0.5, isLoose: true }), "0.5 g");
   t.check(show("1|pinch", { scale: 8 / 3 }), "3 pinch (2.67 pinch)");
   t.end();
 });
@@ -66,6 +68,7 @@ void test("A range scales at both ends, and an unreadable amount with a number i
 void test("The yield number is replaced wherever it stands once on its own", (t) => {
   t.check(scaleYield({ text: "4 servings", amount: "4", scale: 2 }), "8 servings");
   t.check(scaleYield({ text: "Makes 8 pounds", amount: "8", scale: 1.5 }), "Makes 12 pounds");
+  t.check(scaleYield({ text: "Makes 4–6 servings", amount: "4", scale: 2 }), "Makes 8–12 servings");
   t.check(scaleYield({ text: "Makes 14 rolls", amount: "4", scale: 2 }), null);
   t.check(scaleYield({ text: "4 servings of 4 skewers", amount: "4", scale: 2 }), null);
   t.end();

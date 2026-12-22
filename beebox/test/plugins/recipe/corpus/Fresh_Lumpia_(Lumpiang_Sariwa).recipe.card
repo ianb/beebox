@@ -62,7 +62,7 @@ Serving Size: 1 lumpia
 
 {% step %}To assemble the spring rolls: {% op do="soak until soft, dry" id="soaked" with=["wrappers", {text: "warm water"}] %}Soak one spring roll wrapper in warm water until soft and transparent. Dry immediately with a paper towel.{% /op %}{% /step %}
 
-{% step %}{% op do="fill and roll, each wrapper" id="rolls" with=["soaked", "lettuce", "filling"] %}Place the wrapper on a plate, and lay a piece of lettuce on the wrapper. Put 2 tablespoons of the meat and vegetable mixture on the wrapper.{% /op %}{% /step %}
+{% step %}{% op do="fill each wrapper with 2 Tbsp, roll" id="rolls" with=["soaked", "lettuce", "filling"] %}Place the wrapper on a plate, and lay a piece of lettuce on the wrapper. Put 2 tablespoons of the meat and vegetable mixture on the wrapper.{% /op %}{% /step %}
 
 {% step %}Fold bottom of wrapper over filling; wrap one side over filling and roll to the other side (to seal in the filling).{% /step %}
 

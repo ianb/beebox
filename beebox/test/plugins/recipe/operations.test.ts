@@ -88,6 +88,13 @@ void test("Each mistake names the operation and what to write", (t) => {
   t.check(messages(`${listed}{% op do="mix" with=["egg", "salt"] %}Mix{% /op %}`), [
     "error: Operation \"mix\" is outside a step; write {% op %} inside {% step %}",
   ]);
+  const salted = "- {% ingredient amount=\"1\" unit=\"Tbsp\" id=\"salt\" %}salt{% /ingredient %}\n\n";
+  const halves = (unit: string) => `${salted}{% step %}{% op do="brine" with=[{id: "salt", amount: "2", unit: "${unit}"}] %}a{% /op %} {% op do="season" with=["brine", {id: "salt", amount: "1", unit: "tsp"}] %}b{% /op %}{% /step %}`;
+  t.check(messages(halves("tsp")), []);
+  t.check(messages(halves("Tbsp")), ["warning: The portions of \"salt\" add up to more than the 1 Tbsp listed"]);
+  t.check(messages("{% step %}Mix.{% /step %} {% step %}Bake.{% /step %}"), [
+    "warning: Two steps are on one line; start each step on its own line, or marking one marks the other",
+  ]);
   t.check(messages(listed, ["egg", "beef"]), [
     "error: core-ingredients names \"egg\", whose amount \"1-2\" is not a single number",
     "error: core-ingredients names \"beef\", which is not an ingredient id",

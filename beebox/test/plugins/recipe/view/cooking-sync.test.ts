@@ -99,3 +99,16 @@ void test("A card left open forgets progress a day old", async (t) => {
   tablet.sync.expire();
   t.check(tablet.done(), []);
 });
+
+// ## A mark that never saved is a day old too
+void test("A mark made offline yesterday does not join today's cooking", async (t) => {
+  const { host, files } = fileHost();
+  let now = START;
+  const tablet = device(files, () => now);
+  host.offline = true;
+  await tablet.sync.change(mark("a"));
+  now = START + 25 * 60 * 60 * 1000;
+  host.offline = false;
+  await tablet.sync.change(mark("b"));
+  t.check(parseCooking(host.text ?? "", now)?.done, ["b"]);
+});

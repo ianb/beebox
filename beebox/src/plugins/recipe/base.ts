@@ -106,7 +106,8 @@ Markdoc-annotated markdown. Vocabulary:
   - An amount in plain words inside a step does not scale, and the view says
     so. Where a step repeats a total ("the remaining 1 Tbsp oil"), use an
     \`ingredient\` tag there, with no \`id\`. An amount for each piece or
-    serving ("2 Tbsp filling per wrapper") must not scale: leave it as words.
+    serving ("2 Tbsp filling per wrapper") must not scale: leave it as words,
+    and repeat it in the operation's \`do\`, which is all the table shows.
 - \`{% step %}First, do this thing.{% /step %}\` — one step of the
   recipe. Numbered automatically by the recipe view (CSS counter).
 - \`{% op do="cream" with=["butter", "sugar"] %}Cream the butter and

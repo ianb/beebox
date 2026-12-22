@@ -51,7 +51,11 @@ export interface Step {
   operations: string[];
 }
 
+/** What the recipe makes: the number that scales, and the words around it. */
+export interface Yield { amount: string; text: string }
+
 export interface RecipeModel {
+  yields: Yield[];
   ingredients: Ingredient[];
   operations: Operation[];
   steps: Step[];
@@ -133,11 +137,13 @@ function stepKey(node: Node, taken: ReadonlySet<string>): string {
 }
 
 export function readRecipe(body: string): RecipeModel {
-  const model: RecipeModel = { ingredients: [], operations: [], steps: [] };
+  const model: RecipeModel = { yields: [], ingredients: [], operations: [], steps: [] };
   const stepKeys = new Set<string>();
   const visit = (node: Node, inside: { step: number | null; operation: boolean }): void => {
     let next = inside;
-    if (node.tag === "ingredient") {
+    if (node.tag === "yield") {
+      model.yields.push({ amount: attr(node, "amount"), text: squeeze(textOf(node, NOTHING)) });
+    } else if (node.tag === "ingredient") {
       model.ingredients.push({
         id: attr(node, "id") || null,
         amount: attr(node, "amount"),

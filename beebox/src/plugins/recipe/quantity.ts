@@ -84,10 +84,13 @@ function nearestOf(x: number, fractions: readonly number[]): number {
   return whole + fractions.reduce((best, f) => (Math.abs(rest - f) < Math.abs(rest - best) - 1e-12 ? f : best), 0);
 }
 
-/** The nearest kitchen measure; never zero. */
-function nearestKitchen(x: number): number {
+/** Teaspoons go to the eighth: 3/8 is a quarter and an eighth. */
+const TEASPOONS = [...KITCHEN, 3 / 8, 5 / 8, 7 / 8];
+
+/** The nearest measure of `fractions`; never zero. */
+function nearestMeasure(x: number, fractions: readonly number[]): number {
   if (x < 3 / 32) return 1 / 16;
-  return Math.max(1 / 8, nearestOf(x, KITCHEN));
+  return Math.max(1 / 8, nearestOf(x, fractions));
 }
 
 const TSP_PER: Readonly<Record<string, number>> = { tsp: 1, Tbsp: 3, cup: 48, cups: 48 };
@@ -117,6 +120,17 @@ export function scaleFromAmount(have: { amount: string; unit: string }, base: { 
   return from === undefined || to === undefined ? null : (had * from) / (written * to);
 }
 
+/** An amount as a quantity that adds up with others of its `kind`; null when it cannot be read. */
+export function comparable(amount: string, unit: string): { kind: string; value: number } | null {
+  const n = parseAmount(amount);
+  if (n === null) return null;
+  const shown = displayUnit(unit);
+  const tsp = lookup(TSP_PER, shown);
+  if (tsp !== undefined) return { kind: "volume", value: n * tsp };
+  const grams = lookup(GRAMS_PER, unitKey(unit));
+  return grams === undefined ? { kind: shown, value: n } : { kind: "weight", value: n * grams };
+}
+
 export interface Measure {
   text: string;
   /** The exact amount, when `text` is more than 2% off it. */
@@ -141,7 +155,7 @@ function rounded({ text, value, x, unit }: { text: string; value: number; x: num
 function spoons(x: number): { text: string; value: number } {
   const whole = Math.floor(x / 3 + 1e-9);
   const left = x - 3 * whole;
-  const rest = left < 1 / 16 ? 0 : nearestKitchen(left);
+  const rest = left < 1 / 16 ? 0 : nearestMeasure(left, TEASPOONS);
   if (rest === 0 || rest >= 3) {
     const tbsp = rest === 0 ? whole : whole + 1;
     return { text: `${String(tbsp)} Tbsp`, value: 3 * tbsp };
@@ -169,7 +183,7 @@ function careful(x: number, unit: string): Measure {
     return rounded({ text: withUnit(String(value), shown), value, x, unit: shown });
   }
   if (shown === "tsp" && x >= 3 - 1e-9) return rounded({ ...spoons(x), x, unit: shown });
-  const value = nearestKitchen(x);
+  const value = nearestMeasure(x, shown === "tsp" ? TEASPOONS : KITCHEN);
   if (lookup(TSP_PER, shown) === 48 && Math.abs(value - x) / x > NOTICEABLE) {
     const split = cupsAndSpoons(x, shown);
     if (split !== null) return rounded({ ...split, x, unit: shown });
@@ -207,7 +221,8 @@ function loose(x: number, unit: string): Measure {
   const shown = displayUnit(unit);
   const key = unitKey(unit);
   if (WHOLE_METRIC.has(key)) {
-    const value = x >= 20 ? Math.round(x / 5) * 5 : Math.max(1, Math.round(x));
+    const value = x >= 20 ? Math.round(x / 5) * 5 : Math.round(x);
+    if (Math.abs(value - x) / x > LOOSE) return careful(x, unit);
     return rounded({ text: withUnit(String(value), shown), value, x, unit: shown });
   }
   if (DECIMAL_METRIC.has(key)) return careful(x, unit);
@@ -240,19 +255,24 @@ export function measure({ amount, unit, scale, isLoose }: { amount: string; unit
   return round(n * scale, unit);
 }
 
+/** A number, or two joined as a range: `4`, `1 1/2`, `4–6`, `4 to 6`. */
+const NUMBER_OR_RANGE = /((?:\d+\s+)?\d+\/\d+|\d+(?:\.\d+)?)(?:(\s*[-–—]\s*|\s+to\s+)((?:\d+\s+)?\d+\/\d+|\d+(?:\.\d+)?))?/gu;
+
 /**
  * The yield's words at `scale`: the base number is replaced where it stands
- * once as a number of its own ("Makes 8 pounds"). Null when it does not, so
- * no number is pasted over prose this did not read.
+ * once as a number of its own ("Makes 8 pounds") or as an end of a range
+ * ("4–6 servings"), whose other end scales too. Null when it does not, so no
+ * number is pasted over prose this did not read.
  */
 export function scaleYield({ text, amount, scale }: { text: string; amount: string; scale: number }): string | null {
   const base = parseAmount(amount);
   if (base === null) return null;
   const words = spellFractions(text);
-  const numbers = [...words.matchAll(/(?:\d+\s+)?\d+\/\d+|\d+(?:\.\d+)?/g)].filter((found) => parseAmount(found[0]) === base);
+  const numbers = [...words.matchAll(NUMBER_OR_RANGE)].filter(([, low, , high]) => [low, high].some((end) => end !== undefined && parseAmount(end) === base));
   const [only] = numbers;
   if (only === undefined || numbers.length > 1) return null;
-  const scaled = measure({ amount, unit: "", scale, isLoose: false }).text;
+  const [, low, between, high] = only;
+  const scaled = [low, high].flatMap((end) => (end === undefined ? [] : [measure({ amount: end, unit: "", scale, isLoose: false }).text])).join(between);
   return words.slice(0, only.index) + scaled + words.slice(only.index + only[0].length);
 }
 

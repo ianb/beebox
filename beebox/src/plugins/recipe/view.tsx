@@ -19,11 +19,12 @@ import { readRecipe, type RecipeModel } from "./body-model.js";
 import { beforeKey, COOKING_LIFETIME_MS, operationStatuses, stepMarks, type CookingChange, type OperationStatus } from "./cooking.js";
 import { CookingSync, type CookingSnapshot } from "./view/cooking-sync.js";
 import { recipeProblems } from "./operations.js";
-import { parseAmount } from "./quantity.js";
+import { parseAmount, scaleYield } from "./quantity.js";
 import { recipeTags } from "./tags.js";
 import { BeforeYouStart, ProgressLine, type ProgressItem } from "./view/progress.js";
 import { ScalePanel } from "./view/scale-panel.js";
 import { RecipeTable } from "./view/table.js";
+import { FractionText } from "./view/text.js";
 import { makeRecipeComponents, RecipeContext, type RecipeState } from "./view/tags.js";
 import "./view/recipe.css";
 
@@ -124,10 +125,11 @@ function RecipeCard(props: ViewProps & { card: ViewCard }) {
         {canTable ? <LayoutSwitch layout={layout} onChange={(next) => viewHistory.replaceState({ ...viewHistory.state, layout: next })} /> : null}
       </div>
       {layout === "steps" ? <RecipeDetails frontmatter={frontmatter} /> : null}
+      {layout === "table" ? <TableYield model={model} scale={scale} /> : null}
       <BeforeYouStart items={before} done={done} onMark={onMark} />
       <ScalePanel scale={scale} by={cooking?.by ?? null} core={core} onScale={(next, by) => change({ kind: "scale", scale: next, by })} />
       <ProgressLine items={items} unsaved={unsaved} onStartOver={() => change({ kind: "start-over" })}
-        hint={layout === "table" ? "Read left to right. Tap a box when it is done; what comes next is highlighted." : null} />
+        hint={layout === "table" ? "Read left to right. Tap a box when it is done; what comes next is highlighted. Steps has the full directions." : null} />
       {layout === "table" ? <RecipeTable model={model} statuses={operations} scale={scale} onMark={onMark} /> : (
         <RecipeContext.Provider value={state}>
           <div className="bbx-recipe-body">
@@ -143,6 +145,16 @@ function RecipeCard(props: ViewProps & { card: ViewCard }) {
       ) : null}
     </div>
   );
+}
+
+/** What the recipe makes, which Steps shows from the body. */
+function TableYield({ model, scale }: { model: RecipeModel; scale: number }) {
+  if (model.yields.length === 0) return null;
+  const texts = model.yields.map(({ amount, text }) => {
+    if (scale === 1) return text;
+    return scaleYield({ text, amount, scale }) ?? `${text} (not scaled)`;
+  });
+  return <p className="text-sm text-card-soft mb-2"><FractionText text={texts.join(" · ")} /></p>;
 }
 
 function LayoutSwitch({ layout, onChange }: { layout: "steps" | "table"; onChange: (layout: "steps" | "table") => void }) {

@@ -62,7 +62,9 @@ function IngredientName({ from }: { from: Record<string, unknown> }) {
 }
 
 function IngredientInline(props: Record<string, unknown>) {
-  return <span>{hasAmount(props) ? <><TagAmount from={props} />{" "}</> : null}<IngredientName from={props} /></span>;
+  const { nextIngredients } = useContext(RecipeContext);
+  const isNext = nextIngredients.has(strProp(props, "id") ?? "");
+  return <span className="bbx-recipe-listed" data-status={isNext ? "ready" : undefined}>{hasAmount(props) ? <><TagAmount from={props} />{" "}</> : null}<IngredientName from={props} /></span>;
 }
 
 function IngredientBlock(props: Record<string, unknown>) {

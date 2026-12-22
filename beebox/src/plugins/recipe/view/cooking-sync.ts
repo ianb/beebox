@@ -3,7 +3,7 @@
  * and is written behind it; when another device wrote first, the taps not yet
  * saved are applied again on top of what it wrote.
  */
-import { applyChange, cookingPath, formatCooking, isExpired, parseCooking, type Cooking, type CookingChange } from "../cooking.js";
+import { applyChange, COOKING_LIFETIME_MS, cookingPath, formatCooking, isExpired, parseCooking, type Cooking, type CookingChange } from "../cooking.js";
 
 /** A file's identity and version, as the view host reports it. */
 export interface FileVersion { path: string; size: number; mtimeMs: number; etag: string }
@@ -22,6 +22,9 @@ export interface CookingSnapshot {
 
 const WRITE_ATTEMPTS = 5;
 
+/** A change not yet saved, and when it was made. */
+interface PendingChange { change: CookingChange; at: number }
+
 /** The version a refused write reports, null when the file is gone; undefined for any other error. */
 function conflictVersion(error: unknown): FileVersion | null | undefined {
   if (!(error instanceof Error) || error.name !== "ViewFileConflictError" || !("current" in error)) return undefined;
@@ -37,7 +40,7 @@ export class CookingSync {
   /** What the file held when last read or written, and its version. */
   private saved: Cooking | null = null;
   private version: FileVersion | "absent" = "absent";
-  private pending: CookingChange[] = [];
+  private pending: readonly PendingChange[] = [];
   private unsaved = false;
   private queue: Promise<void> = Promise.resolve();
 
@@ -63,14 +66,14 @@ export class CookingSync {
   }
 
   change(change: CookingChange): Promise<void> {
-    this.pending.push(change);
+    this.pending = [...this.pending, { change, at: this.now() }];
     this.show();
     return this.enqueue(() => this.save());
   }
 
   /** Forget progress that has reached its age while the card stayed open. */
   expire(): void {
-    if (this.saved !== null && isExpired(this.saved, this.now())) this.saved = null;
+    this.dropExpired();
     this.show();
   }
 
@@ -84,8 +87,16 @@ export class CookingSync {
     this.version = version;
   }
 
+  /** Yesterday's marks, saved or not, must not join today's. */
+  private dropExpired(): void {
+    const now = this.now();
+    if (this.saved !== null && isExpired(this.saved, now)) this.saved = null;
+    this.pending = this.pending.filter(({ at }) => now - at <= COOKING_LIFETIME_MS);
+    if (this.pending.length === 0) this.unsaved = false;
+  }
+
   private withPending(): Cooking | null {
-    return this.pending.reduce<Cooking | null>((cooking, change) => applyChange(cooking, { change, now: this.now() }), this.saved);
+    return this.pending.reduce<Cooking | null>((cooking, { change, at }) => applyChange(cooking, { change, now: at }), this.saved);
   }
 
   private show(): void {
@@ -94,13 +105,14 @@ export class CookingSync {
 
   private async save(): Promise<void> {
     for (let attempt = 0; attempt < WRITE_ATTEMPTS && this.pending.length > 0; attempt += 1) {
-      const count = this.pending.length;
+      this.dropExpired();
+      const sent = this.pending;
       const next = this.withPending();
       if (next === null) return;
       try {
         this.version = await this.files.writeFile(this.path, { content: formatCooking(next), expect: this.version });
         this.saved = next;
-        this.pending = this.pending.slice(count);
+        this.pending = this.pending.filter((change) => !sent.includes(change));
         this.unsaved = false;
       } catch (e) {
         if (!await this.recover(e)) break;

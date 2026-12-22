@@ -3,8 +3,8 @@
  * each ingredient and operation goes in the grid. Ingredients are rows;
  * operations are columns to their right, each covering the rows it acts on.
  */
-import type { Operation, OperationInput, RecipeModel } from "./body-model.js";
-import { parseAmount } from "./quantity.js";
+import type { Ingredient, Operation, OperationInput, RecipeModel } from "./body-model.js";
+import { comparable, parseAmount } from "./quantity.js";
 
 export interface RecipeProblem { severity: "error" | "warning"; message: string }
 
@@ -51,17 +51,42 @@ function inputProblems(op: Operation, known: ReadonlySet<string>): string[] {
   ];
 }
 
+/** Whether the portions taken of `whole` add up to more than there is; false when any cannot be compared. */
+function isOverdrawn(whole: Ingredient, portions: readonly OperationInput[]): boolean {
+  const total = comparable(whole.amount, whole.unit);
+  if (total === null) return false;
+  let taken = 0;
+  for (const portion of portions) {
+    if (portion.amount === undefined) continue;
+    const part = comparable(portion.amount, portion.unit ?? whole.unit);
+    if (part === null || part.kind !== total.kind) return false;
+    taken += part.value;
+  }
+  return taken > total.value * 1.02;
+}
+
+/** Steps are told apart by line, so two on one line would share a mark. */
+function crowdedSteps(model: RecipeModel): RecipeProblem[] {
+  const lines = repeated(model.steps.map((step) => String(step.line)));
+  return lines.map(() => ({ severity: "warning", message: "Two steps are on one line; start each step on its own line, or marking one marks the other" }));
+}
+
 function usageProblems(model: RecipeModel): RecipeProblem[] {
   const uses = new Map<string, OperationInput[]>();
   for (const input of model.operations.flatMap((op) => op.inputs)) {
     if (input.kind === "ref") uses.set(input.id, [...(uses.get(input.id) ?? []), input]);
   }
   const shared = [...uses].filter(([, inputs]) => inputs.length > 1 && !inputs.every(isPortion));
+  const overdrawn = model.ingredients.filter((i) => i.id !== null && isOverdrawn(i, uses.get(i.id) ?? []));
   const unused = model.ingredients.filter((i) => i.id !== null && !uses.has(i.id));
   return [
     ...shared.map(([id]): RecipeProblem => ({
       severity: "error",
       message: `"${id}" is used more than once; give each use a portion, such as {id: "${id}", amount: "1", unit: "Tbsp"} or {id: "${id}", note: "the rest"}`,
+    })),
+    ...overdrawn.map((i): RecipeProblem => ({
+      severity: "warning",
+      message: `The portions of "${i.id ?? ""}" add up to more than the ${i.amount} ${i.unit}`.trimEnd() + " listed",
     })),
     ...unused.map((i): RecipeProblem => ({ severity: "warning", message: `Ingredient "${i.id ?? ""}" is in no operation` })),
   ];
@@ -78,14 +103,15 @@ function coreProblems(model: RecipeModel, core: readonly string[]): string[] {
 /** What is wrong with a recipe's operations and core ingredients. A recipe with neither has no problems here. */
 export function recipeProblems(model: RecipeModel, core: readonly string[]): RecipeProblem[] {
   const { operations, ingredients } = model;
-  if (operations.length === 0 && core.length === 0) return [];
+  const crowded = crowdedSteps(model);
+  if (operations.length === 0 && core.length === 0) return crowded;
   const ids = ingredients.flatMap((i) => (i.id === null ? [] : [i.id]));
   const keys = operations.map((op) => op.key);
   const errors = [
     ...repeated(ids).map((id) => `Two ingredients have the id "${id}"`),
     ...coreProblems(model, core),
   ];
-  if (operations.length === 0) return errors.map((message) => ({ severity: "error", message }));
+  if (operations.length === 0) return [...errors.map((message): RecipeProblem => ({ severity: "error", message })), ...crowded];
   const known = new Set([...ids, ...keys]);
   errors.push(
     ...(keys.includes("") ? ["An operation has no label; write {% op do=\"mix\" %}"] : []),
@@ -94,7 +120,7 @@ export function recipeProblems(model: RecipeModel, core: readonly string[]): Rec
     ...operations.flatMap((op) => inputProblems(op, known)),
     ...circular(model).map((key) => `Operation "${key}" waits for its own result`),
   );
-  return [...errors.map((message): RecipeProblem => ({ severity: "error", message })), ...usageProblems(model)];
+  return [...errors.map((message): RecipeProblem => ({ severity: "error", message })), ...crowded, ...usageProblems(model)];
 }
 
 /** A cell of the grid. Columns count from 0, the ingredients. */
