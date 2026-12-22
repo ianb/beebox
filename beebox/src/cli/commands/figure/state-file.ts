@@ -2,7 +2,7 @@
 import { promises as fs } from "node:fs";
 import * as path from "node:path";
 import { figureStateFileSchema, type FigureStateFile } from "../../../shared/figure-point.js";
-import { errorMessage } from "../../../shared/error-guards.js";
+import { errnoCode, errorMessage } from "../../../shared/error-guards.js";
 import { FigureRunError } from "./run.js";
 import { POINT_LABEL } from "./run-record.js";
 
@@ -14,11 +14,8 @@ export function replayTimeout(state: FigureStateFile | undefined, plain: number)
   return state === undefined ? plain : Math.min(LONGEST_MS, Math.max(plain, state.recording.at * MS_PER_TICK));
 }
 
-function isMissing(error: unknown): boolean {
-  return error instanceof Error && "code" in error && error.code === "ENOENT";
-}
-
 export async function readFigureState(boxRoot: string, file: string): Promise<FigureStateFile> {
+  // A path the caller typed, not a card ref: the caller can read the file anyway, so a lexical check is enough.
   const abs = path.resolve(boxRoot, file.replace(/^\/+(?=_tmp\/)/u, ""));
   const rel = path.relative(boxRoot, abs);
   if (rel.startsWith("..") || path.isAbsolute(rel)) throw new FigureRunError({ detail: `--at ${file}: not inside this box` });
@@ -26,7 +23,7 @@ export async function readFigureState(boxRoot: string, file: string): Promise<Fi
   try {
     text = await fs.readFile(abs, "utf8");
   } catch (error) {
-    throw new FigureRunError({ detail: `--at ${file}: ${isMissing(error) ? "no such file" : errorMessage(error)}. A figure's state is kept for a week. If the message came just now, the page may still be saving it: try once more; after that, it could not be saved. The message's state attribute still says the tick, params and seed` });
+    throw new FigureRunError({ detail: `--at ${file}: ${errnoCode(error) === "ENOENT" ? "no such file" : errorMessage(error)}. A figure's state is kept for a week. If the message came just now, the page may still be saving it: try once more; after that, it could not be saved. The message's state attribute still says the tick, params and seed` });
   }
   let raw: unknown;
   try {
