@@ -8,10 +8,31 @@
  * (`server-root.ts`), and the hub's box picker (`src/hub/server/box-picker.ts`).
  */
 
-import { loadBoxConfig } from "../core/box/config.js";
-import { hubMetaReadsEnabled, readHubMeta } from "../core/hub-meta.js";
+import { loadBoxConfigResult } from "../core/box/config.js";
+import { forgetHubMeta, hubMetaReadsEnabled, readHubMeta } from "../core/hub-meta.js";
 import { canonicalizeEmail } from "./local-users.js";
 import { normalizeAllowedEmails } from "./box-config-write.js";
+
+/**
+ * The box's allowed emails, canonical, or `null` when this process cannot know
+ * them: a unit host's hub with no readable metadata, or a config that does not
+ * parse. `null` is not an empty list. A gate reads it as "nobody"; a caller that
+ * needs an email to be absent must refuse.
+ *
+ * A unit host's hub reads the list the box published for it, the same list as
+ * `_config/box.json` holds (`core/hub-meta.ts`). `fresh` skips the one-second
+ * cache; use it when the answer creates something that outlives the cache.
+ */
+export async function readAllowedEmails(boxRoot: string, options?: { fresh: boolean }): Promise<string[] | null> {
+  if (hubMetaReadsEnabled()) {
+    if (options?.fresh === true) forgetHubMeta(boxRoot);
+    const meta = readHubMeta(boxRoot);
+    return meta === undefined ? null : normalizeAllowedEmails(meta.allowedEmails);
+  }
+  const result = await loadBoxConfigResult(boxRoot);
+  if (result.status === "invalid") return null;
+  return result.status === "absent" ? [] : normalizeAllowedEmails(result.config.allowedEmails ?? []);
+}
 
 /**
  * True when `email` may access the box at `boxRoot`: always true for the
@@ -30,10 +51,7 @@ export async function canAccessBox({
 }): Promise<boolean> {
   const canonicalEmail = canonicalizeEmail(email);
   if (ownerEmail && canonicalEmail === canonicalizeEmail(ownerEmail)) return true;
-  // A unit host's hub reads the list the box published for it, the same list
-  // as `_config/box.json` holds (`core/hub-meta.ts`); no metadata, no access.
-  const listed = hubMetaReadsEnabled() ? readHubMeta(boxRoot)?.allowedEmails ?? [] : (await loadBoxConfig(boxRoot)).allowedEmails ?? [];
-  return normalizeAllowedEmails(listed).includes(canonicalEmail);
+  return (await readAllowedEmails(boxRoot))?.includes(canonicalEmail) === true;
 }
 
 /**

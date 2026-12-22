@@ -200,3 +200,9 @@ export async function grantBoxAccess(options: {
     },
   });
 }
+
+/** Grant from the process that owns the box's files; a failed commit is logged, the grant stands. */
+export async function grantDirectly(box: { boxRoot: string }, email: string): Promise<void> {
+  const { commitError } = await grantBoxAccess({ boxRoot: box.boxRoot, email });
+  if (commitError) console.error(`[box-access] access granted but Git commit failed for ${box.boxRoot}/${CONFIG_RELATIVE_PATH}:`, commitError);
+}

@@ -9,14 +9,10 @@ import { agentAuthAdminProcedures } from "./agent-auth.js";
 import { openrouterAdminProcedures } from "./openrouter.js";
 import { errnoCode } from "../../../../shared/error-guards.js";
 import { createRealTailscaleDeps, deriveTailscaleBaseUrl, parseServeConfig } from "../../../../services/tailscale.js";
-import { CONFIG_RELATIVE_PATH, normalizeAllowedEmails, PiDefaultModelRequiredError, updateBoxConfigFields } from "../../../box-config-write.js";
+import { CONFIG_RELATIVE_PATH, grantDirectly, normalizeAllowedEmails, PiDefaultModelRequiredError, updateBoxConfigFields } from "../../../box-config-write.js";
 import { isConfigurableModel, loadAddedModels } from "../../../../core/box/config.js";
-import { canonicalizeEmail, getLocalUser } from "../../../local-users.js";
+import { getOwnerEmail } from "../../../auth.js";
 import { gmailAdminProcedures } from "./gmail.js";
-import { inviteAdminProcedures } from "./invites.js";
-import { passwordResetAdminProcedures } from "./password-resets.js";
-import { describeAllowedUsers } from "./user-details.js";
-import { getLoginGoogleClientCreds } from "../../../../google/auth.js";
 import { normalizeModelId } from "../../../../shared/model-ids.js";
 import { openRouterKeyUsable } from "../../../../core/openrouter.js";
 import { AGENT_ENGINES, type AgentEngine } from "../../../../shared/agent-models.js";
@@ -59,8 +55,6 @@ const boxConfigSchema = z.object({
 
 /** Per-box admin router (box config). */
 export const adminRouter = router({
-  ...inviteAdminProcedures,
-  ...passwordResetAdminProcedures,
   ...gmailAdminProcedures,
 
   boxConfig: ownerProcedure.query(async ({ ctx }) => {
@@ -78,22 +72,13 @@ export const adminRouter = router({
       }
       config = boxConfigSchema.parse({});
     }
-    const allowedEmails = normalizeAllowedEmails(config.allowedEmails);
-    const configuredOwnerEmail = process.env.BBX_OWNER_EMAIL
-      ? canonicalizeEmail(process.env.BBX_OWNER_EMAIL)
-      : null;
-    const userDetails = describeAllowedUsers({ allowedEmails, configuredOwnerEmail });
     return {
       boxSlug: ctx.boxSlug,
-      allowedEmails,
-      allowedUserDetails: userDetails.allowedUserDetails,
-      localPasswordStatus: userDetails.localPasswordStatus,
-      passwordResetEligibleEmails: userDetails.allowedUserDetails
-        .filter((user) => user.resetEligible)
-        .map((user) => user.email),
+      // Which of these have a local account is the login process's to say
+      // (`routes/auth/account-admin.ts`): a box may not see the account store.
+      allowedEmails: normalizeAllowedEmails(config.allowedEmails),
       publicUrl: config.publicUrl,
-      ownerEmail: userDetails.ownerEmail,
-      googleLoginConfigured: getLoginGoogleClientCreds() !== null,
+      ownerEmail: getOwnerEmail(),
       googleServices: config.googleServices,
       agentEngine: config.agentEngine,
       agentModel: config.agentModel === undefined ? null : normalizeModelId(config.agentModel),
@@ -108,11 +93,15 @@ export const adminRouter = router({
     };
   }),
 
-  localAccountStatus: ownerProcedure
-    .input(z.object({ email: z.string().max(254) }))
-    .query(({ input }) => {
-      const email = canonicalizeEmail(input.email);
-      return { exists: getLocalUser(email) !== null };
+  /**
+   * Add one email to the allowed list. The hub calls this as the owner when an
+   * invite is accepted (`hub/server/box-grant.ts`), because it cannot write here.
+   */
+  grantAccess: ownerProcedure
+    .input(z.object({ email: z.string().max(254).refine((email) => email.includes("@")) }))
+    .mutation(async ({ input, ctx }) => {
+      await grantDirectly({ boxRoot: ctx.boxRoot }, input.email);
+      return { email: input.email };
     }),
 
   updateBoxConfig: ownerProcedure

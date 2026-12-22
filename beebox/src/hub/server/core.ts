@@ -9,7 +9,8 @@
  * trust model (hub trusted, boxes mutually untrusting) only the hub may
  * hold that secret. So the hub is the one place that reads the session
  * cookie; every proxied request first has any client-supplied `x-bbx-*`
- * header stripped (the spoof wall), then gets a hub-injected, secret-gated
+ * header stripped (the spoof wall) and its session cookie removed (a box that
+ * held it could replay it here as that person), then gets a hub-injected, secret-gated
  * identity header attached (`x-bbx-authenticated-email` or, when hub-wide
  * auth is off, `x-bbx-hub-auth: off`) alongside `x-bbx-hub-secret` -- see
  * `src/webapp/auth.ts`'s `resolveRequestIdentity` for the child side of
@@ -33,8 +34,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { isRecord } from "../../shared/is-record.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { proxyTarget, type Endpoint, type EndpointProvider } from "../endpoints.js";
+import { proxyTarget, resolveEndpoint, type Endpoint, type EndpointProvider } from "../endpoints.js";
 import type { BoxRuntimeStatus } from "../box-status.js";
+import { grantThroughBox } from "./box-grant.js";
 import { registerBoxPicker } from "./box-picker.js";
 import { registerAuthSurface } from "../../webapp/routes/auth/register.js";
 import { registerDocumentSecurityHeaders } from "../../webapp/document-security-headers.js";
@@ -45,7 +47,7 @@ import { canAccessBox } from "../../webapp/box-access.js";
 import { HASHED_ASSET_STATIC_OPTIONS } from "../../webapp/static-cache.js";
 import { loginRedirect, injectBasePrefix } from "../../webapp/base-prefix.js";
 import { hasScanAuth } from "./scan-gate.js";
-import { agentAuthed, browserPassAuthed, mobileAuthed as boxMobileAuthed, mobileBearerAuthed, passBoxLookup, stripForeignPasses, takeBrowserPass } from "./box-credentials.js";
+import { agentAuthed, browserPassAuthed, mobileAuthed as boxMobileAuthed, mobileBearerAuthed, passBoxLookup, stripForeignPasses, stripSessionCookie, takeBrowserPass } from "./box-credentials.js";
 import { verifyBrowseKey } from "../../core/browse-key.js";
 import type { BoxSpec } from "../../webapp/server-types.js";
 import { PACKAGE_ROOT } from "../../lib/package-root.js";
@@ -191,26 +193,6 @@ async function respondHubBoxes(opts: {
   return { boxes: await listAccessibleBoxes(boxes, identity.email) };
 }
 
-/**
- * The single resolve path EVERY proxied HTTP route (the catch-all below and
- * the dedicated `/auth/google-services/callback` route) must use. A lazy
- * provider's `ensureRunning` already both cold-starts a stopped box AND
- * refreshes its idle timer when it's already running (`Supervisor.
- * ensureRunning`'s `touch()` call on the "running" branch) -- so routing
- * `get()`-then-`ensureRunning()`-on-miss (the pre-fix shape) only cold-starts
- * but never refreshes activity for a box that's already up, letting an
- * actively-used box's idle timer expire out from under live traffic. Always
- * preferring `ensureRunning` when the provider offers it fixes that with no
- * new provider surface; a provider without it (e.g. a test's
- * `staticEndpointProvider`) falls back to plain `get()`, unchanged from
- * before. WS upgrades deliberately do NOT go through this helper -- see the
- * "upgrade" handler below for why.
- */
-async function resolveEndpoint(slug: string, endpoints: EndpointProvider): Promise<Endpoint | undefined> {
-  if (endpoints.ensureRunning) return endpoints.ensureRunning(slug);
-  return endpoints.get(slug);
-}
-
 const HUB_HEADER_PREFIX = "x-bbx-";
 
 /** The spoof wall: no client-supplied `x-bbx-*` header ever reaches a box —
@@ -233,18 +215,22 @@ interface HubAuthDecision {
  * The one place that decides what a proxied request tells the child about
  * identity. Shared between the plain-HTTP path (Fastify catch-all route)
  * and the WS-upgrade path (raw `http.IncomingMessage`) so they can't drift.
+ * It takes the session cookie off `headers` whatever it decides, so no path to
+ * a box can forward one.
  */
-function decideHubAuth({
-  cookieHeader,
+function takeHubAuth({
+  headers,
   browseAuthed,
   hubSecret,
   openAccess,
 }: {
-  cookieHeader: string | undefined;
+  headers: http.IncomingHttpHeaders;
   browseAuthed: boolean;
   hubSecret: string;
   openAccess: boolean;
 }): HubAuthDecision {
+  const cookieHeader = headers.cookie;
+  stripSessionCookie(headers);
   // The hub advertises `x-bbx-hub-auth: off` to its children ONLY when the hub
   // was constructed with `openAccess: true` — i.e. hub-wide open mode. No CLI
   // path sets it (test seam only); Google configuration never decided this.
@@ -334,7 +320,7 @@ export async function createHubServer(options: HubServerOptions): Promise<http.S
   // Login lives at the hub for the whole fleet (Track D, chunk D2) --
   // reuses the SAME routes a standalone box server registers, so there's
   // no second OAuth implementation to drift from the box's.
-  await registerAuthSurface(app, { boxes, publicUrlFallback: baseUrl });
+  await registerAuthSurface(app, { boxes, grantAccess: grantThroughBox({ endpoints, secretFor }), publicUrlFallback: baseUrl });
 
   // The box picker at "/" — serves the SPA's styled box-selection page (with a
   // minimal server-rendered fallback when the bundle isn't built).
@@ -443,7 +429,7 @@ export async function createHubServer(options: HubServerOptions): Promise<http.S
     // so it neither wakes a box nor reveals whether the slug is configured.
     stripHubHeaders(request.raw.headers);
     stripForeignPasses(request.raw.headers, passBoxFor(boxSlug || null));
-    const decision = decideHubAuth({ cookieHeader: request.headers.cookie, browseAuthed: verifyBrowseKey(request.headers), hubSecret: secretFor(boxSlug || null), openAccess });
+    const decision = takeHubAuth({ headers: request.raw.headers, browseAuthed: verifyBrowseKey(request.headers), hubSecret: secretFor(boxSlug || null), openAccess });
     if (!decision.authorized) {
       return loginRedirect(request, reply);
     }
@@ -457,7 +443,7 @@ export async function createHubServer(options: HubServerOptions): Promise<http.S
     // complete a Google token grant for someone else's box. When hub auth is on
     // (an email is present), an unknown slug and a box the caller can't access
     // return the SAME 403 so neither box existence nor access is enumerable.
-    // When hub auth is off (`decideHubAuth` authorized with no email), it's
+    // When hub auth is off (`takeHubAuth` authorized with no email), it's
     // single-operator open mode -- no fleet to enumerate, pass-through stands.
     const email = decision.headersToSet[HUB_EMAIL_HEADER];
     if (email) {
@@ -506,7 +492,7 @@ export async function createHubServer(options: HubServerOptions): Promise<http.S
       || (slug !== null && await hasBearerAuth(request, { slug, reqPath, boxRoot: boxRootBySlug.get(slug) }));
 
     stripHubHeaders(request.raw.headers);
-    const decision = decideHubAuth({ cookieHeader: request.headers.cookie, browseAuthed: slug !== null && verifyBrowseKey(request.headers), hubSecret: secretFor(slug), openAccess });
+    const decision = takeHubAuth({ headers: request.raw.headers, browseAuthed: slug !== null && verifyBrowseKey(request.headers), hubSecret: secretFor(slug), openAccess });
     if (!isMobilePairingRedeem && !perBoxAuthed && !decision.authorized) {
       if (isApiUrl(reqPath)) {
         return reply.status(401).send({ error: "Not authenticated" });
@@ -568,7 +554,7 @@ export async function createHubServer(options: HubServerOptions): Promise<http.S
     const machineAuthed = takeBrowserPass(req.headers, passBoxFor(slug)) || mobileAuthed;
 
     stripHubHeaders(req.headers);
-    const decision = decideHubAuth({ cookieHeader: req.headers.cookie, browseAuthed: slug !== null && verifyBrowseKey(req.headers), hubSecret: secretFor(slug), openAccess });
+    const decision = takeHubAuth({ headers: req.headers, browseAuthed: slug !== null && verifyBrowseKey(req.headers), hubSecret: secretFor(slug), openAccess });
     if (!machineAuthed && !decision.authorized) {
       socket.write("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
       socket.destroy();

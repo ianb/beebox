@@ -150,9 +150,9 @@ the two to avoid a collision.
 ### First-run account (auth is on, even in dev)
 
 A dev box is authenticated — the first time you open it you'll hit a login
-wall. Create your account once with `bbx auth create-user` (or open the
+wall. Create your account once with `bbx engine auth create-user` (or open the
 `First-run setup: …/auth/setup?token=…` URL the server prints to its console on
-first boot). The credential store is home-level (`~/.beebox-auth.json`), so one
+first boot). The credential store is home-level (`~/.bbx-auth.json`), so one
 account works across every worktree's dev server — you set it up once.
 
 After the owner account exists, its Admin page can issue 15-minute, single-use

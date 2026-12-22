@@ -10,10 +10,11 @@ import { any, isoDate, not, str } from "@ianbicking/tap-check/check";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { InjectOptions } from "fastify";
+import Fastify, { type InjectOptions } from "fastify";
 import { makeTestServer } from "../../helpers/test-route-server.js";
-import { createFirstUser, listUsers } from "../../../src/webapp/local-users.js";
-import { mintAuthInvite } from "../../../src/webapp/auth-capabilities.js";
+import { registerAuthSurface } from "../../../src/webapp/routes/auth/register.js";
+import { createFirstUser, listUsers, removeUser } from "../../../src/webapp/local-users.js";
+import { mintAuthInvite } from "../../../src/webapp/routes/auth/capabilities.js";
 import { loginThrottle } from "../../../src/webapp/routes/auth/login-throttle.js";
 
 process.env.BBX_AUTH_SCRYPT_N = "1024";
@@ -32,6 +33,8 @@ function storedUser(fields: { email: string; name: string; role: "owner" | "memb
 
 /** The sanitized failure page, and the line the server logs for a corrupt credential store. */
 const UNAVAILABLE_PAGE = inviteTitle("Invite unavailable");
+/** A 503: the link may still be good, so the page says to try again. */
+const RETRY_PAGE = inviteTitle("Invite could not be checked");
 function corruptStoreLog(authFile: string) {
   return [
     [
@@ -118,7 +121,7 @@ void test("A pinned invite creates a member and grants only its target box", asy
     password: "member-password",
     confirmPassword: "member-password",
   }));
-  t.check({ status: missingOwner.statusCode, payload: missingOwner.payload }, { status: 503, payload: UNAVAILABLE_PAGE });
+  t.check({ status: missingOwner.statusCode, payload: missingOwner.payload }, { status: 503, payload: RETRY_PAGE });
 
   process.env.BBX_OWNER_EMAIL = "Owner@Example.COM";
 
@@ -207,7 +210,7 @@ void test("A pinned invite creates a member and grants only its target box", asy
     { status: corruptAuth.statusCode, payload: corruptAuth.payload, logged: acceptanceErrors },
     {
       status: 503,
-      payload: UNAVAILABLE_PAGE,
+      payload: RETRY_PAGE,
       logged: corruptStoreLog(authFile),
     },
   );
@@ -220,7 +223,7 @@ void test("A pinned invite creates a member and grants only its target box", asy
 
   await writeFile(`${process.env.BBX_AUTH_FILE}.invites.json`, "not json", { mode: 0o600 });
   const corruptStore = await ctx.server.inject({ method: "GET", url: `/auth/invite?token=${minted.token}` });
-  t.check({ status: corruptStore.statusCode, payload: corruptStore.payload }, { status: 503, payload: UNAVAILABLE_PAGE });
+  t.check({ status: corruptStore.statusCode, payload: corruptStore.payload }, { status: 503, payload: RETRY_PAGE });
 
   loginThrottle.reset();
   const corruptPost = await ctx.server.inject(inviteForm({
@@ -229,7 +232,7 @@ void test("A pinned invite creates a member and grants only its target box", asy
     password: "member-password",
     confirmPassword: "member-password",
   }));
-  t.check({ status: corruptPost.statusCode, payload: corruptPost.payload }, { status: 503, payload: UNAVAILABLE_PAGE });
+  t.check({ status: corruptPost.statusCode, payload: corruptPost.payload }, { status: 503, payload: RETRY_PAGE });
   t.check(corruptPost.payload, not(any(String).includes(authFile)));
   t.check(corruptPost.payload, not(any(String).includes("corrupt")));
 });
@@ -281,7 +284,7 @@ void test("A box-config failure leaves an explicit, signed-out partial account",
       users: [storedUser({ email: "owner@example.com", name: "Owner", role: "owner" }), storedUser({ email: "partial@example.com", name: "Partial", role: "member" })],
       logged: [
         [
-          "[auth-invite] account created but box config write failed for partial@example.com:",
+          "[auth-invite] account created but the box access grant failed for partial@example.com:",
           {
             name: "BoxConfigWriteError",
             message: "Box configuration is unreadable; refusing to replace it.",
@@ -368,4 +371,77 @@ void test("Open invites cannot claim an owner or an already-authorized identity"
   t.check({ status: allowlistedClaim.statusCode, payload: allowlistedClaim.payload }, { status: 410, payload: UNAVAILABLE_PAGE });
 
   t.check(listUsers(), [storedUser({ email: "owner@example.com", name: "Owner", role: "owner" })]);
+});
+
+// ## An open invite waits when a box's allowed list is unreadable
+//
+// The list says whether an address already belongs to a Google user. Unknown is
+// not "no": the claim is refused, and the link survives for a retry.
+void test("An open invite waits when a box's allowed list is unreadable", async (t) => {
+  const authDir = await mkdtemp(join(tmpdir(), "bbx-invite-unknown-"));
+  process.env.BBX_AUTH_SCRYPT_N = "1024";
+  process.env.BBX_SESSION_SECRET = "invite-route-test-secret";
+  process.env.BBX_AUTH_FILE = join(authDir, "auth.json");
+  process.env.BBX_OWNER_EMAIL = "owner@example.com";
+  const ctx = await makeTestServer({ openAccess: false });
+  const quiet = { error: console.error, warn: console.warn };
+  t.teardown(async () => {
+    Object.assign(console, quiet);
+    await ctx.cleanup();
+    await rm(authDir, { recursive: true, force: true });
+    delete process.env.BBX_AUTH_FILE;
+    delete process.env.BBX_OWNER_EMAIL;
+    loginThrottle.reset();
+  });
+  const invite = await mintAuthInvite({ boxRoot: ctx.boxRoot, createdBy: "owner@example.com" });
+  const accept = () => ctx.server.inject(inviteForm({
+    token: invite.token,
+    email: "google@example.com",
+    name: "Guest",
+    password: "member-password",
+    confirmPassword: "member-password",
+  }));
+
+  await ctx.seed("_config/box.json", "not json");
+  console.error = () => {};
+  console.warn = () => {};
+  const refused = await accept();
+  t.check({ status: refused.statusCode, payload: refused.payload, users: listUsers() }, { status: 503, payload: RETRY_PAGE, users: [] });
+
+  await ctx.seed("_config/box.json", "{ }");
+  t.check((await accept()).statusCode, 302);
+});
+
+// ## An account removed while the box is granting access gets no session
+//
+// A sleeping box can take seconds to answer. A session made after a removal
+// would carry no account generation, and so would read as a Google sign-in.
+void test("An account removed while the box is granting access gets no session", async (t) => {
+  const authDir = await mkdtemp(join(tmpdir(), "bbx-invite-removed-"));
+  process.env.BBX_AUTH_FILE = join(authDir, "auth.json");
+  process.env.BBX_OWNER_EMAIL = "owner@example.com";
+  const app = Fastify({ logger: false });
+  t.teardown(async () => {
+    await app.close();
+    await rm(authDir, { recursive: true, force: true });
+    delete process.env.BBX_AUTH_FILE;
+    delete process.env.BBX_OWNER_EMAIL;
+    loginThrottle.reset();
+  });
+  await app.register(import("@fastify/cookie"));
+  await registerAuthSurface(app, {
+    boxes: [{ slug: "test", boxRoot: authDir }],
+    grantAccess: (_box, email) => removeUser({ email }),
+  });
+  const invite = await mintAuthInvite({ boxRoot: authDir, createdBy: "owner@example.com", email: "member@example.com" });
+  const response = await app.inject(inviteForm({
+    token: invite.token,
+    name: "Member",
+    password: "member-password",
+    confirmPassword: "member-password",
+  }));
+  t.check(
+    { status: response.statusCode, location: response.headers.location, cookies: response.cookies },
+    { status: 302, location: "/auth/login", cookies: [] },
+  );
 });

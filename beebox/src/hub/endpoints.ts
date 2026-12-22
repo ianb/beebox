@@ -75,6 +75,26 @@ export interface EndpointProvider {
 }
 
 /**
+ * The single resolve path EVERY proxied HTTP route (the hub's catch-all and
+ * the dedicated `/auth/google-services/callback` route) must use. A lazy
+ * provider's `ensureRunning` already both cold-starts a stopped box AND
+ * refreshes its idle timer when it's already running (`Supervisor.
+ * ensureRunning`'s `touch()` call on the "running" branch) -- so routing
+ * `get()`-then-`ensureRunning()`-on-miss (the pre-fix shape) only cold-starts
+ * but never refreshes activity for a box that's already up, letting an
+ * actively-used box's idle timer expire out from under live traffic. Always
+ * preferring `ensureRunning` when the provider offers it fixes that with no
+ * new provider surface; a provider without it (e.g. a test's
+ * `staticEndpointProvider`) falls back to plain `get()`, unchanged from
+ * before. WS upgrades deliberately do NOT go through this helper -- see the
+ * "upgrade" handler in `server/core.ts` for why.
+ */
+export async function resolveEndpoint(slug: string, endpoints: EndpointProvider): Promise<Endpoint | undefined> {
+  if (endpoints.ensureRunning) return endpoints.ensureRunning(slug);
+  return endpoints.get(slug);
+}
+
+/**
  * A fixed-endpoint provider for tests: routing tests should never need a
  * real supervisor/child process, just a stand-in HTTP server's origin.
  */

@@ -82,8 +82,15 @@ export class OwnerExistsError extends Error {
 
 export class NoOwnerError extends Error {
   constructor() {
-    super("No owner account exists yet; create the first user before adding others.");
+    super("No owner exists yet. Create one with `bbx engine auth create-user`, or set BBX_OWNER_EMAIL if the owner signs in with Google (on a server, load the hub's env file first).");
     this.name = "NoOwnerError";
+  }
+}
+
+export class OwnerAsMemberError extends Error {
+  constructor(readonly email: string) {
+    super(`${email} is the configured owner (BBX_OWNER_EMAIL), not a member. Use \`bbx engine auth create-user\` to give the owner a local password.`);
+    this.name = "OwnerAsMemberError";
   }
 }
 

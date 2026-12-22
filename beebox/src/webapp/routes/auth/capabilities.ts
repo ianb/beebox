@@ -4,12 +4,12 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { z } from "zod";
-import { writeFileAtomic } from "../lib/atomic-write.js";
-import { errnoCode } from "../shared/error-guards.js";
-import { requestScopedLock, withFileLock } from "../lib/file-lock.js";
-import { withCardLock } from "../lib/card-lock.js";
-import { authFilePath, canonicalizeEmail } from "./local-users.js";
-import { hashToken } from "../core/token-store.js";
+import { writeFileAtomic } from "../../../lib/atomic-write.js";
+import { errnoCode } from "../../../shared/error-guards.js";
+import { requestScopedLock, withFileLock } from "../../../lib/file-lock.js";
+import { withCardLock } from "../../../lib/card-lock.js";
+import { authFilePath, canonicalizeEmail } from "../../local-users.js";
+import { hashToken } from "../../../core/token-store.js";
 
 const TOKEN_BYTES = 32;
 const CAPABILITY_TTL_MS = 15 * 60 * 1_000;

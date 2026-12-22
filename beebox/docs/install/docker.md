@@ -300,7 +300,7 @@ full design.
 ### Box login (on by default)
 
 The box requires a login. Create the first (owner) account with
-`docker compose run --rm box bbx auth create-user`, or open the first-run setup
+`docker compose run --rm box bbx engine auth create-user`, or open the first-run setup
 URL the server prints to its log. This uses the built-in local password method —
 no external service. Credentials are scrypt-hashed in `~/.bbx-auth.json` (mode
 0600) in the runtime user's home, the `home` named volume, so they survive
@@ -312,7 +312,7 @@ recipient to enter one, and the recipient sets their own password. Signed-in
 local users can change their password from Settings. If a member forgets it,
 the owner can issue a reset link beside that member in Allowed Users; the member
 chooses the replacement and their existing sessions are revoked. Owner recovery
-still uses `bbx auth set-password` in the container. Invites, resets, and credentials
+still uses `bbx engine auth set-password` in the container. Invites, resets, and credentials
 are global to this installation, while each accepted invite grants access only
 to the box that issued it.
 

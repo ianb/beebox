@@ -22,6 +22,9 @@ export interface BoxSpec {
   eventBus?: EventBus | undefined;
 }
 
+/** Add `email` to the box's allowed emails; throws when the box did not confirm it. */
+export type GrantAccess = (box: BoxSpec, email: string) => Promise<void>;
+
 export interface ServerOptions {
   port?: number | undefined;
   host?: string | undefined;

@@ -16,7 +16,7 @@
  *   fleet-wide startup break (e.g. a shared native-module ABI mismatch — the
  *   2026-07-16 incident) is invisible to it. The deploy can't drive a box
  *   through the normal proxy path — that's behind the session-cookie auth wall
- *   (`decideHubAuth`), and the diag key alone gets redirected to login — so
+ *   (`takeHubAuth`), and the diag key alone gets redirected to login — so
  *   this route drives `ensureRunning` server-side, THEN fetches the box's own
  *   `/healthz` (authenticated, requiring 200) so "canary ok" means the box
  *   answered its health endpoint, not merely that a socket accepted a

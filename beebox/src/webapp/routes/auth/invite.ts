@@ -4,19 +4,18 @@ import * as crypto from "node:crypto";
 import * as path from "node:path";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import type { BoxSpec } from "../../server-types.js";
+import type { BoxSpec, GrantAccess } from "../../server-types.js";
 import {
   AuthCapabilityStoreError,
   consumeAuthInvite,
   inspectAuthInvite,
   type AuthInvite,
-} from "../../auth-capabilities.js";
+} from "./capabilities.js";
 import { getOwnerEmail } from "../../auth.js";
-import { grantBoxAccess, normalizeAllowedEmails } from "../../box-config-write.js";
-import { loadBoxConfig } from "../../../core/box/config.js";
-import { renderInvitePage, renderInvitePartialPage, renderInviteUnavailablePage } from "./invite-page.js";
-import { addInvitedMemberWithPasswordHash, canonicalizeEmail, listUsers } from "../../local-users.js";
-import { hashPassword } from "../../local-users-scrypt.js";
+import { readAllowedEmails } from "../../box-access.js";
+import { renderInvitePage, renderInvitePartialPage, renderInviteRetryPage, renderInviteUnavailablePage } from "./invite-page.js";
+import { addInvitedMemberWithPasswordHash, canonicalizeEmail, getLocalUser, listUsers, type LocalUser } from "../../local-users.js";
+import { hashPassword, type StoredScrypt } from "../../local-users-scrypt.js";
 import { resetLocalUserCache } from "../../local-users-cache.js";
 import { loginThrottle } from "./login-throttle.js";
 import { readBasePrefix } from "../../base-prefix.js";
@@ -29,6 +28,18 @@ const inviteFieldsSchema = z.object({
   password: z.string().min(8).max(1024),
   confirmPassword: z.string().max(1024),
 });
+
+export interface AuthInviteRouteOptions {
+  boxes: BoxSpec[];
+  grantAccess: GrantAccess;
+}
+
+class AllowedEmailsUnknownError extends Error {
+  constructor(slug: string) {
+    super(`The allowed emails of box/${slug} are unreadable; refusing to treat an address as unclaimed.`);
+    this.name = "AllowedEmailsUnknownError";
+  }
+}
 
 function responseHeaders(reply: FastifyReply): FastifyReply {
   return reply.header("Cache-Control", "no-store").header("Referrer-Policy", "no-referrer");
@@ -71,8 +82,9 @@ async function openEmailIsClaimable(options: { boxes: BoxSpec[]; email: string }
   if (email === getOwnerEmail()) return false;
   if (listUsers().some((user) => user.email === email)) return false;
   for (const box of options.boxes) {
-    const config = await loadBoxConfig(box.boxRoot);
-    if (normalizeAllowedEmails(config.allowedEmails ?? []).includes(email)) return false;
+    const allowed = await readAllowedEmails(box.boxRoot, { fresh: true });
+    if (allowed === null) throw new AllowedEmailsUnknownError(box.slug);
+    if (allowed.includes(email)) return false;
   }
   return true;
 }
@@ -111,11 +123,47 @@ function genericFailure(options: {
 }
 
 function storeUnavailable(reply: FastifyReply): FastifyReply {
-  return responseHeaders(reply).status(503).type("text/html").send(renderInviteUnavailablePage());
+  return responseHeaders(reply).status(503).type("text/html").send(renderInviteRetryPage());
 }
 
-async function acceptInvite(options: {
-  boxes: BoxSpec[];
+/** Hash under the global slot, held for the hash alone: a slow box must not block other logins. */
+async function hashInSlot(password: string): Promise<StoredScrypt> {
+  try {
+    return await hashPassword(password);
+  } finally {
+    loginThrottle.releaseHashSlot();
+  }
+}
+
+/** The account exists: add it to the box, then sign its person in. */
+async function openBoxFor(options: {
+  grantAccess: GrantAccess;
+  request: FastifyRequest;
+  reply: FastifyReply;
+  box: BoxSpec;
+  member: LocalUser;
+}): Promise<FastifyReply> {
+  const { grantAccess, request, reply, box, member } = options;
+  const { email } = member;
+  const prefix = readBasePrefix(request.headers);
+  resetLocalUserCache();
+  try {
+    await grantAccess(box, email);
+  } catch (error) {
+    console.error(`[auth-invite] account created but the box access grant failed for ${email}:`, error);
+    return responseHeaders(reply).status(503).type("text/html").send(renderInvitePartialPage(email));
+  }
+  loginThrottle.recordSuccess({ ip: request.ip, email });
+  // The grant can take as long as a box takes to start. An account removed or
+  // reset meanwhile must not get a session made from its new state.
+  resetLocalUserCache();
+  const current = getLocalUser(email);
+  if (current?.gen !== member.gen || current.created !== member.created) return responseHeaders(reply).redirect(`${prefix}/auth/login`);
+  setSessionCookie(reply, { request, user: { email: member.email, name: member.name } });
+  return responseHeaders(reply).redirect(`${prefix}/${box.slug}/`);
+}
+
+async function acceptInvite(options: AuthInviteRouteOptions & {
   request: FastifyRequest;
   reply: FastifyReply;
 }): Promise<FastifyReply> {
@@ -171,46 +219,35 @@ async function acceptInvite(options: {
     return genericFailure({ reply, prefix, token, status: 429 });
   }
 
+  const scrypt = await hashInSlot(fields.password);
+  const ownerEmail = getOwnerEmail();
+  if (!ownerEmail) return storeUnavailable(reply);
+  const stillClaimable = inspected.invite.email
+    ? email !== ownerEmail && !listUsers().some((user) => user.email === email)
+    : await openEmailIsClaimable({ boxes, email });
+  if (!stillClaimable) return genericFailure({ reply, prefix, token });
+  let consumed;
   try {
-    const scrypt = await hashPassword(fields.password);
-    const ownerEmail = getOwnerEmail();
-    if (!ownerEmail) return storeUnavailable(reply);
-    const stillClaimable = inspected.invite.email
-      ? email !== ownerEmail && !listUsers().some((user) => user.email === email)
-      : await openEmailIsClaimable({ boxes, email });
-    if (!stillClaimable) return genericFailure({ reply, prefix, token });
-    let consumed;
-    try {
-      consumed = await consumeAuthInvite({ token });
-    } catch (error) {
-      if (error instanceof AuthCapabilityStoreError) return storeUnavailable(reply);
-      throw error;
-    }
-    if (consumed.status !== "consumed") {
-      return responseHeaders(reply).status(410).type("text/html").send(renderInviteUnavailablePage());
-    }
-    const member = await addInvitedMemberWithPasswordHash({ email, name: fields.name, scrypt });
-    resetLocalUserCache();
-    let grant;
-    try {
-      grant = await grantBoxAccess({ boxRoot: box.boxRoot, email });
-    } catch (error) {
-      console.error(`[auth-invite] account created but box config write failed for ${email}:`, error);
-      return responseHeaders(reply).status(503).type("text/html").send(renderInvitePartialPage(email));
-    }
-    if (grant.commitError) {
-      console.error(`[auth-invite] access granted but Git commit failed for ${box.boxRoot}/_config/box.json:`, grant.commitError);
-    }
-    loginThrottle.recordSuccess({ ip: request.ip, email });
-    setSessionCookie(reply, { request, user: { email: member.email, name: member.name } });
-    return responseHeaders(reply).redirect(`${prefix}/${box.slug}/`);
-  } finally {
-    loginThrottle.releaseHashSlot();
+    consumed = await consumeAuthInvite({ token });
+  } catch (error) {
+    if (error instanceof AuthCapabilityStoreError) return storeUnavailable(reply);
+    throw error;
   }
+  if (consumed.status !== "consumed") {
+    return responseHeaders(reply).status(410).type("text/html").send(renderInviteUnavailablePage());
+  }
+  let member;
+  try {
+    member = await addInvitedMemberWithPasswordHash({ email, name: fields.name, scrypt });
+  } catch (error) {
+    // The link is spent, so "try again" would be wrong.
+    console.error(`[auth-invite] invite consumed but no account was created for ${email}:`, error);
+    return responseHeaders(reply).status(503).type("text/html").send(renderInviteUnavailablePage());
+  }
+  return openBoxFor({ ...options, box, member });
 }
 
-async function acceptInviteSafely(options: {
-  boxes: BoxSpec[];
+async function acceptInviteSafely(options: AuthInviteRouteOptions & {
   request: FastifyRequest;
   reply: FastifyReply;
 }): Promise<FastifyReply> {
@@ -222,7 +259,8 @@ async function acceptInviteSafely(options: {
   }
 }
 
-export async function registerAuthInviteRoutes(server: FastifyInstance, boxes: BoxSpec[]): Promise<void> {
+export async function registerAuthInviteRoutes(server: FastifyInstance, options: AuthInviteRouteOptions): Promise<void> {
+  const { boxes } = options;
   server.get<{ Querystring: { token?: string; error?: string } }>("/auth/invite", async (request, reply) => {
     const token = request.query.token ?? "";
     let result;
@@ -250,6 +288,6 @@ export async function registerAuthInviteRoutes(server: FastifyInstance, boxes: B
     if (!isFormRequest(request)) {
       return genericFailure({ reply, prefix: readBasePrefix(request.headers), token: "" });
     }
-    return acceptInviteSafely({ boxes, request, reply });
+    return acceptInviteSafely({ ...options, request, reply });
   });
 }

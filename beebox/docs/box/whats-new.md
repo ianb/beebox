@@ -5,6 +5,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-12-21 **Changed**: To invite someone or reset a member's password, the owner now signs in to Admin in a web browser. A paired phone can no longer do it.
 - 2026-12-21 **New**: Press the select button, then click a spot in an interactive figure. Your message carries the spot and what the figure showed, so the agent can see what you mean.
 - 2026-12-21 **Changed**: On a phone, selecting something to talk about takes one tap. There is no plus button to press afterwards.
 - 2026-12-21 **Changed**: Chat now uses Claude Opus 5.6 and Sonnet 5.6, the newest versions. A chat you set to Opus 5.5 or Sonnet 5.5 moves to 5.6 on its own.

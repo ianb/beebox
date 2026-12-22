@@ -1,6 +1,6 @@
 /** Box access list and operator-issued password resets for existing members. */
 
-import { type RouterOutput } from "../../lib/trpc/client";
+import { allowedUserKind, type AllowedUserKind } from "@shared/account-admin";
 import { useAllowedEmails, type ResetLink } from "../../hooks/useAllowedEmails";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
@@ -19,11 +19,8 @@ import { friendlyDate } from "../ui/FriendlyDate";
 
 const DESCRIPTION = "Email addresses that can access this box. Leave empty to keep the box owner-only.";
 
-type AllowedUserDetail = RouterOutput["admin"]["boxConfig"]["allowedUserDetails"][number];
-type LocalPasswordStatus = RouterOutput["admin"]["boxConfig"]["localPasswordStatus"];
-
 function AccountBadge({ kind, googleLoginConfigured }: {
-  kind: AllowedUserDetail["kind"];
+  kind: AllowedUserKind;
   googleLoginConfigured: boolean;
 }) {
   if (kind === "local-member" || kind === "local-owner") {
@@ -35,20 +32,22 @@ function AccountBadge({ kind, googleLoginConfigured }: {
   return <Badge tone="info">Needs account setup</Badge>;
 }
 
-function LocalPasswordNotice({ status }: { status: LocalPasswordStatus }) {
-  if (status === "ready") return null;
+/** No badge until the account status has loaded. */
+function UserAccountBadge({ kind, googleLoginConfigured }: { kind: AllowedUserKind | null; googleLoginConfigured: boolean }) {
+  return kind === null ? null : <AccountBadge kind={kind} googleLoginConfigured={googleLoginConfigured} />;
+}
+
+function AccountStatusNotice({ reason }: { reason: string }) {
   return (
     <div role="alert">
-      <ErrorText>
-        The local password store is unavailable. Password-account details and resets cannot be loaded.
-      </ErrorText>
+      <ErrorText>Password-account details and resets could not be loaded. {reason}</ErrorText>
     </div>
   );
 }
 
 function AllowedUserRows(options: {
   emails: string[];
-  details: Map<string, AllowedUserDetail>;
+  kindOf: (email: string) => AllowedUserKind | null;
   googleLoginConfigured: boolean;
   resettingEmail: string | null;
   removingEmail: string | null;
@@ -70,14 +69,11 @@ function AllowedUserRows(options: {
             <Stack gap="xs" className="min-w-0 flex-1">
               <Text size="sm" breakAll>{email}</Text>
               <div>
-                <AccountBadge
-                  kind={options.details.get(email)?.kind ?? "unknown"}
-                  googleLoginConfigured={options.googleLoginConfigured}
-                />
+                <UserAccountBadge kind={options.kindOf(email)} googleLoginConfigured={options.googleLoginConfigured} />
               </div>
             </Stack>
             <Row gap="md">
-              {options.details.get(email)?.resetEligible === true ? (
+              {options.kindOf(email) === "local-member" ? (
                 <InlineAction onClick={() => options.onReset(email)} disabled={options.resettingEmail === email}>
                   Reset password
                 </InlineAction>
@@ -133,6 +129,7 @@ function LoadingAllowedUsers() {
 export function AllowedEmailsSection() {
   const {
     configQuery,
+    accountsQuery,
     updateMutation,
     resetMutation,
     emails,
@@ -154,7 +151,9 @@ export function AllowedEmailsSection() {
 
   const queryError = configQuery.error?.message ?? null;
   const mutationError = resetMutation.error?.message ?? updateMutation.error?.message ?? localError;
-  const details = new Map(configQuery.data?.allowedUserDetails.map((user) => [user.email, user]));
+  const ownerEmail = configQuery.data?.ownerEmail ?? null;
+  const kindOf = (email: string) =>
+    accountsQuery.isPending ? null : allowedUserKind(email, { ownerEmail, accounts: accountsQuery.data?.accounts ?? null });
   const visibleEmails = emails.filter((email) => email !== configQuery.data?.ownerEmail);
 
   return (
@@ -168,12 +167,12 @@ export function AllowedEmailsSection() {
         </Card>
       ) : null}
 
-      {configQuery.data ? <LocalPasswordNotice status={configQuery.data.localPasswordStatus} /> : null}
+      {accountsQuery.error ? <AccountStatusNotice reason={accountsQuery.error.message} /> : null}
 
       <AllowedUserRows
         emails={visibleEmails}
-        details={details}
-        googleLoginConfigured={configQuery.data?.googleLoginConfigured === true}
+        kindOf={kindOf}
+        googleLoginConfigured={accountsQuery.data?.googleLogin === true}
         resettingEmail={resettingEmail}
         removingEmail={removingEmail}
         onReset={createReset}

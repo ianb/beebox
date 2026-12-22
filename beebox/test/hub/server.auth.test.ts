@@ -433,7 +433,7 @@ async function revocation(t: Test) {
   //
   // The hub verifies the cookie through the SAME `resolveRequestIdentity` a box uses,
   // so a cookie minted before a password change (stale `gen`) is rejected at the hub —
-  // `decideHubAuth` no longer trusts an HMAC-valid-but-revoked cookie.
+  // `takeHubAuth` no longer trusts an HMAC-valid-but-revoked cookie.
 
   await createFirstUser({ email: "owner@example.com", name: "Owner", password: "pw-original" });
   resetLocalUserCache();
