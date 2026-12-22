@@ -19,8 +19,8 @@ for: check in step 4), prints the decision sheet (`--json` for fields). Pass the
 caller's tested revision, as a SHA, in `--tested` on every run. Exit 2 (wrong place, private
 mount, bad revision) or 3 (a conflict or merge state it will not clear, named) →
 BLOCKED. Resolve one exit 3 yourself: the only conflict is `beebox/docs/box/whats-new.md`
-and both sides only added lines. Keep every line, newest date first; `pnpm install
---frozen-lockfile` if main changed the lockfile; `git add` it; `git commit --no-edit`; rerun.
+and both sides only added dated entries. Keep every line, newest date first; `pnpm install
+--frozen-lockfile` if main changed the lockfile; `git add` that file; `git commit --no-edit`; rerun.
 
 ## 2. Stragglers — the sheet lists them and commits nothing
 Caller said intentional (or obviously this session's work) → commit, with a
@@ -45,7 +45,7 @@ close-out, audit/history records, and independent merged work preserve prior pas
 Rerun only for a concrete interaction: conflict resolution, overlapping behavior, or a
 shared dependency, schema, build configuration, or test fixture this work uses.
 
-Run only affected checks: save a `bin/finish-preflight --json --no-merge` sheet (re-save after any edit), pass it to each `bin/finish-verify --sheet <file> --only
+Run only affected checks: save a `bin/finish-preflight --json --no-merge [--tested <sha>]` sheet (re-save after any edit), pass it to each `bin/finish-verify --sheet <file> --only
 tests|typecheck|lint|smoke|site` one at a time (parallel preflights contend), or named tests (`pnpm --dir beebox test <files>`). In Claude Code a call past 180 s moves to the background: wait for its completion notice; never `sleep`, poll its log, or loop on `pgrep`.
 
 The verifier reruns failing test files once in isolation. Green proceeds; a named flake (passes alone at the same
@@ -111,7 +111,7 @@ nor a reconciled candidate unless later work affects it. For each issue this wor
 implemented|wontfix|superseded --workstream <name> --note "<resolving commit; any
 divergence from what the issue proposed>"`; stage the paths it prints and fix any `check
 by hand` line. After the last public move or close, run `pnpm --dir beebox doc-graph`
-and commit its output with them, not as a later commit. Never close an issue with `needs: [manual-testing]` — only the boxholder clears
+and commit its output in the same commit. Never close an issue with `needs: [manual-testing]` — only the boxholder clears
 that. Ambiguous, or a deliberate punch-list → leave open and name it. **Private
 issues** close with the same command; commit them inside `private-issues/`.
 
@@ -157,7 +157,7 @@ FAILED — run: git -C <priv> push <remote> main` | `MERGE FAILED — branch
 worktree-<name> preserved; run: git -C <priv> merge worktree-<name>`. `RESULT:
 MERGED` still stands when the public merge landed.
 
-Issues this WORKSTREAM filed — during this finish or earlier on the branch (added
-under `issues/` in `git diff main...HEAD`, excluding `closed/`) — get a `NEW ISSUES:`
+Issues this WORKSTREAM filed (added
+under `issues/` in `git diff main...HEAD`, excluding `closed/`) get a `NEW ISSUES:`
 block as the LAST thing in the report, one `issues/<category>/<file>.md — <title>`
 per line; omit if none.

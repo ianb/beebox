@@ -15,9 +15,9 @@
 // (spelling, doc-check, the personal blocklist). Fix a refusal upstream, push,
 // and rerun with the new commit; a blocklist false positive gets a `!` allow
 // line instead. A refused run leaves its copy staged, so first discard it:
-//   git reset -q; git checkout -- dapple pnpm-lock.yaml; git clean -fdq dapple
-// (After a local trial, read the pnpm-lock.yaml diff first: the clean check
-// skips that file then, so it may hold an edit of yours.)
+//   git reset -q; git checkout -- dapple; git clean -fdq dapple
+// and restore pnpm-lock.yaml with `git checkout`. If the update replaced a local
+// trial, read that file's diff first: it can hold an edit made before the run.
 // After the commit, run the tests that read upstream's docs and API:
 //   cd beebox && pnpm exec tap 'test/core/docs-gen/**/*.test.ts' 'test/cli/commands/figure/**/*.test.ts'
 //
