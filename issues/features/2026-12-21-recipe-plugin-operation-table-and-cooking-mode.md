@@ -1,6 +1,6 @@
 ---
 title: "Recipe plugin: operation table, before-you-start, cooking progress, scale by ingredient, rounding"
-workstream: unattached
+workstream: recipe-plugin-cooking
 area: recipe
 needs: [design]
 filed-by: agent
