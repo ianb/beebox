@@ -15,6 +15,13 @@
 
 import type { CardSymbolData } from "@shared/card-symbol";
 
+/** Each tab's accessible name by path: its title, with the path added when two open cards share one. */
+export function tabNames(tabs: ReadonlyArray<{ path: string; title: string }>): ReadonlyMap<string, string> {
+  const counts = new Map<string, number>();
+  for (const { title } of tabs) counts.set(title, (counts.get(title) ?? 0) + 1);
+  return new Map(tabs.map(({ path, title }) => [path, (counts.get(title) ?? 0) > 1 ? `${title} (${path})` : title]));
+}
+
 /**
  * A short stand-in for a title: the initials of its first two words, or the
  * first two graphemes of a single word. The chat-avatar convention, and the

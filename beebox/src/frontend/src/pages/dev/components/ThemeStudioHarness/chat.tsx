@@ -6,7 +6,7 @@
  * shown in chat, and the composer in its states.
  */
 
-import { AmbientSpecimen, ComposerNoticeSpecimen } from "./ambient";
+import { AmbientSpecimen, ComposerNoticeSpecimen, FloatingCalloutSpecimen } from "./ambient";
 import type { SessionEntry } from "../../../../api";
 import { AssistantMessage, CompactionMessage, InterruptedMessage, UserMessage } from "../../../../components/chat/ChatMessages/view";
 import { CalloutStack } from "../../../../components/chat/CalloutBlock";
@@ -103,6 +103,7 @@ export function StudioConversation({ card, cardStock }: { card: string; cardStoc
     {/* Each state keeps the composer's ids, which theme rules key on, so the ids repeat. */}
     <div className="space-y-3">
       <AmbientSpecimen />
+      <FloatingCalloutSpecimen />
       <ComposerNoticeSpecimen />
       {[RESTING, ...COMPOSER_STATES].map((spec, i) => <div key={i} role="group" aria-label={`Composer state ${i + 1}`}>
         <ComposerSpecimen spec={spec} includeControlIds showHeader={false} material label={`Compose message, state ${i + 1}`} />

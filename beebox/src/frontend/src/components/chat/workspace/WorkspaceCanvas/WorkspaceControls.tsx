@@ -2,14 +2,19 @@ import { Button } from "../../../ui/Button";
 import { useWorkspace } from "../WorkspaceProvider/provider";
 import type { PaneId } from "../state-types.js";
 import { PdfPaneMenu } from "./PdfPaneMenu";
+import { adjacentTabPath } from "../state-model.js";
 import { ControlIcon, PaneControls } from "../PaneControls";
 
-export function WorkspaceControls({ pane, pdfPath }: { pane: PaneId; pdfPath?: string }) {
+export function WorkspaceControls({ pane, pdfPath, tabNames }: { pane: PaneId; pdfPath?: string; tabNames: ReadonlyMap<string, string> }) {
   const workspace = useWorkspace();
   if (!workspace) return null;
   const { state, mobile, dispatch } = workspace;
   const viewport = mobile ? "mobile" : "desktop";
+  const previous = adjacentTabPath(state.panes[pane], "previous");
+  const next = adjacentTabPath(state.panes[pane], "next");
   return <PaneControls pane={pane} mobile={mobile} focused={state.layout.kind === "focus"}
+    adjacent={previous === null || next === null ? null : { previous: tabNames.get(previous) ?? previous, next: tabNames.get(next) ?? next }}
+    onStep={(step) => dispatch({ type: "stepTab", pane, step, at: Date.now() })}
     pdfMenu={pdfPath ? <PdfPaneMenu key={pdfPath} path={pdfPath} pane={pane} /> : null}
     onAction={(action) => dispatch(action === "showChat" ? { type: action, pane, viewport } : { type: action, pane })} />;
 }

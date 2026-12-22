@@ -207,6 +207,39 @@
   box-shadow: 0 2px 6px #3c2d1924;
 }
 
+/* New callouts over the bottom of a focused card, which keeps its size. The
+   layer takes the composer's own surface and ink, so a callout's label, body
+   and dismiss control read the same whatever card is under it. A theme whose
+   composer is see-through sets a solid surface here. */
+.bbx-box-presentation {
+  --bbx-callouts-max: min(18rem, 50dvh);
+}
+.bbx-callouts-floating {
+  position: absolute;
+  inset: auto 0 100%;
+  z-index: 3;
+  max-height: var(--bbx-callouts-max);
+}
+.bbx-callouts-floating[data-showing] {
+  margin-bottom: 8px;
+  background: inherit;
+  border: 1px solid var(--bbx-rule);
+  border-radius: 12px;
+  box-shadow: 0 4px 18px #0000004d;
+}
+/* The end of a card scrolls clear of the callouts, for reading and for keyboard
+   focus. The negative margin adds scroll range only: the sheet keeps its size. */
+.bbx-box-presentation:has(.bbx-callouts-floating[data-showing]) .bbx-companion-desk[data-card-focused] .bbx-interface-card-desk {
+  scroll-padding-bottom: calc(var(--bbx-callouts-max) + 8px);
+}
+.bbx-box-presentation:has(.bbx-callouts-floating[data-showing]) .bbx-companion-desk[data-card-focused] .bbx-interface-card-desk::after {
+  content: "";
+  display: block;
+  flex: none;
+  height: calc(var(--bbx-callouts-max) + 8px);
+  margin-bottom: calc(-1 * var(--bbx-callouts-max) - 8px);
+}
+
 /* Paint the selected tab with the sheet's actual stock texture (the shared
    ::before rules), rather than a separate approximation of that material. */
 .bbx-interface-tab[data-active="true"] {

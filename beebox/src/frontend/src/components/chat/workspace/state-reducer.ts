@@ -1,7 +1,7 @@
 import { serializeViewUrl, withoutFragment } from "../../../lib/view-url";
 import type { SidecarTab } from "../sidecar-tabs";
 import {
-  activateWorkspacePath, evictWorkspaceToCap, InvalidWorkspaceActionError,
+  activateWorkspacePath, adjacentTabPath, evictWorkspaceToCap, InvalidWorkspaceActionError,
   mobileRestorePane, moveWorkspacePath, normalizeWorkspaceState, NO_WORKSPACE_FOCUS,
   openWorkspaceDestination, oppositePane, orderedWorkspacePaths, paneForPath,
   PANE_IDS, projectWorkspace, removeWorkspacePath, retainedRestorePane,
@@ -50,6 +50,14 @@ function selectTab(state: WorkspaceState, action: Action<"selectTab">): Workspac
   let next = activateWorkspacePath(state, { path: action.path, at: action.at });
   if (action.viewport === "mobile") next = { ...next, mobileView: { kind: "card", path: action.path } };
   return { state: next, effect: { kind: "tab", pane: owner, path: action.path } };
+}
+
+/** Selects the neighboring tab as a tab click does, but keeps focus on the arrow: a focused card has no tab row. */
+function stepTab(state: WorkspaceState, action: Action<"stepTab">): WorkspaceTransition {
+  const path = adjacentTabPath(state.panes[action.pane], action.step);
+  if (path === null) return { state, effect: NO_WORKSPACE_FOCUS };
+  const { state: next } = selectTab(state, { type: "selectTab", path, at: action.at, viewport: "desktop" });
+  return { state: next, effect: { kind: "pane-control", pane: action.pane, step: action.step } };
 }
 
 interface PathReplacement {
@@ -196,6 +204,7 @@ export function reduceWorkspace(state: WorkspaceState, action: WorkspaceAction):
     case "openCard": return openCard(state, action);
     case "retargetCard": return retargetCard(state, action);
     case "selectTab": return selectTab(state, action);
+    case "stepTab": return stepTab(state, action);
     case "closeTab": return closeTab(state, action);
     case "togglePin": return togglePin(state, action);
     case "moveActive": return moveActive(state, action);

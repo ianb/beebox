@@ -26,5 +26,14 @@ tour({ name: "workspace-panes", description: "Pane controls, retained cards, and
   await t.expect.custom("both cards remain retained before the first send", () => retained.trim() === "2");
   const canonicalPath = await t.eval("location.pathname.includes('/card/')");
   await t.expect.custom("linked-card navigation stays in the canonical workspace", () => canonicalPath.trim() === "false");
+  // A phone shows one card at a time already, so it has no full-screen layout.
+  const desktop = await t.eval('document.querySelector("[id^=bbx-pane-][id$=-focus]") !== null');
+  if (desktop.trim() === "true") {
+    await t.click({ role: "button", name: "Focus card" });
+    await t.click({ role: "button", name: "Next tab: Card themes tour" });
+    await t.expect.heading("Card themes tour", { level: 2 });
+    await t.expect.button("Next tab: One note, three stocks");
+    await t.checkpoint("focused-card-with-tab-arrows");
+  }
   await t.expect.noPageErrors();
 });
