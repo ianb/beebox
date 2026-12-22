@@ -1,6 +1,6 @@
 ---
 title: "Recipe plugin: cook from the card"
-status: active
+status: implemented
 workstream: recipe-plugin-cooking
 issues:
   - ../../../issues/closed/features/2026-12-21-recipe-plugin-operation-table-and-cooking-mode.md
@@ -74,9 +74,9 @@ where the person can see and change them.
 - An amount the view cannot read as a number stays as written. When the recipe
   is scaled, and the amount contains a digit, it is marked "not scaled".
 - Progress that cannot be saved stays on this screen, and a line says so.
-- A listed ingredient that no operation uses is named under the table. That is
-  sometimes a mistake in the recipe and sometimes a garnish, so it is shown
-  and not reported.
+- A listed ingredient that no operation uses is named under the table, and one
+  with an `id` is also a validation warning, which does not block a commit. It
+  is sometimes a mistake in the recipe and sometimes a garnish.
 
 ### Walkthrough
 
@@ -217,7 +217,7 @@ let its cards, schema and view work unchanged until its agent converts them.
 
 - `body-model.ts`: `readRecipe(body)` → ingredients, operations, steps, yield,
   from `Markdoc.parse`.
-- `operations.ts`: `operationProblems(model, core)` and `layoutTable(model)` →
+- `operations.ts`: `recipeProblems(model, core)` and `layoutTable(model)` →
   a grid of cells. Every operation covers adjacent rows. Separate dishes are
   separate blocks. A portion of a result is a row of its own that waits for
   that result.
@@ -358,11 +358,10 @@ more often keeps some small, ignored files.
   Migration section after deploy. Its local schema and view keep working
   until then, and are deleted after.
 
-## Open design questions
+## Design decisions
 
-- Whether Table should open first for a recipe that has one. Lean: Steps,
-  because reading comes before cooking. The switch is one tap and is kept in
-  the address.
+- A recipe with a table opens on Steps, because reading comes before cooking.
+  The boxholder chose this. The switch is one tap and is kept in the address.
 
 ## Knowledge audits
 

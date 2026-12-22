@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-22T02:20:22Z
+Generated: 2026-12-22T04:08:44Z
 Total documents: 788
 
 ## Issues
@@ -86,6 +86,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/published-math.md** — "TeX math on published pages" (197 lines) · shipped history · implemented
 - **docs/implemented-plans/purge-agent-doctest.md** — "Purge agent-doctest: rename the check library, drop doctest leftovers" (253 lines) · shipped history · implemented
 - **docs/implemented-plans/readable-card-fields.md** — "Readable card fields" (276 lines) · shipped history · implemented
+- **docs/implemented-plans/recipe-cooking.md** — "Recipe plugin: cook from the card" (399 lines) · shipped history · implemented
 - **docs/implemented-plans/refresh-maps-convergence.review.md** — "Plan Engineering Review — refresh-maps convergence" (382 lines) · implementation review
 - **docs/implemented-plans/remove-box-shape-v1.core-review.md** — "1a+1b core review — remove-box-shape-v1 (Codex, gpt-5.6-sol, 2026-07-11)" (63 lines) · shipped history · implemented
 - **docs/implemented-plans/remove-box-shape-v1.final-review.md** — "Final review — remove-box-shape-v1 (Codex, gpt-5.6-sol, 2026-07-11)" (55 lines) · shipped history · implemented
@@ -131,7 +132,6 @@ These documents are not referenced by any other document.
 - **docs/plans/pdf-render-webp.review.md** — "Plan Engineering Review — PDF render WebP" (106 lines) · plan review
 - **docs/plans/publish-custom-domain-admin.review.md** — "Plan Engineering Review — custom hostname assignment" (91 lines) · plan review
 - **docs/plans/publish-sites-admin.review.md** — "Plan Engineering Review — publish-sites-admin" (156 lines) · plan review
-- **docs/plans/recipe-cooking.md** — "Recipe plugin: cook from the card" (399 lines) · proposal · active
 - **docs/plans/scan-guide-card.review.md** — "Plan Engineering Review — scan-guide-card (codex cross-model, 2026-08-01)" (105 lines) · plan review
 - **docs/plans/scan-retry-and-document-route.md** — "Bound the promote retry, and stop routing documents into the photo flow" (434 lines) · proposal · partial
 - **docs/plans/scan-vision-claude.review.md** — "Plan Engineering Review — scan-vision-claude" (142 lines) · plan review
@@ -142,7 +142,7 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
-- **src/plugins/recipe/README.md** — "Recipe" (138 lines)
+- **src/plugins/recipe/README.md** — "Recipe" (141 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
 - **test/fixtures/gdoc-tabs/lists.export.md** — "Lists" (11 lines)
 - **test/fixtures/gdoc-tabs/quote-table.export.md** — "(no title)" (10 lines)
@@ -3251,7 +3251,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 71 lines | current reference
+Title: "What's new in Bee Box" | 72 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -8461,6 +8461,15 @@ Title: "Readable card fields" | 276 lines | shipped history | implemented
 References:
 - → docs/implemented-plans/place-shows-cards.md (link)
 
+#### docs/implemented-plans/recipe-cooking.md **[ORPHAN]**
+
+Title: "Recipe plugin: cook from the card" | 399 lines | shipped history | implemented
+
+References:
+- → ../issues/closed/features/2026-12-21-recipe-plugin-operation-table-and-cooking-mode.md (frontmatter)
+- → ../issues/closed/bugs/2026-12-21-warning-severity-schema-check-blocks-a-box-commit.md (frontmatter)
+- → ../issues/closed/features/2026-12-21-no-unversioned-expiring-per-card-state-for-views.md (frontmatter)
+
 #### docs/implemented-plans/refresh-clerk.md
 
 Title: "Refresh beebox-clerk" | 450 lines | shipped history | implemented
@@ -11796,15 +11805,6 @@ References:
 - → docs/README.md (link)
 - → docs/reports/plan-directory-migration-history-2026-09-13.md (link)
 
-#### docs/plans/recipe-cooking.md **[ORPHAN]**
-
-Title: "Recipe plugin: cook from the card" | 399 lines | proposal | active
-
-References:
-- → ../issues/closed/features/2026-12-21-recipe-plugin-operation-table-and-cooking-mode.md (frontmatter)
-- → ../issues/closed/bugs/2026-12-21-warning-severity-schema-check-blocks-a-box-commit.md (frontmatter)
-- → ../issues/closed/features/2026-12-21-no-unversioned-expiring-per-card-state-for-views.md (frontmatter)
-
 #### docs/plans/route-splitting.md
 
 Title: "Route-level code splitting — plan and cost/benefit" | 193 lines | proposal | active
@@ -13935,7 +13935,7 @@ References:
 
 #### src/plugins/recipe/README.md **[ORPHAN]**
 
-Title: "Recipe" | 138 lines
+Title: "Recipe" | 141 lines
 
 No references in or out.
 
