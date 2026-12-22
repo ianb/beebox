@@ -22,3 +22,19 @@ branch did not change `ChatWebView`. Other sessions were also using the machine.
 Possible fixes: `-parallel-testing-enabled NO`, or a low
 `-maximum-parallel-testing-workers`, in `bin/apple-test.ts`. Compare the total
 time: one parallel run took over 10 minutes.
+
+## 2026-12-22: the same runs slowed other checks
+
+The load also reached work outside the iOS suite:
+
+- `recipe-plugin-cooking/20261222T024901Z-implemented.md`: a `test:changed` run
+  took 26 minutes while simulators ran, and two tests timed out that pass alone.
+  Both workstreams' transcripts show that run and a `bin/apple-test --ios` run
+  in `figure-point-select` starting at the same time.
+- `figure-point-select/20261222T014137Z-implemented.md`: browser checks beside
+  the simulator tests ran at load averages of 116–158, and a state save timed
+  out.
+
+`bin/apple-test.ts` takes none of the machine-wide slots that whole-tree lint,
+typecheck and test runs share (`bin/with-slot.ts`). A cap on simulator clones
+helps both problems; holding a slot during `--ios` is a second option.

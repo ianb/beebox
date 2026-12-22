@@ -17,7 +17,10 @@ mechanics; you own review and whether passing verification remains applicable.
 Confirms the worktree, lists stragglers, merges `main` (conflicts it has a rule
 for: check in step 4), prints the decision sheet (`--json` for fields). Pass the
 caller's tested revision as `--tested` on every run. Exit 2 (wrong place, private
-mount, bad revision) or 3 (a merge state it will not clear, named) → BLOCKED.
+mount, bad revision) or 3 (a conflict or merge state it will not clear, named) →
+BLOCKED. Resolve one exit 3 yourself: the only conflict is `beebox/docs/box/whats-new.md`
+and both sides only added lines. Keep every line, newest date first; `pnpm install
+--frozen-lockfile` if main changed the lockfile; commit; rerun preflight.
 
 ## 2. Stragglers — the sheet lists them and commits nothing
 Caller said intentional (or obviously this session's work) → commit, with a
@@ -34,7 +37,7 @@ about it.
 Record each completed check's tested revision and result, including evidence
 from the caller. Run `bin/finish-verify` for missing checks; do not repeat a
 passing check just because main advanced, a merge commit exists, or the sheet
-still lists it. Test selection describes coverage, not invalidation of a pass.
+still lists it.
 
 With `--tested`, the sheet lists every path since that revision under the checks
 it reaches; judge the reached ones. Documentation, issue
@@ -43,7 +46,7 @@ Rerun only for a concrete interaction: conflict resolution, overlapping behavior
 shared dependency, schema, build configuration, or test fixture this work uses.
 
 Run only affected checks: save a `bin/finish-preflight --json --no-merge` sheet (re-save after any edit), pass it to each `bin/finish-verify --sheet <file> --only
-tests|typecheck|lint|smoke|site` one at a time (parallel preflights contend), or named tests. In Claude Code a call past 180 s moves to the background: wait for its completion notice; never `sleep`, poll its log, or loop on `pgrep`.
+tests|typecheck|lint|smoke|site` one at a time (parallel preflights contend), or named tests (`pnpm --dir beebox test <files>`). In Claude Code a call past 180 s moves to the background: wait for its completion notice; never `sleep`, poll its log, or loop on `pgrep`.
 
 The verifier reruns failing test files once in isolation. Green proceeds; a named flake (passes alone at the same
 content hash) is green: report it, no flake issue (`beebox/test/careful.txt` owns
@@ -73,7 +76,7 @@ resolution not via `resolveContainedRef`, or card read-modify-write without
 `withCardLock`; (7) interface parallel to a zod schema instead of `z.infer`; (8)
 type with 3+ co-varying optional fields → discriminated union?; (9) changed docs:
 prose-embedded file references still resolve. Exhaustiveness and floating promises
-are lint's. Drop an item that never fires or always false-positives.
+are lint's.
 
 ## 5. Scope, then the plan doc
 Only when `plan.attached` or `issues` is non-empty; else say "no plan or cited
@@ -102,15 +105,13 @@ reconcile each plan in `plan.docs` this branch introduced or modified:
 Start with the sheet's `issues`, the plan's frontmatter `issues:`, the briefing,
 and issues added on this branch. Follow concrete sibling/duplicate links from
 those candidates, and search each candidate's slug in `issues/` for inbound
-references. Expand beyond those links only when the work or a candidate gives
-specific evidence of a missing related issue; search that symptom or identifier,
-not every file and symbol in the diff, nor a reconciled candidate unless later work
-affects it. For each issue this work **actually resolves**: `bin/issues close <issue>
---resolution implemented|wontfix|superseded --workstream <name> --note "<resolving
-commit; any divergence from what the issue proposed>"`; stage the paths it prints and
-fix any `check by hand` line. After the last public move or close, run `pnpm --dir
-beebox doc-graph` and commit its output with them, not as a later commit.
-Never close an issue with `needs: [manual-testing]` — only the boxholder clears
+references. Search beyond those links only on specific evidence of a missing
+related issue: that symptom or identifier, not every file and symbol in the diff. For
+each issue this work **actually resolves**: `bin/issues close <issue> --resolution
+implemented|wontfix|superseded --workstream <name> --note "<resolving commit; any
+divergence from what the issue proposed>"`; stage the paths it prints and fix any `check
+by hand` line. After the last public move or close, run `pnpm --dir beebox doc-graph`
+and commit its output with them, not as a later commit. Never close an issue with `needs: [manual-testing]` — only the boxholder clears
 that. Ambiguous, or a deliberate punch-list → leave open and name it. **Private
 issues** close with the same command; commit them inside `private-issues/`.
 
@@ -139,8 +140,7 @@ git -C "$PRIV" remote
 Never merge it without `with-lock`. Push only when exactly one remote exists; zero
 or several → report unpushed, never guess a remote. A failed private merge or push
 never blocks, reverts, or downgrades the public result — the branch is preserved,
-mergeable later — but it MUST appear in `PRIVATE:`. Do not run worktree cleanup;
-SessionEnd and the SessionStart sweep own it.
+mergeable later — but it MUST appear in `PRIVATE:`. Do not run worktree cleanup.
 
 ## 8. Report
 Report the merge hash/count, checks, reused evidence (its delta, why it holds, flakes), plan
@@ -160,5 +160,4 @@ MERGED` still stands when the public merge landed.
 Issues this WORKSTREAM filed — during this finish or earlier on the branch (added
 under `issues/` in `git diff main...HEAD`, excluding `closed/`) — get a `NEW ISSUES:`
 block as the LAST thing in the report, one `issues/<category>/<file>.md — <title>`
-per line; omit if none. These are this workstream's own finds and it is their
-default owner.
+per line; omit if none.

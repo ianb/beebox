@@ -97,3 +97,20 @@ decision about how the machine is used rather than a code change.
 ## Audit 2026-10-22
 
 Still true. `sweepStaleChildren` still kills leftover children and does not adopt them; it is now at `workstreams-app/src/router/server/real-effects.ts:204` (the cited lines 179-193 are stale) and runs at boot from `workstreams-app/src/router/server/listener.ts:420`. No supervisor exists. Nothing recorded on moving the phone's box off the dev router.
+
+## Re-encounter 2026-12-21: the router was down and agents worked around it
+
+The router was not running for part of the day, and an agent may not start it.
+Two workstreams lost work to this:
+
+- `claude-5-6-models/20261221T210607Z-implemented.md`: no real-box check was
+  possible through the app, so the agent wrote a scratch script.
+- `claude-5-6-models/20261221T212643Z-landed.md`: the finish did its other work,
+  then stopped at `bin/smoke`. The entry asks `bin/finish-preflight` to say that
+  the router socket is absent when it lists smoke.
+- `chat-upload-failures/20261221T212940Z-plan-reviewed.md` and
+  `chat-upload-failures/20261221T213755Z-implemented.md`: probes and screenshots
+  used a listening test server. The second entry asks for a `frontendPath`
+  option on `makeTestServer`, which serves a stub `index.html`.
+
+The preflight line is a small change that does not wait for the decision above.
