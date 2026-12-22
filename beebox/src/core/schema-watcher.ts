@@ -15,13 +15,15 @@
  * Started at box registration (not on a UI subscription) so a headless server
  * still reloads. One watcher per boxRoot, idempotent.
  *
- * Caveat: this watches the `src/schemas` directory itself (recursively), which
- * catches edits/adds/removals once the dir exists, but not the dir being
- * *created* (a box's first-ever local schema in a previously-empty box), and
- * not a replacement of the dir (deleted and made again: the watch stays on the
- * old directory). chokidar, which this replaced, missed both too.
- * Both are covered by the manual reload endpoint or the next
- * daily recycle — not worth watching the whole `config/` tree for.
+ * The watch is on the directory alone, not recursive. The loader reads only
+ * its top-level `.ts` files, and on Linux Node's recursive watch loses a file
+ * once it is replaced by rename (how agents' edit tools write): it watches each
+ * file by inode, stays on the replaced one, and reports no later edit. A plain
+ * directory watch reports events by name, so a replaced file stays covered.
+ *
+ * Not covered: the directory being *created* (a box's first-ever local schema
+ * in a previously-empty box) or replaced (deleted and made again: the watch
+ * stays on the old directory). Either needs a server restart.
  */
 
 import * as fs from "node:fs";
@@ -64,7 +66,7 @@ export async function ensureSchemaWatcher(boxRoot: string): Promise<void> {
     // listener for that. A server whose startup failed partway (a plugin
     // timing out under load) is never returned to its caller, so nothing
     // closes this watcher; persistent, it held that process open forever.
-    watcher = fs.watch(schemasDir, { recursive: true, persistent: false }, (_event, filename) => {
+    watcher = fs.watch(schemasDir, { persistent: false }, (_event, filename) => {
       if (!isSchemaSource(filename)) return;
       clearTimeout(timer);
       timer = setTimeout(() => invalidateBoxSchemas(boxRoot), QUIET_MS);
