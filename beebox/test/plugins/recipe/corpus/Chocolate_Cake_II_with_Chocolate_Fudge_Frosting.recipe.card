@@ -15,7 +15,7 @@ before-you-start:
 - {% ingredient amount="2 1/4" unit="cups" id="flour" %}flour{% /ingredient %}
 - {% ingredient amount="1/4" unit="teaspoon" id="soda" %}soda{% /ingredient %}
 - {% ingredient amount="3/4" unit="teaspoon" id="tartar" %}cream of tartar{% /ingredient %}
-- Whites {% ingredient amount="5" id="whites" %}eggs{% /ingredient %}
+- {% ingredient amount="5" id="whites" %}egg whites{% /ingredient %}
 - {% ingredient amount="2" unit="squares" id="chocolate" %}Baker’s chocolate, grated{% /ingredient %}
 
 {% step %}{% op do="cream, add sugar, milk, flour" with=["cake-butter", "cake-sugar", "cake-milk", "sifted"] id="first-mixture" %}Cream the butter; add sugar gradually, milk, and flour{% /op %} {% op do="sift" with=["flour", "soda", "tartar"] id="sifted" %}mixed and sifted with soda and cream of tartar{% /op %}.{% /step %}

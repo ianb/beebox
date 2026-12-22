@@ -38,6 +38,8 @@ void test("A mark applied to newer progress keeps what the other device did", (t
   t.check(both.done, ["cream", "sift"]);
   t.check(applyChange(both, { change: { kind: "mark", keys: ["sift"], done: true }, now: NOW }).done, ["cream", "sift"]);
   t.check(applyChange(both, { change: { kind: "mark", keys: ["cream"], done: false }, now: NOW }).done, ["sift"]);
+  // A tap saved late does not make newer progress look old.
+  t.check(applyChange(both, { change: { kind: "mark", keys: ["fold"], done: true }, now: NOW - HOUR }).at, both.at);
   t.end();
 });
 

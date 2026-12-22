@@ -69,6 +69,8 @@ void test("The yield number is replaced wherever it stands once on its own", (t)
   t.check(scaleYield({ text: "4 servings", amount: "4", scale: 2 }), "8 servings");
   t.check(scaleYield({ text: "Makes 8 pounds", amount: "8", scale: 1.5 }), "Makes 12 pounds");
   t.check(scaleYield({ text: "Makes 4–6 servings", amount: "4", scale: 2 }), "Makes 8–12 servings");
+  t.check(scaleYield({ text: "Makes .5 to 1 quart", amount: "1", scale: 2 }), "Makes 1 to 2 quart");
+  t.check(scaleYield({ text: "4–6 servings", amount: "4–6", scale: 2 }), "8–12 servings");
   t.check(scaleYield({ text: "Makes 14 rolls", amount: "4", scale: 2 }), null);
   t.check(scaleYield({ text: "4 servings of 4 skewers", amount: "4", scale: 2 }), null);
   t.end();

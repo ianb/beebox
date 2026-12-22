@@ -10,7 +10,7 @@ before-you-start:
 
 {% recipe-section name="Lemon Pie III" %}
 
-- Yolks {% ingredient amount="4" id="yolks" %}eggs{% /ingredient %}
+- {% ingredient amount="4" id="yolks" %}egg yolks{% /ingredient %}
 - {% ingredient amount="6" unit="tablespoons" id="sugar" %}sugar{% /ingredient %}
 - {% ingredient id="salt" %}Few grains salt{% /ingredient %}
 - {% ingredient amount="1 1/4" unit="cups" id="milk" %}milk{% /ingredient %}
@@ -26,7 +26,7 @@ before-you-start:
 
 {% recipe-section name="Meringue III" %}
 
-- Whites {% ingredient amount="4" id="whites" %}eggs{% /ingredient %}
+- {% ingredient amount="4" id="whites" %}egg whites{% /ingredient %}
 - {% ingredient amount="7/8" unit="cup" id="powdered-sugar" %}powdered sugar{% /ingredient %}
 - {% ingredient amount="2" unit="tablespoons" id="lemon-juice" %}lemon juice{% /ingredient %}
 

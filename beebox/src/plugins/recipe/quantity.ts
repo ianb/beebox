@@ -127,6 +127,7 @@ export function comparable(amount: string, unit: string): { kind: string; value:
   const shown = displayUnit(unit);
   const tsp = lookup(TSP_PER, shown);
   if (tsp !== undefined) return { kind: "volume", value: n * tsp };
+  if (shown === "mL" || shown === "L") return { kind: "metric volume", value: shown === "L" ? n * 1000 : n };
   const grams = lookup(GRAMS_PER, unitKey(unit));
   return grams === undefined ? { kind: shown, value: n } : { kind: "weight", value: n * grams };
 }
@@ -178,7 +179,7 @@ function careful(x: number, unit: string): Measure {
   const shown = displayUnit(unit);
   const key = unitKey(unit);
   if (WHOLE_METRIC.has(key) || DECIMAL_METRIC.has(key)) {
-    const steps = DECIMAL_METRIC.has(key) ? 100 : x >= 10 ? 1 : 10;
+    const steps = DECIMAL_METRIC.has(key) || x < 1 ? 100 : x >= 10 ? 1 : 10;
     const value = Math.max(1, Math.round(x * steps)) / steps;
     return rounded({ text: withUnit(String(value), shown), value, x, unit: shown });
   }
@@ -256,7 +257,7 @@ export function measure({ amount, unit, scale, isLoose }: { amount: string; unit
 }
 
 /** A number, or two joined as a range: `4`, `1 1/2`, `4–6`, `4 to 6`. */
-const NUMBER_OR_RANGE = /((?:\d+\s+)?\d+\/\d+|\d+(?:\.\d+)?)(?:(\s*[-–—]\s*|\s+to\s+)((?:\d+\s+)?\d+\/\d+|\d+(?:\.\d+)?))?/gu;
+const NUMBER_OR_RANGE = /((?:\d+\s+)?\d+\/\d+|\d*\.\d+|\d+)(?:(\s*[-–—]\s*|\s+to\s+)((?:\d+\s+)?\d+\/\d+|\d*\.\d+|\d+))?/gu;
 
 /**
  * The yield's words at `scale`: the base number is replaced where it stands
@@ -265,7 +266,7 @@ const NUMBER_OR_RANGE = /((?:\d+\s+)?\d+\/\d+|\d+(?:\.\d+)?)(?:(\s*[-–—]\s*|
  * number is pasted over prose this did not read.
  */
 export function scaleYield({ text, amount, scale }: { text: string; amount: string; scale: number }): string | null {
-  const base = parseAmount(amount);
+  const base = parseAmount(RANGE.exec(amount)?.[1] ?? amount);
   if (base === null) return null;
   const words = spellFractions(text);
   const numbers = [...words.matchAll(NUMBER_OR_RANGE)].filter(([, low, , high]) => [low, high].some((end) => end !== undefined && parseAmount(end) === base));

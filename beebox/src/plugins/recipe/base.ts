@@ -93,6 +93,8 @@ Markdoc-annotated markdown. Vocabulary:
   flour{% /ingredient %}\` — inline (within a step's prose) or block
   (typically inside a list item). The view shows the amount, the unit, then
   the text, and scales the amount; do not repeat the amount in the text.
+  Words that tell it apart go inside the tag, because the table shows only the
+  tag: \`amount="4" id="whites"\`, then "egg whites".
   - \`amount\` takes \`2\`, \`1/4\`, \`1 1/2\`, \`1½\` or a range \`2-3\`. Write
     "half a teaspoon" as \`1/2\`. Leave it out when there is none ("salt, to
     taste"). A size belongs in the text: \`amount="2" unit="cans"\`, then

@@ -63,7 +63,8 @@ export type CookingChange =
 
 export function applyChange(cooking: Cooking | null, { change, now }: { change: CookingChange; now: number }): Cooking {
   const base = cooking ?? { at: "", done: [], scale: 1, by: null };
-  const at = new Date(now).toISOString();
+  // A tap saved late does not make newer progress look old.
+  const at = new Date(Math.max(now, Date.parse(base.at) || 0)).toISOString();
   if (change.kind === "scale") return { ...base, at, scale: change.scale, by: change.by };
   // The scale belongs to the food on the counter, not to the marks.
   if (change.kind === "start-over") return { ...base, at, done: [] };

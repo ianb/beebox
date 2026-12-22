@@ -68,7 +68,7 @@ function isOverdrawn(whole: Ingredient, portions: readonly OperationInput[]): bo
 /** Steps are told apart by line, so two on one line would share a mark. */
 function crowdedSteps(model: RecipeModel): RecipeProblem[] {
   const lines = repeated(model.steps.map((step) => String(step.line)));
-  return lines.map(() => ({ severity: "warning", message: "Two steps are on one line; start each step on its own line, or marking one marks the other" }));
+  return lines.map(() => ({ severity: "warning", message: "Two steps run together; leave a blank line between them, or marking one marks the other" }));
 }
 
 function usageProblems(model: RecipeModel): RecipeProblem[] {

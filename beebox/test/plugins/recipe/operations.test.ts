@@ -93,7 +93,7 @@ void test("Each mistake names the operation and what to write", (t) => {
   t.check(messages(halves("tsp")), []);
   t.check(messages(halves("Tbsp")), ["warning: The portions of \"salt\" add up to more than the 1 Tbsp listed"]);
   t.check(messages("{% step %}Mix.{% /step %} {% step %}Bake.{% /step %}"), [
-    "warning: Two steps are on one line; start each step on its own line, or marking one marks the other",
+    "warning: Two steps run together; leave a blank line between them, or marking one marks the other",
   ]);
   t.check(messages(listed, ["egg", "beef"]), [
     "error: core-ingredients names \"egg\", whose amount \"1-2\" is not a single number",
