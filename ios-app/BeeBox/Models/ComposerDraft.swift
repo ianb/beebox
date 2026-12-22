@@ -124,9 +124,11 @@ struct DraftSelection: Codable, Equatable, Identifiable, Sendable {
     var position: String
     var anchor: String?
     var spokenWords: Int?
+    /// A point in a figure; absent for quoted text and in drafts saved before it existed.
+    var figure: FigurePoint? = nil
 
-    /// What the pill names as the selection's source.
-    var sourceLabel: String { ref ?? "Chat" }
+    /// What the pill names as the selection's source. A figure point's text is its label.
+    var sourceLabel: String { figure == nil ? ref ?? "Chat" : text }
 }
 
 struct ComposerDraft: Codable, Equatable, Sendable {

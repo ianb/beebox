@@ -1,0 +1,23 @@
+{
+  "input": {
+    "version": 2,
+    "id": "ios-v2-figure-1",
+    "origin": "typed",
+    "text": "Why [selection1]?",
+    "diarized": false,
+    "images": [],
+    "files": [],
+    "selections": [
+      {
+        "id": 1,
+        "ref": "/_content/figures/Orbit.figure.card",
+        "text": "Point in Orbit, on moon",
+        "position": "point 300,200 in a 640×400 figure; on moon, inside planets",
+        "figure": {
+          "x": 1
+        }
+      }
+    ]
+  },
+  "expected": null
+}

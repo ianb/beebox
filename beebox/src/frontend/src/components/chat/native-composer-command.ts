@@ -35,9 +35,10 @@ import type { AddSelectionInput } from "../../lib/selection/position";
 import { postNativeMessage, type NativeShellWindow } from "./native-post";
 import type { ControlAction } from "../../lib/ui-scan/types";
 import { nonBlankString } from "@shared/optional-string";
+import { figurePointSchema, type FigurePoint } from "@shared/figure-point";
 
 /** Command kinds the envelope carries. V1 has only `add-selection`. */
-export type NativeComposerCommandKind = "add-selection" | "scan-controls" | "point-at-control";
+export type NativeComposerCommandKind = "add-selection" | "add-figure-selection" | "scan-controls" | "point-at-control";
 
 /**
  * Which native control to act on, and how. The envelope's own `id` is the
@@ -58,6 +59,7 @@ export interface NativePointTarget {
 export type NativeComposerCommand =
   | { version: 1; id: string; kind: "add-selection"; selection: AddSelectionInput }
   | { version: 2; id: string; kind: "add-selection"; payload: AddSelectionInput }
+  | { version: 2; id: string; kind: "add-figure-selection"; payload: FigureSelection }
   | { version: 2; id: string; kind: "scan-controls" }
   | { version: 2; id: string; kind: "point-at-control"; payload: NativePointTarget };
 
@@ -118,6 +120,18 @@ export function createNativeAddSelectionCommand(
   return { version: 1, id, kind: "add-selection", selection };
 }
 
+/** A selection that is a point in a figure. */
+type FigureSelection = AddSelectionInput & { figure: FigurePoint };
+
+/**
+ * The V2 request to add a point in a figure. Its own kind, because builds that
+ * predate it read `add-selection` and would drop `figure` without a word; they
+ * refuse a kind they do not know.
+ */
+export function createNativeAddFigureSelectionCommand(id: string, { ref, text, position, figure }: FigureSelection): NativeComposerCommand {
+  return { version: 2, id, kind: "add-figure-selection", payload: { ref, text, position, figure } };
+}
+
 /** The V2 request for the native control inventory. Carries no payload. */
 export function createNativeScanControlsCommand(id: string): NativeComposerCommand {
   return { version: 2, id, kind: "scan-controls" };
@@ -164,6 +178,11 @@ export function nativeComposerCommandFromDetail(detail: unknown): NativeComposer
     case "add-selection": {
       const selection = selectionFrom(detail.payload);
       return selection === null ? null : { version: 2, id, kind: "add-selection", payload: selection };
+    }
+    case "add-figure-selection": {
+      const selection = selectionFrom(detail.payload);
+      const figure = isRecord(detail.payload) ? figurePointSchema.safeParse(detail.payload.figure) : undefined;
+      return selection === null || figure?.success !== true ? null : createNativeAddFigureSelectionCommand(id, { ...selection, figure: figure.data });
     }
     case "scan-controls":
       return createNativeScanControlsCommand(id);
@@ -248,7 +267,7 @@ export function nativeCommandResultFromDetail(detail: unknown): NativeCommandRes
   const id = nonBlankString(detail.id);
   if (id === null) return null;
   const kind = detail.kind;
-  if (kind !== "add-selection" && kind !== "scan-controls" && kind !== "point-at-control") return null;
+  if (kind !== "add-selection" && kind !== "add-figure-selection" && kind !== "scan-controls" && kind !== "point-at-control") return null;
   if (detail.ok === false) {
     const reason = nonBlankString(detail.reason);
     return reason === null ? null : { version: 2, id, kind, ok: false, reason };

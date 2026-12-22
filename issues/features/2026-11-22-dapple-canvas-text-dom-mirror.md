@@ -11,7 +11,7 @@ dapple draws its own text so that headless renders match the browser. The cost: 
 
 Possible change: in the browser, mirror the frame's text drawings into a visually hidden DOM layer beside the canvas, in drawing order, with an `aria-live` region for text a sketch marks as feedback. Headless renders are unchanged. Needs a decision on what to mirror (all text, or only text the sketch marks) and how to keep it from re-announcing every frame.
 
-Related guidance (boxholder, 2026-11-22: "the rule is fine, though it's more contextual"): where the host page has its own prose (a box card's markdown, an HTML page around `mountSketch`), prose and feedback belong there and canvas text is for labels; the mirror covers what remains on the canvas.
+Related guidance (boxholder, 2026-11-22: "the rule is fine, though it's more contextual"): where the host page has its own prose (a box card's markdown, an HTML page around `mountFigure`), prose and feedback belong there and canvas text is for labels; the mirror covers what remains on the canvas.
 
 ## Research (2026-11-22): the PixiJS accessibility plugin
 

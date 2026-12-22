@@ -63,3 +63,6 @@ export async function readRunRecord(dir: string): Promise<RunRecord | { problem:
   }
   return { format: 1, entry: raw["entry"], framesRun: raw["framesRun"], ok: raw["ok"], captures: raw["captures"] };
 }
+
+/** The label of the image a `--at` run makes. */
+export const POINT_LABEL = "point";

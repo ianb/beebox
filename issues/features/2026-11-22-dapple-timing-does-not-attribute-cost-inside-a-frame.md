@@ -10,7 +10,7 @@ discovered-in: worktree-retrospective — retrospective 20261122-015955
 
 `cli run --timing` adds render counts, work counters, CPU and GPU times, and
 new picture versions with their cost, and names the drawings that did the
-most work (`dapple/BRUSHES.md:530`). It does not say which effect inside
+most work (`dapple/docs/perf.md`). It does not say which effect inside
 a picture makes its redraw expensive, and it has no full per-frame work dump. Sessions get that by
 writing scratch scripts that patch renderer prototypes to dump per-frame
 work.

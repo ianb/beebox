@@ -13,6 +13,7 @@ import { useEffect, useRef } from "react";
 import type { ViewFileHelpers } from "../../hooks/useViewFileHelpers";
 import type { FigureParamDecl } from "../../lib/figure-params";
 import { wrapDappleLib, type FigureManifest } from "../../lib/figure-dapple";
+import { registerFigure, type DappleMount, type MountedFigure } from "../../lib/figure-point/registry";
 import type { ReportActivity } from "@core/chat/card-activity.js";
 
 export type FigureRuntime = "p5js" | "three" | "d3" | "dapple";
@@ -94,6 +95,7 @@ interface DappleHarness {
   manifest?: FigureManifest;
   report?: ReportActivity;
   onError: (error: unknown) => void;
+  onMount: (mounted: DappleMount) => void;
 }
 
 /** The mount's fit rules (see the comment at the render): a dapple figure's own svg layers are left alone. */
@@ -114,9 +116,13 @@ interface FigureMountProps {
   module?: unknown;
   /** A dapple figure's manifest (`dapple.json`), when it has one. */
   manifest?: FigureManifest;
+  /** What select mode says about this figure when a person presses on it; without one, it is not selectable. */
+  identity?: FigureIdentity;
 }
 
-export function FigureMount({ runtime, sketch, figure, onError, declaredParams, report, module, manifest }: FigureMountProps) {
+export type FigureIdentity = Pick<MountedFigure, "card" | "name" | "embed" | "host">;
+
+export function FigureMount({ runtime, sketch, figure, onError, declaredParams, report, module, manifest, identity }: FigureMountProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   // Hold the latest figure context in a ref so the mount effect can read it at
   // mount time without taking it as a dependency — rebuilding the context object
@@ -132,6 +138,12 @@ export function FigureMount({ runtime, sketch, figure, onError, declaredParams, 
   // the ref, so a re-bound reporter takes effect without a remount. A new
   // module or manifest arrives with a new `sketch` (one import), which remounts.
   const harnessRef = useRef({ declaredParams, report, module, manifest });
+  const mountsRef = useRef<DappleMount[]>([]);
+  useEffect(() => {
+    const el = mountRef.current;
+    if (el === null || identity === undefined) return;
+    return registerFigure(el, { ...identity, runtime, get mounts() { return mountsRef.current; } });
+  }, [identity, runtime]);
   useEffect(() => {
     harnessRef.current = { declaredParams, report, module, manifest };
   }, [declaredParams, report, module, manifest]);
@@ -146,6 +158,8 @@ export function FigureMount({ runtime, sketch, figure, onError, declaredParams, 
     // mutable object property isn't narrowed the same way, which also keeps
     // the check honest for readers.
     const state = { cancelled: false };
+    const mounts: DappleMount[] = [];
+    mountsRef.current = mounts;
     const fail = (error: unknown): void => {
       if (!state.cancelled) onError(error);
     };
@@ -159,6 +173,7 @@ export function FigureMount({ runtime, sketch, figure, onError, declaredParams, 
           ...(entryManifest === undefined ? {} : { manifest: entryManifest }),
           ...(reporter !== undefined ? { report: (...args: Parameters<ReportActivity>) => { harnessRef.current.report?.(...args); } } : {}),
           onError: fail,
+          onMount: (mounted) => { mounts.push(mounted); },
         });
         if (state.cancelled) return;
         teardown = sketch(lib, { mount: el, figure: figureRef.current });
@@ -180,6 +195,7 @@ export function FigureMount({ runtime, sketch, figure, onError, declaredParams, 
 
     return () => {
       state.cancelled = true;
+      mounts.length = 0;
       if (typeof teardown === "function") {
         try {
           teardown();

@@ -12,7 +12,7 @@ A dapple figure that draws real data (streets, buildings, trees, events) cannot 
 What a figure can read today:
 - The bundler resolves `@/` box imports, relative imports, `.json`, and image bytes (`boxPlugins`, `beebox/src/webapp/views/compiler/compile.ts:209`). `.jsonl`, `.geojson` and `.card` files have no loader.
 - dapple's `init` is synchronous, and `bbx figure run` evaluates only the module's exports. The asynchronous `figure.file.readFile` (`beebox/src/frontend/src/components/FigureView/FigureMount.tsx:42`) cannot feed `init`.
-- The card's `data:` field reaches the factory as `figure.data`, but `mountSketch` passes only `initialParams` to the TEA module.
+- The card's `data:` field reaches the factory as `figure.data`, but `mountFigure` passes only `initialParams` to the TEA module.
 
 The generated layer works, and committed generated modules give a readable diff when a correction changes the data. The cost is a second copy of the data in the box and a rebuild step that an agent must remember.
 

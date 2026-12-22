@@ -24,7 +24,7 @@ function fakeLib() {
   const handle: MountHandle = Object.assign(() => {}, {
     accepts: { time: "none" as const }, nextWake: undefined, asleepUntil: undefined, clockExpiresAt: undefined, atRest: false, suspended: true,
     setParam: () => {}, press: () => {}, dispose: () => {},
-    paused: true, setPaused: () => {}, tick: 0, furthestTick: 0, seed: undefined, params: {}, restart: () => {}, seek: () => {}, recording: () => ({ seed: 0, tick: 0, at: 0, exact: true, params: {}, inputs: [] }),
+    paused: true, setPaused: () => {}, tick: 0, furthestTick: 0, seed: undefined, params: {}, restart: () => {}, seek: () => {}, recording: () => ({ seed: 0, tick: 0, at: 0, exact: true, params: {}, inputs: [] }), pointAt: () => ({ x: 0, y: 0, width: 0, height: 0, targets: [] }),
   });
   return { calls, lib: { mountFigure: (_mount: HTMLElement, opts: MountFigureOptions) => { calls.push(opts); return handle; } } };
 }

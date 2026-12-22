@@ -42,6 +42,7 @@ import type { ReportActivity } from "@core/chat/card-activity.js";
 import { errorMessage } from "@shared/error-guards";
 import { isRecord } from "@shared/is-record";
 import type { FigureParamDecl, FigureParamType } from "./figure-params";
+import type { DappleMount } from "./figure-point/registry";
 
 type DappleLib = typeof DappleBrowser;
 
@@ -116,6 +117,8 @@ export function wrapDappleLib<L extends Pick<DappleLib, "mountFigure">>(lib: L, 
   report?: ReportActivity;
   /** The card's error handler: hears every mount failure, before the figure's own `onError`. */
   onError: (error: unknown) => void;
+  /** Hears each mount this figure makes, for select mode (`lib/figure-point/registry.ts`). */
+  onMount?: (mounted: DappleMount) => void;
   /** The dev build: the figure logs dapple's cost warnings (a tick whose work passes its budget). */
   costWarnings?: boolean;
 }): WrappedLib<L> {
@@ -151,7 +154,7 @@ export function wrapDappleLib<L extends Pick<DappleLib, "mountFigure">>(lib: L, 
       report("explored", detail, event.summary);
     };
     const { inspect: _inspect, gpu: _gpu, engage: _engage, module: _module, manifest: _manifest, renderer: _renderer, ...figureOpts } = opts;
-    return inner(mount, {
+    const handle = inner(mount, {
       ...figureOpts,
       module,
       ...(manifest === undefined ? {} : { manifest }),
@@ -160,6 +163,8 @@ export function wrapDappleLib<L extends Pick<DappleLib, "mountFigure">>(lib: L, 
       ...(harness.costWarnings === true ? { costWarnings: true } : {}),
       onError: onErrorFor(opts.onError),
     });
+    harness.onMount?.({ handle, ownModule: opts.module !== undefined && opts.module !== harness.module });
+    return handle;
   };
   return { ...lib, mountFigure: wrap(lib.mountFigure) };
 }

@@ -30,7 +30,7 @@ function setup(voice: Voice, page: Page) {
       readInput: () => voice.input, sendDisabledReason: voice.sendDisabledReason,
     });
     return h("div", null,
-      h(SelectionCapture, { onCapture: ({ text }: { text: string }) => { log.captured.push(text); }, children: h("p", { id: "page-text" }, "Quoted words") }),
+      h(SelectionCapture, { source: null, onCapture: ({ text }: { text: string }) => { log.captured.push(text); }, children: h("p", { id: "page-text" }, "Quoted words") }),
       h("input", { id: "other-field" }),
       h("button", { id: "other-button", type: "button" }, "Other"),
       // The composer's mic button (VoiceToggleButton): `data-mic` marks it.

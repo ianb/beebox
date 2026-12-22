@@ -6,9 +6,12 @@ import { Command } from "commander";
 import { requireBoxRoot } from "../../../lib/paths/core.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 import { figureDiff } from "./diff.js";
+import { pointResult, readFigureState, replayTimeout } from "./state-file.js";
 import { admissionRefusal, checkDate, checkSharedCode, FigureRunError, listDappleFigures, prepareFigureJob, runFigureJob, type FigureRunResult, type FigureSnapshot, type SharedTypeErrors } from "./run.js";
 
 const DEFAULT_TIMEOUT_MS = 60_000;
+/** Options `--at` refuses: its file holds what they would set. */
+const AT_EXCLUDES = ["inputs", "ticks", "date", "every"] as const;
 
 /**
  * Run `runCard` over each target in order. A SIGTERM, SIGINT or SIGHUP cancels
@@ -151,6 +154,7 @@ async function runLibCheck(boxRoot: string, json: boolean): Promise<boolean> {
 const figureRunCommand = new Command("run")
   .description("Render dapple figures headlessly: a transcript (logs, input verdicts, warnings) and an image of each snapshot (one identical to the capture before it reuses that PNG) under _tmp/figure-run/ (or --out). With no card, every dapple figure in the box; exit non-zero on any error")
   .argument("[cards...]", "Figure card paths (box-relative)")
+  .option("--at <file>", "Render the state a person selected a point in (the render attribute of a <user-selection>), with the point ringed. The file names the card")
   .option("--inputs <file>", "Inputs file (attach/… or a box path); default: inputs.json beside the entry, if present")
   .option("--ticks <n>", "Ticks to run, for a figure with time (default: dapple's, by the figure's accepts.time)")
   .option("--every <n>", "Also capture every Nth tick (default: off)")
@@ -160,10 +164,10 @@ const figureRunCommand = new Command("run")
   .option("--date <YYYY-MM-DD>", "The date the figure reads as u.clock.date, for an inputs file with no clock-start line (default: 2026-01-01)")
   .option("--params <name=value>", "Start a declared param at this value (repeatable)", collectParam, {})
   .option("--scene [first]", "Write each capture's drawing as an outline into the transcript (first: only the first capture's)")
-  .option("--timeout <ms>", "Stop a run after this long", String(DEFAULT_TIMEOUT_MS))
+  .option("--timeout <ms>", `Stop a run after this long (default: ${String(DEFAULT_TIMEOUT_MS)}, or longer for a long --at replay)`)
   .option("--lib", "Only type-check the box's shared code (the .ts files under src/lib/) as figure imports are checked; run no figure")
   .option("--json", "Emit { ok, figures: [...], shared: [...] }")
-  .action(async (cards: string[], options: { inputs?: string; ticks?: string; date?: string; every?: string; captureInputs?: boolean; out?: string; manifest?: boolean; params: Record<string, string>; scene?: string | true; timeout: string; lib?: boolean; json?: boolean }) => {
+  .action(async (cards: string[], options: { at?: string; inputs?: string; ticks?: string; date?: string; every?: string; captureInputs?: boolean; out?: string; manifest?: boolean; params: Record<string, string>; scene?: string | true; timeout?: string; lib?: boolean; json?: boolean }) => {
     try {
       const boxRoot = await requireBoxRoot();
       if (options.lib === true) {
@@ -173,11 +177,16 @@ const figureRunCommand = new Command("run")
       }
       if (options.date !== undefined) checkDate(options.date);
       const { scene, cards: named } = sceneOption(options.scene, cards);
-      const targets = named.length > 0 ? named : await listDappleFigures(boxRoot);
+      if (options.at !== undefined && (named.length > 0 || Object.keys(options.params).length > 0 || AT_EXCLUDES.some((name) => options[name] !== undefined))) {
+        throw new FigureRunError({ detail: "--at takes the card, inputs, ticks, date and params from its file: give it no card and none of --inputs, --ticks, --date, --every, --params" });
+      }
+      const state = options.at === undefined ? undefined : await readFigureState(boxRoot, options.at);
+      const cardsGiven = state === undefined ? named : [state.card.replace(/^\/+/u, "")];
+      const targets = cardsGiven.length > 0 ? cardsGiven : await listDappleFigures(boxRoot);
       if (options.inputs !== undefined && targets.length !== 1) throw new FigureRunError({ detail: "--inputs needs exactly one card" });
       if (options.out !== undefined && targets.length !== 1) throw new FigureRunError({ detail: "--out needs exactly one card" });
       if (options.manifest === true && targets.length !== 1) throw new FigureRunError({ detail: "--manifest needs exactly one card" });
-      const timeoutMs = Number(options.timeout) > 0 ? Number(options.timeout) : DEFAULT_TIMEOUT_MS;
+      const timeoutMs = Number(options.timeout) > 0 ? Number(options.timeout) : replayTimeout(state, DEFAULT_TIMEOUT_MS);
       const { results, signal } = await runCardsUntilSignal(targets, async (card, cancelled) => {
         const started = performance.now();
         const elapsed = (): { elapsedSeconds: number } => ({ elapsedSeconds: (performance.now() - started) / 1000 });
@@ -197,8 +206,10 @@ const figureRunCommand = new Command("run")
             ...(options.manifest === true ? { manifest: true } : {}),
             scene,
             params: options.params,
+            ...(state === undefined ? {} : { state }),
           });
-          return { ...(await runFigureJob({ boxRoot, cardRel, job, timeoutMs, cancelled })), ...elapsed() };
+          const result = { ...(await runFigureJob({ boxRoot, cardRel, job, timeoutMs, cancelled })), ...elapsed() };
+          return state === undefined ? result : pointResult(result, state);
         } catch (error) {
           const shared = error instanceof FigureRunError && error.shared.length > 0 ? { shared: error.shared } : {};
           return { card, ok: false, errors: [errorMessage(error)], warnings: [], ...shared, ...elapsed() };

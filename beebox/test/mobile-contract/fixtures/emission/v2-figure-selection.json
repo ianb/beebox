@@ -1,0 +1,58 @@
+{
+  "input": {
+    "version": 2,
+    "id": "ios-v2-figure-1",
+    "origin": "typed",
+    "text": "Why [selection1]?",
+    "diarized": false,
+    "images": [],
+    "files": [],
+    "selections": [
+      {
+        "id": 1,
+        "ref": "/_content/figures/Orbit.figure.card",
+        "text": "Point in Orbit, on moon",
+        "position": "point 300,200 in a 640×400 figure; on moon, inside planets",
+        "figure": {
+          "x": 300,
+          "y": 200,
+          "width": 640,
+          "height": 400,
+          "targets": [],
+          "embed": "",
+          "state": "state not recorded: only dapple figures can be rendered again (this one is three)"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "id": "ios-v2-figure-1",
+    "origin": "typed",
+    "text": "Why [selection1]?",
+    "images": [],
+    "files": [],
+    "selections": [
+      {
+        "id": 1,
+        "ref": "/_content/figures/Orbit.figure.card",
+        "text": "Point in Orbit, on moon",
+        "position": "point 300,200 in a 640×400 figure; on moon, inside planets",
+        "anchor": null,
+        "spokenWords": null,
+        "figure": {
+          "x": 300,
+          "y": 200,
+          "width": 640,
+          "height": 400,
+          "targets": [],
+          "embed": "",
+          "host": null,
+          "state": "state not recorded: only dapple figures can be rendered again (this one is three)",
+          "stateFile": null,
+          "tapError": null
+        }
+      }
+    ],
+    "diarized": false
+  }
+}

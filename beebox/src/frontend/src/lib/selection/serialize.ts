@@ -25,6 +25,7 @@
  * paths both route through it.
  */
 
+import { figureRenderCommand, type FigurePoint } from "@shared/figure-point";
 
 export interface SelectionItem {
   id: number;
@@ -50,6 +51,8 @@ export interface SelectionItem {
    * appending it at the end. `null`/absent for typed selections.
    */
   spokenWords?: number | null;
+  /** A point in a figure: `ref` is the figure card, `text` its label. */
+  figure?: FigurePoint;
 }
 
 export function escapeAttr(value: string): string {
@@ -67,11 +70,26 @@ export function escapeText(value: string): string {
     .replace(/>/g, "&gt;");
 }
 
+function attr(name: string, value: string | null): string {
+  return value === null || value === "" ? "" : ` ${name}="${escapeAttr(value)}"`;
+}
+
+/** What the page recorded about a point in a figure: where it is embedded, its state, and the command that shows it. */
+function figureAttrs({ embed, host, state, stateFile }: FigurePoint): string {
+  return [
+    attr("embed", embed),
+    ...(host === null ? [] : [attr("host", host.ref ?? "chat"), attr("host-pos", host.position)]),
+    attr("state", state),
+    attr("render", stateFile === null ? null : figureRenderCommand(stateFile)),
+  ].join("");
+}
+
 function renderSelection(selection: SelectionItem, opts: { placement: string | null }): string {
   const refAttr = selection.ref === null ? "" : ` ref="${escapeAttr(selection.ref)}"`;
   const positionAttr = selection.position === "" ? "" : ` pos="${escapeAttr(selection.position)}"`;
   const placementAttr = opts.placement === null ? "" : ` placement="${escapeAttr(opts.placement)}"`;
-  return `<user-selection${refAttr}${positionAttr}${placementAttr}>${escapeText(selection.text)}</user-selection>`;
+  const figure = selection.figure === undefined ? "" : figureAttrs(selection.figure);
+  return `<user-selection${refAttr}${positionAttr}${placementAttr}${figure}>${escapeText(selection.text)}</user-selection>`;
 }
 
 function normalizeWord(word: string): string {
