@@ -1,0 +1,57 @@
+---
+title: Turkey Bolognese With Shell Pasta
+description: Anise seed makes turkey taste like Italian sausage, with none of the saturated fat; the red wine and dried mushrooms make this a uniquely delicious dish.
+sources:
+  - href: "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/turkey-bolognese-shell-pasta"
+    label: "Turkey Bolognese With Shell Pasta, National Heart, Lung, and Blood Institute"
+  - label: "Deliciously Healthy Dinners"
+before-you-start:
+  - "4-quart saucepan"
+  - "Large nonstick pan"
+core-ingredients:
+  - turkey
+---
+
+{% yield amount="4" %}4 servings{% /yield %} (Serving Size: about 2 C pasta)
+
+Prep Time: 5 minutes. Cook Time: 35 minutes.
+
+## Ingredients
+
+- {% ingredient amount="1 1/2" unit="C" id="wine" %}dry red wine (optional){% /ingredient %}
+- {% ingredient amount="1/2" unit="oz" id="porcini" %}dried porcini mushrooms (optional){% /ingredient %}
+- {% ingredient amount="1" unit="C" id="onion" %}onion, chopped{% /ingredient %}
+- {% ingredient amount="1/2" unit="C" id="celery" %}celery, rinsed and chopped{% /ingredient %}
+- {% ingredient amount="1" unit="C" id="carrots" %}carrots, rinsed and thinly sliced or shredded{% /ingredient %}
+- {% ingredient amount="1" unit="Tbsp" id="garlic" round="loose" %}garlic, pressed or finely chopped (about 2–3 cloves){% /ingredient %}
+- {% ingredient amount="1" unit="Tbsp" id="oil" %}olive oil{% /ingredient %}
+- {% ingredient amount="12" unit="oz" id="turkey" %}99 percent lean ground turkey{% /ingredient %}
+- {% ingredient amount="1" unit="tsp" id="anise" round="loose" %}anise seed{% /ingredient %}
+- {% ingredient amount="1/4" unit="tsp" id="salt" %}salt{% /ingredient %}
+- {% ingredient amount="8" unit="oz" id="shells" %}medium shell pasta{% /ingredient %}
+- {% ingredient amount="4" unit="Tbsp" id="tomato-paste" %}no-salt-added tomato paste{% /ingredient %}
+- {% ingredient amount="1/2" unit="C" id="parmesan" %}shredded parmesan cheese{% /ingredient %}
+
+## Directions
+
+{% step %}Optional step: {% op do="optional: simmer covered 20 min" id="porcini-wine" with=["wine", "porcini"] %}Bring the wine to a boil in a medium saucepan. Break up the mushrooms, then stir them into the wine. Cover, reduce heat, and simmer for 20 minutes.{% /op %}{% /step %}
+
+{% step %}{% op do="finely chop" id="vegetables" with=["onion", "celery", "carrots", "garlic"] %}Finely chop the onion, celery, carrots, and garlic. Or you can coarsely chop them, place them in a food processor, and pulse until all vegetables are finely chopped.{% /op %}{% /step %}
+
+{% step %}{% op do="bring to a boil" id="water" with=[{text: "water", amount: "3", unit: "quarts"}] %}In a 4-quart saucepan, bring 3 quarts of water to a boil over high heat.{% /op %}{% /step %}
+
+{% step %}While the water is heating up, {% op do="brown 5–10 min" id="browned" with=["oil", "turkey", "anise", "salt"] %}warm the olive oil in a large nonstick pan over medium-high heat. Crumble in the ground turkey. Sprinkle with anise seed and salt. Cook for 5–10 minutes to brown, stirring occasionally.{% /op %}{% /step %}
+
+{% step %}Meanwhile, when the water comes to a boil, {% op do="cook 10–12 min" id="pasta" with=["water", "shells"] %}add pasta to boiling water. Cook according to package directions for the shortest recommended time, about 10–12 minutes.{% /op %}{% /step %}
+
+{% step %}{% op do="cook 10 min until soft" id="softened" with=["browned", "vegetables"] %}Add vegetables to cooking turkey. Reduce heat to medium. Cook and stir 10 minutes until all vegetables are soft, but not browned.{% /op %} {% op do="add paste, simmer 5–10 min" id="ragu" with=["softened", "tomato-paste"] %}And tomato paste, and simmer for an additional 5–10 minutes.{% /op %} (Continue to optional step 7 if including the optional ingredients; otherwise, skip to step 8.){% /step %}
+
+{% step %}Optional step: While the pasta and turkey mixture cooks, {% op do="optional: chop, stir in, simmer 10–15 min" id="ragu-porcini" with=["ragu", "porcini-wine"] %}strain mushrooms, draining unabsorbed wine directly into the turkey mixture. Place mushrooms on a cutting board and chop finely, or place in food processor and pulse once or twice to more finely chop mushrooms. Stir mushrooms into turkey mixture. Simmer for 10–15 minutes to blend flavors.{% /op %}{% /step %}
+
+{% step %}{% op do="drain pasta, stir in" id="combined" with=["ragu-porcini", "pasta"] %}Drain pasta. Add pasta to turkey mixture (the minimum internal temperature of cooked turkey should be 165 °F). Stir to blend well.{% /op %}{% /step %}
+
+{% step %}{% op do="plate, top with cheese" with=["combined", "parmesan"] %}Divide pasta mixture evenly (about 2 cups each) among four dinner plates. Top each with 2 tablespoons of shredded parmesan cheese.{% /op %}{% /step %}
+
+## Notes
+
+Tip: Serve with a side of sliced fresh tomatoes, cucumbers, and balsamic vinegar.

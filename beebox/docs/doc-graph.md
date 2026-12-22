@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-21T22:43:00Z
-Total documents: 787
+Generated: 2026-12-22T04:08:44Z
+Total documents: 788
 
 ## Issues
 
@@ -86,6 +86,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/published-math.md** — "TeX math on published pages" (197 lines) · shipped history · implemented
 - **docs/implemented-plans/purge-agent-doctest.md** — "Purge agent-doctest: rename the check library, drop doctest leftovers" (253 lines) · shipped history · implemented
 - **docs/implemented-plans/readable-card-fields.md** — "Readable card fields" (276 lines) · shipped history · implemented
+- **docs/implemented-plans/recipe-cooking.md** — "Recipe plugin: cook from the card" (399 lines) · shipped history · implemented
 - **docs/implemented-plans/refresh-maps-convergence.review.md** — "Plan Engineering Review — refresh-maps convergence" (382 lines) · implementation review
 - **docs/implemented-plans/remove-box-shape-v1.core-review.md** — "1a+1b core review — remove-box-shape-v1 (Codex, gpt-5.6-sol, 2026-07-11)" (63 lines) · shipped history · implemented
 - **docs/implemented-plans/remove-box-shape-v1.final-review.md** — "Final review — remove-box-shape-v1 (Codex, gpt-5.6-sol, 2026-07-11)" (55 lines) · shipped history · implemented
@@ -140,10 +141,8 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
-- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
-- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
-- **src/plugins/recipe/README.md** — "Recipe" (98 lines)
+- **src/plugins/recipe/README.md** — "Recipe" (141 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
 - **test/fixtures/gdoc-tabs/lists.export.md** — "Lists" (11 lines)
 - **test/fixtures/gdoc-tabs/quote-table.export.md** — "(no title)" (10 lines)
@@ -156,6 +155,7 @@ These documents are not referenced by any other document.
 - **test/fixtures/gdoc-tabs/unsupported.export.md** — "(no title)" (13 lines)
 - **test/fixtures/smoke-figure-helpers/README.md** — "Smoke fixture: a figure using dapple's helper modules and images" (15 lines)
 - **test/manual/README.md** — "Manual tests" (44 lines)
+- **test/plugins/recipe/corpus/README.md** — "Recipe corpus" (21 lines)
 
 ### Broken References
 
@@ -525,6 +525,7 @@ Referenced by:
 - ../issues/features/2026-10-08-course-session-cannot-open-with-the-tutor.md:25 (mention) — Options: let the course's `AGENTS.md` or landmark name a first message the
 - ../issues/features/2026-10-09-citation-conventions-and-kept-copies-of-sources.md:60 (mention) — context (a landmark or course whose `AGENTS.md` says so, a research
 - ../issues/features/2026-11-22-verify-a-diff-against-a-clean-tree.md:28 (mention) — Root `AGENTS.md` now tells agents to give concurrent implementers disjoint
+- ../issues/features/2026-12-21-agent-forces-schema-reload.md:18 (mention) — creates its first schema. (Current boxes get the directory with its `AGENTS.md`, so
 - ../issues/watch/2026-08-28-ws-upgrade-touches-worktree-activity.md:12 (mention) — upgrade. The router contract (root `AGENTS.md`, `bin/AGENTS.md`) says only HTTP
 - ../research/AGENTS.md:6 (mention) — ideas and validate or challenge our own bets. Agent instruction files were named `CLAUDE.md` until 2026-10-09, in this r
 - ../research/agent-doc-compression/README.md:27 (mention) — | [skill-compiler](https://cdn.jsdelivr.net/npm/skill-compiler@0.3.0/README.md) (opened) / Next.js `@next/codemod agents
@@ -3250,7 +3251,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 71 lines | current reference
+Title: "What's new in Bee Box" | 72 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -4246,7 +4247,7 @@ Referenced by:
 Title: "American spelling across the monorepo" | 389 lines | shipped history | implemented
 
 Referenced by:
-- ../bin/docs/commit-guards.md:55 (mention) — whole tree. Plan: `beebox/docs/implemented-plans/american-spelling.md`.
+- ../bin/docs/commit-guards.md:56 (mention) — whole tree. Plan: `beebox/docs/implemented-plans/american-spelling.md`.
 
 References:
 - → AGENTS.md (mention)
@@ -5490,7 +5491,7 @@ References:
 Title: "Commit provenance trailers: Workstream / Plan / Issue" | 364 lines | shipped history | implemented
 
 Referenced by:
-- ../bin/docs/commit-guards.md:80 (mention) — Background: `beebox/docs/implemented-plans/commit-provenance-trailers.md`.
+- ../bin/docs/commit-guards.md:81 (mention) — Background: `beebox/docs/implemented-plans/commit-provenance-trailers.md`.
 - ../dev/devprocess-talk/reports/sweep-parallel-work.md:219 (mention) — - **Lives in:** `bin/commit-provenance.ts`, `bin/commit-provenance.test.ts`, `.husky/prepare-commit-msg`, `.husky/commit
 - ../issues/closed/features/2026-08-20-no-way-to-know-what-a-workstream-covers.md:19 (mention) — `beebox/docs/implemented-plans/commit-provenance-trailers.md`).
 
@@ -8459,6 +8460,15 @@ Title: "Readable card fields" | 276 lines | shipped history | implemented
 
 References:
 - → docs/implemented-plans/place-shows-cards.md (link)
+
+#### docs/implemented-plans/recipe-cooking.md **[ORPHAN]**
+
+Title: "Recipe plugin: cook from the card" | 399 lines | shipped history | implemented
+
+References:
+- → ../issues/closed/features/2026-12-21-recipe-plugin-operation-table-and-cooking-mode.md (frontmatter)
+- → ../issues/closed/bugs/2026-12-21-warning-severity-schema-check-blocks-a-box-commit.md (frontmatter)
+- → ../issues/closed/features/2026-12-21-no-unversioned-expiring-per-card-state-for-views.md (frontmatter)
 
 #### docs/implemented-plans/refresh-clerk.md
 
@@ -13767,6 +13777,7 @@ Referenced by:
 - ../issues/exploration/2026-09-30-replace-or-back-prompt-rules-with-lints.md:26 (mention) — - the agent guide (`beebox/src/core/agent-guide/guide.md`), whose box-side
 - ../issues/features/2026-07-05-writing-skill.md:672 (mention) — The code pointers in this issue are stale. `THE_LAW_OF_QUOTING` and `laws.ts` no longer exist. The law of quoting is now
 - ../issues/features/2026-09-29-transcript-to-structure-fidelity-rules.md:37 (mention) — (`recording.*` rules in `beebox/src/core/agent-guide/guide.md`) avoids three
+- ../issues/features/2026-12-21-agent-forces-schema-reload.md:23 (mention) — (`beebox/src/core/agent-guide/guide.md:379`), so an agent in either case has no
 - ../research/embedded-browser/beebox-today.md:89 (mention) — - Tools are given as shell commands, not MCP. Agents get file/shell/web built-ins plus the `bbx` CLI, documented by the
 - ../research/notebooklm/comparison.md:17 (mention) — | Grounding | Only selected sources plus the conversation; the FAQ says it does not answer when the answer is not in the
 - ../research/omi-review.md:198 (mention) — (`beebox/src/core/agent-guide/guide.md`, `recording.routing`). Git gives
@@ -13847,21 +13858,14 @@ References:
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/dist/earcons/
-
-#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
-
-Title: "Earcon sources & attribution" | 23 lines
-
-No references in or out.
-
 ### src/frontend/public/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+#### src/frontend/public/earcons/SOURCES.md
 
 Title: "Earcon sources & attribution" | 23 lines
 
-No references in or out.
+Referenced by:
+- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
 
 ### src/frontend/src/components/chat/
 
@@ -13931,7 +13935,7 @@ References:
 
 #### src/plugins/recipe/README.md **[ORPHAN]**
 
-Title: "Recipe" | 98 lines
+Title: "Recipe" | 141 lines
 
 No references in or out.
 
@@ -14280,6 +14284,14 @@ References:
 - → ../issues/closed/bugs/2026-09-21-chat-chemistry-formula-markup-renders-literally.md (link)
 - → ../issues/bugs/2026-09-21-chemistry-progress-summary-retains-completed-exercise.md (link)
 - → ../issues/bugs/2026-09-21-course-link-visible-before-lesson-target-exists.md (link)
+
+### test/plugins/recipe/corpus/
+
+#### test/plugins/recipe/corpus/README.md **[ORPHAN]**
+
+Title: "Recipe corpus" | 21 lines
+
+No references in or out.
 
 ### test/user-stories/journeys/
 

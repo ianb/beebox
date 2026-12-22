@@ -1,5 +1,5 @@
 /**
- * The recipe plugin's Markdoc vocabulary: six tags valid only in a recipe
+ * The recipe plugin's Markdoc vocabulary: seven tags valid only in a recipe
  * body (`CardSchemaConfig.markdocTags` on the base). Replaces the legacy XML
  * recipe schema's `<ing>`, `<step>`, etc. The `ingredient` tag works inline
  * (within a step's prose) or block (as a list item); the view's scaling
@@ -8,6 +8,7 @@
  */
 import Markdoc from "@markdoc/markdoc";
 import type { Schema } from "@markdoc/markdoc";
+import { operationKey } from "./body-model.js";
 
 // Value named imports (`{ Tag }`) don't resolve from this CommonJS module under
 // Node's ESM loader; destructure off the default import, as core.ts does.
@@ -18,6 +19,8 @@ const ingredient: Schema = {
   attributes: {
     amount: { type: String },
     unit: { type: String },
+    // "loose": nobody measures it exactly, so a scaled amount rounds freely.
+    round: { type: String, matches: ["loose"] },
   },
   transform(node, config) {
     const attrs = node.transformAttributes(config);
@@ -31,7 +34,18 @@ const ingredient: Schema = {
 
 const step: Schema = {
   transform(node, config) {
-    return new Tag("Step", node.transformAttributes(config), node.transformChildren(config));
+    // The line finds this step in `readRecipe`'s model of the same body.
+    return new Tag("Step", { ...node.transformAttributes(config), line: node.lines[0] ?? 0 }, node.transformChildren(config));
+  },
+};
+
+const op: Schema = {
+  attributes: {
+    do: { type: String, required: true },
+    with: { type: Array },
+  },
+  transform(node, config) {
+    return new Tag("Operation", { mark: operationKey(node.attributes) }, node.transformChildren(config));
   },
 };
 
@@ -81,6 +95,7 @@ const recipeSection: Schema = {
 export const recipeTags: Readonly<Record<string, Schema>> = {
   ingredient,
   step,
+  op,
   yield: recipeYield,
   substitution,
   subrecipe,

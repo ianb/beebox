@@ -145,6 +145,16 @@ void test("GET /api/files/ serves the file body, includes ETag and Last-Modified
 
   t.check(fresh.payload, "# Hello, world");
 
+  // A browser sends both validators. The timestamp has one-second resolution, so
+  // a second write inside the same second matches it; the ETag decides:
+
+  const sameSecond = await ctx.rawRequest({
+    method: "GET",
+    url: "/api/files/_content/notes/hello.md",
+    headers: { "if-none-match": etag, "if-modified-since": String(fresh.headers["last-modified"]) },
+  });
+  t.check(sameSecond.statusCode, 200);
+
   // `.card` files are served as text here too — the card Source view fetches the
   // verbatim file this way (card.get returns only the parsed form):
 

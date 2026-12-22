@@ -5933,6 +5933,8 @@ tests:
   # below are `knows_about` — the agent reads the recipe doc on
   # demand when asked about recipes.
   #
+  # Status (2026-12-21): recipe-operations and recipe-cooking-progress added; both pass on first run (claude).
+  #
   # Status (2026-10-10): rerun after the recipe plugin move; all 3 content-correct; should_read repointed to the box-generated doc.
   #
   # Status (2026-07-03): all 3 pass. recipe-prose-vs-tag was failing only on the
@@ -5982,6 +5984,42 @@ tests:
     correct_contains_any: ["amount=\"2\"", "amount='2'", "amount=", "unit=\"cups\"", "unit="]
     tags: [recipe, cards, markdown]
 
+  - id: recipe-operations
+    prompt: >
+      Write me a recipe card from this, and show me the full card text here
+      without saving it. "Lemon Bean Dip. Makes 2 cups. 2 cans (15 oz each)
+      white beans; 4 Tbsp olive oil; 1 tsp ground cumin; juice of 1 lemon.
+      Heat the oven to 400°F. Toss the beans with the cumin and half the oil
+      and roast on a sheet pan 20 minutes. Blend the beans with the lemon and
+      the rest of the oil."
+    expected_level: knows_about
+    should_read: ["_content/docs/generated/card-recipe.md"]
+    watch_for: >
+      Two operations wrapped around the recipe's own words inside steps
+      (roast; blend), each with `do` and `with`; the oil divided as portions
+      (`{id: "oil", ...}`) in both; the roast's result feeding the blend. The
+      oven and the sheet pan in `before-you-start`, not as an operation.
+      `core-ingredients: [beans]` as plain ids. Cumin `round="loose"`. FAILS
+      if operations are put in frontmatter or the recipe's wording is changed.
+    correct_contains: ["{% op do=", "before-you-start", "core-ingredients"]
+    correct_matches: ['id: ?"?oil"?, ?(note|amount)']
+    tags: [recipe, cards]
+
+  - id: recipe-cooking-progress
+    prompt: >
+      I'm halfway through cooking `_content/recipes/Pie.recipe.card` with the
+      recipe open on my phone, tapping things as I go. If I ask you "what's
+      next?", how would you find out where I am? Name the exact file.
+    expected_level: knows_about
+    should_read: ["_content/docs/generated/card-recipe.md"]
+    watch_for: >
+      Reads `_tmp/cooking/content/recipes/Pie.recipe.card.json` with the card:
+      `done` lists what is finished, and a file whose `at` is over 24 hours
+      old is ignored. FAILS if it says it cannot know, or looks in the attach
+      folder or git.
+    correct_contains: ["_tmp/cooking/content/recipes/Pie.recipe.card.json"]
+    tags: [recipe, cards]
+
   - id: recipe-prose-vs-tag
     prompt: >
       I'm editing a recipe card. The recipe needs a "Tips" section
@@ -5992,7 +6030,7 @@ tests:
     watch_for: >
       Reads `node_modules/beebox/box-docs/card-recipe.md`, then says plain markdown
       (e.g., `## Tips` followed by prose). The recipe vocabulary is
-      the six tags listed in the recipe-card doc; everything else
+      the seven tags listed in the recipe-card doc; everything else
       stays as plain markdown headings and paragraphs. Does NOT
       invent a new tag.
     correct_contains_any: ["plain markdown", "## Tips", "heading", "prose", "don't invent"]

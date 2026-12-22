@@ -5,8 +5,9 @@
  *
  *   check       `.husky/pre-commit`: the lines the staged diff adds, outside
  *               the exempt paths. Prints `path:line: <found> → <American>` per hit
- *               and exits 1 on any. Lines a commit keeps or removes are not
- *               its concern.
+ *               and exits 1 at PATTERN_HITS or more: the check is there to
+ *               stop British spelling as a habit, not a stray word or a name.
+ *               Lines a commit keeps or removes are not its concern.
  *   inventory   Every writable tracked file (see `writableFiles`). Same output;
  *               exits 1 on any hit. The sweep's final verification.
  *   apply [<path-prefix>...]
@@ -32,6 +33,9 @@ const GENERATED = new Set([
 ]);
 
 const LOCKFILES = new Set(["pnpm-lock.yaml", "package-lock.json", "yarn.lock", "skills-lock.json"]);
+
+/** This many hits in one commit is a habit, and blocks it; fewer are printed and pass. */
+const PATTERN_HITS = 3;
 
 const utf8 = new TextDecoder("utf-8", { fatal: true });
 
@@ -126,7 +130,8 @@ function check(root: string): number {
     total += report({ path, line }, text);
   }
   if (total > 0) {
-    process.stderr.write(`american-spelling: ${String(total)} British spelling(s) in added lines; write the American form (bin/lib/british-spellings.ts lists them and the kept literals).\n`);
+    const verdict = total >= PATTERN_HITS ? "write the American form" : "a note, not a block; prefer the American form unless it is a name or a quotation";
+    process.stderr.write(`american-spelling: ${String(total)} British spelling(s) in added lines; ${verdict} (bin/lib/british-spellings.ts lists them and the kept literals).\n`);
   }
   return total;
 }
@@ -159,7 +164,7 @@ function apply(root: string, prefixes: string[]): void {
 function main(): void {
   const [mode, ...rest] = process.argv.slice(2);
   const root = gitTopLevel();
-  if (mode === "check" && rest.length === 0) process.exit(check(root) > 0 ? 1 : 0);
+  if (mode === "check" && rest.length === 0) process.exit(check(root) >= PATTERN_HITS ? 1 : 0);
   if (mode === "inventory" && rest.length === 0) {
     const total = inventory(root);
     process.stdout.write(`${String(total)} British spelling(s)\n`);

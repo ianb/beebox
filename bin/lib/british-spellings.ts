@@ -138,9 +138,10 @@ const EXEMPT_FILES: ReadonlySet<string> = new Set([
 /**
  * Directories left as written. dapple/history/ is upstream's dated record,
  * with recorded model answers and probe prompts kept verbatim (the
- * boxholder's decision, 2026-12-14).
+ * boxholder's decision, 2026-12-14). The recipe corpus quotes published
+ * recipes, some of them British.
  */
-const EXEMPT_DIRS: readonly string[] = ["dapple/history/"];
+const EXEMPT_DIRS: readonly string[] = ["dapple/history/", "beebox/test/plugins/recipe/corpus/"];
 
 /** Whether the spelling check and sweep leave this tracked path alone. */
 export function isExemptPath(path: string): boolean {

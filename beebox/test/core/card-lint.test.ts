@@ -57,6 +57,15 @@ const gadgetSchema: CardSchema = cardSchema("gadget", {
       : [],
 });
 
+// A type whose `validate` returns one warning and nothing else.
+const waresSchema: CardSchema = cardSchema("wares", {
+  fields: { price: z.string().optional() },
+  validate: ({ fields }) =>
+    fields["price"] === undefined
+      ? [{ type: "validation", severity: "warning", message: "wares card has no price" }]
+      : [],
+});
+
 type Issue = LintResult["errors"][number];
 const warn = (type: Issue["type"], message: string): Issue => ({ type, severity: "warning", message });
 const error = (type: Issue["type"], message: string): Issue => ({ type, severity: "error", message });
@@ -80,6 +89,7 @@ const ctx: LoadCardContext = {
     ["commentary", CommentarySchema],
     ["extfile", ExtfileSchema],
     ["gadget", gadgetSchema],
+    ["wares", waresSchema],
     ["landmark", LandmarkSchema],
     ["figure", FigureSchema],
     ["chat", ChatSchema],
@@ -414,4 +424,18 @@ void test("A landmark intention's prime card that is gone is a broken-reference 
     one(`${box.root}/_content/writing/Writing.landmark.card`,
       warn("reference", "Broken reference at intention.ref: /_content/writing/Gone.doc.card does not exist"),
   ));
+});
+
+// ## A schema's own `validate` warning is a warning
+//
+// The hook chooses each issue's severity. A warning is reported and counted as
+// one, so it does not refuse the commit.
+void test("A warning from a schema's validate hook is reported as a warning, not an error", async (t) => {
+  const box = await makeTmpBox();
+  await box.write("_content/store/Lamp.wares.card", "---\ncontains: A lamp for sale\n---\n");
+  const result = await lintCardsDispatch([box.path("_content/store/Lamp.wares.card")], { boxRoot: box.root, ctx });
+  t.check(
+    result,
+    one(`${box.root}/_content/store/Lamp.wares.card`, warn("validation", "wares card has no price")),
+  );
 });

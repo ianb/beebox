@@ -1,0 +1,35 @@
+---
+title: "Lemon Pie III with Meringue III"
+sources:
+  - href: "https://www.gutenberg.org/ebooks/65061"
+    label: "Fannie Merritt Farmer, The Boston Cooking-School Cook Book (1910 printing)"
+before-you-start:
+  - "Moderate oven"
+  - "Pie plate, lined with paste as for Custard Pie"
+---
+
+{% recipe-section name="Lemon Pie III" %}
+
+- {% ingredient amount="4" id="yolks" %}egg yolks{% /ingredient %}
+- {% ingredient amount="6" unit="tablespoons" id="sugar" %}sugar{% /ingredient %}
+- {% ingredient id="salt" %}Few grains salt{% /ingredient %}
+- {% ingredient amount="1 1/4" unit="cups" id="milk" %}milk{% /ingredient %}
+- {% ingredient amount="1" id="lemon" %}lemon{% /ingredient %}
+
+{% step %}{% op do="beat yolks, add the rest" with=["yolks", "sugar", "salt", {id: "lemon", note: "grated rind"}, "milk"] id="filling" %}Beat yolks of eggs slightly, add sugar, salt, grated rind of lemon, and milk.{% /op %}{% /step %}
+
+{% step %}{% op do="pour in, bake until set" with=["filling", {text: "paste, lining the plate"}] id="pie" %}Line plate with paste as for Custard Pie. Pour in mixture. Bake in moderate oven until set.{% /op %}{% /step %}
+
+{% step %}{% op do="cool slightly, cover with meringue" with=["pie", "meringue"] %}Remove from oven, cool slightly, and cover with Meringue III (see p. 480) made of whites of eggs, powdered sugar, and lemon juice.{% /op %}{% /step %}
+
+{% /recipe-section %}
+
+{% recipe-section name="Meringue III" %}
+
+- {% ingredient amount="4" id="whites" %}egg whites{% /ingredient %}
+- {% ingredient amount="7/8" unit="cup" id="powdered-sugar" %}powdered sugar{% /ingredient %}
+- {% ingredient amount="2" unit="tablespoons" id="lemon-juice" %}lemon juice{% /ingredient %}
+
+{% step %}{% op do="beat stiff, adding juice, 30 min" with=["whites", "powdered-sugar", "lemon-juice"] id="meringue" %}Put whites of eggs and sugar in bowl, beat mixture until stiff enough to hold its shape, add lemon juice drop by drop, continuing the beating.{% /op %} It will take thirty minutes to beat mixture sufficiently stiff to hold its shape, but when baked it makes a most delicious meringue.{% /step %}
+
+{% /recipe-section %}
