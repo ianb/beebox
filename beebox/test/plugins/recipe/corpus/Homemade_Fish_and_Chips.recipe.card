@@ -1,0 +1,47 @@
+---
+title: Homemade fish and chips
+sources:
+  - {href: "https://www.nhs.uk/healthier-families/recipes/homemade-fish-and-chips/", label: "Homemade fish and chips, NHS"}
+before-you-start:
+  - "Oven to 200C (fan 180C, gas mark 6)"
+  - "Baking sheet, lightly greased with a little vegetable oil"
+  - "Roasting tin"
+core-ingredients:
+  - "fish"
+---
+
+Prep: 10 mins
+Cook: 40 mins
+
+{% yield amount="4" %}Serves 4{% /yield %}
+
+## Ingredients
+
+- {% ingredient amount="4" id="potatoes" %}potatoes, scrubbed, each cut into 8 wedges{% /ingredient %}
+- {% ingredient amount="1" unit="tablespoon" id="oil" %}vegetable oil{% /ingredient %}
+- {% ingredient amount="75" unit="g" id="crumbs" %}dried white or wholemeal breadcrumbs{% /ingredient %}
+- {% ingredient amount="1" id="egg" %}egg{% /ingredient %}, beaten with {% ingredient amount="2" unit="tbsp" id="water" %}cold water{% /ingredient %}
+- {% ingredient amount="4" unit="fillets" id="fish" %}skinless white fish, like haddock, cod or pollock{% /ingredient %}
+
+Swappable or optional
+
+- {% ingredient amount="300" unit="g" id="peas" %}mushy peas{% /ingredient %}
+- {% ingredient amount="1" unit="pinch" id="pepper" round="loose" %}ground black pepper (optional){% /ingredient %}
+
+## Method
+
+{% step %}Preheat the oven to 200C (fan 180C, gas mark 6). Lightly grease a baking sheet with a little vegetable oil.{% /step %}
+
+{% step %}{% op do="toss with oil and pepper" id="wedges" with=["potatoes", {id: "oil", note: "what is left after greasing"}, {id: "pepper", note: "some"}] %}Put the potato wedges into a roasting tin. Add the remaining vegetable oil and toss to coat. Season with black pepper.{% /op %} {% op do="bake 35 to 40 min, turn at 20" id="chips" %}Transfer to the oven to bake for 35 to 40 minutes, turning them over after 20 minutes.{% /op %}{% /step %}
+
+{% step %}Meanwhile, {% op do="season crumbs" id="seasoned" with=["crumbs", {id: "pepper", note: "a little"}] %}sprinkle the breadcrumbs onto a large plate. Season with a little pepper.{% /op %} {% op do="dip in egg, coat in crumbs" id="coated" with=["fish", "egg", "water", "seasoned"] %}Dip each fish fillet in the beaten egg, then coat in the breadcrumbs.{% /op %} {% op do="bake 15 to 20 min, from the potato turn" id="baked-fish" with=["coated"] %}Place on the baking sheet, then transfer to the oven when you turn the potatoes, so that it cooks for 15 to 20 minutes.{% /op %} To check that the fish is cooked, it should flake easily when tested with a fork.{% /step %}
+
+{% step %}{% op do="heat" id="hot-peas" with=["peas"] %}Heat the mushy peas in a saucepan{% /op %}, then {% op do="serve" with=["chips", "baked-fish", "hot-peas"] %}serve with the fish and chips.{% /op %}{% /step %}
+
+## Notes
+
+Swap tip: You can use any frozen, fresh or canned peas if you don't have mushy ones.
+
+Not peeling the potatoes means you get more fibre in your diet – and they're quicker to prepare.
+
+Look out for dried breadcrumbs flavoured with lemon or spices to add extra flavour to the fish, or add some finely grated lemon zest or a pinch of paprika to plain dried breadcrumbs.

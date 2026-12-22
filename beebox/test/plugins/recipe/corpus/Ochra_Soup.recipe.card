@@ -1,0 +1,14 @@
+---
+title: Ochra Soup
+sources:
+  - {href: "https://www.gutenberg.org/ebooks/12519", label: "Mary Randolph, The Virginia House-Wife (first published 1824), Project Gutenberg"}
+before-you-start:
+  - "An earthen pipkin, or very nice iron pot"
+  - "Start at a very early hour"
+---
+
+{% step %}Get {% ingredient amount="2" unit="double handsful" id="ochra" %}of young ochra{% /ingredient %}, {% op do="wash and slice thin" id="sliced" with=["ochra"] %}wash and slice it thin{% /op %}, add {% ingredient amount="2" id="onions" %}onions chopped fine{% /ingredient %}, {% op do="steady simmer, not boiling, from very early" id="pot" with=["sliced", "onions", "water", "pepper", "salt"] %}put it into {% ingredient amount="1" unit="gallon" id="water" %}of water{% /ingredient %} at a very early hour in an earthen pipkin, or very nice iron pot; it must be kept steadily simmering, but not boiling: put in {% ingredient id="pepper" round="loose" %}pepper{% /ingredient %} and {% ingredient id="salt" %}salt{% /ingredient %}.{% /op %}{% /step %}
+
+{% step %}{% op do="at 12 o'clock, add beans" id="beaned" with=["pot", "limas"] %}At 12 o'clock, put in {% ingredient amount="1" unit="handful" id="limas" %}of Lima beans{% /ingredient %}{% /op %}; {% op do="at half-past one, add; cook until nearly done" id="meated" with=["beaned", "cimlins", "meat", "bacon", "tomatos"] %}at half-past one o'clock, add {% ingredient amount="3" id="cimlins" %}young cimlins cleaned and cut in small pieces{% /ingredient %}, {% ingredient amount="1" id="meat" %}fowl, or knuckle of veal{% /ingredient %}, {% ingredient amount="1" unit="bit" id="bacon" %}of bacon or pork that has been boiled{% /ingredient %}, and {% ingredient amount="6" id="tomatos" %}tomatos, with the skin taken off{% /ingredient %}{% /op %}; {% op do="when nearly done, thicken" id="soup" with=["meated", "butter", "flour"] %}when nearly done, thicken with {% ingredient amount="1" unit="spoonful" id="butter" %}of butter{% /ingredient %}, mixed with {% ingredient amount="1" unit="spoonful" id="flour" %}of flour{% /ingredient %}.{% /op %}{% /step %}
+
+{% step %}{% op do="boil rice to eat with it" with=[{text: "rice"}] %}Have rice boiled to eat with it.{% /op %}{% /step %}

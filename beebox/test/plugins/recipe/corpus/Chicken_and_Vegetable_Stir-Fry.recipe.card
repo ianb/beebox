@@ -1,0 +1,50 @@
+---
+title: "Chicken and Vegetable Stir-Fry"
+sources:
+  - href: "https://www.nutrition.va.gov/docs/Recipes/MainDishes/Chicken-and-Vegetable-Stir-FryOCT2021.pdf"
+    label: "Chicken and Vegetable Stir-Fry, US Department of Veterans Affairs Nutrition and Food Services"
+core-ingredients:
+  - chicken
+---
+
+{% yield amount="4" %}4 servings{% /yield %}
+
+## Ingredients
+
+- {% ingredient amount="1/4" unit="cup" id="soy" %}lite (reduced-sodium) soy sauce{% /ingredient %}
+- {% ingredient amount="1/4" unit="cup" id="water" %}water{% /ingredient %}
+- {% ingredient amount="1" unit="tablespoon" id="cornstarch" %}cornstarch{% /ingredient %}
+- {% ingredient amount="2" unit="tablespoons" id="vinegar" %}rice wine vinegar{% /ingredient %}
+- {% ingredient amount="2" unit="tablespoons" id="honey" %}honey{% /ingredient %}
+- {% ingredient amount="2" unit="tablespoons" id="ginger" round="loose" %}grated fresh ginger (or 1 teaspoon ground dried ginger){% /ingredient %}
+- {% ingredient amount="2" unit="cloves" id="garlic" round="loose" %}garlic, minced (about 1 teaspoon){% /ingredient %}
+- {% ingredient amount="2" unit="tablespoons" id="oil" %}canola oil, divided{% /ingredient %}
+- {% ingredient amount="1" unit="pound" id="chicken" %}(16 ounces) boneless, skinless chicken breasts, cut into bite-sized pieces{% /ingredient %}
+- {% ingredient amount="4" unit="cups" id="vegetables" %}of fresh or frozen stir-fry vegetables, trimmed and chopped as needed (e.g. asparagus, broccoli, carrots, mushrooms, onions, peppers, zucchini, snap peas, cabbage){% /ingredient %}
+- {% ingredient amount="2" unit="cups" id="rice" %}cooked brown rice, warmed if needed{% /ingredient %}
+
+## Directions
+
+{% step %}{% op do="whisk sauce" with=["soy", "water", "cornstarch", "vinegar", "honey", "ginger", "garlic"] id="sauce" %}In a medium mixing bowl, whisk together the soy sauce, water, cornstarch, vinegar, honey, ginger, garlic to create a sauce. Set aside.{% /op %}{% /step %}
+
+{% step %}Heat a medium skillet over medium heat.{% /step %}
+
+{% step %}Add {% ingredient amount="1" unit="tablespoon" %}of the oil{% /ingredient %} and heat until shimmering.{% /step %}
+
+{% step %}{% op do="cook 5-7 min to 165°F" with=[{id: "oil", amount: "1", unit: "tablespoon"}, "chicken"] id="cooked-chicken" %}Add the chicken and cook until cooked through (internal temperature of 165°F), about 5-7 minutes. Remove the chicken from pan and set aside.{% /op %}{% /step %}
+
+{% step %}Add the remaining {% ingredient amount="1" unit="tablespoon" %}of oil{% /ingredient %} to the pan and heat until shimmering.{% /step %}
+
+{% step %}{% op do="cook 6-10 min, fork-tender" with=[{id: "oil", note: "the rest"}, "vegetables"] id="cooked-vegetables" %}Add the vegetables and cook, stirring often, until fork-tender but still firm, about 6-10 minutes.{% /op %}{% /step %}
+
+{% step %}{% op do="add sauce, 2-3 min" with=["cooked-vegetables", "sauce"] id="sauced" %}Add the sauce and cook, stirring often, until the sauce is heated through and slightly thickened, about 2-3 minutes.{% /op %}{% /step %}
+
+{% step %}{% op do="stir in chicken" with=["sauced", "cooked-chicken"] id="stir-fry" %}Add the cooked chicken and stir to combine.{% /op %}{% /step %}
+
+{% step %}{% op do="serve over rice" with=["stir-fry", "rice"] %}Serve warm over the cooked brown rice.{% /op %}{% /step %}
+
+## Notes
+
+- Add ½ cup chopped fresh or canned pineapple with the sauce for a sweet twist.
+- Serving size: 1½ cups chicken-vegetable mixture over ½ cup rice.
+- Prep: 15 minutes. Cook: 15 minutes. Total: 30 minutes.
