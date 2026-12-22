@@ -1,6 +1,6 @@
 ---
 title: "box: comment on an interactive figure with its state attached, so the agent can see (or rerender) what the person saw"
-workstream: unattached
+workstream: figure-point-select
 area: frontend
 filed-by: agent
 discovered-by: boxholder
