@@ -1,7 +1,7 @@
 import { coords, logicalSizeOf } from "./canvas-dom.js";
 import type { FigureRecording, Runtime } from "./runtime/engine.js";
 
-/** A place in the figure (`MountHandle.pointAt`): the figure's own size and coordinates, and what a press there would hit. */
+/** A place in the figure (`MountHandle.pointAt`): the figure's own size and coordinates, and the named drawings there. */
 export interface FigurePlace {
   /** Whole canvas pixels, as the figure's pointer messages carry them. */
   readonly x: number;

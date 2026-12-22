@@ -252,7 +252,7 @@ inputs folded and `exact` is true.
 
 `pointAt(event)` says where a DOM event is in the figure:
 `{ x, y, width, height, targets }`, in whole canvas pixels, with the named
-drawings a press there would hit, innermost first. The figure hears and
+drawings the image shows there, innermost first. The figure hears and
 records nothing, so a host can take a comment on a point without acting on
 the figure. It is `undefined` off the canvas and before the figure runs.
 `teaRun`'s `mark: [x, y]` rings that point in the images of a run.

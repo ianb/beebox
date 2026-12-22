@@ -117,8 +117,8 @@ export class Timeline implements TimelineView {
     return { seed, tick, at: this.#untimed ? this.#applied : exact ? tick - 1 : tick, exact, params: { ...params }, inputs: this.lines() };
   }
 
-  /** The named drawings a press at `point` (canvas pixels) would hit now, innermost first. Nothing is recorded. */
-  targetsAt(point: Vec2): readonly string[] { return this.#host.hits.at(point).targets; }
+  /** The named drawings at `point` (canvas pixels) in the image on screen, innermost first. Nothing is recorded. */
+  targetsAt(point: Vec2): readonly string[] { return this.#host.hits.shownAt(point).targets; }
 
   /** How many inputs the recording holds, folded or ahead. */
   get length(): number { return this.#log.length; }
