@@ -140,3 +140,16 @@ From plan:theme-check-shared-browser-and-batch.
   the original observation came from the old per-command chain (~167% CPU) and
   more than 3 sessions. Session count from machine load looks unnecessary at
   `--jobs 3`; it would matter only for larger `--jobs`.
+
+## Re-encounter 2026-12-21: `--all` does not finish
+
+Four `--all` runs at the default `--jobs 3` in `worktree-chat-sender-label` each
+exited 2. The first stopped during the contrast jobs with `CDP error
+(Runtime.evaluate): Promise was collected` (load average above 200 from other
+sessions). The other three finished all 50 contrast jobs and stopped in the
+screen jobs: twice `theme studio did not render #bbx-theme-studio-scroll ...
+within 30 seconds`, once `net::ERR_ADDRESS_INVALID`, the last at load averages
+near 10. The cause is not established. A crash saves no `last-run.json`, so
+`--failed` cannot resume. Running each catalog case as its own invocation
+(`--system`, `--system-stock`, `--card`, `--card-stock`) completed all 25 with
+no retry; rule coverage then has to be combined across the 25 outputs by hand.

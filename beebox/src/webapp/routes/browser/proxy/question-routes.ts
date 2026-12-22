@@ -14,6 +14,7 @@ import { z } from "zod";
 import { sendBrowserCommand } from "../../../../core/browser/command-socket.js";
 import type { BrowserHostHandle, EnsureBrowserHostInput } from "../../../../core/browser/host/start.js";
 import { ANSWER_BODY, answerMessage, claimBrowserQuestion, readBrowserQuestions, restoreBrowserQuestion } from "../../../../core/browser/question.js";
+import { namedPerson } from "../../../auth.js";
 import { resolveBoxIdentity } from "../../../box-identity.js";
 import { getChatRuntime } from "../../../chat-runtime.js";
 import { resolveMobileSender } from "../../chat/register.js";
@@ -103,7 +104,7 @@ export function registerBrowserQuestionRoutes(scope: FastifyInstance, ctx: Brows
       }
       const identity = await resolveBoxIdentity({ boxRoot, request, openAccess: scope.openAccess });
       const user = identity.email !== null
-        ? { email: identity.email, name: identity.name ?? identity.email }
+        ? namedPerson({ email: identity.email, name: identity.name })
         : await resolveMobileSender(boxRoot, request.headers);
       const outcome = await runtime.sendUserMessage({
         target: resolved.target,

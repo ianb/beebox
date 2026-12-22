@@ -54,7 +54,8 @@ const OWN = [
 ];
 const CALL = entry({ uuid: "studio-call", type: "user", ...DANA }, '<call people="Dana, Lee" duration="12:04" started="2026-08-01T10:00:00Z">[0:03] Dana: Bring spare envelopes.</call>');
 const QUEUED = entry({ uuid: "studio-queued", type: "user", ...DANA, pending: true }, "And bring the spare tape.");
-const OTHER = entry({ uuid: "studio-other", type: "user", user: "Lee", userEmail: "lee@example.com" }, "I can bring the folding table.");
+/** Sent from an account with no display name: older transcripts hold the email as the name. */
+const OTHER = entry({ uuid: "studio-other", type: "user", user: "idris.okafor@example.com", userEmail: "idris.okafor@example.com" }, "I can bring the folding table.");
 const REPLY: SessionEntry[] = [{
   uuid: "studio-reply", type: "assistant", timestamp: "2026-08-01T10:00:00Z",
   content: [

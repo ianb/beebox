@@ -18,6 +18,7 @@ import type { IncomingHttpHeaders } from "node:http";
 import type { FastifyRequest } from "fastify";
 import { parseCookieHeader } from "../lib/cookies.js";
 import { errnoCode } from "../shared/error-guards.js";
+import { personName } from "../shared/person-name.js";
 import { canonicalizeEmail, getLocalOwnerEmail, getLocalUser } from "./local-users.js";
 import { getLocalUserCached } from "./local-users-cache.js";
 import { AuthStoreUnavailableError } from "./local-users-errors.js";
@@ -350,6 +351,17 @@ export function localUserName(email: string): string | null {
     }
     throw e;
   }
+}
+
+/**
+ * The person a request acts for, with a name fit to show: the identity's own
+ * name, else the local-user store's, else the part of the email before the @.
+ * A session with no display name carries the email as its name, which counts
+ * as having none.
+ */
+export function namedPerson({ email, name }: { email: string; name: string | null }): { email: string; name: string } {
+  const known = name === null || name === email ? localUserName(email) : name;
+  return { email, name: personName({ email, name: known }) };
 }
 
 let loggedAuthStoreUnavailable = false;

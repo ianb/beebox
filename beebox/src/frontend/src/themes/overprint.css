@@ -3,7 +3,7 @@
 .bbx-box-presentation[data-chrome-theme="overprint"]{--bbx-desk-background:#d8d0c2;--bbx-desk-pattern:none;--bbx-desk-edge:#25224b;--bbx-bar-paper:#292552;--bbx-bar-edge:#192146;background:var(--op-art) center/cover fixed #d8492e;color:var(--op-ink);}
 [data-chrome-theme="overprint"] :is(.bbx-conversation-desk,.bbx-companion-desk[data-active-card],.bbx-interface-card-desk[data-card-content="card"],.bbx-interface-tabstrip > [role="none"]::before,.bbx-interface-tabstrip > [role="none"]::after,.bbx-app-nav > div){background:transparent;}
 [data-chrome-theme="overprint"] .bbx-interface-card-desk[data-card-content="neutral"]{background:#d8d0c2;}
-[data-chrome-theme="overprint"] :is(.bbx-chat-meta-material,.bbx-chat-pending-material,.bbx-chat-empty-label){color:#e9e1d0;background:#292552;}
+[data-chrome-theme="overprint"] :is(.bbx-chat-meta-material,.bbx-chat-pending-material,.bbx-chat-empty-label){color:#e9e1d0;background:color-mix(in srgb, #292552 var(--bbx-meta-backing, 100%), transparent);}
 [data-chrome-theme="overprint"] #bbx-chat-load-older{color:#fff1d3;background:#292552;border:1px solid #315db7;}
 [data-chrome-theme="overprint"] [aria-label="Pane controls"] button{color:#fff1d3;background:#292552;border:1px solid #e7b13e;border-radius:2px;}
 [data-chrome-theme="overprint"] [aria-label="Pane controls"] button:hover{color:#24204a;background:#e9ad34;}

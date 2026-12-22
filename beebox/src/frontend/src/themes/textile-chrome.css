@@ -53,7 +53,7 @@
 }
 .bbx-box-presentation:is([data-chrome-theme="rose-trellis"], [data-chrome-theme="gold-thread"]) :is(.bbx-chat-meta-material, .bbx-chat-pending-material, .bbx-chat-empty-label) {
   color: var(--textile-soft);
-  background: var(--textile-paper);
+  background: color-mix(in srgb, var(--textile-paper) var(--bbx-meta-backing, 100%), transparent);
   border-radius: 8px;
 }
 .bbx-box-presentation:is([data-chrome-theme="rose-trellis"], [data-chrome-theme="gold-thread"]) :is(.bbx-chat-pending-material, .bbx-chat-empty-label) { padding: 6px 10px; }

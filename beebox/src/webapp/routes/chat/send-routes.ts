@@ -11,7 +11,7 @@
 import { acquireBoxWork } from "../../../lib/box-maintenance/admission.js";
 import { getMostActive } from "../../../core/chat/session/history.js";
 import { summarizeWhatsChanged } from "../../../core/chat/whats-changed.js";
-import type { SessionUser } from "../../auth.js";
+import { namedPerson, type SessionUser } from "../../auth.js";
 import { resolveBoxIdentity } from "../../box-identity.js";
 import type { ChatRoutesContext } from "./context.js";
 import { resolveSendTargetForRoute } from "./send-target.js";
@@ -108,7 +108,7 @@ export function registerChatSendRoutes(
       const identity = await resolveBoxIdentity({ boxRoot, request, openAccess: request.server.openAccess });
       const user: SessionUser | null =
         identity.email !== null
-          ? { email: identity.email, name: identity.name ?? identity.email }
+          ? namedPerson({ email: identity.email, name: identity.name })
           : await resolveMobileSender(boxRoot, request.headers);
 
       // Where the user is sending from, for the snapshot's `channel` attr: the
