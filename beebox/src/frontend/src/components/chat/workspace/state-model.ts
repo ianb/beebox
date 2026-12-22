@@ -9,7 +9,7 @@
 
 import { MAX_UNPINNED_TABS, type SidecarTab } from "../sidecar-tabs";
 import { PANE_IDS } from "./state-types.js";
-import type { Pane, PaneId, Viewport, WorkspaceAction, WorkspaceProjection, WorkspaceState } from "./state-types.js";
+import type { Pane, PaneId, TabStep, Viewport, WorkspaceAction, WorkspaceProjection, WorkspaceState } from "./state-types.js";
 
 export { InvalidWorkspaceActionError, NO_WORKSPACE_FOCUS, PANE_IDS } from "./state-types.js";
 export type * from "./state-types.js";
@@ -45,6 +45,14 @@ export function orderedWorkspacePaths(paths: readonly string[], tabs: Record<str
     ...paths.filter((path) => tabs[path]?.pinned === true),
     ...paths.filter((path) => tabs[path]?.pinned === false),
   ];
+}
+
+/** The tab beside a pane's active one, wrapping at the ends; null with nothing to step to. */
+export function adjacentTabPath(pane: Pane, step: TabStep): string | null {
+  const index = pane.activePath === null ? -1 : pane.paths.indexOf(pane.activePath);
+  if (index === -1 || pane.paths.length < 2) return null;
+  const { length } = pane.paths;
+  return pane.paths[(index + (step === "next" ? 1 : length - 1)) % length] ?? null;
 }
 
 /** Render order for a pane, or the mobile strip's stable left-then-right union. */

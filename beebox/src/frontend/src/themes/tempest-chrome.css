@@ -71,3 +71,7 @@
 }
 
 [data-chrome-theme="tempest"] :is(#bbx-composer-send, #bbx-composer-send-mobile):disabled { background: #173345; color: #8faab8; border: 0; border-radius: 6px; }
+/* The composer's surface is see-through here; over a card the callouts need a solid one. */
+[data-chrome-theme="tempest"] .bbx-callouts-floating[data-showing] {
+  background: var(--tempest-paper);
+}

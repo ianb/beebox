@@ -24,17 +24,22 @@ export interface WorkspaceState {
   lastInteraction: { kind: "chat" } | { kind: "card"; path: string };
 }
 
+/** The arrows a focused card shows in place of its tab row. */
+export type TabStep = "previous" | "next";
+
 export type WorkspaceFocusEffect =
   | { kind: "none" }
   | { kind: "card-panel"; pane: PaneId; path: string }
   | { kind: "tab"; pane: PaneId; path: string }
   | { kind: "conversation"; pane: PaneId | "full" }
-  | { kind: "pane-control"; pane: PaneId };
+  /** The layout button, or the arrow that stepped, so a keyboard user can press it again. */
+  | { kind: "pane-control"; pane: PaneId; step?: TabStep };
 
 export type WorkspaceAction =
   | { type: "openCard"; target: SidecarTab["target"]; label: string; at: number; viewport: Viewport; originatingPane?: PaneId; destinationPane?: PaneId }
   | { type: "retargetCard"; fromPath: string; target: SidecarTab["target"] }
   | { type: "selectTab"; path: string; at: number; viewport: Viewport }
+  | { type: "stepTab"; pane: PaneId; step: TabStep; at: number }
   | { type: "closeTab"; path: string; viewport: Viewport }
   | { type: "togglePin"; path: string; at: number }
   | { type: "moveActive"; pane: PaneId }

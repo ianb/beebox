@@ -15,7 +15,7 @@ import { CardMark } from "../../../ui/CardMark";
 import { useBoxPresentation } from "../../../themes/BoxPresentationProvider";
 import { resolveCardTheme, type ResolvedThemeChoice } from "@shared/card-theme/core";
 import type { CardIdentity } from "../../../../hooks/useCardIdentities";
-import { ambiguousMarks, pinnedFace } from "./tab-identity";
+import { ambiguousMarks, pinnedFace, tabNames } from "./tab-identity";
 import type { PanelTab } from "../../InteractiveChat-controls";
 import { workspacePanelId, workspaceTabId } from "../address";
 
@@ -180,15 +180,14 @@ export function SidecarTabStrip({ id, tabs, activePath, identities, boxSlug, onS
   // The stored label is what the link that opened this tab called it — a
   // stand-in until the card's own title arrives, never the final word.
   const titleOf = (tab: PanelTab) => identities.get(tab.target.path)?.title ?? displayName(tab.target.path);
-  const titleCounts = new Map<string, number>();
-  for (const tab of tabs) titleCounts.set(titleOf(tab), (titleCounts.get(titleOf(tab)) ?? 0) + 1);
+  const names = tabNames(tabs.map((tab) => ({ path: tab.target.path, title: titleOf(tab) })));
 
   function renderTab(tab: PanelTab) {
     const isActive = tab.target.path === activePath;
     const identity = identities.get(tab.target.path) ?? null;
     const title = titleOf(tab);
     // Two open cards can share a title; their names then carry the path.
-    const name = (titleCounts.get(title) ?? 0) > 1 ? `${title} (${tab.target.path})` : title;
+    const name = names.get(tab.target.path) ?? title;
     const face = pinnedFace({ symbol: identity?.symbol ?? null, title, ambiguous });
     // A pinned tab's visible text is its abbreviation; the name keeps it first.
     const tabLabel = name === title ? undefined : tab.pinned && face.abbreviation !== null ? `${face.abbreviation} ${name}` : name;

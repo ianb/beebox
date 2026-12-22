@@ -10,7 +10,7 @@ import { isNativeShell, postNativeMessage } from "../../native-post";
 import { useBoxConversation } from "../conversation-context/context";
 import { useConversationRoute } from "./use-conversation-route";
 import { readTrackedSessions, writeTrackedSessions } from "../../ambient/tracked-sessions";
-import { AmbientReplies, type AmbientSession } from "../../ambient/AmbientReplies/view";
+import { AmbientReplies, type AmbientSession, type CalloutPlacement } from "../../ambient/AmbientReplies/view";
 import { useViewNavigate } from "../../../../hooks/useViewNavigate";
 import { Button } from "../../../ui/Button";
 import { Text } from "../../../ui/Text";
@@ -38,6 +38,8 @@ function ConversationRuntime({ conversation }: { conversation: NonNullable<Retur
   invariant(workspace, "ConversationRuntime requires workspace");
   const focusedRef = workspace.activeView ? systemCardAttentionRef(workspace.activeView.target) : null;
   const transcriptVisible = workspace.transcriptVisible;
+  const focused = !workspace.mobile && workspace.state.layout.kind === "focus";
+  const calloutPlacement: CalloutPlacement = transcriptVisible ? "hidden" : focused ? "floating" : "inline";
   // Native publication is an imperative consumer: stable identity prevents redundant bridge messages.
   const attention = useMemo(() => ({ ...route.attention, transcript: transcriptVisible ? "visible" as const : "hidden" as const, ...(!focusedRef ? { surface: "chat" as const, focusedRef: undefined } : { surface: "card" as const, focusedRef }) }), [focusedRef, route.attention, transcriptVisible]);
   const emissionStore = useEmissionStoreInstance(boxSlug);
@@ -80,8 +82,8 @@ function ConversationRuntime({ conversation }: { conversation: NonNullable<Retur
     transcriptVisible={transcriptVisible}
     selectionNotice={<>{notice}<ChatNotificationBanner />{workspace.notice ? <Text as="div" size="sm" tone="muted">{workspace.notice}</Text> : null}</>}
     // Keep reply observation alive, but show callouts only away from the transcript.
-    ambientRegion={<div hidden={transcriptVisible}><AmbientReplies storageScope={storageScope} boxSlug={boxSlug} sessions={sessions} selectedSessionId={sessionId}
-      transcriptVisible={canAcknowledgeAmbientReply(transcriptVisible, conversation.selection.kind)} onInspectCard={inspect} /></div>}
+    ambientRegion={<AmbientReplies placement={calloutPlacement} storageScope={storageScope} boxSlug={boxSlug} sessions={sessions} selectedSessionId={sessionId}
+      transcriptVisible={canAcknowledgeAmbientReply(transcriptVisible, conversation.selection.kind)} onInspectCard={inspect} />}
   />;
 }
 

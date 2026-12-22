@@ -1,7 +1,7 @@
 /** Real callouts above the composer from an off-screen conversation, using a fictional already-loaded transcript. */
 import { useMemo } from "react";
 import { ComposerMaterial } from "../../../../components/chat/ComposerMaterial";
-import { SessionCallouts } from "../../../../components/chat/ambient/AmbientReplies/view";
+import { CalloutRegion, SessionCallouts } from "../../../../components/chat/ambient/AmbientReplies/view";
 import { SelectedTranscriptRegion } from "../../../../components/chat/ambient/selected-transcript";
 import { NotificationNotice } from "../../../../components/notifications/NotificationNotice";
 import { StatusPill } from "../../../../components/chat/StatusPill";
@@ -20,16 +20,30 @@ const ENTRIES: SessionEntry[] = [
 ];
 function noop() {}
 
-export function AmbientSpecimen() {
+function SampleCallouts() {
   // A fresh completion restores the sample after a person dismissed it on a previous visit.
   const completion = useMemo(() => crypto.randomUUID(), []);
+  return <SelectedTranscriptRegion sessionId={SESSION.sessionId} loaded entries={ENTRIES} total={20} busy={false}>
+    <SessionCallouts boxSlug="test1" storageScope="theme-studio" session={SESSION}
+      selectedSessionId={SESSION.sessionId} transcriptVisible={false} completion={completion} dismissal={0}
+      onActivity={noop} onShowing={noop} onInspectCard={noop} />
+  </SelectedTranscriptRegion>;
+}
+
+export function AmbientSpecimen() {
   return <ComposerMaterial id="bbx-theme-studio-ambient" className="flex flex-col w-full max-w-5xl mx-auto min-w-0">
-    <SelectedTranscriptRegion sessionId={SESSION.sessionId} loaded entries={ENTRIES} total={20} busy={false}>
-      <SessionCallouts boxSlug="test1" storageScope="theme-studio" session={SESSION}
-        selectedSessionId={SESSION.sessionId} transcriptVisible={false} completion={completion} dismissal={0}
-        onActivity={noop} onShowing={noop} onInspectCard={noop} />
-    </SelectedTranscriptRegion>
+    <SampleCallouts />
   </ComposerMaterial>;
+}
+
+/** Callouts over a full-screen card, placed as `ChatView` places them; the space above stands in for the card. */
+export function FloatingCalloutSpecimen() {
+  return <div className="pt-28"><div className="relative">
+    <ComposerMaterial id="bbx-theme-studio-floating-callouts" className="flex flex-col">
+      <CalloutRegion placement="floating" showing onDismiss={noop}><SampleCallouts /></CalloutRegion>
+      <Text size="sm" className="p-2">Message box</Text>
+    </ComposerMaterial>
+  </div></div>;
 }
 
 /** Light notices inside the composer retain their own foreground palette. */

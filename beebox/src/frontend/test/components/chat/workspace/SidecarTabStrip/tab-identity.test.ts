@@ -7,7 +7,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { abbreviateTitle, ambiguousMarks, pinnedFace } from "../../../../../src/components/chat/workspace/SidecarTabStrip/tab-identity.js";
+import { abbreviateTitle, ambiguousMarks, pinnedFace, tabNames } from "../../../../../src/components/chat/workspace/SidecarTabStrip/tab-identity.js";
 
 type PinnedSymbol = Parameters<typeof pinnedFace>[0]["symbol"];
 
@@ -86,4 +86,9 @@ void test("An unambiguous mark stands alone — this is the browser pinned tab."
   t.check(face({ src: "_content/marks/bread.webp" }, { title: "Sourdough Bread", ambiguous }), { mark: { src: "_content/marks/bread.webp" }, abbreviation: null });
 
   t.check(face({ src: "_content/marks/bread.webp" }, { title: "Sourdough Bread", ambiguous: new Set(["src:_content/marks/bread.webp"]) }), { mark: { src: "_content/marks/bread.webp" }, abbreviation: "SB" });
+});
+
+void test("Two open cards with one title are named with their paths", async (t) => {
+  const names = tabNames([{ path: "a/Soup.card", title: "Soup" }, { path: "b/Soup.card", title: "Soup" }, { path: "Bread.card", title: "Bread" }]);
+  t.check([...names.values()], ["Soup (a/Soup.card)", "Soup (b/Soup.card)", "Bread"]);
 });

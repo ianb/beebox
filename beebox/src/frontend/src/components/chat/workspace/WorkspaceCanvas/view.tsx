@@ -5,6 +5,7 @@ import { VisuallyHidden } from "../../../ui/VisuallyHidden";
 import { MaterialContext } from "../../../ui/material";
 import { FileView } from "../../../FileView/view";
 import { SidecarTabStrip } from "../SidecarTabStrip/view";
+import { tabNames } from "../SidecarTabStrip/tab-identity";
 import { useCompanionMaterial } from "../../../../hooks/useCompanionMaterial";
 import { useCardIdentities } from "../../../../hooks/useCardIdentities";
 import { cardTypeFromName } from "@shared/card-name";
@@ -48,6 +49,7 @@ function WorkspaceCard({ tab, pane, visible, editing, onAddSelection }: CardCall
   const { boxSlug } = useParams({ strict: false });
   const tabs = workspace ? workspace.tabsForPane(pane) : [];
   const identities = useCardIdentities(tabs.map((item) => item.target.path));
+  const names = tabNames(tabs.map(({ target: { path } }) => ({ path, title: identities.get(path)?.title ?? displayName(path) })));
   const closeLabel = useQuestionCloseLabel(tabs.map((item) => item.target.path));
   if (!workspace) return null;
   const { onSelectTab: handleSelectTab, onCloseTab: handleCloseTab, onTogglePin: handleTogglePin } = workspace;
@@ -66,14 +68,14 @@ function WorkspaceCard({ tab, pane, visible, editing, onAddSelection }: CardCall
     role="group" aria-label={pane === "left" ? "Left pane" : "Right pane"}
     style={{ gridColumn: workspace.mobile || workspace.state.layout.kind === "focus" ? "1 / -1" : pane === "left" ? "1" : "2", gridRow: 2 }}
     className={visible ? "bbx-companion-desk relative flex flex-col min-w-0 min-h-0" : "hidden"}>
-    {/* Focused, the card has the window: no tab row, only a way back out. */}
+    {/* Focused, the card has the window: no tab row, only arrows to the pane's other tabs and a way back out. */}
     {visible && focused ? <div className="bbx-companion-focus-controls">
-      <WorkspaceControls pane={pane} pdfPath={workspacePdf ? tab.target.path : undefined} />
+      <WorkspaceControls pane={pane} tabNames={names} pdfPath={workspacePdf ? tab.target.path : undefined} />
     </div> : null}
     {visible && !focused ? <div className="bbx-companion-tabs flex shrink-0 items-stretch min-w-0">
       <SidecarTabStrip id={workspace.mobile ? "bbx-panel-tabs-mobile" : pane === "left" ? "bbx-panel-tabs" : "bbx-panel-tabs-right"} tabs={tabs} activePath={tab.target.path} identities={identities} boxSlug={boxSlug}
         onSelectTab={handleSelectTab} onCloseTab={handleCloseTab} onTogglePin={handleTogglePin} closeLabel={closeLabel} />
-      <WorkspaceControls pane={pane} pdfPath={workspacePdf ? tab.target.path : undefined} />
+      <WorkspaceControls pane={pane} tabNames={names} pdfPath={workspacePdf ? tab.target.path : undefined} />
     </div> : null}
     <div role="tabpanel" id={workspacePanelId(tab.target.path)} {...panelName({ path: tab.target.path, visible, focused, identities })} tabIndex={0} aria-hidden={!visible} aria-busy={editing || undefined} data-bbx-scan="exclude"
       data-card-content={themedSurface ? "card" : "neutral"}

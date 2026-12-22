@@ -21,6 +21,7 @@ import { Stack } from "../../../../components/ui/Stack";
 import { Text } from "../../../../components/ui/Text";
 import type { CardIdentity } from "../../../../hooks/useCardIdentities";
 import { useCompanionMaterial } from "../../../../hooks/useCompanionMaterial";
+import { displayName } from "../../../../lib/display-name";
 import { PaneControls } from "../../../../components/chat/workspace/PaneControls";
 import { useMobileChatViewport } from "../../../../components/chat/everywhere/use-mobile-card-navigation";
 import { Pre } from "../../../../components/ui/Pre";
@@ -125,12 +126,15 @@ function CompanionDesk({ id, label, tabs, active, identities, content, children,
 }) {
   const material = useCompanionMaterial(active);
   const mobile = useMobileChatViewport();
+  const names = tabs.map(({ target: { path } }) => identities.get(path)?.title ?? displayName(path));
+  const index = tabs.findIndex((item) => item.target.path === active);
+  const adjacent = tabs.length < 2 ? null : { previous: names.at(index - 1) ?? "", next: names[(index + 1) % names.length] ?? "" };
   return <div ref={material} data-active-card={content === "card" || undefined} data-card-focused={focused || undefined} className="bbx-companion-desk relative flex flex-col min-w-0 min-h-0"
     role="group" aria-label={label}>
-    {focused ? <div className="bbx-companion-focus-controls"><PaneControls pane="left" mobile={mobile} focused pdfMenu={null} onAction={() => onFocus?.(false)} /></div> : <div className="bbx-companion-tabs flex shrink-0 items-stretch min-w-0">
+    {focused ? <div className="bbx-companion-focus-controls"><PaneControls pane="left" mobile={mobile} focused adjacent={adjacent} onStep={noop} pdfMenu={null} onAction={() => onFocus?.(false)} /></div> : <div className="bbx-companion-tabs flex shrink-0 items-stretch min-w-0">
       <SidecarTabStrip id={id} tabs={tabs} activePath={active} identities={identities} boxSlug={undefined}
         onSelectTab={noop} onCloseTab={noop} onTogglePin={noop} />
-      <PaneControls pane="left" mobile={mobile} focused={false} pdfMenu={null} onAction={(action) => { if (action === "focusPane") onFocus?.(true); }} />
+      <PaneControls pane="left" mobile={mobile} focused={false} adjacent={null} onStep={noop} pdfMenu={null} onAction={(action) => { if (action === "focusPane") onFocus?.(true); }} />
     </div>}
     <div role="tabpanel" id={workspacePanelId(active)} aria-hidden={false} data-card-content={content} className="bbx-interface-card-desk flex-1 min-h-0">
       <MaterialContext.Provider value={content === "neutral"}>{children}</MaterialContext.Provider>

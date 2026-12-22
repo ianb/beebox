@@ -239,13 +239,14 @@ export function ChatView(props: {
         onPointerDownCapture={interacted} onFocusCapture={interacted} onKeyDownCapture={interacted}>
         {barChrome}
         {workspace}
-        <ComposerMaterial className="flex flex-col w-full max-w-5xl mx-auto min-w-0">
+        {/* Floating callouts are placed against this box, not the composer: a theme may clip the composer. */}
+        <div className="relative w-full max-w-5xl mx-auto min-w-0"><ComposerMaterial className="flex flex-col">
           <div className="bbx-composer-notices">{props.selectionNotice}</div>
           {props.ambientRegion}
           {props.failedRegion}
           {statusBanners}
           {composerSection}
-        </ComposerMaterial>
+        </ComposerMaterial></div>
       </div>
       {debugLog}
     </>

@@ -5,6 +5,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-12-22 **Changed**: On a computer, when a card fills the window, new callouts lie over it instead of shrinking it. Arrows at the top right move between your open cards.
 - 2026-12-21 **Changed**: To invite someone or reset a member's password, the owner now signs in to Admin in a web browser. A paired phone can no longer do it.
 - 2026-12-21 **New**: Press the select button, then click a spot in an interactive figure. Your message carries the spot and what the figure showed, so the agent can see what you mean.
 - 2026-12-21 **Changed**: On a phone, selecting something to talk about takes one tap. There is no plus button to press afterwards.

@@ -247,7 +247,7 @@ function useWorkspaceController({ target: conversationTarget, unresolved, unstar
     if (result.effect.kind !== "none") requestAnimationFrame(() => {
       const focus = result.effect;
       if (focus.kind === "conversation") document.getElementById("bbx-workspace-show-cards")?.focus();
-      else if (focus.kind === "pane-control") document.getElementById(`bbx-pane-${focus.pane}-${store.get().layout.kind === "focus" ? "unfocus" : "focus"}`)?.focus();
+      else if (focus.kind === "pane-control") document.getElementById(`bbx-pane-${focus.pane}-${focus.step ? `${focus.step}-tab` : store.get().layout.kind === "focus" ? "unfocus" : "focus"}`)?.focus();
       else if (focus.kind === "card-panel" || focus.kind === "tab") {
         const root = [...document.querySelectorAll<HTMLElement>("[data-workspace-card]")].find((node) => node.dataset.workspaceCard === focus.path);
         root?.querySelector<HTMLElement>(focus.kind === "tab" ? '[role="tab"][aria-selected="true"]' : '[role="tabpanel"]')?.focus();

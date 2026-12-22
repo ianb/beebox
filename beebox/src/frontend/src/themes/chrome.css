@@ -93,6 +93,10 @@
 .bbx-box-presentation[data-chrome-theme="spectrum"] .bbx-app-nav {
   background-image: linear-gradient(to right, #5e5490, #6a4870, #6e432e);
 }
+/* Spectrum's composer has no surface of its own. */
+.bbx-box-presentation[data-chrome-theme="spectrum"] .bbx-callouts-floating[data-showing] {
+  background: #fff;
+}
 /* One textured bar surface, with raised controls on top. */
 .bbx-box-presentation[data-chrome-theme="paper"] .bbx-system-control {
   background: linear-gradient(165deg, #ffffff20, #00000012), var(--bbx-bar-paper);

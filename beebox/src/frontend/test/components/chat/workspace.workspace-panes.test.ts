@@ -484,3 +484,42 @@ void test("The unpinned cap is global and protects both pane selections", async 
     right: CHAT_PANE,
   });
 });
+
+// ## A focused card's arrows step through its pane's tabs and wrap
+//
+// Focus stays on the arrow, since a focused card has no tab to take it. The
+// other pane's tabs are not reached, and a lone tab has nothing to step to.
+void test("A focused card's arrows step through its pane's tabs and wrap", async (t) => {
+  let state = createEmptyWorkspaceState();
+  for (const [at, path] of ["a", "b", "c"].entries()) state = open(state, { path, at, destinationPane: "left" });
+  state = open(state, { path: "other", at: 4, destinationPane: "right" });
+  t.check(reduceWorkspace(state, { type: "stepTab", pane: "right", step: "next", at: 5 }), { state, effect: { kind: "none" } });
+
+  state = reduceWorkspace(state, { type: "focusPane", pane: "left" }).state;
+  const next = reduceWorkspace(state, { type: "stepTab", pane: "left", step: "next", at: 6 });
+  t.check(next.effect, { kind: "pane-control", pane: "left", step: "next" });
+  t.check(projectWorkspace(next.state, "desktop"), cardOnly("left", "a"));
+  t.check(next.state.layout, { kind: "focus", pane: "left" });
+
+  const back = reduceWorkspace(next.state, { type: "stepTab", pane: "left", step: "previous", at: 7 });
+  t.check(back.effect, { kind: "pane-control", pane: "left", step: "previous" });
+  t.check(projectWorkspace(back.state, "desktop"), cardOnly("left", "c"));
+});
+
+// ## A card the agent opens in full screen takes the whole window
+//
+// An agent open is `openCard` with no pane (`agent-opens.ts`). The new card
+// replaces the one on screen, even when it was already open in the other pane.
+void test("A card the agent opens in full screen takes the whole window", async (t) => {
+  let state = open(createEmptyWorkspaceState(), { path: "reading", at: 1, destinationPane: "left" });
+  state = open(state, { path: "other", at: 2, destinationPane: "right" });
+  state = reduceWorkspace(state, { type: "focusPane", pane: "left" }).state;
+
+  const fresh = open(state, { path: "agent", at: 3 });
+  t.check(projectWorkspace(fresh, "desktop"), cardOnly("left", "agent"));
+  t.check(fresh.layout, { kind: "focus", pane: "left" });
+
+  const existing = open(state, { path: "other", at: 3 });
+  t.check(projectWorkspace(existing, "desktop"), cardOnly("right", "other"));
+  t.check(existing.layout, { kind: "focus", pane: "right" });
+});
