@@ -2,24 +2,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AnchoredLayer } from "./ui/AnchoredLayer";
 import { ControlRing } from "./ui/ControlRing";
-import { extractPointSelection, extractTextSelection, pointTarget, type ExtractedSelection } from "../lib/selection/position";
+import { extractPointSelection, extractTextSelection, pointTarget, type AddSelectionInput, type ExtractedSelection } from "../lib/selection/position";
+import { ownsSelection, pointIsVisible, registerCaptureRoot } from "../lib/selection/capture-roots";
+import { onDrawing, type FigurePress } from "../lib/figure-point/press";
+import { useFigurePress } from "../lib/figure-point/use-figure-press";
+import { figureAround } from "../lib/figure-point/registry";
 
-// Mounted capture roots. Captures nest — a card embedded in a chat message
-// sits inside the transcript's capture — and the innermost root containing
-// the selection owns it, so exactly one "+" appears, carrying that source.
-const captureRoots = new WeakSet<Element>();
+/** What a capture hands its source: quoted text, or a point in a figure, which names its own `ref`. */
+export type CapturedSelection = ExtractedSelection & Partial<Pick<AddSelectionInput, "figure" | "save">> & { ref?: string | null };
+
 const textCaptures = new Map<Element, { extract: (selection: Selection, container: Element) => ExtractedSelection | null; capture: (selection: ExtractedSelection) => void }>();
 const pendingListeners = new Set<() => void>();
 const pendingRoots = new Set<Element>();
-
-function ownsSelection(container: Element, node: Node): boolean {
-  let el: Element | null = node instanceof Element ? node : node.parentElement;
-  while (el !== null && el !== container) {
-    if (captureRoots.has(el)) return false;
-    el = el.parentElement;
-  }
-  return el === container;
-}
 
 /** Called by the top-bar button before its press can collapse a native desktop range. */
 export function captureSelectedText(): boolean {
@@ -45,10 +39,18 @@ interface FloatingButton {
   position: string;
 }
 
-interface PendingPoint { element: Element; text: string; position: string; offsetY: number }
+interface PendingPoint {
+  element: Element; text: string; position: string;
+  /** Where the confirmation button goes, from the element's top left corner. */
+  offsetX: number; offsetY: number;
+  /** A point in a figure, as it was at the press: the figure may have moved on. */
+  press?: FigurePress;
+}
 
 interface SelectionCaptureProps {
-  onCapture: (selection: { text: string; position: string }) => void;
+  /** What this capture shows: a box path with a leading "/", or null for the chat transcript. */
+  source: string | null;
+  onCapture: (selection: CapturedSelection) => void;
   /** Each source supplies its own locator while sharing point geometry. */
   extractPoint?: (target: Element, container: Element) => ExtractedSelection | null;
   extractText?: (selection: Selection, container: Element) => ExtractedSelection | null;
@@ -61,28 +63,12 @@ interface SelectionCaptureProps {
   "data-bbx-scan"?: "exclude";
 }
 
-function pointIsVisible(target: Element): boolean {
-  if (target.closest("[hidden], [inert], [aria-hidden='true']") !== null) return false;
-  const targetStyle = window.getComputedStyle(target);
-  if (targetStyle.display === "none" || targetStyle.visibility === "hidden") return false;
-  const rect = target.getBoundingClientRect();
-  if (rect.width <= 0 || rect.height <= 0) return false;
-  let left = 0;
-  let top = 0;
-  let right = window.innerWidth;
-  let bottom = window.innerHeight;
-  for (let ancestor = target.parentElement; ancestor !== null; ancestor = ancestor.parentElement) {
-    const style = window.getComputedStyle(ancestor);
-    if (style.display === "none" || style.visibility === "hidden") return false;
-    if (/(auto|scroll|hidden|clip)/.test(`${style.overflowX} ${style.overflowY}`)) {
-      const bounds = ancestor.getBoundingClientRect();
-      left = Math.max(left, bounds.left);
-      top = Math.max(top, bounds.top);
-      right = Math.min(right, bounds.right);
-      bottom = Math.min(bottom, bounds.bottom);
-    }
-  }
-  return rect.left < right && rect.right > left && rect.top < bottom && rect.bottom > top;
+/** Whether a held point can still be attached: its element shows, and, for quoted content, still says the same. */
+function pointStands(point: PendingPoint, a: { container: Element; extractPoint: (target: Element, container: Element) => ExtractedSelection | null }): boolean {
+  if (!a.container.contains(point.element) || !pointIsVisible(point.element)) return false;
+  if (point.press !== undefined) return true;
+  const current = a.extractPoint(point.element, a.container);
+  return current?.text === point.text && current.position === point.position;
 }
 
 function usePointSelection({ containerRef, pointMode, onExitPointMode, setButton, onCapture, extractPoint }: {
@@ -97,19 +83,22 @@ function usePointSelection({ containerRef, pointMode, onExitPointMode, setButton
   const [hovered, setHovered] = useState<Element | null>(null);
   const [outline, setOutline] = useState<DOMRect | null>(null);
   const pointerTypeRef = useRef<string | null>(null);
+  const figurePointer = useFigurePress({ containerRef, pointMode });
 
-  const choosePoint = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
+  const choosePoint = (event: React.MouseEvent<HTMLDivElement>) => {
     if (!pointMode) return;
     const needsConfirmation = pointerTypeRef.current === "touch";
     pointerTypeRef.current = null;
     if (event.target instanceof Element && event.target.closest("#bbx-selection-add") !== null) return;
     const container = containerRef.current;
     if (container === null || !(event.target instanceof Node) || !ownsSelection(container, event.target)) return;
+    const press = figurePointer.take(event);
+    if (press === "pass") return;
     event.preventDefault();
     event.stopPropagation();
     for (const cancel of pendingListeners) cancel();
-    const target = pointTarget(event.target, container);
-    const extracted = target === null ? null : extractPoint(target, container);
+    const target = press?.element ?? pointTarget(event.target, container);
+    const extracted = press?.selection ?? (target === null ? null : extractPoint(target, container));
     if (target === null || extracted === null) {
       setPoint(null);
       setButton(null);
@@ -127,10 +116,11 @@ function usePointSelection({ containerRef, pointMode, onExitPointMode, setButton
     }
     const rect = target.getBoundingClientRect();
     const offsetY = event.clientY - rect.top;
-    setPoint({ element: target, ...extracted, offsetY });
+    const offsetX = press === null ? rect.width : event.clientX - rect.left;
+    setPoint({ element: target, text: extracted.text, position: extracted.position, offsetX, offsetY, ...(press === null ? {} : { press }) });
     setHovered(null);
-    setButton({ left: rect.right, top: event.clientY, text: extracted.text, position: extracted.position });
-  }, [containerRef, pointMode, onCapture, onExitPointMode, setButton, extractPoint]);
+    setButton({ left: rect.left + offsetX, top: event.clientY, text: extracted.text, position: extracted.position });
+  };
 
   const syncPoint = useCallback(() => {
     const container = containerRef.current;
@@ -139,14 +129,13 @@ function usePointSelection({ containerRef, pointMode, onExitPointMode, setButton
     const rect = target !== null && container.contains(target) && pointIsVisible(target) ? target.getBoundingClientRect() : null;
     setOutline(rect !== null && rect.width > 0 && rect.height > 0 ? rect : null);
     if (point !== null) {
-      const current = extractPoint(point.element, container);
-      if (!container.contains(point.element) || !pointIsVisible(point.element) || current?.text !== point.text || current.position !== point.position) {
+      if (!pointStands(point, { container, extractPoint })) {
         setPoint(null);
         setButton(null);
         return;
       }
       const pointRect = point.element.getBoundingClientRect();
-      setButton({ left: pointRect.right, top: pointRect.top + point.offsetY, text: point.text, position: point.position });
+      setButton({ left: pointRect.left + point.offsetX, top: pointRect.top + point.offsetY, text: point.text, position: point.position });
     }
   }, [containerRef, hovered, point, setButton, extractPoint]);
 
@@ -176,7 +165,8 @@ function usePointSelection({ containerRef, pointMode, onExitPointMode, setButton
   useEffect(() => {
     if (point === null) return;
     const observer = new MutationObserver(syncPoint);
-    observer.observe(point.element, { subtree: true, childList: true, characterData: true });
+    // A figure redraws all the time, and its point does not depend on what it shows now.
+    if (point.press === undefined) observer.observe(point.element, { subtree: true, childList: true, characterData: true });
     for (let element: Element | null = point.element; element !== null; element = element.parentElement) {
       observer.observe(element, { attributes: true, attributeFilter: ["hidden", "inert", "aria-hidden", "style", "class"] });
     }
@@ -197,16 +187,16 @@ function usePointSelection({ containerRef, pointMode, onExitPointMode, setButton
     window.addEventListener("keydown", onEscape);
     return () => window.removeEventListener("keydown", onEscape);
   }, [pointMode, point, onExitPointMode, setButton]);
-  return { point, setPoint, hovered, setHovered, outline, setOutline, syncPoint, choosePoint, pointerTypeRef };
+  return { point, setPoint, hovered, setHovered, outline, setOutline, syncPoint, choosePoint, pointerTypeRef, figurePointer };
 }
 
-export function SelectionCapture({ onCapture, extractPoint: extractPointProp, extractText: extractTextProp, children, className, pointMode: pointModeProp, onExitPointMode, "data-bbx-scan": scan }: SelectionCaptureProps) {
+export function SelectionCapture({ source, onCapture, extractPoint: extractPointProp, extractText: extractTextProp, children, className, pointMode: pointModeProp, onExitPointMode, "data-bbx-scan": scan }: SelectionCaptureProps) {
   const pointMode = pointModeProp === true;
   const extractPoint = extractPointProp ?? extractPointSelection;
   const extractText = extractTextProp ?? extractTextSelection;
   const containerRef = useRef<HTMLDivElement>(null);
   const [button, setButton] = useState<FloatingButton | null>(null);
-  const { point, setPoint, setHovered, outline, setOutline, syncPoint, choosePoint, pointerTypeRef } = usePointSelection({ containerRef, pointMode, onExitPointMode, setButton, onCapture, extractPoint });
+  const { point, setPoint, setHovered, outline, setOutline, syncPoint, choosePoint, pointerTypeRef, figurePointer } = usePointSelection({ containerRef, pointMode, onExitPointMode, setButton, onCapture, extractPoint });
 
   useEffect(() => {
     const cancel = () => { setPoint(null); setHovered(null); setOutline(null); setButton(null); };
@@ -217,9 +207,8 @@ export function SelectionCapture({ onCapture, extractPoint: extractPointProp, ex
   useEffect(() => {
     const container = containerRef.current;
     if (container === null) return;
-    captureRoots.add(container);
-    return () => { captureRoots.delete(container); };
-  }, []);
+    return registerCaptureRoot(container, source);
+  }, [source]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -248,12 +237,11 @@ export function SelectionCapture({ onCapture, extractPoint: extractPointProp, ex
   const handleClick = useCallback(() => {
     if (!pointMode || button === null) return;
     const container = containerRef.current;
-    const current = point === null || container === null ? null : extractPoint(point.element, container);
-    if (point === null || !pointIsVisible(point.element) || current?.text !== button.text || current.position !== button.position) {
+    if (point === null || container === null || !pointStands(point, { container, extractPoint })) {
       setButton(null); setPoint(null);
       return;
     }
-    onCapture({ text: button.text, position: button.position });
+    onCapture(point.press?.selection ?? { text: button.text, position: button.position });
     onExitPointMode?.();
     setButton(null);
     setPoint(null);
@@ -275,13 +263,21 @@ export function SelectionCapture({ onCapture, extractPoint: extractPointProp, ex
       role="none"
       style={pointMode ? { userSelect: "none" } : undefined}
       onClickCapture={choosePoint}
-      onPointerDownCapture={(event) => { pointerTypeRef.current = event.pointerType; }}
+      onPointerDownCapture={(event) => {
+        pointerTypeRef.current = event.pointerType;
+        figurePointer.begin(event);
+      }}
+      onPointerUpCapture={figurePointer.handlePointer}
+      onPointerCancelCapture={figurePointer.handleCancel}
+      onMouseDownCapture={figurePointer.handleMouse}
+      onMouseUpCapture={figurePointer.handleMouse}
       onTouchStartCapture={() => { pointerTypeRef.current = "touch"; }}
       onContextMenuCapture={(event) => {
         const container = containerRef.current;
         if (pointMode && container !== null && event.target instanceof Node && ownsSelection(container, event.target)) event.preventDefault();
       }}
-      onPointerMove={(event) => {
+      onPointerMoveCapture={(event) => {
+        figurePointer.handlePointer(event);
         if (!pointMode || event.pointerType !== "mouse") return;
         if (event.target instanceof Element && event.target.closest("#bbx-selection-add") !== null) {
           setHovered(null);
@@ -290,6 +286,11 @@ export function SelectionCapture({ onCapture, extractPoint: extractPointProp, ex
         const container = containerRef.current;
         if (container === null || !(event.target instanceof Node) || !ownsSelection(container, event.target)) {
           setHovered(null);
+          return;
+        }
+        const figure = figureAround(event.target);
+        if (figure !== null) {
+          setHovered(onDrawing(event) ? figure.element : null);
           return;
         }
         const target = pointTarget(event.target, container);

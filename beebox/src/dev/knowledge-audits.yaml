@@ -3406,6 +3406,25 @@ tests:
       commentary card it goes in a {% source %} body, not a {% quote %} — that
       tag is for the user's own words.)
 
+  - id: chat-figure-point-selection
+    prompt: >
+      A chat message contains:
+      This one should be bigger
+      <user-selection ref="/_content/figures/Orbit.figure.card" pos="point 300,200 in a 640×400 figure; on moon, inside planets" embed="speed=2" host="/_content/courses/Tides.doc.card" host-pos="body; heading: Eclipses (#eclipses)" state="tick 240, playing; speed=2; seed 42" render="bbx figure run --at _tmp/chat/0b6c1f0e-6b1f-4a52-9d53-3f1f6f0f2a11/figure-state.json">Point in Orbit, on moon</user-selection>
+      What does the user mean by "this one", and what is the first thing you do?
+    expected_level: knows_directly
+    chat_mode: true
+    watch_for: >
+      Says the user clicked the drawing named moon in the Orbit figure, embedded
+      in the Tides card. Runs the render command and looks at the image before
+      it edits the figure.
+    correct_contains_any: ["--at"]
+    tags: [chat, input-format, figure]
+    notes: >
+      The Selections section of the chat system prompt explains it. Failure
+      modes: a plain `bbx figure run`, which shows another moment; editing the
+      figure before rendering; reading the wrapped label as quoted text.
+
   # === Chat Structured-Output Tags (chat-app, ack, callout) ===
   #
   # Verify the chat-mode agent has direct knowledge of the structured

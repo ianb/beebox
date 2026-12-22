@@ -1,0 +1,13 @@
+{
+  "input": {
+    "version": 2,
+    "id": "figure-command-1",
+    "kind": "add-figure-selection",
+    "payload": {
+      "ref": "/_content/figures/Orbit.figure.card",
+      "text": "Point in Orbit, on moon",
+      "position": "point 300,200 in a 640×400 figure; on moon, inside planets"
+    }
+  },
+  "expected": null
+}

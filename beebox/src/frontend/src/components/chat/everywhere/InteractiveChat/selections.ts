@@ -32,7 +32,7 @@ export function useChatSelections(opts: {
   const addSelection = useCallback((selection: AddSelectionInput, voice: { anchor: string | null; spokenWords: number | null }) => {
     const { anchor, spokenWords } = voice;
     const id = editor.nextSelectionId();
-    const item: SelectionItem = { id, ref: selection.ref, text: selection.text, position: selection.position, anchor, spokenWords };
+    const item: SelectionItem = { id, ref: selection.ref, text: selection.text, position: selection.position, anchor, spokenWords, ...(selection.figure === undefined ? {} : { figure: selection.figure }) };
     editor.addSelection(item);
     // Voice selections carry a transcript `anchor` (non-null) and are placed
     // by that phrase in applySelections — no textarea token (the textarea is

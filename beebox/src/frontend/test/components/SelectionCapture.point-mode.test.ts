@@ -11,7 +11,7 @@ function pointerDown(target: Element, pointerType: string): void {
 void test("desktop click attaches the previewed block without a second confirmation", async (t) => {
   const captured: string[] = [];
   const exits: string[] = [];
-  const view = await mount(h(SelectionCapture, {
+  const view = await mount(h(SelectionCapture, { source: null,
     pointMode: true,
     onCapture: ({ text }: { text: string }) => { captured.push(text); },
     onExitPointMode: () => { exits.push("exit"); },
@@ -29,7 +29,7 @@ void test("desktop click attaches the previewed block without a second confirmat
 void test("touch tap previews a block until the nearby plus is pressed", async (t) => {
   const captured: string[] = [];
   const exits: string[] = [];
-  const view = await mount(h(SelectionCapture, {
+  const view = await mount(h(SelectionCapture, { source: null,
     pointMode: true,
     onCapture: ({ text }: { text: string }) => { captured.push(text); },
     onExitPointMode: () => { exits.push("exit"); },
@@ -51,10 +51,10 @@ void test("touch tap previews a block until the nearby plus is pressed", async (
 // Embedded document capture owns its events before the transcript can consume them.
 void test("the innermost capture owns a document point", async (t) => {
   const captured: string[] = [];
-  const view = await mount(h(SelectionCapture, {
+  const view = await mount(h(SelectionCapture, { source: null,
     pointMode: true,
     onCapture: () => { captured.push("outer"); },
-    children: h(SelectionCapture, {
+    children: h(SelectionCapture, { source: null,
       pointMode: true,
       onCapture: () => { captured.push("inner"); },
       children: h("p", null, "Embedded paragraph."),
@@ -68,11 +68,11 @@ void test("the innermost capture owns a document point", async (t) => {
 });
 
 void test("moving into an embedded card clears the outer hover outline", async (t) => {
-  const view = await mount(h(SelectionCapture, {
+  const view = await mount(h(SelectionCapture, { source: null,
     pointMode: true, onCapture: () => {},
     children: [
       h("p", { key: "outer" }, "Chat text"),
-      h(SelectionCapture, { key: "inner", pointMode: true, onCapture: () => {}, children: h("p", null, "Card text") }),
+      h(SelectionCapture, { source: null, key: "inner", pointMode: true, onCapture: () => {}, children: h("p", null, "Card text") }),
     ],
   }));
   t.teardown(() => view.unmount());
@@ -90,7 +90,7 @@ void test("moving into an embedded card clears the outer hover outline", async (
 // A new touch point replaces every other source's unconfirmed point.
 void test("a new point cancels another source's pending confirmation", async (t) => {
   const captured: string[] = [];
-  const view = await mount(h("div", null, ...["First", "Second"].map((name) => h(SelectionCapture, {
+  const view = await mount(h("div", null, ...["First", "Second"].map((name) => h(SelectionCapture, { source: null,
     key: name, pointMode: true,
     onCapture: ({ text }) => { captured.push(text); },
     children: h("p", null, name),
@@ -109,7 +109,7 @@ void test("a new point cancels another source's pending confirmation", async (t)
 // Hiding a source cannot leave a valid floating confirmation behind.
 void test("hidden source cancels its pending point", async (t) => {
   const captured: string[] = [];
-  const view = await mount(h(SelectionCapture, {
+  const view = await mount(h(SelectionCapture, { source: null,
     pointMode: true,
     onCapture: ({ text }) => { captured.push(text); },
     children: h("p", null, "Hidden paragraph."),
@@ -128,7 +128,7 @@ void test("hidden source cancels its pending point", async (t) => {
 // With several sources mounted, Escape cancels the pending source before exiting mode.
 void test("Escape clears pending confirmation before exiting shared mode", async (t) => {
   const exits: string[] = [];
-  const view = await mount(h("div", null, ...["First", "Second"].map((name) => h(SelectionCapture, {
+  const view = await mount(h("div", null, ...["First", "Second"].map((name) => h(SelectionCapture, { source: null,
     key: name, pointMode: true, onCapture: () => {},
     onExitPointMode: () => { exits.push(name); },
     children: h("p", null, name),
@@ -148,9 +148,9 @@ void test("Escape clears pending confirmation before exiting shared mode", async
 // A native range only enters the draft through the top-bar action, with the inner card's source.
 void test("a desktop text range attaches its exact quote through the innermost capture", async (t) => {
   const captured: Array<{ source: string; text: string; position: string }> = [];
-  const view = await mount(h(SelectionCapture, {
+  const view = await mount(h(SelectionCapture, { source: null,
     onCapture: (selection: { text: string; position: string }) => { captured.push({ source: "chat", ...selection }); },
-    children: h(SelectionCapture, {
+    children: h(SelectionCapture, { source: null,
       onCapture: (selection: { text: string; position: string }) => { captured.push({ source: "card", ...selection }); },
       children: h("p", { "data-card-section": "body" }, "Before exact words after"),
     }),

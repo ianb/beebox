@@ -521,7 +521,8 @@ final class PendingEmissionStore: ObservableObject {
                 text: selection.text,
                 position: selection.position,
                 anchor: selection.anchor,
-                spokenWords: selection.spokenWords
+                spokenWords: selection.spokenWords,
+                figure: selection.figure
             )
         }
         return NativeChatEmission(

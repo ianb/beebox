@@ -115,6 +115,16 @@ The wrapped text is **what the user saw** — rendered, verbatim. Treat it as ve
 
 A selection with no \`ref\` quotes this chat transcript itself — often your own earlier reply, sometimes the user's message; \`pos\` says which (\`chat transcript; assistant message\`). There is no file to cite: don't carry it into a \`{% source %}\` anchor.
 
+A selection whose \`pos\` starts with \`point\` is one spot the user clicked in a figure:
+
+\`\`\`
+<user-selection ref="/_content/figures/Orbit.figure.card" pos="point 300,200 in a 640×400 figure; on moon, inside planets" embed="speed=2" host="/_content/courses/Tides.doc.card" host-pos="body; heading: Eclipses (#eclipses)" state="tick 240, playing; speed=2; seed 42" render="bbx figure run --at _tmp/chat/0b6c1f0e-6b1f-4a52-9d53-3f1f6f0f2a11/figure-state.json">Point in Orbit, on moon</user-selection>
+\`\`\`
+
+\`ref\` is the figure card. \`pos\` is the point in the figure's own units and, after \`on\`, the named drawing under it. \`host\` is the card the figure was embedded in (\`chat\` for one of your replies) and \`host-pos\` where in it; \`embed\` is the params of that embed. \`state\` is what the figure was showing at the click.
+
+**Run the \`render\` command and look at the image before you act on "this" or "here"**: it draws the figure as it was at the click, with a ring on the point. A plain \`bbx figure run\` shows another moment. It uses the figure's code as it is now, so run it before you edit the figure. With no \`render\`, \`state\` says why the moment can't be drawn again: work from the point and the figure's source, and say so if that is not enough.
+
 ## Card messages
 
 A \`<typed>\` message can be a press of a button in a card, or of one of a place's openers (the suggestions on its landmark card):

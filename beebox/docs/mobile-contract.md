@@ -337,7 +337,8 @@ the contract.
     "files": [ { "id": <int>, "path": "<_tmp/...>", "originalName": "<string>",
       "size": <number>, "mimetype": "<string>" } ],
     "selections": [ { "id": <int>, "ref": "<string>"?, "text": "<string>",
-      "position": "<string>", "anchor": <string|null>, "spokenWords": <number|null> } ] }
+      "position": "<string>", "anchor": <string|null>, "spokenWords": <number|null>,
+      "figure": <figure point, §4.8; absent for quoted text> } ] }
   ```
   A selection's `ref` is absent or null when the text was quoted from the chat transcript (no file
   behind it); web normalizes both to `null`.
@@ -710,6 +711,13 @@ UI scan (`docs/plans/agent-points-at-ui.md`, Track 5) rides.
   entirely**, and absent reads as **none** — never as `point` — because such a build can enumerate a
   control and cannot act on one; the dump then prints it `(not pointable)` rather than handing the
   agent a link that would break on click.
+- **`add-figure-selection`** adds a point in a figure. Its payload is the `add-selection` payload plus
+  a required `figure`: `{x, y, width, height, targets: [string], embed, host: {ref|null, position}|null,
+  state, stateFile|null}` (`beebox/src/shared/figure-point.ts`; Swift `FigurePoint`). Native keeps
+  `figure` in the draft and returns it on the Emission V2 selection (§4.1); it does not interpret it.
+  An absent `host`, `host.ref` or `stateFile` means null, because Swift omits nil fields. It is a
+  separate kind so that a build without `FigurePoint` refuses the command instead of dropping the
+  point; the web then asks the person to update the app. Text selections stay on V1.
 - **Result is separate from the acknowledgement, on purpose.** The ack (§4.7) says whether native
   *took* the command; the result says what the command *answered*. Native emits both for a V2
   command that *has* an answer — `scan-controls` and `point-at-control`. V2 `add-selection` is
@@ -1611,7 +1619,7 @@ symbol; drift is LOUD or SILENT (§Drift legend).
 | B9 | Response generation state | web→native | `{active}` via `beeboxResponseState` | `Views/ChatWebView.swift` · `receiveResponseState`; `Services/NativeEarcons.swift` · `NativeEarconState` | `use-native-bridge.ts` · `useNativeResponseBridge` | fail-local |
 | B15 | Web surface shown | native→web | `window.beeboxShellShown=<bool>` + `beebox:shell-shown` event, sent per change and per loaded document; false while the native box screen covers the web view | `Views/ChatWebView.swift` · `deliverShown`; `Views/RootView.swift` · `webContent(composerShown:)` | `AppNav/PresenceHeads.tsx` · `pageActive` | SILENT-degraded (a person on the box screen shows as present) |
 | B16 | Call state | web→native | `{active}` via `beeboxCallState` | `Views/ChatWebView.swift` · `receiveCallState`; `Services/AudioSessionRouting.swift` · `setCallActive` | `lib/call/native-call-state.ts` · `reportCallActive` | SILENT-degraded |
-| B12 | Command envelope V2 | web→native | `{version:2,id,kind,payload?}`, kinds `add-selection`|`scan-controls`, via `beeboxComposerCommand` | `Models/NativeComposerContract.swift` · `NativeComposerCommand.Payload`; `Views/RootView.swift` · `handleComposerCommand` | `native-composer-command.ts` · `nativeComposerCommandFromDetail`; `native-control-scan.ts` | LOUD |
+| B12 | Command envelope V2 | web→native | `{version:2,id,kind,payload?}`, kinds `add-selection`|`add-figure-selection`|`scan-controls`|`point-at-control`, via `beeboxComposerCommand` | `Models/NativeComposerContract.swift` · `NativeComposerCommand.Payload`; `Views/RootView.swift` · `handleComposerCommand` | `native-composer-command.ts` · `nativeComposerCommandFromDetail`; `native-control-scan.ts` | LOUD |
 | B13 | Command result | native→web | `{version:2,id,kind,ok:true,controls[]}` or `{…,ok:false,reason}` via `beeboxNativeCommandResult`, queue + `beebox:native-command-result` event | `Models/NativeComposerContract.swift` · `NativeComposerCommandResult`; `Models/NativeControlRegistry.swift` · `controlAnchor`; `Views/ChatWebView.swift` · `deliverComposerCommandResults` | `native-composer-command.ts` · `nativeCommandResultFromDetail`; `native-control-scan.ts` · `requestNativeControls` | LOUD in the dump |
 | R1 | Screen awake (device idle timer) | native-only, no wire | — (a responsibility split, §4.11): held for a voice turn, page speech playing, or capture recording; released by re-derivation incl. `scenePhase` | `Services/ScreenAwake.swift` · `ScreenAwakeHold`; `Views/NativeComposerView.swift` · `screenAwakeReasons`; `Views/NativeCaptureController.swift` · `applyScreenAwake`; `Services/SpeechDictation.swift` · `NativeVoiceTurnEvent.dictationFailed`/`.dictationWentIdle` | `components/chat/everywhere/InteractiveChat/voice.ts` · `useDebouncedWakeLock` (suppressed under `nativeComposer`); `hooks/useWakeLock.ts` | SILENT both ways |
 | H1 | `POST /api/chat/transcribe-audio` | native→box | multipart `session` + `file`(segment.wav, audio/wav); res `{text,diarized,service?}`; 500 `{error,permanent,code?}` | `Services/ChatAPI.swift` · `transcribeAudio` | `routes/chat-audio-routes.ts` | LOUD on rejection / SILENT on HTTP 200 with unusable text; Float32 WAV verified — **I8** |

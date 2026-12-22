@@ -7,7 +7,7 @@
 
 import { useCallback } from "react";
 import type { ReactNode } from "react";
-import { SelectionCapture } from "../../../SelectionCapture";
+import { SelectionCapture, type CapturedSelection } from "../../../SelectionCapture";
 import { extractTranscriptPointSelection, extractTranscriptTextSelection } from "../../../../lib/selection/position";
 import { useConversationSelectionCapture } from "../card-context/context";
 import { usePointSelection } from "../../../point-selection-context";
@@ -15,15 +15,15 @@ import { usePointSelection } from "../../../point-selection-context";
 export function TranscriptSelection({ children }: { children: ReactNode }) {
   const capture = useConversationSelectionCapture();
   const point = usePointSelection();
-  const handleCapture = useCallback((selection: { text: string; position: string }) => {
+  const handleCapture = useCallback((selection: CapturedSelection) => {
     if (capture === undefined) {
       console.warn("No conversation is mounted to receive the transcript selection");
       return;
     }
-    capture({ ref: null, text: selection.text, position: selection.position });
+    capture({ ref: null, ...selection });
   }, [capture]);
   // The wrapper is also the transcript's scan boundary (see MessageList): one
   // element, so message rows stay at the depth chat-scroll-anchor.ts searches.
-  return <SelectionCapture onCapture={handleCapture} extractPoint={extractTranscriptPointSelection} extractText={extractTranscriptTextSelection}
+  return <SelectionCapture source={null} onCapture={handleCapture} extractPoint={extractTranscriptPointSelection} extractText={extractTranscriptTextSelection}
     pointMode={point?.active === true} onExitPointMode={() => point?.setActive(false)} data-bbx-scan="exclude">{children}</SelectionCapture>;
 }
