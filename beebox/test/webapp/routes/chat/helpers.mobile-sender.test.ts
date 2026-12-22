@@ -15,6 +15,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeTmpBox } from "../../../helpers/test-helpers.js";
+import { namedPerson } from "../../../../src/webapp/auth.js";
 import { createFirstUser } from "../../../../src/webapp/local-users.js";
 import { createMobilePairingTicket, redeemMobilePairingTicket } from "../../../../src/core/mobile/pairing.js";
 import { resolveMobileSender, injectUserAttr } from "../../../../src/webapp/routes/chat/helpers.js";
@@ -74,18 +75,27 @@ void test("Pair a device whose createdBy is the owner, then resolve a request th
 
   t.check(injectUserAttr('<speech source="box-screen">Call the plumber</speech>', priya), "<speech user=\"Priya Marlowe\" user-email=\"priya@example.com\" source=\"box-screen\">Call the plumber</speech>");
 
-  // ## Without a local record the email stands in for the name
+  // ## Without a local record the part before the @ stands in for the name
   //
   // A device paired against an identity that has no local-user record (e.g. a
-  // Google-only login) still attributes — the display name degrades to the email
-  // rather than failing.
+  // Google-only login) still attributes — the display name degrades to a
+  // short one, and the agent still gets the whole email as `user-email`.
 
   const ticket2 = createMobilePairingTicket(box.root, { createdBy: "tomas@example.com" });
   const device2 = await redeemMobilePairingTicket(box.root, { pairingToken: ticket2.token, deviceLabel: "iPad" });
-  t.check(await resolveMobileSender(box.root, { authorization: `Bearer ${device2?.deviceToken}` }), {
+  const unnamed = await resolveMobileSender(box.root, { authorization: `Bearer ${device2?.deviceToken}` });
+  t.check(unnamed, {
     email: "tomas@example.com",
-    name: "tomas@example.com",
+    name: "tomas",
   });
+  if (unnamed === null) throw new Error("expected a sender");
+  t.check(injectUserAttr("<typed>hello</typed>", unnamed), "<typed user=\"tomas\" user-email=\"tomas@example.com\">hello</typed>");
+
+  // The desktop path names its sender the same way: a session with no display
+  // name holds the email as its name, and the local store may know better.
+  t.check(namedPerson({ email: "tomas@example.com", name: "tomas@example.com" }), { email: "tomas@example.com", name: "tomas" });
+  t.check(namedPerson({ email: "rosa@example.com", name: "rosa@example.com" }), { email: "rosa@example.com", name: "Rosa Okafor" });
+  t.check(namedPerson({ email: "rosa@example.com", name: "Rosa" }), { email: "rosa@example.com", name: "Rosa" });
 
   // ## No identity to attribute returns null
   //

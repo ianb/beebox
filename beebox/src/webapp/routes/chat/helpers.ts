@@ -11,7 +11,7 @@ import { z } from "zod";
 import { attentionSnapshotSchema } from "../../../shared/chat-composer-binding.js";
 import { parseRef } from "../../../shared/ref-path/core.js";
 import { AGENT_ENGINES } from "../../../shared/agent-models.js";
-import { localUserName, type SessionUser } from "../../auth.js";
+import { namedPerson, type SessionUser } from "../../auth.js";
 import { resolveMobileRequestAuth } from "../../../core/mobile/request-auth.js";
 import {
   SUPPORTED_IMAGE_MEDIA_TYPES,
@@ -212,17 +212,17 @@ export function buildSendInput(
  * The identity is the device record's `createdBy`: the email of whoever paired
  * the device (`webapp/trpc/routers/pairing.ts` stamps `ctx.user?.email`). We
  * resolve its display name from the local-user store when there is one, and
- * fall back to the email otherwise (a Google-only identity, or a name lookup
- * that hit a corrupt/unreadable store — attribution degrades to the email
- * rather than failing the send). A device paired in open mode carries no
+ * fall back to the part of the email before the @ otherwise (a Google-only
+ * identity, or a name lookup that hit a corrupt/unreadable store — attribution
+ * degrades rather than failing the send). The full email still reaches the
+ * agent as `user-email`. A device paired in open mode carries no
  * `createdBy`, so there is genuinely no identity to attribute and we return
  * `null`, exactly as the cookie path does for an unauthenticated request.
  */
 export async function resolveMobileSender(boxRoot: string, headers: IncomingHttpHeaders): Promise<SessionUser | null> {
   const mobile = await resolveMobileRequestAuth(boxRoot, headers);
   if (!mobile?.createdBy) return null;
-  const email = mobile.createdBy;
-  return { email, name: localUserName(email) ?? email };
+  return namedPerson({ email: mobile.createdBy, name: null });
 }
 
 

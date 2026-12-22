@@ -215,7 +215,7 @@
 }
 .bbx-box-presentation[data-chrome-theme="bloom"] :is(.bbx-chat-meta-material, .bbx-chat-empty-label) {
   color: #344957;
-  background: #fffdf5;
+  background: color-mix(in srgb, #fffdf5 var(--bbx-meta-backing, 100%), transparent);
 }
 .bbx-box-presentation[data-chrome-theme="bloom"] .bbx-chat-empty-label { padding: 6px 10px; }
 @media print {

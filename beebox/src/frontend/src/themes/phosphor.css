@@ -7,7 +7,7 @@
 [data-chrome-theme="phosphor"],.bbx-card-theme[data-card-theme="phosphor"]{font-family:"IBM Plex Mono","SFMono-Regular",Consolas,monospace!important;}
 [data-chrome-theme="phosphor"] :is(.bbx-conversation-desk,.bbx-companion-desk[data-active-card],.bbx-interface-card-desk[data-card-content="card"],.bbx-interface-tabstrip > [role="none"]::before,.bbx-interface-tabstrip > [role="none"]::after,.bbx-app-nav > div){background:transparent;}
 [data-chrome-theme="phosphor"] .bbx-interface-card-desk[data-card-content="neutral"]{background:#06130a;}
-[data-chrome-theme="phosphor"] :is(.bbx-chat-meta-material,.bbx-chat-pending-material,.bbx-chat-empty-label){color:#60bb70;background:#06130a;}
+[data-chrome-theme="phosphor"] :is(.bbx-chat-meta-material,.bbx-chat-pending-material,.bbx-chat-empty-label){color:#60bb70;background:color-mix(in srgb, #06130a var(--bbx-meta-backing, 100%), transparent);}
 [data-chrome-theme="phosphor"] #bbx-chat-load-older{color:#80f58d;background:#06130a;border:1px solid #237038;}
 [data-chrome-theme="phosphor"] [aria-label="Pane controls"] button{color:#80f58d;background:#031008;border:1px solid #237038;}
 [data-chrome-theme="phosphor"] [aria-label="Pane controls"] button:hover{color:#020b05;background:#80f58d;}

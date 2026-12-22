@@ -153,7 +153,7 @@
 .bbx-box-presentation[data-chrome-theme="night-atlas"] .bbx-chat-callout > .bbx-chat-callout-context { color: #e0f5e9; }
 .bbx-box-presentation[data-chrome-theme="night-atlas"] .bbx-chat-meta-material {
   color: #bfe2d8;
-  background: linear-gradient(135deg, #24676555, transparent 48%, #0a394633), #124e53;
+  background: linear-gradient(135deg, #24676555, transparent 48%, #0a394633), color-mix(in srgb, #124e53 var(--bbx-meta-backing, 100%), transparent);
 }
 .bbx-box-presentation[data-chrome-theme="night-atlas"] .bbx-chat-pending-material {
   background: linear-gradient(135deg, #24676555, transparent 48%, #0a394633), #124e53;

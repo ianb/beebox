@@ -151,7 +151,7 @@
 .bbx-box-presentation[data-chrome-theme="deck"] .bbx-chat-callout > .bbx-chat-callout-context { color: #d8f4ef; }
 .bbx-box-presentation[data-chrome-theme="deck"] .bbx-chat-meta-material {
   color: #b2cbc5;
-  background: #29312e;
+  background: color-mix(in srgb, #29312e var(--bbx-meta-backing, 100%), transparent);
 }
 .bbx-box-presentation[data-chrome-theme="deck"] .bbx-chat-pending-material {
   background: #29312e;

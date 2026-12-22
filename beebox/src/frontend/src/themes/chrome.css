@@ -173,6 +173,18 @@
 :where(.bbx-chat-meta-material) {
   --bbx-pen: #7b4f8a;
 }
+/* The name above another person's message: how much of the meta material's
+   paper shows behind it. A theme that gives meta lines a background mixes this
+   in; the artwork shows through the rest. */
+.bbx-chat-sender-label {
+  --bbx-meta-backing: 70%;
+}
+/* Over these themes' artwork the soft ink on a thinned paper misses AA. */
+@media screen {
+  .bbx-box-presentation:is([data-chrome-theme="deck"], [data-chrome-theme="night-atlas"], [data-chrome-theme="goldfish"], [data-chrome-theme="tempest"], [data-chrome-theme="veil"], [data-chrome-theme="rose-trellis"], [data-chrome-theme="gilt"]) .bbx-chat-meta-material.bbx-chat-sender-label {
+    color: var(--bbx-ink);
+  }
+}
 :where(.bbx-chat-plate) {
   --bbx-ink: initial;
   --bbx-ink-soft: initial;

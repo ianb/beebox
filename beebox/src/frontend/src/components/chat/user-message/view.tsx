@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 import { invariant } from "@shared/invariant";
+import { personName } from "@shared/person-name";
 import { Pre } from "../../ui/Pre";
 import { getApiBase } from "../../../api";
 import type { SessionEntry } from "../../../api";
@@ -167,6 +168,8 @@ export function UserMessage({ entries, debugView, currentUserEmail, currentUserN
   invariant(firstEntry !== undefined, "user message group has no entries");
   const senderName = getUserName(firstEntry);
   const senderEmail = firstEntry.userEmail;
+  // A stored name can be the sender's email (an account with no display name).
+  const senderLabel = senderEmail === undefined ? senderName : personName({ email: senderEmail, name: senderName });
   const transcriptionProvenance = resolveTranscriptionProvenance(firstEntry);
   // Compare by email if available (same user across devices), fall back to name
   // The box's record of an accepted message carries a baseline too, but it
@@ -210,7 +213,7 @@ export function UserMessage({ entries, debugView, currentUserEmail, currentUserN
     // bubble's `bg-info`).
     return (
       <div className="pr-12 sm:pr-24 py-1">
-        <div className="bbx-chat-meta-material text-xs text-card-soft ml-3 sm:ml-6 mb-0.5">{senderName}</div>
+        <div className="bbx-chat-meta-material bbx-chat-sender-label w-fit max-w-full break-words rounded px-1.5 text-xs text-card-soft ml-3 sm:ml-6 mb-0.5">{senderLabel}</div>
         <div className="relative ml-3 sm:ml-6 w-fit">
           <span className="absolute -top-1 -left-1 inline-flex items-center gap-0.5">
             <AudioOverlayBadgeCluster overlay={audioOverlay} originalText={originalDisplayText(firstEntry)} />

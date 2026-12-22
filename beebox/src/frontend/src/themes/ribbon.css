@@ -157,7 +157,7 @@
 .bbx-box-presentation[data-chrome-theme="ribbon"] .bbx-chat-callout > .bbx-chat-callout-context { color: #173f35; }
 .bbx-box-presentation[data-chrome-theme="ribbon"] .bbx-chat-meta-material {
   color: #514a34;
-  background: #fff6df;
+  background: color-mix(in srgb, #fff6df var(--bbx-meta-backing, 100%), transparent);
 }
 .bbx-box-presentation[data-chrome-theme="ribbon"] .bbx-chat-pending-material {
   background: #fff6df;
