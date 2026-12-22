@@ -147,7 +147,7 @@ void test("Text quoted from the chat itself has no file behind it; the tag drops
 
 // ## A point in a figure (plan:figure-point-select)
 void test("A point in a figure carries its embed, host, state and render command", async (t) => {
-  const figure = { x: 300, y: 200, width: 640, height: 400, targets: ["moon"], embed: "speed=2&mode=a", host: { ref: "/_content/courses/Tides.doc.card", position: "body; ~line 12" }, state: "tick 240, playing; seed 42", stateFile: "_tmp/chat/0b6c1f0e/figure-state.json" };
+  const figure = { x: 300, y: 200, width: 640, height: 400, tapError: null, targets: ["moon"], embed: "speed=2&mode=a", host: { ref: "/_content/courses/Tides.doc.card", position: "body; ~line 12" }, state: "tick 240, playing; seed 42", stateFile: "_tmp/chat/0b6c1f0e/figure-state.json" };
   const selection = { id: 1, ref: "/_content/figures/Orbit.figure.card", text: "Point in Orbit, on moon", position: "point 300,200 in a 640×400 figure; on moon", figure };
   t.check(
     applySelections("Why [selection1]?", { selections: [selection] }),

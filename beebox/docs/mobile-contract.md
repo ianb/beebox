@@ -712,10 +712,10 @@ UI scan (`docs/plans/agent-points-at-ui.md`, Track 5) rides.
   control and cannot act on one; the dump then prints it `(not pointable)` rather than handing the
   agent a link that would break on click.
 - **`add-figure-selection`** adds a point in a figure. Its payload is the `add-selection` payload plus
-  a required `figure`: `{x, y, width, height, targets: [string], embed, host: {ref|null, position}|null,
+  a required `figure`: `{x, y, width, height, tapError|null, targets: [string], embed, host: {ref|null, position}|null,
   state, stateFile|null}` (`beebox/src/shared/figure-point.ts`; Swift `FigurePoint`). Native keeps
   `figure` in the draft and returns it on the Emission V2 selection (§4.1); it does not interpret it.
-  An absent `host`, `host.ref` or `stateFile` means null, because Swift omits nil fields. It is a
+  An absent `host`, `host.ref`, `tapError` or `stateFile` means null, because Swift omits nil fields. It is a
   separate kind so that a build without `FigurePoint` refuses the command instead of dropping the
   point; the web then asks the person to update the app. Text selections stay on V1.
 - **Result is separate from the acknowledgement, on purpose.** The ack (§4.7) says whether native

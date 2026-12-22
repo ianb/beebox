@@ -14,7 +14,7 @@ import { registerFigure, type DappleMount, type MountedFigure } from "../../src/
 const HOST = "/_content/courses/Tides.doc.card";
 const CARD = "/_content/figures/Orbit.figure.card";
 
-/** A figure 640×400 whose canvas is `#drawing`; `tick` moves on as a playing figure's does. */
+/** A figure 640×400 whose canvas is `#drawing`, two units to a pixel across; `tick` moves on as a playing figure's does. */
 function fakeMount(drawing: Element, inputs: object[] | undefined): { mounted: DappleMount; clock: { tick: number } } {
   const clock = { tick: 240 };
   return {
@@ -23,7 +23,7 @@ function fakeMount(drawing: Element, inputs: object[] | undefined): { mounted: D
       ownModule: false,
       handle: {
         accepts: { time: "always" }, seed: 42, paused: false, params: { speed: 2 },
-        pointAt: (event) => clicked.on === drawing ? { x: event.clientX, y: event.clientY, width: 640, height: 400, targets: ["moon", "planets"] } : undefined,
+        pointAt: (event) => clicked.on === drawing ? { x: 300 + 2 * (event.clientX - 300), y: event.clientY, width: 640, height: 400, targets: ["moon", "planets"] } : undefined,
         recording: () => ({ seed: 42, tick: clock.tick, at: clock.tick, exact: true, params: { speed: 1 }, inputs: inputs ?? [{ tick: 3, type: "param", name: "speed", value: 2 }] }),
       },
     },
@@ -85,7 +85,7 @@ void test("A press attaches the state at the press, and the figure hears none of
   t.check(captured, [{
     ref: CARD, text: "Point in Orbit, on moon", position: "point 300,200 in a 640×400 figure; on moon, inside planets",
     figure: {
-      x: 300, y: 200, width: 640, height: 400, targets: ["moon", "planets"], embed: "speed=2",
+      x: 300, y: 200, width: 640, height: 400, tapError: null, targets: ["moon", "planets"], embed: "speed=2",
       host: { ref: HOST, position: HOST_POS },
       state: "tick 240, playing; speed=2; seed 42", stateFile: `_tmp/chat/${captured[0]?.save?.id ?? "none"}/figure-state.json`,
     },
@@ -112,13 +112,12 @@ void test("A press let go outside the drawing attaches nothing", async (t) => {
   t.check(captured, []);
 });
 
-void test("A tap waits for the plus, and keeps the state from the tap", async (t) => {
-  const { captured, press, clock, view } = await setup(t, {});
+// A finger is less exact than a mouse, so the agent is told by how much, in the figure's units.
+void test("One touch tap attaches the point, with how far off it may be", async (t) => {
+  const { captured, heard, press } = await setup(t, {});
   await press("drawing", { pointerType: "touch" });
-  t.check(captured, []);
-  clock.tick = 400;
-  await view.act(() => { view.container.querySelector<HTMLButtonElement>("#bbx-selection-add")?.click(); });
-  t.check(captured.map((c) => c.figure?.state), ["tick 240, playing; speed=2; seed 42"]);
+  t.check(captured.map((c) => [c.text, c.position]), [["Point in Orbit, on moon", "point 300,200 in a 640×400 figure (a finger tap: may be off by about 44); on moon, inside planets"]]);
+  t.check(heard, []);
 });
 
 // The point is attached either way, with the reason in the state line and nothing to save.

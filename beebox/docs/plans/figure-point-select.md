@@ -45,7 +45,7 @@ Searched `issues/` for "figure", "selection", "recording", "replay".
 |---|---|---|---|
 | Asking about a moment | show | the existing Select button; a pill in the composer | none beyond the press |
 | Reporting a defect | show | the same pill, then the sent message | none |
-| Tapping on a phone | show | the existing "+" confirmation beside the tap | none |
+| Tapping on a phone | show | one tap attaches, as a click does | none |
 | Playing | quiet | the figure | none |
 
 There is no new control. The pill reads "Point in Orbit, on moon". Opening it
@@ -140,7 +140,7 @@ do not change.
 
 - **Select mode**, `beebox/src/frontend/src/components/SelectionCapture.tsx`:
   the innermost capture owns a click (`ownsSelection`), a mouse click attaches,
-  a touch tap confirms. Reused.
+  a touch tap confirmed. Reused, without the confirmation.
 - **The mount handle**, `dapple/src/browser/mount-handle.ts`:
   `recording: () => FigureRecording | undefined`, `paused`, `params`, `tick`.
   Reused.
@@ -231,8 +231,8 @@ interface FigureStateFile {
     dapple handle comes from `wrapDappleLib`, which already sees the return
     value of `mountFigure`, so a factory that returns nothing still works.
   - **The press is the moment.** `onPointerDownCapture` reads
-    `pointAt` and `recording()` and holds them. The click, or the touch
-    confirmation later, uses what was held. The state is read once and never
+    `pointAt` and `recording()` and holds them. The click uses what was
+    held. The state is read once and never
     again at send.
   - **The drawing does not hear it.** React's capture handlers run at the root
     container, before the canvas's own listeners. The capture that owns the
@@ -249,8 +249,9 @@ interface FigureStateFile {
     reply, and its `ref` is null. A figure on its own page has no host. The
     position in the host comes from the capture that belongs to that host; a
     nested card without its own capture gives an empty position.
-  - The outline and the confirmation for a figure do not re-check the text
-    under the point, since a playing figure changes.
+  - One tap attaches, as a click does; there is no confirmation in select mode
+    (boxholder, 2026-12-21). A tap is less exact than a mouse, so the point
+    carries `tapError`, half a fingertip in the figure's units, and `pos` says so.
   - A cancelled press, a new press or a remounted figure drops the held state.
 - **Non-dapple figures.** The point is in CSS pixels of the mount, with its
   size, and the state line says that no state is recorded.
@@ -391,7 +392,7 @@ Walk in: Select (`nav.tsx` `PointSelectionButton`) → press
 draft (`selections.ts`) or the native command → send (`chat-assemble.ts` →
 `applySelections`) → the agent → `bbx figure run --at`. Voice uses the same
 sink. Way out: removing the pill drops the reference, and the sweep removes the
-file; Escape before a confirmation drops the held state.
+file.
 
 - **Wrong tag / wrong field:** ADDRESSED. `ref` is always the figure; `host` is
   the page around it.

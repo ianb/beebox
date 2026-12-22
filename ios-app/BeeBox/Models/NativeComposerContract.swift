@@ -22,6 +22,8 @@ struct FigurePoint: Codable, Equatable, Sendable {
     var y: Double
     var width: Double
     var height: Double
+    /// For a finger tap, about how far off the point may be; nil for a mouse or pen.
+    var tapError: Double?
     /// Named drawings under the point, innermost first.
     var targets: [String]
     /// The embed's query string; empty for none.

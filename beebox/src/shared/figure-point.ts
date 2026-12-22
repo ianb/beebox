@@ -55,12 +55,14 @@ export const figurePointSchema = z.object({
   y: z.number(),
   width: z.number(),
   height: z.number(),
+  /** For a finger tap, about how far off the point may be, in the same units; null for a mouse or pen. */
+  tapError: z.number().nullish().transform((v) => v ?? null),
   /** Named drawings under the point, innermost first. */
   targets: z.array(z.string()),
   /** The embed's query string; "" for none. */
   embed: z.string(),
   /** What the figure is embedded in, and where; a null `ref` is a chat reply. Null for a figure open on its own. */
-  // Swift leaves a nil field out, so absent reads as null here and in `stateFile`.
+  // Swift leaves a nil field out, so absent reads as null here, in `tapError` and in `stateFile`.
   host: z.object({ ref: z.string().nullish().transform((v) => v ?? null), position: z.string() }).nullish().transform((v) => v ?? null),
   /** The figure's state in words, or why there is none. */
   state: z.string(),
@@ -82,8 +84,8 @@ export function figurePointLabel(name: string, targets: readonly string[]): stri
   return `Point in ${name}${first === undefined ? "" : `, on ${first}`}`;
 }
 
-export function figurePointPosition(point: Pick<FigurePoint, "x" | "y" | "width" | "height" | "targets">): string {
-  const at = `point ${String(point.x)},${String(point.y)} in a ${String(point.width)}×${String(point.height)} figure`;
+export function figurePointPosition(point: Pick<FigurePoint, "x" | "y" | "width" | "height" | "tapError" | "targets">): string {
+  const at = `point ${String(point.x)},${String(point.y)} in a ${String(point.width)}×${String(point.height)} figure${point.tapError === null ? "" : ` (a finger tap: may be off by about ${String(point.tapError)})`}`;
   return point.targets.length === 0 ? at : `${at}; on ${targetWords(point.targets)}`;
 }
 

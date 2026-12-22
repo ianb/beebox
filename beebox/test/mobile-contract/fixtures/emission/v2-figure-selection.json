@@ -48,7 +48,8 @@
           "embed": "",
           "host": null,
           "state": "state not recorded: only dapple figures can be rendered again (this one is three)",
-          "stateFile": null
+          "stateFile": null,
+          "tapError": null
         }
       }
     ],

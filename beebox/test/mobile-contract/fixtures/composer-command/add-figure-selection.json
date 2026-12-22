@@ -6,7 +6,7 @@
     "payload": {
       "ref": "/_content/figures/Orbit.figure.card",
       "text": "Point in Orbit, on moon",
-      "position": "point 300,200 in a 640×400 figure; on moon, inside planets",
+      "position": "point 300,200 in a 640×400 figure (a finger tap: may be off by about 26); on moon, inside planets",
       "figure": {
         "x": 300,
         "y": 200,
@@ -22,7 +22,8 @@
           "position": "body; heading: Eclipses (#eclipses); ~line 12"
         },
         "state": "tick 240, playing; speed=2; seed 42",
-        "stateFile": "_tmp/chat/0b6c1f0e-6b1f-4a52-9d53-3f1f6f0f2a11/figure-state.json"
+        "stateFile": "_tmp/chat/0b6c1f0e-6b1f-4a52-9d53-3f1f6f0f2a11/figure-state.json",
+        "tapError": 26
       }
     }
   },
@@ -33,7 +34,7 @@
     "payload": {
       "ref": "/_content/figures/Orbit.figure.card",
       "text": "Point in Orbit, on moon",
-      "position": "point 300,200 in a 640×400 figure; on moon, inside planets",
+      "position": "point 300,200 in a 640×400 figure (a finger tap: may be off by about 26); on moon, inside planets",
       "figure": {
         "x": 300,
         "y": 200,
@@ -49,7 +50,8 @@
           "position": "body; heading: Eclipses (#eclipses); ~line 12"
         },
         "state": "tick 240, playing; speed=2; seed 42",
-        "stateFile": "_tmp/chat/0b6c1f0e-6b1f-4a52-9d53-3f1f6f0f2a11/figure-state.json"
+        "stateFile": "_tmp/chat/0b6c1f0e-6b1f-4a52-9d53-3f1f6f0f2a11/figure-state.json",
+        "tapError": 26
       }
     }
   }

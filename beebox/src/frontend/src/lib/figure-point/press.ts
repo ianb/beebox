@@ -1,8 +1,8 @@
 /**
  * Read a press on a figure in select mode: the point, the drawings under it, the
  * figure's state at that instant, and what the figure is embedded in. Reads
- * only; the figure is not touched. The caller holds the result until the person
- * confirms, since a playing figure moves on.
+ * only; the figure is not touched. The caller holds the result until the click
+ * ends the press, since a playing figure moves on.
  */
 import { FIGURE_INPUTS_MAX_BYTES, figurePointLabel, figurePointPosition, figureStatePath, figureStateWords, inputsBytes, type FigurePoint, type FigureState } from "@shared/figure-point";
 import type { AddSelectionInput } from "../selection/position";
@@ -17,15 +17,28 @@ export interface FigurePress {
   selection: AddSelectionInput;
 }
 
-interface PressEvent { target: EventTarget | null; clientX: number; clientY: number }
+interface PressEvent { target: EventTarget | null; clientX: number; clientY: number; pointerType?: string }
 
-type Place = Pick<FigurePoint, "x" | "y" | "width" | "height" | "targets">;
+/** Half a fingertip, in CSS pixels: how far a tap can land from what the person meant. */
+const FINGER = 22;
+
+type Place = Pick<FigurePoint, "x" | "y" | "width" | "height" | "tapError" | "targets">;
 
 /** Where the event is, in CSS pixels, in the picture it landed on, or in the figure's box when that is no picture. */
 function boxPlace(element: Element, event: PressEvent): Place {
   const picture = event.target instanceof Element ? event.target.closest("canvas, svg, img") : null;
   const rect = (picture !== null && element.contains(picture) ? picture : element).getBoundingClientRect();
-  return { x: Math.round(event.clientX - rect.left), y: Math.round(event.clientY - rect.top), width: Math.round(rect.width), height: Math.round(rect.height), targets: [] };
+  return { x: Math.round(event.clientX - rect.left), y: Math.round(event.clientY - rect.top), width: Math.round(rect.width), height: Math.round(rect.height), tapError: event.pointerType === "touch" ? FINGER : null, targets: [] };
+}
+
+/** The place in a running dapple figure, or undefined off its canvas. */
+function canvasPlace({ handle }: DappleMount, event: PressEvent): Place | undefined {
+  const at = handle.pointAt(event);
+  if (at === undefined) return undefined;
+  // The figure may be shown smaller than its own units: measure a fingertip in them, to whichever side is on the canvas.
+  const { clientX, clientY } = event;
+  const beside = handle.pointAt({ clientX: clientX + FINGER, clientY }) ?? handle.pointAt({ clientX: clientX - FINGER, clientY });
+  return { ...at, targets: [...at.targets], tapError: event.pointerType !== "touch" ? null : beside === undefined ? FINGER : Math.abs(beside.x - at.x) };
 }
 
 function hasRun(mount: DappleMount): boolean {
@@ -68,9 +81,9 @@ export function figurePress(event: PressEvent, hostPosition: (element: Element, 
   let place = boxPlace(element, event);
   let mount: DappleMount | undefined = figure.mounts[0];
   for (const candidate of figure.mounts) {
-    const inside = candidate.handle.pointAt(event);
+    const inside = canvasPlace(candidate, event);
     if (inside === undefined) continue;
-    place = { ...inside, targets: [...inside.targets] };
+    place = inside;
     mount = candidate;
   }
   const state = figure.runtime !== "dapple" ? { state: `state not recorded: only dapple figures can be rendered again (this one is ${figure.runtime})`, stateFile: null }

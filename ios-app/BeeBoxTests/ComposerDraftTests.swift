@@ -1041,7 +1041,7 @@ final class ComposerDraftRepositoryTests: XCTestCase {
         await relaunched.activate(boxID: boxID)
         XCTAssertEqual(relaunched.draft.selections.map(\.sourceLabel), ["Point in Orbit, on moon"])
         XCTAssertEqual(relaunched.emissionSelections(from: relaunched.draft).map(\.figure), [FigurePoint(
-            x: 300, y: 200, width: 640, height: 400, targets: ["moon", "planets"], embed: "speed=2",
+            x: 300, y: 200, width: 640, height: 400, tapError: 26, targets: ["moon", "planets"], embed: "speed=2",
             host: .init(ref: "/_content/courses/Tides.doc.card", position: "body; heading: Eclipses (#eclipses); ~line 12"),
             state: "tick 240, playing; speed=2; seed 42",
             stateFile: "_tmp/chat/0b6c1f0e-6b1f-4a52-9d53-3f1f6f0f2a11/figure-state.json"
