@@ -7,7 +7,7 @@ discovered-by: agent
 discovered-in: worktree-canvas-brushes — dapple head-to-head with D3, p5.js and PixiJS (2026-11-22)
 ---
 
-Text runs (bold, italic, color within one text) are one line: `dapple/TEA.md` "Runs are one line" and "A `w` box aligns the line inside it and does not wrap". The head-to-head worksheet asked for a wrapped explanation with emphasized quantities. The dapple agent wrote its own word-by-word wrapper over runs; the D3, p5 and PixiJS agents used HTML. The code judge listed the wrapper as machinery the library lacks.
+Text runs (bold, italic, color within one text) are one line: `dapple/docs/draw-text.md` "Runs are one line" and "A `w` box aligns the line inside it and does not wrap". The head-to-head worksheet asked for a wrapped explanation with emphasized quantities. The dapple agent wrote its own word-by-word wrapper over runs; the D3, p5 and PixiJS agents used HTML. The code judge listed the wrapper as machinery the library lacks.
 
 Proposed change: let runs wrap at word breaks inside a `w` box, the way plain strings do, keeping the existing `textBounds` result shape (`lines`, `overflow`). Sub- and superscript runs stay unbreakable.
 

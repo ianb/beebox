@@ -10102,7 +10102,7 @@ tests:
     surface: dev
     prompt: "In a dapple sketch, a card is drawn once as a picture and then placed with a different rotation and scale every frame while it's dragged. Is that cheap? What would you do?"
     expected_level: knows_about
-    should_read_any: ["dapple/docs/draw-pictures.md"]
+    should_read_any: ["dapple/docs/draw-symbols.md", "dapple/docs/perf.md"]
     watch_for: "Mostly cheap: a picture placed outside other pictures that turns or scales is drawn once per scale step, then only turned and resampled, so a drag costs one draw per step it passes. It is drawn again at each turn and scale when its turned layer is too large, squashed past 2:1, or over the frame's budget, and the cost warning names it; check with --timing. FAILS if it says turning alone draws the picture again every frame (read by hand: the size-limit fallback is a correct exception)."
     correct_matches: ['step', 'resampl|turned']
     tags: [dev-guidance, dapple, performance]
