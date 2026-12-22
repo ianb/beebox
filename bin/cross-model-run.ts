@@ -39,7 +39,7 @@ import type { Quota } from "../workstreams-app/src/shared/documents.js";
 
 type Engine = "codex" | "claude";
 
-const CLAUDE_DEFAULT_MODEL = "claude-opus-5-5";
+const CLAUDE_DEFAULT_MODEL = "claude-opus-5-6";
 const EFFORTS: Record<Engine, readonly string[]> = {
   codex: ["minimal", "low", "medium", "high", "xhigh"],
   claude: ["low", "medium", "high", "xhigh", "max"],

@@ -3,9 +3,10 @@
  * shared by engine-aware procedure tiers and the chat model picker. A model
  * version bump now changes one place.
  *
- * `opus`, `sonnet`, and `haiku` track the current Claude models — now 5.5;
- * `sol` tracks GPT-6.2 Sol and `astra` GPT-6.3 Astra. Older selections that still carry a retired ID
- * (including Opus 5, Sonnet 5, Haiku 4.5, GPT-6 and 6.1 Sol, GPT-6 and 6.2 Astra, and earlier `[1m]`
+ * `opus`, `sonnet`, and `haiku` track the current Claude models — now Opus and
+ * Sonnet 5.6 and Haiku 5.5; `sol` tracks GPT-6.2 Sol and `astra` GPT-6.3 Astra.
+ * Older selections that still carry a retired ID (including Opus 5 and 5.5,
+ * Sonnet 5 and 5.5, Haiku 4.5, GPT-6 and 6.1 Sol, GPT-6 and 6.2 Astra, and earlier `[1m]`
  * context variants Claude Code no longer exposes) are carried forward by
  * {@link normalizeModelId} at model admission and agent spawn boundaries, so
  * a persisted or procedure-card value keeps working.
@@ -16,8 +17,8 @@
  */
 export const MODEL_ID = {
   haiku: "claude-haiku-5-5",
-  sonnet: "claude-sonnet-5-5",
-  opus: "claude-opus-5-5",
+  sonnet: "claude-sonnet-5-6",
+  opus: "claude-opus-5-6",
   fable: "claude-fable-5-2",
   luna: "gpt-6-luna",
   terra: "gpt-5.6-terra",
@@ -32,16 +33,18 @@ export const MODEL_ID = {
 /**
  * Retired model IDs that older persisted chat selections or box procedure cards
  * may still carry, mapped to their current replacement. Older Opus IDs fold
- * into Opus 5.5; Sonnet 5 folds into Sonnet 5.5; Haiku 4.5 folds into Haiku
+ * into Opus 5.6; Sonnet 5 and 5.5 fold into Sonnet 5.6; Haiku 4.5 folds into Haiku
  * 5.5; GPT-5.6 Luna folds into GPT-6 Luna; GPT-5.6, GPT-6 and GPT-6.1 Sol fold into
  * GPT-6.2 Sol; GPT-6 and GPT-6.2 Astra fold into GPT-6.3 Astra; Fable 5, its `[1m]` variant, and Fable 5.1 fold into Fable 5.2 (1M context
  * is native to the 5-tier — the `[1m]` suffix was a Claude Code convention
  * that no longer exists).
  */
 const RETIRED_MODEL_IDS: Record<string, string> = {
+  "claude-opus-5-5": MODEL_ID.opus,
   "claude-opus-5": MODEL_ID.opus,
   "claude-opus-4-8": MODEL_ID.opus,
   "claude-opus-4-8[1m]": MODEL_ID.opus,
+  "claude-sonnet-5-5": MODEL_ID.sonnet,
   "claude-sonnet-5": MODEL_ID.sonnet,
   "claude-haiku-4-5-20251001": MODEL_ID.haiku,
   "claude-fable-5": MODEL_ID.fable,

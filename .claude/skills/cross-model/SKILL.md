@@ -126,7 +126,7 @@ bin/cross-model-run --engine codex --prompt-file scratch/cross-model/<name>.prom
 ```
 
 It runs the reviewer read-only at `--effort high` and prints the answer path
-and answer. Claude defaults to `claude-opus-5-5`; Codex defaults to
+and answer. Claude defaults to `claude-opus-5-6`; Codex defaults to
 `gpt-6.2-sol`. Pass `--hard` for a difficult review (an open design, concurrency,
 security, a large or cross-cutting diff, a disputed finding): Codex then picks
 `gpt-6.3-astra` when the weekly quota has room (`bin/quota-room`). With
