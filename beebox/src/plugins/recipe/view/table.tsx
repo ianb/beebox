@@ -7,7 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObjec
 import type { Ingredient, OperationInput, RecipeModel } from "../body-model.js";
 import type { OperationStatus } from "../cooking.js";
 import { layoutTable, type Cell } from "../operations.js";
-import { Amount, FractionText, PlainText } from "./text.js";
+import { Amount, FractionText, PlainText, RestatedNote } from "./text.js";
 
 /** Measures before paint in a browser; `bbx view check` renders without one, where a layout effect warns. */
 const useMeasureEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -24,21 +24,15 @@ function visibleHeight(from: HTMLElement): number {
 }
 
 /**
- * Sets the largest text at which the whole table fits the visible area; when
- * none does, the largest that fits its width. Below 85% the table scrolls
- * sideways instead.
+ * Sets the largest text at which the whole table fits the visible area. When
+ * none does, the smallest stays, which is the closest; the table then scrolls.
  */
 function fitTable(frame: HTMLElement, table: HTMLElement): void {
   const height = visibleHeight(frame);
-  const at = (size: number): { wide: boolean; tall: boolean } => {
+  SIZES.find((size) => {
     table.style.fontSize = `${String(size)}%`;
-    return { wide: table.offsetWidth > frame.clientWidth + 1, tall: table.offsetHeight > height };
-  };
-  const whole = SIZES.find((size) => { const { wide, tall } = at(size); return !wide && !tall; });
-  if (whole !== undefined) return;
-  // The table is taller than the screen at every size, so read it at 100% or less.
-  if (SIZES.filter((size) => size <= 100).some((size) => !at(size).wide)) return;
-  at(85);
+    return table.offsetWidth <= frame.clientWidth + 1 && table.offsetHeight <= height;
+  });
 }
 
 function useFit(content: unknown): { frame: RefObject<HTMLDivElement>; table: RefObject<HTMLTableElement> } {
@@ -104,7 +98,7 @@ function IngredientLine({ ingredient, scale }: { ingredient: Ingredient; scale: 
   return (
     <>
       <Amount amount={ingredient.amount} unit={ingredient.unit} scale={scale} isLoose={ingredient.loose} />
-      {ingredient.amount === "" ? null : " "}<FractionText text={ingredient.name} />
+      {ingredient.amount === "" ? null : " "}<FractionText text={ingredient.name} /><RestatedNote text={ingredient.name} scale={scale} />
     </>
   );
 }

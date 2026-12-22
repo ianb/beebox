@@ -3,9 +3,9 @@ title: "Recipe plugin: cook from the card"
 status: active
 workstream: recipe-plugin-cooking
 issues:
-  - ../../../issues/features/2026-12-21-recipe-plugin-operation-table-and-cooking-mode.md
-  - ../../../issues/bugs/2026-12-21-warning-severity-schema-check-blocks-a-box-commit.md
-  - ../../../issues/features/2026-12-21-no-unversioned-expiring-per-card-state-for-views.md
+  - ../../../issues/closed/features/2026-12-21-recipe-plugin-operation-table-and-cooking-mode.md
+  - ../../../issues/closed/bugs/2026-12-21-warning-severity-schema-check-blocks-a-box-commit.md
+  - ../../../issues/closed/features/2026-12-21-no-unversioned-expiring-per-card-state-for-views.md
 ---
 # Recipe plugin: cook from the card
 
@@ -209,8 +209,9 @@ box adds a field the base has (`src/cards/extend-schema.ts`,
 that box's recipe schema from loading the moment it deployed. The new names
 let its cards, schema and view work unchanged until its agent converts them.
 
-- Depends on: the source box's own schema and view still loading on this base
-  (UNVERIFIED until run in Track 5, in scratch, with both files).
+- Depends on: the source box's own schema and view still loading on this base.
+  Run in a throwaway box with both files and an invented card: it validates
+  and renders.
 
 ### Track 3. Pure modules
 
@@ -246,8 +247,8 @@ Steps | Table switch in view state (`layout`, also read from `?layout=`);
 scale panel; before-you-start line; progress line; table; fractions drawn
 large in every recipe tag, before-you-start item and table label. The table
 takes the largest text size at which the whole recipe fits the visible area,
-from 130% to 85%; if nothing fits the height, the largest that fits the width;
-below 85% it scrolls sideways.
+from 130% to 85%; when none does, 85%, and it scrolls. Of the 24 corpus
+recipes, all fit a 1280 x 800 window and 16 fit a 390 x 844 phone.
 
 Progress and scale are read from and written to
 `_tmp/cooking/<card path without its leading underscore>.json`:

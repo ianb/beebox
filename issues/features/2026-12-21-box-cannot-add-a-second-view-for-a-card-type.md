@@ -17,7 +17,9 @@ writing one view that wraps the plugin's view and adds a `layout` option.
 The wrapper works, but the box now owns the whole view for that type, and the
 plugin's later changes to its view reach the box only through the wrapper.
 
-Not verified against the code: the report is the box agent's account. Check the
-view binding and the `view` URL key before designing.
+Verified 2026-12-21: `beebox/src/frontend/src/lib/view-bindings.ts` binds the
+first view by slug that renders the type. The recipe plugin did not need a
+second view: its own view now has a Steps and a Table layout. The limit still
+stands for a box that wants its own view beside a plugin's.
 
 Related: `2026-12-21-recipe-plugin-operation-table-and-cooking-mode.md`.

@@ -109,7 +109,7 @@ this one:
    `op` tag around the words that describe it, in its step. Rename the box's
    own before-you-start and scaling fields to `before-you-start` and
    `core-ingredients`.
-2. Replace the schema stub and the view stub with the stubs,
+2. Replace the box's schema and view with the stubs (Setup),
    keeping any field the plugin does not cover in an `extendSchema`.
 3. Run `bbx validate`, and open one recipe in each layout.
 

@@ -4,7 +4,7 @@
  * font's own ⅓ and ¼ are too small.
  */
 import { Children, cloneElement, isValidElement, type ReactNode } from "react";
-import { measure, plainAmounts, spellFractions } from "../quantity.js";
+import { measure, plainAmounts, restatesAmount, spellFractions } from "../quantity.js";
 
 /** A cook's fraction, not a date or a path. */
 const FRACTION = /(?<![\d/])(\d{1,2}\/(?:2|3|4|5|6|8|16))(?![\d/])/;
@@ -33,6 +33,23 @@ export function legible(children: ReactNode): ReactNode {
   });
 }
 
+/** The words in `children`. */
+export function wordsOf(children: ReactNode): string {
+  return Children.toArray(children).map((child) => {
+    if (typeof child === "string") return child;
+    return isValidElement<{ children?: ReactNode }>(child) ? wordsOf(child.props.children) : "";
+  }).join("");
+}
+
+function NotScaled() {
+  return <span className="bbx-recipe-aside"> (not scaled)</span>;
+}
+
+/** Follows an ingredient's text when that repeats the amount in words. */
+export function RestatedNote({ text, scale }: { text: string; scale: number }) {
+  return scale !== 1 && restatesAmount(text) ? <NotScaled /> : null;
+}
+
 /** An amount at `scale`, saying when it is rounded or could not be scaled. */
 export function Amount({ amount, unit, scale, isLoose }: { amount: string; unit: string; scale: number; isLoose: boolean }) {
   if (amount === "") return null;
@@ -41,7 +58,7 @@ export function Amount({ amount, unit, scale, isLoose }: { amount: string; unit:
     <span className="bbx-recipe-amount" title={exact === null ? undefined : `exactly ${exact}`}>
       {exact === null ? null : "≈"}<FractionText text={text} />
       {exact === null || isLoose ? null : <span className="bbx-recipe-aside"> ({exact})</span>}
-      {unscaled ? <span className="bbx-recipe-aside"> (not scaled)</span> : null}
+      {unscaled ? <NotScaled /> : null}
     </span>
   );
 }
@@ -51,7 +68,7 @@ export function PlainText({ text, scale }: { text: string; scale: number }) {
   return (
     <>
       <FractionText text={text} />
-      {scale !== 1 && plainAmounts(text).length > 0 ? <span className="bbx-recipe-aside"> (not scaled)</span> : null}
+      {scale !== 1 && plainAmounts(text).length > 0 ? <NotScaled /> : null}
     </>
   );
 }

@@ -117,9 +117,10 @@ function RecipeCard(props: ViewProps & { card: ViewCard }) {
   const state = useMemo((): RecipeState => ({ scale, steps: model.steps, onMark, ...highlights(model, { done, operations, steps }) }), [scale, model, onMark, done, operations, steps]);
 
   return (
-    <div className={layout === "table" ? "bbx-recipe p-3 sm:p-4" : "bbx-recipe max-w-2xl mx-auto p-6"}>
-      <div className="flex items-start gap-3 mb-2">
-        <h1 className="text-2xl font-bold flex-1">{typeof frontmatter["title"] === "string" ? frontmatter["title"] : "Untitled"}</h1>
+    <div className={layout === "table" ? "bbx-recipe sm:p-4" : "bbx-recipe max-w-2xl mx-auto p-6"}>
+      <div className="flex items-start justify-end gap-3 mb-2">
+        {/* The card's own heading is above the table already; the height goes to the recipe. */}
+        <h1 className={layout === "table" ? "sr-only" : "text-2xl font-bold flex-1"}>{typeof frontmatter["title"] === "string" ? frontmatter["title"] : "Untitled"}</h1>
         {canTable ? <LayoutSwitch layout={layout} onChange={(next) => viewHistory.replaceState({ ...viewHistory.state, layout: next })} /> : null}
       </div>
       {layout === "steps" ? <RecipeDetails frontmatter={frontmatter} /> : null}

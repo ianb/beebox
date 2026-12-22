@@ -12859,6 +12859,22 @@ test1:
       peak: 51084
       added: 16435
       turns: 10
+  recipe-operations:
+    - date: 2026-12-22T02:19:43.597Z
+      boxCommit: f451c3379f50c20d804931c8cb732c7fb1e583f9
+      repoCommit: c691e49bb3e220bfb5bdf00c34dc316a6c4f24e8
+      initial: 36223
+      peak: 40658
+      added: 4435
+      turns: 4
+  recipe-cooking-progress:
+    - date: 2026-12-22T02:19:54.629Z
+      boxCommit: 01344d7de5b1bff5f168d816967436c16cd76834
+      repoCommit: c691e49bb3e220bfb5bdf00c34dc316a6c4f24e8
+      initial: 36136
+      peak: 40426
+      added: 4290
+      turns: 3
 content:
   search-query-phrasing:
     - date: 2026-07-11T02:31:07.204Z

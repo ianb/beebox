@@ -258,6 +258,13 @@ export function scaleYield({ text, amount, scale }: { text: string; amount: stri
 
 const MEASURED_WORDS = /(?:\d+\s+)?\d+(?:[./]\d+)?\s*(?:tsp|tbsp|teaspoons?|tablespoons?|cups?|ounces?|oz|pounds?|lbs?|grams?|g|kg|ml|liters?|quarts?|pints?|gallons?|cloves?|pinch(?:es)?)\b/giu;
 
+const RESTATED = /\((?:about|or|approximately|roughly)\b[^)]*\)/giu;
+
+/** Whether an ingredient's text gives its amount another way, "(about 3 cloves)", which does not scale. A size, "(15 oz each)", is not one. */
+export function restatesAmount(text: string): boolean {
+  return (text.match(RESTATED) ?? []).some((aside) => plainAmounts(aside).length > 0);
+}
+
 /** Amounts written as plain words, which do not scale. */
 export function plainAmounts(text: string): string[] {
   return [...new Set([...spellFractions(text).matchAll(MEASURED_WORDS)].map((found) => found[0]))];

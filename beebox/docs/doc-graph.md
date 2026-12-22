@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-22T02:07:40Z
+Generated: 2026-12-22T02:20:22Z
 Total documents: 788
 
 ## Issues
@@ -131,7 +131,7 @@ These documents are not referenced by any other document.
 - **docs/plans/pdf-render-webp.review.md** — "Plan Engineering Review — PDF render WebP" (106 lines) · plan review
 - **docs/plans/publish-custom-domain-admin.review.md** — "Plan Engineering Review — custom hostname assignment" (91 lines) · plan review
 - **docs/plans/publish-sites-admin.review.md** — "Plan Engineering Review — publish-sites-admin" (156 lines) · plan review
-- **docs/plans/recipe-cooking.md** — "Recipe plugin: cook from the card" (398 lines) · proposal · active
+- **docs/plans/recipe-cooking.md** — "Recipe plugin: cook from the card" (399 lines) · proposal · active
 - **docs/plans/scan-guide-card.review.md** — "Plan Engineering Review — scan-guide-card (codex cross-model, 2026-08-01)" (105 lines) · plan review
 - **docs/plans/scan-retry-and-document-route.md** — "Bound the promote retry, and stop routing documents into the photo flow" (434 lines) · proposal · partial
 - **docs/plans/scan-vision-claude.review.md** — "Plan Engineering Review — scan-vision-claude" (142 lines) · plan review
@@ -11798,12 +11798,12 @@ References:
 
 #### docs/plans/recipe-cooking.md **[ORPHAN]**
 
-Title: "Recipe plugin: cook from the card" | 398 lines | proposal | active
+Title: "Recipe plugin: cook from the card" | 399 lines | proposal | active
 
 References:
-- → ../issues/features/2026-12-21-recipe-plugin-operation-table-and-cooking-mode.md (frontmatter)
-- → ../issues/bugs/2026-12-21-warning-severity-schema-check-blocks-a-box-commit.md (frontmatter)
-- → ../issues/features/2026-12-21-no-unversioned-expiring-per-card-state-for-views.md (frontmatter)
+- → ../issues/closed/features/2026-12-21-recipe-plugin-operation-table-and-cooking-mode.md (frontmatter)
+- → ../issues/closed/bugs/2026-12-21-warning-severity-schema-check-blocks-a-box-commit.md (frontmatter)
+- → ../issues/closed/features/2026-12-21-no-unversioned-expiring-per-card-state-for-views.md (frontmatter)
 
 #### docs/plans/route-splitting.md
 

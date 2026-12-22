@@ -15,7 +15,7 @@ import { CardLink } from "beebox/view-widgets";
 import type { Step as RecipeStep } from "../body-model.js";
 import { stepMarks, type OperationStatus } from "../cooking.js";
 import { plainAmounts, scaleYield } from "../quantity.js";
-import { Amount, FractionText, legible } from "./text.js";
+import { Amount, FractionText, legible, RestatedNote, wordsOf } from "./text.js";
 
 export interface RecipeState {
   /** Current scale multiplier (1 = unscaled). */
@@ -54,8 +54,15 @@ function hasAmount(props: Record<string, unknown>): boolean {
   return (strProp(props, "amount") ?? "") !== "";
 }
 
+/** An ingredient's own words. */
+function IngredientName({ from }: { from: Record<string, unknown> }) {
+  const { scale } = useContext(RecipeContext);
+  const children = childrenOf(from);
+  return <>{legible(children)}<RestatedNote text={wordsOf(children)} scale={scale} /></>;
+}
+
 function IngredientInline(props: Record<string, unknown>) {
-  return <span>{hasAmount(props) ? <><TagAmount from={props} />{" "}</> : null}{legible(childrenOf(props))}</span>;
+  return <span>{hasAmount(props) ? <><TagAmount from={props} />{" "}</> : null}<IngredientName from={props} /></span>;
 }
 
 function IngredientBlock(props: Record<string, unknown>) {
@@ -64,7 +71,7 @@ function IngredientBlock(props: Record<string, unknown>) {
   return (
     <div className="bbx-recipe-listed flex gap-2 my-1" data-status={isNext ? "ready" : undefined}>
       <span className="min-w-[5rem] text-right shrink-0"><TagAmount from={props} /></span>
-      <span>{legible(childrenOf(props))}</span>
+      <span><IngredientName from={props} /></span>
     </div>
   );
 }
@@ -115,7 +122,9 @@ function RecipeYield(props: Record<string, unknown>) {
 }
 
 function Substitution(props: Record<string, unknown>) {
+  const { scale } = useContext(RecipeContext);
   const forIngredient = strProp(props, "forIngredient");
+  const plain = scale === 1 ? [] : plainAmounts(wordsOf(childrenOf(props)));
   return (
     <div className="my-2 border-l-2 border-warm-300 bg-warm-50/50 pl-3 py-1 text-sm">
       <span className="text-warm-500 text-xs uppercase tracking-wide font-medium">
@@ -126,7 +135,7 @@ function Substitution(props: Record<string, unknown>) {
           for {forIngredient}
         </span>
       ) : null}
-      <div className="text-warm-700">{legible(childrenOf(props))}</div>
+      <div className="text-warm-700">{legible(childrenOf(props))}{plain.length > 0 ? <span className="bbx-recipe-aside"> (not scaled)</span> : null}</div>
     </div>
   );
 }

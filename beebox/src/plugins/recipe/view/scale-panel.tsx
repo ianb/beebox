@@ -7,9 +7,9 @@ import { FractionText } from "./text.js";
 
 const STEPS = [0.5, 1, 1.5, 2, 3];
 
-/** "chicken, breasts and drumsticks" → "chicken". */
-function shortName(name: string): string {
-  return name.split(/[(,]/)[0]?.trim() || name;
+/** The id is the short name: `chicken` for "boneless, skinless chicken breast". */
+function shortName(ingredient: Ingredient): string {
+  return (ingredient.id ?? "").replaceAll(/[_-]+/g, " ");
 }
 
 function same(a: ScaleBy | null, b: ScaleBy | null): boolean {
@@ -71,13 +71,13 @@ function HaveAmount({ by, core, onScale }: {
           {units.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
         </select>
       )}
-      {core.length === 1 ? <span>{shortName(chosen.name)}</span> : (
+      {core.length === 1 ? <span>{shortName(chosen)}</span> : (
         <select aria-label="Ingredient" className={FIELD} value={shown.id}
           onChange={(e) => {
             const next = core.find((i) => i.id === e.target.value);
             if (next !== undefined) edit({ id: e.target.value, amount: "", unit: displayUnit(next.unit) }, next);
           }}>
-          {core.map((i) => <option key={i.id} value={i.id ?? ""}>{shortName(i.name)}</option>)}
+          {core.map((i) => <option key={i.id} value={i.id ?? ""}>{shortName(i)}</option>)}
         </select>
       )}
     </div>

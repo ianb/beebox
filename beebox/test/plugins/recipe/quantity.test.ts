@@ -5,7 +5,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { measure, parseAmount, plainAmounts, scaleFromAmount, scaleYield, spellFractions } from "../../../src/plugins/recipe/quantity.js";
+import { measure, parseAmount, plainAmounts, restatesAmount, scaleFromAmount, scaleYield, spellFractions } from "../../../src/plugins/recipe/quantity.js";
 
 /** "text", or "text (exact)" when the shown measure is noticeably off. */
 function show(written: string, { scale, isLoose }: { scale: number; isLoose?: boolean }): string {
@@ -84,6 +84,7 @@ void test("An amount in hand sets the scale, across weight units", (t) => {
 // ## Amounts in plain words are found, times and temperatures are not
 void test("Plain amounts are found; times, temperatures and pan sizes are not", (t) => {
   t.check(plainAmounts("Mash with 2 tablespoons of the milk, bake 20 minutes at 350 °F in a 9-inch pan"), ["2 tablespoons"]);
+  t.check(["garlic, mashed (about 3 cloves)", "basil, chopped (or 1 tsp dried)", "kidney beans (15 oz each)", "apple (optional)"].map(restatesAmount), [true, true, false, false]);
   t.check(plainAmounts("Use a 6-quart pot and 1½ cups water"), ["1 1/2 cups"]);
   t.end();
 });
