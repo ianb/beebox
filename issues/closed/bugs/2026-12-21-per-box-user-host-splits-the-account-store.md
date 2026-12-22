@@ -4,7 +4,10 @@ workstream: auth-store-per-box-users
 area: beebox
 filed-by: agent
 discovered-in: "worktree-auth-store-per-box-users — creating a member account on a per-box-unit host"
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-21):** Resolved on worktree-auth-store-per-box-users (through 85a649ec2): account status, invites and reset links are created by the login process at /auth/*, the box grants access when the hub asks, and an unreadable allowed list refuses. Plan: hub-owned-accounts. Verified with a two-process test as one OS user; file permissions between users and production were not exercised.
 
 On a host where each box runs as its own OS user, Admin → Invite creates a link
 that always answers "Invite unavailable". Password-reset links fail earlier: the

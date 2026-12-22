@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-22T04:42:09Z
-Total documents: 789
+Generated: 2026-12-22T04:55:05Z
+Total documents: 790
 
 ## Issues
 
@@ -122,6 +122,7 @@ These documents are not referenced by any other document.
 - **docs/plans/display-path-guard.subplan.md** — "Display-form path guard" (118 lines) · proposal · draft
 - **docs/plans/gmail-admission-and-preparation.review.md** — "Plan Engineering Review — Gmail admission and preparation" (88 lines) · plan review
 - **docs/plans/google-owner-member-credentials.md** — "Google owners can administer local member credentials" (312 lines) · proposal · partial
+- **docs/plans/hub-owned-accounts.md** — "Account administration runs in the process that owns the account store" (346 lines) · proposal · partial
 - **docs/plans/ios-app-intent-capture.implementation.review.md** — "iOS quick capture implementation review" (100 lines) · plan review
 - **docs/plans/ios-app-intent-capture.review.md** — "Plan Engineering Review — iOS quick capture" (118 lines) · plan review
 - **docs/plans/ios-native-capture-mode.review.md** — "Plan Engineering Review — Native iOS capture mode" (472 lines) · plan review
@@ -1066,6 +1067,7 @@ Referenced by:
 - docs/implemented-plans/docs-reorg.gap-analysis.md:166 (mention) — `docs/adding-api-endpoints.md`, `docs/asset-manifests.md`,
 - docs/implemented-plans/docs-reorg.md:151 (mention) — - **Skill-promotion candidates**: `adding-api-endpoints.md` (tRPC-vs-REST
 - docs/plans/chat-search.md:218 (mention) — (`docs/adding-api-endpoints.md`); chat search is chat-domain, not
+- docs/plans/hub-owned-accounts.md:77 (mention) — - `docs/adding-api-endpoints.md`: tRPC is the default. The hub has no tRPC
 - docs/plans/ios-native-capture-mode.md:32 (mention) — - `docs/adding-api-endpoints.md`: capture uploads remain raw Fastify because
 - docs/plans/search-card.md:99 (mention) — point. `beebox/docs/adding-api-endpoints.md` specifies tRPC for normal read
 - ../.claude/skills/bbx-guide-api/SKILL.md:9 (mention) — checklist lives in `beebox/docs/adding-api-endpoints.md` — follow
@@ -2469,6 +2471,7 @@ Referenced by:
 - docs/implemented-plans/remove-telegram.md:158 (mention) — `docs/connectors.md`, `docs/notifications.md`, `docs/security-overview.md`,
 - docs/implemented-plans/webapp-production-mode.md:242 (mention) — `security-overview.md` alone unless the rubric finds a reader-facing posture
 - docs/plans/agent-docs.md:298 (mention) — them; `security-overview.md` and `scheduler.md` both carry such links
+- docs/plans/hub-owned-accounts.md:238 (link) — Still to do: [the security overview](../security-overview.md) and
 - docs/plans/public-site.md:281 (mention) — `llms.txt` indexing the machine-facing files (agent-install.md, security-overview.md
 - docs/plans/publish-sites-admin.md:43 (mention) — - **Human control of public content.** The existing plan says a publication bundle is “fully public content” regardless
 - docs/security-report.md:189 (link) — The exhaustive accounting behind [security-overview.md](security-overview.md). An agent
@@ -2525,6 +2528,7 @@ Referenced by:
 - docs/implemented-plans/webapp-production-mode.md:230 (mention) — `docs/security-report.md:107` says `/api/external` is never mounted on a
 - docs/plans/agent-docs.md:385 (mention) — `security-report.md`, `prompt-*.md`, `chat-scroll-testing.md`,
 - docs/plans/dapple-box-figures.subplan.md:470 (mention) — of `bbx-host-apt.smoke.sh` and its line in `docs/security-report.md`
+- docs/plans/hub-owned-accounts.md:239 (link) — [the security report](../security-report.md) do not yet describe this change.
 - docs/plans/per-box-units.subplan.md:29 (mention) — (`docs/security-report.md:531`) unchanged with a different group name.
 - docs/plans/publication-approval-card.md:23 (mention) — The card schema adds a new vocabulary, so follow `beebox/docs/cards/schemas.md` and the additive-schema rule in `bbx-gui
 - docs/plans/shared-browser.md:89 (mention) — - **Cross-box isolation is zero-exception.** `docs/security-report.md:546`: *"every path input in the route and tRPC inv
@@ -3252,7 +3256,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 75 lines | current reference
+Title: "What's new in Bee Box" | 76 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -3665,7 +3669,7 @@ Referenced by:
 - docs/implemented-plans/google-auth-reauth-health.md:129 (mention) — 7. **Docs** — `docs/connectors/google-auth.md` troubleshooting, `docs/server/health-checks.md`.
 - docs/implemented-plans/small-dependency-sweep.md:106 (mention) — `beebox/docs/connectors/google-auth.md:79-84,144`,
 - docs/server.md:25 (link) — - Google OAuth credentials: [Google setup](connectors/google-auth.md).
-- docs/server/configuration.md:194 (link) — Create the OAuth client as in [Google setup](../connectors/google-auth.md) with the
+- docs/server/configuration.md:219 (link) — Create the OAuth client as in [Google setup](../connectors/google-auth.md) with the
 - docs/server/health-checks.md:197 (link) — in [`google-setup.md`](../connectors/google-auth.md#token-expired--invalid_grant); design
 - ../issues/decisions/2026-07-28-byo-google-oauth-self-host-story.md:25 (mention) — - `docs/connectors/google-auth.md` already walks an operator through consent screen +
 - ../issues/features/2026-10-08-gmail-forwarding-as-the-read-path.md:15 (mention) — (`beebox/docs/connectors/google-auth.md`). A shipped vendor client does not
@@ -7984,7 +7988,7 @@ Referenced by:
 - docs/scheduler.md:171 (mention) — runs it in process. On a unit host (docs/plans/per-box-units.md) the daemon runs
 - docs/server/deploying.md:149 (link) — ([per-box units](../implemented-plans/per-box-units.md); the layout is in
 - docs/server/provisioning.md:98 (link) — ([design](../implemented-plans/per-box-units.md)). Nothing runs as root except the deploy,
-- src/hub/AGENTS.md:77 (mention) — the box processes (`deploy/systemd/beebox-box@.*`, docs/plans/per-box-units.md)
+- src/hub/AGENTS.md:87 (mention) — the box processes (`deploy/systemd/beebox-box@.*`, docs/plans/per-box-units.md)
 - ../issues/closed/bugs/2026-10-25-failed-box-unit-stays-failed-until-reset.md:8 (frontmatter) — design: ../../../beebox/docs/implemented-plans/per-box-units.md
 - ../issues/closed/code-quality/2026-08-07-deploy-infra-drift-setup-server-not-rerun.md:11 (mention) — **Closed:** resolved by the box-isolation branch (per-box-units, `beebox/docs/plans/per-box-units.md`). `deploy/deploy.s
 - ../issues/closed/features/2026-09-04-cross-box-filesystem-isolation.md:15 (mention) — > **Status (2026-10-24):** the implementation (one Linux user and one socket-activated unit per box, `beebox/docs/implem
@@ -8116,6 +8120,7 @@ Referenced by:
 - docs/implemented-plans/retire-type-specific-core-tags.md:71 (mention) — - **`docs/implemented-plans/plugins-design-notes.md:140`**: tags are local to the type. This plan honors it by deletion
 - docs/plugins.md:9 (link) — [design notes](implemented-plans/plugins-design-notes.md). The standing position
 - ../issues/closed/features/2026-10-11-remove-the-telegram-connector-and-chat-channel.md:15 (mention) — (`beebox/docs/implemented-plans/plugins-design-notes.md`, Candidates). The
+- ../issues/features/2026-12-21-plugins-contribute-migrations.md:18 (mention) — (`beebox/docs/implemented-plans/plugins-design-notes.md`, "Migration"), with
 
 References:
 - → ../issues/closed/exploration/2026-08-19-plugins-and-the-medium-content-line.md (frontmatter)
@@ -8204,6 +8209,7 @@ Referenced by:
 - src/plugins/README.md:4 (mention) — stubs (`docs/implemented-plans/plugins.md`). `plugin.ts` default-exports a
 - ../issues/closed/exploration/2026-08-19-plugins-and-the-medium-content-line.md:14 (link) — **Closed (implemented):** slice 1 of [the plugins plan](../../../beebox/docs/implemented-plans/plugins.md) ships the des
 - ../issues/closed/exploration/2026-09-24-agent-plugins-spec.md:13 (link) — **Closed (implemented as evaluation):** the spec was evaluated; its rules are borrowed and its format is not. See the Pr
+- ../issues/features/2026-12-21-plugins-contribute-migrations.md:19 (mention) — "No `MIGRATIONS` entry" in `beebox/docs/implemented-plans/plugins.md`.
 
 References:
 - → ../issues/closed/exploration/2026-08-19-plugins-and-the-medium-content-line.md (frontmatter)
@@ -10142,6 +10148,7 @@ Referenced by:
 - docs/install.md:10 (link) — | From source | Hacking on the engine itself. | [Developer](install/developer.md) |
 - docs/install/agent.md:45 (link) — ([developer-install.md](developer.md)) is the one. Ask which
 - docs/plans/container-first.md:589 (mention) — repository (or a Docker image built from it)"*; `docs/install/developer.md:1-6`
+- docs/plans/hub-owned-accounts.md:235 (link) — [developer install](../install/developer.md) and
 - docs/plans/installation-story.md:126 (mention) — in `docs/install/developer.md`.
 - docs/plans/operator-member-password-reset.md:492 (mention) — `docs/install/developer.md` where they describe invite/password lifecycle.
 - ../issues/closed/features/2026-07-20-tailscale-expose-and-protect.md:80 (mention) — gotcha `docs/install/developer.md` has to warn about — a real argument for a
@@ -10170,15 +10177,17 @@ Referenced by:
 - docs/install/developer.md:7 (link) — [docker-install.md](docker.md).
 - docs/plans/container-first.md:327 (mention) — `docs/install/docker.md`; it leaves the `beebox/docs` tree and the docs
 - docs/plans/container-first.review.md:716 (mention) — *"Docker install (local + VPS) | `docs/install/docker.md`"* points at the file
+- docs/plans/hub-owned-accounts.md:234 (link) — [Docker install](../install/docker.md),
 - docs/plans/installation-story.md:425 (mention) — - **Guide**: `docs/install/docker.md` — local usage first (init, auth,
 - docs/plans/operator-member-password-reset.md:491 (mention) — - Update `deploy/README.md`, `docs/install/docker.md`, and
 - docs/plans/self-hosted-turn.md:193 (mention) — - Docker-install self-hosters with public IPs (`docs/install/docker.md`): boxholder scoped this to the cloud deploy.
 - docs/server.md:6 (link) — shape; the supported install is [Docker](install/docker.md). The scripts live
-- docs/server/configuration.md:171 (link) — [box login](../install/docker.md#box-login-on-by-default); owner recovery is
+- docs/server/configuration.md:172 (link) — [box login](../install/docker.md#box-login-on-by-default); owner recovery is
 - docs/server/provisioning.md:9 (link) — > [`../docs/docker-install.md`](../install/docker.md). Read that one.
 - docs/unimplemented-plans/origin-tls.md:174 (mention) — - The container install path. It has its own TLS story (`docs/install/docker.md`).
 - ../issues/closed/bugs/2026-09-30-container-loses-machine-state-on-recreate.md:24 (mention) — > in the old container layer). `beebox/docs/install/docker.md` "Updating"
 - ../issues/closed/bugs/2026-10-25-docker-oauth-token-env-never-reaches-agent.md:17 (mention) — `beebox/docs/install/docker.md` ("token fallback") and `beebox/docker/compose.yaml`
+- ../issues/closed/bugs/2026-12-21-auth-add-user-refuses-first-member-of-a-google-owner.md:22 (mention) — - `docs/server/configuration.md` and `docs/install/docker.md` call the command
 - ../issues/closed/features/2026-07-20-tailscale-expose-and-protect.md:41 (mention) — as a variant in `beebox/docs/install/docker.md` (keep loopback mapping,
 - ../issues/closed/features/2026-07-28-excel-reader-standard-install.md:53 (mention) — - `docs/install/developer.md`, `docs/install/docker.md`, `docs/install/agent.md`
 - ../issues/closed/features/2026-08-30-deploy-separation-for-release.md:56 (mention) — > generic core the issue asks for is what `docs/install/docker.md` already
@@ -11136,6 +11145,23 @@ References:
 - → docs/implemented-plans/retire-doctest.md (mention)
 - → ../issues/closed/bugs/2026-08-08-google-owner-invites-require-local-owner.md (link)
 - → docs/engineering-principles.md (mention)
+
+#### docs/plans/hub-owned-accounts.md **[ORPHAN]**
+
+Title: "Account administration runs in the process that owns the account store" | 346 lines | proposal | partial
+
+References:
+- → ../issues/closed/bugs/2026-12-21-per-box-user-host-splits-the-account-store.md (frontmatter)
+- → ../issues/closed/bugs/2026-12-21-auth-add-user-refuses-first-member-of-a-google-owner.md (frontmatter)
+- → ../issues/closed/bugs/2026-12-21-per-box-user-host-splits-the-account-store.md (link)
+- → ../issues/closed/bugs/2026-12-21-auth-add-user-refuses-first-member-of-a-google-owner.md (link)
+- → docs/adding-api-endpoints.md (mention)
+- → docs/server/configuration.md (link)
+- → docs/install/docker.md (link)
+- → docs/install/developer.md (link)
+- → src/hub/AGENTS.md (link)
+- → docs/security-overview.md (link)
+- → docs/security-report.md (link)
 
 #### docs/plans/input-widget.md
 
@@ -12936,13 +12962,14 @@ References:
 
 #### docs/server/configuration.md
 
-Title: "Server configuration" | 214 lines | current reference
+Title: "Server configuration" | 239 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/doc-structure-connectors.md:87 (mention) — `server/configuration.md`'s Google OAuth env vars.
 - docs/implemented-plans/doc-structure-install-server.md:81 (mention) — | `deploy/README.md` Environment variables, Web Push, Authentication, Google OAuth, Per-box access control; `server-oper
 - docs/implemented-plans/on-demand-job-triggers.md:275 (mention) — 2750, as `beebox/docs/server/configuration.md` ("APNs (iPhone push) key")
 - docs/notifications.md:190 (link) — are in [server configuration](server/configuration.md#web-push-vapid-keys). The
+- docs/plans/hub-owned-accounts.md:233 (link) — Updated: [server configuration](../server/configuration.md),
 - docs/server.md:15 (link) — | [Configuration](server/configuration.md) | `/home/beebox/.env`, the boxes' Claude token and Codex logins, box login an
 - docs/server/boxes.md:96 (link) — owner-only when absent: [per-box access control](configuration.md#per-box-access-control).
 - docs/server/deploying.md:169 (link) — ([configuration](configuration.md), "The long-lived token").
@@ -12950,6 +12977,7 @@ Referenced by:
 - ../issues/bugs/2026-10-28-add-box-new-box-has-no-claude-token-and-rerun-cannot-pull.md:16 (mention) — new box to start with Claude signed in. `docs/server/configuration.md`
 - ../issues/closed/bugs/2026-10-08-box-chat-agent-inherits-host-claude-account-connectors.md:77 (mention) — (`beebox/docs/server/configuration.md`, "Transferring the Claude login"). If
 - ../issues/closed/bugs/2026-10-25-docker-oauth-token-env-never-reaches-agent.md:30 (mention) — (`src/core/claude-oauth-token.ts`, `docs/server/configuration.md`, "The
+- ../issues/closed/bugs/2026-12-21-auth-add-user-refuses-first-member-of-a-google-owner.md:22 (mention) — - `docs/server/configuration.md` and `docs/install/docker.md` call the command
 
 References:
 - → docs/secrets.md (link)
@@ -13911,7 +13939,7 @@ References:
 
 #### src/hub/AGENTS.md
 
-Title: "Hub" | 106 lines
+Title: "Hub" | 116 lines
 
 Referenced by:
 - AGENTS.md:46 (link) — - Hub routing: `src/hub/`; read [hub guidance](src/hub/AGENTS.md). Tests mirror source paths under `test/` and use helpe
@@ -13921,6 +13949,7 @@ Referenced by:
 - docs/implemented-plans/file-layout.md:134 (mention) — `src/services/AGENTS.md`, `src/hub/AGENTS.md`, `src/dev/AGENTS.md`,
 - docs/implemented-plans/mobile-token-handshake.md:82 (mention) — unacceptable."* `src/hub/AGENTS.md` reinforces it: `CHILD_ENV_ALLOWLIST` deliberately
 - docs/implemented-plans/per-box-units.md:70 (mention) — `src/hub/AGENTS.md`). Not a BIG CHANGE, but near it; Track B is the part
+- docs/plans/hub-owned-accounts.md:236 (link) — [the hub's guide](../../src/hub/AGENTS.md).
 - docs/plans/per-box-units.subplan.md:41 (mention) — - `src/hub/AGENTS.md`, "Spawned children get an allowlisted env": fail
 - docs/server/boxes.md:22 (mention) — and the hub only routes (`src/hub/AGENTS.md`, "A unit host");
 - ../issues/docs-and-chores/2026-07-04-box-registry-manifests.md:33 (mention) — `beebox/src/hub/AGENTS.md`,

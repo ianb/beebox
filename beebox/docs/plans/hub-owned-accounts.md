@@ -1,10 +1,10 @@
 ---
 title: "Account administration runs in the process that owns the account store"
-status: active
+status: partial
 workstream: auth-store-per-box-users
 issues:
-  - ../../../issues/bugs/2026-12-21-per-box-user-host-splits-the-account-store.md
-  - ../../../issues/bugs/2026-12-21-auth-add-user-refuses-first-member-of-a-google-owner.md
+  - ../../../issues/closed/bugs/2026-12-21-per-box-user-host-splits-the-account-store.md
+  - ../../../issues/closed/bugs/2026-12-21-auth-add-user-refuses-first-member-of-a-google-owner.md
 ---
 # Account administration runs in the process that owns the account store
 
@@ -18,8 +18,8 @@ Google.
 
 **Issues addressed:**
 
-- [Admin invite and reset links are dead](../../../issues/bugs/2026-12-21-per-box-user-host-splits-the-account-store.md)
-- [`add-user` refuses the first member](../../../issues/bugs/2026-12-21-auth-add-user-refuses-first-member-of-a-google-owner.md)
+- [Admin invite and reset links are dead](../../../issues/closed/bugs/2026-12-21-per-box-user-host-splits-the-account-store.md)
+- [`add-user` refuses the first member](../../../issues/closed/bugs/2026-12-21-auth-add-user-refuses-first-member-of-a-google-owner.md)
 
 Searched the queue for "invite", "add-user", "auth file": no open duplicate.
 
@@ -230,9 +230,16 @@ the same.
 
 ### Track 5: docs
 
-`docs/server/configuration.md`, `docs/install/docker.md`,
-`docs/install/developer.md`, the security overview and report, and
-`src/hub/AGENTS.md`.
+Updated: [server configuration](../server/configuration.md),
+[Docker install](../install/docker.md),
+[developer install](../install/developer.md) and
+[the hub's guide](../../src/hub/AGENTS.md).
+
+Still to do: [the security overview](../security-overview.md) and
+[the security report](../security-report.md) do not yet describe this change.
+Their new text waits for the boxholder's review. The report still names
+`admin.createPasswordReset` and `auth-capabilities.ts`, which this change
+removed and moved.
 
 ## Could this be simpler?
 
