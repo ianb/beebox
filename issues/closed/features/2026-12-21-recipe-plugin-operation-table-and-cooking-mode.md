@@ -1,12 +1,15 @@
 ---
 title: "Recipe plugin: operation table, before-you-start, cooking progress, scale by ingredient, rounding"
-workstream: unattached
+workstream: recipe-plugin-cooking
 area: recipe
 needs: [design]
 filed-by: agent
 discovered-by: Ian
 discovered-in: main — promoted from a box agent's system feedback, 2026-12-21
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-21):** Operation table, before-you-start, shared progress, scaling by a core ingredient, kitchen rounding, larger fractions and fit to screen are in the recipe plugin (plan: recipe-cooking).
 
 A box extended the recipe plugin in its own code while the boxholder cooked from
 it: an extended schema (`extendSchema` on `beebox/plugins/recipe`) and a view
@@ -90,4 +93,4 @@ of what a box can extend, so it is a reference for behavior, not a design.
 - One card's steps held leftover `@{...}` markup, which the plugin rendered as
   literal text.
 - A schema check reported at warning severity blocked a commit. See
-  `../bugs/2026-12-21-warning-severity-schema-check-blocks-a-box-commit.md`.
+  `../closed/bugs/2026-12-21-warning-severity-schema-check-blocks-a-box-commit.md`.

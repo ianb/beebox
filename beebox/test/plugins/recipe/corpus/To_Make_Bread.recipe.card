@@ -1,0 +1,31 @@
+---
+title: To Make Bread
+sources:
+  - {href: "https://www.gutenberg.org/ebooks/12519", label: "Mary Randolph, The Virginia House-Wife (first published 1824), Project Gutenberg"}
+before-you-start:
+  - "A kettle with a lid to stop it"
+  - "Tin sheets"
+core-ingredients:
+  - "flour"
+---
+
+{% yield amount="1" %}for 1 quart of flour{% /yield %}
+
+## Ingredients
+
+- {% ingredient amount="1" unit="quart" id="flour" %}flour{% /ingredient %}
+- {% ingredient amount="2 1/2" unit="gills" id="water" %}water{% /ingredient %}
+- {% ingredient amount="1" unit="tea-spoon" id="salt" %}salt, heaped up{% /ingredient %}
+- {% ingredient amount="1" unit="large spoonful" id="yeast" %}yeast{% /ingredient %}
+
+## Method
+
+{% step %}When you find the barrel of flour a good one, empty it into a chest or box, made for the purpose, with a lid that will shut close: it keeps much better in this manner than when packed in a barrel, and even improves by lying lightly; sift the quantity you intend to make up--{% op do="stir together" id="liquid" with=["water", "salt", "yeast"] %}put into a bowl two gills and a half of water for each quart, with a tea-spoon heaped up with salt, and a large spoonful of yeast for each quart; stir this mixture well{% /op %}, {% op do="wet gradually, beat smooth some minutes" id="batter" with=[{id: "flour", note: "one handful from every quart"}, "liquid"] %}put into another bowl one handful of flour from every quart; pour a little of the mixture on to wet it, then more, until you get it all in, taking great care that it be smooth, and quite free from lumps; beat it some minutes{% /op %}, {% op do="batter under dry flour, stop, rise in moderate warmth" id="sponge" with=["batter", {id: "flour", note: "the rest; one third lifted out to go on top"}] %}take one-third of the flour out of the kettle, pour on the batter, and sprinkle over it the dry flour; stop the kettle, and set it where it can have a moderate degree of warmth{% /op %}: {% op do="mix in, knead until light" id="kneaded" %}when it has risen well, turn it into a bowl, mix in the dry flour, and knead it on a board till it looks quite light{% /op %}; {% op do="rise in kettle until morning" id="risen" %}return it to the kettle, and place it where it can have proper heat{% /op %}: {% op do="remove crust, knead, make rolls" id="rolls" %}in the morning, take the dry crust carefully from the top, put the dough on a board, knead it well, make it into rolls{% /op %}, {% op do="stand near fire under towel until oven ready" id="proofed" %}set them on tin sheets, put a towel over, and let them stand near the fire till the oven is ready.{% /op %}{% /step %}
+
+{% step %}{% op do="bake, then rasp" with=["proofed"] %}The bread must be rasped when baked.{% /op %}{% /step %}
+
+## Notes
+
+In winter, make the bread up at three o'clock, and it will be ready to work before bed time. In summer, make it up at five o'clock.
+
+A quart of flour should weigh just one pound and a quarter.

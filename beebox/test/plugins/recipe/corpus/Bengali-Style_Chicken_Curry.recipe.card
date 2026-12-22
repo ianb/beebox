@@ -1,0 +1,59 @@
+---
+title: "Bengali-style chicken curry"
+sources:
+  - href: "https://www.nhs.uk/healthier-families/recipes/bengali-chicken-curry/"
+    label: "Bengali-style chicken curry, NHS Healthier Families"
+core-ingredients:
+  - chicken
+---
+
+{% yield amount="4" %}Serves 4{% /yield %}
+
+## Ingredients
+
+### Marinade
+
+- {% ingredient amount="500" unit="g" id="chicken" %}skinless chicken pieces, on the bone{% /ingredient %}
+- {% ingredient amount="1" unit="teaspoon" id="marinade-chilli" round="loose" %}red chilli powder, or to taste{% /ingredient %}
+- {% ingredient amount="1" id="small-onion" %}small onion, pureéd{% /ingredient %}
+- {% ingredient amount="6" unit="cloves" id="garlic" round="loose" %}garlic, crushed{% /ingredient %}
+- {% ingredient amount="1" unit="thumb-sized piece" id="ginger" round="loose" %}ginger, crushed{% /ingredient %}
+- {% ingredient amount="1/2" unit="teaspoon" id="garam-masala" round="loose" %}ground garam masala{% /ingredient %}
+
+### Curry sauce
+
+- {% ingredient amount="1" unit="tablespoon" id="oil" %}vegetable oil{% /ingredient %}
+- {% ingredient amount="3" id="cloves" round="loose" %}cloves{% /ingredient %}
+- {% ingredient amount="3" id="cardamom" round="loose" %}cardamom pods{% /ingredient %}
+- {% ingredient amount="2" id="cinnamon" round="loose" %}cinnamon sticks{% /ingredient %}
+- {% ingredient amount="3" id="bay" round="loose" %}bay leaves{% /ingredient %}
+- {% ingredient amount="2" id="onions" %}onions, sliced{% /ingredient %}
+- {% ingredient amount="1" unit="teaspoon" id="cumin" round="loose" %}cumin seeds{% /ingredient %}
+- {% ingredient amount="1/2" unit="teaspoon" id="sauce-chilli" round="loose" %}red chilli powder (optional){% /ingredient %}
+- {% ingredient amount="1/4" unit="teaspoon" id="turmeric" round="loose" %}turmeric{% /ingredient %}
+- {% ingredient amount="2" unit="teaspoons" id="paprika" round="loose" %}mild paprika powder{% /ingredient %}
+- {% ingredient amount="200" unit="ml" id="water" %}(about a mugful) hot water{% /ingredient %}
+- {% ingredient amount="2" id="peppers" %}green bell peppers, deseeded and cut into chunks{% /ingredient %}
+
+### To serve
+
+- {% ingredient amount="300" unit="g" id="rice" %}basmati rice (cooked according to packet instructions){% /ingredient %}
+
+## Method
+
+{% step %}{% op do="marinate" with=["chicken", "marinade-chilli", "small-onion", "garlic", "ginger", "garam-masala"] id="marinated" %}Mix the chicken with all the marinade ingredients in a large bowl and set aside.{% /op %}{% /step %}
+
+{% step %}{% op do="sizzle 1 min" with=["oil", "cloves", "cardamom", "cinnamon", "bay"] id="spices" %}Heat the oil in a large non-stick pan. Add the cloves, cardamom, cinnamon sticks and bay leaves and allow to sizzle for a minute, until fragrant.{% /op %}{% /step %}
+
+{% step %}{% op do="stir-fry high, 10 min" with=["spices", "onions", "cumin"] id="fried" %}Add the onions and cumin seeds, and stir-fry over a high heat for about 10 minutes.{% /op %}{% /step %}
+
+{% step %}{% op do="cook high, 10 min" with=["fried", "sauce-chilli", "turmeric", "paprika", "marinated"] id="seared" %}Mix in the chilli powder, turmeric, paprika and chicken. Cook on a high heat for about 10 minutes, stirring frequently to prevent burning.{% /op %} Use more red chilli powder and less paprika if you like your curry hot!{% /step %}
+
+{% step %}{% op do="cover, medium, 20 min" with=["seared", "water"] id="simmered" %}Add the hot water, then lower the heat to medium, cover and cook for 20 minutes.{% /op %}{% /step %}
+
+{% step %}{% op do="cover, 5 or 10 min" with=["simmered", "peppers"] %}Add the green peppers, cover and cook for a further 5 or 10 minutes, until the peppers are tender and the chicken juices run clear.{% /op %} Allow to cool for a couple of minutes, then {% op do="cook rice to serve" with=["rice"] %}serve with a portion of rice{% /op %}.{% /step %}
+
+## Notes
+
+- You can save time with this recipe by asking your butcher to cut the chicken into smaller pieces – they will cook in 20 to 25 minutes.
+- Prep: 20 mins. Cook: 40 mins.

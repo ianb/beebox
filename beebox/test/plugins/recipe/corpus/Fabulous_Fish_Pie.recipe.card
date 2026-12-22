@@ -1,0 +1,43 @@
+---
+title: Fabulous fish pie
+sources:
+  - {href: "https://www.nhs.uk/healthier-families/recipes/fabulous-fish-pie/", label: "Fabulous fish pie, NHS"}
+before-you-start:
+  - "Oven to 200C (fan 180C, gas mark 6)"
+  - "An ovenproof dish"
+core-ingredients:
+  - "fish"
+---
+
+Prep: 20 mins
+Cook: 50 mins
+
+{% yield amount="4" %}Serves 4{% /yield %}
+
+## Ingredients
+
+- {% ingredient amount="700" unit="g" id="potatoes" %}potatoes, peeled and chopped{% /ingredient %}
+- {% ingredient amount="425" unit="ml" id="milk" %}1%-fat milk{% /ingredient %}
+- {% ingredient amount="25" unit="g" id="spread" %}lower-fat spread{% /ingredient %}
+- {% ingredient amount="25" unit="g" id="flour" %}plain flour{% /ingredient %}
+- {% ingredient amount="2" unit="tablespoons" id="parsley" %}fresh parsley, chopped{% /ingredient %}
+- {% ingredient amount="100" unit="g" id="peas" %}frozen peas{% /ingredient %}
+- {% ingredient amount="1" unit="pinch" id="pepper" round="loose" %}ground black pepper{% /ingredient %}
+- {% ingredient amount="300" unit="g" id="fish" %}coley, pollock or other fish fillets{% /ingredient %}
+- {% ingredient amount="25" unit="g" id="cheese" %}reduced-fat mature cheddar, grated{% /ingredient %}
+
+## Method
+
+{% step %}{% op do="boil 15 to 20 min, drain" id="boiled" with=["potatoes"] %}Boil the potatoes for 15 to 20 minutes until tender, then drain them{% /op %} and {% op do="mash with milk" id="mash" with=["boiled", {id: "milk", amount: "2", unit: "tablespoons"}] %}mash with {% ingredient amount="2" unit="tablespoons" %}of the milk{% /ingredient %}.{% /op %}{% /step %}
+
+{% step %}While the potatoes are boiling, preheat the oven to 200C (fan 180C, gas mark 6). {% op do="boil, stir until thick" id="sauce" with=[{id: "milk", note: "the rest"}, "spread", "flour"] %}Put the remaining milk, low-fat spread and flour into a saucepan. Bring to the boil over a medium heat, stirring continuously with a small whisk or wooden spoon until the sauce bubbles and thickens.{% /op %} {% op do="stir in, heat off" id="filled-sauce" with=["sauce", "parsley", "peas", "pepper"] %}Stir in the parsley (if using) and the peas, and season with pepper. Turn off the heat.{% /op %}{% /step %}
+
+{% step %}{% op do="layer in dish" id="pie" with=["fish", "filled-sauce", "mash", "cheese"] %}Place the chunks of fish in an ovenproof dish. Pour the sauce over, then spoon the mashed potato on top, spreading it evenly. Finally, sprinkle the cheese over the whole dish.{% /op %}{% /step %}
+
+{% step %}{% op do="bake 25 to 30 min until golden" with=["pie"] %}Bake in the centre of the oven for 25 to 30 minutes, until the top is golden brown.{% /op %} Serve with steamed or boiled broccoli, spinach or other greens.{% /step %}
+
+## Notes
+
+If you like, you can make each portion in individual ovenproof dishes to make serving simple.
+
+This recipe works with any type of fish, so go with your favourite or what's on offer. Look out for fish-pie mix from the fresh fish counter, which is economical to buy.

@@ -1,0 +1,41 @@
+---
+title: Salmon with spring onion mash
+sources:
+  - href: "https://www.nhs.uk/healthier-families/recipes/salmon-with-spring-onion-mash/"
+    label: "Salmon with spring onion mash, NHS"
+core-ingredients:
+  - salmon
+---
+
+{% yield amount="4" %}Serves 4{% /yield %}
+
+Prep: 20 mins. Cook: 25 mins.
+
+## Ingredients
+
+- {% ingredient amount="1" unit="kg" id="potatoes" %}potatoes, peeled and cut into chunks{% /ingredient %}
+- {% ingredient amount="6" id="spring-onions" %}spring onions, finely sliced{% /ingredient %}
+- {% ingredient amount="1" unit="teaspoon" id="oil" round="loose" %}vegetable oil{% /ingredient %}
+- {% ingredient amount="4" id="salmon" %}salmon fillets{% /ingredient %}
+- {% ingredient amount="4" unit="tablespoons" id="milk" %}1%-fat milk{% /ingredient %}
+- {% ingredient amount="2" unit="tablespoons" id="parsley" round="loose" %}fresh parsley, chopped{% /ingredient %}
+- {% ingredient amount="250" unit="g" id="broccoli" %}broccoli, broken into florets{% /ingredient %}
+- {% ingredient amount="1" unit="pinch" id="black-pepper" round="loose" %}ground black pepper{% /ingredient %}
+
+## Method
+
+{% step %}{% op do="boil 20 min" id="potatoes-boiled" with=["potatoes", {text: "boiling water"}] %}Cook the potatoes in boiling water for 20 minutes, until tender{% /op %}, {% op do="add onions, last 5 min" id="potatoes-onions" with=["potatoes-boiled", "spring-onions"] %}adding the spring onions to the saucepan 5 minutes before the end of cooking time.{% /op %}{% /step %}
+
+{% step %}When the potatoes have been cooking for 10 minutes, start to prepare the salmon. Heat the vegetable oil oil in a non-stick frying pan, brushing it over the surface.{% /step %}
+
+{% step %}{% op do="fry skin down 2-3 min, turn, 3-4 min" id="fried" with=["oil", "salmon"] %}Add the salmon, skin side down. Cook over a high heat for 2 to 3 minutes, without moving the fillets. Turn the salmon over, reduce the heat and cook for a further 3 to 4 minutes.{% /op %}{% /step %}
+
+{% step %}At this point, {% op do="boil broccoli 5-6 min" id="broccoli-cooked" with=["broccoli", {text: "a little boiling water"}] %}put the broccoli on to cook in a little boiling water – it will take about 5 to 6 minutes.{% /op %} {% op do="rest a few min" id="rested" with=["fried"] %}Let the salmon rest for a few minutes while making the mash.{% /op %}{% /step %}
+
+{% step %}{% op do="drain, mash" id="mashed" with=["potatoes-onions"] %}Drain the potatoes and spring onions and mash thoroughly.{% /op %} {% op do="beat in, reheat 1 min" id="mash" with=["mashed", "milk", "parsley"] %}Beat in the milk and parsley. Reheat on the hob for 1 minute, beating well.{% /op %} {% op do="plate and serve" with=["mash", "rested", "broccoli-cooked"] %}Share the mash between 4 warmed plates and arrange the salmon fillets on top. Serve with the broccoli.{% /op %}{% /step %}
+
+## Notes
+
+{% substitution for="salmon" %}Use haddock, coley or cod fillets instead of salmon, or try using trout fillets or steaks.{% /substitution %}
+
+{% substitution for="parsley" %}Try using chopped chives or dill instead of parsley, or use a pinch of mixed dried herbs.{% /substitution %}

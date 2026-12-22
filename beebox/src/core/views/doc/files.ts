@@ -105,6 +105,14 @@ export default function Notes({ files, readFile, writeFile, commitFile }) {
 - \`expect: "absent"\` — create-only; conflicts if the file appeared meanwhile.
 - Omit \`expect\` for unconditional writes (append-only logs rarely need it).
 
+State that is junk within days (what is ticked off today, a half-filled form)
+goes in \`_tmp/<your-view>/…\`, not in an attach scope: git ignores it,
+housekeeping deletes it after about a week, and every open copy of the view
+and the agent see the same file. Put its glob in \`dependencies\`. Stamp the
+file with a time and ignore it once it is too old to mean anything. An area
+name below the root is refused, so mirror a card's path without its first
+underscore: \`_tmp/cooking/content/recipes/Pie.recipe.card.json\`.
+
 ### Calling external APIs (LLMs) from a view
 
 Browsers can't call provider APIs directly: providers (correctly) refuse

@@ -69,3 +69,8 @@ Reproduce at the blamed landing:
 git log -1 e4b35623
 pnpm --dir beebox exec tap ../bin/test/doc-lifecycle-check.test.ts
 ```
+
+Cause, found 2026-12-21: `bin/land` runs its dapple pin check with
+`cd "$MONO" && node --import tsx`, and the test's fixture repository has no
+`tsx`, so every landing in the fixture stops there. The lifecycle check above
+it runs from `$LAND_SOURCE_ROOT`, which has one.

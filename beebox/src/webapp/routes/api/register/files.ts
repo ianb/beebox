@@ -192,7 +192,11 @@ export function registerApiFilesRoutes(options: RegisterApiFilesRoutesOptions): 
         const ifNoneMatch = request.headers["if-none-match"];
         const ifModifiedSince = request.headers["if-modified-since"];
         const etagMatches = ifNoneMatch === etag;
+        // The timestamp decides only when the client sent no ETag: it has
+        // one-second resolution, so a second write inside the same second
+        // would otherwise read as unchanged (RFC 9110 section 13.1.3).
         const mtimeMatches =
+          ifNoneMatch === undefined &&
           typeof ifModifiedSince === "string" &&
           Number.isFinite(Date.parse(ifModifiedSince)) &&
           Math.floor(Date.parse(ifModifiedSince) / 1000) >= Math.floor(stat.mtimeMs / 1000);
