@@ -248,7 +248,8 @@ scale panel; before-you-start line; progress line; table; fractions drawn
 large in every recipe tag, before-you-start item and table label. The table
 takes the largest text size at which the whole recipe fits the visible area,
 from 130% to 85%; when none does, 85%, and it scrolls. Of the 24 corpus
-recipes, all fit a 1280 x 800 window and 16 fit a 390 x 844 phone.
+recipes, all fit a 1280 x 800 window and 12 fit a 390 x 844 phone; four more
+fit its width.
 
 Progress and scale are read from and written to
 `_tmp/cooking/<card path without its leading underscore>.json`:
