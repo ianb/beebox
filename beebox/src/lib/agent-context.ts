@@ -8,7 +8,7 @@
  * silently reset the boxholder's password. So it errs toward "assume agent."
  *
  * This exists because an agent did exactly that (2026-07-30): it hit a login
- * wall while trying to drive the browser, ran `bbx auth set-password` to
+ * wall while trying to drive the browser, ran `bbx engine auth set-password` to
  * manufacture credentials, and only afterwards discovered that the auth file is
  * global to every local box rather than scoped to the box it was standing in.
  * The password was unrecoverable (scrypt) and the boxholder's live sessions were

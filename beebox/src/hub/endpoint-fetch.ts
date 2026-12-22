@@ -1,8 +1,8 @@
 /**
  * One request to an endpoint, whichever way it is reached: a TCP origin or a
  * Unix socket. `fetch` has no socket form, and the hub asks a box small
- * questions in two places (the readiness probe and the canary's `/healthz`),
- * so both go through here.
+ * things in a few places (the readiness probe, the canary's `/healthz`, an
+ * access grant), so all of them go through here.
  */
 
 import http from "node:http";
@@ -20,7 +20,7 @@ export interface EndpointResponse {
  */
 export function fetchEndpoint(
   endpoint: Endpoint,
-  request: { path: string; headers?: Record<string, string>; timeoutMs: number; deadlineMs?: number },
+  request: { path: string; method?: "GET" | "POST"; headers?: Record<string, string>; body?: string; timeoutMs: number; deadlineMs?: number },
 ): Promise<EndpointResponse> {
   const target: http.RequestOptions = endpoint.socketPath === undefined
     ? { ...hostPort(endpoint.origin) }
@@ -31,7 +31,7 @@ export function fetchEndpoint(
       : setTimeout(() => { req.destroy(new EndpointTimeoutError(endpoint.slug, request.deadlineMs ?? 0)); }, request.deadlineMs);
     const fail = (error: Error): void => { clearTimeout(deadline); reject(error); };
     const req = http.request(
-      { ...target, path: request.path, method: "GET", timeout: request.timeoutMs, headers: request.headers },
+      { ...target, path: request.path, method: request.method ?? "GET", timeout: request.timeoutMs, headers: request.headers },
       (res) => {
         let body = "";
         res.setEncoding("utf8");
@@ -46,7 +46,7 @@ export function fetchEndpoint(
     req.on("timeout", () => {
       req.destroy(new EndpointTimeoutError(endpoint.slug, request.timeoutMs));
     });
-    req.end();
+    req.end(request.body);
   });
 }
 

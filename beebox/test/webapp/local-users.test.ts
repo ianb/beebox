@@ -258,6 +258,11 @@ void test("Google-authenticated owners do not need a local password.", async (t)
     initialized: true,
   });
 
+  // The configured owner's email cannot take a member record: owner checks
+  // compare the email, so the record would contradict them.
+
+  t.check(await rejectName(() => addUser({ email: " Owner@Example.com ", name: "Owner", password: "owner-password", role: "member" })), "OwnerAsMemberError");
+
   // The CLI owner-creation path can add the configured owner after members exist.
 
   await addInvitedMember({ email: "member@example.com", name: "Member", password: "member-password" });

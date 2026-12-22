@@ -23,9 +23,9 @@ process.env.GOOGLE_OAUTH_CLIENT_SECRET = "test-client-secret-for-public-url-fall
 delete process.env.BBX_PUBLIC_URL;
 delete process.env.PUBLIC_URL;
 
-async function loginRedirectUri(options: AuthRoutesOptions) {
+async function loginRedirectUri(options: Omit<AuthRoutesOptions, "grantAccess">) {
   const app = Fastify({ logger: false });
-  await registerAuthSurface(app, options);
+  await registerAuthSurface(app, { ...options, grantAccess: () => Promise.reject(new Error("no invite is accepted here")) });
   await app.ready();
   const res = await app.inject({ method: "GET", url: "/auth/google" });
   await app.close();

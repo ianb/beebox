@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { withBase } from "../../api";
-import { trpc } from "../../lib/trpc/client";
+import { useBoxName } from "../../hooks/useBoxName";
+import { createInviteLink } from "../../lib/account-admin";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { Row } from "../ui/Row";
@@ -13,27 +15,14 @@ import { friendlyDate } from "../ui/FriendlyDate";
 
 const DESCRIPTION = "The link creates one member account for this box and expires after 15 minutes.";
 
-const LOCAL_OWNER_REQUIRED =
-  "Local password accounts aren't initialized for this owner. Create the owner account on the server before issuing invite links.";
-
-function InviteError({ message }: { message: string }) {
-  return (
-    <div role="alert">
-      <Stack gap="xs">
-        <ErrorText>{message}</ErrorText>
-        {message === LOCAL_OWNER_REQUIRED ? <Text as="div" size="sm" mono>bbx engine auth create-user</Text> : null}
-      </Stack>
-    </div>
-  );
-}
-
 export function InviteSection() {
+  const { boxSlug } = useBoxName();
   const [openInvite, setOpenInvite] = useState(false);
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState<string | undefined>();
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState<number | null>(null);
-  const createInvite = trpc.admin.createInvite.useMutation();
+  const createInvite = useMutation({ mutationFn: createInviteLink });
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -46,7 +35,7 @@ export function InviteSection() {
     setEmailError(undefined);
     setInviteUrl(null);
     try {
-      const result = await createInvite.mutateAsync(openInvite ? {} : { email: trimmedEmail });
+      const result = await createInvite.mutateAsync({ box: boxSlug, ...(openInvite ? {} : { email: trimmedEmail }) });
       setInviteUrl(`${window.location.origin}${withBase(result.invitePath)}`);
       setExpiresAt(result.expiresAt);
     } catch (_error) {
@@ -89,7 +78,7 @@ export function InviteSection() {
           <Button id="bbx-admin-invite-create" className="self-start" type="submit" intent="primary" loading={createInvite.isPending} loadingLabel="Creating…">
             Create invite link
           </Button>
-          {createInvite.error ? <InviteError message={createInvite.error.message} /> : null}
+          {createInvite.error ? <div role="alert"><ErrorText>{createInvite.error.message}</ErrorText></div> : null}
           {inviteUrl ? (
             <Card background="warm" border="subtle" padding="sm">
               <Stack gap="sm">

@@ -33,6 +33,7 @@ import {
   LastOwnerRemovalError,
   NoOwnerError,
   NoSuchUserError,
+  OwnerAsMemberError,
   OwnerEmailMismatchError,
   OwnerExistsError,
   UserExistsError,
@@ -233,7 +234,10 @@ export async function createFirstUser(opts: {
   });
 }
 
-/** Add a user. A member can initialize a member-only credential store. */
+/**
+ * Add a user. A member may be the first account when `BBX_OWNER_EMAIL` names an
+ * owner who signs in another way; that owner has no first-run setup to close.
+ */
 export async function addUser(opts: {
   email: string;
   name: string;
@@ -241,7 +245,7 @@ export async function addUser(opts: {
   role: LocalRole;
 }): Promise<LocalUser> {
   const scrypt = await hashPassword(opts.password);
-  return insertUserWithPasswordHash({ ...opts, scrypt, allowMemberOnlyStore: false });
+  return insertUserWithPasswordHash({ ...opts, scrypt });
 }
 
 /** Add a member through an owner-issued invite, including the first local user. */
@@ -256,7 +260,7 @@ export async function addInvitedMemberWithPasswordHash(opts: {
   name: string;
   scrypt: StoredScrypt;
 }): Promise<LocalUser> {
-  return insertUserWithPasswordHash({ ...opts, role: "member", allowMemberOnlyStore: true });
+  return insertUserWithPasswordHash({ ...opts, role: "member" });
 }
 
 async function insertUserWithPasswordHash(opts: {
@@ -264,16 +268,16 @@ async function insertUserWithPasswordHash(opts: {
   name: string;
   role: LocalRole;
   scrypt: StoredScrypt;
-  allowMemberOnlyStore: boolean;
 }): Promise<LocalUser> {
   const email = canonicalizeEmail(opts.email);
   const { scrypt } = opts;
   return withAuthFileLock((file) => {
     const hasLocalOwner = file?.users.some((user) => user.role === "owner") === true;
     // TODO(env-migration): Read the validated owner setting through src/lib/env.ts.
-    const hasConfiguredOwner = Boolean(process.env.BBX_OWNER_EMAIL);
-    if (!file && !opts.allowMemberOnlyStore) throw new NoOwnerError();
-    if (!hasLocalOwner && !hasConfiguredOwner) throw new NoOwnerError();
+    const configuredOwner = process.env.BBX_OWNER_EMAIL ? canonicalizeEmail(process.env.BBX_OWNER_EMAIL) : null;
+    if (!hasLocalOwner && configuredOwner === null) throw new NoOwnerError();
+    // Every owner check compares the email, so this record would say "member" for the owner.
+    if (opts.role === "member" && email === configuredOwner) throw new OwnerAsMemberError(email);
     if (file?.users.some((u) => u.email === email)) throw new UserExistsError(email);
     if (opts.role === "owner" && file?.users.some((u) => u.role === "owner")) throw new OwnerExistsError(email);
     const record: UserRecord = { email, name: opts.name, role: opts.role, gen: 1, scrypt, created: nowIso() };

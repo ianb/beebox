@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeTestServer } from "../../../helpers/test-route-server.js";
 import { addUser, createFirstUser, getLocalUser, verifyPassword } from "../../../../src/webapp/local-users.js";
-import { mintAuthInvite, mintAuthPasswordReset } from "../../../../src/webapp/auth-capabilities.js";
+import { mintAuthInvite, mintAuthPasswordReset } from "../../../../src/webapp/routes/auth/capabilities.js";
 import { loginThrottle } from "../../../../src/webapp/routes/auth/login-throttle.js";
 import { passwordResetThrottle } from "../../../../src/webapp/routes/auth/password-reset.js";
 

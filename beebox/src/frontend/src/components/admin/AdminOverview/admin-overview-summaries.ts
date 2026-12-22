@@ -79,8 +79,7 @@ export function summarizeCodex(status: Admin["codexStatus"]): AdminSectionStatus
 }
 
 export function summarizeAllowedUsers(config: BoxConfig): AdminSectionStatus {
-  if (config.localPasswordStatus !== "ready") return ready("Password store unavailable", "danger");
-  const others = config.allowedUserDetails.filter(user => user.kind !== "owner-entry" && user.kind !== "local-owner");
+  const others = config.allowedEmails.filter(email => email !== config.ownerEmail);
   return others.length === 0 ? ready("Owner only", "neutral") : ready(`Owner and ${plural(others.length, "other user")}`, "info");
 }
 

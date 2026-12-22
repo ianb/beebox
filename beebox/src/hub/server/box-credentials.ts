@@ -24,6 +24,7 @@ import { verifyMobileRequest } from "../../core/mobile/request-auth.js";
 import { deriveMobileSessionKey, MOBILE_COOKIE_NAME, verifyMobileSessionWithKey } from "../../core/mobile/session.js";
 import { resolveScanRequestAuth } from "../../core/scan/tokens.js";
 import { parseCookieHeaderAll } from "../../lib/cookies.js";
+import { COOKIE_NAME } from "../../webapp/auth.js";
 import { appOrigin } from "../../core/browser/app-url.js";
 import { boxPassVerifyKey, passKeyFromHubSecret, passValueValid, stripForeignBrowserPasses, verifyBrowserPassWithKey } from "../../core/browser/pass.js";
 
@@ -99,6 +100,19 @@ export function stripForeignPasses(headers: GateHeaders, box: { boxRoot: string;
   const now = Date.now();
   const kept = stripForeignBrowserPasses(cookieHeader(headers), (value) => passValueValid(key, { value, now }));
   if (kept === undefined) delete headers.cookie;
+  else headers.cookie = kept;
+}
+
+/**
+ * Remove the person's session cookie before a request goes to a box. A box
+ * behind a hub never reads it, and one that kept it could act as that person at
+ * the hub, for every box and for account administration. Mutates `headers.cookie`.
+ */
+export function stripSessionCookie(headers: GateHeaders): void {
+  const cookie = cookieHeader(headers);
+  if (cookie === undefined) return;
+  const kept = cookie.split(";").filter((part) => part.split("=", 1)[0]?.trim() !== COOKIE_NAME).join(";").trim();
+  if (kept === "") delete headers.cookie;
   else headers.cookie = kept;
 }
 

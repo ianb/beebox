@@ -20,7 +20,7 @@ BBX_PUBLIC_URL=https://box.example.com
 
 # Local credential store for password login. Optional — defaults to
 # ~/.bbx-auth.json (i.e. /home/beebox/.bbx-auth.json). Created 0600 by the
-# first-run setup page or `bbx auth create-user`. Never commit it.
+# first-run setup page or `bbx engine auth create-user`. Never commit it.
 # BBX_AUTH_FILE=/home/beebox/.bbx-auth.json
 
 # Google tokens — centralized file shared across all boxes (chmod 600)
@@ -159,9 +159,10 @@ revoked (measured 2026-10-25). The token is the one supported path.
 Authentication is **on by default** — every box requires a logged-in identity, with no
 "auth happens to be off" state to fall into. Two login methods:
 
-- **Local password** (always available, no external service). The first account is the
-  boxholder/owner; create it on the server with `bbx auth create-user` (interactive prompt or
-  `--password-file`), or open the first-run setup URL the hub prints to its log on first boot
+- **Local password** (always available, no external service). The owner's
+  account comes from `bbx engine auth create-user` on the server (interactive prompt or
+  `--password-file`). With no `BBX_OWNER_EMAIL` set, it is the first account, and the
+  first-run setup URL the hub prints to its log on first boot also creates it
   (`First-run setup: <url>/auth/setup?token=…` — the token expires 15 minutes after boot and
   the page self-disables once an account exists). Credentials are scrypt-hashed in the local
   store (`BBX_AUTH_FILE`, default `~/.bbx-auth.json`, mode 0600).
@@ -169,12 +170,36 @@ Authentication is **on by default** — every box requires a logged-in identity,
 
 Invites, member passwords, and reset links work as described under
 [box login](../install/docker.md#box-login-on-by-default); owner recovery is
-`bbx auth set-password` on the host.
+`bbx engine auth set-password` on the host.
+
+The hub owns the account store and the link store. Admin creates invites and
+reset links by calling the hub (`/auth/invites`, `/auth/password-resets`), and
+the hub asks the box to add an accepted member to its allowed users. A box that
+runs as its own user never opens either store. These calls need the owner's own browser
+session: a paired phone or an agent's browser is refused. `BBX_OWNER_EMAIL` must
+be set on such a host, because a box that runs as its own user cannot look up an
+owner in the store.
+
+#### Add a member from the shell
+
+Run the command as the hub user, with the hub's environment, so it finds the
+hub's store and the configured owner:
+
+```bash
+su - beebox -c 'set -a; . ~/.env; set +a; bbx engine auth add-user \
+  --email person@example.com --name "Person" --password-file <path>'
+```
+
+This works before any other account exists when `BBX_OWNER_EMAIL` is set. The
+account opens no box until its email is in that box's allowed users: the owner
+adds it under **Admin → Allowed users**, and confirms that the account already
+exists.
 
 Invite and password-reset capabilities are stored only as SHA-256 hashes in a mode-0600 sibling
 of the global credential store (`BBX_AUTH_FILE.invites.json`). If
-`BBX_AUTH_FILE` is overridden, the hub passes the same path to every child;
-credential and capability state therefore remain fleet-global.
+`BBX_AUTH_FILE` is overridden, a hub that spawns its boxes passes the same path to
+them, so they can look up a local owner; a box unit is never given the path.
+Accounts and links belong to the whole installation.
 The capability file upgrades from version 1 to version 2 on its next mutation.
 Rolling back to a release that predates password resets requires restoring the
 pre-upgrade capability file (or removing it, which invalidates outstanding links).

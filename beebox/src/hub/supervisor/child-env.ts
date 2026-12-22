@@ -69,7 +69,7 @@ const CHILD_ENV_PLAIN: readonly string[] = [
   "BBX_PUBLIC_URL", // src/lib/public-url.ts -- preferred over PUBLIC_URL when set.
   "BBX_DEV_APP_URL", // src/core/browser/app-url.ts -- the dev router's URL for this worktree, where the box browser opens the box's pages.
   "BBX_OWNER_EMAIL", // src/webapp/auth.ts getOwnerEmail() -- fleet owner identity, not a secret.
-  "BBX_AUTH_FILE", // src/webapp/local-users.ts + auth-capabilities.ts -- shared credential/capability store path, not a credential.
+  "BBX_AUTH_FILE", // src/webapp/local-users.ts -- the account store's path, not a credential; a spawned child reads the local owner from it. A box unit is not given it (box-env-file.ts).
   "BBX_GOOGLE_TOKENS_FILE", // src/google/auth.ts, requirements.ts -- a path, not a credential.
   "BBX_SECRETS_FILE", // src/core/secrets/store.ts -- the machine secret store's path, not a credential. A child that missed it would read the DEFAULT store while the hub read the override, so every grant would silently vanish for served boxes.
   "BBX_SECRETS_STORE_ISOLATED", // src/core/secrets/store.ts -- the dev router's assertion that BBX_SECRETS_FILE is a throwaway store; a child that missed it would refuse agent browsing on a Secrets panel the router meant to be drivable.
