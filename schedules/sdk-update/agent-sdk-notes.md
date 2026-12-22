@@ -38,7 +38,7 @@ Codex entries here are labeled as such; they carry their own pin.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.353` (SDK), `2.1.353` (Claude Code), `0.179.0` (Codex)
+- **Latest reviewed upstream version:** `0.3.354` (SDK), `2.1.354` (Claude Code), `0.179.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
 - **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
   to `0.3.330`, Codex to `0.171.0`; Agent SDK to `0.3.331` on 2026-11-25; both
@@ -52,7 +52,8 @@ Codex entries here are labeled as such; they carry their own pin.
   2026-12-14; both to `0.3.348` (with `0.3.347`) / `0.178.0` on 2026-12-17.
   Agent SDK to `0.3.351` (with `0.3.349`/`0.3.350`) on 2026-12-18; both to
   `0.3.352` / `0.179.0` on 2026-12-19; Agent SDK to `0.3.353` on 2026-12-20.
-  Nothing newer is published. Codex memory v2
+  Next: `0.3.354` (2026-12-23T18:19Z; fixes a 0.3.353 regression, see its
+  entry). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -87,6 +88,31 @@ inheriting the binary's default. `0.153.4` is not held back: take it when it
 settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.md`).
 
 ## Release ledger
+
+### 0.3.354 / Claude Code 2.1.354 — pending (published 2026-12-21T18:19Z); fixes a regression in the current pin
+
+- **RUNTIME, regression in the pin (0.3.353), not act-now:** structured output
+  could report success when the content filter stopped the reply. beebox passes
+  `outputFormat` for agent runs (`core/agent/invoke/run.ts:101`) and scan
+  vision. Both validate the payload with their own Zod schema afterwards, so a
+  cut-short payload normally fails there; a partial payload that still fits the
+  schema would pass. No failure observed.
+- **Models:** Opus 5.6 and Sonnet 5.6 are the new defaults, and start at medium
+  effort. beebox's aliases already name them (`2c0a5f43a`, 2026-12-21).
+  Checked: `claude-opus-5-6` and `claude-sonnet-5-6` each answered a `query()`
+  on the pinned 2.1.353, reporting a 1M context window.
+- **RUNTIME, other:** `query()` no longer ends before a just-woken background
+  subagent reports (its answer was lost), or stops background work after 10
+  minutes while a wakeup is pending; `outputFormat` works when `agent` names an
+  agent with a `tools` list; `@`-mentions in queued messages are honored when
+  one has an image; fewer prompt cache misses after restarts.
+- **HARNESS:** a background subagent with its own worktree no longer edits the
+  main checkout when resumed after a limit; deleting a background session no
+  longer removes another stopped session's uncommitted changes in its worktree;
+  `/code-review --base` reviews the right side again; a start-up warning when
+  `MEMORY.md` exceeds its 200-line or 25KB load limit.
+- **Action:** Settled path; takeable 2026-12-23T18:19Z.
+- **Sources:** [SDK 0.3.354](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03354), [Claude Code 2.1.354](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21354)
 
 ### 0.3.353 / Claude Code 2.1.353 — APPLIED 2026-12-20 (published 2026-12-18T17:39Z)
 
