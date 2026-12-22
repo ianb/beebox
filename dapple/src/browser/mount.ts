@@ -281,7 +281,7 @@ export interface MountFigureOptions extends ClockOptions, MomentOptions, Pick<At
  * host's controls on it. The page pushes values in with `setParam`/`press`
  * and hears them out through `onParamsChange`.
  */
-export type { MountHandle } from "./mount-handle.js";
+export type { FigurePlace, MountHandle } from "./mount-handle.js";
 
 /**
  * Mount a complete figure into a host element; returns a {@link MountHandle}:
@@ -433,5 +433,5 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
     }
     whenRunning(() => attached.runtime?.press(name));
   };
-  return mountHandle({ setParam, press, dispose }, { accepts: module.accepts, runtime: () => attached.runtime, startsPaused: paused, unlock, refreshed, whenRunning: (call) => whenRunning(() => attached.runtime && !torn && call(attached.runtime)) });
+  return mountHandle({ setParam, press, dispose }, { accepts: module.accepts, canvas: shell.canvas, runtime: () => attached.runtime, startsPaused: paused, unlock, refreshed, whenRunning: (call) => whenRunning(() => attached.runtime && !torn && call(attached.runtime)) });
 }

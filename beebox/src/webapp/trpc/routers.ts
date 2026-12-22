@@ -63,8 +63,10 @@ import { activityRouter } from "./routers/activity.js";
 import { triggersRouter } from "./routers/triggers.js";
 import { buildRouter } from "./routers/build.js";
 import { sourceRouter } from "./routers/source.js";
+import { figurePointRouter } from "./routers/figure-point.js";
 
 const routerMembers = {
+  figurePoint: figurePointRouter,
   quickChat: quickChatRouter,
   quickCapture: quickCaptureRouter,
   history: historyRouter,

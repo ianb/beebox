@@ -293,7 +293,7 @@ const REPLY_LOST_WARNING = "Lost the live reply. It will appear here when the bo
 
 export function InteractiveChatBody(props: ChatBodyProps) {
   const { voice, selections, schedules, error, pendingCount, showAgentWorking, actions, showDebugLog, setShowDebugLog, send, nativeComposer } = props;
-  const { handleAddSelection, nativeCommandError, dismissNativeCommandError } = useCompanionSelection({ nativeComposer, selections, voice });
+  const { handleAddSelection, selectionError, dismissSelectionError } = useCompanionSelection({ nativeComposer, selections, voice });
   const placeChat = usePlaceChat(props);
   const cancelArrival = useWorkspace()?.cancelArrival;
   const transcriptionIsError = voice.transcription.errorLevel === "error";
@@ -313,12 +313,12 @@ export function InteractiveChatBody(props: ChatBodyProps) {
           <BackgroundTasks tasks={props.backgroundTasks} />
           <ScreenshotRequestUI controller={props.screenshots} />
           <ChatStatusBanners
-            error={nativeCommandError ?? error ?? (transcriptionIsError ? voice.transcription.error : null)}
+            error={selectionError ?? error ?? (transcriptionIsError ? voice.transcription.error : null)}
             warning={props.replyLost ? REPLY_LOST_WARNING : transcriptionIsError ? null : voice.transcription.error}
             // Dismiss only the source shown (same precedence as above), so a
             // hidden message surfaces next.
             onDismissError={() => {
-              if (nativeCommandError !== null) dismissNativeCommandError();
+              if (selectionError !== null) dismissSelectionError();
               else if (error) send({ type: "DISMISS_ERROR" });
               else if (transcriptionIsError && voice.transcription.error) voice.transcription.dismissError();
               else if (props.replyLost) send({ type: "DISMISS_ERROR" });

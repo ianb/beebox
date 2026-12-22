@@ -3,7 +3,7 @@
 import "../../helpers/dom-globals.js";
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { extractPointSelection, extractTranscriptPointSelection, pointTarget } from "../../../src/lib/selection/position.js";
+import { extractPointSelection, extractTranscriptPointSelection, pointTarget, positionAt } from "../../../src/lib/selection/position.js";
 
 void test("a link inside a Markdown paragraph chooses the paragraph", async (t) => {
   const root = document.createElement("div");
@@ -89,4 +89,14 @@ void test("a transcript point identifies the containing message", async (t) => {
   t.check(extractTranscriptPointSelection(paragraph, root), {
     text: "A response.", position: "chat transcript; assistant message",
   });
+});
+
+// A figure's host position is worded in the host's own headings, not those of a
+// card embedded above it (plan:figure-point-select review).
+void test("Headings and paragraphs of another embedded card are not this card's", (t) => {
+  const container = document.createElement("div");
+  container.innerHTML = "<h2 id=\"eclipses\">Eclipses</h2><div data-fragment-root><h2 id=\"glossary\">Glossary</h2><p>Umbra.</p></div><p>Below. <span id=\"figure\"></span></p>";
+  const figure = container.querySelector("#figure");
+  t.check(figure === null ? null : positionAt(figure, container), "heading: Eclipses (#eclipses); paragraph 1");
+  t.end();
 });

@@ -1,5 +1,6 @@
 import { useConversationSelectionSink } from "../card-context/context";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { trpcClient } from "../../../../lib/trpc/client";
 import { countWords, lastWords } from "../../../../lib/selection/serialize";
 import type { AddSelectionInput } from "../../../../lib/selection/position";
 import type { useChatSelections } from "./selections";
@@ -18,8 +19,9 @@ export function useCompanionSelection(
   },
 ): {
   handleAddSelection: (selection: AddSelectionInput) => void;
-  nativeCommandError: string | null;
-  dismissNativeCommandError: () => void;
+  /** Why the last selection, or the figure state behind it, was not kept. */
+  selectionError: string | null;
+  dismissSelectionError: () => void;
 } {
   const {
     addSelection: addNativeSelection,
@@ -37,7 +39,16 @@ export function useCompanionSelection(
   // depending on it would rebuild this handler each render and defeat the
   // memoized companion pane (which takes this as a prop).
   const { addSelection } = selections;
-  const handleAddSelection = useCallback((selection: AddSelectionInput) => {
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const handleAddSelection = useCallback(({ save, ...selection }: AddSelectionInput) => {
+    // The point is attached at once, naming the file; the state is saved behind it.
+    if (save !== undefined) {
+      setSaveError(null);
+      trpcClient.figurePoint.save.mutate(save).catch((error: unknown) => {
+        console.warn("The figure's state was not saved", error);
+        setSaveError("The figure's state could not be saved, so the point is attached without a picture of that moment.");
+      });
+    }
     if (nativeComposer) {
       addNativeSelection(selection);
       return;
@@ -55,7 +66,7 @@ export function useCompanionSelection(
   useConversationSelectionSink(handleAddSelection);
   return {
     handleAddSelection,
-    nativeCommandError,
-    dismissNativeCommandError,
+    selectionError: nativeCommandError ?? saveError,
+    dismissSelectionError: () => { dismissNativeCommandError(); setSaveError(null); },
   };
 }

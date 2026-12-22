@@ -30,8 +30,8 @@ expressed, the executable's bare default applies (`--agent claude`; see
 ambiguous; it affects capability and quota (`bin/quota-room` shows each weekly
 window's use against the clock).
 
-- `--agent claude --model claude-opus-5-5`: most implementation and
-  well-scoped design work. Whenever Opus is chosen, use 5.5.
+- `--agent claude --model claude-opus-5-6`: most implementation and
+  well-scoped design work. Whenever Opus is chosen, use 5.6.
 - `--agent claude --model claude-fable-5-2`: difficult reasoning, unresolved
   architecture, or large multi-track work that will delegate heavily.
 - `--agent codex` (`gpt-6.2-sol`, or `gpt-6.3-astra` for harder work): an

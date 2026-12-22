@@ -8,6 +8,33 @@ struct NativeEmissionFile: Codable, Equatable, Identifiable {
     var mimetype: String
 }
 
+/// A point the person selected in a figure, and what the page recorded about it
+/// (`beebox/src/shared/figure-point.ts`). The app carries it and shows it; only
+/// the web builds one.
+struct FigurePoint: Codable, Equatable, Sendable {
+    struct Host: Codable, Equatable, Sendable {
+        /// The card the figure is embedded in; nil for a chat reply.
+        var ref: String?
+        var position: String
+    }
+
+    var x: Double
+    var y: Double
+    var width: Double
+    var height: Double
+    /// For a finger tap, about how far off the point may be; nil for a mouse or pen.
+    var tapError: Double?
+    /// Named drawings under the point, innermost first.
+    var targets: [String]
+    /// The embed's query string; empty for none.
+    var embed: String
+    var host: Host?
+    /// The figure's state in words, or why there is none.
+    var state: String
+    /// Box path of the saved state.
+    var stateFile: String?
+}
+
 struct NativeEmissionSelection: Codable, Equatable, Identifiable {
     var id: Int
     /// Box path of the source document; nil for text quoted from the chat transcript.
@@ -16,6 +43,7 @@ struct NativeEmissionSelection: Codable, Equatable, Identifiable {
     var position: String
     var anchor: String?
     var spokenWords: Int?
+    var figure: FigurePoint?
 }
 
 struct NativeEmissionV2: Codable, Equatable {
@@ -102,6 +130,9 @@ struct NativeComposerCommand: Codable, Equatable, Identifiable {
     /// it, which is where `point-at-control` lands.
     enum Kind: String, Codable {
         case addSelection = "add-selection"
+        /// A selection that is a point in a figure. Its own kind so a build without
+        /// ``FigurePoint`` refuses it instead of dropping the point.
+        case addFigureSelection = "add-figure-selection"
         case scanControls = "scan-controls"
         case pointAtControl = "point-at-control"
     }
@@ -124,12 +155,15 @@ struct NativeComposerCommand: Codable, Equatable, Identifiable {
         var ref: String?
         var text: String
         var position: String
+        /// Present exactly for `add-figure-selection`.
+        var figure: FigurePoint?
     }
 
     /// The command's kind and its payload as one value, so a kind can never be
     /// paired with the wrong payload or with none.
     enum Payload: Equatable {
         case addSelection(Selection)
+        case addFigureSelection(Selection)
         case scanControls
         case pointAtControl(PointTarget)
     }
@@ -141,6 +175,8 @@ struct NativeComposerCommand: Codable, Equatable, Identifiable {
         case unsupportedKindForVersion(Kind, Int)
         /// A `point-at-control` naming no control.
         case emptyControlID
+        /// An `add-figure-selection` with no figure point.
+        case missingFigure
     }
 
     var version: Int
@@ -151,6 +187,8 @@ struct NativeComposerCommand: Codable, Equatable, Identifiable {
         switch payload {
         case .addSelection:
             .addSelection
+        case .addFigureSelection:
+            .addFigureSelection
         case .scanControls:
             .scanControls
         case .pointAtControl:
@@ -192,6 +230,12 @@ struct NativeComposerCommand: Codable, Equatable, Identifiable {
         switch kind {
         case .addSelection:
             payload = .addSelection(try container.decode(Selection.self, forKey: .payload))
+        case .addFigureSelection:
+            let selection = try container.decode(Selection.self, forKey: .payload)
+            guard selection.figure != nil else {
+                throw DecodeError.missingFigure
+            }
+            payload = .addFigureSelection(selection)
         case .scanControls:
             payload = .scanControls
         case .pointAtControl:
@@ -211,6 +255,8 @@ struct NativeComposerCommand: Codable, Equatable, Identifiable {
         switch payload {
         case .addSelection(let selection):
             try container.encode(selection, forKey: version == 1 ? .selection : .payload)
+        case .addFigureSelection(let selection):
+            try container.encode(selection, forKey: .payload)
         case .scanControls:
             break
         case .pointAtControl(let target):

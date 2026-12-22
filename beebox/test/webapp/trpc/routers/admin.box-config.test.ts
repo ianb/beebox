@@ -159,7 +159,7 @@ void test("The setting governs first-party runs only.", async (t) => {
   const before = (await caller(box.root).admin.boxConfig()).claudeCodeTelemetry;
   const saved = await caller(box.root).admin.updateBoxConfig({ claudeCodeTelemetry: "off" });
   const subject = (await simpleGit(box.root).log({ maxCount: 1 })).latest?.message;
-  const env = await providerEnvAdditions({ boxRoot: box.root, model: "claude-opus-5-5", purpose: "test" });
+  const env = await providerEnvAdditions({ boxRoot: box.root, model: "claude-opus-5-6", purpose: "test" });
   t.check(
     {
       before,

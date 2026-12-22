@@ -111,7 +111,7 @@ elif [ "$PROJECT_DIR/package.json" -nt "$BUNDLE" ]; then
 elif [ -n "$(find "$PROJECT_DIR/src" -path "$PROJECT_DIR/src/frontend" -prune -o -name '*.ts' -newer "$BUNDLE" -print -quit 2>/dev/null)" ]; then
   needs_build=1
 # dapple is inlined into the bundle (`bbx figure run`), so its source counts too.
-elif [ -d "$PROJECT_DIR/../dapple/src" ] && [ -n "$(find "$PROJECT_DIR/../dapple/src" -path "*/src/gallery" -prune -o -name '*.ts' -newer "$BUNDLE" -print -quit 2>/dev/null)" ]; then
+elif [ -d "$PROJECT_DIR/../dapple/src" ] && [ -n "$(find "$PROJECT_DIR/../dapple/src" -name '*.ts' -newer "$BUNDLE" -print -quit 2>/dev/null)" ]; then
   needs_build=1
 fi
 

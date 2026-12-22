@@ -20,6 +20,7 @@ import { resolveAttachRef } from "../../../shared/attach-path.js";
 import { isRecord } from "../../../shared/is-record.js";
 import { bundleView } from "../../../webapp/views/compiler/compile.js";
 import { readManifest } from "./manifest.js";
+import type { FigureStateFile } from "../../../shared/figure-point.js";
 import { boxTmpProblem, outPathProblem, reserveOut } from "./out-path.js";
 
 /** What the child runs: everything already resolved to absolute paths. */
@@ -48,6 +49,8 @@ export interface FigureJob {
   /** Every card `params:` name, valued or not, so the child can name those the module does not declare. */
   cardParams: string[];
   overrides: Record<string, string>;
+  /** `--at`: replay this saved state, mark its point and capture it once. The inputs, ticks, date, defaults and overrides above are then unset. */
+  state: Pick<FigureStateFile, "point" | "recording"> | undefined;
 }
 
 export interface FigureRunResult {
@@ -215,6 +218,8 @@ export async function prepareFigureJob(args: {
   out?: string;
   scene?: boolean | "first";
   params: Record<string, string>;
+  /** `--at`: the saved state to render, in place of inputs, ticks, date and params. */
+  state?: FigureStateFile;
 }): Promise<{ cardRel: string; job: FigureJob }> {
   const { boxRoot } = args;
   if (args.date !== undefined) checkDate(args.date);
@@ -228,7 +233,7 @@ export async function prepareFigureJob(args: {
   // An invalid manifest stops the run before it starts; the comparison waits for the run's facts.
   await readManifest(entry);
   const sibling = path.join(path.dirname(entry), INPUTS_FILE);
-  const inputs = args.inputs === undefined ? (existsSync(sibling) ? sibling : undefined) : boxFile({ boxRoot, cardRel: rel, ref: args.inputs, what: "inputs file" });
+  const inputs = args.state !== undefined ? undefined : args.inputs === undefined ? (existsSync(sibling) ? sibling : undefined) : boxFile({ boxRoot, cardRel: rel, ref: args.inputs, what: "inputs file" });
   // Box-area names (`_content`, …) are reserved below the root, even under _tmp: drop the underscore.
   const outName = rel.replace(/\.figure\.card$/u, "").split(path.sep).map((segment) => segment.replace(/^_+/u, ""));
   const runDir = path.join(boxRoot, RUN_DIR, ...outName);
@@ -274,9 +279,10 @@ export async function prepareFigureJob(args: {
       snapshotsOnly: args.captureInputs !== true,
       scene: args.scene ?? false,
       manifest: args.manifest === true,
-      cardDefaults: cardDefaults(frontmatter),
+      cardDefaults: args.state === undefined ? cardDefaults(frontmatter) : {},
       cardParams: cardParamDecls(frontmatter).map((p) => p.name),
       overrides: args.params,
+      state: args.state === undefined ? undefined : { point: args.state.point, recording: args.state.recording },
     },
   };
 }

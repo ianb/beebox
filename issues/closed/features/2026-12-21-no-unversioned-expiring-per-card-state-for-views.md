@@ -1,12 +1,15 @@
 ---
 title: "Views have no unversioned, expiring per-card state that devices and agents share"
-workstream: unattached
+workstream: recipe-plugin-cooking
 area: beebox
 needs: [design]
 filed-by: agent
 discovered-by: agent
 discovered-in: main — promoted from a box agent's system feedback, 2026-12-21
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-21):** The box already had it: _tmp/ is ignored by git, swept by housekeeping, writable by views and watched. The recipe plugin keeps progress there, and the generated views doc now says how. A raw file GET with an ETag no longer answers 304 on a same-second timestamp, which hid quick second writes.
 
 A view that tracks short-lived progress on a card (which steps of a recipe are
 done) has two places to keep it, and neither fits.

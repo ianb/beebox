@@ -1,0 +1,64 @@
+---
+title: Turkey and Beef Meatballs with Whole-Wheat Spaghetti
+description: Easy and delicious!
+sources:
+  - href: "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/turkey-and-beef-meatballs-whole"
+    label: "Turkey and Beef Meatballs with Whole-Wheat Spaghetti, National Heart, Lung, and Blood Institute"
+  - label: "Deliciously Healthy Family Meals"
+before-you-start:
+  - "Oven to 400 ºF"
+  - "Nonstick baking sheet"
+  - "4-quart saucepan"
+core-ingredients:
+  - turkey
+  - beef
+---
+
+{% yield amount="4" %}4 servings{% /yield %} (Serving Size: 4 meatballs, ¾ C pasta, ½ C sauce, 1 tsp cheese, pinch of basil)
+
+Prep Time: 20 minutes. Cook Time: 20 minutes.
+
+## Ingredients
+
+- {% ingredient amount="8" unit="oz" id="spaghetti" %}dry whole-wheat spaghetti{% /ingredient %}
+- {% ingredient amount="2" unit="C" id="sauce" %}chunky tomato sauce{% /ingredient %}
+- {% ingredient amount="1" unit="Tbsp" id="basil" round="loose" %}fresh basil, rinsed, dried, and chopped (or 1 tsp dried){% /ingredient %}
+- {% ingredient amount="4" unit="tsp" id="parmesan" %}grated parmesan cheese{% /ingredient %}
+
+For turkey meatballs:
+
+- {% ingredient amount="6" unit="oz" id="turkey" %}99 percent lean ground turkey{% /ingredient %}
+- {% ingredient amount="1/4" unit="C" id="t-crumbs" %}whole-wheat breadcrumbs{% /ingredient %}
+- {% ingredient amount="2" unit="Tbsp" id="t-milk" %}fat-free evaporated milk{% /ingredient %}
+- {% ingredient amount="1" unit="Tbsp" id="t-parmesan" %}grated parmesan cheese{% /ingredient %}
+- {% ingredient amount="1/2" unit="Tbsp" id="t-chives" round="loose" %}fresh chives, rinsed, dried, and chopped (or 1 tsp dried){% /ingredient %}
+- {% ingredient amount="1/2" unit="Tbsp" id="t-parsley" round="loose" %}fresh parsley, rinsed, dried, and chopped (or 1 tsp dried){% /ingredient %}
+
+For beef meatballs:
+
+- {% ingredient amount="6" unit="oz" id="beef" %}93 percent lean ground beef{% /ingredient %}
+- {% ingredient amount="1/4" unit="C" id="b-crumbs" %}whole-wheat breadcrumbs{% /ingredient %}
+- {% ingredient amount="2" unit="Tbsp" id="b-milk" %}fat-free evaporated milk{% /ingredient %}
+- {% ingredient amount="1" unit="Tbsp" id="b-parmesan" %}grated parmesan cheese{% /ingredient %}
+- {% ingredient amount="1/2" unit="Tbsp" id="b-chives" round="loose" %}fresh chives, rinsed, dried, and chopped (or 1 tsp dried){% /ingredient %}
+- {% ingredient amount="1/2" unit="Tbsp" id="b-parsley" round="loose" %}fresh parsley, rinsed, dried, and chopped (or 1 tsp dried){% /ingredient %}
+
+## Directions
+
+{% step %}Preheat oven to 400 ºF.{% /step %}
+
+{% step %}{% op do="bring to a boil" id="water" with=[{text: "water", amount: "3", unit: "quarts"}] %}In a 4-quart saucepan, bring 3 quarts of water to a boil over high heat.{% /op %}{% /step %}
+
+{% step %}{% op do="cook per package, drain" id="pasta" with=["water", "spaghetti"] %}Add pasta, and cook according to package directions. Drain.{% /op %}{% /step %}
+
+{% step %}Meanwhile, {% op do="mix turkey" with=["turkey", "t-crumbs", "t-milk", "t-parmesan", "t-chives", "t-parsley"] %}combine ingredients for the turkey and beef meatballs in separate bowls, and mix well.{% /op %}{% op do="mix beef" with=["beef", "b-crumbs", "b-milk", "b-parmesan", "b-chives", "b-parsley"] %}{% /op %} {% op do="roll 16 meatballs" with=["mix turkey", "mix beef"] %}Measure 1½ tablespoons of turkey mixture and roll in hand to form a ball; then place the meatball on a nonstick baking sheet. Repeat, and follow same instruction for beef mixture, until eight turkey and eight beef meatballs are made.{% /op %}{% /step %}
+
+{% step %}{% op do="bake 10 min at 400 ºF, to 165 °F" id="meatballs" %}Bake meatballs on a nonstick baking sheet for 10 minutes (to a minimal internal temperature of 165 °F).{% /op %}{% /step %}
+
+{% step %}{% op do="warm sauce" id="warm" with=["sauce"] %}Warm sauce, if necessary.{% /op %}{% /step %}
+
+{% step %}{% op do="serve" with=["pasta", "meatballs", "warm", "parmesan", "basil"] %}Serve four meatballs, ¾ cup hot pasta, ½ cup sauce, 1 teaspoon cheese, and a pinch of basil per portion.{% /op %}{% /step %}
+
+## Notes
+
+Tip: Older children can help make the meatballs. Make sure everyone washes their hands and sanitizes all utensils and surfaces with disinfectant after handling raw meat.

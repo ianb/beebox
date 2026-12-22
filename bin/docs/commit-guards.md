@@ -45,9 +45,10 @@ needed for enforcement.
 
 ## American spelling
 
-`pnpm american-spelling check` refuses British forms (the word map in
+`pnpm american-spelling check` looks for British forms (the word map in
 `bin/lib/british-spellings.ts`) in the lines a commit adds, outside its kept
-literals and exempt paths, and prints `path:line` with the American form. In a
+literals and exempt paths, and prints `path:line` with the American form. One
+or two are a note and the commit passes; three or more refuse it. In a
 conflicted merge it checks only lines new against every parent; a clean
 `git merge` runs no pre-commit hook and checks nothing, as with the other
 staged-content guards. So a branch that predates the purge can bring British

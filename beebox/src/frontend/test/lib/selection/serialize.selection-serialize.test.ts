@@ -144,3 +144,18 @@ void test("Text quoted from the chat itself has no file behind it; the tag drops
     "Why <user-selection pos=\"chat transcript; assistant message\">Proof it overnight</user-selection>?",
   );
 });
+
+// ## A point in a figure (plan:figure-point-select)
+void test("A point in a figure carries its embed, host, state and render command", async (t) => {
+  const figure = { x: 300, y: 200, width: 640, height: 400, tapError: null, targets: ["moon"], embed: "speed=2&mode=a", host: { ref: "/_content/courses/Tides.doc.card", position: "body; ~line 12" }, state: "tick 240, playing; seed 42", stateFile: "_tmp/chat/0b6c1f0e/figure-state.json" };
+  const selection = { id: 1, ref: "/_content/figures/Orbit.figure.card", text: "Point in Orbit, on moon", position: "point 300,200 in a 640×400 figure; on moon", figure };
+  t.check(
+    applySelections("Why [selection1]?", { selections: [selection] }),
+    "Why <user-selection ref=\"/_content/figures/Orbit.figure.card\" pos=\"point 300,200 in a 640×400 figure; on moon\" embed=\"speed=2&amp;mode=a\" host=\"/_content/courses/Tides.doc.card\" host-pos=\"body; ~line 12\" state=\"tick 240, playing; seed 42\" render=\"bbx figure run --at _tmp/chat/0b6c1f0e/figure-state.json\">Point in Orbit, on moon</user-selection>?",
+  );
+  // In a chat reply there is no host card; with no saved state there is no command.
+  t.check(
+    applySelections("[selection1]", { selections: [{ ...selection, figure: { ...figure, embed: "", host: { ref: null, position: "chat transcript; assistant message" }, state: "state not recorded: the figure was not running", stateFile: null } }] }),
+    "<user-selection ref=\"/_content/figures/Orbit.figure.card\" pos=\"point 300,200 in a 640×400 figure; on moon\" host=\"chat\" host-pos=\"chat transcript; assistant message\" state=\"state not recorded: the figure was not running\">Point in Orbit, on moon</user-selection>",
+  );
+});

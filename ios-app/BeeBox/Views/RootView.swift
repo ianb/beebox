@@ -717,7 +717,7 @@ struct RootView: View {
         switch delivery {
         case .command(let command):
             switch command.payload {
-            case .addSelection:
+            case .addSelection, .addFigureSelection:
                 Task {
                     let acknowledgement = await composerDraftStore.applySelectionCommand(command, boxID: box.id)
                     acknowledge(acknowledgement)

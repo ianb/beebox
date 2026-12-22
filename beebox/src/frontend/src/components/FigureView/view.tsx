@@ -24,6 +24,8 @@ import { fileChangeAt } from "../../lib/live-refresh";
 import { coerceFigureParams, parseDeclaredParams } from "../../lib/figure-params";
 import { figureNotice, type FigureManifest, type FigureNotice as NoticeInfo } from "../../lib/figure-dapple";
 import { LatestLoad } from "../../lib/latest-load";
+import { useEmbeddingView } from "../../lib/embed-host";
+import { displayName } from "../../lib/display-name";
 import { ViewErrorBoundary } from "../ViewErrorBoundary";
 import { Markdown } from "../Markdown/body";
 import type { RendererProps } from "../../file-type-registry";
@@ -120,6 +122,15 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
 
   const fileHelpers = useViewFileHelpers(apiBase);
   const report = useCardActivityReporter(data.path);
+  const embeddingView = useEmbeddingView();
+  const name = typeof frontmatter.title === "string" && frontmatter.title.trim() !== "" ? frontmatter.title.trim() : displayName(data.path);
+  const embed = new URLSearchParams(params).toString();
+  // An embed that no view holds is in a chat reply.
+  const host = mode === "embed" ? embeddingView : undefined;
+  const identity = useMemo(() => ({
+    card: data.path.startsWith("/") ? data.path : `/${data.path}`,
+    name, embed, host,
+  }), [data.path, name, embed, host]);
   // Built inline (not memoized): FigureMount reads it via a ref and remounts on
   // `paramsKey`, so a fresh object identity each render is harmless — and it
   // avoids a stale-deps disable.
@@ -144,7 +155,7 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
     slot = (
       <ViewErrorBoundary onRetry={() => void loadModule()}>
         <FigureMount key={paramsKey} runtime={runtime} sketch={sketch} figure={figure} onError={onFigureError} declaredParams={declared}
-          report={report} module={mod} {...(mod.bbxFigureManifest === undefined ? {} : { manifest: mod.bbxFigureManifest })} />
+          report={report} module={mod} identity={identity} {...(mod.bbxFigureManifest === undefined ? {} : { manifest: mod.bbxFigureManifest })} />
       </ViewErrorBoundary>
     );
   }

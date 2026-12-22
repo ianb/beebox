@@ -1,3 +1,4 @@
+import type { Vec2 } from "../../core/paint.js";
 import type { ClockStart } from "../../core/wall-clock.js";
 // The options of one headless run (`teaRun`): what the CLI, `examples check`,
 // Bee Box's `bbx figure run` and the tests pass.
@@ -41,6 +42,8 @@ export interface TeaRunOptions {
   /** Also write each snapshot as SVG, from the same scene (`--svg`). */
   svg?: boolean;
   svgMetadata?: { title?: string; description?: string };
+  /** Mark one point (canvas pixels) over each image with an open ring: the place a host's comment is about. */
+  mark?: Vec2;
   /** Draw what a click at each integer point would hit over each snapshot, with a line of each name's area (`--hits`). */
   hits?: boolean;
   inputs: readonly ScriptEntry[];

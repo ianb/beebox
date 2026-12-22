@@ -11,15 +11,14 @@ import { TRPCError } from "@trpc/server";
 import { ownerProcedure, publicProcedure } from "../../procedures.js";
 import { getChatRuntime, type ChatRuntime } from "../../../chat-runtime.js";
 import { chatModelFileForSession, loadCurrentModel } from "../../../../core/chat/session/state.js";
-import { loadBoxModel } from "../../../../core/box/config.js";
 import { boxDefaultModel, liveModelState, resolveEffectiveModel, type ModelSource } from "../../../../core/model-policy.js";
 import { PiDefaultModelRequiredError, updateBoxConfigFields } from "../../../box-config-write.js";
 import { resolveChatEngine, resolveRecordedChatEngine } from "../../../../core/chat/session/engine.js";
 import { glmKeyUsable } from "../../../../core/glm-key.js";
-import { loadAddedModels, loadAgentEngine, loadEnabledEngines } from "../../../../core/box/config.js";
+import { loadAddedModels, loadAgentEngine, loadBoxModel, loadEnabledEngines, type AgentEngine } from "../../../../core/box/config.js";
 import { AGENT_ENGINES } from "../../../../shared/agent-models.js";
-import type { AgentEngine } from "../../../../core/box/config.js";
 import { isChatModelAllowed, type AddedModel } from "../../../../shared/chat-models.js";
+import { normalizeModelId } from "../../../../shared/model-ids.js";
 import { openRouterKeyUsable } from "../../../../core/openrouter.js";
 import { deleteChatSession, ChatSessionNotFoundError, SessionStorageContextMismatchError } from "../../../../core/chat/session/delete/apply/core.js";
 import { commitChatHusk, setChatHuskStatus } from "../../../../core/chat/husk.js";
@@ -31,6 +30,13 @@ import { resolveSessionAvailability } from "../../../../core/chat/session/availa
 import type { ReserveResult } from "../../../../core/chat/session/reserve.js";
 import { seedFeaturesForNewChat } from "../../../../core/landmark/features.js";
 import { boxRelativePathSchema } from "../../../../core/landmark/nearest.js";
+
+/**
+ * A chat model choice from a client, carried forward to its current ID. A tab
+ * opened before a model bump still holds the retired ID in its picker state or
+ * a saved reservation; checking that raw ID against today's menu would refuse it.
+ */
+const chatModelIdSchema = z.string().transform(normalizeModelId);
 
 function requireRuntime(boxRoot: string): ChatRuntime {
   const runtime = getChatRuntime(boxRoot);
@@ -272,7 +278,7 @@ export const chatControlProcedures = {
   // Change a session's active model. getOrCreate re-registers an evicted session
   // rather than 404'ing; the live subprocess is restarted so the next turn picks
   // up the new model (a live `set_model` control request isn't honored).
-  setModel: publicProcedure.input(z.object({ session: z.string().min(1), model: z.string().nullable() })).mutation(async ({ input, ctx }) => {
+  setModel: publicProcedure.input(z.object({ session: z.string().min(1), model: chatModelIdSchema.nullable() })).mutation(async ({ input, ctx }) => {
     const engine = await requireRecordedEngine(ctx.boxRoot, input.session);
     if (!isChatModelAllowed(engine, { model: input.model, added: await loadAddedModels(ctx.boxRoot) })) {
       throw new TRPCError({
@@ -311,7 +317,7 @@ export const chatControlProcedures = {
    * Owner-gated, unlike `setModel` — this writes box configuration, and the
    * write is committed to the box's git history.
    */
-  setDefaultModel: ownerProcedure.input(z.object({ model: z.string().nullable() })).mutation(async ({ input, ctx }) => {
+  setDefaultModel: ownerProcedure.input(z.object({ model: chatModelIdSchema.nullable() })).mutation(async ({ input, ctx }) => {
     const engine = await loadAgentEngine(ctx.boxRoot);
     if (input.model !== null && !isChatModelAllowed(engine, { model: input.model, added: await loadAddedModels(ctx.boxRoot) })) {
       throw new TRPCError({
@@ -393,7 +399,7 @@ export const chatControlProcedures = {
        * which is how every Codex chat is created.
        */
       engine: z.enum(AGENT_ENGINES).optional(),
-      model: z.string().optional(),
+      model: chatModelIdSchema.optional(),
     }))
     .mutation(async ({ input, ctx }): Promise<ReserveResult> => {
       const { registry } = requireRuntime(ctx.boxRoot);

@@ -1,0 +1,48 @@
+---
+title: Homemade Turkey Soup
+description: Use your leftover holiday turkey to make this flavorful, from-scratch soup!
+sources:
+  - {href: "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/homemade-turkey-soup", label: "Homemade Turkey Soup, NHLBI"}
+  - {label: "Stay Young At Heart"}
+before-you-start:
+  - "Large 6-quart pot"
+---
+
+Prep Time: 15 minutes
+Cook Time: 3 hours
+Serving Size: 1 C
+
+{% yield amount="16" %}16 servings{% /yield %}
+
+## Ingredients
+
+- {% ingredient amount="1" id="carcass" %}turkey carcass—it should have some meat (at least 2 C) remaining{% /ingredient %}
+- {% ingredient amount="2" id="onions" %}medium onions{% /ingredient %}
+- {% ingredient amount="3" unit="stalks" id="celery" %}of celery{% /ingredient %}
+- {% ingredient amount="1" unit="tsp" id="thyme" round="loose" %}dried thyme{% /ingredient %}
+- {% ingredient amount="1/2" unit="tsp" id="rosemary" round="loose" %}dried rosemary{% /ingredient %}
+- {% ingredient amount="1/2" unit="tsp" id="sage" round="loose" %}dried sage{% /ingredient %}
+- {% ingredient amount="1" unit="tsp" id="basil" round="loose" %}dried basil{% /ingredient %}
+- {% ingredient amount="1/2" unit="tsp" id="marjoram" round="loose" %}dried marjoram{% /ingredient %}
+- {% ingredient amount="1/2" unit="tsp" id="tarragon" round="loose" %}dried tarragon{% /ingredient %}
+- {% ingredient amount="1/2" unit="tsp" id="salt" %}salt{% /ingredient %}
+- {% ingredient id="pepper" round="loose" %}Ground black pepper, to taste{% /ingredient %}
+- {% ingredient amount="1/2" unit="lb" id="pasta" %}Italian pastina or other small pasta{% /ingredient %}
+
+## Directions
+
+{% step %}{% op do="cover with water, at least 3/4 full" id="pot" with=["carcass", {text: "water"}] %}Place turkey carcass in a large 6-quart pot. Cover with water, at least ¾ full.{% /op %}{% /step %}
+
+{% step %}{% op do="add onions and celery" id="vegged" with=["pot", "onions", "celery"] %}Peel onions, cut into large pieces, and add to pot. Wash celery stalks, slice, and add to pot as well.{% /op %}{% /step %}
+
+{% step %}{% op do="simmer covered about 2 ½ hours" id="simmered" %}Simmer, covered, for about 2 ½ hours.{% /op %}{% /step %}
+
+{% step %}Remove carcass from pot. {% op do="cool in refrigerator" id="cooled" with=[{id: "simmered", note: "the soup"}] %}Cool soup in the refrigerator (hint: divide soup into smaller, shallower containers for quicker cooling).{% /op %}{% /step %}
+
+{% step %}While soup is cooling, {% op do="pick and cut meat" id="meat" with=[{id: "simmered", note: "the carcass"}] %}remove remaining meat from turkey carcass. Discard bones and cut meat into bite-sized pieces.{% /op %}{% /step %}
+
+{% step %}{% op do="skim fat, return to pot" id="skimmed" with=["cooled"] %}After soup has cooled, skim off fat from top. Return soup to pot.{% /op %}{% /step %}
+
+{% step %}{% op do="add meat, herbs and spices" id="seasoned" with=["skimmed", "meat", "thyme", "rosemary", "sage", "basil", "marjoram", "tarragon", "salt", "pepper"] %}Add turkey meat to skimmed soup, along with herbs and spices.{% /op %}{% /step %}
+
+{% step %}{% op do="boil, add pastina, low boil about 20 min" with=["seasoned", "pasta"] %}Bring to a boil and add pastina. Continue cooking on low boil for about 20 minutes, until pastina is done.{% /op %} Serve at once or refrigerate for later reheating.{% /step %}

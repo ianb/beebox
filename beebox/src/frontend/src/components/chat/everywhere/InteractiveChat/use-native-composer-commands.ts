@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AddSelectionInput } from "../../../../lib/selection/position";
 import {
+  createNativeAddFigureSelectionCommand,
   createNativeAddSelectionCommand,
   nativeComposerCommandAcknowledgementFromDetail,
   postNativeComposerCommand,
@@ -9,6 +10,8 @@ import {
 
 const ACK_EVENT = "beebox:native-composer-command-ack";
 const ACK_TIMEOUT_MS = 15_000;
+/** `ChatWebView.receiveComposerCommand`'s answer to a command it cannot decode. */
+const UNREADABLE = "The native composer command was malformed.";
 
 export function useNativeComposerCommands(enabled: boolean): {
   addSelection: (selection: AddSelectionInput) => void;
@@ -16,7 +19,7 @@ export function useNativeComposerCommands(enabled: boolean): {
   dismissError: () => void;
 } {
   const [error, setError] = useState<string | null>(null);
-  const pendingRef = useRef(new Map<string, number>());
+  const pendingRef = useRef(new Map<string, { timeout: number; figure: boolean }>());
 
   useEffect(() => {
     if (!enabled) {
@@ -24,14 +27,15 @@ export function useNativeComposerCommands(enabled: boolean): {
     }
     const shell = window;
     const receive = (acknowledgement: NativeComposerCommandAcknowledgement): void => {
-      const timeout = pendingRef.current.get(acknowledgement.id);
-      if (timeout === undefined) {
+      const command = pendingRef.current.get(acknowledgement.id);
+      if (command === undefined) {
         return;
       }
-      window.clearTimeout(timeout);
+      window.clearTimeout(command.timeout);
       pendingRef.current.delete(acknowledgement.id);
       if (!acknowledgement.accepted) {
-        setError(acknowledgement.reason);
+        // An app that predates figure points cannot read the command at all, and says only that.
+        setError(command.figure && acknowledgement.reason === UNREADABLE ? "Update the Bee Box app to point at a spot in a figure." : acknowledgement.reason);
       }
     };
     const drain = (): void => {
@@ -49,7 +53,7 @@ export function useNativeComposerCommands(enabled: boolean): {
     const pending = pendingRef.current;
     return () => {
       window.removeEventListener(ACK_EVENT, drain);
-      for (const timeout of pending.values()) {
+      for (const { timeout } of pending.values()) {
         window.clearTimeout(timeout);
       }
       pending.clear();
@@ -63,8 +67,9 @@ export function useNativeComposerCommands(enabled: boolean): {
       pendingRef.current.delete(id);
       setError("The native composer did not confirm the selection. Add it again.");
     }, ACK_TIMEOUT_MS);
-    pendingRef.current.set(id, timeout);
-    postNativeComposerCommand(window, createNativeAddSelectionCommand(id, selection));
+    const { figure } = selection;
+    pendingRef.current.set(id, { timeout, figure: figure !== undefined });
+    postNativeComposerCommand(window, figure === undefined ? createNativeAddSelectionCommand(id, selection) : createNativeAddFigureSelectionCommand(id, { ...selection, figure }));
   }, []);
 
   const dismissError = useCallback((): void => {

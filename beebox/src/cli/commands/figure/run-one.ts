@@ -7,13 +7,13 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { manifestFacts, NoGpuAdapterError, parseTeaScript, runToday, teaRun, toTeaModule, type LoadedTeaModule, type RunResult, type TeaRunOptions, type TeaScript } from "@ianb/dapple/headless";
+import { manifestFacts, momentPlan, NoGpuAdapterError, parseTeaScript, runToday, teaRun, toTeaModule, type LoadedTeaModule, type RunResult, type TeaRunOptions, type TeaScript } from "@ianb/dapple/headless";
 import type { ParamsDecl } from "@ianb/dapple";
 import { errorMessage } from "../../../shared/error-guards.js";
 import { isRecord } from "../../../shared/is-record.js";
 import type { FigureJob } from "./run.js";
 import { JOB_TOKEN_ENV, type FigureJobFile } from "./run-job.js";
-import { writeRunRecord } from "./run-record.js";
+import { POINT_LABEL, writeRunRecord } from "./run-record.js";
 
 /** Bee Box runs every figure with this seed and tick rate, so two runs compare. */
 const SEED = 42;
@@ -81,6 +81,19 @@ export function runOptions(a: { module: LoadedTeaModule; job: FigureJob; script:
     initialParams: initialParams(module.params, job),
     scene: job.scene,
   };
+}
+
+/**
+ * The options that replay a saved state (`--at`): its own seed, starting params,
+ * clock, motion and inputs, up to its position, then one labeled snapshot there
+ * with the point ringed.
+ */
+export function stateOptions(a: { module: LoadedTeaModule; job: FigureJob; state: NonNullable<FigureJob["state"]> }): TeaRunOptions {
+  const { module, job, state } = a;
+  const { seed, at, params, inputs } = state.recording;
+  const snapshot = { type: "snapshot", label: POINT_LABEL, ...(module.accepts?.time === "none" ? {} : { tick: at }) };
+  const plan = momentPlan({ module, moment: { seed, at, params }, name: "figure state", inputs: [...inputs, snapshot] });
+  return { module, sketchPath: job.sketchPath, outDir: job.outDir, tickRate: TICK_RATE, every: job.every, snapshotsOnly: job.snapshotsOnly, inputsPath: undefined, scene: job.scene, ...plan, mark: [state.point.x, state.point.y] };
 }
 
 /**
@@ -166,7 +179,7 @@ export async function runFigureOne(jobFile: string): Promise<void> {
     facts = manifestFacts(module);
     warnings = undeclaredCardParams(module.params, job.cardParams);
     const raw: unknown = job.inputs === undefined ? [] : JSON.parse(await fs.readFile(job.inputs, "utf8"));
-    const options = runOptions({ module, job, script: parseTeaScript(raw, module.params) });
+    const options = job.state === undefined ? runOptions({ module, job, script: parseTeaScript(raw, module.params) }) : stateOptions({ module, job, state: job.state });
     const result = await teaRun(options);
     const fallback = fallbackCapture(options, result);
     const captures = result.captures.map((c) => ({ ...c, ...(c === fallback ? { fallback: true } : {}) }));

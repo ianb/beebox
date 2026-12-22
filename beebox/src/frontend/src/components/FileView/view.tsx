@@ -32,7 +32,8 @@ import { withBase } from "../../api";
 import { getRenderers, type FileData, type FileRenderer } from "../../file-type-registry";
 import { rendererDisplayLabel } from "../../lib/renderer-display-label";
 import { toDisplayPath } from "@shared/display-path";
-import { SelectionCapture } from "../SelectionCapture";
+import { SelectionCapture, type CapturedSelection } from "../SelectionCapture";
+import { HostViewProvider } from "../../lib/embed-host";
 import { Pre } from "../ui/Pre";
 import { Button } from "../ui/Button";
 import { ActiveFileRenderer, AuthoredRendererMarker } from "./ActiveFileRenderer";
@@ -225,12 +226,12 @@ function withCardTodos({ mode, path, onAddSelection }: { mode: FileViewProps["mo
   return <TodoActionsProvider onAddSelection={onAddSelection}><CardTodos path={path}>{content}</CardTodos></TodoActionsProvider>;
 }
 
-function captureFileContent({ enabled, onCapture, rendered, workspacePdf, pointMode, onExitPointMode }: {
-  enabled: boolean; onCapture: (selection: { text: string; position: string }) => void;
+function captureFileContent({ enabled, source, onCapture, rendered, workspacePdf, pointMode, onExitPointMode }: {
+  enabled: boolean; source: string; onCapture: (selection: CapturedSelection) => void;
   rendered: ReactNode; workspacePdf: boolean | undefined;
   pointMode: boolean; onExitPointMode: (() => void) | undefined;
 }) {
-  return enabled ? <SelectionCapture onCapture={onCapture} pointMode={pointMode} onExitPointMode={onExitPointMode} className={workspacePdf ? "h-full" : undefined}>{rendered}</SelectionCapture> : rendered;
+  return enabled ? <SelectionCapture source={source} onCapture={onCapture} pointMode={pointMode} onExitPointMode={onExitPointMode} className={workspacePdf ? "h-full" : undefined}>{rendered}</SelectionCapture> : rendered;
 }
 
 /**
@@ -244,10 +245,10 @@ export function FileView(props: FileViewProps) {
   const onExitPointMode = props.onExitPointMode ?? (globalPoint ? () => globalPoint.setActive(false) : undefined);
   if (props.mode === "strip") {
     const { onNavigate } = props;
-    return <RuntimeLintViewScope><StripFileView path={props.path} onNavigate={onNavigate}
-      renderInline={(target, opts) => <FileView path={target.path} mode="embed" rendererName={target.viewer} params={target.params} viewState={target.viewState} onNavigate={onNavigate} {...captionProp(opts)} />} /></RuntimeLintViewScope>;
+    return <RuntimeLintViewScope><HostViewProvider path={props.path}><StripFileView path={props.path} onNavigate={onNavigate}
+      renderInline={(target, opts) => <FileView path={target.path} mode="embed" rendererName={target.viewer} params={target.params} viewState={target.viewState} onNavigate={onNavigate} {...captionProp(opts)} />} /></HostViewProvider></RuntimeLintViewScope>;
   }
-  return <RuntimeLintViewScope><FileViewContent {...props} pointMode={pointMode} onExitPointMode={onExitPointMode} /></RuntimeLintViewScope>;
+  return <RuntimeLintViewScope><HostViewProvider path={props.path}><FileViewContent {...props} pointMode={pointMode} onExitPointMode={onExitPointMode} /></HostViewProvider></RuntimeLintViewScope>;
 }
 
 function FileViewContent({ path, mode: modeProp, workspacePdf, rendererName, onSelectRenderer, onNavigate, onMoved, onAddSelection: suppliedAddSelection, pointMode, onExitPointMode, onOpenInPanel, params, viewState: ownedViewState, canPushViewState: canPushArg, onViewStateChange: ownedStateChange, caption, onClose, fragment }: FileViewProps) {
@@ -262,11 +263,10 @@ function FileViewContent({ path, mode: modeProp, workspacePdf, rendererName, onS
   const [fragmentRoot, setFragmentRoot] = useState<HTMLDivElement | null>(null);
   const sectionMissed = useFragmentJump({ root: fragmentRoot, fragment: isFrameless(mode) ? undefined : fragment, source: fragmentSource(data), path });
 
-  const handleCapture = useCallback((selection: { text: string; position: string }) => {
-    if (onAddSelection === undefined) return;
-    const ref = path.startsWith("/") ? path : `/${path}`;
-    onAddSelection({ ref, text: selection.text, position: selection.position });
-  }, [onAddSelection, path]);
+  const source = path.startsWith("/") ? path : `/${path}`;
+  const handleCapture = useCallback((selection: CapturedSelection) => {
+    onAddSelection?.({ ref: source, ...selection });
+  }, [onAddSelection, source]);
 
   const reportActivity = useCardActivityReporter(path);
   const selectForPath = useCallback((name: string | null) => {
@@ -327,7 +327,7 @@ function FileViewContent({ path, mode: modeProp, workspacePdf, rendererName, onS
       )}
     />
   );
-  const selectable = captureFileContent({ enabled: onAddSelection !== undefined, onCapture: handleCapture, rendered, workspacePdf, pointMode: pointMode === true, onExitPointMode });
+  const selectable = captureFileContent({ enabled: onAddSelection !== undefined, source, onCapture: handleCapture, rendered, workspacePdf, pointMode: pointMode === true, onExitPointMode });
   const captured = fragmentRootFor({ mode, workspacePdf, onRoot: setFragmentRoot }, withCardTodos({ mode, path: data.path, onAddSelection }, selectable));
   // The markers ride with the body rather than with each mode's chrome, so a
   // card reports the same state wherever it renders — in chat, in the sidecar,
