@@ -1,6 +1,6 @@
 ---
 title: "Select a point in a figure, with the figure's state"
-status: draft
+status: active
 workstream: figure-point-select
 issues:
   - ../../../issues/features/2026-11-24-comment-on-a-figure-with-its-state.md
@@ -451,3 +451,23 @@ at, how to see it, and that the state is the page's record.
 
 Tests are written with each chunk; done means they pass. There is no data
 migration. The box deploy and the app build can ship in either order.
+
+## Review of the build
+
+codex gpt-6.2-sol reviewed the diff. These findings changed the work:
+
+- `pointAt` tests the image on screen. A paused figure redraws for a param
+  change before the tick its input hits use.
+- The host position skips the headings and paragraphs of other cards embedded
+  in the host.
+- Letting go over a control beside the drawing cancels the selection.
+- The hover check reads the handle's seed, not a copy of the recording.
+- The sent pill's tooltip names the host.
+
+Two were not changed:
+
+- A message can reach the agent before the state file is saved. The CLI's error
+  says to try once more. Holding the send would delay every message for a gap
+  that a new turn normally covers.
+- A figure hears the pointer leave its canvas in select mode. The pointer did
+  leave, so the figure's hover state stays right.

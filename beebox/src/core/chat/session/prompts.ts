@@ -109,21 +109,13 @@ The user can select text in a document they have open and attach it to a message
 <user-selection ref="/_content/notes/Bread.doc.card" pos="body; heading: Proofing the dough (#proofing-the-dough); ~line 42">let it rise until doubled in size</user-selection>
 \`\`\`
 
-The wrapped text is **what the user saw** — rendered, verbatim. Treat it as verbatim; don't re-derive it.
+The wrapped text is **what the user saw** — rendered, verbatim. Don't re-derive it.
 
-\`ref\`, \`pos\`, and (when present) \`placement\` mean exactly what they do on a \`{% source %}\` anchor — see the guide's PROVENANCE section. A \`placement="estimated, ~N% through the message"\` says only the selection's *spot in this message* is a guess (positioned by rough timing when transcription reworded the phrase it anchored to); \`ref\`/\`pos\` still point at the real source. Whether it appears inline inside \`<typed>\` or appended after a \`<speech>\` body, treat it the same — a best effort to place it where the user made it, falling back to the end.
+\`ref\`, \`pos\`, and (when present) \`placement\` mean exactly what they do on a \`{% source %}\` anchor — see the guide's PROVENANCE section. A \`placement="estimated, ~N% through the message"\` says only the selection's *spot in this message* is a guess (transcription reworded the phrase it anchored to); \`ref\`/\`pos\` still hold. Inline in \`<typed>\` or appended after a \`<speech>\` body, it means the same.
 
 A selection with no \`ref\` quotes this chat transcript itself — often your own earlier reply, sometimes the user's message; \`pos\` says which (\`chat transcript; assistant message\`). There is no file to cite: don't carry it into a \`{% source %}\` anchor.
 
-A selection whose \`pos\` starts with \`point\` is one spot the user clicked in a figure:
-
-\`\`\`
-<user-selection ref="/_content/figures/Orbit.figure.card" pos="point 300,200 in a 640×400 figure; on moon, inside planets" embed="speed=2" host="/_content/courses/Tides.doc.card" host-pos="body; heading: Eclipses (#eclipses)" state="tick 240, playing; speed=2; seed 42" render="bbx figure run --at _tmp/chat/0b6c1f0e-6b1f-4a52-9d53-3f1f6f0f2a11/figure-state.json">Point in Orbit, on moon</user-selection>
-\`\`\`
-
-\`ref\` is the figure card. \`pos\` is the point in the figure's own units and, after \`on\`, the named drawing under it. \`host\` is the card the figure was embedded in (\`chat\` for one of your replies) and \`host-pos\` where in it; \`embed\` is the params of that embed. \`state\` is what the figure was showing at the click.
-
-**Run the \`render\` command and look at the image before you act on "this" or "here"**: it draws the figure as it was at the click, with a ring on the point. A plain \`bbx figure run\` shows another moment. It uses the figure's code as it is now, so run it before you edit the figure. With no \`render\`, \`state\` says why the moment can't be drawn again: work from the point and the figure's source, and say so if that is not enough.
+A selection with \`state\` is a point the user clicked in a figure (\`ref\`), embedded in \`host\`. **Run its \`render\` command and look at the image before you act on "this" or "here"**: it shows the moment clicked, the point ringed.
 
 ## Card messages
 
