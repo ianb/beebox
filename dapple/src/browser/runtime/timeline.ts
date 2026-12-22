@@ -4,6 +4,7 @@
 // in the order the headless runner visits them (`positions`), so the state
 // they reach is the one a straight run reaches. A seek keeps the whole
 // recording; a new input at an earlier tick drops what came after it.
+import type { Vec2 } from "../../core/paint.js";
 import { TICKS_PER_SECOND } from "../../core/motion/clock.js";
 import type { ClickMsg, Msg } from "../../core/tea.js";
 import type { Schedule } from "../../core/wake.js";
@@ -63,6 +64,7 @@ export interface TimelineView {
   readonly furthest: number;
   seek(tick: number): void;
   recording(): FigureRecording;
+  targetsAt(point: Vec2): readonly string[];
 }
 
 /** The most ticks one seek plays forward past the furthest tick: an hour, so a wrong number cannot hang the page. */
@@ -114,6 +116,9 @@ export class Timeline implements TimelineView {
     const exact = this.#untimed || (!held && tick > 0);
     return { seed, tick, at: this.#untimed ? this.#applied : exact ? tick - 1 : tick, exact, params: { ...params }, inputs: this.lines() };
   }
+
+  /** The named drawings a press at `point` (canvas pixels) would hit now, innermost first. Nothing is recorded. */
+  targetsAt(point: Vec2): readonly string[] { return this.#host.hits.at(point).targets; }
 
   /** How many inputs the recording holds, folded or ahead. */
   get length(): number { return this.#log.length; }

@@ -1,4 +1,16 @@
+import { coords, logicalSizeOf } from "./canvas-dom.js";
 import type { FigureRecording, Runtime } from "./runtime/engine.js";
+
+/** A place in the figure (`MountHandle.pointAt`): the figure's own size and coordinates, and what a press there would hit. */
+export interface FigurePlace {
+  /** Whole canvas pixels, as the figure's pointer messages carry them. */
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  /** The named drawings there, innermost first. */
+  readonly targets: readonly string[];
+}
 
 export interface MountHandle {
   readonly soundtrack?: Runtime["soundtrack"];
@@ -43,6 +55,11 @@ export interface MountHandle {
   seek: (tick: number) => void;
   /** What replays to the state now, in a manifest moment's terms (`FigureRecording`); undefined before the figure runs. */
   recording: () => FigureRecording | undefined;
+  /**
+   * Where a DOM event is in the figure and the named drawings there, for a host that comments on a point. Reads only: the
+   * figure hears and records nothing. Undefined off the canvas and before the figure runs.
+   */
+  pointAt: (event: { readonly clientX: number; readonly clientY: number }) => FigurePlace | undefined;
   /** Stop the loop, free the GPU resources, detach listeners and remove everything the figure added. Idempotent; later calls do nothing. */
   dispose: () => void;
 }
@@ -51,6 +68,7 @@ export interface MountHandle {
 export interface HandleSource {
   accepts: Runtime["accepts"];
   runtime: () => Runtime | undefined;
+  canvas: HTMLCanvasElement;
   /** Whether the figure will start paused, for `paused` before it runs. */
   startsPaused: boolean;
   /** Run a call once the figure runs (now, when it does); dropped after dispose. */
@@ -65,7 +83,7 @@ export interface HandleSource {
 export function mountHandle(actions: Pick<MountHandle, "setParam" | "press" | "dispose">, source: HandleSource): MountHandle {
   const { whenRunning, refreshed } = source;
   // The transport's acts, for a host that builds its own controls: each waits until the figure runs.
-  const transport: Pick<MountHandle, "setPaused" | "restart" | "seek" | "recording"> = {
+  const transport: Pick<MountHandle, "setPaused" | "restart" | "seek" | "recording" | "pointAt"> = {
     setPaused: (paused) => {
       if (!paused) source.unlock();
       whenRunning((rt) => rt.setPaused(paused));
@@ -79,6 +97,14 @@ export function mountHandle(actions: Pick<MountHandle, "setParam" | "press" | "d
       refreshed();
     }),
     recording: () => source.runtime()?.timeline.recording(),
+    pointAt: (event) => {
+      const runtime = source.runtime();
+      const rect = source.canvas.getBoundingClientRect();
+      if (runtime === undefined || event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) return;
+      const { x, y } = coords(source.canvas, event);
+      const { width, height } = logicalSizeOf(source.canvas);
+      return { x, y, width, height, targets: [...runtime.timeline.targetsAt([x, y])] };
+    },
   };
   const handle = Object.assign(() => actions.dispose(), actions, transport, { accepts: source.accepts });
   // eslint-disable-next-line no-restricted-syntax -- defineProperties adds the live getters to the callable handle

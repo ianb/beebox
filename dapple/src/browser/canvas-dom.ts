@@ -101,7 +101,7 @@ export function shownScale(canvas: HTMLCanvasElement): { left: number; top: numb
 }
 
 /** Where a pointer or wheel event is, in whole logical canvas pixels. */
-export function coords(canvas: HTMLCanvasElement, e: MouseEvent): { x: number; y: number } {
+export function coords(canvas: HTMLCanvasElement, e: { readonly clientX: number; readonly clientY: number }): { x: number; y: number } {
   const s = shownScale(canvas);
   return { x: Math.round((e.clientX - s.left) * s.scaleX), y: Math.round((e.clientY - s.top) * s.scaleY) };
 }

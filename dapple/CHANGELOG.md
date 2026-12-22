@@ -5,6 +5,13 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- `MountHandle.pointAt(event)` returns where a DOM event is in the figure,
+  `{ x, y, width, height, targets }`, without the figure hearing it, and
+  `teaRun` takes `mark: [x, y]`, which rings that point in each image. With
+  `recording()`, a host can take a comment on a point of a figure and render
+  it again. The Bee Box owner, 21 December 2026: "If I click select, and
+  click in a dapple figure, it should share the figure and its state".
+
 - `size` may be a function of the params a figure starts with: `export
   const size = (p: ParamValues<typeof accepts.params>) => ({ width: 300,
   height: 40 * p.rows })`. It is called once, before `init`, with the
