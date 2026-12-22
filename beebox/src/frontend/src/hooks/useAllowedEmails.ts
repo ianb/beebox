@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import { skipToken, useMutation, useQuery } from "@tanstack/react-query";
 import { withBase } from "../api";
-import { trpc, trpcClient } from "../lib/trpc/client";
+import { useBoxName } from "./useBoxName";
+import { createPasswordResetLink, fetchAccountStatus } from "../lib/account-admin";
+import { trpc } from "../lib/trpc/client";
 import { errorMessage } from "@shared/error-guards";
 
 export interface ResetLink {
@@ -11,9 +14,16 @@ export interface ResetLink {
 
 /** State and mutation handlers for the allowed-users admin section. */
 export function useAllowedEmails() {
+  const { boxSlug } = useBoxName();
   const configQuery = trpc.admin.boxConfig.useQuery();
   const updateMutation = trpc.admin.updateBoxConfig.useMutation();
-  const resetMutation = trpc.admin.createPasswordReset.useMutation();
+  const allowedEmails = configQuery.data?.allowedEmails;
+  const accountsQuery = useQuery({
+    queryKey: ["auth", "account-status", allowedEmails],
+    queryFn: allowedEmails === undefined ? skipToken : () => fetchAccountStatus(allowedEmails),
+    retry: false,
+  });
+  const resetMutation = useMutation({ mutationFn: createPasswordResetLink });
   const utils = trpc.useUtils();
   const [emails, setEmails] = useState<string[]>([]);
   const [newEmail, setNewEmail] = useState("");
@@ -59,8 +69,8 @@ export function useAllowedEmails() {
       setChecking(true);
       setLocalError(null);
       try {
-        const status = await trpcClient.admin.localAccountStatus.query({ email });
-        if (status.exists) {
+        const { accounts } = await fetchAccountStatus([email]);
+        if (accounts.length > 0) {
           setPendingExistingEmail(email);
           return;
         }
@@ -83,14 +93,15 @@ export function useAllowedEmails() {
     resetMutation.reset();
     setResettingEmail(email);
     try {
-      const result = await resetMutation.mutateAsync({ email });
+      const result = await resetMutation.mutateAsync({ box: boxSlug, email });
       setResetLink({
         email,
         url: `${window.location.origin}${withBase(result.resetPath)}`,
         expiresAt: result.expiresAt,
       });
     } catch (_error) {
-      await utils.admin.boxConfig.invalidate();
+      // Either half may be stale: the box's list or the accounts.
+      await Promise.all([utils.admin.boxConfig.invalidate(), accountsQuery.refetch()]);
     } finally {
       setResettingEmail(null);
     }
@@ -98,6 +109,7 @@ export function useAllowedEmails() {
 
   return {
     configQuery,
+    accountsQuery,
     updateMutation,
     resetMutation,
     emails,

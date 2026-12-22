@@ -1,4 +1,4 @@
-// # Auth capability store (`auth-capabilities.ts`)
+// # Auth capability store (`routes/auth/capabilities.ts`)
 //
 // Invite URLs carry a random bearer token, but the machine-local store retains
 // only its SHA-256 hash. The store is shared by the box child that mints an invite
@@ -18,7 +18,7 @@ import {
   authCapabilityStorePath,
   mintAuthInvite,
   mintAuthPasswordReset,
-} from "../../src/webapp/auth-capabilities.js";
+} from "../../../../src/webapp/routes/auth/capabilities.js";
 
 async function rejectionName(fn: () => Promise<unknown>) {
   try {
@@ -29,10 +29,10 @@ async function rejectionName(fn: () => Promise<unknown>) {
   }
 }
 
-const PACKAGE_ROOT = join(import.meta.dirname, "../..");
+const PACKAGE_ROOT = join(import.meta.dirname, "../../../..");
 
 async function consumeInChild(token: string) {
-  const code = "const { consumeAuthInvite } = await import(\"./src/webapp/auth-capabilities.ts\"); console.log((await consumeAuthInvite({ token: process.env.TEST_INVITE_TOKEN })).status);";
+  const code = "const { consumeAuthInvite } = await import(\"./src/webapp/routes/auth/capabilities.ts\"); console.log((await consumeAuthInvite({ token: process.env.TEST_INVITE_TOKEN })).status);";
   const child = spawn(process.execPath, ["--import", "tsx", "--input-type=module", "--eval", code], {
     cwd: PACKAGE_ROOT,
     env: { ...process.env, TEST_INVITE_TOKEN: token },

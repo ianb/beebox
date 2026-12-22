@@ -2579,7 +2579,7 @@ private struct SelectionAttachmentList: View {
                         Button {
                             onOpen(selection)
                         } label: {
-                            Label(selection.sourceLabel, systemImage: "text.quote")
+                            Label(selection.sourceLabel, systemImage: selection.figure == nil ? "text.quote" : "scope")
                                 .font(.caption)
                                 .lineLimit(1)
                         }
@@ -2616,9 +2616,23 @@ private struct SelectionDetailView: View {
                     Text(selection.position)
                         .foregroundStyle(.secondary)
                 }
-                Section("Selected text") {
-                    Text(selection.text)
-                        .textSelection(.enabled)
+                if let figure = selection.figure {
+                    Section("Figure at that moment") {
+                        Text(figure.state)
+                            .textSelection(.enabled)
+                    }
+                    if let host = figure.host {
+                        Section("Embedded in") {
+                            Text(host.ref ?? "Chat")
+                            Text(host.position)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                } else {
+                    Section("Selected text") {
+                        Text(selection.text)
+                            .textSelection(.enabled)
+                    }
                 }
             }
             .navigationTitle("Selection")

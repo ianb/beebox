@@ -109,11 +109,13 @@ The user can select text in a document they have open and attach it to a message
 <user-selection ref="/_content/notes/Bread.doc.card" pos="body; heading: Proofing the dough (#proofing-the-dough); ~line 42">let it rise until doubled in size</user-selection>
 \`\`\`
 
-The wrapped text is **what the user saw** — rendered, verbatim. Treat it as verbatim; don't re-derive it.
+The wrapped text is **what the user saw** — rendered, verbatim. Don't re-derive it.
 
-\`ref\`, \`pos\`, and (when present) \`placement\` mean exactly what they do on a \`{% source %}\` anchor — see the guide's PROVENANCE section. A \`placement="estimated, ~N% through the message"\` says only the selection's *spot in this message* is a guess (positioned by rough timing when transcription reworded the phrase it anchored to); \`ref\`/\`pos\` still point at the real source. Whether it appears inline inside \`<typed>\` or appended after a \`<speech>\` body, treat it the same — a best effort to place it where the user made it, falling back to the end.
+\`ref\`, \`pos\`, and (when present) \`placement\` mean exactly what they do on a \`{% source %}\` anchor — see the guide's PROVENANCE section. A \`placement="estimated, ~N% through the message"\` says only the selection's *spot in this message* is a guess (transcription reworded the phrase it anchored to); \`ref\`/\`pos\` still hold. Inline in \`<typed>\` or appended after a \`<speech>\` body, it means the same.
 
 A selection with no \`ref\` quotes this chat transcript itself — often your own earlier reply, sometimes the user's message; \`pos\` says which (\`chat transcript; assistant message\`). There is no file to cite: don't carry it into a \`{% source %}\` anchor.
+
+A selection with \`state\` is a point the user clicked in a figure (\`ref\`), embedded in \`host\`. **Run its \`render\` command and look at the image before you act on "this" or "here"**: it shows the moment clicked, the point ringed.
 
 ## Card messages
 

@@ -48,6 +48,9 @@ If you are trying to authenticate so you can test something: stop and ask them
 instead. Needing credentials you were not given is a question for a human, not
 an obstacle to work around.`;
 
+/** What `add-user` prints after creating the account: it opens no box yet. */
+const nextStep = (email: string) => `Next: on each box this person may open, add ${email} under Admin → Allowed users. An account alone opens no box.`;
+
 async function passwordFile(password: string) {
   const file = join(dir, `pw-${Math.random().toString(36).slice(2)}.txt`);
   await writeFile(file, `${password}\n`);
@@ -110,7 +113,7 @@ void test("Create the first (owner) user, then list", async (t) => {
   const added = await runCaptured(() =>
     runAddUser({ agentConfirmed: true,  email: "Member@Example.com", name: "Member Person", passwordFile: memberPw })
   );
-  t.check(added, { logs: ["Added member member@example.com (Member Person)."], errors: [], exitCode: undefined });
+  t.check(added, { logs: ["Added member member@example.com (Member Person).", nextStep("member@example.com")], errors: [], exitCode: undefined });
 
   const afterAdd = await runCaptured(() => { runList(); });
   t.check(afterAdd, {
@@ -176,4 +179,25 @@ void test("Create the first (owner) user, then list", async (t) => {
 
   const listedUnguarded = await runCaptured(() => { runList(); });
   t.check(listedUnguarded, { logs: [str`owner	owner@example.com	Owner Person	${isoDate()}`], errors: [], exitCode: undefined });
+});
+
+// ## `add-user` creates the first account when the owner signs in with Google
+void test("add-user creates the first account for a configured owner, and refuses with no owner", async (t) => {
+  const previous = process.env.BBX_AUTH_FILE;
+  process.env.BBX_AUTH_FILE = join(dir, "google-owner-auth.json");
+  t.teardown(() => {
+    process.env.BBX_AUTH_FILE = previous;
+    delete process.env.BBX_OWNER_EMAIL;
+  });
+  const add = async () => {
+    const file = await passwordFile("kiosk-password");
+    return runCaptured(() => runAddUser({ agentConfirmed: true, email: "kiosk@example.com", name: "Kiosk", passwordFile: file }));
+  };
+  t.check(await add(), {
+    logs: [],
+    errors: ["No owner exists yet. Create one with `bbx engine auth create-user`, or set BBX_OWNER_EMAIL if the owner signs in with Google (on a server, load the hub's env file first)."],
+    exitCode: 1,
+  });
+  process.env.BBX_OWNER_EMAIL = "owner@example.com";
+  t.check(await add(), { logs: ["Added member kiosk@example.com (Kiosk).", nextStep("kiosk@example.com")], errors: [], exitCode: undefined });
 });

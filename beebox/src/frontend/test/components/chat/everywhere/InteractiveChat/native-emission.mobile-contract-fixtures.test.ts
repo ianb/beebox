@@ -380,14 +380,14 @@ function validateSpeechKeyword(fx: Fixture): Verdict {
 // rejects the whole payload, and an unknown version gets a version-specific
 // reason. Payloads without `version` retain the documented legacy leniency.
 void test("V2 is strict:", async (t) => {
-  await t.checkText(runFamily("emission", validateEmission), "{\"family\":\"emission\",\"cases\":15,\"pass\":15}");
+  await t.checkText(runFamily("emission", validateEmission), "{\"family\":\"emission\",\"cases\":17,\"pass\":17}");
 });
 
 // ## composer-command
 //
 // The web-to-native selection command uses one versioned, strict shape.
 void test("The web-to-native selection command uses one versioned, strict shape.", async (t) => {
-  await t.checkText(runFamily("composer-command", validateComposerCommand), "{\"family\":\"composer-command\",\"cases\":9,\"pass\":9}");
+  await t.checkText(runFamily("composer-command", validateComposerCommand), "{\"family\":\"composer-command\",\"cases\":11,\"pass\":11}");
 });
 
 // V2 adds `kind`-discriminated payloads without disturbing V1, which installed iOS

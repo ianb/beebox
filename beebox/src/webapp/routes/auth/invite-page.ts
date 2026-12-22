@@ -12,6 +12,16 @@ export function renderInviteUnavailablePage(): string {
   });
 }
 
+/** A failure that may pass: the link can still be good. */
+export function renderInviteRetryPage(): string {
+  return pageShell({
+    title: "Bee Box — Invite could not be checked",
+    body:
+      "<h1>Something went wrong</h1>" +
+      '<p class="hint">The server could not accept this invitation right now. Open the link again in a minute. If it still fails, ask the owner for a new link.</p>',
+  });
+}
+
 export function renderInvitePage(options: {
   prefix: string;
   token: string;
@@ -47,7 +57,7 @@ export function renderInvitePartialPage(email: string): string {
     title: "Bee Box — Account created",
     body:
       "<h1>Account created, access incomplete</h1>" +
-      `<p>Your account for <strong>${escapeHtml(email)}</strong> was created, but box access could not be saved.</p>` +
+      `<p>Your account for <strong>${escapeHtml(email)}</strong> was created, but box access could not be confirmed.</p>` +
       '<p class="hint">Contact the box owner and give them this email address. This invite cannot be reused.</p>',
   });
 }

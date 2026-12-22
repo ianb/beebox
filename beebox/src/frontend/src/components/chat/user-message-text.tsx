@@ -15,6 +15,8 @@ import { cardTarget } from "./workspace/use-open-beside/hook";
 const REF_ATTR_RE = /\bref="([^"]*)"/i;
 const POSITION_ATTR_RE = /\bpos="([^"]*)"/i;
 const PLACEMENT_ATTR_RE = /\bplacement="([^"]*)"/i;
+const STATE_ATTR_RE = /\bstate="([^"]*)"/i;
+const HOST_ATTR_RE = /\bhost="([^"]*)"/i;
 
 function readAttr(attrs: string, re: RegExp): string {
   const match = re.exec(attrs)?.[1];
@@ -28,8 +30,9 @@ function docBasename(ref: string): string {
 }
 
 /** Pill shown in a sent user message for an attached document selection. */
-function MessageSelectionPill({ text, sourceRef, position, placement }: { text: string; sourceRef: string; position: string; placement: string }) {
-  const titleParts = [`"${text}"`, docBasename(sourceRef)];
+function MessageSelectionPill({ text, sourceRef, position, placement, state, host }: { text: string; sourceRef: string; position: string; placement: string; state: string; host: string }) {
+  // A point in a figure carries its state; its text is a label, not a quote.
+  const titleParts = state === "" ? [`"${text}"`, docBasename(sourceRef)] : [text, state, ...(host === "" ? [] : [`in ${host === "chat" ? "the chat" : docBasename(host)}`])];
   if (position !== "") titleParts.push(position);
   if (placement !== "") titleParts.push(placement);
   return (
@@ -40,7 +43,7 @@ function MessageSelectionPill({ text, sourceRef, position, placement }: { text: 
       <svg className="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h4m3 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
       </svg>
-      <span className="truncate max-w-[12rem]">{snippet(text, 32)}</span>
+      <span className="truncate max-w-[12rem]">{state === "" ? snippet(text, 32) : text}</span>
     </span>
   );
 }
@@ -74,7 +77,7 @@ type MessagePart =
   | { type: "text"; value: string }
   | { type: "card"; text: string; cardRef: string }
   | { type: "send"; phrase: string }
-  | { type: "selection"; text: string; sourceRef: string; position: string; placement: string }
+  | { type: "selection"; text: string; sourceRef: string; position: string; placement: string; state: string; host: string }
   | { type: "unsure"; word: string };
 
 export function UserMessageText({ text, attachedFileIds }: { text: string; attachedFileIds?: ReadonlySet<number> }) {
@@ -124,6 +127,8 @@ export function UserMessageText({ text, attachedFileIds }: { text: string; attac
         sourceRef: readAttr(attrs, REF_ATTR_RE),
         position: readAttr(attrs, POSITION_ATTR_RE),
         placement: readAttr(attrs, PLACEMENT_ATTR_RE),
+        state: readAttr(attrs, STATE_ATTR_RE),
+        host: readAttr(attrs, HOST_ATTR_RE),
       });
     }
     lastIndex = match.index + match[0].length;
@@ -147,7 +152,7 @@ export function UserMessageText({ text, attachedFileIds }: { text: string; attac
           return <CardMessagePart key={i} text={p.text} cardRef={p.cardRef} />;
         }
         if (p.type === "selection") {
-          return <MessageSelectionPill key={i} text={p.text} sourceRef={p.sourceRef} position={p.position} placement={p.placement} />;
+          return <MessageSelectionPill key={i} text={p.text} sourceRef={p.sourceRef} position={p.position} placement={p.placement} state={p.state} host={p.host} />;
         }
         if (p.type === "unsure") {
           // Subtle mark for a word the transcriber had low acoustic

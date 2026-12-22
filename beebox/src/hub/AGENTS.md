@@ -31,6 +31,16 @@ The same posture applies one level down: what a box's *own* subprocesses
 every connector credential. Keep the two lists' overlapping entries in sync by
 hand.
 
+## The hub owns the account stores
+
+The account store and the invite/reset link store belong to the hub's user. A
+box process must not mint, read or check accounts: the Admin page calls the
+login surface (`webapp/routes/auth/account-admin.ts`), and invite acceptance
+asks the box to update its own config (`server/box-grant.ts`). The hub removes
+`bbx_session` from every request to a box, so a box never holds a cookie it
+could replay here. `test/hub/server.split-homes.test.ts` runs a box and a hub
+with separate homes.
+
 ## Base prefix behind the hub
 
 The hub strips `x-bbx-base-prefix` from every request. It sets the header to

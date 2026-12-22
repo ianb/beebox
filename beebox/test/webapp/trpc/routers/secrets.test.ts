@@ -404,8 +404,8 @@ void test("A box member who is not the owner gets nothing, not even the list of 
   // Other owner surfaces are unchanged — the same open-access context still reaches
   // them:
 
-  const account = await open.admin.localAccountStatus({ email: "nobody@example.com" });
-  t.check(account, { exists: false });
+  const config = await open.admin.boxConfig();
+  t.check(config.allowedEmails, []);
 });
 
 // ## Adding from a box's own page makes it that box's in the same write

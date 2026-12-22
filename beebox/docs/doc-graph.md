@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-22T04:08:44Z
-Total documents: 788
+Generated: 2026-12-22T04:55:05Z
+Total documents: 790
 
 ## Issues
 
@@ -27,7 +27,6 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/card-self-refs.md** — "Card self-refs: attach-scope repair, bbx mv fixes, lock guard vocabulary" (367 lines) · shipped history · implemented
 - **docs/implemented-plans/chat-activity-stages.md** — "Chat activity row shows stages, and Codex steps get real labels" (381 lines) · shipped history · implemented
 - **docs/implemented-plans/chat-composer-rerender.md** — "Plan: stop composer keystrokes from re-rendering chat history" (163 lines) · shipped history · implemented
-- **docs/implemented-plans/chat-large-files.md** — "Attach files up to 1 GB to a chat message" (181 lines) · shipped history · implemented
 - **docs/implemented-plans/chat-persona.md** — "Persona spans in chat replies" (277 lines) · shipped history · implemented
 - **docs/implemented-plans/chat-upload-failures.md** — "Chat file upload: refuse too-large files, end every failure visibly" (173 lines) · shipped history · implemented
 - **docs/implemented-plans/codex-diagnostic-parity.md** — "Provider-aware agent diagnostics" (168 lines) · shipped history · implemented
@@ -123,6 +122,7 @@ These documents are not referenced by any other document.
 - **docs/plans/display-path-guard.subplan.md** — "Display-form path guard" (118 lines) · proposal · draft
 - **docs/plans/gmail-admission-and-preparation.review.md** — "Plan Engineering Review — Gmail admission and preparation" (88 lines) · plan review
 - **docs/plans/google-owner-member-credentials.md** — "Google owners can administer local member credentials" (312 lines) · proposal · partial
+- **docs/plans/hub-owned-accounts.md** — "Account administration runs in the process that owns the account store" (346 lines) · proposal · partial
 - **docs/plans/ios-app-intent-capture.implementation.review.md** — "iOS quick capture implementation review" (100 lines) · plan review
 - **docs/plans/ios-app-intent-capture.review.md** — "Plan Engineering Review — iOS quick capture" (118 lines) · plan review
 - **docs/plans/ios-native-capture-mode.review.md** — "Plan Engineering Review — Native iOS capture mode" (472 lines) · plan review
@@ -273,6 +273,7 @@ Referenced by:
 - docs/implemented-plans/exhibits-rethink.md:90 (mention) — (about 90 lines) and gains the phrasing section (about 25); root `AGENTS.md`
 - docs/implemented-plans/extfile-card.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/feedback-as-cards.md:11 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
+- docs/implemented-plans/figure-point-select.md:341 (mention) — its renderer and doc names. Live docs still said otherwise (fixed in 33c09e13e): root `AGENTS.md`
 - docs/implemented-plans/file-layout.check.subplan.md:10 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/file-layout.md:10 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/finish-preflight-tested-delta.md:47 (mention) — - Root `AGENTS.md`: agent and skill files only grow unless pruned; the
@@ -1066,6 +1067,7 @@ Referenced by:
 - docs/implemented-plans/docs-reorg.gap-analysis.md:166 (mention) — `docs/adding-api-endpoints.md`, `docs/asset-manifests.md`,
 - docs/implemented-plans/docs-reorg.md:151 (mention) — - **Skill-promotion candidates**: `adding-api-endpoints.md` (tRPC-vs-REST
 - docs/plans/chat-search.md:218 (mention) — (`docs/adding-api-endpoints.md`); chat search is chat-domain, not
+- docs/plans/hub-owned-accounts.md:77 (mention) — - `docs/adding-api-endpoints.md`: tRPC is the default. The hub has no tRPC
 - docs/plans/ios-native-capture-mode.md:32 (mention) — - `docs/adding-api-endpoints.md`: capture uploads remain raw Fastify because
 - docs/plans/search-card.md:99 (mention) — point. `beebox/docs/adding-api-endpoints.md` specifies tRPC for normal read
 - ../.claude/skills/bbx-guide-api/SKILL.md:9 (mention) — checklist lives in `beebox/docs/adding-api-endpoints.md` — follow
@@ -1931,7 +1933,7 @@ References:
 
 #### docs/mobile-contract.md
 
-Title: "Cross-Platform Mobile Contract" | 1976 lines | current reference
+Title: "Cross-Platform Mobile Contract" | 1984 lines | current reference
 
 Referenced by:
 - AGENTS.md:71 (link) — Use the [topic index](docs/guides.md) to find a guide, and [docs/README.md](docs/README.md) for documentation organizati
@@ -2035,6 +2037,7 @@ Referenced by:
 - ../issues/features/2026-10-07-mac-companion-app.md:31 (mention) — the selections the iOS composer already carries (`beebox/docs/mobile-contract.md`,
 - ../issues/features/2026-10-08-web-warns-when-ios-app-is-out-of-date.md:35 (mention) — (`beebox/docs/mobile-contract.md`) should also count, since a contract change
 - ../issues/features/2026-11-12-chat-shows-who-is-typing-or-speaking.md:29 (mention) — so iOS typing needs a native→web bridge message (`beebox/docs/mobile-contract.md`).
+- ../issues/features/2026-12-21-ios-attach-files-over-50-mb-in-chat.md:27 (mention) — app in the background. `beebox/docs/mobile-contract.md` says native never calls
 - ../research/embedded-browser/beebox-today.md:83 (mention) — - Mobile: the iOS app is a WKWebView of the web app (`ios-app/BeeBox/Views/ChatWebView.swift`); contract in `beebox/docs
 - ../research/installable-app/tailscale.md:103 (mention) — (`beebox/docs/mobile-contract.md` §1.1). A box-owned node gives that URL a
 - ../research/modern-web-guidance/audit/a11y-html-ux.md:462 (mention) — - Safe-area: `viewport-fit=cover` absent from `index.html`; the one `env(safe-area-inset-bottom)` at `chat/everywhere/In
@@ -2093,7 +2096,7 @@ Referenced by:
 - docs/implemented-plans/doc-structure-prompts.md:83 (mention) — `model-policy.md` (a box configuration subject), the agent guide sources,
 - docs/implemented-plans/model-engine-policy.md:48 (mention) — passes. The reference doc is `docs/model-policy.md`.
 - docs/implemented-plans/openrouter-chat-models.md:389 (mention) — - `docs/model-policy.md` gains an OpenRouter section covering: what adding a
-- docs/mobile-contract.md:1023 (mention) — > (`docs/model-policy.md`). Both are optional and absence means the box's
+- docs/mobile-contract.md:1031 (mention) — > (`docs/model-policy.md`). Both are optional and absence means the box's
 - docs/pi-engine.md:8 (link) — [model-policy](model-policy.md).
 - docs/plans/agent-docs.md:371 (mention) — `model-policy.md`, `chat-schedules.md`.
 - docs/plans/box-glm-provider.md:78 (mention) — prevent (`docs/model-policy.md`: "the resolver … cannot produce a name the
@@ -2273,7 +2276,7 @@ Referenced by:
 - docs/implemented-plans/questions-later-and-figure-it-out.md:519 (mention) — 7. Docs: `docs/questions.md` (Later, provisional, the review),
 - docs/implemented-plans/todo-annotation.md:68 (mention) — (`docs/questions.md`) as the in-house proof that a pending-intent mechanism
 - docs/landmarks.md:74 (mention) — **`openers`** (zero or more strings) — one-line first moves, phrased from the person's side. They show as buttons on an
-- docs/mobile-contract.md:1032 (mention) — A question beside the chat travels as `openCard`, like any card (`docs/questions.md`, "Surfacing");
+- docs/mobile-contract.md:1040 (mention) — A question beside the chat travels as `openCard`, like any card (`docs/questions.md`, "Surfacing");
 - docs/plans/agent-docs.md:370 (mention) — `triage.md`, `questions.md`, `landmarks.md`, `procedure-implementation.md`,
 - docs/plans/shared-browser-ask.subplan.md:86 (mention) — - **Rejected reuse: question cards** (`docs/questions.md`). They are for durable decisions with learning, in a queue. Th
 - docs/plans/shared-browser.md:52 (mention) — - Acting in a logged-in account (send, post, buy, delete, change settings) starts as **confirmation**: box guidance tell
@@ -2468,6 +2471,7 @@ Referenced by:
 - docs/implemented-plans/remove-telegram.md:158 (mention) — `docs/connectors.md`, `docs/notifications.md`, `docs/security-overview.md`,
 - docs/implemented-plans/webapp-production-mode.md:242 (mention) — `security-overview.md` alone unless the rubric finds a reader-facing posture
 - docs/plans/agent-docs.md:298 (mention) — them; `security-overview.md` and `scheduler.md` both carry such links
+- docs/plans/hub-owned-accounts.md:238 (link) — Still to do: [the security overview](../security-overview.md) and
 - docs/plans/public-site.md:281 (mention) — `llms.txt` indexing the machine-facing files (agent-install.md, security-overview.md
 - docs/plans/publish-sites-admin.md:43 (mention) — - **Human control of public content.** The existing plan says a publication bundle is “fully public content” regardless
 - docs/security-report.md:189 (link) — The exhaustive accounting behind [security-overview.md](security-overview.md). An agent
@@ -2524,6 +2528,7 @@ Referenced by:
 - docs/implemented-plans/webapp-production-mode.md:230 (mention) — `docs/security-report.md:107` says `/api/external` is never mounted on a
 - docs/plans/agent-docs.md:385 (mention) — `security-report.md`, `prompt-*.md`, `chat-scroll-testing.md`,
 - docs/plans/dapple-box-figures.subplan.md:470 (mention) — of `bbx-host-apt.smoke.sh` and its line in `docs/security-report.md`
+- docs/plans/hub-owned-accounts.md:239 (link) — [the security report](../security-report.md) do not yet describe this change.
 - docs/plans/per-box-units.subplan.md:29 (mention) — (`docs/security-report.md:531`) unchanged with a different group name.
 - docs/plans/publication-approval-card.md:23 (mention) — The card schema adds a new vocabulary, so follow `beebox/docs/cards/schemas.md` and the additive-schema rule in `bbx-gui
 - docs/plans/shared-browser.md:89 (mention) — - **Cross-box isolation is zero-exception.** `docs/security-report.md:546`: *"every path input in the route and tRPC inv
@@ -3251,7 +3256,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 72 lines | current reference
+Title: "What's new in Bee Box" | 76 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -3482,7 +3487,7 @@ Referenced by:
 - docs/design/trust.md:53 (link) — [`../chat/quick-chat.md`](../chat/quick-chat.md)). The record is kept so an
 - docs/implemented-plans/clerk-quick-send.md:54 (mention) — today (`docs/chat/quick-chat.md`, "The box screen"). The page toast says
 - docs/landmarks.md:254 (link) — [Quick chat](chat/quick-chat.md#the-box-screen)). Next is **Find a
-- docs/mobile-contract.md:1348 (mention) — `page: {title,url}`: a page sent from the Clerk (`clerk.send`, `docs/chat/quick-chat.md`),
+- docs/mobile-contract.md:1356 (mention) — `page: {title,url}`: a page sent from the Clerk (`clerk.send`, `docs/chat/quick-chat.md`),
 - docs/plans/box-screen.md:376 (mention) — 9. Docs: `docs/chat/quick-chat.md`, `docs/box/quick-chat.md`, the landmarks and navigation references, `mobile-contract.
 - docs/plans/chat-routing.md:20 (link) — [Quick chat](../chat/quick-chat.md). Live evaluation of routing quality is
 - docs/plans/gmail-admission-and-preparation.md:26 (link) — [`chat/quick-chat.md`](../chat/quick-chat.md); the older combined issue should be
@@ -3664,7 +3669,7 @@ Referenced by:
 - docs/implemented-plans/google-auth-reauth-health.md:129 (mention) — 7. **Docs** — `docs/connectors/google-auth.md` troubleshooting, `docs/server/health-checks.md`.
 - docs/implemented-plans/small-dependency-sweep.md:106 (mention) — `beebox/docs/connectors/google-auth.md:79-84,144`,
 - docs/server.md:25 (link) — - Google OAuth credentials: [Google setup](connectors/google-auth.md).
-- docs/server/configuration.md:194 (link) — Create the OAuth client as in [Google setup](../connectors/google-auth.md) with the
+- docs/server/configuration.md:219 (link) — Create the OAuth client as in [Google setup](../connectors/google-auth.md) with the
 - docs/server/health-checks.md:197 (link) — in [`google-setup.md`](../connectors/google-auth.md#token-expired--invalid_grant); design
 - ../issues/decisions/2026-07-28-byo-google-oauth-self-host-story.md:25 (mention) — - `docs/connectors/google-auth.md` already walks an operator through consent screen +
 - ../issues/features/2026-10-08-gmail-forwarding-as-the-read-path.md:15 (mention) — (`beebox/docs/connectors/google-auth.md`). A shipped vendor client does not
@@ -4066,8 +4071,8 @@ Referenced by:
 - docs/chat-presence.md:57 (mention) — the activity log (`docs/implemented-plans/activity-log.md`).
 - docs/plans/chat-typing-indicators.md:107 (mention) — active: { email, doing }[] }`, everyone else in the room composing. Named "composing", not "activity", so it is never mi
 - docs/security-report.md:677 (mention) — `docs/implemented-plans/activity-log.md` Track A) is API hygiene, not enforcement.
+- ../issues/closed/features/2026-11-24-comment-on-a-figure-with-its-state.md:18 (mention) — - The activity log (`beebox/docs/implemented-plans/activity-log.md`) already records each handled event from a dapple fi
 - ../issues/decisions/2026-11-13-isolate-view-and-figure-code.md:23 (mention) — Removing write helpers from figures (`beebox/docs/implemented-plans/activity-log.md`,
-- ../issues/features/2026-11-24-comment-on-a-figure-with-its-state.md:15 (mention) — - The activity log (`beebox/docs/implemented-plans/activity-log.md`) already records each handled event from a dapple fi
 
 References:
 - → ../issues/decisions/2026-11-13-view-file-writes-too-broad.md (frontmatter)
@@ -4789,7 +4794,7 @@ Title: "Bulk file upload" | 468 lines | shipped history | implemented
 
 Referenced by:
 - docs/box-layout.md:161 (mention) — `docs/implemented-plans/bulk-file-upload.md`; agent duties:
-- docs/mobile-contract.md:1055 (mention) — `docs/implemented-plans/bulk-file-upload.md` §4 deferred). Neither may assume it is the only
+- docs/mobile-contract.md:1063 (mention) — `docs/implemented-plans/bulk-file-upload.md` §4 deferred). Neither may assume it is the only
 - docs/plans/chat-photo-batch-upload.md:36 (link) — [bulk-file-upload](../implemented-plans/bulk-file-upload.md) — the iOS native
 - ../issues/closed/bugs/2026-07-27-bulk-upload-arbitrary-ext-gitignore.md:16 (mention) — Surfaced building Track 1 chunk 1 of `docs/plans/bulk-file-upload.md`.
 
@@ -5145,9 +5150,12 @@ References:
 - → docs/engineering-principles.md (mention)
 - → docs/mobile-contract.md (mention)
 
-#### docs/implemented-plans/chat-large-files.md **[ORPHAN]**
+#### docs/implemented-plans/chat-large-files.md
 
 Title: "Attach files up to 1 GB to a chat message" | 181 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/features/2026-12-21-ios-attach-files-over-50-mb-in-chat.md:21 (link) — [the plan](../../beebox/docs/implemented-plans/chat-large-files.md): ask before
 
 References:
 - → ../issues/closed/features/2026-12-21-attach-files-over-50-mb-in-chat.md (frontmatter)
@@ -6816,6 +6824,22 @@ References:
 - → ../issues/closed/bugs/2026-07-18-dapple-figure-post-merge-followup.md (frontmatter)
 - → docs/implemented-plans/agent-changes.md (mention)
 
+#### docs/implemented-plans/figure-point-select.md
+
+Title: "Select a point in a figure, with the figure's state" | 475 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/closed/features/2026-11-24-comment-on-a-figure-with-its-state.md:11 (mention) — **Closed (implemented, 2026-12-21):** Built as a selection, per beebox/docs/implemented-plans/figure-point-select.md (9a
+
+References:
+- → ../issues/closed/features/2026-11-24-comment-on-a-figure-with-its-state.md (frontmatter)
+- → ../issues/closed/features/2026-11-24-comment-on-a-figure-with-its-state.md (link)
+- → ../issues/features/2026-12-20-dapple-features-the-figure-card-could-surface.md (link)
+- → ../issues/features/2026-11-28-view-cannot-drive-an-embedded-figure.md (link)
+- → ../issues/features/2026-12-10-dapple-cli-run-cannot-write-one-chosen-frame.md (link)
+- → ../issues/features/2026-11-06-selection-visual-sharing-mode.md (link)
+- → AGENTS.md (mention)
+
 #### docs/implemented-plans/file-layout.check.subplan.md **[ORPHAN]**
 
 Title: "Layout check: the script that enforces the file-layout rules" | 184 lines | shipped history | implemented
@@ -7100,7 +7124,7 @@ Title: "HQ transcription for every dictated message" | 109 lines | shipped histo
 Referenced by:
 - docs/chat/composer.md:72 (mention) — Every voice send with a recording requests the HQ pass (`docs/implemented-plans/hq-always.md`);
 - docs/implemented-plans/ios-quick-chat-hq.md:11 (link) — ([hq-always](hq-always.md)). The iOS box-screen quick chat composer is the one
-- docs/mobile-contract.md:427 (mention) — `<speech stt="live">` (`docs/implemented-plans/hq-always.md`). `hqFallback:true` is still accepted and
+- docs/mobile-contract.md:428 (mention) — `<speech stt="live">` (`docs/implemented-plans/hq-always.md`). `hqFallback:true` is still accepted and
 - docs/unimplemented-plans/sticky-hq-ios-parity.md:4 (frontmatter) — superseded-by: ../implemented-plans/hq-always.md
 - docs/unimplemented-plans/sticky-hq-ios-parity.md:11 (link) — > **Superseded 2026-10-09** by [hq-always](../implemented-plans/hq-always.md): every
 - ../issues/bugs/2026-09-21-typed-text-lost-when-hq-lands-after-a-recording-error.md:13 (mention) — > the HQ pass (`beebox/docs/implemented-plans/hq-always.md`), so the HQ wait this bug lives
@@ -7202,7 +7226,7 @@ No references in or out.
 Title: "iOS audio retranscription" | 170 lines | shipped history | implemented
 
 Referenced by:
-- docs/mobile-contract.md:785 (mention) — `docs/implemented-plans/ios-audio-retranscription.md`.
+- docs/mobile-contract.md:793 (mention) — `docs/implemented-plans/ios-audio-retranscription.md`.
 - ../issues/closed/bugs/2026-08-19-ios-dictated-messages-cannot-be-retranscribed.md:6 (frontmatter) — design: ../../../beebox/docs/implemented-plans/ios-audio-retranscription.md
 - ../issues/closed/bugs/2026-08-19-ios-dictated-messages-cannot-be-retranscribed.md:104 (link) — [iOS audio retranscription](../../../beebox/docs/implemented-plans/ios-audio-retranscription.md).
 
@@ -7231,7 +7255,7 @@ References:
 Title: "iOS box screen: an accurate chat list while the box sleeps, and an honest one when it cannot answer" | 242 lines | shipped history | implemented
 
 Referenced by:
-- docs/mobile-contract.md:1382 (mention) — (`docs/implemented-plans/ios-box-screen-stale-list.md`).
+- docs/mobile-contract.md:1390 (mention) — (`docs/implemented-plans/ios-box-screen-stale-list.md`).
 - ../issues/bugs/2026-10-26-ios-shows-stale-chat-when-box-is-asleep.md:42 (mention) — Plan: `beebox/docs/implemented-plans/ios-box-screen-stale-list.md`. The box screen
 
 References:
@@ -7288,7 +7312,7 @@ Title: "On-device HQ for iOS quick chat thoughts" | 236 lines | shipped history 
 
 Referenced by:
 - docs/implemented-plans/hq-always.md:83 (link) — | iOS quick chat (box screen) | on-device HQ, else live (`<speech source="box-screen" stt="live">`); no recording reache
-- docs/mobile-contract.md:1339 (mention) — the phone's live transcript (`docs/implemented-plans/ios-quick-chat-hq.md`). The record keeps origin, source,
+- docs/mobile-contract.md:1347 (mention) — the phone's live transcript (`docs/implemented-plans/ios-quick-chat-hq.md`). The record keeps origin, source,
 - ../issues/features/2026-10-09-ios-quick-chat-on-device-hq.md:40 (link) — should use it." Built per [the plan](../../beebox/docs/implemented-plans/ios-quick-chat-hq.md):
 
 References:
@@ -7636,7 +7660,7 @@ References:
 Title: "Mobile device token: replace `?mobileToken=` with a box-scoped session cookie" | 513 lines | shipped history | implemented
 
 Referenced by:
-- docs/mobile-contract.md:1797 (mention) — `docs/implemented-plans/mobile-token-handshake.md`.
+- docs/mobile-contract.md:1805 (mention) — `docs/implemented-plans/mobile-token-handshake.md`.
 - ../issues/closed/bugs/2026-07-17-mobile-token-in-url-query.md:11 (mention) — `../../../beebox/docs/implemented-plans/mobile-token-handshake.md`. The query-param carrier is gone: the
 - ../issues/closed/code-quality/2026-07-17-mobile-auth-parser-plumbing-cleanups.md:13 (mention) — `../../../beebox/docs/implemented-plans/mobile-token-handshake.md`; the single resolver every mobile
 - ../issues/closed/decisions/2026-07-19-boxes-share-one-origin.md:42 (mention) — The mobile-token work (`docs/implemented-plans/mobile-token-handshake.md`) ran into this and deliberately
@@ -7964,7 +7988,7 @@ Referenced by:
 - docs/scheduler.md:171 (mention) — runs it in process. On a unit host (docs/plans/per-box-units.md) the daemon runs
 - docs/server/deploying.md:149 (link) — ([per-box units](../implemented-plans/per-box-units.md); the layout is in
 - docs/server/provisioning.md:98 (link) — ([design](../implemented-plans/per-box-units.md)). Nothing runs as root except the deploy,
-- src/hub/AGENTS.md:77 (mention) — the box processes (`deploy/systemd/beebox-box@.*`, docs/plans/per-box-units.md)
+- src/hub/AGENTS.md:87 (mention) — the box processes (`deploy/systemd/beebox-box@.*`, docs/plans/per-box-units.md)
 - ../issues/closed/bugs/2026-10-25-failed-box-unit-stays-failed-until-reset.md:8 (frontmatter) — design: ../../../beebox/docs/implemented-plans/per-box-units.md
 - ../issues/closed/code-quality/2026-08-07-deploy-infra-drift-setup-server-not-rerun.md:11 (mention) — **Closed:** resolved by the box-isolation branch (per-box-units, `beebox/docs/plans/per-box-units.md`). `deploy/deploy.s
 - ../issues/closed/features/2026-09-04-cross-box-filesystem-isolation.md:15 (mention) — > **Status (2026-10-24):** the implementation (one Linux user and one socket-activated unit per box, `beebox/docs/implem
@@ -8096,6 +8120,7 @@ Referenced by:
 - docs/implemented-plans/retire-type-specific-core-tags.md:71 (mention) — - **`docs/implemented-plans/plugins-design-notes.md:140`**: tags are local to the type. This plan honors it by deletion
 - docs/plugins.md:9 (link) — [design notes](implemented-plans/plugins-design-notes.md). The standing position
 - ../issues/closed/features/2026-10-11-remove-the-telegram-connector-and-chat-channel.md:15 (mention) — (`beebox/docs/implemented-plans/plugins-design-notes.md`, Candidates). The
+- ../issues/features/2026-12-21-plugins-contribute-migrations.md:18 (mention) — (`beebox/docs/implemented-plans/plugins-design-notes.md`, "Migration"), with
 
 References:
 - → ../issues/closed/exploration/2026-08-19-plugins-and-the-medium-content-line.md (frontmatter)
@@ -8184,6 +8209,7 @@ Referenced by:
 - src/plugins/README.md:4 (mention) — stubs (`docs/implemented-plans/plugins.md`). `plugin.ts` default-exports a
 - ../issues/closed/exploration/2026-08-19-plugins-and-the-medium-content-line.md:14 (link) — **Closed (implemented):** slice 1 of [the plugins plan](../../../beebox/docs/implemented-plans/plugins.md) ships the des
 - ../issues/closed/exploration/2026-09-24-agent-plugins-spec.md:13 (link) — **Closed (implemented as evaluation):** the spec was evaluated; its rules are borrowed and its format is not. See the Pr
+- ../issues/features/2026-12-21-plugins-contribute-migrations.md:19 (mention) — "No `MIGRATIONS` entry" in `beebox/docs/implemented-plans/plugins.md`.
 
 References:
 - → ../issues/closed/exploration/2026-08-19-plugins-and-the-medium-content-line.md (frontmatter)
@@ -10122,6 +10148,7 @@ Referenced by:
 - docs/install.md:10 (link) — | From source | Hacking on the engine itself. | [Developer](install/developer.md) |
 - docs/install/agent.md:45 (link) — ([developer-install.md](developer.md)) is the one. Ask which
 - docs/plans/container-first.md:589 (mention) — repository (or a Docker image built from it)"*; `docs/install/developer.md:1-6`
+- docs/plans/hub-owned-accounts.md:235 (link) — [developer install](../install/developer.md) and
 - docs/plans/installation-story.md:126 (mention) — in `docs/install/developer.md`.
 - docs/plans/operator-member-password-reset.md:492 (mention) — `docs/install/developer.md` where they describe invite/password lifecycle.
 - ../issues/closed/features/2026-07-20-tailscale-expose-and-protect.md:80 (mention) — gotcha `docs/install/developer.md` has to warn about — a real argument for a
@@ -10150,15 +10177,17 @@ Referenced by:
 - docs/install/developer.md:7 (link) — [docker-install.md](docker.md).
 - docs/plans/container-first.md:327 (mention) — `docs/install/docker.md`; it leaves the `beebox/docs` tree and the docs
 - docs/plans/container-first.review.md:716 (mention) — *"Docker install (local + VPS) | `docs/install/docker.md`"* points at the file
+- docs/plans/hub-owned-accounts.md:234 (link) — [Docker install](../install/docker.md),
 - docs/plans/installation-story.md:425 (mention) — - **Guide**: `docs/install/docker.md` — local usage first (init, auth,
 - docs/plans/operator-member-password-reset.md:491 (mention) — - Update `deploy/README.md`, `docs/install/docker.md`, and
 - docs/plans/self-hosted-turn.md:193 (mention) — - Docker-install self-hosters with public IPs (`docs/install/docker.md`): boxholder scoped this to the cloud deploy.
 - docs/server.md:6 (link) — shape; the supported install is [Docker](install/docker.md). The scripts live
-- docs/server/configuration.md:171 (link) — [box login](../install/docker.md#box-login-on-by-default); owner recovery is
+- docs/server/configuration.md:172 (link) — [box login](../install/docker.md#box-login-on-by-default); owner recovery is
 - docs/server/provisioning.md:9 (link) — > [`../docs/docker-install.md`](../install/docker.md). Read that one.
 - docs/unimplemented-plans/origin-tls.md:174 (mention) — - The container install path. It has its own TLS story (`docs/install/docker.md`).
 - ../issues/closed/bugs/2026-09-30-container-loses-machine-state-on-recreate.md:24 (mention) — > in the old container layer). `beebox/docs/install/docker.md` "Updating"
 - ../issues/closed/bugs/2026-10-25-docker-oauth-token-env-never-reaches-agent.md:17 (mention) — `beebox/docs/install/docker.md` ("token fallback") and `beebox/docker/compose.yaml`
+- ../issues/closed/bugs/2026-12-21-auth-add-user-refuses-first-member-of-a-google-owner.md:22 (mention) — - `docs/server/configuration.md` and `docs/install/docker.md` call the command
 - ../issues/closed/features/2026-07-20-tailscale-expose-and-protect.md:41 (mention) — as a variant in `beebox/docs/install/docker.md` (keep loopback mapping,
 - ../issues/closed/features/2026-07-28-excel-reader-standard-install.md:53 (mention) — - `docs/install/developer.md`, `docs/install/docker.md`, `docs/install/agent.md`
 - ../issues/closed/features/2026-08-30-deploy-separation-for-release.md:56 (mention) — > generic core the issue asks for is what `docs/install/docker.md` already
@@ -10296,7 +10325,7 @@ Title: "The agent sees the interface and points at controls in it" | 1308 lines 
 
 Referenced by:
 - docs/implemented-plans/conversation-strip.md:158 (mention) — - `docs/plans/agent-points-at-ui.md`, NOT in scope: *"A spotlight tour.
-- docs/mobile-contract.md:669 (mention) — UI scan (`docs/plans/agent-points-at-ui.md`, Track 5) rides.
+- docs/mobile-contract.md:670 (mention) — UI scan (`docs/plans/agent-points-at-ui.md`, Track 5) rides.
 - ../issues/closed/bugs/2026-08-23-composer-states-gallery-duplicates-bbx-ids.md:18 (mention) — (`docs/plans/agent-points-at-ui.md`, Track 4), the gallery puts ~20 copies of
 - ../issues/closed/bugs/2026-08-23-share-extension-sends-classify-as-web-desktop.md:25 (link) — [agent-points-at-ui](../../../beebox/docs/plans/agent-points-at-ui.md).
 - ../issues/closed/bugs/2026-10-26-duplicate-bbx-nav-questions-id.md:22 (mention) — fails two examples ("The table in docs/plans/agent-points-at-ui.md (Track 4) is
@@ -10573,7 +10602,7 @@ Referenced by:
 Title: "Chat photo batch upload" | 515 lines | proposal | active
 
 Referenced by:
-- docs/mobile-contract.md:1054 (mention) — (`docs/plans/chat-photo-batch-upload.md`, the Track 3 that
+- docs/mobile-contract.md:1062 (mention) — (`docs/plans/chat-photo-batch-upload.md`, the Track 3 that
 - ../issues/closed/bugs/2026-07-30-capture-teardown-race.md:15 (link) — [chat-photo-batch-upload](../../../beebox/docs/plans/chat-photo-batch-upload.md)):
 - ../issues/closed/bugs/2026-07-30-many-photos-to-chat-fails-ios.md:8 (frontmatter) — design: ../../../beebox/docs/plans/chat-photo-batch-upload.md
 - ../issues/closed/bugs/2026-07-30-many-photos-to-chat-fails-ios.md:23 (link) — [chat-photo-batch-upload](../../../beebox/docs/plans/chat-photo-batch-upload.md)).
@@ -11117,6 +11146,23 @@ References:
 - → ../issues/closed/bugs/2026-08-08-google-owner-invites-require-local-owner.md (link)
 - → docs/engineering-principles.md (mention)
 
+#### docs/plans/hub-owned-accounts.md **[ORPHAN]**
+
+Title: "Account administration runs in the process that owns the account store" | 346 lines | proposal | partial
+
+References:
+- → ../issues/closed/bugs/2026-12-21-per-box-user-host-splits-the-account-store.md (frontmatter)
+- → ../issues/closed/bugs/2026-12-21-auth-add-user-refuses-first-member-of-a-google-owner.md (frontmatter)
+- → ../issues/closed/bugs/2026-12-21-per-box-user-host-splits-the-account-store.md (link)
+- → ../issues/closed/bugs/2026-12-21-auth-add-user-refuses-first-member-of-a-google-owner.md (link)
+- → docs/adding-api-endpoints.md (mention)
+- → docs/server/configuration.md (link)
+- → docs/install/docker.md (link)
+- → docs/install/developer.md (link)
+- → src/hub/AGENTS.md (link)
+- → docs/security-overview.md (link)
+- → docs/security-report.md (link)
+
 #### docs/plans/input-widget.md
 
 Title: "The input — interface design" | 684 lines | proposal | active
@@ -11357,7 +11403,7 @@ References:
 Title: "iOS Companion — follow-up code review (2026-07-17)" | 157 lines | proposal | active
 
 Referenced by:
-- docs/mobile-contract.md:1791 (mention) — reproduction, proposed fixes) is in `docs/plans/ios-companion-review-2026-07-17.md`.
+- docs/mobile-contract.md:1799 (mention) — reproduction, proposed fixes) is in `docs/plans/ios-companion-review-2026-07-17.md`.
 - docs/plans/android-companion-app.md:40 (mention) — `docs/plans/ios-companion-review-2026-07-17.md`. This plan ports the iOS
 - docs/plans/ios-companion-review-2026-07-09.md:11 (mention) — **Superseded:** follow-up review at `ios-companion-review-2026-07-17.md` (2026-07-17) — most iOS findings closed by the
 - ../issues/bugs/2026-07-17-ios-pairing-flow-robustness.md:6 (mention) — discovered-in: 2026-07-17 iOS companion review — beebox/docs/plans/ios-companion-review-2026-07-17.md
@@ -12916,13 +12962,14 @@ References:
 
 #### docs/server/configuration.md
 
-Title: "Server configuration" | 214 lines | current reference
+Title: "Server configuration" | 239 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/doc-structure-connectors.md:87 (mention) — `server/configuration.md`'s Google OAuth env vars.
 - docs/implemented-plans/doc-structure-install-server.md:81 (mention) — | `deploy/README.md` Environment variables, Web Push, Authentication, Google OAuth, Per-box access control; `server-oper
 - docs/implemented-plans/on-demand-job-triggers.md:275 (mention) — 2750, as `beebox/docs/server/configuration.md` ("APNs (iPhone push) key")
 - docs/notifications.md:190 (link) — are in [server configuration](server/configuration.md#web-push-vapid-keys). The
+- docs/plans/hub-owned-accounts.md:233 (link) — Updated: [server configuration](../server/configuration.md),
 - docs/server.md:15 (link) — | [Configuration](server/configuration.md) | `/home/beebox/.env`, the boxes' Claude token and Codex logins, box login an
 - docs/server/boxes.md:96 (link) — owner-only when absent: [per-box access control](configuration.md#per-box-access-control).
 - docs/server/deploying.md:169 (link) — ([configuration](configuration.md), "The long-lived token").
@@ -12930,6 +12977,7 @@ Referenced by:
 - ../issues/bugs/2026-10-28-add-box-new-box-has-no-claude-token-and-rerun-cannot-pull.md:16 (mention) — new box to start with Claude signed in. `docs/server/configuration.md`
 - ../issues/closed/bugs/2026-10-08-box-chat-agent-inherits-host-claude-account-connectors.md:77 (mention) — (`beebox/docs/server/configuration.md`, "Transferring the Claude login"). If
 - ../issues/closed/bugs/2026-10-25-docker-oauth-token-env-never-reaches-agent.md:30 (mention) — (`src/core/claude-oauth-token.ts`, `docs/server/configuration.md`, "The
+- ../issues/closed/bugs/2026-12-21-auth-add-user-refuses-first-member-of-a-google-owner.md:22 (mention) — - `docs/server/configuration.md` and `docs/install/docker.md` call the command
 
 References:
 - → docs/secrets.md (link)
@@ -13891,7 +13939,7 @@ References:
 
 #### src/hub/AGENTS.md
 
-Title: "Hub" | 106 lines
+Title: "Hub" | 116 lines
 
 Referenced by:
 - AGENTS.md:46 (link) — - Hub routing: `src/hub/`; read [hub guidance](src/hub/AGENTS.md). Tests mirror source paths under `test/` and use helpe
@@ -13901,6 +13949,7 @@ Referenced by:
 - docs/implemented-plans/file-layout.md:134 (mention) — `src/services/AGENTS.md`, `src/hub/AGENTS.md`, `src/dev/AGENTS.md`,
 - docs/implemented-plans/mobile-token-handshake.md:82 (mention) — unacceptable."* `src/hub/AGENTS.md` reinforces it: `CHILD_ENV_ALLOWLIST` deliberately
 - docs/implemented-plans/per-box-units.md:70 (mention) — `src/hub/AGENTS.md`). Not a BIG CHANGE, but near it; Track B is the part
+- docs/plans/hub-owned-accounts.md:236 (link) — [the hub's guide](../../src/hub/AGENTS.md).
 - docs/plans/per-box-units.subplan.md:41 (mention) — - `src/hub/AGENTS.md`, "Spawned children get an allowlisted env": fail
 - docs/server/boxes.md:22 (mention) — and the hub only routes (`src/hub/AGENTS.md`, "A unit host");
 - ../issues/docs-and-chores/2026-07-04-box-registry-manifests.md:33 (mention) — `beebox/src/hub/AGENTS.md`,

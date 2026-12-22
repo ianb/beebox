@@ -6,6 +6,8 @@
 // GPU device per process, opened on first use and kept. The runner loads this
 // module on its first run, so importing `./headless` does not load Dawn.
 import type { TextMeasurer } from "../../core/text/measure.js";
+import type { Vec2 } from "../../core/paint.js";
+import { pointMark } from "./point-mark.js";
 import type { ParamsDecl, ParamValues } from "../../core/tea.js";
 import type { SketchHost } from "../../core/types.js";
 import { openGpu, openTextMeasurer } from "../../device/open.js";
@@ -89,6 +91,8 @@ export interface SceneSurfaceOptions {
   /** Also write each snapshot as SVG, from the same scene (`--svg`). */
   readonly svg?: boolean;
   readonly svgMetadata?: { title?: string; description?: string } | undefined;
+  /** Ring this point over each snapshot. */
+  readonly mark?: Vec2 | undefined;
   /** Draw what a click at each integer point would hit (hit-overlay.ts) over each snapshot, with its line. */
   readonly hits: boolean;
   /** Per snapshot, the renderer's counts and (when the device grants timestamps) pass times. */
@@ -223,7 +227,7 @@ export class SceneSurface implements TickSurface {
       }).scene.children;
       html = { nodes, lines };
     }
-    const drawn: Scene = { ...rec.scene, children: [...rec.scene.children, ...rec.standIns, ...html.nodes, ...overlay, ...(hits?.nodes ?? [])] };
+    const drawn: Scene = { ...rec.scene, children: [...rec.scene.children, ...rec.standIns, ...html.nodes, ...overlay, ...(hits?.nodes ?? []), ...this.#overlay.record((d) => pointMark(d, this.#o)).scene.children] };
     const px = await this.#renderer.render(drawn, this.#o.ratio);
     const svg = this.#o.svg === true ? this.#svg(drawn, rec.sites) : undefined;
     this.#captures++;

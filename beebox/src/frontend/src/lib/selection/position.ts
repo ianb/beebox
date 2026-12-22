@@ -12,6 +12,9 @@
  * in SelectionCapture.
  */
 
+import type { FigurePoint, FigureState } from "@shared/figure-point";
+import { FRAGMENT_ROOT_ATTRIBUTE } from "../fragment-target";
+
 export interface SelectionParts {
   /** "frontmatter" | "body" | "mixed", or null when undeterminable. */
   section: string | null;
@@ -22,6 +25,9 @@ export interface SelectionParts {
   /** Approximate source line (from the nearest `data-line`), or null. */
   line: number | null;
 }
+
+/** A figure state to save, with the id the selection already names. */
+export interface PendingFigureState { id: string; state: FigureState }
 
 export interface ExtractedSelection {
   text: string;
@@ -38,6 +44,10 @@ export interface AddSelectionInput {
   ref: string | null;
   text: string;
   position: string;
+  /** A point in a figure (`shared/figure-point.ts`); `ref` is then the figure card. */
+  figure?: FigurePoint;
+  /** The figure's state, for the composer to save; never part of the draft or the message. */
+  save?: PendingFigureState;
 }
 
 /**
@@ -90,6 +100,11 @@ export function formatTranscriptPosition(startRole: string | null, endRole: stri
   return speaker === undefined ? "chat transcript" : `chat transcript; ${speaker}`;
 }
 
+export function transcriptPositionAt(node: Node, container: Element): string {
+  const role = transcriptRole(node, container);
+  return formatTranscriptPosition(role, role);
+}
+
 function transcriptRole(node: Node, container: Element): string | null {
   const item = nodeToElement(node)?.closest("[data-role]");
   if (item === null || item === undefined || !container.contains(item)) return null;
@@ -114,8 +129,14 @@ export function extractTranscriptTextSelection(selection: Selection, container: 
   };
 }
 
+/** Whether `node` is part of a card embedded in this source that `anchor` is not in: its headings and paragraphs are that card's. */
+function inOtherEmbed(node: Element, a: { anchor: Node; container: Element }): boolean {
+  const root = node.closest(`[${FRAGMENT_ROOT_ATTRIBUTE}]`);
+  return root !== null && root !== a.container && a.container.contains(root) && !root.contains(a.anchor);
+}
+
 /** A point selection uses the same rough locator as a text selection. */
-function positionAt(anchorNode: Node, container: Element): string {
+export function positionAt(anchorNode: Node, container: Element): string {
   const anchorEl = nodeToElement(anchorNode);
 
   let section: string | null = null;
@@ -131,7 +152,7 @@ function positionAt(anchorNode: Node, container: Element): string {
   let nearestHeading: Element | null = null;
   const headings = container.querySelectorAll("h1, h2, h3, h4, h5, h6");
   for (const h of headings) {
-    if (nodeFollows(h, anchorNode)) {
+    if (nodeFollows(h, anchorNode) && !inOtherEmbed(h, { anchor: anchorNode, container })) {
       nearestHeading = h;
     }
   }
@@ -155,6 +176,7 @@ function positionAt(anchorNode: Node, container: Element): string {
     if (nearestHeading !== null && !nodeFollows(nearestHeading, p)) {
       continue;
     }
+    if (inOtherEmbed(p, { anchor: anchorNode, container })) continue;
     count += 1;
     if (p.contains(anchorNode)) {
       paragraph = count;
@@ -225,6 +247,5 @@ export function extractPointSelection(target: Element, container: Element): Extr
 export function extractTranscriptPointSelection(target: Element, container: Element): ExtractedSelection | null {
   const extracted = extractPointSelection(target, container);
   if (extracted === null) return null;
-  const role = transcriptRole(target, container);
-  return { text: extracted.text, position: formatTranscriptPosition(role, role) };
+  return { text: extracted.text, position: transcriptPositionAt(target, container) };
 }

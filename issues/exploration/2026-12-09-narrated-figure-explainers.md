@@ -13,7 +13,7 @@ An agent could write an explanation with figure updates between its spoken parts
 ## What already exists
 
 - Bee Box's `<speech>` pipeline synthesizes each tag as its own clip and plays them in order with prefetch. The playback machine knows when each segment starts (`SEGMENT_PLAYING {index}`). The tag parser drops unknown tags, so a new update tag between speech tags is neither spoken nor an error.
-- Dapple figures take host input through `setParam` and `trigger` on the `mountSketch` handle, validated against the declared params. Host input folds at the next frame and is recorded in `eventsJSON`, so a narrated session replays headless.
+- Dapple figures take host input through `setParam` and `trigger` on the `mountFigure` handle, validated against the declared params. Host input folds at the next frame and is recorded in `eventsJSON`, so a narrated session replays headless.
 - "Animate, then hold" needs nothing new: the sketch stamps `t` when the param changes and eases with `progress(t - start, span(0, 0.6))`.
 
 ## Proposed shape

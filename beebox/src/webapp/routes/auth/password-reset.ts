@@ -10,7 +10,7 @@ import {
   consumeAuthPasswordReset,
   inspectAuthPasswordReset,
   type AuthPasswordReset,
-} from "../../auth-capabilities.js";
+} from "./capabilities.js";
 import { getOwnerEmail } from "../../auth.js";
 import { readBasePrefix } from "../../base-prefix.js";
 import { canAccessBox } from "../../box-access.js";

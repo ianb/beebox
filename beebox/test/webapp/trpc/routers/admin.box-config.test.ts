@@ -7,16 +7,13 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { any, str } from "@ianbicking/tap-check/check";
 import { appRouter } from "../../../../src/webapp/trpc/routers.js";
 import type { TrpcContext, TrpcUser } from "../../../../src/webapp/trpc/context.js";
 import { makeTmpBox } from "../../../helpers/test-helpers.js";
 import { trpcContext } from "../../../helpers/trpc-context.js";
 import { simpleGit } from "simple-git";
-import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { chmod } from "node:fs/promises";
 import { join } from "node:path";
-import { addInvitedMember, addUser, createFirstUser } from "../../../../src/webapp/local-users.js";
 
 // Owner context (ownerProcedure requires ctx.isOwner).
 function caller(boxRoot: string, user?: TrpcUser | null) {
@@ -24,123 +21,30 @@ function caller(boxRoot: string, user?: TrpcUser | null) {
   return appRouter.createCaller(ctx);
 }
 
-// ## Invite minting requires a concrete signed-in box owner
-void test("Invite minting requires a concrete signed-in box owner", async (t) => {
-  t.teardown(async () => {
-    try {
-      await inviteBox.cleanup();
-      await rm(inviteAuthDir, { recursive: true, force: true });
-      delete process.env.BBX_AUTH_FILE;
-      delete process.env.BBX_AUTH_SCRYPT_N;
-      delete process.env.BBX_OWNER_EMAIL;
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  const inviteAuthDir = await mkdtemp(join(tmpdir(), "bbx-admin-invite-"));
-  process.env.BBX_AUTH_FILE = join(inviteAuthDir, "auth.json");
-  process.env.BBX_AUTH_SCRYPT_N = "1024";
+// ## The box names its configured owner and grants access for the hub
+void test("grantAccess adds one email for the owner and nobody else", async (t) => {
+  t.teardown(() => { delete process.env.BBX_OWNER_EMAIL; });
   process.env.BBX_OWNER_EMAIL = "owner@example.com";
-  await createFirstUser({ email: "owner@example.com", name: "Owner", password: "owner-password" });
-  const inviteBox = await makeTmpBox({ git: true });
-
-  const invite = await caller(inviteBox.root).admin.createInvite({ email: " Member@Example.COM " });
-  t.check(invite, {
-    invitePath: str`/auth/invite?token=${any(String).matches(/^[\w-]+$/)}`,
-    expiresAt: any(Number).above(Date.now()),
-  });
-
-  // Open/test owner authorization without a human identity cannot mint a bearer
-  // capability into the global credential store.
-
-  const openResult = await caller(inviteBox.root, null).admin.createInvite({}).then(
-    () => "allowed",
-    (error) => error.code,
-  );
-  t.check(openResult, "UNAUTHORIZED");
-
-  // The owner can detect when an allowlist addition would grant an already-created
-  // local account, including an identity previously claimed through an open invite.
-
-  await addUser({ email: "claimed@example.com", name: "Claimed", password: "claimed-password", role: "member" });
-  t.check(await caller(inviteBox.root).admin.localAccountStatus({ email: " Claimed@Example.COM " }), {
-    exists: true,
-  });
-
-  // Pinned invites cannot replace an existing local identity.
-
-  const pinnedConflict = await caller(inviteBox.root).admin.createInvite({ email: "claimed@example.com" }).then(
-    () => "allowed",
-    (error) => error.code,
-  );
-  t.check(pinnedConflict, "CONFLICT");
-
-  // A corrupt capability store is a typed, generic precondition failure on the
-  // owner surface; its filesystem path is not exposed in the error message.
-
-  await writeFile(`${process.env.BBX_AUTH_FILE}.invites.json`, "not json", { mode: 0o600 });
-  const unavailableInvite = await caller(inviteBox.root).admin.createInvite({}).then(
-    () => ({ code: "none", message: "" }),
-    (error) => ({ code: error.code, message: error.message }),
-  );
-  t.check(unavailableInvite, {
-    code: "PRECONDITION_FAILED",
-    message: "The invite store is unavailable.",
-  });
-});
-
-// The configured Google owner can mint before any local-password account exists.
-void test("The configured Google owner can mint before any local-password account exists.", async (t) => {
-  t.teardown(async () => {
-    try {
-      await noOwnerBox.cleanup();
-      await rm(noOwnerAuthDir, { recursive: true, force: true });
-      delete process.env.BBX_AUTH_FILE;
-      delete process.env.BBX_OWNER_EMAIL;
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  const noOwnerAuthDir = await mkdtemp(join(tmpdir(), "bbx-admin-no-owner-"));
-  process.env.BBX_AUTH_FILE = join(noOwnerAuthDir, "auth.json");
-  process.env.BBX_OWNER_EMAIL = "owner@example.com";
-  const noOwnerBox = await makeTmpBox({ git: true });
-  const noOwnerResult = await caller(noOwnerBox.root).admin.createInvite({ email: "member@example.com" });
-  t.check(noOwnerResult, {
-    invitePath: str`/auth/invite?token=${any(String).matches(/^[\w-]+$/)}`,
-    expiresAt: any(Number).above(Date.now()),
-  });
-
-  t.check(await caller(noOwnerBox.root).admin.boxConfig(), {
-    boxSlug: "test",
-    allowedEmails: [],
-    allowedUserDetails: [],
-    localPasswordStatus: "ready",
-    passwordResetEligibleEmails: [],
-    publicUrl: null,
+  const box = await makeTmpBox({ git: true });
+  t.teardown(() => box.cleanup());
+  await caller(box.root).admin.updateBoxConfig({ allowedEmails: ["first@example.com"] });
+  // Two invites accepted together both land.
+  await Promise.all(["Second@example.com", "third@example.com"].map((email) => caller(box.root).admin.grantAccess({ email })));
+  const config = await caller(box.root).admin.boxConfig();
+  t.check({ ownerEmail: config.ownerEmail, allowed: config.allowedEmails.toSorted() }, {
     ownerEmail: "owner@example.com",
-    googleLoginConfigured: false,
-    googleServices: {},
-    agentEngine: "claude",
-    agentModel: null,
-    openrouterModels: [],
-    openrouterKeyGranted: false,
-    engines: { claude: true },
-    claudeCodeTelemetry: "on",
-    codexTelemetry: "off",
+    allowed: ["first@example.com", "second@example.com", "third@example.com"],
   });
+
+  const member = appRouter.createCaller(trpcContext({ boxRoot: box.root, user: { email: "first@example.com", name: "First" }, isOwner: false, isAuthenticatedOwner: false }));
+  t.check(await member.admin.grantAccess({ email: "friend@example.com" }).then(() => "allowed", (error) => error.code), "FORBIDDEN");
 });
 
 // ## updateBoxConfig writes googleServices and commits
 void test("updateBoxConfig writes googleServices and commits", async (t) => {
   t.teardown(async () => {
     try {
-      await rm(memberAuthDir, { recursive: true, force: true });
-      delete process.env.BBX_AUTH_FILE;
-      delete process.env.BBX_AUTH_SCRYPT_N;
-      delete process.env.BBX_OWNER_EMAIL;
-      delete process.env.GOOGLE_OAUTH_CLIENT_ID;
-      delete process.env.GOOGLE_OAUTH_CLIENT_SECRET;
+      await box.cleanup();
     } catch (error) {
       t.error(error);
     }
@@ -173,12 +77,8 @@ void test("updateBoxConfig writes googleServices and commits", async (t) => {
   t.check(cfg, {
     boxSlug: "test",
     allowedEmails: [],
-    allowedUserDetails: [],
-    localPasswordStatus: "ready",
-    passwordResetEligibleEmails: [],
     publicUrl: null,
     ownerEmail: null,
-    googleLoginConfigured: false,
     googleServices: { calendar: true, gmail: false },
     agentEngine: "claude",
     agentModel: null,
@@ -226,20 +126,6 @@ void test("updateBoxConfig writes googleServices and commits", async (t) => {
 
   await box.write("_config/box.json", JSON.stringify({ agentEngine: "codex" }));
 
-  // Google login availability is reported separately from per-box Google service
-  // toggles, so the allowed-user UI can describe how a non-local account signs in.
-
-  delete process.env.GOOGLE_OAUTH_CLIENT_ID;
-  delete process.env.GOOGLE_OAUTH_CLIENT_SECRET;
-  t.check((await caller(box.root).admin.boxConfig()).googleLoginConfigured, false);
-
-  process.env.GOOGLE_OAUTH_CLIENT_ID = "login-client";
-  t.check((await caller(box.root).admin.boxConfig()).googleLoginConfigured, false);
-
-  process.env.GOOGLE_OAUTH_CLIENT_ID = "login-client";
-  process.env.GOOGLE_OAUTH_CLIENT_SECRET = "login-secret";
-  t.check((await caller(box.root).admin.boxConfig()).googleLoginConfigured, true);
-
   // ## updateBoxConfig still accepts allowedEmails and filters non-emails
 
   const res2 = await caller(box.root).admin.updateBoxConfig({
@@ -257,62 +143,6 @@ void test("updateBoxConfig writes googleServices and commits", async (t) => {
     codexTelemetry: "off",
   });
 
-  // Only allowed local members are exposed as password-reset targets. The owner and
-  // allowed addresses without a local account are excluded.
-
-  const memberAuthDir = await mkdtemp(join(tmpdir(), "bbx-admin-members-"));
-  process.env.BBX_AUTH_FILE = join(memberAuthDir, "auth.json");
-  process.env.BBX_AUTH_SCRYPT_N = "1024";
-  process.env.BBX_OWNER_EMAIL = "owner@example.com";
-  await addInvitedMember({ email: "member@example.com", name: "Member", password: "member-password" });
-  await caller(box.root).admin.updateBoxConfig({
-    allowedEmails: ["member@example.com", "invited@example.com", "owner@example.com"],
-  });
-  const memberConfig = await caller(box.root).admin.boxConfig();
-  const memberConfigSummary = {
-    eligible: memberConfig.passwordResetEligibleEmails,
-    status: memberConfig.localPasswordStatus,
-    details: memberConfig.allowedUserDetails,
-  };
-  t.check(memberConfigSummary, {
-    eligible: ["member@example.com"],
-    status: "ready",
-    details: [
-      { email: "member@example.com", kind: "local-member", resetEligible: true },
-      { email: "invited@example.com", kind: "access-only", resetEligible: false },
-      { email: "owner@example.com", kind: "owner-entry", resetEligible: false },
-    ],
-  });
-
-  // A local owner remains described as a local account when a different configured
-  // owner identity makes its allowlist entry non-redundant. It is still ineligible
-  // for the member password-reset action.
-
-  await createFirstUser({ email: "owner@example.com", name: "Owner", password: "owner-password" });
-  process.env.BBX_OWNER_EMAIL = "google-owner@example.com";
-  const localOwnerDetail = (await caller(box.root).admin.boxConfig()).allowedUserDetails
-    .find((user) => user.email === "owner@example.com");
-  t.check(localOwnerDetail, { email: "owner@example.com", kind: "local-owner", resetEligible: false });
-
-  delete process.env.BBX_OWNER_EMAIL;
-
-  // The owner can mint a reset only for that eligible member; the returned link is
-  // root-auth-relative and never contains the email address.
-
-  const reset = await caller(box.root).admin.createPasswordReset({ email: " MEMBER@EXAMPLE.COM " });
-  t.check(reset, {
-    resetPath: str`/auth/reset-password?token=${any(String).matches(/^[\w-]+$/)}`,
-    expiresAt: any(Number).above(Date.now()),
-  });
-
-  t.check(
-    await caller(box.root).admin.createPasswordReset({ email: "invited@example.com" }).then(
-      () => "allowed",
-      (error) => error.code,
-    ),
-    "NOT_FOUND",
-  );
-
   // ## empty input is rejected
 
   const err = await caller(box.root).admin.updateBoxConfig({}).then(() => "none", (e) => e.code);
@@ -329,7 +159,7 @@ void test("The setting governs first-party runs only.", async (t) => {
   const before = (await caller(box.root).admin.boxConfig()).claudeCodeTelemetry;
   const saved = await caller(box.root).admin.updateBoxConfig({ claudeCodeTelemetry: "off" });
   const subject = (await simpleGit(box.root).log({ maxCount: 1 })).latest?.message;
-  const env = await providerEnvAdditions({ boxRoot: box.root, model: "claude-opus-5-5", purpose: "test" });
+  const env = await providerEnvAdditions({ boxRoot: box.root, model: "claude-opus-5-6", purpose: "test" });
   t.check(
     {
       before,

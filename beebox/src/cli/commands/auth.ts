@@ -1,5 +1,5 @@
 /**
- * `bbx auth` — manage local username/password accounts (`src/webapp/local-users.ts`).
+ * `bbx engine auth` — manage local username/password accounts (`src/webapp/local-users.ts`).
  *
  * The headless twin of the browser setup flow (plan Track F,
  * `plan:local-password-auth`): every subcommand operates directly on
@@ -35,6 +35,7 @@ import {
   LastOwnerRemovalError,
   NoOwnerError,
   NoSuchUserError,
+  OwnerAsMemberError,
   OwnerEmailMismatchError,
   OwnerExistsError,
   UserExistsError,
@@ -48,6 +49,7 @@ const KNOWN_AUTH_ERROR_CLASSES = [
   LastOwnerRemovalError,
   NoOwnerError,
   NoSuchUserError,
+  OwnerAsMemberError,
   OwnerEmailMismatchError,
   OwnerExistsError,
   UserExistsError,
@@ -168,6 +170,7 @@ export async function runAddUser(opts: { email?: string; name?: string; password
     const password = await resolvePassword({ passwordFile: opts.passwordFile, confirm: true });
     const member = await addUser({ email, name, password, role: "member" });
     console.log(`Added member ${member.email} (${member.name}).`);
+    console.log(`Next: on each box this person may open, add ${member.email} under Admin → Allowed users. An account alone opens no box.`);
   } catch (e) {
     console.error(isKnownAuthError(e) ? e.message : errorMessage(e));
     process.exit(1);
@@ -214,7 +217,7 @@ export const authCommand = new Command("auth").description("Manage local usernam
 
 authCommand
   .command("create-user")
-  .description("Create the first (owner) account — refuses if any user already exists")
+  .description("Create the first (owner) account — refuses if an owner already exists")
   .option("--email <email>", "Owner email")
   .option("--name <name>", "Owner display name")
   .option("--password-file <path>", "Read the password from a file instead of prompting")

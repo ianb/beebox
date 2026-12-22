@@ -101,7 +101,7 @@ void test("A fresh box has nothing, and members learn only that", async (t) => {
   // Codex sign-in switches the engine and clears any pinned model, so Codex's own
   // default applies.
 
-  await patchConfig(box.root, { agentModel: "claude-opus-5-5" });
+  await patchConfig(box.root, { agentModel: "claude-opus-5-6" });
   codexCli.status = { kind: "logged-in" };
   resetAgentReadinessCache();
   const before = await owner.readiness();

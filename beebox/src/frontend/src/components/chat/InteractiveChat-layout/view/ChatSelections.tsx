@@ -56,10 +56,10 @@ function SelectionPill({
             onClick={toggle}
             {...ariaProps}
             className="flex items-center gap-1.5 max-w-[16rem] rounded bg-warm-200 pl-1.5 pr-2 py-1 hover:ring-2 hover:ring-accent focus:outline-none focus:ring-2 focus:ring-accent"
-            title="Click to view the selected text"
+            title={selection.figure === undefined ? "Click to view the selected text" : "Click to view the point and the figure's state"}
           >
             <TokenTag>{`selection#${String(selection.id)}`}</TokenTag>
-            <span className="text-xs text-warm-700 truncate">“{snippet(selection.text, 32)}”</span>
+            <span className="text-xs text-warm-700 truncate">{selection.figure === undefined ? `“${snippet(selection.text, 32)}”` : selection.text}</span>
           </button>
         )}
       >
@@ -68,8 +68,11 @@ function SelectionPill({
           <div className="text-[0.6875rem] text-warm-700 mt-0.5 break-words">{selection.position}</div>
         )}
         <div className="mt-1 pt-1 border-t border-warm-200 text-sm text-warm-700 whitespace-pre-wrap">
-          {selection.text}
+          {selection.figure?.state ?? selection.text}
         </div>
+        {selection.figure?.host == null ? null : (
+          <div className="text-[0.6875rem] text-warm-700 mt-1 break-words">In {docName(selection.figure.host.ref)}{selection.figure.host.position === "" ? "" : ` (${selection.figure.host.position})`}</div>
+        )}
       </Popover>
       <CloseButton variant="bubble" label="Remove selection" onClick={onRemove} className="absolute -top-2 -right-2" />
     </div>

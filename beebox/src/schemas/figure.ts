@@ -256,6 +256,9 @@ bbx figure run <card path>          # or no path: every dapple figure in the box
 - \`--inputs <file>\` picks another script; \`--params name=value\` starts a
   param elsewhere; \`--date YYYY-MM-DD\` sets the date; \`--ticks N\` fixes a
   timed run's length; \`bbx figure run --help\` for the rest.
+- A \`<user-selection>\` with a \`render\` attribute is a point the user clicked in
+  a figure: run that command (\`bbx figure run --at <file>\`) and look at the image
+  before you edit. It draws the figure as it was at the click, the point ringed.
 - To show a change: before you edit, run with \`--out _tmp/cmp/<topic>-before\`;
   after, with \`--out _tmp/cmp/<topic>-after\` (same inputs, params, date).
   \`bbx figure diff <before> <after>\` matches snapshots by label; look at

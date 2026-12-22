@@ -208,6 +208,11 @@ const READ_CACHE_MS = 1_000;
 interface CacheEntry { checkedAt: number; mtimeMs: number | undefined; meta: HubMeta | undefined }
 const cache = new Map<string, CacheEntry>();
 
+/** Make the next read of this box's metadata open the file: a decision that must not rest on a second-old copy. */
+export function forgetHubMeta(boxRoot: string): void {
+  cache.delete(boxRoot);
+}
+
 /**
  * The hub's read: the file as it stands, re-read when its mtime changed and at
  * most once a second per box. Absent or malformed reads as `undefined`, with a

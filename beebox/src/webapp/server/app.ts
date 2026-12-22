@@ -13,6 +13,7 @@ import { assertEventSchemaNotNewer, createEventBus } from "../../core/event-bus/
 import { registerAuthSurface } from "../routes/auth/register.js";
 import { registerGoogleServicesCallback } from "../routes/admin.js";
 import { hubSecret, isHubMode } from "../auth.js";
+import { grantDirectly } from "../box-config-write.js";
 import { maybeArmFirstRunSetup } from "../setup-token.js";
 import { removeServeEndpoint } from "../../core/serve-endpoint.js";
 import { refreshHubMeta } from "../../core/hub-meta.js";
@@ -196,7 +197,7 @@ export async function createServer(options: ServerBuildOptions, startup?: Readon
       });
     });
   } else {
-    await registerAuthSurface(server, { boxes });
+    await registerAuthSurface(server, { boxes, grantAccess: grantDirectly });
   }
   // Root-level Google Services OAuth callback (single redirect URI for all boxes)
   await server.register(async (instance) => {

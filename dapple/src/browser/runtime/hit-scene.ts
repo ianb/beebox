@@ -59,6 +59,11 @@ export class HitScenes {
     return this.#drawn !== undefined && same(this.#drawn, end) ? this.#drawn.scene : this.#again_(end);
   }
 
+  /** The named drawings under `point` in the image on screen, which while paused can show a newer state than input hits. */
+  shownAt(point: Vec2): Hit {
+    return this.#drawn === undefined ? NO_HIT : hitTest(this.#drawn.scene, point);
+  }
+
   /** The named drawings under `point` (canvas pixels). */
   at(point: Vec2): Hit {
     return this.lazyAt(point)();

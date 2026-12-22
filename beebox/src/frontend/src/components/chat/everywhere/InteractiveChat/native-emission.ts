@@ -11,6 +11,7 @@ import { isRecord } from "../../../../../../shared/is-record.js";
 import type { ChatImageAttachment } from "../../../../api-chat";
 import type { SelectionItem } from "../../../../lib/selection/serialize";
 import { nonBlankString } from "../../../../../../shared/optional-string.js";
+import { figurePointSchema } from "../../../../../../shared/figure-point.js";
 
 export interface NativeEmissionV2 {
   version: 2;
@@ -24,7 +25,7 @@ export interface NativeEmissionV2 {
   hqFallback?: boolean;
   images: ChatImageAttachment[];
   files: Array<Required<EmissionFile>>;
-  selections: Array<Required<Pick<SelectionItem, "id" | "ref" | "text" | "position" | "anchor" | "spokenWords">>>;
+  selections: Array<Required<Pick<SelectionItem, "id" | "ref" | "text" | "position" | "anchor" | "spokenWords">> & Pick<SelectionItem, "figure">>;
 }
 
 export type NativeEmissionParseResult =
@@ -193,6 +194,8 @@ function parseNativeFile(value: unknown): Required<EmissionFile> | null {
 
 function parseNativeSelection(value: unknown): NativeEmissionV2["selections"][number] | null {
   if (!isRecord(value)) return null;
+  const figure = value.figure === undefined || value.figure === null ? undefined : figurePointSchema.safeParse(value.figure);
+  if (figure?.success === false) return null;
   if (
     typeof value.id !== "number"
     // Swift's synthesized encoder omits a nil Optional, so `ref` (null for
@@ -213,5 +216,6 @@ function parseNativeSelection(value: unknown): NativeEmissionV2["selections"][nu
     position: value.position,
     anchor: typeof value.anchor === "string" ? value.anchor : null,
     spokenWords: typeof value.spokenWords === "number" ? value.spokenWords : null,
+    ...(figure === undefined ? {} : { figure: figure.data }),
   };
 }

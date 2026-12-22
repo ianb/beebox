@@ -33,7 +33,7 @@ void test("A chat with no choice of its own follows the box; one with a choice k
     "default",
   ]);
 
-  const pinned = "claude-sonnet-5-5";
+  const pinned = "claude-sonnet-5-6";
   await pin(box.root, { agentModel: pinned });
   const followed = await resolveSessionModel(box.root, FOLLOW);
   t.check([followed.model === pinned, followed.source], [

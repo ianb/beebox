@@ -118,6 +118,6 @@ void test("The root landmark seeds narration on.", async (t) => {
     updates: { narration: "on" },
     engine: "claude",
   });
-  await api.chat.setModel({ session: started, model: "claude-sonnet-5-5" });
+  await api.chat.setModel({ session: started, model: "claude-sonnet-5-6" });
   t.check(await api.chat.features({ session: started }), { features: { narration: "on", prose: "on", strip: "none" } });
 });

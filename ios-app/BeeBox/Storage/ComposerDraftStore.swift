@@ -181,7 +181,11 @@ final class ComposerDraftStore: ObservableObject {
         guard activeBoxID == boxID, isReady else {
             return .rejected(id: command.id, reason: "The selected box changed before the selection was saved.")
         }
-        guard case .addSelection(let source) = command.payload else {
+        let source: NativeComposerCommand.Selection
+        switch command.payload {
+        case .addSelection(let selection), .addFigureSelection(let selection):
+            source = selection
+        case .scanControls, .pointAtControl:
             // Unreachable through `RootView`, which routes by payload; explicit
             // so a future kind cannot silently land in the selection path.
             return .rejected(id: command.id, reason: "That command does not carry a selection.")
@@ -204,7 +208,8 @@ final class ComposerDraftStore: ObservableObject {
             text: source.text,
             position: source.position,
             anchor: voiceSelectionContext?.anchor,
-            spokenWords: voiceSelectionContext?.spokenWords
+            spokenWords: voiceSelectionContext?.spokenWords,
+            figure: source.figure
         )
         ComposerDraftReducer.reduce(
             &draft,
@@ -233,7 +238,8 @@ final class ComposerDraftStore: ObservableObject {
                 text: selection.text,
                 position: selection.position,
                 anchor: selection.anchor,
-                spokenWords: selection.spokenWords
+                spokenWords: selection.spokenWords,
+                figure: selection.figure
             )
         }
     }

@@ -10,6 +10,8 @@
  *   GET  /auth/methods — advertise available login methods to the SPA
  *   GET  /auth/logout  — clear session cookie
  *   GET  /auth/me      — current user, or {open:true} in open mode, or 401
+ *   POST /auth/account-status, /auth/invites, /auth/password-resets — owner-only
+ *                        account administration (`account-admin.ts`)
  *
  * Registered only when Google is configured (`registerAuthRoutes`):
  *   GET  /auth/google   — redirect to Google OAuth consent
@@ -27,7 +29,7 @@ import {
 } from "../../auth.js";
 import { canAccessBox } from "../../box-access.js";
 import { readBasePrefix } from "../../base-prefix.js";
-import type { BoxSpec } from "../../server/app.js";
+import type { BoxSpec, GrantAccess } from "../../server-types.js";
 import { getLoginGoogleClientCreds } from "../../../google/auth.js";
 import { registerAuthRoutes } from "./google.js";
 import { listUsers } from "../../local-users.js";
@@ -40,12 +42,18 @@ import {
   type SetupErrorKind,
 } from "./login-page.js";
 import { handleLoginPost, handleSetupPost } from "./password-post.js";
+import { registerAccountAdminRoutes } from "./account-admin.js";
 import { registerAuthInviteRoutes } from "./invite.js";
 import { currentUserHasPassword, handlePasswordChange } from "./password-change.js";
 import { registerAuthPasswordResetRoutes } from "./password-reset.js";
 
 export interface AuthRoutesOptions {
   boxes: BoxSpec[];
+  /**
+   * How an accepted invite adds the member to a box. A standalone server writes
+   * the box's config itself; the hub asks the box (`hub/server/box-grant.ts`).
+   */
+  grantAccess: GrantAccess;
   /**
    * Fallback base URL for `getPublicUrl()` when neither `BBX_PUBLIC_URL` nor
    * `PUBLIC_URL` is set — defaults to the standalone box server's own
@@ -171,6 +179,8 @@ async function registerPasswordRoutes(server: FastifyInstance, options: AuthRout
     };
   });
 
+  registerAccountAdminRoutes(server, options.boxes);
+
   // The form-accepting POSTs live in their OWN encapsulated plugin so the
   // `application/x-www-form-urlencoded` parser is confined to this context and
   // NEVER leaks to sibling/box routes. The parser `done(null)`s WITHOUT draining
@@ -183,7 +193,7 @@ async function registerPasswordRoutes(server: FastifyInstance, options: AuthRout
     formScope.addContentTypeParser("application/x-www-form-urlencoded", (_request, _payload, done) => done(null));
     formScope.post("/auth/login", async (request, reply) => handleLoginPost(request, reply));
     formScope.post("/auth/setup", async (request, reply) => handleSetupPost(request, reply));
-    await registerAuthInviteRoutes(formScope, options.boxes);
+    await registerAuthInviteRoutes(formScope, options);
     await registerAuthPasswordResetRoutes(formScope, options.boxes);
     formScope.post("/auth/password", async (request, reply) => handlePasswordChange(request, reply));
   });

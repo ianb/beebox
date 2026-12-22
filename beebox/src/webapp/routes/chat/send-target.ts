@@ -7,6 +7,7 @@ import type { ChatRoutesContext } from "./context.js";
 import type { ResolvedSendTarget, SendTargetArgs, SendTargetResult } from "../../chat-runtime.js";
 import { loadAddedModels, loadEnabledEngines, type AgentEngine } from "../../../core/box/config.js";
 import { isChatModelAllowed } from "../../../shared/chat-models.js";
+import { normalizeModelId } from "../../../shared/model-ids.js";
 
 type TargetContext = Pick<ChatRoutesContext, "registry" | "boxRoot" | "wireSession">;
 type ResolveSendArgs = SendTargetArgs;
@@ -43,14 +44,16 @@ async function validatedChoice(
   if (!enabled.includes(engine)) {
     throw new UnavailableChatChoiceError(engine, null);
   }
-  if (args.model !== undefined && !isChatModelAllowed(engine, { model: args.model, added: await loadAddedModels(boxRoot) })) {
-    throw new UnavailableChatChoiceError(engine, args.model);
+  // A tab opened before a model bump may still send the retired ID.
+  const model = args.model === undefined ? undefined : normalizeModelId(args.model);
+  if (model !== undefined && !isChatModelAllowed(engine, { model, added: await loadAddedModels(boxRoot) })) {
+    throw new UnavailableChatChoiceError(engine, model);
   }
   // A model is only meaningful on the engine it was checked against, so that
   // engine travels with it. Leaving it implicit let a new chat on a
   // Codex-default box validate a Claude-engine model and then start on Codex,
   // quietly running something the sender never picked.
-  return args.model === undefined ? (args.engine === undefined ? {} : { engine }) : { engine, model: args.model };
+  return model === undefined ? (args.engine === undefined ? {} : { engine }) : { engine, model };
 }
 
 async function resolveSendTarget(ctx: TargetContext, args: ResolveSendArgs): Promise<ResolvedSendTarget> {

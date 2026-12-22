@@ -12,24 +12,31 @@ import { MODEL_ID, normalizeModelId } from "../../src/shared/model-ids.js";
 
 // ## Retired IDs translate forward
 //
-// Opus 5, Opus 4.8, and the old `[1m]` variant fold into Opus 5.5; the Fable
-// `[1m]` variant folds into Fable 5.2 (1M context is native to the 5-tier).
-void test("Opus 5, Opus 4.8, and the old [1m] variant fold into Opus 5.5; the Fable [1m]...", async (t) => {
-  t.check(normalizeModelId("claude-opus-5"), "claude-opus-5-5");
+// Opus 5.5, Opus 5, Opus 4.8, and the old `[1m]` variant fold into Opus 5.6;
+// the Fable `[1m]` variant folds into Fable 5.2 (1M context is native to the
+// 5-tier).
+void test("Older Opus IDs and the old [1m] variant fold into Opus 5.6; the Fable [1m] variant into Fable 5.2", async (t) => {
+  t.check(normalizeModelId("claude-opus-5-5"), "claude-opus-5-6");
 
-  t.check(normalizeModelId("claude-opus-4-8"), "claude-opus-5-5");
+  t.check(normalizeModelId("claude-opus-5"), "claude-opus-5-6");
 
-  t.check(normalizeModelId("claude-opus-4-8[1m]"), "claude-opus-5-5");
+  t.check(normalizeModelId("claude-opus-4-8"), "claude-opus-5-6");
+
+  t.check(normalizeModelId("claude-opus-4-8[1m]"), "claude-opus-5-6");
+
+  t.check(MODEL_ID.opus, "claude-opus-5-6");
 
   t.check(normalizeModelId("claude-fable-5[1m]"), "claude-fable-5-2");
 });
 
-// Sonnet 5 folds into Sonnet 5.5 and Haiku 4.5 into Haiku 5.5, the models the
-// `sonnet` and `haiku` aliases now name.
-void test("Sonnet 5 folds into Sonnet 5.5 and Haiku 4.5 into Haiku 5.5, the models the s...", async (t) => {
-  t.check(normalizeModelId("claude-sonnet-5"), "claude-sonnet-5-5");
+// Sonnet 5 and 5.5 fold into Sonnet 5.6 and Haiku 4.5 into Haiku 5.5, the
+// models the `sonnet` and `haiku` aliases now name.
+void test("Sonnet 5 and 5.5 fold into Sonnet 5.6 and Haiku 4.5 into Haiku 5.5, the models the aliases name", async (t) => {
+  t.check(normalizeModelId("claude-sonnet-5-5"), "claude-sonnet-5-6");
 
-  t.check(MODEL_ID.sonnet, "claude-sonnet-5-5");
+  t.check(normalizeModelId("claude-sonnet-5"), "claude-sonnet-5-6");
+
+  t.check(MODEL_ID.sonnet, "claude-sonnet-5-6");
 
   t.check(normalizeModelId("claude-haiku-4-5-20251001"), "claude-haiku-5-5");
 

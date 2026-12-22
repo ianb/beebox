@@ -103,7 +103,8 @@ void test("a box's own pass reaches that box, and wins over a session on the sam
   t.check(await get("/alpha/views/x", { cookie: `${passA}; ${ownerSession}`, "sec-fetch-site": "none" }), {
     status: 200,
     // No identity header: the box browser acts as the agent, not the owner.
-    echo: { url: "/alpha/views/x", email: null, cookie: `${passA}; ${ownerSession}` },
+    // The session cookie stays in the hub: a box holding it could act as the owner there.
+    echo: { url: "/alpha/views/x", email: null, cookie: passA },
   });
 });
 
