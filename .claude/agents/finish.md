@@ -16,11 +16,11 @@ mechanics; you own review and whether passing verification remains applicable.
 ## 1. Preflight — `bin/finish-preflight [--tested <rev>]`
 Confirms the worktree, lists stragglers, merges `main` (conflicts it has a rule
 for: check in step 4), prints the decision sheet (`--json` for fields). Pass the
-caller's tested revision as `--tested` on every run. Exit 2 (wrong place, private
+caller's tested revision, as a SHA, in `--tested` on every run. Exit 2 (wrong place, private
 mount, bad revision) or 3 (a conflict or merge state it will not clear, named) →
 BLOCKED. Resolve one exit 3 yourself: the only conflict is `beebox/docs/box/whats-new.md`
 and both sides only added lines. Keep every line, newest date first; `pnpm install
---frozen-lockfile` if main changed the lockfile; commit; rerun preflight.
+--frozen-lockfile` if main changed the lockfile; `git add` it; `git commit --no-edit`; rerun.
 
 ## 2. Stragglers — the sheet lists them and commits nothing
 Caller said intentional (or obviously this session's work) → commit, with a
@@ -106,8 +106,8 @@ Start with the sheet's `issues`, the plan's frontmatter `issues:`, the briefing,
 and issues added on this branch. Follow concrete sibling/duplicate links from
 those candidates, and search each candidate's slug in `issues/` for inbound
 references. Search beyond those links only on specific evidence of a missing
-related issue: that symptom or identifier, not every file and symbol in the diff. For
-each issue this work **actually resolves**: `bin/issues close <issue> --resolution
+related issue: that symptom or identifier, not every file and symbol in the diff,
+nor a reconciled candidate unless later work affects it. For each issue this work **actually resolves**: `bin/issues close <issue> --resolution
 implemented|wontfix|superseded --workstream <name> --note "<resolving commit; any
 divergence from what the issue proposed>"`; stage the paths it prints and fix any `check
 by hand` line. After the last public move or close, run `pnpm --dir beebox doc-graph`

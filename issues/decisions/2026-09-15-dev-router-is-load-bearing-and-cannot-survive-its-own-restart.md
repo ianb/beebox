@@ -114,3 +114,5 @@ Two workstreams lost work to this:
   option on `makeTestServer`, which serves a stub `index.html`.
 
 The preflight line is a small change that does not wait for the decision above.
+
+This issue is `priority: backlog`. That may be stale after this re-encounter.

@@ -23,9 +23,10 @@ Possible fixes: `-parallel-testing-enabled NO`, or a low
 `-maximum-parallel-testing-workers`, in `bin/apple-test.ts`. Compare the total
 time: one parallel run took over 10 minutes.
 
-## 2026-12-22: the same runs slowed other checks
+## 2026-12-22: other checks were slow during these runs
 
-The load also reached work outside the iOS suite:
+Checks outside the iOS suite were slow or timed out at the same times. Other
+sessions also used the machine, so the cause is not isolated:
 
 - `recipe-plugin-cooking/20261222T024901Z-implemented.md`: a `test:changed` run
   took 26 minutes while simulators ran, and two tests timed out that pass alone.
@@ -36,5 +37,6 @@ The load also reached work outside the iOS suite:
   out.
 
 `bin/apple-test.ts` takes none of the machine-wide slots that whole-tree lint,
-typecheck and test runs share (`bin/with-slot.ts`). A cap on simulator clones
-helps both problems; holding a slot during `--ios` is a second option.
+typecheck and test runs share (`bin/with-slot.ts`). Test whether a cap on
+simulator clones helps these checks too; holding a slot during `--ios` is a
+second option.

@@ -56,7 +56,9 @@ runs handled it differently. Two stopped as BLOCKED and needed a new dispatch
 `figure-point-select`).
 
 `.claude/agents/finish.md` step 1 now tells the finisher to keep every added
-line and continue. That removes the stop. The rule in `CONTENT_RULES` is still
-wanted: it removes the hand edit and the second preflight run. One entry
+line and continue when this file is the only conflict. The rule in
+`CONTENT_RULES` is still wanted. It removes the hand edit and the second
+preflight run. It also covers a merge where `doc-graph.md` conflicts too:
+`resolveConflicts` leaves both unresolved today, because one path has no rule. One entry
 suggests `merge=union`; the header of `bin/finish-preflight-merge.ts` says why
 that driver was rejected for the other append-only files.
