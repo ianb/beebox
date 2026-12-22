@@ -15,6 +15,8 @@
  * Everything else — any non-image, and photos over the inline limit — is
  * uploaded to the box's `_tmp/` dir and anchored by a `[file#N]` token carrying
  * only its path, so it adds nothing to the send payload however large it is.
+ * A file over 50 MB asks first (`LargeFileDialog.tsx`), then does the same in
+ * pieces; one over 1 GB is refused with a toast and never attached.
  * Its token goes in **immediately**, before the bytes have moved, so the user
  * can keep writing around it; the chip shows the upload's progress and the send
  * sites hold until nothing is in flight.
@@ -40,9 +42,11 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { processImageBlob, unsupportedImageMessage, type ImageFailure } from "../../../lib/image-paste";
 import { useComposerFileUploads } from "./composer-file-uploads";
 import { useEmissionStore } from "../input-store";
+import { useSendWait } from "../conversation/send-wait";
 import { toastError } from "../../ui/toast-store";
 import { useFilePicker } from "../../ui/fields/field";
-import { routeAddedFiles } from "./file-routing";
+import { routeAddedFiles, tooLargeMessage } from "./file-routing";
+import { useLargeFileDialog } from "./LargeFileDialog";
 import type { EmissionStore, ImageItem, FileItem } from "../../../input/emission-store";
 import { composerToken } from "@shared/composer-tokens";
 
@@ -149,6 +153,8 @@ export interface AddFilesOutcome {
 export type AddFiles = (files: File[]) => Promise<AddFilesOutcome>;
 
 export function useChatAttachments(opts: {
+  /** The box and conversation the draft would go to now (see `useSendWait`). */
+  draftOwner: string;
   emissionStore: EmissionStore;
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
   /** Opens the mobile typing row when a token insert happens with no visible composer (see useEnsureComposerVisible). */
@@ -160,6 +166,7 @@ export function useChatAttachments(opts: {
     addUploadFiles, uploadImageOriginal, retryFileUpload, awaitPendingUploads,
     forget: forgetUpload, forgetImage: forgetImageUpload, forgetAll: forgetAllUploads,
   } = useComposerFileUploads(editor);
+  const { sendWait, waitForUploads } = useSendWait({ draftOwner: opts.draftOwner, awaitPendingUploads });
   /**
    * Downscale, encode and store the photo half of an inline selection,
    * returning the items that made it. Placeholder tiles go up immediately so
@@ -217,11 +224,23 @@ export function useChatAttachments(opts: {
   }, [editor, uploadImageOriginal]);
 
   /**
-   * Run one file's upload, moving its chip through `uploading` → `uploaded` or
-   * `failed`. Never throws: the outcome is the chip's state, and a failure is
-   * something the user retries or removes rather than something a caller
-   * unwinds.
+   * Attach files that upload ahead of the send. Synchronous: their tokens and
+   * chips exist before any bytes move, so the user can keep writing around a
+   * file that hasn't landed yet.
    */
+  const attachUploads = useCallback((files: File[]): FileItem[] => {
+    const items = addUploadFiles(files);
+    if (items.length === 0) return items;
+    const tokens = items.map((f) => composerToken("file", f.id)).join(" ");
+    // Always focus: a file selection comes from an explicit act (the Add menu,
+    // a drop), so focus is on the menu button and the user is ready to keep
+    // typing after the token.
+    insertTokensAtCursor(tokens, { input: emissionStore.get().text, setInput: editor.setText, textareaRef, alwaysFocus: true });
+    ensureComposerVisibleRef.current();
+    return items;
+  }, [addUploadFiles, editor, emissionStore, textareaRef, ensureComposerVisibleRef]);
+  const { ask: askAboutLargeFiles, dialog: largeFileDialog } = useLargeFileDialog(attachUploads);
+
   const addFiles = useCallback(async (files: File[]): Promise<AddFilesOutcome> => {
     if (files.length === 0) return { added: 0 };
     // One routing rule for every entry point — picker, paste, drop, screenshot
@@ -237,19 +256,17 @@ export function useChatAttachments(opts: {
       existingInlinePhotos: draft.images.length + draft.pendingImages,
     });
 
-    // Uploads first, and synchronously: their tokens and chips exist before any
-    // bytes move, so the user can keep writing around a file that hasn't landed
-    // yet. Waiting for the photo half to encode before showing them would hide
-    // exactly the progress this is here to show.
-    const fileItems = addUploadFiles(routed.upload);
-    if (fileItems.length > 0) {
-      const fileTokens = fileItems.map((f) => composerToken("file", f.id)).join(" ");
-      // Always focus: a file selection comes from an explicit act (the Add menu,
-      // a drop), so focus is on the menu button and the user is ready to keep
-      // typing after the token.
-      insertTokensAtCursor(fileTokens, { input: emissionStore.get().text, setInput: editor.setText, textareaRef, alwaysFocus: true });
-      ensureComposerVisibleRef.current();
+    if (routed.tooLarge.length > 0) {
+      const sizes = routed.tooLarge.map((file) => `${String(file.size)} bytes ${file.type}`).join(", ");
+      console.warn(`[chat] Refused files over the upload limit: ${sizes}`);
+      toastError(tooLargeMessage(routed.tooLarge));
     }
+
+    if (routed.large.length > 0) askAboutLargeFiles(routed.large);
+
+    // Uploads first: waiting for the photo half to encode before showing them
+    // would hide exactly the progress their chips are here to show.
+    const fileItems = attachUploads(routed.upload);
 
     const imageItems = await addInlinePhotos(routed.inline);
     if (imageItems.length > 0) {
@@ -261,7 +278,7 @@ export function useChatAttachments(opts: {
     // Count what actually reached the composer — the screenshot path toasts on
     // 0 (a single-file capture that failed to encode).
     return { added: imageItems.length + fileItems.length };
-  }, [editor, emissionStore, textareaRef, ensureComposerVisibleRef, addInlinePhotos, addUploadFiles]);
+  }, [editor, emissionStore, textareaRef, ensureComposerVisibleRef, addInlinePhotos, attachUploads, askAboutLargeFiles]);
 
   const removeAttachment = useCallback((id: number) => {
     const target = emissionStore.get().images.find((a) => a.id === id);
@@ -299,8 +316,8 @@ export function useChatAttachments(opts: {
   }, [editor, forgetAllUploads]);
 
   return {
-    fileInput: filePicker.input,
-    addFiles, removeAttachment, removeFileAttachment, retryFileUpload, awaitPendingUploads,
+    fileInput: filePicker.input, largeFileDialog,
+    addFiles, removeAttachment, removeFileAttachment, retryFileUpload, sendWait, waitForUploads,
     handleAddFiles: filePicker.open, resetAttachments,
   };
 }

@@ -1006,6 +1006,8 @@ See §1.3 (full request/response/errors).
   A HEIC (detected by its bytes) is stored as WebP: `path` ends `.webp`, and `size` and `mimetype`
   (`image/webp`) describe the stored file. A HEIC the box cannot convert keeps its bytes under a
   `.heic` name. Native must use `path` as returned, never rebuild it from the name it sent.
+- **Response 413:** the file is over the upload limit (§8), as `{ error }` naming the limit. Nothing
+  is stored. A proxy can answer 413 first, with a body that is not JSON.
 - **Anchors:**
   | side | anchor |
   |---|---|
@@ -1727,6 +1729,10 @@ without the other is a contract break.
 - **Neutral web→native transport** `beeboxNativePost(channel, payload)` (string payloads) —
   startup script in `Views/ChatWebView.swift` ↔ `native-post.ts` · `postNativeMessage` (with the
   legacy `webkit.messageHandlers` object-form fallback for pre-neutral shells).
+- **Upload limit** `50 * 1024 * 1024` bytes per file — `shared/chat-upload-limit.ts` ·
+  `CHAT_UPLOAD_MAX_BYTES` ↔ `Services/ChatAPI.swift` · `ChatUploadLimits.maximumFileBytes`. The web
+  composer stops 16 KB short of it, because nginx's `client_max_body_size 50m` counts the multipart
+  framing too.
 - **Inline photo limit** `3` — `components/chat/file-routing.ts` · `INLINE_PHOTO_LIMIT` /
   `routeAddedFiles` ↔ the iOS composer's mirrored constant. **The most photos that may ride
   inline (base64) in one chat message.**
@@ -1743,8 +1749,10 @@ without the other is a contract break.
     original never blocks the send — the message goes out with the pixels and no file line.
   - **upload** — everything else: any **non-image**, and **photos past the limit**. Uploaded ahead
     of the send (`/chat/upload-file`) and anchored by `[file#N]`, which carries only a path — so it
-    adds nothing to the send payload however large it is. **No count or size limit applies**, since
-    the cost that would justify one isn't there.
+    adds nothing to the send payload however large it is. **No count limit applies.** A file over the
+    upload limit (below) is refused by the native composer when it is added and never attached. The
+    web composer asks first, then uploads it in pieces, up to 1 GB (`routes/chat/large-upload.ts`);
+    native has no counterpart, and never calls those routes.
 
   A file's token goes in the moment it is picked, before its bytes move, so the user keeps writing
   around it; the surface shows the upload's progress and offers a retry on failure. **A send waits

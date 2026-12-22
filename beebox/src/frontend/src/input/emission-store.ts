@@ -65,13 +65,21 @@ export interface ImageItem {
  * (`ios-app/BeeBox/Models/ComposerDraft.swift`).
  */
 export type FileTransferState =
-  | { status: "uploading"; /** 0–1, or 0 while the total is unknown. */ progress: number }
+  | {
+    status: "uploading";
+    /** 0–1, or 0 while the total is unknown. */
+    progress: number;
+    /** Absent until the upload has moved long enough to tell. */
+    secondsLeft?: number | undefined;
+    /** The connection dropped; the upload goes on by itself when it is back. */
+    waiting?: true;
+  }
   | { status: "uploaded"; /** Path relative to box root, e.g. "_tmp/2026-04-27T15-30-12-987Z_report.pdf". */ path: string }
   | {
     status: "failed";
     message: string;
-    /** The picked file's bytes could not be read (moved or deleted since the pick); a retry would fail the same way. */
-    unreadable?: true;
+    /** A retry would fail the same way: the file is too large, or its bytes can no longer be read. */
+    final?: true;
   };
 
 /**

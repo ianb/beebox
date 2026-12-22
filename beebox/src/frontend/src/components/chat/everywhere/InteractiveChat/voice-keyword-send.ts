@@ -1,4 +1,5 @@
 import { captureVoiceSend } from "../../conversation/capture-voice-send";
+import { SendCanceledError, SPOKEN_WAIT_LIMIT_MS, toastRefusedSend, UploadsOutlastSendError, type WaitForUploads } from "../../conversation/send-wait";
 import type { EmissionDispatch } from "../../conversation/use-bound-emission/hook";
 import type { ComposerEvent } from "../../../../machines/composerMachine";
 import { markVoiceAudioAbsent } from "../../../../lib/audio/last-audio";
@@ -9,7 +10,6 @@ import { recordHqFailureNotice } from "../../../../lib/audio/hq-failure-notices"
 import { pendingChunkCount } from "../../../../lib/audio/voice-staging-queue/queue";
 import { voiceSendSequencer, type VoiceSendSlot } from "../../../../lib/audio/voice-send-sequencer";
 import type { PendingRecording } from "../../../../lib/audio/voice-stager";
-import { joinTranscript } from "../../InteractiveChat-helpers";
 import type { Emission } from "../../../../input/emission";
 import type { EmissionStore } from "../../../../input/emission-store";
 import { buildVoiceSubmitEmission, prepareVoiceSubmitEmission, sendKeywordOf, type VoiceIntent } from "../../../../input/voice-intent";
@@ -33,7 +33,11 @@ export interface RunKeywordSendOpts {
   /** Composer text store; the latest text is prepended at fire time so it isn't dropped. */
   inputStore: InputStore;
   /** Resolves once no file attachment is still uploading — see the freeze below. */
-  awaitPendingUploads: () => Promise<void>;
+  waitForUploads: WaitForUploads;
+  /** The composer's own send, which takes over a spoken one that waits long. */
+  sendTypedRef: React.MutableRefObject<() => void>;
+  /** Puts a segment's words in the composer, then its HQ text in their place. */
+  runEdit: (intent: Extract<VoiceIntent, { kind: "edit" }>) => void;
 }
 
 /**
@@ -60,7 +64,7 @@ export async function runKeywordSend(opts: RunKeywordSendOpts): Promise<void> {
 }
 
 async function sendVoiceSegment(opts: RunKeywordSendOpts, slot: VoiceSendSlot): Promise<void> {
-  const { intent, transcription, stopTickRef, composerSend, resetSelections, emissionStore, resetAttachments, clearDraftRef, inputStore, awaitPendingUploads } = opts;
+  const { intent, transcription, stopTickRef, composerSend, resetSelections, emissionStore, resetAttachments, clearDraftRef, inputStore, waitForUploads } = opts;
   const { text, recording, closeMic } = intent;
   // Restart the mic for a continuous conversation, or — for "send and close" —
   // end dictation (STOP_DICTATION clears turnTaking, suppressing the
@@ -79,16 +83,26 @@ async function sendVoiceSegment(opts: RunKeywordSendOpts, slot: VoiceSendSlot): 
     return;
   }
   const captured = await captureVoiceSend({
-    capture: opts.captureEmissionDispatch, awaitUploads: awaitPendingUploads,
+    capture: opts.captureEmissionDispatch, awaitUploads: () => waitForUploads(SPOKEN_WAIT_LIMIT_MS),
     readDraft: emissionStore.get,
-    preserve: () => inputStore.set(joinTranscript(inputStore.get(), text)),
-    refused: (error) => { settleMic(); toastError("Voice text remains in the draft", { cause: error }); },
+    // As dictation stopped to edit: the words go into the composer, and the
+    // recording still gets its HQ pass, which holds the only words when live
+    // text was paused.
+    preserve: () => { opts.runEdit({ kind: "edit", text, matchedPhrase: intent.matchedPhrase, recording }); },
+    refused: (error) => {
+      toastRefusedSend("Voice text remains in the draft", error);
+      // The person took it back, or the upload is a long one: the mic must not
+      // open by itself, now or when an earlier reply ends.
+      if (error instanceof SendCanceledError || error instanceof UploadsOutlastSendError) composerSend({ type: "STOP_DICTATION" });
+      else settleMic();
+      if (!(error instanceof UploadsOutlastSendError)) return;
+      // Without live text the words are still to come, and may not: the file
+      // must not go without them.
+      if (text.trim() === "") toastError("Not sent yet. Your words will appear in the message box: send when they are there.");
+      else opts.sendTypedRef.current();
+    },
   });
-  if (captured === null) {
-    // The text went back to the draft; there is no message to run HQ for.
-    recording?.seal({ emissionId: null, hq: null });
-    return;
-  }
+  if (captured === null) return;
   const dispatchCaptured = captured.dispatch;
   priorInput = captured.draft.text.trim();
   const { images: imagesSnapshot, files: filesSnapshot } = captured.attachments;

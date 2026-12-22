@@ -28,6 +28,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import type { FastifyInstance } from "fastify";
 import { chatUploadBatchesDir, ensureBoxTmpDir } from "../../../lib/box-tmp.js";
+import { CHAT_UPLOAD_LIMIT_SENTENCE, CHAT_UPLOAD_MAX_BYTES } from "../../../shared/chat-upload-limit.js";
 import { errnoCode } from "../../../shared/error-guards.js";
 import { isWithin } from "../../../lib/box-containment.js";
 import { normalizeIncomingImage } from "../../../lib/heic/intake.js";
@@ -47,7 +48,7 @@ const BATCH_ID_RE = /^[\w-]{8,64}$/;
  * Sanitize a user-supplied filename to a safe basename. Strips path
  * components, replaces unsafe characters, prevents leading dots, caps length.
  */
-function sanitizeFilename(name: string): string {
+export function sanitizeFilename(name: string): string {
   const base = path.basename(name);
   let out = base.replace(/[^\w.-]/g, "_").replace(/^\.+/, "");
   const MAX = 100;
@@ -101,7 +102,7 @@ export async function registerChatUploadRoutes(
   const { server, boxRoot } = options;
 
   server.post("/api/chat/upload-file", async (request, reply) => {
-    const data = await request.file();
+    const data = await request.file({ limits: { fileSize: CHAT_UPLOAD_MAX_BYTES } });
     if (!data) {
       return reply.status(400).send({ error: "No file uploaded" });
     }
@@ -110,8 +111,18 @@ export async function registerChatUploadRoutes(
       return reply.status(400).send({ error: "Invalid batch id" });
     }
 
+    // The whole file is read before anything is written, so a file over the
+    // limit leaves nothing behind.
+    let bytes: Buffer;
+    try {
+      bytes = await data.toBuffer();
+    } catch (e) {
+      if (!(e instanceof server.multipartErrors.RequestFileTooLargeError)) throw e;
+      return reply.status(413).send({ error: `This file is too large. ${CHAT_UPLOAD_LIMIT_SENTENCE}` });
+    }
+
     const originalName = data.filename || "upload";
-    const stored = await normalizeIncomingImage({ name: originalName, bytes: await data.toBuffer() });
+    const stored = await normalizeIncomingImage({ name: originalName, bytes });
     const buffer = stored.bytes;
     const tmpDir = await ensureBoxTmpDir(boxRoot);
 

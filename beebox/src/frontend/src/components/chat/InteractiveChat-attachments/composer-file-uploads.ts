@@ -19,9 +19,12 @@
  * which is what makes the identity check in `runUpload` necessary.
  */
 
-import { useCallback, useRef } from "react";
-import { uploadChatFile } from "../../../lib/file-upload";
-import { assertReadable, UnreadableFileError } from "../../../lib/file-readable";
+import { useCallback, useEffect, useRef } from "react";
+import { getApiBase } from "../../../api";
+import { discardLargeUpload, uploadLargeChatFile, type LargeUploadSession } from "../../../lib/large-file-upload";
+import { isLargeFile } from "./file-routing";
+import { ChatFileUploadError, uploadChatFile } from "../../../lib/file-upload";
+import { startTimeLeft } from "../../../lib/time-left";
 import { errorMessage } from "@shared/error-guards";
 import type { EmissionStore, FileItem, FileTransferState } from "../../../input/emission-store";
 
@@ -36,7 +39,7 @@ export interface ComposerFileUploads {
   uploadImageOriginal: (id: number, file: File) => void;
   /** Re-run a failed upload from the handle kept for it. */
   retryFileUpload: (id: number) => void;
-  /** Resolves once no upload is still running. Never rejects. */
+  /** Resolves once no upload is still running, or a file has failed: a send cannot go then. Never rejects. */
   awaitPendingUploads: () => Promise<void>;
   /** Drop one file's handles — its chip was removed. */
   forget: (id: number) => void;
@@ -49,13 +52,33 @@ export interface ComposerFileUploads {
 /** Which store field an upload's state lands in. Ids are per kind, so the maps are too. */
 type UploadKind = "file" | "image";
 
+/**
+ * One run of one file's upload. The object itself is the identity a result is
+ * checked against, so a retry is a different attempt on the same `File`.
+ */
+interface Attempt {
+  readonly file: File;
+  readonly controller: AbortController;
+  /** For a file that goes in pieces: what the box has of it, which a retry continues. */
+  readonly large: LargeUploadSession | null;
+}
+
+/**
+ * Stop an attempt whose attachment is gone, on this side and on the box. Never
+ * for a file that has landed: another tab may have sent it. The sweep has those.
+ */
+function discard(attempt: Attempt): void {
+  attempt.controller.abort();
+  if (attempt.large !== null) discardLargeUpload(attempt.large);
+}
+
 export function useComposerFileUploads(editor: EmissionStore["editor"]): ComposerFileUploads {
   /**
-   * The `File` behind each attachment, for retry — and the identity an upload
-   * result is checked against. Entries are dropped on success, removal and
-   * reset, so this never outlives the chips it backs.
+   * The latest attempt for each attachment that has not landed: its `File` is
+   * what a retry sends. Entries are dropped on success, removal and reset, so
+   * this never outlives the chips it backs.
    */
-  const pendingUploadsRef = useRef({ file: new Map<number, File>(), image: new Map<number, File>() });
+  const attemptsRef = useRef({ file: new Map<number, Attempt>(), image: new Map<number, Attempt>() });
   /**
    * The in-flight upload for each item, so a send can wait on them. Settles
    * (never rejects) as each upload reaches `uploaded` or `failed` — the outcome
@@ -63,46 +86,59 @@ export function useComposerFileUploads(editor: EmissionStore["editor"]): Compose
    */
   const uploadsInFlightRef = useRef({ file: new Map<number, Promise<void>>(), image: new Map<number, Promise<void>>() });
 
+  /** Settles when the last large upload asked for has ended: they go one at a time. */
+  const largeTurnRef = useRef<Promise<unknown>>(Promise.resolve());
+
   const setState = useCallback((kind: UploadKind, opts: { id: number; state: FileTransferState }): void => {
     if (kind === "file") editor.setFileState(opts);
     else editor.setImageOriginal(opts);
   }, [editor]);
 
-  const runUpload = useCallback(async (kind: UploadKind, { id, file }: { id: number; file: File }): Promise<void> => {
+  const runUpload = useCallback(async (kind: UploadKind, { id, attempt }: { id: number; attempt: Attempt }): Promise<void> => {
     // An id is not a durable address: `reset("attachments")` restarts the
     // counter at 1, so after a send the next attachment can be minted with an
-    // id a still-running upload holds — and removing a chip doesn't cancel its
-    // transfer. Without this check that result lands on whoever owns the id
-    // now, stamping a stranger's chip `uploaded` with this file's path: the
-    // wrong file under the right name, throwing nothing. The handle map is the
-    // identity — deleted on removal, cleared on reset, different `File` on a
-    // re-minted id.
-    const handles = pendingUploadsRef.current[kind];
-    const stillOurs = () => handles.get(id) === file;
-    try {
-      // A file that can't be read fails inside the transfer as a "network
-      // error"; check first so the chip can say what actually happened.
-      await assertReadable(file, { name: file.name });
-      const uploaded = await uploadChatFile(file, {
-        // Every attachment of one message shares the draft's batch directory.
-        batch: editor.uploadBatch(),
-        onProgress: (fraction) => {
-          if (!stillOurs()) return;
-          setState(kind, { id, state: { status: "uploading", progress: fraction } });
-        },
-      });
+    // id an upload that is still settling holds. Without this check that
+    // result lands on whoever owns the id now, stamping a stranger's chip
+    // `uploaded` with this file's path: the wrong file under the right name,
+    // throwing nothing. The attempt map is the identity — deleted on removal,
+    // cleared on reset, a different attempt on a re-minted id.
+    const attempts = attemptsRef.current[kind];
+    const stillOurs = () => attempts.get(id) === attempt;
+    const { file, controller, large } = attempt;
+    let sent = 0;
+    const timeLeft = startTimeLeft(file.size);
+    const onProgress = (fraction: number): void => {
       if (!stillOurs()) return;
-      handles.delete(id);
+      sent = fraction;
+      setState(kind, { id, state: { status: "uploading", progress: fraction, secondsLeft: timeLeft(fraction * file.size) } });
+    };
+    try {
+      const uploaded = await (large === null
+        // Every attachment of one message shares the draft's batch directory.
+        ? uploadChatFile(file, { batch: editor.uploadBatch(), signal: controller.signal, onProgress })
+        : uploadLargeChatFile(file, {
+          session: large,
+          signal: controller.signal,
+          onSent: (bytes) => { onProgress(bytes / file.size); },
+          onWaiting: () => {
+            if (stillOurs()) setState(kind, { id, state: { status: "uploading", progress: sent, waiting: true } });
+          },
+        }));
+      if (!stillOurs()) return;
+      attempts.delete(id);
       setState(kind, { id, state: { status: "uploaded", path: uploaded.path } });
     } catch (e) {
-      console.error(`[chat] Failed to upload ${kind === "file" ? "file" : "image original"}:`, e);
-      // Keep the handle: retry needs it, and the chip offers exactly that.
+      // Removed or reset: the abort is the person's own act, not a failure.
       if (!stillOurs()) return;
+      const failure = e instanceof ChatFileUploadError ? e : null;
+      console.error(
+        `[chat] Failed to upload ${kind === "file" ? "file" : "image original"}: ${failure?.kind ?? "unexpected"}, ${String(file.size)} bytes, ${String(Math.round(sent * 100))}% sent:`,
+        e,
+      );
+      // Keep the attempt: a retry takes its file from there.
       setState(kind, {
         id,
-        state: e instanceof UnreadableFileError
-          ? { status: "failed", message: e.message, unreadable: true }
-          : { status: "failed", message: errorMessage(e) },
+        state: { status: "failed", message: errorMessage(e), ...(failure?.final === true ? { final: true } : {}) },
       });
     }
   }, [editor, setState]);
@@ -120,18 +156,29 @@ export function useComposerFileUploads(editor: EmissionStore["editor"]): Compose
   const awaitPendingUploads = useCallback(async (): Promise<void> => {
     // A retry started while we wait registers a new promise, so loop until the
     // maps are genuinely empty rather than snapshotting them once.
-    // `Promise.all` drains the iterator synchronously, so the live view is
-    // safe to pass.
     const { file, image } = uploadsInFlightRef.current;
-    while (file.size > 0 || image.size > 0) {
-      await Promise.all([...file.values(), ...image.values()]);
+    // An attempt that is kept but not running is a failed one.
+    const fileFailed = () => [...attemptsRef.current.file.keys()].some((id) => !file.has(id));
+    while ((file.size > 0 || image.size > 0) && !fileFailed()) {
+      await Promise.race([...file.values(), ...image.values()]);
     }
   }, []);
 
-  /** Start (or restart) one upload under `kind`, keeping its handle for retry. */
+  /** Start (or restart) one upload under `kind`, keeping its file for retry. */
   const start = useCallback((kind: UploadKind, { id, file }: { id: number; file: File }): void => {
-    pendingUploadsRef.current[kind].set(id, file);
-    track(kind, { id, running: runUpload(kind, { id, file }) });
+    const attempts = attemptsRef.current[kind];
+    const large = isLargeFile(file) ? attempts.get(id)?.large ?? { apiBase: getApiBase(), uploadId: null } : null;
+    const attempt: Attempt = { file, controller: new AbortController(), large };
+    attempts.set(id, attempt);
+    if (large === null) {
+      track(kind, { id, running: runUpload(kind, { id, attempt }) });
+      return;
+    }
+    const removed = new Promise<void>((resolve) => { attempt.controller.signal.addEventListener("abort", () => { resolve(); }); });
+    const running = Promise.race([largeTurnRef.current, removed]).then(() => runUpload(kind, { id, attempt }));
+    // The next one waits for those ahead of this one too, even if this is removed first.
+    largeTurnRef.current = Promise.all([largeTurnRef.current, running]);
+    track(kind, { id, running });
   }, [runUpload, track]);
 
   const addUploadFiles = useCallback((others: File[]): FileItem[] => {
@@ -157,13 +204,13 @@ export function useComposerFileUploads(editor: EmissionStore["editor"]): Compose
 
   const retry = useCallback((kind: UploadKind, id: number): void => {
     // Only files offer a retry; an image's original upload is silent.
-    const file = pendingUploadsRef.current[kind].get(id);
+    const file = attemptsRef.current[kind].get(id)?.file;
     if (file === undefined) {
       // The handle is gone only if the page reloaded under a restored draft.
       // Restore drops every unfinished file (it has no path, so
       // `partitionFiles` classes it dead) — so this is a state that shouldn't
       // arise rather than one to paper over.
-      setState(kind, { id, state: { status: "failed", message: "This file can't be retried — remove it and pick it again." } });
+      setState(kind, { id, state: { status: "failed", message: "This file can't be retried. Remove it and pick it again.", final: true } });
       return;
     }
     setState(kind, { id, state: { status: "uploading", progress: 0 } });
@@ -173,11 +220,12 @@ export function useComposerFileUploads(editor: EmissionStore["editor"]): Compose
   const retryFileUpload = useCallback((id: number) => { retry("file", id); }, [retry]);
 
   const forgetKind = useCallback((kind: UploadKind, id: number) => {
-    // The upload may still be running; the state setter no-ops once the item
-    // is gone and `runUpload`'s identity check stops it writing anyway, so
-    // dropping the handles here is what keeps the maps from outliving the
-    // chips they back.
-    pendingUploadsRef.current[kind].delete(id);
+    // Dropped before the abort, so `runUpload` sees that the attempt is no
+    // longer its item's and stays silent. The abort ends the transfer, and
+    // releases a send that is already waiting on it.
+    const attempt = attemptsRef.current[kind].get(id);
+    attemptsRef.current[kind].delete(id);
+    if (attempt !== undefined) discard(attempt);
     uploadsInFlightRef.current[kind].delete(id);
   }, []);
 
@@ -185,11 +233,18 @@ export function useComposerFileUploads(editor: EmissionStore["editor"]): Compose
   const forgetImage = useCallback((id: number) => { forgetKind("image", id); }, [forgetKind]);
 
   const forgetAll = useCallback(() => {
-    pendingUploadsRef.current.file.clear();
-    pendingUploadsRef.current.image.clear();
+    const { file, image } = attemptsRef.current;
+    const dropped = [...file.values(), ...image.values()];
+    file.clear();
+    image.clear();
+    for (const attempt of dropped) discard(attempt);
     uploadsInFlightRef.current.file.clear();
     uploadsInFlightRef.current.image.clear();
   }, []);
+
+  // Another box has another draft, whose ids start over: nothing of the old
+  // one's may answer for them, or hold its sends.
+  useEffect(() => forgetAll, [editor, forgetAll]);
 
   return {
     addUploadFiles, uploadImageOriginal, retryFileUpload,

@@ -1,5 +1,6 @@
 import { buildVoiceSubmitEmission } from "../../../../input/voice-intent";
 import { captureVoiceSend } from "../../conversation/capture-voice-send";
+import { SPOKEN_WAIT_LIMIT_MS, toastRefusedSend, UploadsOutlastSendError, type WaitForUploads } from "../../conversation/send-wait";
 import { useBoundEmission } from "../../conversation/use-bound-emission/hook";
 import type { ConversationControllerPool } from "../../conversation/controller-pool/pool";
 import type { ConversationTarget, ConversationSelection, AttentionSnapshot } from "@shared/chat-composer-binding.js";
@@ -47,13 +48,15 @@ export function useEmissionDispatch(opts: {
   /** Clears pending images/files after a stop-and-send sweeps them (revokes object URLs too). */
   resetAttachments: () => void;
   /** Resolves once no file attachment is still uploading; a send waits on it. */
-  awaitPendingUploads: () => Promise<void>;
+  waitForUploads: WaitForUploads;
+  /** The composer's own send, which takes over a spoken one that waits long. */
+  sendTypedRef: React.MutableRefObject<() => void>;
   /** Every user send goes through here — the scroll controller's send anchor
    *  (rule 2, chat-scroll.ts) hangs off this, not off the composer button, so a
    *  voice segment, a stop-and-send and a native send anchor the same way. */
   onSent: () => void;
 }) {
-  const { captureCardSend, boxSlug, activeView, messages, emissionStore, resetSelections, resetAttachments, onSent, awaitPendingUploads } = opts;
+  const { captureCardSend, boxSlug, activeView, messages, emissionStore, resetSelections, resetAttachments, onSent, waitForUploads, sendTypedRef } = opts;
 
   // Frame state at the moment of sending, as plain values — consumed by the
   // chat-target assembler (input/targets/chat-assemble.ts).
@@ -123,9 +126,12 @@ export function useEmissionDispatch(opts: {
       // tap-send during an upload commits the token and deletes the file.
       // Resolves immediately when nothing is in flight.
       const captured = await captureVoiceSend({
-        capture: captureEmissionDispatch, awaitUploads: awaitPendingUploads, readDraft: emissionStore.get,
+        capture: captureEmissionDispatch, awaitUploads: () => waitForUploads(SPOKEN_WAIT_LIMIT_MS), readDraft: emissionStore.get,
         preserve: () => emissionStore.editor.setText(joinTranscript(emissionStore.get().text, text)),
-        refused: (error) => toastError("Voice text remains in the draft", { cause: error }),
+        refused: (error) => {
+          toastRefusedSend("Voice text remains in the draft", error);
+          if (error instanceof UploadsOutlastSendError) sendTypedRef.current();
+        },
       });
       if (captured === null) return;
       const dispatchCaptured = captured.dispatch;
@@ -151,7 +157,7 @@ export function useEmissionDispatch(opts: {
       resetSelections();
       resetAttachments();
     },
-    [captureEmissionDispatch, emissionStore, resetSelections, resetAttachments, awaitPendingUploads]
+    [captureEmissionDispatch, emissionStore, resetSelections, resetAttachments, waitForUploads, sendTypedRef]
   );
   /**
    * Void-returning for the composer prop. The send now waits on in-flight

@@ -14,7 +14,9 @@ import { ScreenshotMenuItem } from "./ScreenshotMenuItem";
 import { CIRCLE_BTN, VoiceToggleButton } from "./InteractiveChat-voice-button";
 import { EditHqStatus, MicStatus } from "./MicStatus";
 import { joinTranscript, routeComposerSend, spokenTextStart } from "../InteractiveChat-helpers";
-import { useInputValue, useInputStore } from "../input-store";
+import { useDraftUploading, useInputValue, useInputStore } from "../input-store";
+import { useShownSendWait } from "../conversation/send-wait";
+import { Spinner } from "../../ui/Spinner";
 import { ComposerTextarea } from "./ComposerTextarea";
 import type { AddFiles } from "../InteractiveChat-attachments/attachments";
 import type { ComposerRowProps } from "../composer-row-props";
@@ -85,6 +87,9 @@ export function ComposerSendButton({
   size: "lg" | "md";
 }) {
   const dim = size === "lg" ? "w-14 h-14" : "w-12 h-12";
+  const waiting = useShownSendWait() !== null;
+  const uploading = useDraftUploading();
+  const uploadTitle = waiting ? "Waiting for the upload to finish" : uploading ? "Send when the upload finishes" : null;
   return (
     <button type="button"
       id={id}
@@ -92,11 +97,11 @@ export function ComposerSendButton({
       disabled={disabled}
       className={`flex items-center justify-center ${dim} rounded-full flex-shrink-0 bg-accent text-white hover:bg-accent-dark disabled:bg-info-muted disabled:text-white/70 disabled:cursor-not-allowed`}
       aria-label={label}
-      title={title}
+      title={disabled ? title : uploadTitle ?? title}
     >
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      {waiting ? <Spinner size="md" /> : <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={SEND_PATH} />
-      </svg>
+      </svg>}
     </button>
   );
 }
