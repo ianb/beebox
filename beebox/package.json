@@ -147,7 +147,6 @@
     "axe-core": "^4.11.4",
     "dagre": "^0.8.5",
     "eslint": "^9.39.2",
-    "fraction.js": "^5.3.4",
     "happy-dom": "20.14.6",
     "json5": "^2.2.3",
     "lint-staged": "^16.2.7",

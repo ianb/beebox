@@ -1,0 +1,43 @@
+---
+title: "Apple, apricot and sultana squares"
+sources:
+  - href: "https://www.nhs.uk/healthier-families/recipes/apple-apricot-sultana-squares/"
+    label: "Apple, apricot and sultana squares, NHS Healthier Families"
+before-you-start:
+  - "Oven to 180C (fan 160C, gas mark 4)"
+  - "23cm (9-inch) shallow square cake tin, greased, base lined"
+---
+
+{% yield amount="16" %}Makes 16 squares{% /yield %}
+
+## Ingredients
+
+- {% ingredient amount="100" unit="g" id="spread" %}lower-fat spread{% /ingredient %}
+- {% ingredient amount="4" unit="tablespoons" id="syrup" %}golden syrup{% /ingredient %}
+- {% ingredient amount="250" unit="g" id="oats" %}high-fibre porridge oats{% /ingredient %}
+- {% ingredient amount="1" id="apple" %}apple, cored and chopped into small chunks{% /ingredient %}
+- {% ingredient amount="50" unit="g" id="apricots" %}ready-to-eat apricots, chopped{% /ingredient %}
+- {% ingredient amount="50" unit="g" id="sultanas" %}sultanas or raisins (or a mixture){% /ingredient %}
+- {% ingredient amount="1/2" unit="teaspoon" id="spice" round="loose" %}ground mixed spice (optional){% /ingredient %}
+- {% ingredient amount="1" id="egg" %}egg, beaten{% /ingredient %}
+
+## Method
+
+{% step %}Preheat the oven to 180C (fan 160C, gas mark 4). Grease a 23cm (9-inch) shallow square cake tin with a little reduced-fat spread, then line the base with baking parchment or greaseproof paper.{% /step %}
+
+{% step %}{% op do="melt" with=[{id: "spread", note: "the rest"}, "syrup"] id="melted" %}Melt the remaining spread in a large saucepan with the golden syrup.{% /op %} Take care that the mixture doesn't get too hot.{% /step %}
+
+{% step %}{% op do="stir in off the heat" with=["melted", "oats", "apple", "apricots", "sultanas", "spice"] id="oat-mix" %}Remove the pan from the heat and add the porridge oats, apple, apricots, sultanas (or raisins) and mixed spice (if using). Stir well.{% /op %}{% /step %}
+
+{% substitution for="melting in a saucepan" %}If you have a microwave, you can melt the spread and golden syrup in a large microwave-safe bowl for 40 to 50 seconds on high, then add the remaining ingredients as above.{% /substitution %}
+
+{% step %}{% op do="mix in egg" with=["oat-mix", "egg"] id="mixture" %}Add the beaten egg and mix well again.{% /op %}{% /step %}
+
+{% step %}{% op do="bake 20 to 25 min until firm" with=["mixture"] id="baked" %}Tip the mixture into the prepared tin and level the surface. Bake for 20 to 25 minutes until firm.{% /op %}{% /step %}
+
+{% step %}{% op do="cool 20 min, cut into 16" with=["baked"] %}Cool in the tin for about 20 minutes, then cut into 16 squares.{% /op %}{% /step %}
+
+## Notes
+
+- Store in an airtight container for up to a week, or freeze for up to 3 months.
+- Prep: 15 mins. Cook: 20 mins.

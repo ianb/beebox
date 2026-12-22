@@ -1,0 +1,48 @@
+---
+title: Vegetable Stew
+description: Here’s a great new way to use summer vegetables.
+sources:
+  - href: "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/vegetable-stew"
+    label: "Vegetable Stew, National Heart, Lung, and Blood Institute"
+  - label: "Heart Healthy Home Cooking African American Style"
+core-ingredients:
+  - squash
+---
+
+{% yield amount="8" %}8 servings{% /yield %} (Serving Size: 1¼ C)
+
+Prep Time: 20 minutes. Cook Time: 45 minutes.
+
+## Ingredients
+
+- {% ingredient amount="3" unit="C" id="water" %}water{% /ingredient %}
+- {% ingredient amount="1" unit="cube" id="bouillon" %}(1 tsp) low-sodium vegetable bouillon{% /ingredient %}
+- {% ingredient amount="2" unit="C" id="potatoes" %}white potatoes, cut into 2-inch strips{% /ingredient %}
+- {% ingredient amount="2" unit="C" id="carrots" %}carrots, sliced{% /ingredient %}
+- {% ingredient amount="4" unit="C" id="squash" %}summer squash, cut into 1-inch squares{% /ingredient %}
+- {% ingredient amount="1" unit="C" id="squash-chunks" %}summer squash, cut into 4 large chunks{% /ingredient %}
+- {% ingredient amount="1" unit="can" id="corn" %}(15 oz) sweet corn, rinsed and drained (or 2 ears fresh corn, 1½ C){% /ingredient %}
+- {% ingredient amount="1" unit="tsp" id="thyme" round="loose" %}dried thyme{% /ingredient %}
+- {% ingredient amount="2" unit="cloves" id="garlic" round="loose" %}garlic, minced{% /ingredient %}
+- {% ingredient amount="1" unit="stalk" id="scallion" %}scallion (green onion), chopped{% /ingredient %}
+- {% ingredient amount="1/2" id="hot-pepper" %}small hot pepper, chopped{% /ingredient %}
+- {% ingredient amount="1" unit="C" id="onion" %}coarsely chopped onion{% /ingredient %}
+- {% ingredient amount="1" unit="C" id="tomatoes" %}diced tomatoes{% /ingredient %}
+
+## Directions
+
+{% step %}{% op do="bring to a boil" id="broth" with=["water", "bouillon"] %}Put water and bouillon in a large pot, and bring to a boil.{% /op %}{% /step %}
+
+{% step %}{% op do="simmer 5 min" with=["broth", "potatoes", "carrots"] %}Add potatoes and carrots, and simmer for 5 minutes.{% /op %}{% /step %}
+
+{% step %}{% op do="cook 15 min, medium" with=["simmer 5 min", "squash", "squash-chunks", "corn", "thyme", "garlic", "scallion", "hot-pepper", "onion"] %}Add remaining ingredients, except for tomatoes, and continue cooking for 15 minutes over medium heat.{% /op %}{% /step %}
+
+{% step %}{% op do="puree the 4 chunks, return, cook 10 min" id="thickened" %}Remove the four large chunks of squash and puree in a blender. Return pureed mixture to the pot, and let cook for 10 minutes more.{% /op %}{% /step %}
+
+{% step %}{% op do="cook 5 min" with=["thickened", "tomatoes"] %}Add tomatoes and cook for another 5 minutes.{% /op %}{% /step %}
+
+{% step %}{% op do="off heat, sit 10 min" %}Remove from heat and let sit for 10 minutes to allow stew to thicken before serving.{% /op %}{% /step %}
+
+## Notes
+
+Note: You can add other favorite vegetables, such as broccoli and cauliflower.

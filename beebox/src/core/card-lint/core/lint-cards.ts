@@ -312,10 +312,13 @@ async function lintFrontmatterCard(input: {
   // the schema as its `validate` hook — see the commentary/extfile schema
   // modules. The generic ref-existence walk above stays here because it needs
   // the loader (box-aware), which the self-contained hook deliberately lacks.
+  // An issue it marks "warning" is reported and does not block a commit.
+  const schemaIssues = parsed.schema.validate ? parsed.schema.validate({ fields: parsed.fields }) : [];
+  warnings.push(...schemaIssues.filter((issue) => issue.severity === "warning"));
   const errors: LintIssue[] = [
     ...displayPathErrors,
     ...symbolFindings.filter((issue) => issue.severity === "error"),
-    ...(parsed.schema.validate ? parsed.schema.validate({ fields: parsed.fields }) : []),
+    ...schemaIssues.filter((issue) => issue.severity === "error"),
     ...(themeFinding === null ? [] : [{
       type: "validation" as const,
       severity: "error" as const,

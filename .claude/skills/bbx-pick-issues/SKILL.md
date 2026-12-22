@@ -36,7 +36,7 @@ Rules that come from real failures:
   nothing about the next; each launch is its own "go".
 - **Model choice is part of the proposal, never of the act.** Say what kind of
   issue it is — how much is *undecided*, not how many files move — and suggest
-  the agent and model from the launch skill's list (Opus 5.5 for most
+  the agent and model from the launch skill's list (Opus 5.6 for most
   implementation and well-scoped design; Fable for difficult reasoning or open
   architecture; small models for bounded mechanical work). The human confirms.
   A measurement or design question that needs judgment about *what to measure*

@@ -1,0 +1,45 @@
+---
+title: Turkey stir-fry
+sources:
+  - href: "https://www.nhs.uk/healthier-families/recipes/turkey-stir-fry/"
+    label: "Turkey stir-fry, NHS"
+before-you-start:
+  - "Wok or very large frying pan"
+core-ingredients:
+  - turkey
+---
+
+{% yield amount="4" %}Serves 4{% /yield %}
+
+Prep: 15 mins. Cook: 10 mins.
+
+## Ingredients
+
+- {% ingredient amount="125" unit="g" id="noodles" %}dried egg noodles, medium or fine{% /ingredient %}
+- {% ingredient amount="1" id="orange" %}small orange, juiced{% /ingredient %}
+- {% ingredient amount="1" unit="tablespoon" id="soy" %}reduced-salt soy sauce{% /ingredient %}
+- {% ingredient amount="1" unit="tablespoon" id="cornflour" %}cornflour{% /ingredient %}
+- {% ingredient amount="1" unit="tablespoon" id="oil" %}vegetable oil{% /ingredient %}
+- {% ingredient amount="350" unit="g" id="turkey" %}skinless turkey breast, cut into strips{% /ingredient %}
+- {% ingredient amount="5" id="spring-onions" %}spring onions, thinly sliced{% /ingredient %}
+- {% ingredient amount="1" id="pepper" %}pepper, any colour, deseeded and thinly sliced{% /ingredient %}
+- {% ingredient amount="1" id="carrot" %}carrot, cut into thin strips{% /ingredient %}
+- {% ingredient amount="2" id="celery" %}celery sticks, thinly sliced{% /ingredient %}
+- {% ingredient amount="1" unit="handfuls" id="mushrooms" round="loose" %}mushrooms (cup or button), sliced{% /ingredient %}
+- {% ingredient amount="1" unit="pinch" id="black-pepper" round="loose" %}ground black pepper{% /ingredient %}
+
+## Method
+
+{% step %}{% op do="soak 6 min" id="soaked" with=["noodles", {text: "boiling water"}] %}Put the noodles into a heatproof bowl and cover with boiling water. Soak for 6 minutes, or follow the instructions on the packet.{% /op %}{% /step %}
+
+{% step %}Next, {% op do="mix until smooth" id="orange-mix" with=["orange", "soy", "cornflour"] %}mix together the orange juice, soy sauce and cornflour until smooth. Set to one side.{% /op %} Heat the oil in a wok or very large frying pan.{% /step %}
+
+{% step %}{% op do="stir-fry 3 to 4 min" id="seared" with=["oil", "turkey"] %}Add the turkey and stir-fry briskly for 3 to 4 minutes.{% /op %} {% op do="add veg, stir-fry 3 to 4 min" id="fried" with=["seared", "spring-onions", "pepper", "carrot", "celery", "mushrooms"] %}Add the spring onions, pepper, carrot, celery and mushrooms. Stir-fry over a high heat for another 3 to 4 minutes, until the turkey is cooked. The vegetables should remain crisp and crunchy.{% /op %}{% /step %}
+
+{% step %}{% op do="add sauce, thicken" id="thickened" with=["fried", "orange-mix"] %}Give the orange juice mixture a good stir, then add it to the stir-fry and cook for a few moments until thickened.{% /op %} {% op do="drain noodles, add, serve" with=["thickened", "soaked"] %}Drain the noodles well, then add them to the turkey mixture. Serve at once.{% /op %}{% /step %}
+
+## Notes
+
+{% substitution for="noodles" %}If you prefer, leave out the noodles and cook {% ingredient amount="150" unit="g" %}long grain rice{% /ingredient %} to serve with the stir-fry.{% /substitution %}
+
+{% substitution for="turkey" %}For a vegetarian version, replace the turkey with a {% ingredient amount="300" unit="g" %}pack of firm tofu{% /ingredient %} cut into chunks, or Quorn chicken-style pieces.{% /substitution %}

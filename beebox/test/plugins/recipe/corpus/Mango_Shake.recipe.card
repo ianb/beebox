@@ -1,0 +1,28 @@
+---
+title: Mango Shake
+description: People love the creamy sweet taste of this drink.
+sources:
+  - {href: "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/mango-shake", label: "Mango Shake, NHLBI"}
+  - {label: "Delicious Heart Healthy Latino Recipes"}
+---
+
+Prep Time: 5 minutes
+Cook Time: 0 minutes
+Serving Size: ¾ C
+
+{% yield amount="4" %}4 servings{% /yield %}
+
+## Ingredients
+
+- {% ingredient amount="2" unit="C" id="milk" %}low-fat (1 percent) milk{% /ingredient %}
+- {% ingredient amount="4" unit="Tbsp" id="mango" %}frozen mango juice{% /ingredient %} (or {% ingredient amount="1" %}fresh pitted mango{% /ingredient %})
+- {% ingredient amount="1" id="banana" %}small banana{% /ingredient %}
+- {% ingredient amount="2" id="ice" %}ice cubes{% /ingredient %}
+
+## Directions
+
+{% step %}{% op do="blend until foamy" with=["milk", "mango", "banana", "ice"] %}Put all ingredients into a blender. Blend until foamy.{% /op %} Serve immediately.{% /step %}
+
+## Notes
+
+Variations: Instead of mango juice, try orange juice, papaya, or strawberries.

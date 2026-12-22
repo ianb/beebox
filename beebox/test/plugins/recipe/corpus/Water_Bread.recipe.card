@@ -1,0 +1,45 @@
+---
+title: "Water Bread"
+sources:
+  - href: "https://www.gutenberg.org/ebooks/65061"
+    label: "Fannie Merritt Farmer, The Boston Cooking-School Cook Book (1910 printing)"
+before-you-start:
+  - "Bread raiser, or large bowl without a lip"
+  - "Greased pans"
+  - "Hot oven"
+core-ingredients:
+  - flour
+---
+
+{% yield amount="1" %}a double loaf of bread and pan of biscuit{% /yield %}
+
+## Ingredients
+
+- {% ingredient amount="2" unit="cups" id="boiling-water" %}boiling water{% /ingredient %}
+- {% ingredient amount="1" unit="tablespoon" id="butter" %}butter{% /ingredient %}
+- {% ingredient amount="1" unit="tablespoon" id="lard" %}lard{% /ingredient %}
+- {% ingredient amount="1" unit="tablespoon" id="sugar" %}sugar{% /ingredient %}
+- {% ingredient amount="1 1/2" unit="teaspoons" id="salt" %}salt{% /ingredient %}
+- {% ingredient amount="1/4" id="yeast" %}yeast cake dissolved in{% /ingredient %}
+- {% ingredient amount="1/4" unit="cup" id="lukewarm-water" %}lukewarm water{% /ingredient %}
+- {% ingredient amount="6" unit="cups" id="flour" %}sifted flour{% /ingredient %}
+
+## Method
+
+{% step %}{% op do="pour on water, cool to lukewarm" with=["butter", "lard", "sugar", "salt", "boiling-water"] id="liquid" %}Put butter, lard, sugar, and salt in bread raiser, or large bowl without a lip; pour on boiling water{% /op %}; when lukewarm, {% op do="add yeast, 5 cups flour; stir" with=["liquid", "dissolved", {id: "flour", amount: "5", unit: "cups"}] id="sponge" %}add dissolved yeast cake and {% ingredient amount="5" unit="cups" %}of flour{% /ingredient %}; then stir until thoroughly mixed, using a knife or mixing-spoon.{% /op %}{% op do="dissolve yeast" with=["yeast", "lukewarm-water"] id="dissolved" %}{% /op %}{% /step %}
+
+{% step %}{% op do="add rest of flour, knead" with=["sponge", {id: "flour", note: "the rest"}] id="dough" %}Add remaining flour, mix, and turn on a floured board, leaving a clean bowl; knead until mixture is smooth, elastic to touch, and bubbles may be seen under the surface.{% /op %} Some practice is required to knead quickly, but the motion once acquired will never be forgotten.{% /step %}
+
+{% step %}{% op do="cover, rise over night at 65° F" with=["dough"] id="risen" %}Return to bowl, cover with a clean cloth kept for the purpose, and board or tin cover; let rise over night in temperature of 65° F.{% /op %}{% /step %}
+
+{% step %}{% op do="cut down" with=["risen"] id="cut" %}In morning cut down: this is accomplished by cutting through and turning over dough several times with a case knife, and checks fermentation for a short time{% /op %}; dough may be again raised, and recut down if it is not convenient to shape into loaves or biscuits after first cutting. When properly cared for, bread need never sour.{% /step %}
+
+{% step %}{% op do="knead, shape, into pans" with=["cut"] id="shaped" %}Toss on board slightly floured, knead, shape into loaves or biscuits, place in greased pans, having pans nearly half full.{% /op %}{% /step %}
+
+{% step %}{% op do="cover, rise to double" with=["shaped"] id="proofed" %}Cover, let rise again to double its bulk{% /op %}, and {% op do="bake, hot oven" with=["proofed"] %}bake in hot oven.{% /op %} (See Baking of Bread and Time Table for Baking.){% /step %}
+
+## Notes
+
+- This recipe will make a double loaf of bread and pan of biscuit.
+- Cottolene, coto suet, or beef drippings may be used for shortening, one-third less being required.
+- Bread shortened with butter has a good flavor, but is not as white as when lard is used.

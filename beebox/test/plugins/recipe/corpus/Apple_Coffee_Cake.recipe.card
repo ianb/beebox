@@ -1,0 +1,44 @@
+---
+title: "Apple Coffee Cake"
+description: "Tart apples and raisins make for a moist, delicious cake."
+sources:
+  - href: "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/apple-coffee-cake"
+    label: "Apple Coffee Cake, National Heart, Lung, and Blood Institute (Stay Young At Heart)"
+before-you-start:
+  - "Oven to 350 °F"
+  - "13×9×2-inch pan, lightly oiled"
+core-ingredients:
+  - apples
+---
+
+{% yield amount="20" %}20 servings{% /yield %}
+
+## Ingredients
+
+- {% ingredient amount="5" unit="C" id="apples" %}tart apples, cored, peeled, and chopped{% /ingredient %}
+- {% ingredient amount="1" unit="C" id="sugar" %}sugar{% /ingredient %}
+- {% ingredient amount="1" unit="C" id="raisins" %}dark raisins{% /ingredient %}
+- {% ingredient amount="1/2" unit="C" id="pecans" %}pecans, chopped{% /ingredient %}
+- {% ingredient amount="1/4" unit="C" id="oil" %}vegetable oil{% /ingredient %}
+- {% ingredient amount="2" unit="tsp" id="vanilla" %}vanilla{% /ingredient %}
+- {% ingredient amount="1" id="egg" %}egg, beaten{% /ingredient %}
+- {% ingredient amount="2 1/2" unit="C" id="flour" %}sifted all-purpose flour{% /ingredient %}
+- {% ingredient amount="1 1/2" unit="tsp" id="soda" %}baking soda{% /ingredient %}
+- {% ingredient amount="2" unit="tsp" id="cinnamon" round="loose" %}ground cinnamon{% /ingredient %}
+
+## Directions
+
+{% step %}Preheat oven to 350 °F. Lightly oil a 13×9×2-inch pan.{% /step %}
+
+{% step %}{% op do="mix, stand 30 min" with=["apples", "sugar", "raisins", "pecans"] id="apple-mix" %}In a large mixing bowl, combine apples with sugar, raisins, and pecans; mix well. Let stand for 30 minutes.{% /op %}{% /step %}
+
+{% step %}{% op do="stir in" with=["apple-mix", "oil", "vanilla", "egg"] id="wet" %}Stir in oil, vanilla, and egg.{% /op %} {% op do="sift" with=["flour", "soda", "cinnamon"] id="dry" %}Sift together flour, baking soda, and cinnamon{% /op %}; {% op do="stir in, 1/3 at a time" with=["wet", "dry"] id="batter" %}stir into apple mixture about 1/3 at a time, stirring just enough to moisten dry ingredients.{% /op %}{% /step %}
+
+{% step %}{% op do="bake 35 to 40 min" with=["batter"] id="baked" %}Turn batter into pan. Bake 35 to 40 minutes, until a toothpick inserted in the center of the cake comes out clean.{% /op %}{% /step %}
+
+{% step %}{% op do="cool slightly" with=["baked"] %}Cool cake slightly before serving.{% /op %}{% /step %}
+
+## Notes
+
+- Serving size: 3½-inch × 2½-inch piece.
+- Prep time: 10 minutes. Cook time: 40 minutes.

@@ -1,0 +1,33 @@
+---
+title: Grapesicles
+description: Try this snack on a hot summer day!
+sources:
+  - {href: "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/grapesicles", label: "Grapesicles, NHLBI"}
+  - {label: "Deliciously Healthy Family Meals"}
+---
+
+Prep Time: 5 minutes
+Cook Time: 30 minutes
+Serving Size: 4 skewers
+
+{% yield amount="4" %}4 servings{% /yield %}
+
+## Ingredients
+
+- {% ingredient amount="48" id="green" %}green seedless grapes, rinsed{% /ingredient %}
+- {% ingredient amount="48" id="red" %}red seedless grapes, rinsed{% /ingredient %}
+- {% ingredient id="skewers" %}6-inch wooden skewers{% /ingredient %}
+
+## Directions
+
+{% step %}{% op do="thread 6 per skewer, alternating" id="threaded" with=["green", "red", "skewers"] %}Thread six grapes, alternating grape colors, onto each wooden skewer.{% /op %}{% /step %}
+
+{% step %}{% op do="freeze 30 min, until frozen" %}Place skewers into the freezer for 30 minutes, or until frozen.{% /op %}{% /step %}
+
+{% step %}Serve immediately.{% /step %}
+
+## Notes
+
+Tip: Children can rinse the grapes, freeze them, and thread the skewers.
+
+Note: Skewers have sharp edges, so monitor younger children while eating, or take the grapes off the skewers for them. Grapes should be cut in half for children under 3 years old to prevent choking.
