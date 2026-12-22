@@ -45,3 +45,20 @@ merge and re-land).
 Two more landings stopped on a top-of-list conflict in whats-new.md, each
 resolved by keeping both lines: `canvas-brushes/20261207T044026Z-landed.md`
 and `dictation-keys/20261207T052843Z-landed.md`.
+
+## 2026-12-22 re-encounter
+
+Four finish runs in three workstreams hit the conflict on 2026-12-21, and the
+runs handled it differently. Two stopped as BLOCKED and needed a new dispatch
+(`claude-5-6-models/20261222T040850Z-landed.md`,
+`claude-5-6-models/20261222T041324Z-landed.md`). Two kept both sides by hand
+(`auth-store-per-box-users/20261222T045846Z-landed.md`, and the finish of
+`figure-point-select`).
+
+`.claude/agents/finish.md` step 1 now tells the finisher to keep every added
+line and continue when this file is the only conflict. The rule in
+`CONTENT_RULES` is still wanted. It removes the hand edit and the second
+preflight run. It also covers a merge where `doc-graph.md` conflicts too:
+`resolveConflicts` leaves both unresolved today, because one path has no rule. One entry
+suggests `merge=union`; the header of `bin/finish-preflight-merge.ts` says why
+that driver was rejected for the other append-only files.

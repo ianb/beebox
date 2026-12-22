@@ -11,6 +11,16 @@
 // prunes the monorepo's install. The public site's build and pieces (site/,
 // gallery/) are upstream's alone. The pin's tree is upstream's tree without them.
 //
+// That commit runs the monorepo's pre-commit checks on the copied files
+// (spelling, doc-check, the personal blocklist). Fix a refusal upstream, push,
+// and rerun with the new commit; a blocklist false positive gets a `!` allow
+// line instead. A refused run leaves its copy staged, so first discard it:
+//   git reset -q; git checkout -- dapple; git clean -fdq dapple
+// and restore pnpm-lock.yaml with `git checkout`. If the update replaced a local
+// trial, read that file's diff first: it can hold an edit made before the run.
+// After the commit, run the tests that read upstream's docs and API:
+//   cd beebox && pnpm exec tap 'test/core/docs-gen/**/*.test.ts' 'test/cli/commands/figure/**/*.test.ts'
+//
 // It refuses to start with anything staged or with uncommitted changes in
 // dapple/ (they would be lost or swept into its commit), except after a local
 // trial, whose copied files it replaces. The upstream is ianb/dapple, or
