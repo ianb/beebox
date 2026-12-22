@@ -1,9 +1,9 @@
 ---
 title: "Select a point in a figure, with the figure's state"
-status: active
+status: implemented
 workstream: figure-point-select
 issues:
-  - ../../../issues/features/2026-11-24-comment-on-a-figure-with-its-state.md
+  - ../../../issues/closed/features/2026-11-24-comment-on-a-figure-with-its-state.md
 ---
 # Select a point in a figure, with the figure's state
 
@@ -14,7 +14,7 @@ picture of that state with the point marked. codapple already works this way;
 this plan brings the behavior into Bee Box.
 
 **Issues addressed:**
-[comment on a figure with its state](../../../issues/features/2026-11-24-comment-on-a-figure-with-its-state.md).
+[comment on a figure with its state](../../../issues/closed/features/2026-11-24-comment-on-a-figure-with-its-state.md).
 Read and left open:
 [figure card features](../../../issues/features/2026-12-20-dapple-features-the-figure-card-could-surface.md)
 (this plan uses `recording()` but adds no transport and no embed at a moment),

@@ -5,7 +5,10 @@ area: frontend
 filed-by: agent
 discovered-by: boxholder
 discovered-in: worktree-canvas-brushes — keyboard focus discussion after the cavern game (2026-11-24)
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-21):** Built as a selection, per beebox/docs/implemented-plans/figure-point-select.md (9a079b461, 10cbb2f4e). The message carries the point, a state line and a replay file that bbx figure run --at renders, from dapple's recording() rather than the activity log. It points at a spot; there is no separate comment control. Only dapple figures record state.
 
 Needs a design pass with the boxholder before any plan.
 
