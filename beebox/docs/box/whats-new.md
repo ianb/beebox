@@ -5,6 +5,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-12-21 **Changed**: Chat now uses Claude Opus 5.6 and Sonnet 5.6, the newest versions. A chat you set to Opus 5.5 or Sonnet 5.5 moves to 5.6 on its own.
 - 2026-12-21 **New**: Cook from a recipe: tap steps as you finish them, on any device, or scale it to what you have. Ask the box to add a table layout.
 - 2026-12-21 **New**: In the web chat you can attach files up to 1 GB, such as a long video. It asks first, and carries on after a dropped connection.
 - 2026-12-21 **Changed**: If you press Send while a file is uploading, the chat says what it is waiting for and for how long. "Don't send yet" takes the message back.

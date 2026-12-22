@@ -50,12 +50,12 @@ void test("A pin is visible to the next status read:", async (t) => {
     boxDefault: str`${any(String)}`,
   });
 
-  await caller(server).chat.setDefaultModel({ model: "claude-sonnet-5-5" });
+  await caller(server).chat.setDefaultModel({ model: "claude-sonnet-5-6" });
   clearBoxConfigCache(server.boxRoot);
   t.check(modelView(await caller(server).chat.status({})), {
-    model: "claude-sonnet-5-5",
+    model: "claude-sonnet-5-6",
     source: "default",
-    boxDefault: "claude-sonnet-5-5",
+    boxDefault: "claude-sonnet-5-6",
   });
 
   // Clearing the pin returns the box to the `strong` tier, not to "whatever the
@@ -81,7 +81,7 @@ void test("A pin is visible to the next status read:", async (t) => {
 
   // Pinning is the owner's call.
 
-  t.check(await caller(server, { isOwner: false }).chat.setDefaultModel({ model: "claude-sonnet-5-5" }).catch((e) => e.code), "FORBIDDEN");
+  t.check(await caller(server, { isOwner: false }).chat.setDefaultModel({ model: "claude-sonnet-5-6" }).catch((e) => e.code), "FORBIDDEN");
 
   // A pi box cannot clear its pin: pi has no model of its own.
 
@@ -117,7 +117,7 @@ void test("chat.setModel and chat.setFeature change a setting on a conversation 
   const unknown = "11111111-2222-3333-4444-555555555555";
 
   t.check([
-    await api.chat.setModel({ session: unknown, model: "claude-sonnet-5-5" }).catch((e) => e.code),
+    await api.chat.setModel({ session: unknown, model: "claude-sonnet-5-6" }).catch((e) => e.code),
     await api.chat.setFeature({ session: unknown, feature: "narration", value: "on" }).catch((e) => e.code),
   ], ["NOT_FOUND", "NOT_FOUND"]);
 
@@ -139,7 +139,7 @@ void test("chat.setModel and chat.setFeature change a setting on a conversation 
     model: claudeDefault,
   });
   t.check(receipt.kind, "reserved");
-  t.check(await api.chat.setModel({ session: "22222222-3333-4444-8555-666666666666", model: "claude-sonnet-5-5" }), { ok: true, model: "claude-sonnet-5-5", restarted: false });
+  t.check(await api.chat.setModel({ session: "22222222-3333-4444-8555-666666666666", model: "claude-sonnet-5-6" }), { ok: true, model: "claude-sonnet-5-6", restarted: false });
 
   // A reservation that names a model but no engine records the engine the model
   // was checked against. Leaving it implicit let a Claude model validate and then
@@ -149,4 +149,12 @@ void test("chat.setModel and chat.setFeature change a setting on a conversation 
   const implicit = "33333333-4444-4555-8666-777777777777";
   t.check((await api.chat.reserveSession({ sessionId: implicit, model: claudeDefault })).kind, "reserved");
   t.check(await resolveChatEngine(server.boxRoot, { sessionId: implicit }), "claude");
+
+  // A tab opened before a model bump still holds the retired ID, in its picker
+  // or in a saved reservation it replays on reopen. The controls carry it forward
+  // to the current model instead of refusing it as missing from today's menu.
+
+  const retired = "44444444-5555-4666-8777-888888888888";
+  t.check((await api.chat.reserveSession({ sessionId: retired, engine: "claude", model: "claude-sonnet-5-5" })).kind, "reserved");
+  t.check(await api.chat.setModel({ session: retired, model: "claude-opus-5-5" }), { ok: true, model: "claude-opus-5-6", restarted: false });
 });

@@ -140,7 +140,7 @@ pnpm knowledge-audit run --dev [--model <id>] [--filter <tag-or-id>]
 
 `--dev` runs only `surface: dev` entries (a box run skips them) as
 `claude -p --output-format stream-json` in the checkout root, default model
-`claude-opus-5-5`. The session loads project settings and skills with hooks
+`claude-opus-5-6`. The session loads project settings and skills with hooks
 disabled, no MCP servers, and auto-memory off, so a pass means tracked
 guidance taught it; the user-level `~/.claude/CLAUDE.md` still loads. Its
 settings deny reads of the answer key (`knowledge-audits.yaml`, the context
