@@ -1,0 +1,44 @@
+---
+title: Spicy Southern Barbecued Chicken
+description: Let yourself fall under the spell of this Southern style, sweet barbecue sauce.
+sources:
+  - href: "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/spicy-southern-barbecued-chicken"
+    label: "Spicy Southern Barbecued Chicken, National Heart, Lung, and Blood Institute"
+  - label: "Heart Healthy Home Cooking African American Style"
+before-you-start:
+  - "Baking sheet lined with aluminum foil"
+  - "Broiler, then oven at 350 °F"
+core-ingredients:
+  - chicken
+---
+
+{% yield amount="6" %}6 servings{% /yield %} (Serving Size: ½ breast or 2 small drumsticks)
+
+Prep Time: 10 minutes. Cook Time: 1 hour 5 minutes.
+
+## Ingredients
+
+- {% ingredient amount="5" unit="Tbsp" id="tomato-paste" %}tomato paste{% /ingredient %}
+- {% ingredient amount="1" unit="tsp" id="ketchup" %}ketchup{% /ingredient %}
+- {% ingredient amount="2" unit="tsp" id="honey" %}honey{% /ingredient %}
+- {% ingredient amount="1" unit="tsp" id="molasses" %}molasses{% /ingredient %}
+- {% ingredient amount="1" unit="tsp" id="worcestershire" %}Worcestershire sauce{% /ingredient %}
+- {% ingredient amount="4" unit="tsp" id="vinegar" %}white vinegar{% /ingredient %}
+- {% ingredient amount="3/4" unit="tsp" id="cayenne" round="loose" %}cayenne pepper{% /ingredient %}
+- {% ingredient amount="1/8" unit="tsp" id="black-pepper" round="loose" %}ground black pepper{% /ingredient %}
+- {% ingredient amount="1/4" unit="tsp" id="onion-powder" round="loose" %}onion powder{% /ingredient %}
+- {% ingredient amount="1/8" unit="tsp" id="ginger" round="loose" %}grated ginger{% /ingredient %}
+- {% ingredient amount="2" unit="cloves" id="garlic" round="loose" %}garlic, minced{% /ingredient %}
+- {% ingredient amount="8" unit="pieces" id="chicken" %}skinless chicken (4 breasts, 4 drumsticks){% /ingredient %}
+
+## Directions
+
+{% step %}{% op do="combine, simmer 15 min" id="sauce" with=["tomato-paste", "ketchup", "honey", "molasses", "worcestershire", "vinegar", "cayenne", "black-pepper", "onion-powder", "ginger", "garlic"] %}Combine all ingredients except chicken in a saucepan. Simmer for 15 minutes.{% /op %}{% /step %}
+
+{% step %}{% op do="brush with half the sauce" id="brushed" with=["chicken", {id: "sauce", note: "half"}] %}Place chicken on a large platter and brush it with half the sauce mixture.{% /op %}{% /step %}
+
+{% step %}{% op do="cover, chill 1 hour" id="marinated" %}Cover with plastic wrap and marinate in refrigerator for 1 hour.{% /op %}{% /step %}
+
+{% step %}{% op do="broil 10 min a side" id="broiled" %}Place chicken on a baking sheet lined with aluminum foil, and broil for 10 minutes on each side to seal in juices.{% /op %}{% /step %}
+
+{% step %}{% op do="brush, cover, bake 30 min at 350 °F" with=["broiled", {id: "sauce", note: "remaining"}] %}Remove from oven and brush chicken pieces with remaining sauce. Cover with aluminum foil and bake at 350 °F for 30 minutes.{% /op %}{% /step %}

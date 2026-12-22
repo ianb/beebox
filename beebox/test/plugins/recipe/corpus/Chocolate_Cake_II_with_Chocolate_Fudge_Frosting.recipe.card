@@ -1,0 +1,42 @@
+---
+title: "Chocolate Cake II with Chocolate Fudge Frosting"
+sources:
+  - href: "https://www.gutenberg.org/ebooks/65061"
+    label: "Fannie Merritt Farmer, The Boston Cooking-School Cook Book (1910 printing)"
+before-you-start:
+  - "Moderate oven"
+---
+
+{% recipe-section name="Chocolate Cake II" %}
+
+- {% ingredient amount="1/2" unit="cup" id="cake-butter" %}butter{% /ingredient %}
+- {% ingredient amount="1 1/2" unit="cups" id="cake-sugar" %}sugar{% /ingredient %}
+- {% ingredient amount="1/2" unit="cup" id="cake-milk" %}milk{% /ingredient %}
+- {% ingredient amount="2 1/4" unit="cups" id="flour" %}flour{% /ingredient %}
+- {% ingredient amount="1/4" unit="teaspoon" id="soda" %}soda{% /ingredient %}
+- {% ingredient amount="3/4" unit="teaspoon" id="tartar" %}cream of tartar{% /ingredient %}
+- Whites {% ingredient amount="5" id="whites" %}eggs{% /ingredient %}
+- {% ingredient amount="2" unit="squares" id="chocolate" %}Baker’s chocolate, grated{% /ingredient %}
+
+{% step %}{% op do="cream, add sugar, milk, flour" with=["cake-butter", "cake-sugar", "cake-milk", "sifted"] id="first-mixture" %}Cream the butter; add sugar gradually, milk, and flour{% /op %} {% op do="sift" with=["flour", "soda", "tartar"] id="sifted" %}mixed and sifted with soda and cream of tartar{% /op %}.{% /step %}
+
+{% step %}{% op do="beat whites" with=["whites"] id="beaten-whites" %}Beat whites of eggs{% /op %}, and {% op do="add whites, chocolate; beat" with=["first-mixture", "beaten-whites", "chocolate"] id="batter" %}add to first mixture; then add chocolate, and beat thoroughly.{% /op %}{% /step %}
+
+{% step %}{% op do="bake 45 min, moderate oven" with=["batter"] id="cake" %}Bake forty-five minutes in a moderate oven.{% /op %}{% /step %}
+
+{% /recipe-section %}
+
+{% recipe-section name="Chocolate Fudge Frosting" %}
+
+- {% ingredient amount="1 1/2" unit="tablespoons" id="frosting-butter" %}butter{% /ingredient %}
+- {% ingredient amount="1/3" unit="cup" id="cocoa" %}unsweetened powdered cocoa{% /ingredient %}
+- {% ingredient amount="1 1/4" unit="cups" id="confectioners" %}confectioners’ sugar{% /ingredient %}
+- {% ingredient id="salt" %}Few grains salt{% /ingredient %}
+- {% ingredient amount="1/4" unit="cup" id="frosting-milk" %}milk{% /ingredient %}
+- {% ingredient amount="1/2" unit="teaspoon" id="vanilla" %}vanilla{% /ingredient %}
+
+{% step %}{% op do="melt, combine" with=["frosting-butter", "cocoa", "confectioners", "salt", "frosting-milk"] id="frosting-mix" %}Melt butter, add cocoa, sugar, salt, and milk.{% /op %} {% op do="boil 8 min, beat creamy" with=["frosting-mix"] id="boiled" %}Heat to boiling-point, and boil about eight minutes. Remove from fire and beat until creamy.{% /op %}{% /step %}
+
+{% step %}{% op do="add vanilla, pour over cake" with=["cake", "boiled", "vanilla"] %}Add vanilla and pour over cake.{% /op %}{% /step %}
+
+{% /recipe-section %}

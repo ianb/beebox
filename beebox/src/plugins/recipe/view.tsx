@@ -1,53 +1,168 @@
 /**
- * The recipe plugin's view for `recipe` cards: header, scale control, then the
- * body through the `Markdown` widget with the recipe tags. A box activates it
- * with a stub at `src/views/recipe.tsx` that re-exports this component as its
- * default and declares `rendersCardTypes = ["recipe"]` with a `dependencies`
- * glob covering `**\/*.recipe.card`.
+ * The recipe plugin's view for `recipe` cards. Two layouts share one state:
+ * Steps, the card's body through the `Markdown` widget, and Table, its
+ * operations as a grid (offered when it has any). A box activates it with a
+ * stub at `src/views/recipe.tsx` that re-exports this component as its default
+ * and declares `rendersCardTypes = ["recipe"]` with `dependencies` globs
+ * covering `**\/*.recipe.card` and the cooking files.
  *
  * The card this view renders is the anchor card: the host sets `params.path`
  * to the card's own path and the stub's `dependencies` glob brings it into
- * `cards`. This module imports only `react`, `beebox/view-widgets`, `fraction.js`,
- * `@markdoc/markdoc` (through `./tags.js`) and its own `view/` siblings, so it
+ * `cards`. This module imports only `react`, `beebox/view-widgets`,
+ * `@markdoc/markdoc` (through its siblings) and the plugin's own files, so it
  * can be bundled for a box.
  */
 
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { CardLink, Markdown, type ViewCard, type ViewProps } from "beebox/view-widgets";
+import { readRecipe, type RecipeModel } from "./body-model.js";
+import { beforeKey, COOKING_LIFETIME_MS, operationStatuses, stepMarks, type CookingChange, type OperationStatus } from "./cooking.js";
+import { CookingSync, type CookingSnapshot } from "./view/cooking-sync.js";
+import { recipeProblems } from "./operations.js";
+import { parseAmount } from "./quantity.js";
 import { recipeTags } from "./tags.js";
-import { makeRecipeComponents, RecipeScaleContext } from "./view/tags.js";
+import { BeforeYouStart, ProgressLine, type ProgressItem } from "./view/progress.js";
+import { ScalePanel } from "./view/scale-panel.js";
+import { RecipeTable } from "./view/table.js";
+import { makeRecipeComponents, RecipeContext, type RecipeState } from "./view/tags.js";
 import "./view/recipe.css";
-
-const SCALE_OPTIONS = [0.5, 1, 1.5, 2, 3];
 
 const components = makeRecipeComponents();
 
-function RecipeView({ cards, params }: ViewProps) {
-  const card = cards.find((c) => c.path === params["path"]);
+function RecipeView(props: ViewProps) {
+  const card = props.cards.find((c) => c.path === props.params["path"]);
   if (card === undefined) {
     // `params.path` comes from the URL; a stale link can name a card the
     // dependencies glob no longer selects.
     return <div className="max-w-2xl mx-auto p-6"><p>This recipe card is not available.</p></div>;
   }
-  return <RecipeCard card={card} />;
+  return <RecipeCard key={card.path} card={card} {...props} />;
 }
 
-function RecipeCard({ card }: { card: ViewCard }) {
-  const [scale, setScale] = useState(1);
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+}
+
+/** The card's cooking file, followed and written through `CookingSync`. */
+function useCooking({ card, files, readFile, writeFile }: ViewProps & { card: ViewCard }) {
+  const [snapshot, setSnapshot] = useState<CookingSnapshot>({ cooking: null, unsaved: false });
+  // eslint-disable-next-line react/hook-use-state -- one instance for the life of the card; it is never replaced
+  const [sync] = useState(() => new CookingSync({ cardPath: card.path, files: { readFile, writeFile }, onChange: setSnapshot }));
+  const listed = files.find((file) => file.path === sync.path);
+  useEffect(() => {
+    void sync.refresh(listed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `listed` is a new object on every fetch; its etag is what changes
+  }, [sync, listed?.etag]);
+  const at = snapshot.cooking?.at;
+  useEffect(() => {
+    if (at === undefined) return;
+    const timer = setTimeout(() => sync.expire(), Date.parse(at) + COOKING_LIFETIME_MS + 1000 - Date.now());
+    return () => clearTimeout(timer);
+  }, [sync, at]);
+  const change = useCallback((next: CookingChange) => { void sync.change(next); }, [sync]);
+  return { ...snapshot, change };
+}
+
+/** Each step's status. A step is next when one of its operations is, or, without any, when every step before it is done. */
+function stepStatuses(model: RecipeModel, { done, operations }: { done: ReadonlySet<string>; operations: ReadonlyMap<string, OperationStatus> }): Map<string, OperationStatus> {
+  const statuses = new Map<string, OperationStatus>();
+  let allDone = true;
+  for (const step of model.steps) {
+    const isDone = stepMarks(step).every((key) => done.has(key));
+    const isReady = step.operations.length > 0 ? step.operations.some((key) => operations.get(key) === "ready") : allDone;
+    statuses.set(step.key, isDone ? "done" : isReady ? "ready" : "waiting");
+    allDone &&= isDone;
+  }
+  return statuses;
+}
+
+/** What the Steps layout highlights: nothing until something is done, because someone may only be reading. */
+function highlights(model: RecipeModel, { done, operations, steps }: {
+  done: ReadonlySet<string>;
+  operations: ReadonlyMap<string, OperationStatus>;
+  steps: ReadonlyMap<string, OperationStatus>;
+}): Pick<RecipeState, "statuses" | "nextIngredients"> {
+  if (done.size === 0) return { statuses: new Map(), nextIngredients: new Set() };
+  const ready = model.operations.filter((op) => operations.get(op.key) === "ready");
+  return {
+    statuses: new Map([...operations, ...steps]),
+    nextIngredients: new Set(ready.flatMap((op) => op.inputs.flatMap((input) => (input.kind === "ref" ? [input.id] : [])))),
+  };
+}
+
+function RecipeCard(props: ViewProps & { card: ViewCard }) {
+  const { card, viewHistory, params } = props;
+  const { cooking, unsaved, change } = useCooking(props);
+  const body = card.body ?? "";
+  const model = useMemo(() => readRecipe(body), [body]);
 
   const frontmatter = card.frontmatter ?? {};
-  const title = typeof frontmatter["title"] === "string" ? frontmatter["title"] : "Untitled";
-  const description = typeof frontmatter["description"] === "string" ? frontmatter["description"] : undefined;
-  const sources = recipeSources(frontmatter["sources"]);
-  const tags = Array.isArray(frontmatter["tags"])
-    ? frontmatter["tags"].filter((tag): tag is string => typeof tag === "string")
-    : [];
-  const body = card.body ?? "";
+  const before = stringList(frontmatter["before-you-start"]);
+  const coreIds = stringList(frontmatter["core-ingredients"]);
+  const core = model.ingredients.filter((i) => i.id !== null && coreIds.includes(i.id) && parseAmount(i.amount) !== null);
+  const problems = recipeProblems(model, []).filter((problem) => problem.severity === "error");
+  const canTable = model.operations.length > 0 && problems.length === 0;
+  const layout = canTable && (viewHistory.state["layout"] ?? params["layout"]) === "table" ? "table" : "steps";
+
+  const scale = cooking?.scale ?? 1;
+  const done = useMemo(() => new Set(cooking?.done), [cooking?.done]);
+  const operations = useMemo(() => operationStatuses(model, done), [model, done]);
+  const steps = useMemo(() => stepStatuses(model, { done, operations }), [model, done, operations]);
+  const onMark = useCallback((keys: readonly string[], isDone: boolean) => change({ kind: "mark", keys, done: isDone }), [change]);
+
+  const work: ProgressItem[] = layout === "table"
+    ? model.operations.map((op) => ({ name: op.label, status: operations.get(op.key) ?? "waiting" }))
+    : model.steps.map((step) => ({ name: step.key.replace(/^step: /, ""), status: steps.get(step.key) ?? "waiting" }));
+  const items: ProgressItem[] = [...before.map((name): ProgressItem => ({ name, status: done.has(beforeKey(name)) ? "done" : "ready" })), ...work];
+  const state = useMemo((): RecipeState => ({ scale, steps: model.steps, onMark, ...highlights(model, { done, operations, steps }) }), [scale, model, onMark, done, operations, steps]);
 
   return (
-    <div className="max-w-2xl mx-auto p-6">
-      <h1 className="text-2xl font-bold mb-2">{title}</h1>
+    <div className={layout === "table" ? "bbx-recipe p-3 sm:p-4" : "bbx-recipe max-w-2xl mx-auto p-6"}>
+      <div className="flex items-start gap-3 mb-2">
+        <h1 className="text-2xl font-bold flex-1">{typeof frontmatter["title"] === "string" ? frontmatter["title"] : "Untitled"}</h1>
+        {canTable ? <LayoutSwitch layout={layout} onChange={(next) => viewHistory.replaceState({ ...viewHistory.state, layout: next })} /> : null}
+      </div>
+      {layout === "steps" ? <RecipeDetails frontmatter={frontmatter} /> : null}
+      <BeforeYouStart items={before} done={done} onMark={onMark} />
+      <ScalePanel scale={scale} by={cooking?.by ?? null} core={core} onScale={(next, by) => change({ kind: "scale", scale: next, by })} />
+      <ProgressLine items={items} unsaved={unsaved} onStartOver={() => change({ kind: "start-over" })}
+        hint={layout === "table" ? "Read left to right. Tap a box when it is done; what comes next is highlighted." : null} />
+      {layout === "table" ? <RecipeTable model={model} statuses={operations} scale={scale} onMark={onMark} /> : (
+        <RecipeContext.Provider value={state}>
+          <div className="bbx-recipe-body">
+            <Markdown card={card} tags={recipeTags} components={components}>{body}</Markdown>
+          </div>
+        </RecipeContext.Provider>
+      )}
+      {problems.length > 0 ? (
+        <div className="text-sm mt-4" role="note">
+          <p>The table is not available until this is fixed:</p>
+          <ul className="list-disc pl-5">{problems.map((problem) => <li key={problem.message}>{problem.message}</li>)}</ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
+function LayoutSwitch({ layout, onChange }: { layout: "steps" | "table"; onChange: (layout: "steps" | "table") => void }) {
+  return (
+    <div className="flex rounded-lg bg-card-tint p-1 text-sm" role="group" aria-label="Layout">
+      {(["steps", "table"] as const).map((name) => (
+        <button key={name} type="button" aria-pressed={layout === name} onClick={() => onChange(name)}
+          className={`px-3 py-1 rounded ${layout === name ? "bg-card-sheet text-card-ink shadow-sm" : "text-card-ink"}`}>
+          {name === "steps" ? "Steps" : "Table"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function RecipeDetails({ frontmatter }: { frontmatter: Record<string, unknown> }) {
+  const description = typeof frontmatter["description"] === "string" ? frontmatter["description"] : undefined;
+  const sources = recipeSources(frontmatter["sources"]);
+  const tags = stringList(frontmatter["tags"]);
+  return (
+    <>
       {description !== undefined ? (
         <p className="text-card-soft mb-4">{description}</p>
       ) : null}
@@ -74,33 +189,7 @@ function RecipeCard({ card }: { card: ViewCard }) {
           ))}
         </div>
       ) : null}
-
-      <div className="flex items-center gap-2 mb-6 p-3 bg-card-tint rounded-lg">
-        <span className="text-sm text-card-ink">Scale:</span>
-        {SCALE_OPTIONS.map((s) => (
-          <button
-            key={s}
-            type="button"
-            className={`px-3 py-1 text-sm rounded ${
-              scale === s
-                ? "bg-card-pen text-card-paper shadow-sm"
-                : "bg-card-sheet text-card-ink hover:bg-card-tint"
-            }`}
-            onClick={() => setScale(s)}
-          >
-            {s === 1 ? "1x" : `${String(s)}x`}
-          </button>
-        ))}
-      </div>
-
-      <RecipeScaleContext.Provider value={scale}>
-        <div className="bbx-recipe-body">
-          <Markdown card={card} tags={recipeTags} components={components}>
-            {body}
-          </Markdown>
-        </div>
-      </RecipeScaleContext.Provider>
-    </div>
+    </>
   );
 }
 

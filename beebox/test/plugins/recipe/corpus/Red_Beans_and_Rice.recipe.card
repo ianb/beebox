@@ -1,0 +1,48 @@
+---
+title: Red Beans and Rice
+description: This quick and easy classic Cajun dish is great for a weeknight meal at home, or fun to serve at a party.
+sources:
+  - href: "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/red-beans-and-rice"
+    label: "Red Beans and Rice, National Heart, Lung, and Blood Institute"
+  - label: "Deliciously Healthy Dinners"
+before-you-start:
+  - "12-inch sauté pan"
+core-ingredients:
+  - beans
+---
+
+{% yield amount="4" %}4 servings{% /yield %} (Serving Size: 2 C beans and rice)
+
+Prep Time: 5 minutes. Cook Time: 25 minutes.
+
+## Ingredients
+
+- {% ingredient amount="1" unit="Tbsp" id="oil" %}olive oil{% /ingredient %}
+- {% ingredient amount="1" unit="C" id="onion" %}onion, cut into ½-inch pieces{% /ingredient %}
+- {% ingredient amount="1" unit="C" id="pepper" %}green bell pepper, rinsed and diced{% /ingredient %}
+- {% ingredient amount="1" unit="Tbsp" id="garlic" round="loose" %}garlic, minced or pressed (about 2–3 cloves){% /ingredient %}
+- {% ingredient amount="1 1/2" unit="tsp" id="cumin" round="loose" %}ground cumin{% /ingredient %}
+- {% ingredient amount="1 1/2" unit="tsp" id="oregano" round="loose" %}dried oregano{% /ingredient %}
+- {% ingredient amount="1" unit="can" id="broth" %}(14½ oz) low-sodium chicken broth or vegetable broth{% /ingredient %}
+- {% ingredient amount="1/2" unit="C" id="rice" %}instant brown rice, uncooked{% /ingredient %}
+- {% ingredient amount="2" unit="cans" id="beans" %}(15 oz each) low-sodium red kidney beans, drained and rinsed{% /ingredient %}
+
+## Directions
+
+{% step %}Heat oil in a 12-inch sauté pan over medium heat. {% op do="cook onion 5 min" with=["oil", "onion"] %}Cook onion, stirring occasionally, for 5 minutes, until pieces begin to soften, but not brown.{% /op %}{% /step %}
+
+{% step %}Meanwhile, dice green pepper into pieces about ¼ inch in size. Tip: Slice pepper lengthwise into ¼-inch strips. Holding the strips together, cut crosswise in ¼-inch pieces. {% op do="cover, cook 5 min" with=["cook onion 5 min", "pepper"] %}Add green pepper to cooking onion. Cover. Cook for 5 minutes, stirring occasionally.{% /op %}{% /step %}
+
+{% step %}While the green pepper and onion cook, mince the garlic. {% op do="cook and stir 1 min" with=["cover, cook 5 min", "garlic", "cumin", "oregano"] %}Add garlic, cumin, and oregano to the sauté pan. Cook and stir for 1 minute.{% /op %}{% /step %}
+
+{% step %}{% op do="cover, simmer 10 min" with=["cook and stir 1 min", "broth", "rice"] %}Add broth and rice to sauté pan with green pepper and onion. Stir well, cover, and simmer for 10 minutes.{% /op %}{% /step %}
+
+{% step %}Meanwhile, drain beans and rinse thoroughly.{% /step %}
+
+{% step %}{% op do="cover, simmer 5 min" with=["cover, simmer 10 min", "beans"] %}Add beans to sauté pan. Stir well. Cover. Simmer for 5 minutes to heat beans and blend flavors.{% /op %}{% /step %}
+
+## Notes
+
+Tip: Try serving with steamed broccoli on the side.
+
+Note: If you can't find beans labeled “low sodium,” compare the Nutrition Facts panels to find the beans with the lowest amount of sodium. Rinsing can help further reduce the sodium level.

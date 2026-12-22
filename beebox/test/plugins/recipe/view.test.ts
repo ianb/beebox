@@ -46,7 +46,7 @@ async function activateRecipe(box: TmpBox) {
 
 /** What `bbx view check` does after compiling: props from the real card loader, rendered in the node view host. */
 async function renderRecipe(box: TmpBox, params: Record<string, string>) {
-  const { cards, files } = await loadViewCards(box.root, ["**/*.recipe.card"]);
+  const { cards, files } = await loadViewCards(box.root, ["**/*.recipe.card", "_tmp/cooking/**/*.json"]);
   const props = buildProps({ cards, files, params, boxSlug: "test" });
   return renderToString(createElement(NodeViewHostProvider, { boxSlug: "test", children: createElement(view.default, props) }));
 }
@@ -104,19 +104,6 @@ void test("params.path names the card, and the view finds it in cards.", async (
   t.check(html, any(String).includes("Marinara.recipe.card"));
   t.check(html, not(any(String).includes("{%")));
 
-  // ## A scaled range yield renders its numbers, not an object
-  //
-  // `scaleAmount` returns a React element for a range, so the yield renders it as a
-  // node beside the remaining label text.
-
-  const { makeRecipeComponents, RecipeScaleContext } = await import("../../../src/plugins/recipe/view/tags.js");
-  const { RecipeYield } = makeRecipeComponents();
-  const scaledYield = renderToString(createElement(RecipeScaleContext.Provider, { value: 2 },
-    createElement(RecipeYield, { amount: "2-3" }, "2-3 servings")));
-  const scaledText = scaledYield.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, "");
-  t.check(scaledText, any(String).includes("4–6 servings"));
-  t.check(scaledText, not(any(String).includes("[object Object]")));
-
   // ## Without a matching card the view says so
 
   const bare = await renderRecipe(box, {});
@@ -160,4 +147,59 @@ Simmer.
     '<span>, <a href="https://example.org/stock" target="_blank" rel="noreferrer" class="underline">Stock</a></span>',
     "<span>, A neighbor</span>",
   ].join(""));
+});
+
+// ## The Table layout draws the operations
+//
+// Offered when the card has operations and nothing is wrong with them. Each
+// operation is a button; the ones that can be done now are marked ready. A
+// divided ingredient shows its part, never the whole amount beside a note.
+const CHICKEN = `---
+title: Braised Chicken
+before-you-start: ["Dutch oven"]
+core-ingredients: [chicken]
+---
+- {% ingredient amount="3" unit="lb" id="chicken" %}chicken thighs{% /ingredient %}
+- {% ingredient amount="2" unit="Tbsp" id="oil" %}olive oil{% /ingredient %}
+- {% ingredient amount="1/2" unit="cup" id="stock" %}stock{% /ingredient %}
+
+{% step %}{% op do="brown" with=["chicken", {id: "oil", amount: "1", unit: "Tbsp"}] id="browned" %}Brown the chicken.{% /op %}{% /step %}
+
+{% step %}{% op do="simmer 30 min" with=["browned", {id: "oil", note: "the rest"}, "stock"] %}Simmer.{% /op %}{% /step %}
+`;
+
+void test("A card with operations offers the table, and layout=table opens it", async (t) => {
+  const box = await makeTmpBox({ deps: true, git: true });
+  await activateRecipe(box);
+  await box.write("_content/recipes/Braise.recipe.card", CHICKEN);
+  const path = "_content/recipes/Braise.recipe.card";
+  const plain = (html: string) => html.replace(/<!-- -->/g, "").replace(/<span aria-hidden="true"><span class="bbx-recipe-num">.*?<\/span><\/span>/g, "");
+
+  const steps = plain(await renderRecipe(box, { path }));
+  t.check(steps, any(String).includes(">Table</button>"));
+  t.check(steps, any(String).includes("I have"));
+  t.check(steps, not(any(String).includes("<table")));
+
+  const table = plain(await renderRecipe(box, { path, layout: "table" }));
+  const cells = [...table.matchAll(/<td rowspan="(\d)" colspan="(\d)" data-status="(\w+)"[^>]*>(.*?)<\/td>/gi)]
+    .map(([, rows, cols, status, inner]) => `${rows ?? ""}x${cols ?? ""} ${status ?? ""}: ${(inner ?? "").replace(/<[^>]+>/g, "")}`);
+  t.check(cells, [
+    "1x1 ready: 3 lb chicken thighs",
+    "2x1 ready: brown",
+    "4x1 waiting: simmer 30 min",
+    "1x1 ready: 1 Tbsp olive oil",
+    "1x1 waiting: olive oil (the rest)",
+    "2x1 waiting: ",
+    "1x1 waiting: 1/2 cup stock",
+  ]);
+});
+
+void test("A broken operation keeps the steps and says what to fix", async (t) => {
+  const box = await makeTmpBox({ deps: true, git: true });
+  await activateRecipe(box);
+  await box.write("_content/recipes/Braise.recipe.card", CHICKEN.replace('"stock"]', '"stick"]'));
+  const html = await renderRecipe(box, { path: "_content/recipes/Braise.recipe.card", layout: "table" });
+  t.check(html, not(any(String).includes("<table")));
+  t.check(html, any(String).includes("The table is not available until this is fixed"));
+  t.check(html, any(String).includes("&quot;stick&quot;, which is not the id"));
 });

@@ -1,0 +1,44 @@
+---
+title: Sweet Potato Custard
+description: A flavorful custard that's tasty and healthy.
+sources:
+  - href: "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/sweet-potato-custard"
+    label: "Sweet Potato Custard, National Heart, Lung, and Blood Institute"
+  - label: "Stay Young At Heart"
+before-you-start:
+  - "Oven to 325 °F"
+  - "1-quart casserole, sprayed"
+core-ingredients:
+  - sweet-potato
+---
+
+{% yield amount="6" %}6 servings{% /yield %} (Serving Size: ½ C)
+
+Prep Time: 10 minutes. Cook Time: 45 minutes.
+
+## Ingredients
+
+- {% ingredient %}Nonstick cooking spray{% /ingredient %}
+- {% ingredient amount="1" unit="C" id="sweet-potato" %}mashed cooked sweet potato{% /ingredient %}
+- {% ingredient amount="1/2" unit="C" id="banana" %}mashed banana (about 2 small){% /ingredient %}
+- {% ingredient amount="1" unit="C" id="milk" %}evaporated skim milk{% /ingredient %}
+- {% ingredient amount="2" unit="Tbsp" id="brown-sugar" %}packed brown sugar{% /ingredient %}
+- {% ingredient amount="2" id="yolks" %}beaten egg yolks (or ⅓ C egg substitute; if using egg substitite, cholesterol will be lower){% /ingredient %}
+- {% ingredient amount="1/2" unit="tsp" id="salt" %}salt{% /ingredient %}
+- {% ingredient amount="1/4" unit="C" id="raisins" %}raisins{% /ingredient %}
+- {% ingredient amount="1" unit="Tbsp" id="sugar" %}sugar{% /ingredient %}
+- {% ingredient amount="1" unit="tsp" id="cinnamon" round="loose" %}ground cinnamon{% /ingredient %}
+
+## Directions
+
+{% step %}Preheat oven to 325 °F. Spray a 1-quart casserole with nonstick cooking spray.{% /step %}
+
+{% step %}In a medium bowl, {% op do="stir, blend in milk" id="base" with=["sweet-potato", "banana", "milk"] %}stir together sweet potato and banana. Add milk, blending well.{% /op %}{% /step %}
+
+{% step %}{% op do="mix thoroughly" id="custard" with=["base", "brown-sugar", "yolks", "salt"] %}Add brown sugar, egg yolks, and salt, and mix thoroughly.{% /op %}{% /step %}
+
+{% step %}Transfer sweet potato mixture to casserole dish.{% /step %}
+
+{% step %}{% op do="combine topping" id="topping" with=["raisins", "sugar", "cinnamon"] %}Combine raisins, sugar, and cinnamon{% /op %}; {% op do="sprinkle over" with=["custard", "topping"] %}sprinkle over the top of the sweet potato mixture.{% /op %}{% /step %}
+
+{% step %}{% op do="bake 40 to 45 min at 325 °F" %}Bake for 40 to 45 minutes, or until a knife inserted near the center comes out clean.{% /op %}{% /step %}

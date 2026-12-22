@@ -6,12 +6,19 @@ The recipe plugin is for recipes a box can scale. It ships one card base and
 one view:
 
 - `recipe`: a recipe card. Identity is in the frontmatter (`title`,
-  `description`, `sources`, `tags`, `hero-image`); structure is in the body,
-  written with six Markdoc tags: `yield`, `ingredient`, `step`,
-  `substitution`, `subrecipe` and `recipe-section`.
-- The `recipe` view renders the body with a scale control (half, 1x, 2x and
-  more). Ingredient amounts and the yield scale together; steps are numbered;
-  a `subrecipe` links to its card.
+  `description`, `sources`, `tags`, `hero-image`, `before-you-start`,
+  `core-ingredients`); structure is in the body, written with seven Markdoc
+  tags: `yield`, `ingredient`, `step`, `op`, `substitution`, `subrecipe` and
+  `recipe-section`.
+- The `recipe` view, in two layouts. **Steps** is the recipe as written.
+  **Table**, offered when the recipe has operations (`op` tags), has a row for
+  each ingredient and a box for each thing done to them, sized to fit the
+  screen.
+- In both: scaling by a fixed step or from the amount of a core ingredient on
+  hand, amounts rounded to what a kitchen can measure, and progress. Tapping a
+  box or a step number marks it done, and what comes next is highlighted.
+  Every open copy of the card shows the same marks. They are gone the next
+  day and are never committed.
 - A `recipe` card template for `bbx create`, seeded with a yield, one
   ingredient and one step.
 
@@ -52,14 +59,16 @@ To add a field, wrap the base with `extendSchema` from `beebox/cards`:
 with `z` from `beebox/schema`. A field the base already declares is an error.
 
 3. Write the view stub. The view finds the card it renders by `params.path`
-among the cards its `dependencies` globs select, so the glob is required.
+among the cards its `dependencies` globs select, so the first glob is
+required. The second lets an open recipe follow progress marked on another
+device or by the agent.
 
 `<box>/src/views/recipe.tsx`:
 
 ```tsx
 export { default } from "beebox/plugins/recipe/view";
 export const rendersCardTypes = ["recipe"];
-export const dependencies = ["**/*.recipe.card"];
+export const dependencies = ["**/*.recipe.card", "_tmp/cooking/**/*.json"];
 ```
 
 The test `test/plugins/recipe/plugin.setup.test.ts` writes these exact
@@ -68,14 +77,45 @@ section is what loads.
 
 ## Conventions
 
-- The six tags are valid only in a recipe body. Elsewhere they render as
+- The seven tags are valid only in a recipe body. Elsewhere they render as
   authored text, and `bbx validate` warns `Undefined tag`.
-- A tag's `amount` takes `1/4`, `1 1/2` or a range like `2-3`. Keep the
-  author's units and wording; the view scales only `amount`.
+- A tag's `amount` takes `1/4`, `1 1/2`, `1½` or a range like `2-3`. Keep the
+  author's units and wording; the view scales only `amount`, and marks what it
+  could not scale.
+- A scaled amount goes to the nearest kitchen measure, with the exact amount
+  beside it when that is more than 2% off. `round="loose"` on an ingredient
+  lets it go to the simplest measure within 15%.
+- Progress is `_tmp/cooking/<card path without its first underscore>.json`:
+  `{at, done, scale, by}`. A file whose `at` is over 24 hours old is ignored.
+  A box that draws its own recipe view can read and write the same file.
 - The view's CSS classes start with `bbx-recipe-`.
 - Extend the base with `extendSchema` from `beebox/cards`, not by copying it.
 
 ## Migration
+
+### Operations, progress and the table
+
+Existing recipe cards keep working unchanged. To get the new parts:
+
+1. Update the view stub's `dependencies` (Setup, step 3).
+2. Add `op` tags, `before-you-start` and `core-ingredients` to the recipes
+   people cook from, following the type's instructions. A recipe without them
+   still scales and tracks by step.
+
+A box that built its own operation table or cooking view in `src/` can move to
+this one:
+
+1. Convert each card: move every operation out of the box's own field into an
+   `op` tag around the words that describe it, in its step. Rename the box's
+   own before-you-start and scaling fields to `before-you-start` and
+   `core-ingredients`.
+2. Replace the schema stub and the view stub with the stubs,
+   keeping any field the plugin does not cover in an `extendSchema`.
+3. Run `bbx validate`, and open one recipe in each layout.
+
+Until then the box's own schema and view keep working beside the plugin.
+
+### From an engine where `recipe` was built in
 
 For a box created on an engine where `recipe` was built in:
 
