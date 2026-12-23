@@ -1,4 +1,5 @@
 /** System appearance is selectable independently of a landmark card's theme. */
+import { openAppearanceChange } from "./properties-face.js";
 import { tour } from "./tour-lib/registry.js";
 
 tour({ name: "system-themes", description: "Box and landmark system-theme swatches." }, async (t) => {
@@ -11,7 +12,7 @@ tour({ name: "system-themes", description: "Box and landmark system-theme swatch
   await t.expect.button("Properties");
   await t.click({ role: "button", name: "Properties" });
   // The landmark's system theme sits under the Appearance row's closed "Change" disclosure.
-  await t.eval('document.querySelector("[data-card-section=appearance] details")?.setAttribute("open", "")');
+  await openAppearanceChange(t);
   await t.expect.heading("System theme", { level: 4 });
   await t.expect.button("Use box default");
   await t.eval('document.querySelector(".bbx-landmark-system-theme")?.scrollIntoView({block:"center"})');
