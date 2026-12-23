@@ -1,0 +1,2023 @@
+{
+ "deleteLines": 2213,
+ "mergeSaves": 1297,
+ "decisions": [
+  {
+   "id": "old-migrations",
+   "lines": 3889,
+   "testLines": 752,
+   "files": [
+    "beebox/src/core/annex/restage-raw-assets.ts",
+    "beebox/src/core/chat/session/codex-transcript/v2-cwd.ts",
+    "beebox/src/core/migrations/one-root-mapping.ts",
+    "beebox/src/core/template-sibling-key.ts",
+    "beebox/src/scripts/migrate/agents-md/plan.ts",
+    "beebox/src/scripts/migrate/agents-md/run.ts",
+    "beebox/src/scripts/migrate/annex-config/run.ts",
+    "beebox/src/scripts/migrate/body-tags/edit-lines.ts",
+    "beebox/src/scripts/migrate/body-tags/plan.ts",
+    "beebox/src/scripts/migrate/body-tags/run.ts",
+    "beebox/src/scripts/migrate/box-shape-record/plan.ts",
+    "beebox/src/scripts/migrate/box-shape-record/run.ts",
+    "beebox/src/scripts/migrate/briefing-openers/plan.ts",
+    "beebox/src/scripts/migrate/briefing-openers/run.ts",
+    "beebox/src/scripts/migrate/calendar-folders/plan.ts",
+    "beebox/src/scripts/migrate/calendar-folders/run.ts",
+    "beebox/src/scripts/migrate/dapple-rename/plan.ts",
+    "beebox/src/scripts/migrate/dapple-rename/run.ts",
+    "beebox/src/scripts/migrate/engine-link-spec/plan.ts",
+    "beebox/src/scripts/migrate/engine-link-spec/run.ts",
+    "beebox/src/scripts/migrate/gfolder-last-sync/plan.ts",
+    "beebox/src/scripts/migrate/gfolder-last-sync/run.ts",
+    "beebox/src/scripts/migrate/retire-browser-task/plan.ts",
+    "beebox/src/scripts/migrate/retire-browser-task/run.ts",
+    "beebox/src/scripts/migrate/retire-browser-task/stock-procedure.ts",
+    "beebox/src/scripts/migrate/retire-memo/plan.ts",
+    "beebox/src/scripts/migrate/retire-memo/recordings.ts",
+    "beebox/src/scripts/migrate/retire-memo/run.ts",
+    "beebox/src/scripts/migrate/root-question/plan.ts",
+    "beebox/src/scripts/migrate/root-question/run.ts"
+   ],
+   "cuts": [
+    "beebox/src/connectors/google-calendar/event-index.ts:48-53",
+    "beebox/src/connectors/google-calendar/event-index.ts:134-136",
+    "beebox/src/connectors/google-calendar/event-index.ts:140-170",
+    "beebox/src/connectors/google-calendar/event-index.ts:226-301"
+   ]
+  },
+  {
+   "id": "user-stories",
+   "lines": 3751,
+   "testLines": 28,
+   "files": [
+    "beebox/src/frontend/src/hooks/useBoxClockSync.ts",
+    "beebox/src/frontend/src/lib/box-clock.ts",
+    "beebox/src/lib/typescript/tsc.ts",
+    "beebox/src/scripts/user-stories/apply-consolidation.ts",
+    "beebox/src/scripts/user-stories/apply-recheck.ts",
+    "beebox/src/scripts/user-stories/build-workflows.ts",
+    "beebox/src/scripts/user-stories/consolidate.workflow.ts",
+    "beebox/src/scripts/user-stories/discover.workflow.ts",
+    "beebox/src/scripts/user-stories/freeze.ts",
+    "beebox/src/scripts/user-stories/groups.ts",
+    "beebox/src/scripts/user-stories/json-io.ts",
+    "beebox/src/scripts/user-stories/make-batches.ts",
+    "beebox/src/scripts/user-stories/panel.workflow.ts",
+    "beebox/src/scripts/user-stories/recheck.workflow.ts",
+    "beebox/src/scripts/user-stories/rekey.ts",
+    "beebox/src/scripts/user-stories/render/core.ts",
+    "beebox/src/scripts/user-stories/render/load-run.ts",
+    "beebox/src/scripts/user-stories/stable-id.ts",
+    "beebox/src/scripts/user-stories/stale.ts",
+    "beebox/src/scripts/user-stories/staleness.ts",
+    "beebox/src/scripts/user-stories/validate-discovery.ts",
+    "beebox/src/scripts/user-stories/verify.workflow.ts",
+    "beebox/src/scripts/user-stories/work-dir.ts",
+    "beebox/src/scripts/user-stories/workflow-globals.d.ts",
+    "beebox/test/user-stories/journeys/agent-time.ts",
+    "beebox/test/user-stories/journeys/clock.ts",
+    "beebox/test/user-stories/journeys/collect.ts",
+    "beebox/test/user-stories/journeys/prepare/core.ts",
+    "beebox/test/user-stories/journeys/provisioning.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "unused-themes",
+   "lines": 2470,
+   "testLines": 86,
+   "files": [
+    "beebox/src/frontend/src/components/themes/useDoodlebitMotion.ts",
+    "beebox/src/frontend/src/themes/bloom.css",
+    "beebox/src/frontend/src/themes/candy.css",
+    "beebox/src/frontend/src/themes/deck.css",
+    "beebox/src/frontend/src/themes/doodlebit-chrome.css",
+    "beebox/src/frontend/src/themes/doodlebit-controls.css",
+    "beebox/src/frontend/src/themes/doodlebit.css",
+    "beebox/src/frontend/src/themes/gilt-chrome.css",
+    "beebox/src/frontend/src/themes/gilt.css",
+    "beebox/src/frontend/src/themes/goldfish-chrome.css",
+    "beebox/src/frontend/src/themes/goldfish.css",
+    "beebox/src/frontend/src/themes/letter-set.css",
+    "beebox/src/frontend/src/themes/night-atlas-motion.css",
+    "beebox/src/frontend/src/themes/night-atlas.css",
+    "beebox/src/frontend/src/themes/phosphor.css",
+    "beebox/src/frontend/src/themes/posy.css",
+    "beebox/src/frontend/src/themes/ribbon.css",
+    "beebox/src/frontend/src/themes/tempest-chrome.css",
+    "beebox/src/frontend/src/themes/tempest.css"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "triage-engine",
+   "lines": 2124,
+   "testLines": 311,
+   "files": [
+    "beebox/src/core/triage/allowance.ts",
+    "beebox/src/core/triage/auto/core.ts",
+    "beebox/src/core/triage/auto/research.ts",
+    "beebox/src/core/triage/compile.ts",
+    "beebox/src/core/triage/compiled.ts",
+    "beebox/src/core/triage/decisions/apply.ts",
+    "beebox/src/core/triage/decisions/confirm.ts",
+    "beebox/src/core/triage/decisions/replay.ts",
+    "beebox/src/core/triage/decisions/storage.ts",
+    "beebox/src/core/triage/duplicates.ts",
+    "beebox/src/core/triage/evidence/core.ts",
+    "beebox/src/core/triage/evidence/packing.ts",
+    "beebox/src/core/triage/judge.ts",
+    "beebox/src/core/triage/request.ts",
+    "beebox/src/core/triage/snapshot.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "chat-call",
+   "lines": 2105,
+   "testLines": 262,
+   "files": [
+    "beebox/src/core/chat/call-transcript/deliver/core.ts",
+    "beebox/src/core/chat/call-transcript/deliver/fold.ts",
+    "beebox/src/core/chat/call-transcript/deliver/punctuate.ts",
+    "beebox/src/core/chat/call-transcript/record.ts",
+    "beebox/src/core/chat/presence/call.ts",
+    "beebox/src/core/cloudflare-turn-key.ts",
+    "beebox/src/frontend/src/components/app-bar-faces/CallBarFace.tsx",
+    "beebox/src/frontend/src/components/app-bar-faces/CallButtonFace.tsx",
+    "beebox/src/frontend/src/components/call/CallAudio.tsx",
+    "beebox/src/frontend/src/components/call/CallBar.tsx",
+    "beebox/src/frontend/src/components/call/CallVideoTiles.tsx",
+    "beebox/src/frontend/src/components/chat/user-message/CallChip.tsx",
+    "beebox/src/frontend/src/lib/call-state.ts",
+    "beebox/src/frontend/src/lib/call/engine.ts",
+    "beebox/src/frontend/src/lib/call/membership.ts",
+    "beebox/src/frontend/src/lib/call/negotiation.ts",
+    "beebox/src/frontend/src/lib/call/page-exit.ts",
+    "beebox/src/frontend/src/lib/call/peer-link.ts",
+    "beebox/src/webapp/routes/call-transcripts.ts",
+    "beebox/src/webapp/trpc/routers/chat-call.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "bulk-upload",
+   "lines": 1906,
+   "testLines": 324,
+   "files": [
+    "beebox/src/cli/commands/upload.ts",
+    "beebox/src/core/bulk-upload/batch-format.ts",
+    "beebox/src/core/bulk-upload/prepare.ts",
+    "beebox/src/core/bulk-upload/resume.ts",
+    "beebox/src/core/bulk-upload/sweep.ts",
+    "beebox/src/core/bulk-upload/worker/core.ts",
+    "beebox/src/core/bulk-upload/worker/deliver.ts",
+    "beebox/src/core/capture/staging-stream.ts",
+    "beebox/src/frontend/src/components/chat/user-message/UploadChip.tsx",
+    "beebox/src/frontend/src/components/chat/user-message/upload-message.ts",
+    "beebox/src/frontend/src/lib/time-left.ts",
+    "beebox/src/schemas/upload-batch.tsx",
+    "beebox/src/webapp/routes/bulk-upload/lifecycle.ts",
+    "beebox/src/webapp/routes/bulk-upload/stream-gate.ts",
+    "beebox/src/webapp/routes/bulk-upload/validation.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "layout-move",
+   "lines": 1903,
+   "testLines": 1004,
+   "files": [
+    "beebox/src/dev/layout/move/apply.ts",
+    "beebox/src/dev/layout/move/cli.ts",
+    "beebox/src/dev/layout/move/edges.ts",
+    "beebox/src/dev/layout/move/git-ops.ts",
+    "beebox/src/dev/layout/move/git-renames.ts",
+    "beebox/src/dev/layout/move/list.ts",
+    "beebox/src/dev/layout/move/markdown-fence.ts",
+    "beebox/src/dev/layout/move/mention-annotate-targets.ts",
+    "beebox/src/dev/layout/move/mention-annotate.ts",
+    "beebox/src/dev/layout/move/mention-apply.ts",
+    "beebox/src/dev/layout/move/mention-directories.ts",
+    "beebox/src/dev/layout/move/mention-forms.ts",
+    "beebox/src/dev/layout/move/mention-history.ts",
+    "beebox/src/dev/layout/move/mention-relative.ts",
+    "beebox/src/dev/layout/move/mention-rewrite.ts",
+    "beebox/src/dev/layout/move/mentions.ts",
+    "beebox/src/dev/layout/move/roots.ts",
+    "beebox/src/dev/layout/move/specifier.ts",
+    "beebox/src/dev/layout/move/ts-edit.ts",
+    "beebox/src/dev/layout/move/validate.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "pi-engine",
+   "lines": 1887,
+   "testLines": 0,
+   "files": [
+    "beebox/src/core/agent/invoke/pi-agent.ts",
+    "beebox/src/core/agent/pi-run/outcome.ts",
+    "beebox/src/core/agent/pi-run/run/core.ts",
+    "beebox/src/core/agent/pi-run/run/result-tool.ts",
+    "beebox/src/core/agent/pi-run/session/context.ts",
+    "beebox/src/core/agent/pi-run/session/core.ts",
+    "beebox/src/core/agent/pi-run/session/model.ts",
+    "beebox/src/core/agent/pi-run/session/nested-guidance.ts",
+    "beebox/src/core/agent/pi-run/session/offline.ts",
+    "beebox/src/core/agent/pi-run/session/tools.ts",
+    "beebox/src/core/agent/pi-run/validate.ts",
+    "beebox/src/core/chat/session/pi-transcript.ts",
+    "beebox/src/core/glm-key.ts",
+    "beebox/src/dev/pi-smoke.ts",
+    "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/model-availability-store.ts",
+    "beebox/src/services/claude-chat/pi-chat.ts",
+    "beebox/src/webapp/trpc/routers/admin/box-config-openrouter.ts",
+    "beebox/src/webapp/trpc/routers/admin/openrouter.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "tailscale",
+   "lines": 1881,
+   "testLines": 683,
+   "files": [
+    "beebox/docker/tailscale-serve.json",
+    "beebox/src/cli/commands/tailscale.ts",
+    "beebox/src/frontend/src/components/admin/TailscaleSection.tsx",
+    "beebox/src/services/tailscale-discovery.ts",
+    "beebox/src/services/tailscale-fake.ts",
+    "beebox/src/services/tailscale-report.ts",
+    "beebox/src/services/tailscale-setup/core.ts",
+    "beebox/src/services/tailscale-setup/exposure.ts",
+    "beebox/src/services/tailscale-status/core.ts",
+    "beebox/src/services/tailscale-status/running.ts",
+    "beebox/src/services/tailscale-target.ts",
+    "beebox/src/services/tailscale.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "one-off-scripts",
+   "lines": 1299,
+   "testLines": 0,
+   "files": [
+    "beebox/src/dev/gdoc-tabs-live.ts",
+    "beebox/src/frontend/public/probe-boot.html",
+    "beebox/src/scripts/chat-scroll-lazy-image-repro.ts",
+    "beebox/src/scripts/chat-scroll-repro.ts",
+    "beebox/src/scripts/chat-scroll-resize-repro.ts",
+    "beebox/src/scripts/smoke-upgrade.ts",
+    "beebox/src/scripts/tts-latency.ts",
+    "beebox/tools/slopo/slopo.conf.yaml",
+    "beebox/tools/slopo/slopo.ignore.txt"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "field-diagnostics",
+   "lines": 1204,
+   "testLines": 297,
+   "files": [
+    "beebox/src/core/agent/invoke/prompt-logger.ts",
+    "beebox/src/frontend/src/components/SourceInspector.tsx",
+    "beebox/src/frontend/src/lib/admin-hang-probe.ts",
+    "beebox/src/frontend/src/lib/chat-send-diagnostics.ts",
+    "beebox/src/frontend/src/lib/scroll-diagnostics/diagnostics.ts",
+    "beebox/src/frontend/src/lib/scroll-diagnostics/scroll-observation.ts",
+    "beebox/src/webapp/server/memory-probe.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "chat-search",
+   "lines": 959,
+   "testLines": 0,
+   "files": [
+    "beebox/src/core/chat-search/extract.ts",
+    "beebox/src/core/chat-search/manifest.ts",
+    "beebox/src/core/chat-search/query.ts",
+    "beebox/src/core/chat-search/refresh.ts",
+    "beebox/src/core/chat-search/schema.ts",
+    "beebox/src/core/chat-search/store.ts",
+    "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/reveal-anchor.ts",
+    "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/session-search.tsx",
+    "beebox/src/webapp/trpc/routers/chat/search.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "inventory",
+   "lines": 890,
+   "testLines": 159,
+   "files": [
+    "beebox/src/core/box-inventory/core.ts",
+    "beebox/src/core/box-inventory/repository-stats.ts",
+    "beebox/src/frontend/src/lib/inventory-card-state.ts",
+    "beebox/src/frontend/src/pages/inventory/InventoryPage.tsx",
+    "beebox/src/frontend/src/pages/inventory/components/InventoryContent/InventoryTable.tsx",
+    "beebox/src/frontend/src/pages/inventory/components/InventoryContent/InventoryTreemap.tsx",
+    "beebox/src/frontend/src/pages/inventory/components/InventoryContent/view.tsx",
+    "beebox/src/frontend/src/pages/inventory/components/InventoryError.tsx",
+    "beebox/src/frontend/src/pages/inventory/components/InventoryHeader.tsx",
+    "beebox/src/frontend/src/pages/inventory/components/InventorySkeleton.tsx",
+    "beebox/src/schemas/inventory.ts",
+    "beebox/src/webapp/trpc/routers/inventory.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "repair-verbs",
+   "lines": 870,
+   "testLines": 340,
+   "files": [
+    "beebox/src/cli/commands/migrate-view-links.ts",
+    "beebox/src/core/canonicalize-refs.ts",
+    "beebox/src/core/card-fields/apply.ts",
+    "beebox/src/core/card-fields/field-edits.ts",
+    "beebox/src/core/card-fields/map.ts",
+    "beebox/src/core/link-repair.ts",
+    "beebox/src/core/views/link-migration.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "doc-graph-page",
+   "lines": 836,
+   "testLines": 0,
+   "files": [
+    "beebox/src/dev/doc-graph-html/css.ts",
+    "beebox/src/dev/doc-graph-html/data.ts",
+    "beebox/src/dev/doc-graph-html/html.ts",
+    "beebox/src/dev/doc-graph-html/render.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "csp-tools",
+   "lines": 784,
+   "testLines": 0,
+   "files": [
+    "beebox/src/dev/csp-report/digest.ts",
+    "beebox/src/dev/csp-report/report.ts",
+    "beebox/src/webapp/routes/api-csp-report.ts"
+   ],
+   "cuts": [
+    "beebox/src/webapp/server-root/root-routes.ts:94-124"
+   ]
+  },
+  {
+   "id": "prompt-views",
+   "lines": 676,
+   "testLines": 81,
+   "files": [
+    "beebox/src/dev/lib/prompt-viewer-data/data.ts",
+    "beebox/src/dev/lib/prompt-viewer-data/duplication.ts",
+    "beebox/src/dev/lib/prompt-viewer-data/naming.ts",
+    "beebox/src/dev/prompt-report.ts",
+    "beebox/src/dev/prompt-viewer.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "publishing-old",
+   "lines": 610,
+   "testLines": 0,
+   "files": [
+    "beebox/pub-worker/src/access-auth.ts",
+    "beebox/pub-worker/src/access.ts",
+    "beebox/src/services/cloudflare-bearer.ts"
+   ],
+   "cuts": [
+    "beebox/src/core/secrets/cloudflare-publish.ts:107-108",
+    "beebox/pub-worker/src/deps.ts:17-18",
+    "beebox/pub-worker/src/env.ts:27-39",
+    "beebox/pub-worker/src/env.ts:48-62",
+    "beebox/pub-worker/src/manifest-store.ts:40-46",
+    "beebox/pub-worker/src/site.ts:13-75",
+    "beebox/pub-worker/src/site.ts:128-162",
+    "beebox/pub-worker/src/site.ts:164-193",
+    "beebox/pub-worker/src/worker.ts:46-46",
+    "beebox/src/publish/managed-publication-actions.ts:14-16",
+    "beebox/src/publish/managed-publication-actions.ts:17-19",
+    "beebox/src/publish/managed-publication-actions.ts:39-47",
+    "beebox/src/publish/managed-publication-queries.ts:56-57",
+    "beebox/src/publish/managed-publications/core.ts:35-36",
+    "beebox/src/publish/managed-publications/core.ts:182-186",
+    "beebox/src/publish/managed-publications/core.ts:197-197",
+    "beebox/src/publish/managed-publications/core.ts:250-255",
+    "beebox/src/publish/managed-publications/workers.ts:61-118",
+    "beebox/src/publish/manifest-edge.ts:65-71",
+    "beebox/src/publish/manifest-edge.ts:80-80",
+    "beebox/src/publish/manifest-edge.ts:76-76",
+    "beebox/src/publish/manifest-edge.ts:94-98",
+    "beebox/src/publish/publication-definition.ts:36-46",
+    "beebox/src/services/cloudflare-provisioning/core.ts:126-137",
+    "beebox/src/services/managed-publication-runtime/worker-deployer.ts:8-14",
+    "beebox/src/services/managed-publication-runtime/worker-deployer.ts:57-60",
+    "beebox/src/services/managed-publication-runtime/worker-deployer.ts:79-79",
+    "beebox/src/services/publish-remote-store.ts:141-154",
+    "beebox/src/webapp/trpc/routers/publications.ts:122-129"
+   ]
+  },
+  {
+   "id": "doc-images",
+   "lines": 575,
+   "testLines": 0,
+   "files": [
+    "beebox/src/dev/generate-doc-images/generate.ts",
+    "beebox/src/dev/generate-doc-images/parse.ts",
+    "beebox/src/dev/generate-doc-images/render.ts",
+    "beebox/src/dev/generate-doc-images/types.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "agent-engine-triage",
+   "lines": 558,
+   "testLines": 276,
+   "files": [
+    "beebox/src/core/triage/instructions.ts",
+    "beebox/src/core/triage/run/core.ts",
+    "beebox/src/core/triage/run/routing.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "location",
+   "lines": 502,
+   "testLines": 127,
+   "files": [
+    "beebox/src/cli/commands/location.ts",
+    "beebox/src/core/geo.ts",
+    "beebox/src/core/location-format.ts",
+    "beebox/src/core/location-store.ts",
+    "beebox/src/core/place-mark.ts",
+    "beebox/src/frontend/src/components/chat/InteractiveChat-composer/ShareLocationMenuItem.tsx",
+    "beebox/src/frontend/src/hooks/useLocationShare.ts",
+    "beebox/src/webapp/trpc/routers/location.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "secrets-migrate",
+   "lines": 496,
+   "testLines": 49,
+   "files": [
+    "beebox/src/core/secrets/migrate.ts",
+    "beebox/src/webapp/trpc/routers/health/checks/secrets.ts"
+   ],
+   "cuts": [
+    "beebox/src/cli/commands/secrets/migrate.ts:31-92",
+    "beebox/src/cli/commands/secrets/migrate.ts:134-142"
+   ]
+  },
+  {
+   "id": "theme-studies",
+   "lines": 454,
+   "testLines": 0,
+   "files": [
+    "beebox/src/frontend/src/pages/dev/theme-studio-studies.css",
+    "beebox/src/frontend/src/pages/dev/theme-studio-textiles.css"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "extfile",
+   "lines": 438,
+   "testLines": 0,
+   "files": [
+    "beebox/src/cli/commands/extfile.ts",
+    "beebox/src/core/extfile-sync.ts",
+    "beebox/src/frontend/src/components/ExtfileView/ExternalDocument.tsx",
+    "beebox/src/frontend/src/components/ExtfileView/view.tsx",
+    "beebox/src/frontend/src/renderers/extfile.tsx",
+    "beebox/src/schemas/extfile.tsx"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "card-submission",
+   "lines": 427,
+   "testLines": 0,
+   "files": [
+    "beebox/src/core/cards/accept-submission.ts",
+    "beebox/src/webapp/routes/card-submission.ts"
+   ],
+   "cuts": [
+    "beebox/src/cards/schema.ts:295-332"
+   ]
+  },
+  {
+   "id": "live-dictation",
+   "lines": 376,
+   "testLines": 0,
+   "files": [
+    "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/OnDeviceOffer.tsx",
+    "beebox/src/frontend/src/lib/audio/openai-realtime-key.ts"
+   ],
+   "cuts": [
+    "beebox/src/webapp/trpc/routers/health/router.ts:294-303",
+    "beebox/src/webapp/trpc/routers/transcription.ts:60-119",
+    "beebox/src/webapp/trpc/routers/transcription.ts:121-204",
+    "beebox/src/frontend/src/machines/realtime-transcription-live/transcription-connections.ts:249-354"
+   ]
+  },
+  {
+   "id": "view-pages",
+   "lines": 355,
+   "testLines": 0,
+   "files": [
+    "beebox/src/frontend/src/components/session-pickers/ChatsPicker/ChatsLandmarkCard.tsx",
+    "beebox/src/frontend/src/components/session-pickers/ChatsPicker/DeadSessionRow.tsx",
+    "beebox/src/frontend/src/components/session-pickers/ChatsPicker/view.tsx",
+    "beebox/src/frontend/src/renderers/view.tsx",
+    "beebox/src/schemas/view.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "handle-verb",
+   "lines": 315,
+   "testLines": 0,
+   "files": [
+    "beebox/src/core/handle.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "backup-status",
+   "lines": 308,
+   "testLines": 170,
+   "files": [
+    "beebox/src/core/box/backup-status.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "feedback-cards",
+   "lines": 302,
+   "testLines": 0,
+   "files": [
+    "beebox/src/core/preaction-types.ts",
+    "beebox/src/core/preactions.ts",
+    "beebox/src/schemas/feedback.tsx"
+   ],
+   "cuts": [
+    "beebox/src/core/preactions/transcribe.ts:72-193"
+   ]
+  },
+  {
+   "id": "hq-transcription",
+   "lines": 297,
+   "testLines": 0,
+   "files": [
+    "beebox/src/core/transcription/dispatch/gemini.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "browser-ask",
+   "lines": 264,
+   "testLines": 127,
+   "files": [
+    "beebox/src/webapp/routes/browser/proxy/question-bar.ts",
+    "beebox/src/webapp/routes/browser/proxy/question-routes.ts"
+   ],
+   "cuts": [
+    "beebox/src/webapp/routes/browser/exec-route.ts:122-143"
+   ]
+  },
+  {
+   "id": "old-product-name",
+   "lines": 240,
+   "testLines": 56,
+   "files": [
+    "beebox/bin/cb",
+    "beebox/src/cli/entry/legacy-argv.ts",
+    "beebox/src/lib/state-migration.ts"
+   ],
+   "cuts": [
+    "beebox/src/core/agent-context-mirrors.ts:219-219",
+    "beebox/src/core/install-validation-hooks.ts:167-167",
+    "beebox/src/core/install-validation-hooks.ts:180-180",
+    "beebox/src/cli/entry/run.ts:34-35",
+    "beebox/src/cli/entry/run.ts:37-40",
+    "beebox/src/lib/box-identity.ts:114-126",
+    "beebox/src/lib/box-identity.ts:205-209",
+    "beebox/src/lib/paths/core.ts:98-103"
+   ]
+  },
+  {
+   "id": "keep-recent",
+   "lines": 201,
+   "testLines": 0,
+   "files": [
+    "beebox/src/hub/supervisor/state.ts"
+   ],
+   "cuts": [
+    "beebox/src/hub/config.ts:84-95",
+    "beebox/src/hub/config.ts:317-325",
+    "beebox/src/hub/supervisor/core.ts:197-201",
+    "beebox/src/hub/supervisor/core.ts:324-327",
+    "beebox/src/hub/supervisor/lazy-idle.ts:68-77"
+   ]
+  },
+  {
+   "id": "starters",
+   "lines": 127,
+   "testLines": 0,
+   "files": [],
+   "cuts": [
+    "beebox/src/templates/builtins/starters.ts:19-155"
+   ]
+  },
+  {
+   "id": "nav-cards",
+   "lines": 101,
+   "testLines": 0,
+   "files": [
+    "beebox/src/core/nav.ts"
+   ],
+   "cuts": []
+  },
+  {
+   "id": "scan-vision",
+   "lines": 73,
+   "testLines": 0,
+   "files": [],
+   "cuts": [
+    "beebox/src/services/scan-vision.ts:128-205"
+   ]
+  }
+ ],
+ "decisionLines": 36453,
+ "decisionTestLines": 5132,
+ "other": {
+  "lines": 4442,
+  "findings": [
+   {
+    "at": "beebox/src/dev/gen-image.ts",
+    "lines": 208,
+    "category": "duplicate",
+    "why": "bin/gen-image.ts is a second Gemini image command with the same job (dev artifacts); this one also takes reference images. Keeping one is enough; the stub beebox/bin/gen-image and the knip.ts entry go with it."
+   },
+   {
+    "at": "beebox/src/shared/card-theme/catalog.ts:72-239",
+    "lines": 168,
+    "category": "settled",
+    "why": "Besides the six earlier themes (plain, spectrum, paper, post-it, candy, letter-set), fourteen decorative themes follow, each from a design exploration. usage.json records no theme choice, so which are in use is not known."
+   },
+   {
+    "at": "beebox/src/webapp/routes/api/register/browse.ts",
+    "lines": 139,
+    "category": "duplicate",
+    "why": "The app browses through the status.browse tRPC procedure, which lists the same thing with more detail; no app, clerk, iOS or CLI code calls this route. The server log shows 2 requests in 15 days, so some outside script or agent may."
+   },
+   {
+    "at": "beebox/src/cli/commands/todos.ts",
+    "lines": 116,
+    "category": "duplicate",
+    "why": "The file says it is superseded by `bbx query todos` and scheduled for removal; both run the same todo collection runner. Server usage is 0 runs for todos against 49 for query."
+   },
+   {
+    "at": "beebox/src/connectors/google-drive/folder-convert.ts",
+    "lines": 112,
+    "category": "dead",
+    "why": "No migration converted this format: the sync itself converts the legacy folders list on every run. Removable once no box has one, with the folders schema in config.ts."
+   },
+   {
+    "at": "beebox/src/core/commands/connector-sync.ts",
+    "lines": 112,
+    "category": "duplicate",
+    "why": "No CLI verb or screen names connector-sync; wakeup with --connector does the same sync, and trpc.commands had 0 uses in production."
+   },
+   {
+    "at": "beebox/src/dev/doc-graph.ts",
+    "lines": 102,
+    "category": "relevance",
+    "why": "doc-check already fails on the orphans and broken links this report lists, so what remains is a large committed inventory that is regenerated and merged on every landing; no doc or skill reads it for a decision that was found. Dropping it also removes the entry in bin/finish-preflight-merge.ts and the finish agent step."
+   },
+   {
+    "at": "beebox/src/core/chat/session/backfill.ts",
+    "lines": 100,
+    "category": "dead",
+    "why": "One-shot backfill of a past state, gated by the history file's migrated flag; no migration under scripts/migrate covers it, and every known box has started since it shipped. Removing it also drops the call in routes/chat/register.ts."
+   },
+   {
+    "at": "beebox/src/core/sdk-hooks.ts:26-132",
+    "lines": 99,
+    "category": "dead",
+    "why": "cardValidatorHook is imported only by two tests; agents validate through the plugin's `bbx validate --hook`. Its third-person warning and connector-owned-mirror warning exist only here, so neither fires in production: wire them into validate-hook or delete them. Unsure: The two warnings look intended to be live, so this may be a wiring bug rather than leftover code."
+   },
+   {
+    "at": "beebox/src/cli/commands/scheduled.ts",
+    "lines": 94,
+    "category": "duplicate",
+    "why": "`bbx health` also lists scheduled tasks with their last run; server usage is 5 runs for scheduled against 102 for health. The two outputs differ in detail (health adds other checks). The file also holds a small past-format fallback (recentRuns for a state file without lastDurationMs) that no migration converted."
+   },
+   {
+    "at": "beebox/src/core/docs-gen/compile/core.ts:205-304",
+    "lines": 91,
+    "category": "dead",
+    "why": "Compiles per-chat chat.guide.card files under _content/chat/<connector>/<slug>/. The instruction telling an agent to read them was removed with Telegram (cc0025e96), nothing creates one, and no migration converted them."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/admin/GoogleServicesSection/useGoogleServices.ts:45-128",
+    "lines": 74,
+    "category": "verbose",
+    "why": "Hand-rolled loading, error and pending flags around plain tRPC calls; useQuery and useMutation hooks give these, and the file already borrows the query client to share the overview's cache."
+   },
+   {
+    "at": "beebox/deploy/hetzner/origin-firewall.sh",
+    "lines": 69,
+    "category": "relevance",
+    "why": "Part of the origin TLS plan paused on 2026-10-30; whether it was ever applied in production is not visible from the repo. The TURN relay config refers to its port range."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/TabArrangementView.tsx:193-260",
+    "lines": 65,
+    "category": "dead",
+    "why": "Past format: rebuilds a proposal that omits closed tabs from its windows, the shape written before 2026-08-10 (commit 1f785908e). No migration converted such cards; the card schema still accepts them."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/chat/conversation/use-bound-emission/PendingSendStorageRecovery.tsx",
+    "lines": 62,
+    "category": "hedge",
+    "why": "Handles a damaged or schema-incompatible sessionStorage envelope that only this code writes. Without it, sends stay blocked in that one tab until it closes; a simpler version could move the unreadable value aside automatically. Removing also drops the quarantine functions in pending-sends.ts (about 50 lines)."
+   },
+   {
+    "at": "beebox/src/core/chat/husk.ts:177-238",
+    "lines": 60,
+    "category": "dead",
+    "why": "stampHuskProvenance and backfillHuskProvenance add origin and engine to husks written before Track 2 of chat session identity, on every boot; no migration converted that format, and every known box has booted many times since."
+   },
+   {
+    "at": "beebox/src/core/chat/schedules/tags.ts",
+    "lines": 60,
+    "category": "hedge",
+    "why": "Box guidance now teaches only bbx remind --here; the tag path is kept for older habits. Removing it also drops the tag handling in webapp/routes/chat/register.ts and the tag stripping in frontend message-parsing.ts; an agent that still wrote a tag would set nothing."
+   },
+   {
+    "at": "beebox/src/schemas/todo-review-job.ts:110-174",
+    "lines": 60,
+    "category": "dead",
+    "why": "Nothing has written todo-review-job cards since the stock procedure began printing the brief itself; the card type only lets a card still pending on a box validate and drain, and no box log shows one. No migration removed them. The brief text and item type above stay."
+   },
+   {
+    "at": "beebox/src/frontend/src/input/emission-persist.ts:254-313",
+    "lines": 59,
+    "category": "dead",
+    "why": "Past-format shim for browser-local drafts saved under per-chat keys before the single per-box slot; no box migration converted them, so it only matters to a browser still holding an old unsent draft."
+   },
+   {
+    "at": "beebox/docker/smoke-vps-install.sh:153-207",
+    "lines": 55,
+    "category": "hedge",
+    "why": "A second code path that runs the same install sequence on the host Docker daemon when the nested daemon fails; it tests less than the primary path."
+   },
+   {
+    "at": "beebox/src/webapp/trpc/routers/health/checks/plugins/legacy-exposition-rules.ts",
+    "lines": 54,
+    "category": "dead",
+    "why": "A shim for a past format: rules moved to the course's AGENTS.md. No migration under scripts/migrate converts it; it only tells the person to move them, and courseware had no users as of November."
+   },
+   {
+    "at": "beebox/src/cli/commands/scheduler/command.ts:65-122",
+    "lines": 53,
+    "category": "dead",
+    "why": "Deprecated `scheduler add/remove/list` aliases of `bbx boxes add/remove/list`; they print a notice that they will be removed. No deploy script or source calls them; docs/scheduler.md mentions them as deprecated."
+   },
+   {
+    "at": "beebox/src/frontend/src/renderers/docling.tsx:46-101",
+    "lines": 52,
+    "category": "relevance",
+    "why": "Raw JSON view with two size limits is a debugging aid beside the Structure view; a download link would cover it."
+   },
+   {
+    "at": "beebox/src/schemas/chat-thread.ts",
+    "lines": 45,
+    "category": "dead",
+    "why": "No connector writes or delivers these cards and no migration converted them; the schema only keeps old archives valid. Production logs show the type touched 4 times in 3 boxes, so cards exist."
+   },
+   {
+    "at": "beebox/src/frontend/src/lib/system-card-navigation.ts:9-56",
+    "lines": 45,
+    "category": "dead",
+    "why": "Redirects for old /card, instrument, admin and capture URLs. URL bookmarks have no migration; whether anyone still opens the old URLs needs request logs."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/dashboard/OpsLinks.tsx",
+    "lines": 43,
+    "category": "duplicate",
+    "why": "The profile menu on every page already lists Browse, History and Storage summary; the block exists to repeat that adjacency on the dashboard."
+   },
+   {
+    "at": "beebox/src/webapp/server-root/root-routes.ts:193-233",
+    "lines": 41,
+    "category": "relevance",
+    "why": "Built for an uptime monitor. The deploy script and hub health checks read the hub's verdict and only the status code of the box's /healthz; no product code reads these three fields (two tests do). A box server on a unit host listens on a private socket."
+   },
+   {
+    "at": "beebox/src/webapp/routes/scan-upload/register.ts:243-287",
+    "lines": 41,
+    "category": "dead",
+    "why": "Serves boxes still on the pre-annex manifest layout; boxes are annex-shaped from creation and the code's own message treats an unshaped box as broken. Confirm every box was converted before removing."
+   },
+   {
+    "at": "beebox/src/core/box/structure/core.ts:27-67",
+    "lines": 39,
+    "category": "dead",
+    "why": "Preserves a \"Migrated local rules\" section written only by the deleted v2-to-v3 conversion (box-packageify); removing it would drop rules in boxes that still carry the section."
+   },
+   {
+    "at": "beebox/src/cli/commands/doctor.ts:42-80",
+    "lines": 39,
+    "category": "relevance",
+    "why": "annex-fsck is written for a box schedule, but no stock schedule, deploy unit or template runs it, so integrity checks only happen if someone adds one. Either schedule it or drop it (the service's fsck method goes too)."
+   },
+   {
+    "at": "beebox/src/core/box/structure/defaults.ts:70-107",
+    "lines": 38,
+    "category": "dead",
+    "why": "Hashes of procedure copies installed before template tracking or before source became basis; every known box has run the migrations for those formats."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/chat/workspace/storage.ts:154-189",
+    "lines": 35,
+    "category": "dead",
+    "why": "Past-format import of the pre-workspace sidecar tabs (converted on read since 2026-09-08, never removed). Nothing writes the old key; with it go lines 200-202, the legacy notice code and sidecar-tabs-storage.ts."
+   },
+   {
+    "at": "beebox/src/frontend/src/lib/dictation-draft.ts:54-90",
+    "lines": 35,
+    "category": "dead",
+    "why": "Adopts per-session draft keys from before the single per-box slot. A browser-storage shim that no migration converts; a device that has opened chat since has no old keys."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/admin/AdminHangProbe.tsx",
+    "lines": 35,
+    "category": "relevance",
+    "why": "Field instrumentation for one freeze bug, merged 2026-09-25 and marked temporary; the issue reports no probe capture since. Removing it also drops the ProbeSection wrappers and the 155-line lib module (another slice, not counted here), losing the only clue collector if the freeze recurs."
+   },
+   {
+    "at": "beebox/src/connectors/gmail/rules.ts:298-331",
+    "lines": 33,
+    "category": "dead",
+    "why": "No migration converted the old form; recheckUnevaluated is a one-time repair for messages listed before 2026-10-23; removable with its call, state field and test once every box has run it."
+   },
+   {
+    "at": "beebox/src/core/markdown-lint-rules.ts:16-47",
+    "lines": 30,
+    "category": "dead",
+    "why": "BBX001 flags the retired view: link scheme, which bbx migrate-view-links converted (no entry in the migrations manifest)."
+   },
+   {
+    "at": "beebox/src/core/sdk-hooks.ts:184-214",
+    "lines": 30,
+    "category": "dead",
+    "why": "runMarkdownLint and runCardLint serve only the unused cardValidatorHook."
+   },
+   {
+    "at": "beebox/src/core/docs-gen/generate/core.ts:199-229",
+    "lines": 30,
+    "category": "dead",
+    "why": "Cache invalidation for chat.guide.card files; goes with compileChatGuides in compile/core.ts, a per-chat guide that nothing creates since the Telegram removal."
+   },
+   {
+    "at": "beebox/src/core/chat/routing/quick-chat-record.ts:87-117",
+    "lines": 29,
+    "category": "dead",
+    "why": "parseQuickChatRecord decodes records written by the retired quickChat.prepare, which had no state field; no migration converted them (the closed-location fallbacks in quick-chat-store.ts exist for the same records)."
+   },
+   {
+    "at": "beebox/src/core/migration-run.ts:22-51",
+    "lines": 29,
+    "category": "hedge",
+    "why": "Refuses to append the manifest through a symlinked leaf. The engine writes the manifest as a regular file, so only a migration or a person moving it could create one."
+   },
+   {
+    "at": "beebox/src/core/capture/prepare/core.ts:108-138",
+    "lines": 29,
+    "category": "relevance",
+    "why": "Latency-measurement instrumentation that appends to .beebox/capture-timing.log on every capture; the capture-fast-landing plan keeps it 'for prod' diagnosis. Removing it also drops the mark() calls."
+   },
+   {
+    "at": "beebox/src/lib/typescript/check.ts:107-134",
+    "lines": 28,
+    "category": "relevance",
+    "why": "typecheckSource has no product caller; only test/cards/extend-schema.test.ts uses it, so it could move to test helpers or go with that check."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/history/card-state.ts:80-109",
+    "lines": 28,
+    "category": "hedge",
+    "why": "Translates query-string filters from the former History page into view state; only links saved before history became a card need it."
+   },
+   {
+    "at": "beebox/src/core/attachments-gitignore.ts:115-143",
+    "lines": 27,
+    "category": "dead",
+    "why": "Recognizes the retired manifest-scheme asset block so unignore can replace it; used again at lines 197-198 and 241-253. Format replaced by the annex migration (annex-config)."
+   },
+   {
+    "at": "beebox/src/shared/model-ids.ts:42-69",
+    "lines": 27,
+    "category": "dead",
+    "why": "Translates sixteen retired model ids still stored in chat selections or procedure cards. No migration rewrites them; a survey of stored picks would say which can go."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/chat/workspace/sidecar-tabs-storage.ts:73-99",
+    "lines": 27,
+    "category": "dead",
+    "why": "parseSidecarState exists only to import the sidecar format written before the 2026-09-08 workspace; the browser store converts it on read and it lives in per-tab sessionStorage."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/admin/AgentEngineSection/pi.ts",
+    "lines": 27,
+    "category": "settled",
+    "why": "Used only to offer the Pi engine, which no production session uses; it follows the decision on that engine."
+   },
+   {
+    "at": "beebox/src/webapp/trpc/routers/health/router.ts:106-131",
+    "lines": 26,
+    "category": "dead",
+    "why": "Cleans up temp files left by an earlier isWritable implementation that wrote and unlinked a probe file; current probes use fs.access. No migration covers it."
+   },
+   {
+    "at": "beebox/src/connectors/google-drive/tracking.ts:209-233",
+    "lines": 25,
+    "category": "dead",
+    "why": "Past format replaced by the retired doc-sheet migration (XML Drive cards to frontmatter): xmlSummary reads the XML element form for drive status."
+   },
+   {
+    "at": "beebox/src/cards/errors.ts",
+    "lines": 25,
+    "category": "dead",
+    "why": "Left from the former cardworks XML parser: the engine never constructs this ParseError, so the catch in search refresh cannot match it. It is a public export of beebox/cards, so removing it is the boxholder's call."
+   },
+   {
+    "at": "beebox/test/helpers/legacy-ignore-block.ts",
+    "lines": 25,
+    "category": "dead",
+    "why": "Supports code that reads a replaced box format (manifest-scheme assets, before git-annex). No engine path writes it now; it goes only if the product guards against it go."
+   },
+   {
+    "at": "beebox/bin/gen-image",
+    "lines": 24,
+    "category": "duplicate",
+    "why": "The monorepo root bin/gen-image.ts does the same prompt-to-PNG job (without reference images). One of the two is enough; this stub goes if src/dev/gen-image.ts goes."
+   },
+   {
+    "at": "beebox/src/shared/composer-tokens.ts:55-78",
+    "lines": 23,
+    "category": "dead",
+    "why": "Accepts and rewrites the pre-rename [image1] token form found in stored transcripts, saved drafts and old iOS builds. No migration rewrites transcripts."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/native-emission.ts:103-125",
+    "lines": 23,
+    "category": "dead",
+    "why": "Accepts the unversioned message shape from iOS builds older than the V2 envelope; no migration converts it, and the current app sends version 2 or 3. Removing it rejects sends from an old installed build."
+   },
+   {
+    "at": "beebox/src/core/box/structure/defaults.ts:145-166",
+    "lines": 22,
+    "category": "dead",
+    "why": "Guide hashes from before status-fields-2026-09, source-fields-2026-09 and the calendar card folder move, for untracked boxes only."
+   },
+   {
+    "at": "beebox/src/core/commands/create.ts:179-201",
+    "lines": 21,
+    "category": "dead",
+    "why": "The --attachment option copies the file beside the card under the card's name, a layout from before .attach scopes."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/ChatRenderProfiler.tsx",
+    "lines": 21,
+    "category": "relevance",
+    "why": "Diagnostic probe for the chat scroll investigation; does nothing in production builds. If the scroll work is settled it and its wrappers in view.tsx can go."
+   },
+   {
+    "at": "beebox/src/frontend/src/machines/composerMachine.ts:267-287",
+    "lines": 21,
+    "category": "relevance",
+    "why": "Keyboard handling the composer guide describes as intended but not yet wired. Unreachable today: finish it or remove it."
+   },
+   {
+    "at": "beebox/deploy/check-origin-tls-ref.sh",
+    "lines": 21,
+    "category": "relevance",
+    "why": "The origin TLS plan was paused on 2026-10-30 and deploy.sh does not call this script; keep it only if the boxholder intends to resume that plan."
+   },
+   {
+    "at": "beebox/src/core/markdown-lint-rules.ts:79-98",
+    "lines": 20,
+    "category": "dead",
+    "why": "Skips symlinked files because the one-root migration left their old refs unrewritten; that migration is retired. Its catch block also returns false on both paths."
+   },
+   {
+    "at": "beebox/src/lib/file-lock.ts:527-547",
+    "lines": 20,
+    "category": "dead",
+    "why": "forceAcquireLock has no product caller; only tests use it to simulate a stolen lock."
+   },
+   {
+    "at": "beebox/src/schemas/publication.ts:87-106",
+    "lines": 20,
+    "category": "dead",
+    "why": "createPublicationCardTemplate has no caller in product code; only tests build publication cards with it. Cards are written by hand from the instructions."
+   },
+   {
+    "at": "beebox/src/frontend/src/lib/audio/speech-parsing/parse.ts:89-108",
+    "lines": 20,
+    "category": "dead",
+    "why": "Shim for the nested <instructions> child form that older transcripts used before the instructions attribute. No migration converts stored transcripts. The typo canonicalizer at lines 44-55 exists for the same nested form."
+   },
+   {
+    "at": "beebox/src/frontend/src/hooks/useDictationDraft.ts:44-63",
+    "lines": 20,
+    "category": "dead",
+    "why": "Past-format shim for browser-local drafts saved under per-chat keys before the single per-box slot; no box migration converted them, so it only matters to a browser still holding an old unsent draft. Same shim for the dictation transcript."
+   },
+   {
+    "at": "beebox/src/core/migration-repair.ts:84-102",
+    "lines": 19,
+    "category": "dead",
+    "why": "Redacts machine paths in question cards written before failure text was redacted at creation. No migration converts them; the sweep calls it before each migration."
+   },
+   {
+    "at": "beebox/deploy/deploy.sh:762-780",
+    "lines": 19,
+    "category": "dead",
+    "why": "The drop-in installer loop has nothing to install once the three drop-in confs under deploy/systemd are deleted, which their unit files make redundant."
+   },
+   {
+    "at": "beebox/src/core/box/structure/defaults.ts:324-341",
+    "lines": 18,
+    "category": "dead",
+    "why": "Schedule hashes from before source became reason (source-fields-2026-09). Together with the two tables above, priorStockOption goes too."
+   },
+   {
+    "at": "beebox/src/core/commands/scan-import/guide-context.ts:108-125",
+    "lines": 18,
+    "category": "dead",
+    "why": "The fallback and two deprecation warnings for the same legacy file."
+   },
+   {
+    "at": "beebox/src/core/commands/wakeup.ts:167-185",
+    "lines": 18,
+    "category": "dead",
+    "why": "The wakeup web command is reachable only through the generic command API, which had 0 uses in production, and no screen or CLI path found calls it by name."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/chat/workspace/history.ts:64-81",
+    "lines": 18,
+    "category": "dead",
+    "why": "legacyOverlayActions converts pre-workspace overlay history entries; its only caller is the provider branch on a flag nothing sets any more (2026-09 workspace migration). A test also calls it."
+   },
+   {
+    "at": "beebox/src/core/box/guidance-sync/core.ts:54-70",
+    "lines": 17,
+    "category": "dead",
+    "why": "Strips a map include line that an earlier maps finalizer wrote into tracked guides; no migration covers it, but every later sync has run it."
+   },
+   {
+    "at": "beebox/src/core/commands/scan-import/guide-context.ts:50-66",
+    "lines": 17,
+    "category": "dead",
+    "why": "Reads the CLAUDE_SCANS.md file that the scan guide card replaced; no migration converts it, so a box that still has one would lose its priors."
+   },
+   {
+    "at": "beebox/src/core/commands/upload.ts:103-119",
+    "lines": 17,
+    "category": "relevance",
+    "why": "The --limit option exists for smoke tests."
+   },
+   {
+    "at": "beebox/src/core/landmark/identity-sync.ts:22-40",
+    "lines": 17,
+    "category": "dead",
+    "why": "Treats the old scaffold label \"Box\" as unset. No migration rewrote that label, so whether any box still carries it decides whether this can go."
+   },
+   {
+    "at": "beebox/src/shared/agent-models.ts:23-40",
+    "lines": 17,
+    "category": "dead",
+    "why": "Accepts the provider-shaped tier names haiku, sonnet, opus and fable as aliases for the portable tiers, for existing box cards. No migration rewrote those cards."
+   },
+   {
+    "at": "beebox/src/shared/tts-backends.ts:22-38",
+    "lines": 17,
+    "category": "settled",
+    "why": "Thirty Gemini voice names. The gemini backend is used on 2 boxes, so the backend stays; which voices are picked is not recorded, so the list may be longer than needed."
+   },
+   {
+    "at": "beebox/test/helpers/test-helpers.ts:188-204",
+    "lines": 17,
+    "category": "dead",
+    "why": "useMarkerOnly builds the shape record from before migration box-shape-record-2026-10; it goes with the marker fallback it tests."
+   },
+   {
+    "at": "beebox/src/core/agent-instruction-files.ts:75-91",
+    "lines": 16,
+    "category": "dead",
+    "why": "The CLAUDE.md fallback for writers serves only boxes that have not run agents-md-2026-10."
+   },
+   {
+    "at": "beebox/src/core/template-update.ts:86-101",
+    "lines": 16,
+    "category": "dead",
+    "why": "recordAutomatedTemplateRewrite is called only by the body-tags-2026-10 and briefing-openers-2026-10 migration scripts, which every known box has recorded. Unsure: Goes only together with those scripts."
+   },
+   {
+    "at": "beebox/src/core/event-bus/core.ts:183-198",
+    "lines": 16,
+    "category": "dead",
+    "why": "Handles an events database written before generation stamping; a shim for a past format with no migration. The data is ephemeral."
+   },
+   {
+    "at": "beebox/src/schemas/personality/instructions.ts:57-73",
+    "lines": 16,
+    "category": "settled",
+    "why": "Guidance describes thirteen selectable OpenAI voices. Production speech output is openai by default and gemini on two boxes; which of the thirteen voices are used is not in any log. The default the text names is marin, while a new box's personality template sets nova."
+   },
+   {
+    "at": "beebox/src/webapp/routes/chat/register.ts:116-131",
+    "lines": 16,
+    "category": "dead",
+    "why": "One-shot backfill of chats that predate the history file, gated by its migrated flag; no migration under scripts/migrate covers it. Same question as core/chat/session/backfill.ts."
+   },
+   {
+    "at": "beebox/src/webapp/trpc/routers/history.ts:72-87",
+    "lines": 16,
+    "category": "dead",
+    "why": "Accepts a path that starts with the box folder name, from the layout before the one-root migration. Under the one-root layout the box root is the repository root, so the prefix does not occur."
+   },
+   {
+    "at": "beebox/src/connectors/google-calendar/state.ts:132-146",
+    "lines": 15,
+    "category": "dead",
+    "why": "Past format replaced by the calendar-folders-2026-10 migration: re-keys bare-id entries on load and warns."
+   },
+   {
+    "at": "beebox/src/core/agent-context-mirrors.ts:99-113",
+    "lines": 15,
+    "category": "dead",
+    "why": "Walks the box linking each legacy CLAUDE.md to AGENTS.md; only an unconverted box has them. Migration agents-md-2026-10 (ensureAgentsMirror is also used by map finalize)."
+   },
+   {
+    "at": "beebox/src/core/migration-repair.ts:218-232",
+    "lines": 15,
+    "category": "dead",
+    "why": "Asks the boxholder when a retired migration (those in scripts/migrate/retired.ts) was never applied. Needed only for installs older than the retirement."
+   },
+   {
+    "at": "beebox/src/core/secrets/guide-registry.ts:51-65",
+    "lines": 15,
+    "category": "settled",
+    "why": "GLM is one of the model providers beside first-party Claude and OpenRouter; the 2026-12-23 usage counts show no GLM use, so the provider may be a settled choice to drop (same GLM entry in provider-env and three secret registries). Usage counts do not record which model a chat ran on."
+   },
+   {
+    "at": "beebox/src/core/transcription/dispatch/core.ts:49-63",
+    "lines": 15,
+    "category": "settled",
+    "why": "The missing-key error for the Gemini high-quality option, which no production box selects (in use: whisper default, mai-diarized, voxtral-diarized, whisper-llm). Added 2026-12-12, so it may still be under trial. Removing it goes with gemini.ts and the dispatch arm."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/FigureView/FigureMount.tsx:72-86",
+    "lines": 15,
+    "category": "settled",
+    "why": "Four figure runtimes are offered (p5js, three, d3, dapple); dapple is the newest and built for this box. Dropping the others would also drop the p5, three and d3 packages."
+   },
+   {
+    "at": "beebox/src/core/push-subscriptions.ts:248-261",
+    "lines": 14,
+    "category": "dead",
+    "why": "One-time export used to split the store per box in the unit-host migration, which has run; only the `boxes export-push` command calls it, and nothing in the repo calls that command; one test covers it. Unsure: A host not yet split would still need it."
+   },
+   {
+    "at": "beebox/src/core/box/structure/core.ts:192-207",
+    "lines": 14,
+    "category": "dead",
+    "why": "Regenerates a .gitattributes that holds only empty section headers, to strip retired Git LFS rules from older boxes."
+   },
+   {
+    "at": "beebox/src/core/capture/prepare/write-cards.ts:221-234",
+    "lines": 14,
+    "category": "dead",
+    "why": "writeCaptureDocument returns paths and counts that its only caller ignores; the interface and the return object can go and the function return nothing."
+   },
+   {
+    "at": "beebox/src/cards/retired-types.ts",
+    "lines": 14,
+    "category": "dead",
+    "why": "Hint for retired formats: browser-task is converted by retire-browser-task-2026-12, and memo is an earlier retired type. Every known box has moved, so it only serves stale guidance or other installs."
+   },
+   {
+    "at": "beebox/src/shared/commit-trailers.ts:43-56",
+    "lines": 14,
+    "category": "dead",
+    "why": "Workflow is the pre-rename trailer for procedures with no writer left; it keeps old box history filterable. Git history is not migrated, so dropping it hides old procedure commits from that filter."
+   },
+   {
+    "at": "beebox/src/webapp/routes/auth/capabilities.ts:142-155",
+    "lines": 14,
+    "category": "dead",
+    "why": "Shim for a past store format that no migration converted. A capability lives 15 minutes, so no v1 file can hold a live invite; but removing it without another change would refuse a leftover v1 file as unreadable."
+   },
+   {
+    "at": "beebox/src/scripts/deploy-releases/layout.ts:185-198",
+    "lines": 14,
+    "category": "dead",
+    "why": "Converts a real, non-empty install directory into the release layout, which happens once per host and has happened in production; a new host gets an empty directory, handled above this branch."
+   },
+   {
+    "at": "beebox/src/connectors/gmail/connector.ts:250-262",
+    "lines": 13,
+    "category": "dead",
+    "why": "No migration converted the old form; call site of the one-time recheck of entries listed before 2026-10-23."
+   },
+   {
+    "at": "beebox/src/core/reactor/engine/core.ts:166-178",
+    "lines": 13,
+    "category": "relevance",
+    "why": "Polling mode is reached only by `bbx reactor --poll`, which shows no use (verb:reactor 0) and has no caller in the repo; wakeup runs the reactor without it. The sync and pollInterval option fields, runSync and syncStage go with --sync/--poll (about 40 more lines)."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/chat/VoiceChip/panels.tsx:66-78",
+    "lines": 13,
+    "category": "settled",
+    "why": "Eight HQ services. In use: whisper (default), mai-diarized 1, voxtral-diarized 2, whisper-llm 1. Unselected: whisper-llm-mini, voxtral, mai, gemini. Each also has dispatch and length-limit code on the server."
+   },
+   {
+    "at": "beebox/src/frontend/src/main/router.tsx:216-229",
+    "lines": 13,
+    "category": "dead",
+    "why": "Redirect for the retired /card/ URL form; only old bookmarks or transcript links reach it, and no migration rewrites them."
+   },
+   {
+    "at": "beebox/src/core/system-cards.ts:38-50",
+    "lines": 12,
+    "category": "settled",
+    "why": "Required cards depend on which system-card migrations the box's manifest records. All three are retired and every known box has recorded them, so the set could be a constant, also dropping the index and HEAD manifest reads. Unsure: Smaller than the 15-line bar by itself; the saving includes the manifest reads at lines 93-95 and 117-122."
+   },
+   {
+    "at": "beebox/src/shared/transcription-services.ts:95-106",
+    "lines": 12,
+    "category": "settled",
+    "why": "Length limit for the gemini high-quality service (with its entry on line 138). No box selects it; production uses mai-diarized, voxtral-diarized, whisper-llm and the default."
+   },
+   {
+    "at": "beebox/deploy/deploy.sh:330-341",
+    "lines": 12,
+    "category": "dead",
+    "why": "Refuses a server layout no host has; the one-time migration to it is finished and its script removed. A later step (line 739) relies on this check, so a host without the layout would then fail later, with services stopped."
+   },
+   {
+    "at": "beebox/src/core/secrets/probe-registry.ts:87-97",
+    "lines": 11,
+    "category": "settled",
+    "why": "GLM is one of the model providers beside first-party Claude and OpenRouter; the 2026-12-23 usage counts show no GLM use, so the provider may be a settled choice to drop (same GLM entry in provider-env and three secret registries). Usage counts do not record which model a chat ran on."
+   },
+   {
+    "at": "beebox/src/core/reactor/engine/cycle.ts:95-105",
+    "lines": 11,
+    "category": "relevance",
+    "why": "Sync stage runs only for `bbx reactor --sync`, which shows no use."
+   },
+   {
+    "at": "beebox/src/cli/commands/boxes.ts:73-83",
+    "lines": 11,
+    "category": "dead",
+    "why": "`boxes export-push` splits the push-subscription store for the unit-host migration, which production has finished. No deploy script calls it; only plan docs and a test of the core export name it."
+   },
+   {
+    "at": "beebox/src/webapp/trpc/routers/drive.ts:90-100",
+    "lines": 11,
+    "category": "dead",
+    "why": "drive.config only serves the pre-card folders array so settings can list it until a sync converts it. No named migration converts it; the Drive connector does on first sync."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/FigureView/FigureMount.tsx:180-190",
+    "lines": 11,
+    "category": "dead",
+    "why": "Adds a viewBox to the SVG of older fixed-size sketches; no migration converted box figure sources."
+   },
+   {
+    "at": "beebox/test/helpers/test-helpers.ts:54-64",
+    "lines": 11,
+    "category": "dead",
+    "why": "legacyInstructions builds a box from before migration agents-md-2026-10, which all boxes have recorded; it goes with the product code that still writes the legacy guide name."
+   },
+   {
+    "at": "beebox/src/core/agent-context-mirrors.ts:12-22",
+    "lines": 10,
+    "category": "dead",
+    "why": "Recognizes generated AGENTS.md files from before the mirror became a symlink. Needed only by boxes not through agents-md-2026-10."
+   },
+   {
+    "at": "beebox/src/core/docs-gen/box-docs.ts:59-70",
+    "lines": 10,
+    "category": "dead",
+    "why": "Deletes engine reference docs that an engine before 2026-09-05 wrote into the box. A past-format shim no migration converted; the call, engineDocFilenames and the ordering comment go with it."
+   },
+   {
+    "at": "beebox/src/core/box/guidance-surfaces.ts:145-154",
+    "lines": 10,
+    "category": "dead",
+    "why": "Falls back from a legacy CLAUDE.md to its AGENTS.md row for boxes the agents-md migration converted."
+   },
+   {
+    "at": "beebox/src/core/box/guidance-sync/core.ts:29-38",
+    "lines": 10,
+    "category": "dead",
+    "why": "Keeps a legacy CLAUDE.md guide in a box not converted by the agents-md migration."
+   },
+   {
+    "at": "beebox/src/core/schedule/summary.ts:135-144",
+    "lines": 10,
+    "category": "dead",
+    "why": "Recovers deferReason from the error prefix of history entries written before it was recorded; history keeps only recent runs and no migration converted it."
+   },
+   {
+    "at": "beebox/src/core/transcription/dispatch/whisper.ts:73-82",
+    "lines": 10,
+    "category": "settled",
+    "why": "'whisper-llm-mini' is selected by no production box; 'whisper' is the default and 'whisper-llm' is set on one. The variant also appears in openrouter.ts, the service vocabulary, capabilities and the picker."
+   },
+   {
+    "at": "beebox/src/webapp/routes/auth/password-post.ts:198-207",
+    "lines": 10,
+    "category": "duplicate",
+    "why": "Alternative to beebox/src/frontend/src/pages/login: GET /auth/login is served by the server-rendered form, and the React LoginPage, reached by in-app navigation, does the same job over JSON. If the React pages go, this and the setup branch below go too (tests that sign in with JSON would change)."
+   },
+   {
+    "at": "beebox/src/webapp/routes/auth/password-post.ts:291-300",
+    "lines": 10,
+    "category": "duplicate",
+    "why": "Alternative to beebox/src/frontend/src/pages/login: the server-rendered setup form does the same job."
+   },
+   {
+    "at": "beebox/src/frontend/src/hooks/useEmissionPersistence.ts:139-148",
+    "lines": 10,
+    "category": "dead",
+    "why": "Past-format shim for browser-local drafts saved under per-chat keys before the single per-box slot; no box migration converted them, so it only matters to a browser still holding an old unsent draft. This branch adopts them on restore."
+   },
+   {
+    "at": "beebox/test/helpers/test-server.ts:74-83",
+    "lines": 10,
+    "category": "dead",
+    "why": "The assetsHiddenAgain option rebuilds the retired manifest-scheme state; decide together with legacy-ignore-block.ts and the guards."
+   },
+   {
+    "at": "beebox/src/connectors/google-calendar/connector.ts:220-228",
+    "lines": 9,
+    "category": "dead",
+    "why": "Past format replaced by the calendar-folders-2026-10 migration: call of the dedupe for duplicates left by bare-id keys."
+   },
+   {
+    "at": "beebox/src/shared/named-views.ts:126-134",
+    "lines": 9,
+    "category": "dead",
+    "why": "Reads workflow= as the pre-rename spelling of trigger= for old links and cards. No migration rewrote them."
+   },
+   {
+    "at": "beebox/src/frontend/src/lib/view-url.ts:354-362",
+    "lines": 9,
+    "category": "dead",
+    "why": "Back-compat for /api/files/ and /api/image/ image sources in stored markdown; no migration rewrites them."
+   },
+   {
+    "at": "beebox/src/connectors/google-calendar/connector.ts:138-145",
+    "lines": 8,
+    "category": "dead",
+    "why": "Refuses to sync while a calendar-folders-2026-10 migration journal is unfinished; goes with the migration."
+   },
+   {
+    "at": "beebox/src/core/chat/session/history.ts:121-128",
+    "lines": 8,
+    "category": "dead",
+    "why": "Reads the v1 flat sessionIds history file (and the strict-mode check naming it); no migration under scripts/migrate converts it, the next write upgrades it, and known boxes have long been written."
+   },
+   {
+    "at": "beebox/src/core/annex/info-attributes.ts:66-73",
+    "lines": 8,
+    "category": "dead",
+    "why": "The *.upload-batch.attach half covers bulk batches written under the pre-2026-10 names; no migration renames them (resume keeps the old names), so only the boxholder can say none are left."
+   },
+   {
+    "at": "beebox/src/core/annex/staged-unlisted.ts:72-79",
+    "lines": 8,
+    "category": "dead",
+    "why": "The limitBytes option exists only so the annex-config-2026-11 migration can find small raw blobs; it goes with restage-raw-assets."
+   },
+   {
+    "at": "beebox/src/core/box/structure/core.ts:117-124",
+    "lines": 8,
+    "category": "dead",
+    "why": "Writes the old .beebox/box.json marker for engines from before box-shape-record-2026-10; an open issue already tracks removing it."
+   },
+   {
+    "at": "beebox/src/core/notification/fake-mode.ts:23-30",
+    "lines": 8,
+    "category": "dead",
+    "why": "Alias for the old BBX_PUSH_FAKE name, announced to last one release; no migration covers env variables. Removing it also drops entries in hub/supervisor/child-env.ts and lib/subprocess-allowlist.ts."
+   },
+   {
+    "at": "beebox/src/cli/commands/migrate.ts:229-236",
+    "lines": 8,
+    "category": "dead",
+    "why": "Comment describing the deleted v2 bootstrap branch, and resolveTopPath is now just findBoxRoot plus throw (same as requireBoxRoot). Past format box-packageify, whose migration is retired."
+   },
+   {
+    "at": "beebox/src/schemas/tab-arrangement.ts:41-48",
+    "lines": 8,
+    "category": "dead",
+    "why": "Accepts the original proposal form, where closed tabs are left out of the windows, beside the annotated form. The extension converts old proposals (normalizeProposal). No migration converted existing cards. Usage shows 2 uses in one box."
+   },
+   {
+    "at": "beebox/src/webapp/routes/auth/register.ts:173-180",
+    "lines": 8,
+    "category": "duplicate",
+    "why": "Alternative to beebox/src/frontend/src/pages/login: the server-rendered login page computes the same two facts itself. The React LoginPage is the only product caller."
+   },
+   {
+    "at": "beebox/src/webapp/routes/history.ts:64-71",
+    "lines": 8,
+    "category": "dead",
+    "why": "Git LFS is retired and no box writes LFS files; only commits made before the move to git-annex can hold LFS pointers, and no migration rewrites history. Keep only if old revisions must still open."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/chat/VoiceChip/panels.tsx:57-64",
+    "lines": 8,
+    "category": "settled",
+    "why": "Three box live services plus the on-device option. Production: voxtral 6 boxes, deepgram 2, \"openai-realtime\" (Whisper live) none. Dropping it also retires its key and client path outside this file."
+   },
+   {
+    "at": "beebox/src/connectors/gmail/connector.ts:196-202",
+    "lines": 7,
+    "category": "dead",
+    "why": "No migration converted the old form; it unlinks the gmail.secret.json left by the IMAP connector on every sync."
+   },
+   {
+    "at": "beebox/src/core/docs-gen/generate/core.ts:424-430",
+    "lines": 7,
+    "category": "relevance",
+    "why": "A diagnostic marked TEMPORARY that warns with a stack when generateDocs targets a path ending in the old callback/beebox checkout; the error class at lines 61-71 exists only for it. The path name predates the rename, so it likely can never fire now."
+   },
+   {
+    "at": "beebox/src/core/commands/triage.ts:31-37",
+    "lines": 7,
+    "category": "settled",
+    "why": "Triage has two engines: the agent (default) and jev (opt-in with --engine jev). Keeping one would also remove the jev implementation in core/triage/auto."
+   },
+   {
+    "at": "beebox/src/core/maps/finalize/core.ts:110-116",
+    "lines": 7,
+    "category": "dead",
+    "why": "Strips a map include that an earlier finalizer prepended to tracked guides. No migration did this cleanup; once boxes are clean only the early return is needed (the guidance sync has the same strip)."
+   },
+   {
+    "at": "beebox/src/lib/asset-extensions.ts:158-164",
+    "lines": 7,
+    "category": "dead",
+    "why": "No migration converted the old form: annexed files in pre-2026-10 *.upload-batch.attach scopes stay on the filter path. Removal needs those scopes gone from all boxes (also lines 203 and info-attributes.ts)."
+   },
+   {
+    "at": "beebox/src/lib/credential-env.ts:140-146",
+    "lines": 7,
+    "category": "verbose",
+    "why": "Seven rows for retired variable names deny every consumer, which is already the default for an unlisted name; with RETIRED_CONNECTOR_KEY (lines 73-77) they are about 12 lines of documentation. A test may pin the rows."
+   },
+   {
+    "at": "beebox/src/shared/transcription-services.ts:132-138",
+    "lines": 7,
+    "category": "settled",
+    "why": "Of eight high-quality services, whisper-llm-mini, voxtral (undiarized), mai (undiarized) and gemini are selected by no box. In use: mai-diarized (1 box), voxtral-diarized (2), whisper-llm (1), and the default whisper."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/use-native-bridge.ts:289-295",
+    "lines": 7,
+    "category": "dead",
+    "why": "The always-true `enabled` field of the HQ dictation state is sent only for native builds from before plan:hq-always; no migration applies to installed apps."
+   },
+   {
+    "at": "beebox/deploy/deploy.sh:883-889",
+    "lines": 7,
+    "category": "dead",
+    "why": "Past-name shim: keeps the command under the old product name as a tombstone that tells a stale caller the command was renamed."
+   },
+   {
+    "at": "beebox/src/core/chat/features.ts:74-79",
+    "lines": 6,
+    "category": "dead",
+    "why": "RETIRED_FEATURES silently drops the stored hq-dictation flag removed by plan hq-always; no migration converts it, so it only avoids a warning on old session files and landmark seeds (also 2 check lines in resolveFeatures and parseChatAppDeltas)."
+   },
+   {
+    "at": "beebox/src/core/retro/discovery/registries.ts:24-31",
+    "lines": 6,
+    "category": "dead",
+    "why": "Registries written only by the retired Telegram thread sessions; no migration converts or removes them, and the loop that reads them (lines 72-82) goes too."
+   },
+   {
+    "at": "beebox/src/core/box-growth/model.ts:52-57",
+    "lines": 6,
+    "category": "dead",
+    "why": "Schema defaults read growth state files written before these fields existed; no migration converts them, but the file is a local cache that could simply be re-measured."
+   },
+   {
+    "at": "beebox/src/core/event-bus/schemas.ts:146-151",
+    "lines": 6,
+    "category": "dead",
+    "why": "command-complete is emitted by the web command router only, and nothing subscribes to it by name."
+   },
+   {
+    "at": "beebox/src/core/reactor/engine/subprocess.ts:42-47",
+    "lines": 6,
+    "category": "relevance",
+    "why": "runSync serves only `bbx reactor --sync`, which shows no use."
+   },
+   {
+    "at": "beebox/src/core/schedule/state.ts:144-149",
+    "lines": 6,
+    "category": "dead",
+    "why": "Backfills lastSuccess and consecutiveFailures for state files written before those fields; state is machine-local and no migration converted it."
+   },
+   {
+    "at": "beebox/src/core/transcription/dispatch/openrouter.ts:198-204",
+    "lines": 6,
+    "category": "settled",
+    "why": "Of the model table's five entries, plain 'mai' and 'whisper-llm-mini' are selected by no production box; 'mai-diarized' and 'whisper-llm' are. The same two ids also sit in shared/transcription-services.ts, model-capabilities.ts and the Voice settings list."
+   },
+   {
+    "at": "beebox/src/webapp/trpc/routers/landmarks/payload.ts:56-61",
+    "lines": 6,
+    "category": "dead",
+    "why": "No client reads the features field of the payload; the line that fills it (175) goes with it. Both callers also pass derive true, so its false branch never runs."
+   },
+   {
+    "at": "beebox/src/connectors/gmail/connector.ts:218-222",
+    "lines": 5,
+    "category": "dead",
+    "why": "No migration converted the old form; a warning for the obsolete gc settings."
+   },
+   {
+    "at": "beebox/src/connectors/google-calendar/connector.ts:178-182",
+    "lines": 5,
+    "category": "dead",
+    "why": "Persists calendarNames/calendarRoles, read back only by the calendar-folders-2026-10 migration; calendar cards replaced the cache."
+   },
+   {
+    "at": "beebox/src/core/install-template-file.ts:87-91",
+    "lines": 5,
+    "category": "dead",
+    "why": "The orig-* patterns match files an older parking scheme left behind; nothing writes them now. No migration converted them."
+   },
+   {
+    "at": "beebox/src/core/install-validation-hooks.ts:84-88",
+    "lines": 5,
+    "category": "dead",
+    "why": "Removes the rule file left under the pre-rename cb- name (used again at lines 350-356). No migration converted it."
+   },
+   {
+    "at": "beebox/src/core/retro/scan/ledger.ts:49-53",
+    "lines": 5,
+    "category": "dead",
+    "why": "loadLedgerEntries has only test callers; production reads the evidence hashes."
+   },
+   {
+    "at": "beebox/src/core/box/boxes-config.ts:90-94",
+    "lines": 5,
+    "category": "dead",
+    "why": "Rewrites a legacy scheduler.json into boxes.json; no box migration covers this machine-level file, so only installs that never loaded it since the rename need it."
+   },
+   {
+    "at": "beebox/src/core/notification/intent.ts:21-25",
+    "lines": 5,
+    "category": "dead",
+    "why": "Accepts delivery lines for the removed telegram channel; no migration converts the log, which rotates after 30 days and keeps one old file."
+   },
+   {
+    "at": "beebox/src/core/scan/tokens.ts:148-152",
+    "lines": 5,
+    "category": "dead",
+    "why": "verifyScanToken has no product caller; requests go through resolveScanRequestAuth, and only two test files call it. Only test callers: beebox/test/core/scan/tokens.test.ts, beebox/test/webapp/trpc/routers/scan-tokens.test.ts."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/chat/workspace/WorkspaceProvider/provider.tsx:209-213",
+    "lines": 5,
+    "category": "dead",
+    "why": "Handles history entries flagged bbxConversationOverlay, which nothing sets since the workspace replaced the overlay (2026-09); only a browser tab's history from before then could carry it. legacyOverlayActions in history.ts and the flag on lines 189, 196 and 199 go too."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/chat/workspace/WorkspaceProvider/workspace-browser-store.ts:36-40",
+    "lines": 5,
+    "category": "dead",
+    "why": "Guards the import of the pre-workspace sidecar tabs key (lines 123-124 read it), which nothing has written since 2026-09-08; sessionStorage keeps it only in a tab open since then. Goes with the import in storage.ts."
+   },
+   {
+    "at": "beebox/src/frontend/src/hooks/useEmissionPersistence.ts:178-182",
+    "lines": 5,
+    "category": "dead",
+    "why": "Rewrites drafts stored before attachment tokens gained their # form; a browser storage shim that no migration can convert."
+   },
+   {
+    "at": "beebox/src/connectors/google-calendar/config.ts:18-21",
+    "lines": 4,
+    "category": "dead",
+    "why": "Cache fields read only by the calendar-folders-2026-10 migration."
+   },
+   {
+    "at": "beebox/src/connectors/google-drive/tracking.ts:108-111",
+    "lines": 4,
+    "category": "dead",
+    "why": "Past format replaced by the retired doc-sheet migration (XML Drive cards to frontmatter): reads drive-id from XML attribute form."
+   },
+   {
+    "at": "beebox/src/core/markdoc/emit-tags.ts:132-135",
+    "lines": 4,
+    "category": "dead",
+    "why": "Reads the source tag's pre-rename `as` attribute. The tag schema declares only `usage` and no migration rewrote `as`."
+   },
+   {
+    "at": "beebox/src/cli/commands/attachments.ts:43-46",
+    "lines": 4,
+    "category": "duplicate",
+    "why": "check-unlisted is no longer called by the commit hook (the hook runs validate --pre-commit, which has the staged guard), and doctor annex reports the same walk; removing it also removes the core case, about 25 lines in all."
+   },
+   {
+    "at": "beebox/src/cli/commands/docs.ts:19-22",
+    "lines": 4,
+    "category": "dead",
+    "why": "--within-maintenance is accepted and ignored for older deploy scripts; no deploy script here passes it to docs refresh. A shim for a past flag, not tied to any migration."
+   },
+   {
+    "at": "beebox/src/cli/commands/finalize.ts:76-79",
+    "lines": 4,
+    "category": "guard",
+    "why": "The connectors array is a three-element literal, so the 'No connectors configured' branch cannot run."
+   },
+   {
+    "at": "beebox/src/cli/commands/migrate.ts:312-315",
+    "lines": 4,
+    "category": "dead",
+    "why": "The --apply without --status case returned earlier, so this condition is always true and the trailing fallthrough does nothing."
+   },
+   {
+    "at": "beebox/src/shared/chat-models.ts:52-55",
+    "lines": 4,
+    "category": "settled",
+    "why": "GLM via Z.ai is a second route to third-party models beside owner-added OpenRouter models. The settings-in-use list does not name it and usage.json does not record chat model picks."
+   },
+   {
+    "at": "beebox/src/shared/voice-models.ts:10-13",
+    "lines": 4,
+    "category": "settled",
+    "why": "Openai is the default speech backend, so the list is live, but which of the thirteen voices boxes pick is not recorded."
+   },
+   {
+    "at": "beebox/src/webapp/routes/chat/uploads.ts:140-143",
+    "lines": 4,
+    "category": "dead",
+    "why": "Serves clients from before batch ids (2026-09-16); the web app and current iOS app send one. No data migration applies, but an old installed phone build would break."
+   },
+   {
+    "at": "beebox/src/webapp/trpc/routers/debug-log.ts:130-133",
+    "lines": 4,
+    "category": "dead",
+    "why": "debugLog.clear has no caller in code and no requests; only docs/client-debug-log.md names it as a manual operation."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/native-emission.ts:137-140",
+    "lines": 4,
+    "category": "dead",
+    "why": "Accepts the unversioned message shape from iOS builds older than the V2 envelope; no migration converts it, and the current app sends version 2 or 3. Removing it rejects sends from an old installed build."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/markdown-link/link.tsx:58-61",
+    "lines": 4,
+    "category": "dead",
+    "why": "Past format: the retired view: link scheme. No migration converted old links; the BBX001 lint rule flags them and this branch draws them broken. Goes with the legacy-view kind in lib/view-url.ts."
+   },
+   {
+    "at": "beebox/src/frontend/src/machines/composerMachine.ts:102-105",
+    "lines": 4,
+    "category": "relevance",
+    "why": "Keyboard handling the composer guide describes as intended but not yet wired. Unreachable today: finish it or remove it."
+   },
+   {
+    "at": "beebox/src/core/quick-capture/source.ts:81-83",
+    "lines": 3,
+    "category": "dead",
+    "why": "Scans for .memo.card sources written before the retire-memo-2026-10 migration and reports migration-pending; removable once every box has run it."
+   },
+   {
+    "at": "beebox/src/core/secrets/uses.ts:40-42",
+    "lines": 3,
+    "category": "settled",
+    "why": "GLM is one of the model providers beside first-party Claude and OpenRouter; the 2026-12-23 usage counts show no GLM use, so the provider may be a settled choice to drop (same GLM entry in provider-env and three secret registries). Usage counts do not record which model a chat ran on."
+   },
+   {
+    "at": "beebox/src/lib/box-identity.ts:175-177",
+    "lines": 3,
+    "category": "dead",
+    "why": "Reads the .beebox/box.json marker replaced by the box-shape-record-2026-10 migration, recorded on every known box; the file says it still serves clones of unmigrated boxes."
+   },
+   {
+    "at": "beebox/src/webapp/routes/api/register/box-image.ts:40-42",
+    "lines": 3,
+    "category": "dead",
+    "why": "Shim for XML cards, which the card-frontmatter migration converted; other installs may exist."
+   },
+   {
+    "at": "beebox/src/webapp/routes/api/register/image-transform-options.ts:32-34",
+    "lines": 3,
+    "category": "dead",
+    "why": "Compatibility with a past URL form that no current code emits; no migration covers it (old URLs would be in stored chat or card text)."
+   },
+   {
+    "at": "beebox/src/webapp/trpc/routers/clerk.ts:70-72",
+    "lines": 3,
+    "category": "dead",
+    "why": "Shim for an extension built before captureId existed; the current extension always sends one. No migration covers this, it depends on which extension build is installed."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/chat/message-parsing.ts:125-127",
+    "lines": 3,
+    "category": "dead",
+    "why": "Reads voice messages written before stt=\"live\" (hq=\"failed\"/\"pending\"; also stt=\"deepgram\" at line 164). No migration rewrote old transcripts, so dropping it only mislabels old messages."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/chat/native-post.ts:55-57",
+    "lines": 3,
+    "category": "dead",
+    "why": "Fallback to WKScriptMessageHandler for installed iOS builds that predate beeboxNativePost; isNativeShell() already keys off that function, so such a build is not treated as a shell. No migration; it is an app-version shim."
+   },
+   {
+    "at": "beebox/docker/Dockerfile:167-169",
+    "lines": 3,
+    "category": "dead",
+    "why": "Installs git-lfs filters for legacy boxes although assets moved to git-annex. Whether any container user still has an LFS box is not visible from the repo."
+   },
+   {
+    "at": "beebox/src/connectors/gmail/config.ts:62-63",
+    "lines": 2,
+    "category": "dead",
+    "why": "No migration converted the old form; gc and gcIntervalHours are accepted only so the connector can warn; the schema is strict, so removing them rejects old config files."
+   },
+   {
+    "at": "beebox/src/connectors/gmail/config.ts:101-102",
+    "lines": 2,
+    "category": "dead",
+    "why": "No migration converted the old form; gc and gcIntervalHours are accepted only so the connector can warn; the schema is strict, so removing them rejects old config files."
+   },
+   {
+    "at": "beebox/src/connectors/gmail/config.ts:240-241",
+    "lines": 2,
+    "category": "dead",
+    "why": "No migration converted the old form; gc and gcIntervalHours are accepted only so the connector can warn; the schema is strict, so removing them rejects old config files."
+   },
+   {
+    "at": "beebox/src/core/chat/schedules/check-in.ts:13-14",
+    "lines": 2,
+    "category": "dead",
+    "why": "MAX_TIMEOUT_MS and the chained timer in core.ts armTimer only serve schedules saved before the 12h CHECK_IN_MAX_MS cap (2026-10-18); no migration, and addSchedule now refuses longer ones."
+   },
+   {
+    "at": "beebox/src/core/chat/session/interrupted-wake.ts:22-23",
+    "lines": 2,
+    "category": "dead",
+    "why": "Classifies run-ended records stamped before the wake field existed (LEGACY_WAKE_TEXTS and the reason and cause fallbacks in isInterruption); no migration, and each record is consumed by the next turn."
+   },
+   {
+    "at": "beebox/src/core/quick-capture/source.ts:51-52",
+    "lines": 2,
+    "category": "dead",
+    "why": "Scans for .memo.card sources written before the retire-memo-2026-10 migration and reports migration-pending; removable once every box has run it."
+   },
+   {
+    "at": "beebox/src/core/provider-env/core.ts:119-120",
+    "lines": 2,
+    "category": "settled",
+    "why": "GLM is one of the model providers beside first-party Claude and OpenRouter; the 2026-12-23 usage counts show no GLM use, so the provider may be a settled choice to drop (same GLM entry in provider-env and three secret registries). Usage counts do not record which model a chat ran on."
+   },
+   {
+    "at": "beebox/src/core/search/store/index-store.ts:22-23",
+    "lines": 2,
+    "category": "dead",
+    "why": "With line 112, deletes `.msp` files left by a July binary-format experiment; a cache cleanup with no migration."
+   },
+   {
+    "at": "beebox/src/core/sources/position.ts:13-14",
+    "lines": 2,
+    "category": "dead",
+    "why": "Accepts a bare-number position written before stores had ids (sources shipped 2026-12-10, ids added 2026-12-17). No migration converted them."
+   },
+   {
+    "at": "beebox/src/core/sources/progress.ts:34-35",
+    "lines": 2,
+    "category": "dead",
+    "why": "The `unnamed` branch (also line 42 and a case in each of the three source commands) reads the carry format used for a few days before 2026-12-17; no migration converted it."
+   },
+   {
+    "at": "beebox/src/requirements.ts:57-58",
+    "lines": 2,
+    "category": "dead",
+    "why": "Shim accepting 'google' as a connector name for calendar in older schedule cards. No migration converted that name, so a box may still hold one."
+   },
+   {
+    "at": "beebox/src/schemas/procedure-run.ts:100-101",
+    "lines": 2,
+    "category": "dead",
+    "why": "ProcedureRun is a back-compat alias only one test imports."
+   },
+   {
+    "at": "beebox/src/plugins/courseware/exposition-plan.ts:12-13",
+    "lines": 2,
+    "category": "dead",
+    "why": "Past format with no migration: the `rules` field was once compiled into a box rule and is now read by nothing but a health check asking people to move it."
+   },
+   {
+    "at": "beebox/src/webapp/trpc/routers/chat/control-procedures.ts:98-99",
+    "lines": 2,
+    "category": "settled",
+    "why": "GLM model rows are one provider option among the chat models; the GLM subscription used for it ended and production shows Claude nearly everywhere. The same flag runs through status, the picker and the spawn gate."
+   },
+   {
+    "at": "beebox/src/webapp/trpc/routers/health/checks/model-routes.ts:56-57",
+    "lines": 2,
+    "category": "settled",
+    "why": "BBX_SCAN_VISION=gemini selects the second scan-vision backend; Claude is the default and no deploy file sets the flag. The same flag is read again in geminiKeyCheck below."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/DoclingView/view.tsx:35-36",
+    "lines": 2,
+    "category": "dead",
+    "why": "Still accepts .avif figure renders from before extraction wrote .webp; no migration converted them."
+   },
+   {
+    "at": "beebox/test/helpers/isolate-user-home.ts:101-102",
+    "lines": 2,
+    "category": "dead",
+    "why": "The bbx-doctest- sweep prefix (in SWEEP_PREFIXES below) covers test boxes from before 2026-10-18; no migration, and the leftovers are on developer machines only."
+   },
+   {
+    "at": "beebox/src/connectors/gmail/connector.ts:336-336",
+    "lines": 1,
+    "category": "dead",
+    "why": "No migration converted the old form; the call to the IMAP secret cleanup."
+   },
+   {
+    "at": "beebox/src/connectors/gmail/state.ts:25-25",
+    "lines": 1,
+    "category": "dead",
+    "why": "No migration converted the old form; marker for the one-time recheck."
+   },
+   {
+    "at": "beebox/src/connectors/google-calendar/calendar-cards.ts:40-40",
+    "lines": 1,
+    "category": "dead",
+    "why": "Past format replaced by the calendar-folders-2026-10 migration: handling for legacy string or bare-id index entries."
+   },
+   {
+    "at": "beebox/src/connectors/google-calendar/local-push.ts:214-214",
+    "lines": 1,
+    "category": "dead",
+    "why": "Past format replaced by the calendar-folders-2026-10 migration: handling for legacy string or bare-id index entries."
+   },
+   {
+    "at": "beebox/src/connectors/google-calendar/push.ts:220-220",
+    "lines": 1,
+    "category": "dead",
+    "why": "Past format replaced by the calendar-folders-2026-10 migration: handling for legacy string or bare-id index entries."
+   },
+   {
+    "at": "beebox/src/connectors/google-calendar/stale.ts:68-68",
+    "lines": 1,
+    "category": "dead",
+    "why": "Past format replaced by the calendar-folders-2026-10 migration: handling for legacy string or bare-id index entries."
+   },
+   {
+    "at": "beebox/src/connectors/google-calendar/sync.ts:296-296",
+    "lines": 1,
+    "category": "dead",
+    "why": "Past format replaced by the calendar-folders-2026-10 migration: handling for legacy string or bare-id index entries."
+   },
+   {
+    "at": "beebox/src/core/chat/session/ended-note.ts:37-37",
+    "lines": 1,
+    "category": "dead",
+    "why": "The reason field reads the first maintenance-only note records (also handled in render and interrupted-wake isInterruption); no migration converted them and each is consumed by the next turn."
+   },
+   {
+    "at": "beebox/src/core/chat/session/prompts.ts:100-100",
+    "lines": 1,
+    "category": "dead",
+    "why": "Prompt text about the pre-2026-08-25 [file1] attachment token; only old transcripts hold it, no migration. The same prompt also carries a clause about pre-2026-10-09 stt=\"deepgram\" and hq=\"failed\" wrappers."
+   },
+   {
+    "at": "beebox/src/core/install-validation-hooks.ts:285-285",
+    "lines": 1,
+    "category": "dead",
+    "why": "Matches the old `validate \"$f\"` hook command form so it is replaced. No migration converted it."
+   },
+   {
+    "at": "beebox/src/core/secrets/format-registry.ts:51-51",
+    "lines": 1,
+    "category": "settled",
+    "why": "GLM is one of the model providers beside first-party Claude and OpenRouter; the 2026-12-23 usage counts show no GLM use, so the provider may be a settled choice to drop (same GLM entry in provider-env and three secret registries). Usage counts do not record which model a chat ran on."
+   },
+   {
+    "at": "beebox/src/core/commands/scan-import/command.ts:390-390",
+    "lines": 1,
+    "category": "dead",
+    "why": "Only two tests import runPhotoMode from this file; production reaches it through the command and the textless-PDF path inside the file."
+   },
+   {
+    "at": "beebox/src/core/commands/trash/command.ts:368-368",
+    "lines": 1,
+    "category": "dead",
+    "why": "executeTrash is exported for tests only; production calls it through trashCommand."
+   },
+   {
+    "at": "beebox/src/core/capture/staging-schema.ts:263-263",
+    "lines": 1,
+    "category": "dead",
+    "why": "Defaults kind for manifests written before the field (2026-08). Staging is short-lived scratch and no migration converted these; every writer now sets kind. A capture that failed and still sits on disk from then would stop parsing and be quarantined."
+   },
+   {
+    "at": "beebox/src/core/pdf/extract.ts:195-195",
+    "lines": 1,
+    "category": "dead",
+    "why": "The avif alternative deletes page images written before the 2026-09-28 switch to WebP when such a card is reanalyzed; no migration converted them. Boxes may still hold AVIF page images."
+   },
+   {
+    "at": "beebox/src/cli/commands/pub/managed.ts:45-45",
+    "lines": 1,
+    "category": "dead",
+    "why": "publicationApprovalUrl takes only serverUrl and approvalPath, so the boxName it is passed is ignored."
+   },
+   {
+    "at": "beebox/src/schemas/figure.ts:19-19",
+    "lines": 1,
+    "category": "settled",
+    "why": "Four figure runtimes are offered: p5js, three, d3 and dapple. Most guidance and development goes to dapple; the other three each keep a harness, starter and guidance. No production setting or log in the brief says which runtimes existing figures use. Count runtime values in existing figure cards before deciding."
+   },
+   {
+    "at": "beebox/src/shared/transcription-services.ts:26-26",
+    "lines": 1,
+    "category": "settled",
+    "why": "Five live service names. Production live dictation uses voxtral (6 boxes) and deepgram (2). whisper and openai-realtime are selected by no box; fake is for tests."
+   },
+   {
+    "at": "beebox/src/plugins/courseware/exposition-plan.ts:34-34",
+    "lines": 1,
+    "category": "dead",
+    "why": "Past format with no migration: the `rules` field was once compiled into a box rule and is now read by nothing but a health check asking people to move it."
+   },
+   {
+    "at": "beebox/src/plugins/courseware/exposition-plan.ts:84-84",
+    "lines": 1,
+    "category": "dead",
+    "why": "Past format with no migration: the `rules` field was once compiled into a box rule and is now read by nothing but a health check asking people to move it."
+   },
+   {
+    "at": "beebox/src/webapp/routes/chat/schedule-fire.ts:131-131",
+    "lines": 1,
+    "category": "dead",
+    "why": "Handles schedule entries written before check-ins recorded their conversation; no migration converts them, and check-ins last at most 12 hours."
+   },
+   {
+    "at": "beebox/src/webapp/trpc/routers/health/checks/engine.ts:82-82",
+    "lines": 1,
+    "category": "dead",
+    "why": "One entry of the list names the worktree directory from before the product was renamed; no migration covers it, it depends on a developer's old checkouts."
+   },
+   {
+    "at": "beebox/src/frontend/src/components/chat/chat-scroll/scroll.ts:48-48",
+    "lines": 1,
+    "category": "relevance",
+    "why": "recordScrollTrace calls run through scroll.ts, ease.ts and the render profiler for a /scrolldebug phone trace built for feel bugs on iOS; with lib/scroll-diagnostics (about 290 lines, another slice) they can go once those bugs are settled."
+   },
+   {
+    "at": "beebox/src/frontend/src/lib/view-source-path.ts:9-9",
+    "lines": 1,
+    "category": "dead",
+    "why": "Past-format shim: the old views/ directory spelling. The retired box-packageify migration moved views to src/views/."
+   },
+   {
+    "at": "beebox/src/frontend/src/lib/view-url.ts:316-316",
+    "lines": 1,
+    "category": "dead",
+    "why": "Past-format shim for view: links, rewritten by `bbx migrate-view-links` (a manual command) and flagged by lint BBX001. The broken-link marker in markdown-link goes with it."
+   },
+   {
+    "at": "beebox/src/frontend/src/main/router.tsx:316-316",
+    "lines": 1,
+    "category": "dead",
+    "why": "Redirect for the retired /quick-chat page; only old bookmarks or home-screen links reach it."
+   }
+  ]
+ }
+}

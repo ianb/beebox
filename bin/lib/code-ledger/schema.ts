@@ -110,6 +110,33 @@ export const featuresSchema = z.array(
   }),
 );
 
+/** One question for the boxholder, priced from the rows it selects. */
+export const decisionsSchema = z.array(
+  z.strictObject({
+    id: z.string().regex(/^[\da-z-]+$/),
+    title: z.string(),
+    question: z.string(),
+    evidence: z.string(),
+    /** Features removed whole. */
+    features: z.array(z.string()).optional(),
+    /** Path prefixes whose `ask` rows and cuts belong here. */
+    paths: z.array(z.string()).optional(),
+    /** Narrows `paths` to findings whose `why` holds one of these, case ignored. */
+    whyHas: z.array(z.string()).optional(),
+  }),
+);
+
+/** One job that several slices do. */
+export const overlapSchema = z.strictObject({
+  job: z.string(),
+  where: z.array(z.string()).min(2),
+  differs: z.string(),
+  survivor: z.string(),
+  saves: z.number().int(),
+});
+
+export type Decision = z.infer<typeof decisionsSchema>[number];
+export type Overlap = z.infer<typeof overlapSchema>;
 export type Evidence = z.infer<typeof evidenceSchema>;
 export type Cut = z.infer<typeof cutSchema>;
 export type Row = z.infer<typeof rowSchema>;

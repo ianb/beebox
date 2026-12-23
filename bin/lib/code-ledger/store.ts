@@ -2,7 +2,20 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { ZodError } from "zod";
-import { factsSchema, featuresSchema, rowSchema, slicesSchema, type Facts, type Feature, type Row, type Slices } from "./schema.js";
+import {
+  decisionsSchema,
+  factsSchema,
+  featuresSchema,
+  overlapSchema,
+  rowSchema,
+  slicesSchema,
+  type Decision,
+  type Facts,
+  type Feature,
+  type Overlap,
+  type Row,
+  type Slices,
+} from "./schema.js";
 
 export const repoRoot = resolve(import.meta.dirname, "../../..");
 export const dataDir = join(repoRoot, "dev/code-ledger");
@@ -21,6 +34,15 @@ export function loadFeatures(): Feature[] {
 
 export function loadFacts(): Facts {
   return factsSchema.parse(readJson("facts.json"));
+}
+
+export function loadDecisions(): Decision[] {
+  return decisionsSchema.parse(readJson("decisions.json"));
+}
+
+export function loadOverlaps(): Overlap[] {
+  const lines = readFileSync(join(dataDir, "overlaps.jsonl"), "utf8").split("\n");
+  return lines.filter((line) => line !== "").map((line) => overlapSchema.parse(JSON.parse(line)));
 }
 
 function issuesOf(error: ZodError): string {

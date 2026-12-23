@@ -143,7 +143,7 @@
 {"path": "beebox/src/cli/commands/view/advise.ts", "does": "Gives the view author advice on documented anti-patterns after a view passes its check, without changing the result.", "features": ["views"], "verdict": "keep"}
 {"path": "beebox/src/cli/commands/view/check-states.ts", "does": "Chooses the inputs `bbx view check` renders each view with and defines the records its child processes exchange.", "features": ["views"], "verdict": "keep"}
 {"path": "beebox/src/cli/commands/view/command.ts", "does": "The `bbx view` command tree that renders every agent-written view in killable children and reports failures.", "features": ["views"], "verdict": "keep"}
-{"path": "beebox/src/cli/commands/view/lint.ts", "does": "Lists views that attach to no card type and so would never appear.", "features": ["views"], "verdict": "keep"}
+{"path": "beebox/src/cli/commands/view/lint.ts", "does": "Lists views that attach to no card type and so would never appear.", "features": ["views"], "verdict": "keep", "unsure": "No hook, schedule, test or agent guidance names this subcommand; usage counts cover only bbx view as a whole."}
 {"path": "beebox/src/cli/commands/view/render-one.ts", "does": "Child process that compiles one view, loads its cards and renders each check state.", "features": ["views"], "verdict": "keep"}
 {"path": "beebox/src/cli/commands/view/settle.ts", "does": "Renders a view in a simulated browser and runs its effects so crashes after data loads are caught.", "features": ["views"], "verdict": "keep"}
 {"path": "beebox/src/cli/commands/view/states.ts", "does": "Prints the page address that opens each state a view declares, for browser screenshots.", "features": ["views", "agent-browser"], "verdict": "keep"}

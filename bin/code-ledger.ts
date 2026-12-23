@@ -5,6 +5,7 @@
  *   node --import tsx bin/code-ledger.ts facts            measure the recorded commit
  *   node --import tsx bin/code-ledger.ts packet <slice>   what a survey worker starts from
  *   node --import tsx bin/code-ledger.ts check [<slice>]  validate one slice, or everything
+ *   node --import tsx bin/code-ledger.ts price            write prices.json: totals and each decision
  *   node --import tsx bin/code-ledger.ts remove <feature>...  what removing them would free
  *   node --import tsx bin/code-ledger.ts usage <server.json> <local.json>  publish usage counts
  */
@@ -15,11 +16,12 @@ import { checkSlice } from "./lib/code-ledger/check.js";
 import { findClones } from "./lib/code-ledger/clones.js";
 import { collectFacts } from "./lib/code-ledger/facts.js";
 import { packetFor } from "./lib/code-ledger/packet.js";
+import { priceLedger } from "./lib/code-ledger/price.js";
 import { removableFor } from "./lib/code-ledger/removable.js";
 import type { Row } from "./lib/code-ledger/schema.js";
 import { isTest } from "./lib/code-ledger/slices.js";
 import { readSnapshot, searchFiles } from "./lib/code-ledger/snapshot.js";
-import { dataDir, loadFacts, loadFeatures, loadRows, loadSlices, repoRoot } from "./lib/code-ledger/store.js";
+import { dataDir, loadDecisions, loadFacts, loadFeatures, loadRows, loadSlices, repoRoot } from "./lib/code-ledger/store.js";
 import { listSubscriptions, listSurfaces, surfaceMatches } from "./lib/code-ledger/surfaces.js";
 import { rawUsageSchema, usageOf } from "./lib/code-ledger/usage.js";
 
@@ -102,13 +104,21 @@ function remove(ids: string[]): void {
   console.log(`edit first:\n${result.edits.map((path) => `  ${path}`).join("\n")}`);
 }
 
+function price(): void {
+  const { text } = readSnapshot({ repoRoot, commit: loadSlices().commit });
+  const rows = loadSlices().slices.flatMap((slice) => loadRows(slice.id).rows);
+  const prices = priceLedger({ rows, facts: loadFacts(), decisions: loadDecisions(), text });
+  writeFileSync(join(dataDir, "prices.json"), `${JSON.stringify(prices, null, 1)}\n`);
+}
+
 const [command, ...args] = process.argv.slice(2);
 if (command === "facts") await facts();
 else if (command === "packet" && args[0] !== undefined) packet(args[0]);
+else if (command === "price") price();
 else if (command === "check") check(args[0]);
 else if (command === "usage" && args[0] !== undefined && args[1] !== undefined) usage(args[0], args[1]);
 else if (command === "remove" && args.length > 0) remove(args);
 else {
-  console.error("usage: bin/code-ledger.ts facts | packet <slice> | check [<slice>] | remove <feature>... | usage <server.json> <local.json>");
+  console.error("usage: bin/code-ledger.ts facts | packet <slice> | check [<slice>] | price | remove <feature>... | usage <server.json> <local.json>");
   process.exitCode = 2;
 }

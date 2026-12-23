@@ -130,8 +130,8 @@ No decision depends on an external premise. No search was made.
 
 ### Track 1: Facts, schema, checker
 
-**What.** `bin/code-ledger.ts` with `facts`, `packet <slice>`, `check` and
-`build` commands, and modules in `bin/lib/code-ledger/`.
+**What.** `bin/code-ledger.ts` with `facts`, `packet <slice>`, `check`,
+`price`, `remove <feature>...` and `usage` commands, and modules in `bin/lib/code-ledger/`.
 
 **Why.** Slices are only comparable if every worker starts from the same
 measurements and every claim has the same shape.
@@ -145,7 +145,10 @@ measurements and every claim has the same shape.
 | `slices/<id>.jsonl` | worker | one judgment row per module |
 | `overlaps.jsonl` | cross-slice pass | jobs done by more than one module |
 | `logging-gaps.json` | hand | events that would answer a usage question |
-| `facts.json`, `ledger.json`, `summary.md` | generated | measurements; joined view; totals |
+| `decisions.json` | hand | questions for the boxholder, each naming the rows it covers |
+| `options.json` | hand | option families, with what boxes chose |
+| `spot-checks.jsonl`, `refutations.jsonl` | verifiers | the random sample, and the attempt to refute each deletion |
+| `facts.json`, `usage.json`, `prices.json` | generated | measurements; counts from boxes; totals and the price of each decision |
 
 A judgment row:
 
@@ -320,9 +323,10 @@ long to keep it. This workstream adds no logging.
 
 ### Track 8: Viewer
 
-`dev/code-ledger/index.html` reads `ledger.json`. Two tables, features and
-modules, sortable by lines, verdict and usage, filterable by slice and
-category, with evidence on expand. No framework. Listed in `dev/tools.json`.
+`dev/code-ledger/index.html` reads the files above. It leads with the decisions
+and their prices, then duplicates, options and missing logging, then every file,
+sortable by lines, verdict and usage and filterable by slice, feature, verdict
+and category. Evidence stays in the slice files. No framework. Listed in `dev/tools.json`.
 
 ### Track 9: The rest of the monorepo (planned here, not run)
 
