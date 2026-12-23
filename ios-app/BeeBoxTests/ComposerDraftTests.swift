@@ -1690,7 +1690,7 @@ final class ComposerImageOriginalTests: XCTestCase {
         XCTAssertTrue(sourceFilename.hasPrefix("image-source-"))
 
         let importedImage = await store.completeImageImport(
-            id: begun.id,
+            filename: begun.filename,
             data: Data("downscaled".utf8),
             mimeType: "image/jpeg",
             fileExtension: "jpg",
@@ -1737,7 +1737,7 @@ final class ComposerImageOriginalTests: XCTestCase {
         let begunImage = await store.beginImageImport(data: Data("original".utf8), mimeType: "image/png")
         let begun = try XCTUnwrap(begunImage)
         let importedImage = await store.completeImageImport(
-            id: begun.id,
+            filename: begun.filename,
             data: Data("downscaled".utf8),
             mimeType: "image/png",
             fileExtension: "png",

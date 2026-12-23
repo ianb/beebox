@@ -324,6 +324,24 @@ final class ComposerAttachmentTests: XCTestCase {
         XCTAssertTrue(store.draft.images.first?.original?.uploadedPath?.hasSuffix(name) == true)
     }
 
+    /// The same rule while the inline copy is still being made.
+    func testALatePreviewCannotReachAnotherMessagesPhoto() async throws {
+        let store = await makeStore()
+        let begunFirst = await store.beginImageImport(data: Data("erased".utf8), mimeType: "image/heic")
+        let first = try XCTUnwrap(begunFirst)
+        await store.discardCurrentDraft()
+        let begunSecond = await store.beginImageImport(data: Data("kept".utf8), mimeType: "image/heic")
+        let second = try XCTUnwrap(begunSecond)
+        XCTAssertEqual(first.id, second.id)
+
+        let late = await store.completeImageImport(
+            filename: first.filename, data: Data("erased".utf8), mimeType: "image/jpeg", fileExtension: "jpg", boxID: boxID
+        )
+        XCTAssertNil(late)
+        await store.failImageImport(filename: first.filename, message: "Late failure", boxID: boxID)
+        XCTAssertEqual(store.draft.images, [second])
+    }
+
     func testALateCallFromAnotherBoxDoesNotStopThisQueue() async throws {
         let store = await makeStore()
         let otherBoxID = UUID()
@@ -482,7 +500,7 @@ final class ComposerAttachmentTests: XCTestCase {
         let begun = await store.beginImageImport(data: Data("original".utf8), mimeType: "image/heic")
         let image = try XCTUnwrap(begun)
         let completed = await store.completeImageImport(
-            id: image.id, data: Data("small".utf8), mimeType: "image/jpeg", fileExtension: "jpg", boxID: boxID
+            filename: image.filename, data: Data("small".utf8), mimeType: "image/jpeg", fileExtension: "jpg", boxID: boxID
         )
         return try XCTUnwrap(completed)
     }

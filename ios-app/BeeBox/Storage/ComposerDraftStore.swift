@@ -373,7 +373,8 @@ final class ComposerDraftStore: ObservableObject {
         }
     }
 
-    /// Repoint the image at its downscaled copy and hand the ORIGINAL payload to
+    /// Repoint the image, found by its stored name because numbers start again
+    /// in the next message, at its downscaled copy and hand the ORIGINAL payload to
     /// the upload path.
     ///
     /// The source payload is deliberately kept: it is the only copy of the
@@ -382,23 +383,22 @@ final class ComposerDraftStore: ObservableObject {
     /// value predates `original` and starting the upload from it would upload
     /// nothing.
     func completeImageImport(
-        id: Int,
+        filename sourceFilename: String,
         data: Data,
         mimeType: String,
         fileExtension: String,
         boxID: UUID
     ) async -> DraftImage? {
         guard activeBoxID == boxID,
-              var image = draft.images.first(where: { $0.id == id }) else {
+              var image = draft.images.first(where: { $0.filename == sourceFilename }) else {
             return nil
         }
-        let sourceFilename = image.filename
         let sourceMimeType = image.mimeType
         let filename = "image-\(UUID().uuidString.lowercased()).\(fileExtension)"
         do {
             try await repository.savePayload(data, filename: filename, boxID: boxID)
             guard activeBoxID == boxID,
-                  draft.images.contains(where: { $0.id == id }) else {
+                  draft.images.contains(where: { $0.filename == sourceFilename }) else {
                 try? await repository.removePayload(filename: filename, boxID: boxID)
                 return nil
             }
@@ -414,18 +414,18 @@ final class ComposerDraftStore: ObservableObject {
             await flush()
             return image
         } catch {
-            await failImageImport(id: id, message: "The processed image could not be saved.", boxID: boxID)
+            await failImageImport(filename: sourceFilename, message: "The processed image could not be saved.", boxID: boxID)
             return nil
         }
     }
 
-    func failImageImport(id: Int, message: String, boxID: UUID) async {
-        await setImageState(id: id, state: .failed(message: message), boxID: boxID)
+    func failImageImport(filename: String, message: String, boxID: UUID) async {
+        await setImageState(filename: filename, state: .failed(message: message), boxID: boxID)
     }
 
-    func setImageState(id: Int, state: DraftTransferState, boxID: UUID) async {
+    func setImageState(filename: String, state: DraftTransferState, boxID: UUID) async {
         guard activeBoxID == boxID,
-              var image = draft.images.first(where: { $0.id == id }) else {
+              var image = draft.images.first(where: { $0.filename == filename }) else {
             return
         }
         image.state = state

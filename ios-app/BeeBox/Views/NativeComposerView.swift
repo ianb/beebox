@@ -1803,7 +1803,7 @@ struct NativeComposerView: View {
     private func retryImage(_ image: DraftImage) {
         Task {
             await draftStore.setImageState(
-                id: image.id,
+                filename: image.filename,
                 state: .uploading(progress: 0),
                 boxID: box.id
             )
@@ -1814,7 +1814,7 @@ struct NativeComposerView: View {
     private func processImage(_ image: DraftImage) async {
         guard let sourceData = await draftStore.imageData(for: image, boxID: box.id) else {
             await draftStore.failImageImport(
-                id: image.id,
+                filename: image.filename,
                 message: "Local image data is missing.",
                 boxID: box.id
             )
@@ -1822,14 +1822,14 @@ struct NativeComposerView: View {
         }
         guard let encoded = ComposerImageEncoder.encode(data: sourceData, sourceMimeType: image.mimeType) else {
             await draftStore.failImageImport(
-                id: image.id,
+                filename: image.filename,
                 message: "The image could not be processed.",
                 boxID: box.id
             )
             return
         }
         guard await draftStore.completeImageImport(
-            id: image.id,
+            filename: image.filename,
             data: encoded.data,
             mimeType: encoded.mimeType,
             fileExtension: encoded.fileExtension,
