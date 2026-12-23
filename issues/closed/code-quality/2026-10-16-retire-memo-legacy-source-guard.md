@@ -1,12 +1,15 @@
 ---
 title: "Remove quick capture's leftover-memo guard after retire-memo-2026-10"
-workstream: unattached
+workstream: code-accounting-survey
 area: beebox
-design: ../../beebox/docs/implemented-plans/retire-memo.md
+design: ../../../beebox/docs/implemented-plans/retire-memo.md
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-retire-memo — registering the retire-memo-2026-10 migration (plan Track B)
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-23):** The guard is removed with the retired migrations (2026-12-23). All 8 production boxes, the 2 local boxes checked and test1 had recorded retire-memo-2026-10, and there are no other installs.
 
 The `retire-memo-2026-10` migration turns every memo card into a doc card,
 including quick capture's retained sources. A box whose migration failed

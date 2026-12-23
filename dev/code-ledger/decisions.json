@@ -3,7 +3,7 @@
   "id": "old-migrations",
   "title": "Finished box migrations",
   "question": "Stop supporting an upgrade from a box older than December 2026? A box left behind would need an older release first.",
-  "evidence": "All 8 production boxes and 2 local boxes have recorded every one of these migrations.",
+  "evidence": "All 8 production boxes and 2 local boxes have recorded every one of these migrations. Approved on 2026-12-23. Removed except the calendar index conversion, which needs its own check of the state files.",
   "paths": [
    "beebox/src/scripts/migrate/",
    "beebox/src/core/annex/restage-raw-assets.ts",

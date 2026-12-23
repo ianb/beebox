@@ -48,3 +48,10 @@ to an engine from before 2026-10-20 is still a possibility.
 An unmigrated box has no block. Without the fallback, `getBoxShape` and
 `findBoxRoot` refuse it with `MissingShapeRecordError`, so it does not open
 and `bbx engine migrate` cannot run on it to fix itself.
+
+## Progress (2026-12-23)
+
+The first condition is met: all 8 production boxes, the boxholder's 2 local boxes
+that were checked, and `test1` have recorded the migration, and there are no
+other installs. The migration script is retired. The removal here still needs its
+own migration, because boxes may track the marker file.

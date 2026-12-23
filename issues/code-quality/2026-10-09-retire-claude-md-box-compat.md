@@ -121,3 +121,12 @@ The migration itself:
 Keep: `CLAUDE_MD` and `.claude/CLAUDE.md` in the ancestor exclude list
 (`src/core/agent/box-session-settings.ts:59,62`). It describes directories
 above the box, not box files.
+
+## Progress (2026-12-23)
+
+The condition is met: all 8 production boxes, the boxholder's 2 local boxes that
+were checked, and `test1` have recorded the migration, and there are no other
+installs. The migration is retired. Its script and tests, and the sibling-key
+rule (`template-sibling-key.ts` and its callers), are gone. The resolver
+branches, the mirror pass, the maps code, the recognizers and
+`legacyInstructions` remain.
