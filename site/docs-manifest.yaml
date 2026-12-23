@@ -238,10 +238,6 @@
   publish: dev/testing/smoke.md
   description: "The smoke walk: a real box boots and is walked before a merge."
 
-- source: beebox/docs/testing/field-testing.md
-  publish: dev/testing/field-testing.md
-  description: "Field tests: a persona operator drives a disposable real box through the real UI."
-
 - source: beebox/docs/engineering-principles.md
   publish: dev/engineering-principles.md
   description: "The durable design principles the code style implements."

@@ -31,6 +31,7 @@ The yaml holds the world and the words:
 | `box.setup` | optional shell run with `$BOX` = the single box root; user files belong under `$BOX/_content`, before the person arrives |
 | `box.label` | optional name of the root landmark, as the person would have named it; default "My box" (not the run slug, which reads as a test run) |
 | `box.init_date` | optional local date-time (`2026-08-24T19:30:00`) for the init commit; set it when `box.setup` backdates commits, so `git log` is in order |
+| `mail` | optional email file beside `journey.yaml`; it arrives at the end of the first `--wait`, and the person's brief should not mention it |
 | `assets` | files plus a plain description of what each one is to them |
 | `situation` | handed over verbatim — their life, their reason, no product words |
 | `closing` | what to spend the back half of the budget on |
@@ -171,6 +172,14 @@ time still shows in a few places: session-list ages, which read file times,
 and how long since the last chat turn. A stopped wait resumes on the next
 `phone.ts` call. The run directory keeps `phone.md`
 ([plan](../../../docs/implemented-plans/walk-simulated-time.md)).
+
+**Mail.** A journey with `mail:` gets a Gmail connector and an empty fake mailbox,
+synced once by `prepare`. The first wait adds the email, wakes the box, and does
+not finish until the email has a card and no job is pending. The file may use
+`{{DAY:n}}` and `{{WEEKDAY:n}}` for n days after it arrives. Only the waits see the
+mailbox: if the walker asks the app to check mail, it says Gmail is not
+connected, and that is the harness ([mail.ts](mail.ts)).
+
 In-process chat timers are a separate mechanism and can run while the box is
 served. The recovered [lending report](A-lending/reports/2026-08-25.md) observed
 one misfire, but did not verify its replacement scheduled reminder.

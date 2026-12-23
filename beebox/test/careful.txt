@@ -12,8 +12,4 @@
 # belongs here only when making it deterministic would mock away the thing it
 # exists to test. Any other timing-sensitive file is a flake to fix, not to add.
 #
-# The field-test files run the real `bbx init` and `bbx serve`. They pass alone
-# and at 4 parallel copies but time out at 10, on tap's 300 s file limit and
-# the hub's 30 s readiness wait. No failures since 2026-09-11.
-test/field-test/run.test.ts
-test/field-test/run.lifecycle.test.ts
+# Nothing is listed now; an empty tier passes.

@@ -7,7 +7,7 @@
  */
 
 import http from "node:http";
-import { errnoCode, errorMessage } from "../shared/error-guards.js";
+import { errnoCode, errorMessage } from "../../shared/error-guards.js";
 import { setTimeout as sleep } from "node:timers/promises";
 
 

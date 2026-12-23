@@ -1,9 +1,9 @@
 ---
 title: "Field tests into journeys"
-status: draft
+status: active
 workstream: code-accounting-survey
 issues:
-  - ../../../issues/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md
+  - ../../../issues/closed/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md
 ---
 # Field tests into journeys
 
@@ -13,7 +13,7 @@ journeys cannot move over first: mail that arrives on its own, and a question
 about how the screen looks.
 
 **Issues addressed:** none closed outright.
-`issues/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md`
+`issues/closed/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md`
 becomes moot and closes with this work.
 
 ## Design
@@ -99,7 +99,7 @@ after the walk starts each one arrives.
   appointment is three days later, with the weekday deliberately one day off.
   A fixed August date would test a past appointment.
 - **Moves:** the mailbox file, fixture loader and gate go to
-  `src/services/google-gmail-fake/`. The gate asks `isWalkFixture` instead of
+  `src/services/fake-mailbox/`. The gate asks `isWalkFixture` instead of
   looking for the field-test marker, and still throws on any other box. The
   in-memory fake beside it has other users and does not change.
 - **First chunk:** the move and the gate's new check, with

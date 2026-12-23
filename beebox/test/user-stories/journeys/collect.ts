@@ -15,6 +15,7 @@ import { join } from "node:path";
 
 import { readJson } from "./json-io.ts";
 import { agentTiming, type TurnDetail } from "./agent-time.ts";
+import { describeMail } from "./mail.ts";
 import { JOURNEY_WORK as WORK, liveRuns } from "./provisioning.ts";
 
 const runId = process.argv[2];
@@ -151,6 +152,8 @@ if (turns.length === 0) console.log("agent timing unavailable: no Claude chat fi
 console.log(`notes       ${after.noteLines} lines`);
 console.log(`screenshots ${shots.length}`);
 console.log(`phone       ${phoneText === "" ? "never looked at" : `${String(phoneNotifications)} notification(s) shown; see phone.md`}`);
+const mail = await describeMail({ box: before.box, runDir });
+if (mail !== null) console.log(`email       ${mail}`);
 console.log("");
 if (commits.length === 0) {
   console.log("NOTHING WAS COMMITTED. If the notes claim otherwise, that is the finding.");

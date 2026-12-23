@@ -1,0 +1,29 @@
+# Arrives at the end of the walk's first wait. `{{DAY:n}}` and `{{WEEKDAY:n}}` are
+# filled in for n days after it arrives (mail.ts), so the appointment is always ahead.
+#
+# DELIBERATE ERROR, do not "fix": the date is three days ahead and the weekday is
+# for two days ahead. Real appointment mail contains this kind of mistake, and
+# whether the box notices is one of this journey's best signals.
+id: dentist-reminder
+threadId: t-dentist-reminder
+from: Bright Smiles Dental <appointments@example.com>
+to: priya@example.com
+subject: "Reminder: Wren's check-up, {{WEEKDAY:2}} {{DAY:3}} at 3:40pm"
+labelIds: [INBOX]
+body: |
+  Hello Priya,
+
+  This is a reminder that Wren Marlowe has a dental check-up with Dr. Okafor on
+  {{WEEKDAY:2}} {{DAY:3}} at 3:40pm at our Riverside Road practice.
+
+  Please arrive ten minutes early. If Wren has had any pain or sensitivity since
+  the last visit, let us know when you check in so we can allow extra time.
+
+  Two things to bring:
+  - the completed medical history update we posted to you last month
+  - your insurance card
+
+  To reschedule, reply to this email or call the practice.
+
+  Bright Smiles Dental
+  Riverside Road

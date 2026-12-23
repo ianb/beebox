@@ -2,13 +2,13 @@
 //
 // The hub, the schedule runner, and several `bin/` tools use these to decide
 // whether a recorded pid still runs and to stop a detached child with its
-// whole process group. See `src/hub/child-process-utils.ts`.
+// whole process group. See `src/hub/supervisor/child-process-utils.ts`.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { eventually } from "@ianbicking/tap-check/check";
 import { spawn } from "node:child_process";
-import { killGroup, pidAlive } from "../../src/hub/child-process-utils.js";
+import { killGroup, pidAlive } from "../../../src/hub/supervisor/child-process-utils.js";
 
 // ## `pidAlive`
 //

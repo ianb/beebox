@@ -1,6 +1,6 @@
 // # The `BBX_FAKE_GMAIL` gate
 //
-// Email intake runs in CLI subprocesses, so a field run hands the Gmail connector
+// Email intake runs in CLI subprocesses, so a journey hands the Gmail connector
 // a mailbox on disk instead of an injected service: `BBX_FAKE_GMAIL=<state file>`.
 // The gate that honors it is fail-closed.
 
@@ -9,18 +9,17 @@ import "@ianbicking/tap-check/tap";
 import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { initBox } from "../../src/core/box/structure/core.js";
-import { createGmailConnector } from "../../src/connectors/gmail/connector.js";
-import { runConnectors } from "../../src/cli/commands/wakeup/connectors.js";
-import type { GmailMessage } from "../../src/services/google-gmail-types.js";
-import { TEST_BOX_MARKER } from "../../src/field-test/run-box.js";
+import { initBox } from "../../../src/core/box/structure/core.js";
+import { createGmailConnector } from "../../../src/connectors/gmail/connector.js";
+import { runConnectors } from "../../../src/cli/commands/wakeup/connectors.js";
+import type { GmailMessage } from "../../../src/services/google-gmail-types.js";
 import {
   appendMessageToState,
   emptyFakeGmailState,
   loadFakeGmailState,
   saveFakeGmailState,
-} from "../../src/field-test/fake-gmail-state.js";
-import { makeTmpBox } from "../helpers/test-helpers.js";
+} from "../../../src/services/fake-mailbox/state-file.js";
+import { makeTmpBox } from "../../helpers/test-helpers.js";
 
 const labels = [{ id: "INBOX", name: "INBOX", type: "system" }];
 
@@ -59,13 +58,13 @@ const trackInbox = JSON.stringify({
   }],
 });
 
-// ## The gate refuses a box that is not a field-test box
+// ## The gate refuses a box that is not a walk box
 //
-// `BBX_FAKE_GMAIL` against a box with no `config/test-box` marker throws at sync.
+// `BBX_FAKE_GMAIL` against a box with no `fakeNotifications` setting throws at sync.
 // It never falls back to the real Gmail service, and never warns and continues —
 // silently diverting a real box's mail is the failure this gate exists to
 // prevent.
-void test("BBXFAKEGMAIL against a box with no config/test-box marker throws at sync.", async (t) => {
+void test("BBX_FAKE_GMAIL against a box that is not a walk box throws at sync", async (t) => {
   t.teardown(async () => {
     try {
       delete process.env.BBX_FAKE_GMAIL;
@@ -92,12 +91,12 @@ void test("BBXFAKEGMAIL against a box with no config/test-box marker throws at s
 
   await t.checkThrows(async () => (await runConnectors(box.root, { connector: "gmail" })), "FakeGmailNotPermittedError");
 
-  // With the marker in place the same box syncs from the file. A first sync only
+  // Marked as a walk box, the same box syncs from the file. A first sync only
   // establishes the checkpoint and baselines the rule; the injected message then
   // arrives as cards, and nothing else does.
 
-  await box.seed(TEST_BOX_MARKER, "field-test box\n");
-  box.commitAll("mark as a field-test box");
+  await box.seed("_config/box.json", JSON.stringify({ fakeNotifications: true }));
+  box.commitAll("mark as a walk box");
 
   t.check(await createGmailConnector(box.root).sync(), { success: true, created: [], updated: [], procedures: [] });
 

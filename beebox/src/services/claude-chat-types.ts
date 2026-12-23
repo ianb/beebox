@@ -85,8 +85,7 @@ export interface ChatBackendStartOptions {
    * Omit for the SDK default (all of them). This is availability, not
    * permission: `allowedTools` only pre-approves permission prompts, which
    * `bypassPermissions` never raises, so it would not restrict anything. Box
-   * chat sessions leave this unset; the field-test operator sets it so its
-   * "browser only" boundary is enforced by the SDK, not only by instruction.
+   * chat sessions leave this unset; the chat reviewer passes none.
    */
   tools?: string[] | undefined;
   /**

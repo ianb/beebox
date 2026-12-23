@@ -2,8 +2,7 @@
  * Branch and tag operations.
  *
  * Split out of `git.ts` for its line budget. They are a cohesive set with one
- * caller each (`scenario/runner.ts` drives branches + tags for fixture replay,
- * `field-test/checkpoints.ts` tags baselines) and no overlap with the
+ * caller each (`scenario/runner.ts` drives branches + tags for fixture replay) and no overlap with the
  * stage/commit path that is the rest of `git.ts`.
  */
 

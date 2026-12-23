@@ -21,7 +21,7 @@ import type { HubConfig, BoxEntry } from "../config.js";
 import { HubState } from "./state.js";
 import { invariant } from "../../shared/invariant.js";
 import type { Endpoint, EndpointProvider } from "../endpoints.js";
-import { killGroup, killAfterGrace, BOX_KILL_GRACE_MS, waitForExit } from "../child-process-utils.js";
+import { killGroup, killAfterGrace, BOX_KILL_GRACE_MS, waitForExit } from "./child-process-utils.js";
 import { errorMessage } from "../../shared/error-guards.js";
 import { buildChildEnv } from "./child-env.js";
 import { forwardChildOutput } from "./child-output-log.js";

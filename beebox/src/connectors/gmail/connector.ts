@@ -23,7 +23,7 @@ import {
 } from "./config.js";
 import { discoverGmailChanges } from "./discovery.js";
 import { uploadPendingDrafts } from "./drafts/core.js";
-import { resolveFakeGmailService } from "../../field-test/fake-gmail-gate.js";
+import { resolveFakeGmailService } from "../../services/fake-mailbox/gate.js";
 import { getGoogleAuth } from "../../google/auth.js";
 import { serviceNotAllowed, serviceNotConfigured, skippedSync } from "../../google/sync-skipped.js";
 import { ok, err, type Result } from "../../shared/result.js";
@@ -174,7 +174,7 @@ class GmailConnector implements Connector {
    *
    * Order matters: the `BBX_FAKE_GMAIL` gate is consulted BEFORE the
    * `googleServices` allowlist, so (a) a misconfigured gate throws rather than
-   * being swallowed by the allowlist's silent no-op, and (b) a field-test box
+   * being swallowed by the allowlist's silent no-op, and (b) a walk box
    * gets fake mail without also having to be granted real Gmail access. With
    * the env var unset the sequence is exactly what it was: allowlist, then
    * stored OAuth, then the real service.

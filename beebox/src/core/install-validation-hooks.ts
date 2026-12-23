@@ -47,9 +47,8 @@ import { withDocId } from "./docs-gen/shared.js";
  * Resolve `bin/bbx` to embed in a box's git hooks. Embedding an absolute path
  * means the hooks don't depend on the user's PATH. First match wins:
  *
- *  1. `BBX_HOOK_BIN` — an explicit absolute path. Field-test boxes and
- *     tests that run a real hook right after install pin their own
- *     checkout's `bbx` with it.
+ *  1. `BBX_HOOK_BIN` — an explicit absolute path. Tests that run a real
+ *     hook right after install pin their own checkout's `bbx` with it.
  *  2. The engine the box depends on (`resolveBoxEngineBbx`: the real path of
  *     `<box>/node_modules/beebox`, plus `bin/bbx`). Commit-time validation
  *     then runs the same schemas the box's engine serves: a managed

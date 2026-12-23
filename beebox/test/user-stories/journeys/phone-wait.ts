@@ -13,6 +13,8 @@
  * `phone.json`, and the next `phone.ts` call resumes it: completed occurrences
  * are skipped, and one that was started but not finished is reported and not
  * run again, because its command may already have written or committed.
+ * A journey's email (mail.ts) arrives just before the first wait's closing wakeup,
+ * and that wait does not finish until the box has dealt with it.
  * See plan:walk-simulated-time (Track 7).
  */
 import { execFileSync } from "node:child_process";
@@ -26,6 +28,7 @@ import { clockOffsetPath } from "../../../src/lib/time.ts";
 import { createCardSchemaMap } from "../../../src/schemas.ts";
 import { ScheduledScriptSchema, parseScheduledScript } from "../../../src/schemas/scheduled-script/schema.tsx";
 import { errorMessage } from "../../../src/shared/error-guards.ts";
+import { addMail, confirmMail, mailEnv, mailIsWaiting } from "./mail.ts";
 import { firedFor, occurrenceKey, planWait, type Occurrence, type ScheduleCard } from "./phone-core.ts";
 
 const BBX = resolve(import.meta.dirname, "../../../bin/bbx");
@@ -96,19 +99,19 @@ async function readScheduleCards(box: string): Promise<{ cards: ScheduleCard[]; 
   return { cards, unreadable };
 }
 
-function envAt(at: Date): NodeJS.ProcessEnv {
+function envAt(at: Date, extra: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {};
   for (const [key, value] of Object.entries(process.env)) {
     if (!STRIPPED_ENV.test(key)) env[key] = value;
   }
-  return { ...env, BBX_NOTIFY_FAKE: "1", BBX_TIME: at.toISOString() };
+  return { ...env, ...extra, BBX_NOTIFY_FAKE: "1", BBX_TIME: at.toISOString() };
 }
 
 /** Run `bbx` in the box at a simulated time; returns its output, and whether it exited 0. */
-function bbx(box: string, opts: { args: string[]; at: Date }): { ok: boolean; output: string } {
+function bbx(box: string, opts: { args: string[]; at: Date; env?: NodeJS.ProcessEnv }): { ok: boolean; output: string } {
   try {
     const output = execFileSync(BBX, opts.args, {
-      cwd: box, env: envAt(opts.at), encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: COMMAND_TIMEOUT_MS,
+      cwd: box, env: envAt(opts.at, opts.env ?? {}), encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: COMMAND_TIMEOUT_MS,
     });
     return { ok: true, output };
   } catch (e) {
@@ -148,12 +151,12 @@ function firstLine(output: string): string {
 }
 
 /**
- * `bbx engine reactor`, as the field-test day advance drains (`src/field-test/run/pre-actions.ts`).
+ * `bbx engine reactor`: run the jobs that are pending.
  * A failed job is the box's own failure, recorded as it would be on any day,
  * so it is reported and the wait goes on.
  */
-function drain(box: string, opts: { at: Date; failed: string[] }): void {
-  const result = bbx(box, { args: ["engine", "reactor", "--max-cycles", "5"], at: opts.at });
+function drain(box: string, opts: { at: Date; failed: string[]; env?: NodeJS.ProcessEnv }): void {
+  const result = bbx(box, { args: ["engine", "reactor", "--max-cycles", "5"], at: opts.at, ...(opts.env === undefined ? {} : { env: opts.env }) });
   if (!result.ok) opts.failed.push(`jobs at ${opts.at.toISOString()}: ${firstLine(result.output)}`);
 }
 
@@ -200,6 +203,7 @@ function saveRecord(statePath: string, opts: { shown: string[]; wait: WaitRecord
 /** Live through `record`'s interval (fresh or resumed), then move the box clock to its end. */
 export async function runWait(box: string, opts: { record: WaitRecord; statePath: string; shown: string[] }): Promise<WaitOutcome> {
   const { record, statePath, shown } = opts;
+  const runDir = dirname(statePath);
   const from = new Date(record.from);
   const to = new Date(record.to);
   // Ticks run a second past each due time, so the wait ends a second past its
@@ -230,9 +234,14 @@ export async function runWait(box: string, opts: { record: WaitRecord; statePath
       if (replan.refused.length > 0) throw refusal(replan.refused);
       queue = replan.queue.filter((n) => !record.done.includes(occurrenceKey(n)));
     }
-    const wake = bbx(box, { args: ["engine", "wakeup", "--skip-push"], at: end });
+    const withMail = mailIsWaiting(runDir);
+    if (withMail) await addMail(runDir, end);
+    const env = mailEnv(runDir);
+    const wake = bbx(box, { args: ["engine", "wakeup", "--skip-push"], at: end, env });
     if (!wake.ok) found.failed.push(`waking the box at ${end.toISOString()}: ${firstLine(wake.output)}`);
-    drain(box, { at: end, failed: found.failed });
+    drain(box, { at: end, failed: found.failed, env });
+    const unfinished = withMail ? await confirmMail({ box, runDir }) : null;
+    if (unfinished !== null) throw new WaitStepError(unfinished);
   } catch (e) {
     if (!(e instanceof WaitStepError)) throw e;
     if (e.notRun !== undefined) {

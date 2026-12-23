@@ -6,7 +6,10 @@ filed-by: agent
 discovered-in: model/engine policy work — cross-model review of the implementation
 labels: [field-test, naming]
 priority: backlog
+resolution: superseded
 ---
+
+**Closed (2026-12-23):** the field-test harness was removed ([plan](../../../beebox/docs/plans/field-tests-into-journeys.md)).
 
 > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory under the same base name, and `agent-doctest` is now `tap-check/` (`@ianbicking/tap-check`). See `beebox/docs/implemented-plans/retire-doctest.md`.
 

@@ -9,7 +9,7 @@ import { closeSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, writ
 import { constants } from "node:os";
 import { basename, join } from "node:path";
 import { gitCommonDir } from "./lib/git.js";
-import { pidAlive } from "../beebox/src/hub/child-process-utils.js";
+import { pidAlive } from "../beebox/src/hub/supervisor/child-process-utils.js";
 
 class EmptyCommandError extends Error {
   constructor() {

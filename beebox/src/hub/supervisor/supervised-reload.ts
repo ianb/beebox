@@ -2,7 +2,7 @@
 import { acquireBoxMaintenance, type BoxMaintenance } from "../../lib/box-maintenance/admission.js";
 import { DEV_BUNDLE_RELOAD_REQUEST, DEV_BUNDLE_RELOAD_NOW, DEV_BUNDLE_RELOAD_ABORTED, DEV_BUNDLE_RELOAD_EXIT_CODE } from "../../lib/dev-bundle-reload.js";
 import { invariant } from "../../shared/invariant.js";
-import { BOX_KILL_GRACE_MS } from "../child-process-utils.js";
+import { BOX_KILL_GRACE_MS } from "./child-process-utils.js";
 import { errorMessage } from "../../shared/error-guards.js";
 import type { ManagedBox } from "./core.js";
 import { backgroundTasksDeadline } from "../../lib/box-maintenance-deadline.js";

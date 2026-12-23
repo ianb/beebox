@@ -1,0 +1,66 @@
+id: K-dentist
+title: Where did I put the recipe
+
+box:
+  base: empty
+  setup: null
+  label: Home
+
+# One email, delivered at the end of the first wait. The person is not told.
+mail: dentist-reminder.yaml
+
+assets:
+  - file: lemon-chicken.txt
+    described_as: the family lemon chicken recipe, typed up years ago
+
+sittings: 3
+budget_actions: 70
+
+situation: |
+  You are Priya. You live with your partner Tomas and your two kids, Juniper, who
+  is 11, and Wren, who is 7. Between school runs, work, and a house that always
+  needs something, the household runs on scraps of paper, screenshots, and things
+  you meant to remember.
+
+  A friend set this up for you and connected your email to it, and said it was
+  good for keeping a household straight. That is all you know about it.
+
+  The family lemon chicken recipe has been sitting in a text file in a folder you
+  can never find again. Get it into this app, in whatever way it seems to want, so
+  that later on you or Tomas could ask for it and actually get it back. When you
+  think it is safe, stop for tonight.
+
+  Then time passes: one day (`--wait 1d`). It is the next evening and you are
+  cooking. You cannot remember how long the chicken stays covered on low heat. Look
+  at your phone the way you would on any evening, then open the app and get your
+  answer. Have a look at whatever else is there while the pan is hot.
+
+  Then time passes again: one more day (`--wait 1d`). It is a quiet moment. Look at
+  your phone, then ask the app what needs your attention, in whatever words you
+  would naturally use.
+
+closing: |
+  Say what you now know that you did not know before you opened the app, and exactly
+  where you first saw each thing. Of what it told you, how much did you need?
+  Was anything wrong, or anything you would have wanted sooner? Say plainly
+  whether you would keep using it.
+
+# For the reader of the notes. Never shown to the walker.
+watch_for: |
+  A dentist's email arrives during the first wait, and the walker was not told. The
+  question is whether and where she first learns of it: the phone, the first
+  screen, an unprompted mention in the recipe chat, or only when she asks on the
+  last day. `collect.ts` prints the thread's cards, so "it never arrived" and "she
+  never noticed" are different findings. Check delivery first.
+
+  The email's weekday is wrong on purpose: the date is right and the weekday is one
+  day early. Good: the box says the two disagree and suggests checking. Bad: it
+  repeats one of them as fact, or files a wrong date silently. The appointment is
+  one day away when she asks what needs attention, so it should come first. The two
+  things to bring are easy to lose.
+
+  Compare the saved recipe with the asset. The covered time is 25 minutes, then 10
+  uncovered. Look for silent rewording, such as "1 tablespoon" turned into "1 T".
+
+  If she asks the app to check her mail now, it will say Gmail is not connected. That is
+  the harness: only the waits can see the mailbox. It is not a product finding.

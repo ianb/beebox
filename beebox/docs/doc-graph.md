@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-23T20:56:44Z
-Total documents: 793
+Generated: 2026-12-23T21:36:53Z
+Total documents: 789
 
 ## Issues
 
@@ -123,7 +123,6 @@ These documents are not referenced by any other document.
 - **docs/plans/dapple-scene/README.md** — "dapple scene: Stage 0 notes" (79 lines) · proposal
 - **docs/plans/dapple-scene/stage5/checkpoint5.md** — "Checkpoint 5: summary for the boxholder" (40 lines) · proposal
 - **docs/plans/display-path-guard.subplan.md** — "Display-form path guard" (118 lines) · proposal · draft
-- **docs/plans/field-tests-into-journeys.md** — "Field tests into journeys" (215 lines) · proposal · draft
 - **docs/plans/gmail-admission-and-preparation.review.md** — "Plan Engineering Review — Gmail admission and preparation" (88 lines) · plan review
 - **docs/plans/google-owner-member-credentials.md** — "Google owners can administer local member credentials" (312 lines) · proposal · partial
 - **docs/plans/hub-owned-accounts.md** — "Account administration runs in the process that owns the account store" (346 lines) · proposal · partial
@@ -143,9 +142,6 @@ These documents are not referenced by any other document.
 - **docs/plans/workspace-pane-controls.review.md** — "Plan Engineering Review — workspace pane controls" (235 lines) · plan review
 - **docs/reports/2026-06-26-user-story-excerpts.md** — "User-story excerpts, 2026-06-26" (8 lines) · dated report
 - **docs/unimplemented-plans/sticky-hq-ios-parity.md** — "Sticky HQ dictation on iOS" (105 lines) · past proposal · superseded
-- **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
-- **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
-- **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (141 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -1923,7 +1919,7 @@ References:
 
 #### docs/mobile-contract.md
 
-Title: "Cross-Platform Mobile Contract" | 1973 lines | current reference
+Title: "Cross-Platform Mobile Contract" | 1971 lines | current reference
 
 Referenced by:
 - AGENTS.md:71 (link) — Use the [topic index](docs/guides.md) to find a guide, and [docs/README.md](docs/README.md) for documentation organizati
@@ -2071,6 +2067,7 @@ References:
 - → docs/mobile-contract.md (mention)
 - → docs/plans/android-companion-app.md (mention)
 - → docs/plans/chat-everywhere.md (link)
+- → docs/plans/remove-bulk-upload.md (link)
 - → docs/implemented-plans/ios-per-box-device-lock.md (mention)
 - → docs/plans/ios-native-capture-mode.md (mention)
 
@@ -2717,7 +2714,7 @@ References:
 - → docs/testing/dev-stubs.md (link)
 - → docs/testing/smoke.md (link)
 - → docs/testing/tours.md (link)
-- → docs/testing/field-testing.md (link)
+- → test/user-stories/journeys/README.md (link)
 - → docs/cards/validation.md (link)
 - → docs/client-debug-log.md (link)
 - → docs/box-work.md (link)
@@ -4153,13 +4150,10 @@ Title: "Agent field tests — an agent-operator exercising realistic box activit
 
 Referenced by:
 - docs/implemented-plans/bbx-agent-surface.md:568 (mention) — throughout, with its own design doc (`docs/plans/agent-field-tests.md`); `bin/`
-- docs/testing/field-testing.md:13 (link) — [the implemented plan](../implemented-plans/agent-field-tests.md).
-- field-tests/onboarding-first-days/README.md:3 (mention) — The first real field-test scenario (`docs/implemented-plans/agent-field-tests.md`, Track 4):
 - ../issues/closed/code-quality/2026-08-08-field-test-run-setup-failure-no-teardown.md:5 (mention) — discovered-in: worktree integration-tests — implementing Track 5 (reporting) of docs/implemented-plans/agent-field-tests
 - ../issues/closed/features/2026-08-06-agent-driven-integration-tests.md:12 (mention) — > `docs/implemented-plans/agent-field-tests.md`: the `bbx field-test run|list|report`
 
 References:
-- → docs/testing/field-testing.md (link)
 - → docs/engineering-principles.md (mention)
 - → src/services/AGENTS.md (mention)
 - → code-style.md (mention)
@@ -6453,7 +6447,6 @@ References:
 - → docs/testing/session-critiques.md (mention)
 - → docs/testing/dev-stubs.md (mention)
 - → docs/testing/smoke.md (mention)
-- → docs/testing/field-testing.md (mention)
 - → docs/reports/knowledge-taxonomy-catalog-2026-02-23.md (mention)
 - → docs/guides.md (mention)
 - → docs/questions.md (mention)
@@ -7647,7 +7640,7 @@ References:
 Title: "Mobile device token: replace `?mobileToken=` with a box-scoped session cookie" | 513 lines | shipped history | implemented
 
 Referenced by:
-- docs/mobile-contract.md:1794 (mention) — `docs/implemented-plans/mobile-token-handshake.md`.
+- docs/mobile-contract.md:1792 (mention) — `docs/implemented-plans/mobile-token-handshake.md`.
 - ../issues/closed/bugs/2026-07-17-mobile-token-in-url-query.md:11 (mention) — `../../../beebox/docs/implemented-plans/mobile-token-handshake.md`. The query-param carrier is gone: the
 - ../issues/closed/code-quality/2026-07-17-mobile-auth-parser-plumbing-cleanups.md:13 (mention) — `../../../beebox/docs/implemented-plans/mobile-token-handshake.md`; the single resolver every mobile
 - ../issues/closed/decisions/2026-07-19-boxes-share-one-origin.md:42 (mention) — The mobile-token work (`docs/implemented-plans/mobile-token-handshake.md`) ran into this and deliberately
@@ -8889,6 +8882,7 @@ Referenced by:
 - ../issues/closed/bugs/2026-09-03-rename-left-old-gitignore-boxes-commit-state-dir.md:31 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/closed/bugs/2026-09-05-background-url-check-spins-forever-after-commit.md:29 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/closed/code-quality/2026-07-06-chat-session-shared-core.md:13 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
+- ../issues/closed/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md:14 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/closed/code-quality/2026-09-27-convert-test-ts-files-to-doctests.md:12 (mention) — Superseded by the opposite decision: `beebox/docs/implemented-plans/retire-doctest.md` converted every doctest to a `.te
 - ../issues/closed/code-quality/2026-10-08-landmark-menu-ssr-layout-effect-warning.md:13 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/closed/code-quality/2026-10-08-test-volume-sweep.md:14 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
@@ -8901,7 +8895,6 @@ Referenced by:
 - ../issues/code-quality/2026-08-07-no-socket-level-ws-auth-test.md:10 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/code-quality/2026-08-09-src-untested-by-import.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/code-quality/2026-08-09-test-suite-per-file-cost-floor.md:12 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
-- ../issues/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/code-quality/2026-10-08-remove-tests-that-never-earn-their-keep.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/code-quality/2026-10-09-retire-claude-md-box-compat.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/code-quality/2026-10-13-try-ai-deslop-rules-and-lint-doctest-code.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
@@ -9915,7 +9908,7 @@ References:
 Title: "Simulated time for journey walk boxes" | 228 lines | shipped history | implemented
 
 Referenced by:
-- test/user-stories/journeys/README.md:173 (link) — ([plan](../../../docs/implemented-plans/walk-simulated-time.md)).
+- test/user-stories/journeys/README.md:174 (link) — ([plan](../../../docs/implemented-plans/walk-simulated-time.md)).
 
 References:
 - → ../issues/closed/features/2026-10-22-journey-walker-gets-simulated-notifications.md (link)
@@ -11116,13 +11109,15 @@ References:
 - → docs/connectors.md (mention)
 - → docs/connectors/gmail.md (mention)
 
-#### docs/plans/field-tests-into-journeys.md **[ORPHAN]**
+#### docs/plans/field-tests-into-journeys.md
 
-Title: "Field tests into journeys" | 215 lines | proposal | draft
+Title: "Field tests into journeys" | 215 lines | proposal | active
+
+Referenced by:
+- ../issues/closed/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md:12 (link) — **Closed (2026-12-23):** the field-test harness was removed ([plan](../../../beebox/docs/plans/field-tests-into-journeys
 
 References:
-- → ../issues/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md (frontmatter)
-- → docs/testing/field-testing.md (mention)
+- → ../issues/closed/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md (frontmatter)
 - → docs/testing.md (mention)
 - → docs/server/operations.md (mention)
 
@@ -11447,7 +11442,7 @@ References:
 Title: "iOS Companion — follow-up code review (2026-07-17)" | 157 lines | proposal | active
 
 Referenced by:
-- docs/mobile-contract.md:1788 (mention) — reproduction, proposed fixes) is in `docs/plans/ios-companion-review-2026-07-17.md`.
+- docs/mobile-contract.md:1786 (mention) — reproduction, proposed fixes) is in `docs/plans/ios-companion-review-2026-07-17.md`.
 - docs/plans/android-companion-app.md:40 (mention) — `docs/plans/ios-companion-review-2026-07-17.md`. This plan ports the iOS
 - docs/plans/ios-companion-review-2026-07-09.md:11 (mention) — **Superseded:** follow-up review at `ios-companion-review-2026-07-17.md` (2026-07-17) — most iOS findings closed by the
 - ../issues/bugs/2026-07-17-ios-pairing-flow-robustness.md:6 (mention) — discovered-in: 2026-07-17 iOS companion review — beebox/docs/plans/ios-companion-review-2026-07-17.md
@@ -11877,6 +11872,7 @@ References:
 Title: "Remove bulk upload; the iPhone attaches photos to the message" | 223 lines | proposal | draft
 
 Referenced by:
+- docs/mobile-parity.md:28 (link) — | Bulk file-upload batch (`<upload>` message → chat-agent filing) | removed 2026-12-23 — photos past the inline limit ar
 - ../issues/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md:21 (link) — [the bulk-upload plan](../../beebox/docs/plans/remove-bulk-upload.md) and can
 
 References:
@@ -13242,20 +13238,6 @@ References:
 - → docs/chat/composer.md (link)
 - → docs/chat/scroll.md (link)
 
-#### docs/testing/field-testing.md
-
-Title: "Field tests" | 55 lines | current reference
-
-Referenced by:
-- docs/implemented-plans/agent-field-tests.md:9 (link) — **Current operation:** see the [field-testing runbook](../testing/field-testing.md).
-- docs/implemented-plans/doc-structure.md:310 (mention) — field-testing.md       is it discoverable end to end through the real UI?
-- docs/plans/field-tests-into-journeys.md:132 (mention) — and `docs/testing/field-testing.md`. Then their mentions: `surface-data.ts`,
-- docs/testing.md:56 (link) — | [Field tests](testing/field-testing.md) | Is it discoverable and usable end to end, through the real UI? | no | expens
-- ../dev/devprocess-talk/reports/sweep-quality.md:127 (mention) — - **Lives in (historical):** `src/scenario/` (deleted); successor `beebox/src/field-test/`, `beebox/field-tests/*/scenar
-
-References:
-- → docs/implemented-plans/agent-field-tests.md (link)
-
 #### docs/testing/knowledge-audits.md
 
 Title: "Knowledge audits" | 290 lines | current reference
@@ -13693,29 +13675,6 @@ References:
 - → docs/box/publishing.md (mention)
 - → frontend.md (mention)
 - → docs/implemented-plans/box-view-guidance-and-checks.md (mention)
-
-### field-tests/onboarding-first-days/
-
-#### field-tests/onboarding-first-days/persona.md **[ORPHAN]**
-
-Title: "Priya Marlowe" | 22 lines
-
-No references in or out.
-
-#### field-tests/onboarding-first-days/README.md **[ORPHAN]**
-
-Title: "onboarding-first-days" | 60 lines
-
-References:
-- → docs/implemented-plans/agent-field-tests.md (mention)
-
-### field-tests/spine/
-
-#### field-tests/spine/persona.md **[ORPHAN]**
-
-Title: "Priya Marlowe" | 22 lines
-
-No references in or out.
 
 ### src/connectors/
 
@@ -14308,7 +14267,7 @@ Referenced by:
 - test/plugins/courseware/journeys/D-chemistry/reports/2026-10-08.md:168 (mention) — - **H5 — prepare's provisioning check failed on the warm worktree server.** Already known; a worktree cold start fixed i
 - test/user-stories/journeys/B-inventory/reports/2026-10-08.md:219 (mention) — | R10 | `after-action.md` says the browse key is not the box owner and that `prepare.ts` reports `captureBlind`. Both ar
 - test/user-stories/journeys/C-reconnecting/reports/2026-10-08.md:158 (mention) — - **Stale after-action guidance.** `after-action.md` step 3 says the browse
-- test/user-stories/journeys/README.md:85 (link) — Then read the walk and write it up — **[after-action.md](after-action.md)** is the
+- test/user-stories/journeys/README.md:86 (link) — Then read the walk and write it up — **[after-action.md](after-action.md)** is the
 - ../dev/devprocess-talk/chunks/after-action-verify.md:5 (mention) — source: beebox/test/user-stories/journeys/after-action.md (42a74680b); slide 01d
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:142 (mention) — - **Lives in:** `beebox/test/user-stories/journeys/after-action.md`, `collect.ts`; reports under `<journey>/reports/`; `
 - ../dev/devprocess-talk/slides/01d-after-action-rule.md:19 (mention) — Path: beebox/test/user-stories/journeys/after-action.md, commit 42a74680b. Reports now also get a cross-model review bef
@@ -14322,9 +14281,10 @@ References:
 
 #### test/user-stories/journeys/README.md
 
-Title: "Journeys" | 177 lines
+Title: "Journeys" | 186 lines
 
 Referenced by:
+- docs/testing.md:56 (link) — | [Journeys](../test/user-stories/journeys/README.md) | Is it discoverable and usable end to end, by someone with a goal
 - ../dev/journeys/overview.md:5 (link) — Sources: [the design plan](../../beebox/docs/plans/user-story-journeys.md), [the journeys README](../../beebox/test/user
 - ../issues/bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md:80 (mention) — Seen again in [D](../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09.md) (H1) and [A](../../be
 
@@ -14338,14 +14298,14 @@ References:
 
 #### test/user-stories/journeys/walker-prompt.md
 
-Title: "You are trying out an app" | 234 lines
+Title: "You are trying out an app" | 236 lines
 
 Referenced by:
 - docs/implemented-plans/journey-simulated-notifications.md:38 (mention) — - **Do not invent events** (`beebox/test/user-stories/journeys/walker-prompt.md`, "Do not invent events"). Moving time i
 - test/user-stories/journeys/B-inventory/reports/2026-10-08-2.md:195 (mention) — them, and show an absolute path in the `walker-prompt.md` example. Fixed:
 - test/user-stories/journeys/C-reconnecting/reports/2026-10-22.md:135 (mention) — - **H4 — the walker invents off-screen events.** D1–D5. The walker prompt has no rule against it. D4 removed the Bram un
 - test/user-stories/journeys/I-deciding/reports/2026-10-22.md:150 (mention) — - **H1 — the situation leaves country, shops and household unstated, and the walker invents them silently.** The walker
-- test/user-stories/journeys/README.md:65 (mention) — places the assets, composes the prompt from `walker-prompt.md`, and snapshots the box
+- test/user-stories/journeys/README.md:66 (mention) — places the assets, composes the prompt from `walker-prompt.md`, and snapshots the box
 - ../dev/devprocess-talk/chunks/walker-props-prompt.md:5 (mention) — source: beebox/test/user-stories/journeys/walker-prompt.md (260955f1d); slide 01b
 - ../dev/journeys/overview.md:5 (link) — Sources: [the design plan](../../beebox/docs/plans/user-story-journeys.md), [the journeys README](../../beebox/test/user
 - ../dev/journeys/reports/sweep-walks.md:22 (mention) — | **One sentence of knowledge.** "That this is an AI-powered app for organizing their life. That is the whole briefing"
@@ -14360,7 +14320,7 @@ Title: "A-lending, 2026-08-25" | 107 lines
 
 Referenced by:
 - test/user-stories/journeys/A-lending/reports/2026-09-21-recovery.md:11 (link) — The [original report](2026-08-25.md) and journey definition are now under
-- test/user-stories/journeys/README.md:175 (link) — served. The recovered [lending report](A-lending/reports/2026-08-25.md) observed
+- test/user-stories/journeys/README.md:184 (link) — served. The recovered [lending report](A-lending/reports/2026-08-25.md) observed
 - ../dev/journeys/reports/sweep-issues.md:102 (mention) — | `2026-08-23-auth-preflight-blocks-new-chats-when-claude-not-on-path` | BUG | 08-23 | 08-29 | 6 | impl. | `ba64fc852` (
 - ../dev/journeys/reports/sweep-walks.md:25 (mention) — | **No self-judged success.** "They do not judge their own success. `collect.ts` reads the box to see what actually land
 

@@ -1,13 +1,12 @@
 /**
- * Inbound-email fixtures (`plan:agent-field-tests`, Track 1).
+ * Inbound-email fixtures (`plan:field-tests-into-journeys`).
  *
- * A scenario's `emails/<name>.yaml` describes one message the way a person
+ * A journey's email file describes one message the way a person
  * would — who it is from, what it says, what is attached — and this module
  * turns it into the Gmail API shape the fake serves and
  * `connectors/gmail-mime.ts` parses. Authors never write a MIME tree.
  *
  * ```yaml
- * # emails/dentist-reminder.yaml
  * id: dentist-reminder          # optional; defaults to the filename stem
  * threadId: t-dentist           # optional; defaults to `t-<id>`
  * from: Bright Smiles Dental <appointments@example.com>
@@ -34,23 +33,23 @@
 
 import * as path from "node:path";
 import { readFile } from "node:fs/promises";
-import { parseYaml } from "../lib/read-yaml.js";
+import { parseYaml } from "../../lib/read-yaml.js";
 import { z } from "zod";
-import { errorMessage } from "../shared/error-guards.js";
-import { getBoxTime } from "../lib/time.js";
+import { errorMessage } from "../../shared/error-guards.js";
+import { getBoxTime } from "../../lib/time.js";
 import type {
   GmailAttachmentData,
   GmailBody,
   GmailMessage,
   GmailPayload,
-} from "../services/google-gmail-types.js";
+} from "../google-gmail-types.js";
 
 /** Message ids become the `Message-ID` header and part of a card's name, so
  *  they stay to what both accept — no spaces, no angle brackets, no slashes. */
 const ID_PATTERN = /^[\w.-]+$/;
 
 /** Strict base64: `Buffer.from(x, "base64")` silently skips anything it does
- *  not recognize, which would hand a scenario author corrupt attachment bytes
+ *  not recognize, which would hand a fixture author corrupt attachment bytes
  *  and no error. */
 const BASE64_PATTERN = /^(?:[\d+/A-Za-z]{4})*(?:[\d+/A-Za-z]{2}==|[\d+/A-Za-z]{3}=)?$/;
 
@@ -141,10 +140,9 @@ async function readFixtureFile(fixturePath: string): Promise<z.infer<typeof Emai
 
 export interface LoadEmailFixtureOptions {
   /**
-   * What "now" means for a fixture with no `date:`. The harness passes the
-   * run's SIMULATED clock, which its own process does not share — a message
-   * that arrives on today's real date during a run set in August is mail the
-   * box will sort under the wrong day. Defaults to the box clock.
+   * What "now" means for a fixture with no `date:`. A journey passes the box's
+   * simulated time, which its own process does not share. Defaults to the box
+   * clock.
    */
   now?: Date | undefined;
 }

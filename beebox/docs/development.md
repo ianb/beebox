@@ -16,7 +16,7 @@ rule that nothing learned on a real box reaches this repository unscrubbed.
 
 **[Testing](testing.md)** has the philosophy and one page per verification
 instrument: tests with typed fakes for every external service, the smoke
-walk that boots a real box before a merge, browser tours, field tests, and
+walk that boots a real box before a merge, browser tours, journeys, and
 the two that test agents rather than code, knowledge audits and session
 critiques.
 

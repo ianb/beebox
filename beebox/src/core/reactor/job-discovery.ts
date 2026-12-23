@@ -68,7 +68,7 @@ export async function findJobCards(
     // jobs/ may not exist yet (fresh box, or no jobs produced) — treat as
     // no pending jobs rather than an error. Any other failure is different in
     // kind: the queue may be full of work nobody can see, and every caller
-    // (the reactor, the stalled-jobs health check, field-test quiescence)
+    // (the reactor, the stalled-jobs health check, a journey's mail check)
     // reads the empty result as "nothing pending". Say so.
     if (errnoCode(e) !== "ENOENT") {
       console.warn(`findJobCards: cannot read ${jobsDir}, treating as empty:`, e);

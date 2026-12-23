@@ -48,7 +48,6 @@ export const VERB_COMMANDS = defineRegistry<CommandLoader>({
     doctor: async () => (await import("./commands/doctor.js")).doctorCommand,
     drive: async () => (await import("./commands/drive/command.js")).driveCommand,
     extfile: async () => (await import("./commands/extfile.js")).extfileCommand,
-    fieldTest: async () => (await import("./commands/field-test.js")).fieldTestCommand,
     finalize: async () => (await import("./commands/finalize.js")).finalizeCommand,
     finish: async () => (await import("./commands/finish.js")).finishCommand,
     forceWakeup: async () => (await import("./commands/force-wakeup.js")).forceWakeupCommand,

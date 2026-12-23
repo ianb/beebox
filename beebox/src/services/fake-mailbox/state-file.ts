@@ -1,5 +1,6 @@
 /**
- * File-backed fake Gmail state (`plan:agent-field-tests`, Track 1).
+ * A fake mailbox in a file, for journeys whose person gets mail
+ * (`plan:field-tests-into-journeys`).
  *
  * Email intake happens in CLI SUBPROCESSES (`bbx wakeup` → connector sync →
  * intake → reactor), so the in-process injection
@@ -17,25 +18,24 @@
  * `historyId`, `oldestValidHistoryId` and `historyRecords` therefore travel in
  * the file, and a fake rebuilt from it continues exactly where the file says.
  *
- * The fake never writes back — a run mutates the mailbox through
- * {@link appendMessageToState} (`bbx field-test inject-email`) and the connector
- * only reads.
+ * The fake never writes back: a journey adds mail through
+ * {@link appendMessageToState} and the connector only reads.
  */
 
 import { readFile } from "node:fs/promises";
 import { z } from "zod";
-import { writeFileAtomic } from "../lib/atomic-write.js";
-import { errorMessage, errnoCode } from "../shared/error-guards.js";
+import { writeFileAtomic } from "../../lib/atomic-write.js";
+import { errorMessage, errnoCode } from "../../shared/error-guards.js";
 import {
   createFakeGoogleGmail,
   type FakeGoogleGmailService,
-} from "../services/google-gmail-fake/core.js";
+} from "../google-gmail-fake/core.js";
 import type {
   GmailAttachmentData,
   GmailHistoryRecord,
   GmailLabel,
   GmailMessage,
-} from "../services/google-gmail-types.js";
+} from "../google-gmail-types.js";
 
 /** Bumped only for a breaking change to the document shape. A run's state file
  *  is disposable, so there is no migration path — an old file is rejected. */
@@ -204,7 +204,7 @@ export function createFakeGmailFromState(state: FakeGmailState): FakeGoogleGmail
 /**
  * Append one message plus its `messagesAdded` history record at a fresh
  * checkpoint — the file-level equivalent of the fake's `addMessage()`, and the
- * only way mail "arrives" in a field run.
+ * only way mail "arrives".
  */
 export function appendMessageToState(opts: {
   state: FakeGmailState;
@@ -233,8 +233,7 @@ export function appendMessageToState(opts: {
   // A label the mailbox has never seen is registered here rather than left
   // dangling: `label:` rule queries resolve NAMES through `listLabels()`, so an
   // unregistered `INBOX` would make every such rule silently match nothing —
-  // the exact "mail stops arriving and sync still says success" failure the
-  // tier exists to catch.
+  // and mail would stop arriving while sync still says success.
   const known = new Set(state.labels.map((label) => label.id));
   const labels = [
     ...state.labels,

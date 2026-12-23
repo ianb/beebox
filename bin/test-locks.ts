@@ -15,7 +15,7 @@
 import { linkSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { errnoCode } from "../beebox/src/shared/error-guards.js";
-import { pidAlive } from "../beebox/src/hub/child-process-utils.js";
+import { pidAlive } from "../beebox/src/hub/supervisor/child-process-utils.js";
 import { bootTimeMs } from "./lib/schedules-store.js";
 
 export type Tier = "ordinary" | "careful";

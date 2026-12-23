@@ -286,7 +286,15 @@ function parseTier(flags: string[]): Tier | null {
   return value === "ordinary" || value === "careful" ? value : null;
 }
 
-export async function main(argv: string[]): Promise<void> {
+export /**
+ * An empty careful list is a tier with nothing in it, not a mistake: the nightly
+ * run asks for the tier every time, and exit 0 is its "this tier passed".
+ */
+function isEmptyTierRun(input: { tier: string; careful: string[]; command: string[] }): boolean {
+  return input.tier === "careful" && input.careful.length === 0 && input.command.length === 1;
+}
+
+async function main(argv: string[]): Promise<void> {
   const [subcommand, ...rest] = argv;
   if (subcommand === "run") {
     const sepIndex = rest.indexOf("--");
@@ -308,12 +316,12 @@ export async function main(argv: string[]): Promise<void> {
     // that expands to nothing would leave a bare `tap` running everything.
     let command: string[];
     try {
-      command = tierCommand({
-        command: given,
-        tier,
-        taprcFiles: taprcTestFiles(PACKAGE_ROOT),
-        careful: readCarefulList(),
-      });
+      const careful = readCarefulList();
+      if (isEmptyTierRun({ tier, careful, command: given })) {
+        console.log("test-ledger: the careful tier lists no files; nothing to run");
+        return;
+      }
+      command = tierCommand({ command: given, tier, taprcFiles: taprcTestFiles(PACKAGE_ROOT), careful });
     } catch (e) {
       if (!(e instanceof TierListError)) throw e;
       console.error(`test-ledger: ${e.message}`);

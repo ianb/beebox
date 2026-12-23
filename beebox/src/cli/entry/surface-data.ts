@@ -201,9 +201,8 @@ export const SURFACE: readonly SurfaceEntry[] = [
     audience: "engine",
     reason: "the stock process-retrospective procedure's precheck and scan; the agent's side is the reports it writes",
   },
-  { name: "reactor", audience: "engine", reason: "wakeup processes jobs in-process; the verb serves the field test and user-story journeys" },
+  { name: "reactor", audience: "engine", reason: "wakeup processes jobs in-process; the verb serves the user-story journeys" },
   { name: "finalize", audience: "engine", reason: "the reactor spawns it after its last cycle (src/core/reactor/engine/subprocess.ts)" },
   { name: "usage", audience: "engine", reason: "a token report for a person; no agent task reads it" },
   { name: "pairing", audience: "engine", reason: "registers a stand-in phone for a developer testing push (docs/notifications.md)" },
-  { name: "field-test", audience: "engine", reason: "the agent field-test harness, run by a developer in this repo" },
 ];
