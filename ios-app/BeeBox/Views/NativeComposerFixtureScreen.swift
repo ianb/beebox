@@ -239,12 +239,12 @@ struct NativeComposerFixtureScreen: View {
         for file in draft.files {
             try? await repository.savePayload(Data("fixture file".utf8), filename: file.filename, boxID: box.id)
         }
-        try? await repository.save(draft, boxID: box.id, scope: draftStore.scope)
         try? await repository.savePendingEmissions(fixturePending, boxID: box.id)
         if fixtureVoicePreparations.isEmpty == false {
             try? await repository.saveVoicePreparations(fixtureVoicePreparations, boxID: box.id)
         }
-        await draftStore.activate(boxID: box.id)
+        // Not saved and activated: a relaunch would start uploading the
+        // fixture's unfinished files.
         draftStore.replaceForFixture(draft, boxID: box.id)
         await pendingStore.activate(boxID: box.id)
     }

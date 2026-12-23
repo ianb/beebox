@@ -1709,10 +1709,10 @@ final class ComposerImageOriginalTests: XCTestCase {
         let originalBytes = await store.imageOriginalData(for: imported, boxID: boxID)
         XCTAssertEqual(originalBytes, Data("original".utf8))
 
-        await store.setImageOriginalProgress(id: begun.id, progress: 0.5, boxID: boxID)
+        await store.setImageOriginalProgress(filename: begun.filename, progress: 0.5, boxID: boxID)
         XCTAssertEqual(store.draft.images.first?.original?.state, .uploading(progress: 0.5))
 
-        await store.markImageOriginalUploaded(id: begun.id, path: "_tmp/original.heic", boxID: boxID)
+        await store.markImageOriginalUploaded(filename: begun.filename, path: "_tmp/original.heic", boxID: boxID)
         let uploaded = try XCTUnwrap(store.draft.images.first)
         XCTAssertEqual(uploaded.original?.state, .uploaded(path: "_tmp/original.heic"))
         XCTAssertEqual(uploaded.payloadFilenames, [uploaded.filename])
@@ -1829,7 +1829,7 @@ final class ComposerImageOriginalTests: XCTestCase {
             return value
         }
         func blocks(_ draft: ComposerDraft) -> Bool {
-            ComposerSendBlocker.blockers(isPreparingSend: false, isDraftReady: true, draft: draft).isEmpty == false
+            ComposerSendBlocker.blockers(isPreparingSend: false, isDraftReady: true, isAdding: false, draft: draft).isEmpty == false
         }
         let source = "image-source-1.heic"
         XCTAssertFalse(blocks(draft(nil)))
@@ -1924,7 +1924,7 @@ final class ComposerImageOriginalTests: XCTestCase {
         )
         XCTAssertTrue(relaunched.resumableImageOriginals().isEmpty)
         XCTAssertEqual(
-            ComposerSendBlocker.blockers(isPreparingSend: false, isDraftReady: true, draft: relaunched.draft),
+            ComposerSendBlocker.blockers(isPreparingSend: false, isDraftReady: true, isAdding: false, draft: relaunched.draft),
             []
         )
     }

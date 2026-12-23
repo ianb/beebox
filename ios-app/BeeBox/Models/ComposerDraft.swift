@@ -471,6 +471,7 @@ enum ComposerDraftMutation: Equatable, Sendable {
     case addFile(DraftFile, afterFileID: Int? = nil)
     case beginPhotoImport(id: UUID, count: Int)
     case finishPhoto(added: Bool)
+    case endPhotoImport
     case addSelection(DraftSelection)
     case updateFile(DraftFile)
     case updateImage(DraftImage)
@@ -517,6 +518,8 @@ enum ComposerDraftReducer {
             photoImport.finished += 1
             photoImport.added += added ? 1 : 0
             draft.photoImport = photoImport.finished < photoImport.picked ? photoImport : nil
+        case .endPhotoImport:
+            draft.photoImport = nil
         case .addSelection(let selection):
             draft.selections.append(selection)
             draft.nextSelectionID = max(draft.nextSelectionID, selection.id + 1)

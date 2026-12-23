@@ -238,7 +238,10 @@ struct NativeComposerView: View {
             }
         }
         .onChange(of: selectedPhotoItems) { _, newValue in
-            Task {
+            guard newValue.isEmpty == false else {
+                return
+            }
+            draftStore.add { _ in
                 await loadPhotos(from: newValue)
             }
         }
@@ -252,9 +255,6 @@ struct NativeComposerView: View {
                 return
             }
             uploadWaitingFiles()
-            Task {
-                await resumeInterruptedImageOriginals()
-            }
         }
         .onChange(of: locationShareResult) { _, result in
             guard sendsToConversation, let result else {
@@ -270,8 +270,8 @@ struct NativeComposerView: View {
                 statusText = result.message ?? "The visible chat could not be captured."
                 return
             }
-            Task {
-                await appendImage(data: data, sourceMimeType: "image/png")
+            draftStore.add { addID in
+                await appendImage(data: data, sourceMimeType: "image/png", addID: addID)
                 statusText = nil
             }
         }
@@ -309,8 +309,8 @@ struct NativeComposerView: View {
         .fullScreenCover(isPresented: $showingCamera) {
             CameraImagePicker { image in
                 showingCamera = false
-                Task {
-                    await appendCameraImage(image)
+                draftStore.add { addID in
+                    await appendCameraImage(image, addID: addID)
                 }
             } onCancel: {
                 showingCamera = false
@@ -328,8 +328,8 @@ struct NativeComposerView: View {
             guard case .success(let urls) = result else {
                 return
             }
-            Task {
-                await importFiles(urls)
+            draftStore.add { addID in
+                await importFiles(urls, addID: addID)
             }
         }
         .sheet(item: $detailedSelection) { selection in
@@ -340,9 +340,16 @@ struct NativeComposerView: View {
     private var composerSurface: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let visibleStatusText {
-                Text(visibleStatusText)
+                HStack(spacing: 8) {
+                    Text(visibleStatusText)
+                        .foregroundStyle(.secondary)
+                    if draftStore.draft.photoImport != nil {
+                        Button("Cancel", action: cancelPhotoImport)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .accessibilityLabel("Stop adding photos")
+                    }
+                }
                     .font(.caption)
-                    .foregroundStyle(.secondary)
                     .padding(.horizontal, 14)
                     .padding(.top, 8)
             }
@@ -522,6 +529,7 @@ struct NativeComposerView: View {
             ?? dictation.preparationMessage
             ?? statusText
             ?? photoImportText
+            ?? (draftStore.isAdding ? "Adding attachment…" : nil)
             ?? draftStore.restoreNotice
             ?? (sendsToConversation ? pendingStore.notice : nil)
     }
@@ -738,8 +746,7 @@ struct NativeComposerView: View {
 
     private func send() {
         let message = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        draftStore.requeueExpiredFiles()
-        let blockers = sendBlockers
+        let blockers = draftStore.blockers(for: .send, isPreparingSend: isPreparingSend)
         guard blockers.isEmpty else {
             statusText = ComposerSendBlocker.refusalStatus(for: blockers)
             return
@@ -966,10 +973,7 @@ struct NativeComposerView: View {
         // draft or the dictation is consumed: a message saved with an
         // unfinished file could never be delivered, and it would hold up every
         // message after it. The other commands stop only for the lock.
-        if intent.action.commitsKeywordSubstitution {
-            draftStore.requeueExpiredFiles()
-        }
-        let blockers = ComposerSendBlocker.blocking(intent.action, blockers: sendBlockers)
+        let blockers = draftStore.blockers(for: intent.action, isPreparingSend: isPreparingSend)
         if blockers.isEmpty == false {
             // The tag substitution is still held inside `dictation` — nothing of
             // this command has touched the composer, and dropping it here is what
@@ -1379,11 +1383,7 @@ struct NativeComposerView: View {
 
     /// Everything that keeps this draft from being sent, tapped or spoken.
     private var sendBlockers: [ComposerSendBlocker] {
-        ComposerSendBlocker.blockers(
-            isPreparingSend: isPreparingSend,
-            isDraftReady: draftStore.isReady,
-            draft: draftStore.draft
-        )
+        draftStore.sendBlockers(isPreparingSend: isPreparingSend)
     }
 
     /// Gates only the TEXT SURFACE.
@@ -1585,6 +1585,7 @@ struct NativeComposerView: View {
             && draftStore.draft.files.isEmpty
             && draftStore.draft.selections.isEmpty
             && draftStore.draft.photoImport == nil
+            && draftStore.isAdding == false
     }
 
     private func retryPendingEmission(_ emission: PendingEmission) {
@@ -1632,9 +1633,6 @@ struct NativeComposerView: View {
     }
 
     private func loadPhotos(from items: [PhotosPickerItem]) async {
-        guard items.isEmpty == false else {
-            return
-        }
         selectedPhotoItems = []
         statusText = nil
         let outcome = await draftStore.importPhotos(count: items.count) { index in
@@ -1647,6 +1645,14 @@ struct NativeComposerView: View {
         for image in outcome.images
         where draftStore.draft.images.contains(where: { $0.filename == image.filename }) {
             await processImage(image)
+        }
+    }
+
+    private func cancelPhotoImport() {
+        Task {
+            if let status = await draftStore.cancelPhotoImport() {
+                statusText = status
+            }
         }
     }
 
@@ -1673,8 +1679,8 @@ struct NativeComposerView: View {
     private func pasteImage() {
         showingActions = false
         if let pngData = UIPasteboard.general.data(forPasteboardType: UTType.png.identifier) {
-            Task {
-                await appendImage(data: pngData, sourceMimeType: "image/png")
+            draftStore.add { addID in
+                await appendImage(data: pngData, sourceMimeType: "image/png", addID: addID)
             }
             return
         }
@@ -1682,8 +1688,8 @@ struct NativeComposerView: View {
             statusText = "The clipboard does not contain an image."
             return
         }
-        Task {
-            await appendCameraImage(image)
+        draftStore.add { addID in
+            await appendCameraImage(image, addID: addID)
         }
     }
 
@@ -1700,14 +1706,14 @@ struct NativeComposerView: View {
         onTakeScreenshot()
     }
 
-    private func importFiles(_ urls: [URL]) async {
+    private func importFiles(_ urls: [URL], addID: UUID) async {
         for url in urls {
-            await importFile(url)
+            await importFile(url, addID: addID)
         }
         uploadWaitingFiles()
     }
 
-    private func importFile(_ url: URL) async {
+    private func importFile(_ url: URL, addID: UUID) async {
         let accessed = url.startAccessingSecurityScopedResource()
         defer {
             if accessed {
@@ -1727,7 +1733,8 @@ struct NativeComposerView: View {
                 from: url,
                 originalName: name,
                 mimeType: mimeType,
-                size: size
+                size: size,
+                addID: addID
             )
         } catch {
             statusText = "File could not be imported: \(error.localizedDescription)"
@@ -1742,11 +1749,11 @@ struct NativeComposerView: View {
 
     private func uploadWaitingFiles() {
         let api = ChatAPI(box: box)
-        draftStore.uploadWaitingFiles(boxID: box.id) { file, data, batch, onProgress in
+        draftStore.uploadWaitingFiles(boxID: box.id) { name, mimeType, data, batch, onProgress in
             try await api.uploadFile(
                 data: data,
-                filename: file.originalName,
-                mimeType: file.mimetype,
+                filename: name,
+                mimeType: mimeType,
                 batch: batch,
                 onProgress: onProgress
             )
@@ -1778,16 +1785,16 @@ struct NativeComposerView: View {
         onToggleLocationSharing()
     }
 
-    private func appendCameraImage(_ image: UIImage) async {
+    private func appendCameraImage(_ image: UIImage, addID: UUID) async {
         guard let sourceData = image.jpegData(compressionQuality: 1) else {
             statusText = "The camera image could not be prepared."
             return
         }
-        await appendImage(data: sourceData, sourceMimeType: "image/jpeg")
+        await appendImage(data: sourceData, sourceMimeType: "image/jpeg", addID: addID)
     }
 
-    private func appendImage(data: Data, sourceMimeType: String) async {
-        guard let image = await draftStore.beginImageImport(data: data, mimeType: sourceMimeType) else {
+    private func appendImage(data: Data, sourceMimeType: String, addID: UUID) async {
+        guard let image = await draftStore.beginImageImport(data: data, mimeType: sourceMimeType, addID: addID) else {
             return
         }
         await processImage(image)
@@ -1821,89 +1828,18 @@ struct NativeComposerView: View {
             )
             return
         }
-        // The returned image carries `original`; the local value predates it.
-        guard let imported = await draftStore.completeImageImport(
+        guard await draftStore.completeImageImport(
             id: image.id,
             data: encoded.data,
             mimeType: encoded.mimeType,
             fileExtension: encoded.fileExtension,
             boxID: box.id
-        ) else {
+        ) != nil else {
             return
         }
-        await uploadImageOriginal(imported)
+        uploadWaitingFiles()
     }
 
-    /// Start an original's upload again for every image whose bytes survived an
-    /// interrupted one. The request cannot be resumed, but the payload is still
-    /// on disk, so it can be repeated.
-    private func resumeInterruptedImageOriginals() async {
-        for image in draftStore.resumableImageOriginals() {
-            await uploadImageOriginal(image)
-        }
-    }
-
-    /// Upload the image's ORIGINAL bytes so the agent gets a file, mirroring
-    /// a file attachment. A failure here never blocks the send: the inline copy
-    /// is the primary payload and the message simply carries no path.
-    private func uploadImageOriginal(_ image: DraftImage) async {
-        guard let original = image.original else {
-            return
-        }
-        await draftStore.setImageOriginalState(
-            id: image.id,
-            state: .uploading(progress: 0),
-            boxID: box.id
-        )
-        guard let data = await draftStore.imageOriginalData(for: image, boxID: box.id) else {
-            await draftStore.setImageOriginalState(
-                id: image.id,
-                state: .failed(message: "The original image data is missing."),
-                boxID: box.id
-            )
-            BoxLog.warn(
-                "image original payload missing imageID=\(image.id)",
-                category: .composer,
-                targetBoxID: box.id
-            )
-            return
-        }
-        let batch = await draftStore.ensureUploadBatchID(boxID: box.id)
-        do {
-            let uploaded = try await ChatAPI(box: box).uploadFile(
-                data: data,
-                filename: original.filename,
-                mimeType: original.mimeType,
-                batch: batch,
-                onProgress: { progress in
-                    Task {
-                        await draftStore.setImageOriginalProgress(
-                            id: image.id,
-                            progress: progress,
-                            boxID: box.id
-                        )
-                    }
-                }
-            )
-            await draftStore.markImageOriginalUploaded(
-                id: image.id,
-                path: uploaded.path,
-                boxID: box.id
-            )
-        } catch {
-            await draftStore.setImageOriginalState(
-                id: image.id,
-                state: .failed(message: error.localizedDescription),
-                boxID: box.id
-            )
-            BoxLog.warn(
-                "image original upload failed imageID=\(image.id) bytes=\(data.count)"
-                    + " mime=\(original.mimeType): \(error.localizedDescription)",
-                category: .composer,
-                targetBoxID: box.id
-            )
-        }
-    }
 }
 
 enum HqFallbackDiagnostics {
@@ -1981,10 +1917,10 @@ enum ComposerSendBlocker: String, CaseIterable, Hashable {
     case draftNotReady
     /// An attachment needs the person: waiting will not finish it.
     case attachmentFailed
-    /// Picked photos are still being read, or an inline photo is processing.
+    /// An attachment is still being read into the draft, or an inline photo is processing.
     /// An inline photo whose original FAILED does not count: the message goes
     /// out with the pixels and no file line.
-    case photosLoading
+    case attachmentsLoading
     case filesUploading
 
     /// The composer itself is busy, so its controls stop too.
@@ -1995,6 +1931,7 @@ enum ComposerSendBlocker: String, CaseIterable, Hashable {
     static func blockers(
         isPreparingSend: Bool,
         isDraftReady: Bool,
+        isAdding: Bool,
         draft: ComposerDraft
     ) -> [ComposerSendBlocker] {
         var found: Set<ComposerSendBlocker> = []
@@ -2004,17 +1941,17 @@ enum ComposerSendBlocker: String, CaseIterable, Hashable {
         if isDraftReady == false {
             found.insert(.draftNotReady)
         }
-        if draft.photoImport != nil {
-            found.insert(.photosLoading)
+        if isAdding || draft.photoImport != nil {
+            found.insert(.attachmentsLoading)
         }
         for image in draft.images {
             switch image.state {
             case .local:
                 if case .uploading = image.original?.state {
-                    found.insert(.photosLoading)
+                    found.insert(.attachmentsLoading)
                 }
             case .uploading, .uploaded:
-                found.insert(.photosLoading)
+                found.insert(.attachmentsLoading)
             case .failed:
                 found.insert(.attachmentFailed)
             }
@@ -2051,8 +1988,8 @@ enum ComposerSendBlocker: String, CaseIterable, Hashable {
             "The draft has not finished loading — voice commands stay off until it does."
         case .attachmentFailed:
             "An attachment failed. Retry it or remove it, then send."
-        case .photosLoading:
-            "Photos are still being added — send when they finish."
+        case .attachmentsLoading:
+            "Attachments are still being added — send when they finish."
         case .filesUploading:
             "Files are still uploading — send when they finish."
         case nil:

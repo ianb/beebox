@@ -98,7 +98,7 @@ final class ComposerAttachmentTests: XCTestCase {
             }
         }
         try await waitUntil { firstRead.waiting == 1 }
-        XCTAssertEqual(blockers(store), [.photosLoading])
+        XCTAssertEqual(blockers(store), [.attachmentsLoading])
 
         firstRead.resumeNext(with: .success(()))
         let outcome = await importing.value
@@ -297,10 +297,198 @@ final class ComposerAttachmentTests: XCTestCase {
         XCTAssertNil(store.restoreNotice)
     }
 
+    /// The inline half of the same rule: the erased photo and the new one are
+    /// both `[image#1]`.
+    func testALateOriginalCannotReachAnotherMessagesPhoto() async throws {
+        let store = await makeStore()
+        let box = StubBox()
+        store.uploadWaitingFiles(boxID: boxID, using: box.upload)
+        let first = try await addInlinePhoto(to: store)
+        store.uploadWaitingFiles(boxID: boxID, using: box.upload)
+        try await waitUntil { box.gate.waiting == 1 }
+        await store.discardCurrentDraft()
+        let second = try await addInlinePhoto(to: store)
+        store.uploadWaitingFiles(boxID: boxID, using: box.upload)
+        try await waitUntil { box.gate.waiting == 2 }
+        XCTAssertEqual(first.id, second.id)
+
+        box.gate.resumeNext(with: .success(()))
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(store.draft.images.first?.original?.state, second.original?.state)
+        let bytes = await store.imageOriginalData(for: second, boxID: boxID)
+        XCTAssertNotNil(bytes)
+
+        box.gate.resumeNext(with: .success(()))
+        try await waitUntil { self.blockers(store).isEmpty }
+        let name = try XCTUnwrap(second.original?.filename)
+        XCTAssertTrue(store.draft.images.first?.original?.uploadedPath?.hasSuffix(name) == true)
+    }
+
+    func testALateCallFromAnotherBoxDoesNotStopThisQueue() async throws {
+        let store = await makeStore()
+        let otherBoxID = UUID()
+        await store.activate(boxID: otherBoxID)
+        for _ in 0..<3 {
+            _ = try await addFile(to: store)
+        }
+        let box = StubBox()
+        store.uploadWaitingFiles(boxID: otherBoxID, using: box.upload)
+        store.uploadWaitingFiles(boxID: boxID, using: StubBox().upload)
+
+        try await box.finishAll(3, in: store)
+        XCTAssertEqual(blockers(store), [])
+    }
+
+    func testTwoUploadsFinishingTogetherAfterABoxSwitchAreBothKept() async throws {
+        let store = await makeStore()
+        let box = StubBox()
+        _ = try await addFile(to: store)
+        _ = try await addFile(to: store)
+        store.uploadWaitingFiles(boxID: boxID, using: box.upload)
+        try await waitUntil { box.gate.waiting == 2 }
+        await store.activate(boxID: UUID())
+        box.gate.resumeNext(with: .success(()))
+        box.gate.resumeNext(with: .success(()))
+        try await Task.sleep(for: .milliseconds(200))
+
+        await store.activate(boxID: boxID)
+        XCTAssertEqual(blockers(store), [])
+        XCTAssertEqual(box.started.count, 2)
+    }
+
+    /// On a cold launch the draft is ready before the composer appears, so the
+    /// composer's first call must find the interrupted original.
+    func testAnInterruptedOriginalResumesWhenTheDraftWasAlreadyReady() async throws {
+        let store = await makeStore()
+        _ = try await addInlinePhoto(to: store)
+
+        let relaunched = await makeStore()
+        XCTAssertEqual(blockers(relaunched), [.attachmentsLoading])
+        let box = StubBox()
+        relaunched.uploadWaitingFiles(boxID: boxID, using: box.upload)
+        relaunched.uploadWaitingFiles(boxID: boxID, using: box.upload)
+        try await waitUntil { box.gate.waiting == 1 }
+        box.gate.resumeNext(with: .success(()))
+        try await waitUntil { self.blockers(relaunched).isEmpty }
+        XCTAssertEqual(box.started.count, 1)
+    }
+
+    // MARK: - Adds other than the photo library
+
+    func testSendIsBlockedFromTheMomentAPickerReturns() async throws {
+        let store = await makeStore()
+        store.setText("Caption")
+        let gate = Gate<Void>()
+        let source = try photo(0)
+        let adding = store.add { addID in
+            try? await gate.wait()
+            _ = await store.addFile(
+                from: source.url, originalName: "a.heic", mimeType: "image/heic", size: 7, addID: addID
+            )
+        }
+
+        // Nothing has run yet: this is the tap as the picker closes.
+        XCTAssertEqual(store.blockers(for: .send, isPreparingSend: false), [.attachmentsLoading])
+        XCTAssertEqual(store.blockers(for: .erase, isPreparingSend: false), [])
+
+        try await waitUntil { gate.waiting == 1 }
+        gate.resumeNext(with: .success(()))
+        await adding.value
+        XCTAssertEqual(store.blockers(for: .send, isPreparingSend: false), [.filesUploading])
+    }
+
+    func testAnAddThatOutlivesItsDraftIsDropped() async throws {
+        let store = await makeStore()
+        let gate = Gate<Void>()
+        let source = try photo(0)
+        let adding = store.add { addID in
+            try? await gate.wait()
+            _ = await store.addFile(
+                from: source.url, originalName: "a.heic", mimeType: "image/heic", size: 7, addID: addID
+            )
+        }
+        try await waitUntil { gate.waiting == 1 }
+        await store.discardCurrentDraft()
+        XCTAssertEqual(blockers(store), [])
+        gate.resumeNext(with: .success(()))
+        await adding.value
+        XCTAssertTrue(store.draft.files.isEmpty)
+    }
+
+    // MARK: - Canceling a stalled read
+
+    func testCancelingAStalledReadKeepsWhatArrivedAndFreesTheNextPick() async throws {
+        let store = await makeStore()
+        let stalled = Gate<Void>()
+        var ended = 0
+        Task {
+            _ = await store.importPhotos(count: 6) { index in
+                if index == 2 {
+                    try await stalled.wait()
+                }
+                return try self.photo(index)
+            }
+            ended += 1
+        }
+        try await waitUntil { stalled.waiting == 1 }
+        Task {
+            _ = await store.importPhotos(count: 2, read: self.photo)
+            ended += 1
+        }
+        try await waitUntil { store.draft.photoImport?.picked == 8 }
+
+        let status = await store.cancelPhotoImport()
+        XCTAssertEqual(status, "2 of 8 photos were added.")
+        try await waitUntil { ended == 2 }
+        XCTAssertEqual(store.draft.files.count, 2)
+        XCTAssertEqual(blockers(store), [.filesUploading])
+
+        // The library never answered, and the next pick does not care.
+        let next = await store.importPhotos(count: 4, read: photo)
+        XCTAssertNil(next.failureStatus)
+        XCTAssertEqual(store.draft.files.count, 6)
+
+        // An answer after all of that adds nothing.
+        stalled.resumeNext(with: .success(()))
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(store.draft.files.count, 6)
+    }
+
+    /// The photos read before the stall still have to be processed, so the
+    /// import must hand them back when it is canceled.
+    func testCancelingAStalledInlineReadReturnsThePhotosAlreadyAdded() async throws {
+        let store = await makeStore()
+        let stalled = Gate<Void>()
+        var outcome: ComposerDraftStore.PhotoImportOutcome?
+        Task {
+            outcome = await store.importPhotos(count: 3) { index in
+                if index == 1 {
+                    try await stalled.wait()
+                }
+                return try self.photo(index)
+            }
+        }
+        try await waitUntil { stalled.waiting == 1 }
+        _ = await store.cancelPhotoImport()
+        try await waitUntil { outcome != nil }
+        XCTAssertEqual(outcome?.images.map(\.id), [1])
+        XCTAssertNil(outcome?.failureStatus)
+        stalled.resumeNext(with: .failure(CancellationError()))
+    }
+
     // MARK: - Helpers
 
+    private func addInlinePhoto(to store: ComposerDraftStore) async throws -> DraftImage {
+        let begun = await store.beginImageImport(data: Data("original".utf8), mimeType: "image/heic")
+        let image = try XCTUnwrap(begun)
+        let completed = await store.completeImageImport(
+            id: image.id, data: Data("small".utf8), mimeType: "image/jpeg", fileExtension: "jpg", boxID: boxID
+        )
+        return try XCTUnwrap(completed)
+    }
+
     private func blockers(_ store: ComposerDraftStore) -> [ComposerSendBlocker] {
-        ComposerSendBlocker.blockers(isPreparingSend: false, isDraftReady: store.isReady, draft: store.draft)
+        store.sendBlockers(isPreparingSend: false)
     }
 
     private func makeRepository() -> ComposerDraftRepository {
@@ -367,21 +555,22 @@ private final class StubBox {
     private var active = 0
 
     func upload(
-        _ file: DraftFile,
+        _ name: String,
+        _ mimeType: String,
         _ data: Data,
         _ batch: String?,
         _ onProgress: @escaping @Sendable (Double) -> Void
     ) async throws -> UploadedChatFile {
-        started.append(file.filename)
+        started.append(name)
         active += 1
         peak = max(peak, active)
         defer { active -= 1 }
         try await gate.wait()
         return UploadedChatFile(
-            path: "_tmp/chat/\(batch ?? "none")/\(file.filename)",
-            originalName: file.originalName,
+            path: "_tmp/chat/\(batch ?? "none")/\(started.count)-\(name)",
+            originalName: name,
             size: data.count,
-            mimetype: file.mimetype
+            mimetype: mimeType
         )
     }
 

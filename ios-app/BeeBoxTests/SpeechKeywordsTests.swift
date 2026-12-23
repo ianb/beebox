@@ -322,11 +322,11 @@ final class SpeechKeywordsTests: XCTestCase {
 
     func testSendBlockersNameTheTermAndRefuseHonestly() {
         XCTAssertEqual(
-            ComposerSendBlocker.blockers(isPreparingSend: false, isDraftReady: true, draft: .empty),
+            ComposerSendBlocker.blockers(isPreparingSend: false, isDraftReady: true, isAdding: false, draft: .empty),
             []
         )
         XCTAssertEqual(
-            ComposerSendBlocker.blockers(isPreparingSend: true, isDraftReady: false, draft: .empty),
+            ComposerSendBlocker.blockers(isPreparingSend: true, isDraftReady: false, isAdding: false, draft: .empty),
             [.preparingSend, .draftNotReady]
         )
         XCTAssertEqual(
@@ -334,7 +334,7 @@ final class SpeechKeywordsTests: XCTestCase {
             "preparingSend,draftNotReady"
         )
         // Only work that ends by itself promises an end.
-        XCTAssertTrue(ComposerSendBlocker.refusalStatus(for: [.photosLoading]).contains("when they finish"))
+        XCTAssertTrue(ComposerSendBlocker.refusalStatus(for: [.attachmentsLoading]).contains("when they finish"))
         XCTAssertTrue(ComposerSendBlocker.refusalStatus(for: [.filesUploading]).contains("when they finish"))
         // A failed file outranks one still uploading: waiting would not help.
         let failed = ComposerSendBlocker.refusalStatus(for: [.attachmentFailed, .filesUploading])
@@ -351,7 +351,7 @@ final class SpeechKeywordsTests: XCTestCase {
             id: 1, filename: "file-a.heic", originalName: "a.heic", size: 1, mimetype: "image/heic",
             state: .uploading(progress: 0.5)
         )))
-        let blockers = ComposerSendBlocker.blockers(isPreparingSend: false, isDraftReady: true, draft: draft)
+        let blockers = ComposerSendBlocker.blockers(isPreparingSend: false, isDraftReady: true, isAdding: false, draft: draft)
         XCTAssertEqual(blockers, [.filesUploading])
         for action in [SpeechKeywordAction.send, .sendHq, .sendClose, .sendCheckpoint] {
             XCTAssertEqual(ComposerSendBlocker.blocking(action, blockers: blockers), [.filesUploading])

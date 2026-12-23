@@ -1755,8 +1755,8 @@ without the other is a contract break.
   around it; the surface shows the upload's progress and offers a retry on failure. **A send waits
   until no upload is in flight**, and refuses (leaving everything in place to retry) if one failed
   — a token that references a path never written is worse than a delayed send. On iOS one check
-  (`ComposerSendBlocker`) answers for a tapped and a spoken send, and also waits for picked photos
-  still being read from the library. The iOS composer uploads a draft's file again when its upload
+  (`ComposerSendBlocker`) answers for a tapped and a spoken send, and also waits for a picked
+  photo or file that is still being read and has no token yet. The iOS composer uploads a draft's file again when its upload
   is over 6 days old, because the box deletes an unsent draft's files after 7. When the photos
   don't fit, the *whole* selection takes the upload representation rather than scattering one act
   across two.
