@@ -953,10 +953,10 @@ final class ComposerDraftRepositoryTests: XCTestCase {
             size: payload.count
         )
         let file = try XCTUnwrap(imported)
-        await store.setFileState(id: file.id, state: .uploading(progress: 0.5), boxID: boxID)
-        await store.setFileProgress(id: file.id, progress: 0.75, boxID: boxID)
+        await store.setFileState(filename: file.filename, state: .uploading(progress: 0.5), boxID: boxID)
+        await store.setFileProgress(filename: file.filename, progress: 0.75, boxID: boxID)
         XCTAssertEqual(store.draft.files.first?.state, .uploading(progress: 0.75))
-        await store.markFileUploaded(id: file.id, upload: UploadedChatFile(
+        await store.markFileUploaded(filename: file.filename, upload: UploadedChatFile(
             path: "_tmp/report.pdf",
             originalName: "report.pdf",
             size: payload.count,
@@ -1828,22 +1828,25 @@ final class ComposerImageOriginalTests: XCTestCase {
             )]
             return value
         }
+        func blocks(_ draft: ComposerDraft) -> Bool {
+            ComposerSendBlocker.blockers(isPreparingSend: false, isDraftReady: true, draft: draft).isEmpty == false
+        }
         let source = "image-source-1.heic"
-        XCTAssertFalse(draft(nil).hasIncompleteImages)
-        XCTAssertTrue(draft(DraftOriginal(
+        XCTAssertFalse(blocks(draft(nil)))
+        XCTAssertTrue(blocks(draft(DraftOriginal(
             filename: source, mimeType: "image/heic", state: .uploading(progress: 0.4)
-        )).hasIncompleteImages)
+        ))))
         // A failed original costs the message its path, not its send.
-        XCTAssertFalse(draft(DraftOriginal(
+        XCTAssertFalse(blocks(draft(DraftOriginal(
             filename: source, mimeType: "image/heic", state: .failed(message: "offline")
-        )).hasIncompleteImages)
-        XCTAssertFalse(draft(DraftOriginal(
+        ))))
+        XCTAssertFalse(blocks(draft(DraftOriginal(
             filename: source, mimeType: "image/heic", state: .uploaded(path: "_tmp/a.heic")
-        )).hasIncompleteImages)
+        ))))
 
         var encoding = draft(nil)
         encoding.images[0].state = .uploading(progress: 0)
-        XCTAssertTrue(encoding.hasIncompleteImages)
+        XCTAssertTrue(blocks(encoding))
     }
 
     @MainActor
@@ -1920,7 +1923,10 @@ final class ComposerImageOriginalTests: XCTestCase {
             .failed(message: "The original file is missing. The agent gets the reduced copy only.")
         )
         XCTAssertTrue(relaunched.resumableImageOriginals().isEmpty)
-        XCTAssertFalse(relaunched.draft.hasIncompleteImages)
+        XCTAssertEqual(
+            ComposerSendBlocker.blockers(isPreparingSend: false, isDraftReady: true, draft: relaunched.draft),
+            []
+        )
     }
 }
 

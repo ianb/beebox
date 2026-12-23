@@ -1,6 +1,6 @@
 ---
 title: "Remove bulk upload; the iPhone attaches photos to the message"
-status: draft
+status: active
 workstream: code-accounting-survey
 issues:
   - ../../../issues/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md
@@ -118,12 +118,13 @@ their tests, and their entries in the Xcode project.
 **First chunk:** step 1 with its tests. It fixes a bug that exists today and can
 land alone.
 
-### Track 2: file the 8 old cards
+### Track 2: the old cards (done 2026-12-23)
 
-Production has 8 `upload-batch` cards in one box, dated September to November,
-each listing files the agent has not put away. With the boxholder's yes, that
-box's agent files them, following the card type's own instructions. This comes
-before Track 3 so the type and its instructions are still there.
+Of the 8 `upload-batch` cards in production, 7 were already in the box's trash. The
+agent filed the last one, with the boxholder's yes: it had asked "Should I go
+ahead?" in October and nobody answered, and the weekly reminder does not reach a
+closed chat. Three staging sessions remain (one failed, two abandoned); every
+photo in them is already in the box. Track 3's drain settles them.
 
 ### Track 3: the server stops accepting batches
 

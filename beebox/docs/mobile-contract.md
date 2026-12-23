@@ -1727,11 +1727,11 @@ without the other is a contract break.
   startup script in `Views/ChatWebView.swift` ↔ `native-post.ts` · `postNativeMessage` (with the
   legacy `webkit.messageHandlers` object-form fallback for pre-neutral shells).
 - **Upload limit** `50 * 1024 * 1024` bytes per file — `shared/chat-upload-limit.ts` ·
-  `CHAT_UPLOAD_MAX_BYTES` ↔ `Services/ChatAPI.swift` · `ChatUploadLimits.maximumFileBytes`. The web
-  composer stops 16 KB short of it, because nginx's `client_max_body_size 50m` counts the multipart
-  framing too.
+  `CHAT_UPLOAD_MAX_BYTES`. Both composers stop 16 KB short of it (`CHAT_UPLOAD_CLIENT_MAX_BYTES` ↔
+  `Services/ChatAPI.swift` · `ChatUploadLimits.maximumFileBytes`), because nginx's
+  `client_max_body_size 50m` counts the multipart framing too.
 - **Inline photo limit** `3` — `components/chat/file-routing.ts` · `INLINE_PHOTO_LIMIT` /
-  `routeAddedFiles` ↔ the iOS composer's mirrored constant. **The most photos that may ride
+  `routeAddedFiles` ↔ `Models/InlinePhotoLimit.swift` · `InlinePhotoLimit`. **The most photos that may ride
   inline (base64) in one chat message.**
 
   Routing chooses how each file is **represented in the message the user is writing** — never
@@ -1754,7 +1754,10 @@ without the other is a contract break.
   A file's token goes in the moment it is picked, before its bytes move, so the user keeps writing
   around it; the surface shows the upload's progress and offers a retry on failure. **A send waits
   until no upload is in flight**, and refuses (leaving everything in place to retry) if one failed
-  — a token that references a path never written is worse than a delayed send. When the photos
+  — a token that references a path never written is worse than a delayed send. On iOS one check
+  (`ComposerSendBlocker`) answers for a tapped and a spoken send, and also waits for picked photos
+  still being read from the library. The iOS composer uploads a draft's file again when its upload
+  is over 6 days old, because the box deletes an unsent draft's files after 7. When the photos
   don't fit, the *whole* selection takes the upload representation rather than scattering one act
   across two.
 
@@ -1772,13 +1775,8 @@ without the other is a contract break.
   spends a photo slot on one, makes "attach a couple of documents" impossible — the regression
   `issues/closed/bugs/2026-09-06-add-files-cannot-attach-a-couple-of-files-inline.md` reports.
 
-  A surface that instead hands a selection to the **bulk-upload batch** (§5.6) — as the native
-  composer still does for a camera roll — MUST send the composer text as that batch's `note`,
-  and folds the composer's already-inline photos into it so one act keeps one destination.
-
-  An uploader that routes a selection this way MUST send the composer text as the batch's `note`
-  (§5.6) — otherwise the batch is unintroduced and the agent asks what the files are instead of
-  filing them.
+  Neither composer uses the **bulk-upload batch** (§5.6). iOS builds from before 2026-12-23 still
+  send a camera roll through it, so its routes stay until those builds are gone.
 
 ---
 

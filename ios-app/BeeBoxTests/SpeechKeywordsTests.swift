@@ -322,32 +322,44 @@ final class SpeechKeywordsTests: XCTestCase {
 
     func testSendBlockersNameTheTermAndRefuseHonestly() {
         XCTAssertEqual(
-            ComposerSendBlocker.blockers(isPreparingSend: false, isUploadingPhotoBatch: false, isDraftReady: true),
+            ComposerSendBlocker.blockers(isPreparingSend: false, isDraftReady: true, draft: .empty),
             []
         )
         XCTAssertEqual(
-            ComposerSendBlocker.blockers(isPreparingSend: true, isUploadingPhotoBatch: false, isDraftReady: false),
+            ComposerSendBlocker.blockers(isPreparingSend: true, isDraftReady: false, draft: .empty),
             [.preparingSend, .draftNotReady]
         )
         XCTAssertEqual(
             ComposerSendBlocker.logLabel(for: [.preparingSend, .draftNotReady]),
             "preparingSend,draftNotReady"
         )
+        // Only work that ends by itself promises an end.
+        XCTAssertTrue(ComposerSendBlocker.refusalStatus(for: [.photosLoading]).contains("when they finish"))
+        XCTAssertTrue(ComposerSendBlocker.refusalStatus(for: [.filesUploading]).contains("when they finish"))
+        // A failed file outranks one still uploading: waiting would not help.
+        let failed = ComposerSendBlocker.refusalStatus(for: [.attachmentFailed, .filesUploading])
+        XCTAssertEqual(failed, "An attachment failed. Retry it or remove it, then send.")
         XCTAssertEqual(
-            ComposerSendBlocker.voiceRefusalStatus(for: [.photoBatchUploading]),
-            "Photos are still uploading — try again when they finish."
+            Set(ComposerSendBlocker.allCases.map { ComposerSendBlocker.refusalStatus(for: [$0]) }).count,
+            ComposerSendBlocker.allCases.count
         )
-        // Only the photo term promises a short wait.
-        for blockers in [[ComposerSendBlocker.preparingSend], [.draftNotReady], [.preparingSend, .draftNotReady]] {
-            XCTAssertFalse(
-                ComposerSendBlocker.voiceRefusalStatus(for: blockers).contains("try again in a moment"),
-                "\(blockers) must not promise a transient wait"
-            )
+    }
+
+    func testUnfinishedFilesRefuseASpokenSendButNotCancelOrErase() {
+        var draft = ComposerDraft.empty
+        ComposerDraftReducer.reduce(&draft, .addFile(DraftFile(
+            id: 1, filename: "file-a.heic", originalName: "a.heic", size: 1, mimetype: "image/heic",
+            state: .uploading(progress: 0.5)
+        )))
+        let blockers = ComposerSendBlocker.blockers(isPreparingSend: false, isDraftReady: true, draft: draft)
+        XCTAssertEqual(blockers, [.filesUploading])
+        for action in [SpeechKeywordAction.send, .sendHq, .sendClose, .sendCheckpoint] {
+            XCTAssertEqual(ComposerSendBlocker.blocking(action, blockers: blockers), [.filesUploading])
         }
-        XCTAssertNotEqual(
-            ComposerSendBlocker.voiceRefusalStatus(for: [.preparingSend]),
-            ComposerSendBlocker.voiceRefusalStatus(for: [.draftNotReady])
-        )
+        for action in [SpeechKeywordAction.cancel, .erase, .micOff] {
+            XCTAssertEqual(ComposerSendBlocker.blocking(action, blockers: blockers), [])
+            XCTAssertEqual(ComposerSendBlocker.blocking(action, blockers: [.preparingSend]), [.preparingSend])
+        }
     }
 
     private func assertDetectFixture(name: String, input: [String: Any], expected: Any?) throws {

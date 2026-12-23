@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-23T22:00:35Z
+Generated: 2026-12-23T22:03:01Z
 Total documents: 790
 
 ## Issues
@@ -11869,11 +11869,11 @@ References:
 
 #### docs/plans/remove-bulk-upload.md
 
-Title: "Remove bulk upload; the iPhone attaches photos to the message" | 223 lines | proposal | draft
+Title: "Remove bulk upload; the iPhone attaches photos to the message" | 224 lines | proposal | active
 
 Referenced by:
 - docs/mobile-parity.md:28 (link) — | Bulk file-upload batch (`<upload>` message → chat-agent filing) | removed 2026-12-23 — photos past the inline limit ar
-- ../issues/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md:21 (link) — [the bulk-upload plan](../../beebox/docs/plans/remove-bulk-upload.md) and can
+- ../issues/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md:20 (link) — [the bulk-upload plan](../../beebox/docs/plans/remove-bulk-upload.md) and can
 
 References:
 - → ../issues/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md (frontmatter)
@@ -15245,7 +15245,7 @@ References:
 Title: "K-dentist, 2026-12-23" | 46 lines
 
 Referenced by:
-- ../issues/bugs/2026-12-23-an-open-page-shows-404-when-the-box-moves-its-file.md:17 (link) — Evidence: [report](../../beebox/test/user-stories/journeys/K-dentist/reports/2026-12-23.md), row 3.
-- ../issues/bugs/2026-12-23-clicking-a-narrow-tab-pins-it.md:22 (link) — Evidence: [report](../../beebox/test/user-stories/journeys/K-dentist/reports/2026-12-23.md), row 4.
-- ../issues/bugs/2026-12-23-intake-repeats-a-weekday-that-contradicts-the-date.md:21 (link) — Evidence: [report](../../beebox/test/user-stories/journeys/K-dentist/reports/2026-12-23.md), row 2.
+- ../issues/bugs/2026-12-23-an-open-page-shows-404-when-the-box-moves-its-file.md:16 (link) — Evidence: [report](../../beebox/test/user-stories/journeys/K-dentist/reports/2026-12-23.md), row 3.
+- ../issues/bugs/2026-12-23-clicking-a-narrow-tab-pins-it.md:21 (link) — Evidence: [report](../../beebox/test/user-stories/journeys/K-dentist/reports/2026-12-23.md), row 4.
+- ../issues/bugs/2026-12-23-intake-repeats-a-weekday-that-contradicts-the-date.md:20 (link) — Evidence: [report](../../beebox/test/user-stories/journeys/K-dentist/reports/2026-12-23.md), row 2.
 

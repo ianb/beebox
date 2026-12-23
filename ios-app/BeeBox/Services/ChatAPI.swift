@@ -64,7 +64,10 @@ struct URLSessionChatTransport: ChatTransport {
 }
 
 enum ChatUploadLimits {
-    static let maximumFileBytes = 50 * 1024 * 1024
+    /// The box accepts 50 MB. Its proxy applies that to the whole request, so
+    /// 16 KB is kept for the multipart framing, as in the web composer
+    /// (`CHAT_UPLOAD_CLIENT_MAX_BYTES`).
+    static let maximumFileBytes = 50 * 1024 * 1024 - 16 * 1024
 }
 
 struct UploadedChatFile: Decodable, Equatable, Sendable {
