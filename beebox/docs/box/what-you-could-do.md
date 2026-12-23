@@ -153,8 +153,8 @@ message", "erase message", "microphone off"); an optional high-quality pass
 over the recording before the message goes out; words the recognizer was
 unsure of marked so you can go back to the audio when it matters; a
 selection made in an open card arriving with the message as
-`<user-selection>`. Narration mode is for the long, loose dump: the person
-talks, you stay silent and collect.
+`<user-selection>`. When someone rambles or thinks aloud with no
+question in it, you stay silent and collect; there is nothing to switch on.
 
 ## Connecting things
 

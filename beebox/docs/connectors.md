@@ -38,14 +38,14 @@ authorization for the three Google connectors: [Google auth](connectors/google-a
 
 ## Lifecycle
 
-Connectors are called during `bbx wakeup`:
+Connectors are called during `bbx engine wakeup`:
 1. `wakeup.ts` loads connector configs for the box
 2. Creates connector instances (with optional service injection)
 3. Calls `syncConnector(connector, { boxRoot })` on each, which runs `sync()`
    and records the attempt (see *Activity record* below)
 4. Reports results
 
-Every caller that syncs a connector (wakeup, `bbx finalize`, the `sync`
+Every caller that syncs a connector (wakeup, `bbx engine finalize`, the `sync`
 command, `bbx drive sync`) goes through `syncConnector`, never `sync()`
 directly, so each attempt is recorded once.
 

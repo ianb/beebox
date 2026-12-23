@@ -172,7 +172,7 @@ The summary:
   may train on or retain the data; the admin section links to them. These
   runs turn off Claude Code's own telemetry and error reports.
 - **Transcription vendors** — voice goes to Mistral (the default),
-  OpenAI Whisper, or Deepgram, per your `_config/transcription.json`.
+  OpenAI, or Deepgram, per your `_config/transcription.json`.
   Live dictation streams microphone audio from your browser directly to
   the vendor under a short-lived key minted by your box. Search
   embeddings, when configured, send each card's text and your search

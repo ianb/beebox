@@ -90,9 +90,7 @@ export function verifyDiagBearerKey(request: Pick<DiagRequest, "headers">): bool
  *   - the request path matches a whitelisted diagnostic endpoint
  *   - the bearer key check passes (see verifyDiagBearerKey)
  *
- * Whitelist: /api/trpc/health.check, /api/trpc/debugLog.get and
- * /api/trpc/chat.statusAll (the field-test harness's quiescence poll — a
- * running/busy roll-up carrying no conversation content).
+ * Whitelist: /api/trpc/health.check and /api/trpc/debugLog.get.
  * Top-level /healthz is handled by its own root-level route, not this bypass.
  *
  * The whitelist is checked against the EXACT set of tRPC procedures the URL
@@ -106,7 +104,6 @@ export function verifyDiagBearerKey(request: Pick<DiagRequest, "headers">): bool
 const DIAG_PROCEDURE_WHITELIST: ReadonlySet<string> = new Set([
   "health.check",
   "debugLog.get",
-  "chat.statusAll",
 ]);
 
 /** Extract the comma-separated tRPC procedure list from a URL's path segment

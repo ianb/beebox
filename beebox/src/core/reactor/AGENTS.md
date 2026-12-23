@@ -11,11 +11,11 @@ See [DESIGN.md](DESIGN.md) for the full architecture, flow, and rationale.
 | `engine/batch-jobs.ts` | Batch processing: all jobs in one agent session |
 | `job-discovery.ts` | Scan `_bookkeeping/jobs/` for pending job cards |
 | `prompts.ts` | System and user prompt builders |
-| `engine/subprocess.ts` | `bbx wakeup` and `bbx finalize` subprocess wrappers |
+| `engine/subprocess.ts` | `bbx engine wakeup` and `bbx engine finalize` subprocess wrappers |
 | `types.ts` | Shared internal types |
 
 ## Testing
 
 The reactor accepts a `createAgent` factory in `ReactorOptions` for test injection. Use `createFakeAgent()` from `test/core/fake-agent.ts` to simulate agent behavior without spawning Claude Code.
 
-Subprocess calls (`bbx wakeup`, `bbx finalize`) run the real CLI — they gracefully no-op on test boxes with no connectors configured.
+Subprocess calls (`bbx engine wakeup`, `bbx engine finalize`) run the real CLI — they gracefully no-op on test boxes with no connectors configured.

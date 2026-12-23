@@ -18,7 +18,7 @@ to act on now, not as more content to capture.
 This is part of narration mode. It does not need a separate mode. Rename narration mode
 ("narration" does not say who narrates to whom; "dictation mode" does).
 Narration mode today: `beebox/src/core/docs-gen/package-docs/narration-mode-doc.ts`
-and `beebox/docs/plans/narration-mode.md`.
+and `beebox/docs/implemented-plans/narration-mode.md`.
 
 The command keyword works in every mode, like the other voice keywords.
 Narration mode promotes it: there the agent is silent by default, so the
@@ -84,3 +84,11 @@ command ("add that to the recipe") without help.
 
 Related: [listening/note mode](2026-08-29-listening-note-mode.md),
 [voice keyword for photo capture](2026-03-04-voice-keyword-photo-capture.md).
+
+## Narration mode is planned to go (2026-12-23)
+
+The boxholder: "narration mode is basically never used because it's too fiddly, I
+think it's something that the agent should just appreciate in context."
+[The plan](../../beebox/docs/plans/retire-narration-mode.md) removes the mode, so
+there is nothing to rename. The spoken command keyword never needed a mode and
+stays open here.

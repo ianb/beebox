@@ -74,23 +74,6 @@ void test("Seeding from a dev URL sets the same host-scoped cookie a box URL doe
   t.end();
 });
 
-// ## A dedicated server gets the box base alone
-//
-// With `BROWSE_BASE_URL` pointing at a server that is not the router, there are
-// no dev surfaces to grant.
-void test("With BROWSE_BASE_URL pointing at a server that is not the router, there are n...", (t) => {
-  const dedicated: WorktreeContext = { ...router, routerBase: "http://127.0.0.1:5123/test1" };
-  t.check(
-    {
-      box: seedsBrowseKey("http://127.0.0.1:5123/test1/chats", dedicated),
-      dev: seedsBrowseKey("http://127.0.0.1:5123/wt/dev/x.html", dedicated),
-      workstreams: seedsBrowseKey("http://127.0.0.1:5123/workstreams/browse", dedicated),
-    },
-    { box: true, dev: false, workstreams: false },
-  );
-  t.end();
-});
-
 // ## Where the key comes from
 //
 // A non-empty exported `BBX_BROWSE_API_KEY` wins, so a one-off override works;

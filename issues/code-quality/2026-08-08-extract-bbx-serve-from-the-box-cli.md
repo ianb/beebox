@@ -75,3 +75,26 @@ callers, then remove the `bbx` subcommand.
 Re-reviewed 2026-10-30: `serve` and `hub` now live under `bbx engine` (e60f01718); the dependency split, which the body calls the bigger cost, has not started.
 
 Out of date in the body above: Retitle toward the dependency split. Note that `bbx serve` became `bbx engine serve` (e60f01718) and the supervisor spawns `engine serve` (beebox/src/hub/supervisor/child-spawn.ts:95). Update 'Real callers' paths and drop the top-level-command framing.
+
+## Verbs only the system runs (boxholder, 2026-12-23)
+
+The boxholder suggested that verbs only the system runs should not be in `bbx`.
+Today the test is "can an agent call it" (`beebox/src/cli/entry/surface-data.ts`), so
+a verb stays when an agent could run it but none does. In production agent
+transcripts from 2026-10-25 to 2026-12-23 these agent verbs had no use:
+
+- **Run by our own code:** `finalize` (the reactor spawns it) and `retro` (steps
+  of the retrospective procedure). `todo-review` and its siblings do the same job
+  and are already under `bbx engine`.
+- **Run by the system or a developer by other means:** `reactor`, `tick`.
+- **No caller found, or a settled job:** `relink`, `migrate-fields`,
+  `migrate-view-links`, `agent-context`, `usage`, `pairing`, `dismiss`. These
+  are candidates to delete, after checking for callers that build the name in code.
+- **Agents are told about them and did not use them:** `handle`, `intake`,
+  `extfile`, `location`, `template`, `connector`, `doctor`, `upload`, `todos`.
+  These depend on whether the feature stays.
+
+Planned 2026-12-23: [move system-run verbs out of the agent's bbx](../../beebox/docs/plans/bbx-system-verbs.md).
+Checking the callers changed the list above. `tick` is how an agent runs a
+schedule now, `migrate-fields` is what `bbx validate` sends an agent to, and the
+Codex start hook runs `agent-context`. Those three stay.

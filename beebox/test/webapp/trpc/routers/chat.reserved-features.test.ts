@@ -35,9 +35,9 @@ function caller(server: TestServer) {
 
 // ## Landmark seed on a reserved chat
 //
-// The root landmark seeds narration `on`. The page immediately receives a
+// The root landmark seeds prose `off`. The page immediately receives a
 // reserved id; reading that id must still report the seeded value.
-void test("The root landmark seeds narration on.", async (t) => {
+void test("The root landmark seeds prose off.", async (t) => {
   t.teardown(async () => {
     try {
       await server.cleanup();
@@ -54,34 +54,28 @@ void test("The root landmark seeds narration on.", async (t) => {
   const api = caller(server);
   await server.seed(
     "_content/Box.landmark.card",
-    "---\nnavigation:\n  label: Box\n  chat-app:\n    narration: on\n---\n",
+    "---\nnavigation:\n  label: Box\n  chat-app:\n    prose: off\n---\n",
   );
 
   const inherited = "11111111-1111-4111-8111-111111111111";
   await api.chat.reserveSession({ sessionId: inherited, contextDir: "", engine: "claude" });
-  t.check(await api.chat.features({ session: inherited }), { features: { narration: "on", prose: "on", strip: "none" } });
+  t.check(await api.chat.features({ session: inherited }), { features: { prose: "off", strip: "none" } });
 
-  // An explicit per-chat `off` overrides the seeded `on` and survives the same
+  // An explicit per-chat `on` overrides the seeded `off` and survives the same
   // reload read even though the chat has not started and still has no history row.
 
-  await api.chat.setFeature({ session: inherited, feature: "narration", value: "off" });
-  t.check(await api.chat.features({ session: inherited }), { features: { narration: "off", prose: "on", strip: "none" } });
+  await api.chat.setFeature({ session: inherited, feature: "prose", value: "on" });
+  t.check(await api.chat.features({ session: inherited }), { features: { prose: "on", strip: "none" } });
   t.check(await getFeaturesForSession(server.boxRoot, inherited), null);
 
-  // ## A changed landmark seeds only new chats
+  // ## Another new chat gets the landmark's seed
   //
-  // Changing the landmark does not rewrite the earlier chat's features; a newly
-  // reserved chat gets the new seed.
-
-  await server.seed(
-    "_content/Box.landmark.card",
-    "---\nnavigation:\n  label: Box\n  chat-app:\n    prose: off\n---\n",
-  );
+  // The first chat keeps its own choice.
 
   const proseOff = "22222222-2222-4222-8222-222222222222";
   await api.chat.reserveSession({ sessionId: proseOff, contextDir: "", engine: "claude" });
-  t.check(await api.chat.features({ session: inherited }), { features: { narration: "off", prose: "on", strip: "none" } });
-  t.check(await api.chat.features({ session: proseOff }), { features: { narration: "off", prose: "off", strip: "none" } });
+  t.check(await api.chat.features({ session: inherited }), { features: { prose: "on", strip: "none" } });
+  t.check(await api.chat.features({ session: proseOff }), { features: { prose: "off", strip: "none" } });
 
   // Once that reserved chat starts, later toggles leave the reservation path and
   // persist to history. The now-released reservation must not keep swallowing
@@ -102,7 +96,7 @@ void test("The root landmark seeds narration on.", async (t) => {
   );
   await api.chat.setFeature({ session: proseOff, feature: "prose", value: "on" });
   t.check(accepted.statusCode, 200);
-  t.check(await api.chat.features({ session: proseOff }), { features: { narration: "off", prose: "on", strip: "none" } });
+  t.check(await api.chat.features({ session: proseOff }), { features: { prose: "on", strip: "none" } });
   t.check(await getFeaturesForSession(server.boxRoot, proseOff), { prose: "on" });
 
   // ## Persisted state outranks an unloaded live session
@@ -115,9 +109,9 @@ void test("The root landmark seeds narration on.", async (t) => {
   await appendHistory(server.boxRoot, { sessionId: started, engine: "claude" });
   await updateFeaturesForSession(server.boxRoot, {
     sessionId: started,
-    updates: { narration: "on" },
+    updates: { prose: "off" },
     engine: "claude",
   });
   await api.chat.setModel({ session: started, model: "claude-sonnet-5-6" });
-  t.check(await api.chat.features({ session: started }), { features: { narration: "on", prose: "on", strip: "none" } });
+  t.check(await api.chat.features({ session: started }), { features: { prose: "off", strip: "none" } });
 });

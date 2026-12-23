@@ -50,49 +50,9 @@ export function detectWorktreeContext(): WorktreeContext {
  * whose navigation may seed the browse-key cookie (`isOwnOrigin` and
  * `seedsBrowseKey` below are defined against it). Browser cookies are host-scoped rather than port-scoped;
  * the narrower lifetime and profile boundary are documented below.
- *
- * `BROWSE_BASE_URL` replaces the router-derived default outright, for drivers
- * that own their own server instead of going through the shared dev router —
- * beebox's field-test harness (`plan:agent-field-tests`,
- * Track 2) starts a dedicated `bbx serve` on a free port and points browse at
- * `http://127.0.0.1:<port>/<box>`. Without it, `bin/browse open /` would drive
- * the router's `test1` instead: the wrong box, silently.
- *
- * Both properties move together deliberately. Rewriting paths to the run
- * server while seeding the cookie for the router host would land every
- * navigation on the login page.
- *
- * Unset (the normal case) is byte-for-byte the previous behavior.
  */
 function resolveBase({ port, worktree, box }: { port: number; worktree: string; box: string }): string {
-  const override = process.env["BROWSE_BASE_URL"];
-  if (override === undefined || override === "") {
-    return `http://localhost:${String(port)}/${worktree}/${box}`;
-  }
-  // Parsed, not prefix-checked. `isOwnOrigin` below is a string-prefix test,
-  // so a value the eye reads as one host but the browser resolves as another
-  // would attach the browse key to that other host: `http://localhost:1234@x`
-  // has origin `x`, yet every rewritten URL starts with the configured base
-  // and would pass the own-origin test. Rejecting userinfo (and rebuilding
-  // from the parsed parts) closes that.
-  let parsed: URL;
-  try {
-    parsed = new URL(override);
-  } catch (_e) {
-    throw new BrowseConfigError(`BROWSE_BASE_URL is not a valid URL: ${override}`);
-  }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new BrowseConfigError(`BROWSE_BASE_URL must be http(s): ${override}`);
-  }
-  if (parsed.username !== "" || parsed.password !== "") {
-    throw new BrowseConfigError(`BROWSE_BASE_URL must not carry credentials: ${override}`);
-  }
-  if (parsed.search !== "" || parsed.hash !== "") {
-    throw new BrowseConfigError(`BROWSE_BASE_URL must be an origin plus optional path only: ${override}`);
-  }
-  // A trailing slash would make every rewritten path double-slashed and every
-  // own-origin check miss (`base + "/foo"` vs `base + "//foo"`).
-  return `${parsed.origin}${parsed.pathname}`.replace(/\/+$/, "");
+  return `http://localhost:${String(port)}/${worktree}/${box}`;
 }
 
 export function rewriteOpenUrl(url: string, ctx: WorktreeContext): string {
@@ -167,14 +127,11 @@ function isUnder(url: string, base: string): boolean {
  * prefixes, a fresh profile's first `open` of a dev page landed on the login
  * page until some box page had seeded the jar.
  *
- * The dev surfaces exist only on the shared router, so a `BROWSE_BASE_URL`
- * override (a dedicated server, not the router) grants the box base alone.
  * Every prefix shares the router base's origin, which is the cookie's scope.
  */
 export function seedsBrowseKey(url: string, ctx: WorktreeContext): boolean {
   if (isOwnOrigin(url, ctx)) return true;
   const origin = new URL(ctx.routerBase).origin;
-  if (ctx.routerBase !== `${origin}/${ctx.worktree}/${ctx.box}`) return false;
   return isUnder(url, `${origin}/${ctx.worktree}/dev`) || isUnder(url, `${origin}/workstreams`);
 }
 

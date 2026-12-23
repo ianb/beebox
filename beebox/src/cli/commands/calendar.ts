@@ -179,7 +179,7 @@ calendarCommand
     calendars.push(id);
     await saveCalendarConfig(boxRoot, { ...config, calendars });
     console.log(`Added "${id}" to synced calendars.`);
-    console.log("Run \"bbx wakeup\" to fetch events.");
+    console.log("Run \"bbx force-wakeup\" to fetch events.");
   });
 
 calendarCommand

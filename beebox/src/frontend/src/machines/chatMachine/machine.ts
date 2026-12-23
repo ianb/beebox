@@ -129,14 +129,6 @@ export const chatMachine = setup({
     PREPEND_MESSAGES: {
       actions: assign(prependOlderMessages),
     },
-    // Global handler: record a pre-session chat-feature choice (e.g. narration
-    // toggled on in a brand-new chat) to fold into the first send. Only while
-    // still "new"; once an id is assigned, toggles go through the server.
-    SET_SEED_FEATURE: {
-      actions: assign(({ context, event }) => context.sessionId === null
-        ? { seedFeatures: { ...context.seedFeatures, [event.feature]: event.value } }
-        : {}),
-    },
     // Global handler: backend assigned an id to a session that started as
     // "new" (the turn stream's `system/init`). Adopt it so we don't
     // accidentally start another fresh session, and so refreshing mid-stream
@@ -261,7 +253,6 @@ export const chatMachine = setup({
             ...(context.sessionInput === "new" && context.contextDir !== undefined
               ? { contextDir: context.contextDir }
               : {}),
-            ...(context.sessionInput === "new" && context.seedFeatures ? { seedFeatures: context.seedFeatures } : {}),
             ...(context.sessionInput === "new" && context.startEngine !== undefined ? { engine: context.startEngine } : {}),
             ...(context.sessionInput === "new" && context.startModel !== undefined ? { model: context.startModel } : {}),
             ...(context.sessionInput === "new" && context.pendingChat !== undefined ? { pendingChat: context.pendingChat } : {}),

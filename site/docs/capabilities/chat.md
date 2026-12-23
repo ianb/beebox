@@ -199,5 +199,5 @@ the page, and it runs on the server, so it cannot act in your browser.
 [../reference/cards/chat.md](../reference/cards/chat.md),
 [../reference/cards/chat-thread.md](../reference/cards/chat-thread.md) (history only),
 [../reference/chat-voice.md](../reference/chat-voice.md),
-[../reference/narration-mode.md](../reference/narration-mode.md),
+[../reference/dictation.md](../reference/dictation.md),
 [voice.md](voice.md)

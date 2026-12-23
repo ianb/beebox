@@ -191,23 +191,6 @@ void test("A git-tracked tracked or generated row is a managed path, so the sync
   t.check([isTemplateManagedPath("CLAUDE.md"), isTemplateManagedPath("_content/MAP.md")], [false, false]);
 });
 
-// The four tracked guides keep their legacy `CLAUDE.md` paths as managed paths,
-// so a box not yet converted still commits a guide the sync updates. Other
-// `CLAUDE.md` files stay the box's own:
-void test("The four tracked guides keep their legacy CLAUDE.md paths as managed paths, s...", async (t) => {
-  t.check(
-    ["src/schemas/CLAUDE.md", "src/views/CLAUDE.md", "src/tricks/scripts/CLAUDE.md", "_config/feedback/CLAUDE.md", "_content/notes/CLAUDE.md"]
-      .map(isTemplateManagedPath),
-    [
-    true,
-    true,
-    true,
-    true,
-    false,
-  ],
-  );
-});
-
 // ## The reference table matches the registry
 //
 // `docs/box-guidance.md` restates the registry as a table; this keeps the two

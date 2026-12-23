@@ -132,9 +132,9 @@ export const BOX_LAYOUT = [
     area: "content",
     description:
       "Retrospective run reports (`<runId>.md`): what sessions were examined, what was observed, what " +
-      "belief edits were made. Written by `bbx retro scan`, finalized by the `process-retrospective` " +
+      "belief edits were made. Written by `bbx engine retro scan`, finalized by the `process-retrospective` " +
       "procedure. Committed — this is the boxholder's audit trail for retrospective learning.",
-    agentDescription: "Retrospective run reports (written by `bbx retro`)",
+    agentDescription: "Retrospective run reports (written by `bbx engine retro`)",
   },
   {
     boxDirsKey: "people",
@@ -165,11 +165,11 @@ export const BOX_LAYOUT = [
     boxDirsKey: "output",
     path: "_bookkeeping/output",
     area: "bookkeeping",
-    description: "Outbound cards staged for delivery (push notifications, replies). Flushed by `bbx finalize`.",
+    description: "Outbound cards staged for delivery (push notifications, replies). Flushed by `bbx engine finalize`.",
     agentDescription:
       "Cards that make something happen **outside** the box — an action serialized as a card for an " +
       "external effector to pick up and execute (an email draft to push, etc.), flushed by " +
-      "`bbx finalize`.",
+      "`bbx engine finalize`.",
   },
   {
     boxDirsKey: "resources",
@@ -216,7 +216,7 @@ export const BOX_LAYOUT = [
     area: "bookkeeping",
     description:
       "Usage tracking output — session manifest (`session-manifest.jsonl`) mapping agent sessions to " +
-      "tasks, read by `bbx usage`.",
+      "tasks, read by `bbx engine usage`.",
   },
   {
     boxDirsKey: "procedureRuns",

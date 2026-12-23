@@ -4,7 +4,6 @@
  *
  *   navigation:
  *     chat-app:
- *       narration: on
  *       prose: off
  *
  * Used at chat-session creation time to seed features for chats opened

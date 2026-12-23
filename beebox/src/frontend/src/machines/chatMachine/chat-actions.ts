@@ -152,8 +152,7 @@ export function applyStreamError(
  * A chat that started as "new" learned its session id (SESSION_ASSIGNED, or a
  * refresh that looked the accepted turn up). Lock sends and history fetches
  * onto the real id, and drop the in-memory landmark binding: the backend has
- * persisted it to chat-session-history by now. (Pending seedFeatures are inert
- * from here: sessionInput is the real id, so they are never re-sent.)
+ * persisted it to chat-session-history by now.
  */
 export function adoptSession(
   sessionId: string,

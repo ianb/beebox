@@ -12,7 +12,7 @@
 
 import * as fsSync from "node:fs";
 import { spawn } from "node:child_process";
-import { killGroup } from "../../beebox/src/hub/child-process-utils.js";
+import { killGroup } from "../../beebox/src/hub/supervisor/child-process-utils.js";
 import { DevTempRootError, devTempEnv, ensureDevTempRoot } from "./dev-tmp.js";
 
 /** Grace between SIGTERM and SIGKILL for a child that overran its timeout. */

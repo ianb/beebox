@@ -8,10 +8,12 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import {
+  CAREFUL_LIST,
+  PACKAGE_ROOT,
   capJobs,
   cappedJobs,
   hasExplicitJobs,
@@ -71,7 +73,8 @@ test("no careful.txt at all is an empty tier, not an error", () => {
 test("the repo's own careful.txt exists and every path in it is real", () => {
   // The list is committed and the files it names move; this is the guard that
   // says so at `pnpm test` time rather than at the next batched run.
-  assert.ok(carefulExclusions().length > 0);
+  // It may list nothing: the tier is empty when no test needs it.
+  assert.ok(existsSync(join(PACKAGE_ROOT, CAREFUL_LIST)));
   for (const path of carefulExclusions()) assert.match(path, /^beebox\/test\//);
 });
 
@@ -213,9 +216,8 @@ test("an empty tier refuses to become a bare `tap`", () => {
 
 test("the selector drops careful files unless the branch changed one", () => {
   const box = "beebox/";
-  const careful = carefulExclusions();
-  const member = careful[0];
-  assert.ok(member !== undefined);
+  const member = `${box}test/slow.test.ts`;
+  const careful = [member];
   const graph: TestGraph = {
     tests: new Map([
       [member, new Set([`${box}src/shared.ts`])],

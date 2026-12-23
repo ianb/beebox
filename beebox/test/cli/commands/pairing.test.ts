@@ -1,4 +1,4 @@
-// # `bbx pairing register-fake-push`: an APNs audience with no iPhone
+// # `bbx engine pairing register-fake-push`: an APNs audience with no iPhone
 //
 // Pairs a stand-in phone with a fake `sandbox` APNs token so the `apns` channel
 // has someone to send to on a dev box. It refuses where a fake device could reach

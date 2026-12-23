@@ -280,5 +280,23 @@
     "occurrenceClass": "kebab-name",
     "expectedCount": 1,
     "reason": "Transcripts recorded before the rename carry the old checkout path as cwd; the scan must still match them."
+  },
+  {
+    "path": "dev/code-ledger/slices/cli-hub-lib.jsonl",
+    "occurrenceClass": "standalone-cli-token",
+    "expectedCount": 1,
+    "reason": "The code ledger names every source file by path, and one file is the tombstone for the old command."
+  },
+  {
+    "path": "dev/code-ledger/facts.json",
+    "occurrenceClass": "standalone-cli-token",
+    "expectedCount": 1,
+    "reason": "Generated: it lists every source file with its measurements, and one file is the tombstone for the old command."
+  },
+  {
+    "path": "dev/code-ledger/prices.json",
+    "occurrenceClass": "standalone-cli-token",
+    "expectedCount": 1,
+    "reason": "Generated: it lists the files each decision would remove, and one file is the tombstone for the old command."
   }
 ]

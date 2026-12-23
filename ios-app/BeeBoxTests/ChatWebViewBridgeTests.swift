@@ -27,7 +27,6 @@ final class ChatWebViewBridgeTests: XCTestCase {
             onEmissionReceipt: { _ in recorder.calls.append("beeboxEmissionReceipt") },
             onLocationShareResult: { _ in recorder.calls.append("beeboxLocationResult") },
             onLocationSharingStateChange: { _ in recorder.calls.append("beeboxLocationState") },
-            onNarrationStateChange: { _ in recorder.calls.append("beeboxNarrationState") },
             onHqDictationStateChange: { _ in recorder.calls.append("beeboxHqDictationState") },
             onSpeechPlaybackStateChange: { _ in recorder.calls.append("beeboxSpeechPlaybackState") },
             onResponseStateChange: { _ in recorder.calls.append("beeboxResponseState") },
@@ -54,7 +53,7 @@ final class ChatWebViewBridgeTests: XCTestCase {
             return ["emissionId": emissionID.uuidString, "disposition": "sent"]
         case .locationResult:
             return ["id": locationID.uuidString, "success": true, "enabled": true, "message": "ok"]
-        case .locationState, .narrationState:
+        case .locationState:
             return ["enabled": true]
         case .hqDictationState:
             return ["enabled": true, "diarized": true]
@@ -116,7 +115,7 @@ final class ChatWebViewBridgeTests: XCTestCase {
         let recorder = Recorder()
         makeCoordinator(recorder).receiveBridgeMessage(name: "beeboxOther", isMainFrame: true, frameOrigin: Self.boxOrigin, body: ["enabled": true], webView: nil)
         // No allowed origin means nothing is trusted, even a frame with none.
-        makeCoordinator(recorder, allowedOrigin: nil).receiveBridgeMessage(name: "beeboxNarrationState", isMainFrame: true, frameOrigin: nil, body: ["enabled": true], webView: nil)
+        makeCoordinator(recorder, allowedOrigin: nil).receiveBridgeMessage(name: "beeboxLocationState", isMainFrame: true, frameOrigin: nil, body: ["enabled": true], webView: nil)
         XCTAssertEqual(recorder.calls, [])
     }
 
@@ -166,7 +165,7 @@ final class ChatWebViewBridgeTests: XCTestCase {
     }
 
     /// Load `url` and wait for `expected` frames to report on the probe channel.
-    /// Returns what the narration channel delivered and what the probe heard.
+    /// Returns what the location-state channel delivered and what the probe heard.
     private func run(
         pages: [String: (html: String, headers: [String: String])],
         url: String,
@@ -174,11 +173,11 @@ final class ChatWebViewBridgeTests: XCTestCase {
         expected: [String],
         documentStartScript: String? = nil,
         htmlBaseURL: URL? = nil
-    ) -> (narration: [Bool], probed: [String]) {
+    ) -> (delivered: [Bool], probed: [String]) {
         let server = PageServer()
         server.pages = pages
         let probe = Probe()
-        var narration: [Bool] = []
+        var delivered: [Bool] = []
         let coordinator = ChatWebView.Coordinator(
             boxID: UUID(),
             allowedOrigin: allowedOrigin,
@@ -186,8 +185,7 @@ final class ChatWebViewBridgeTests: XCTestCase {
             onEmissionDeliveryAttempt: { _ in },
             onEmissionReceipt: { _ in },
             onLocationShareResult: { _ in },
-            onLocationSharingStateChange: { _ in },
-            onNarrationStateChange: { narration.append($0) },
+            onLocationSharingStateChange: { delivered.append($0) },
             onSpeechPlaybackStateChange: { _ in },
             onResponseStateChange: { _ in },
             onScreenshotResult: { _ in },
@@ -197,7 +195,7 @@ final class ChatWebViewBridgeTests: XCTestCase {
         let configuration = WKWebViewConfiguration()
         configuration.setURLSchemeHandler(server, forURLScheme: "bbxbox")
         configuration.setURLSchemeHandler(server, forURLScheme: "bbxother")
-        configuration.userContentController.add(coordinator, name: NativeBridgeChannel.narrationState.rawValue)
+        configuration.userContentController.add(coordinator, name: NativeBridgeChannel.locationState.rawValue)
         configuration.userContentController.add(probe, name: "testProbe")
         if let documentStartScript {
             configuration.userContentController.addUserScript(
@@ -216,13 +214,13 @@ final class ChatWebViewBridgeTests: XCTestCase {
             webView.load(URLRequest(url: URL(string: url)!))
         }
         wait(for: [done], timeout: 20)
-        return (narration, probe.labels)
+        return (delivered, probe.labels)
     }
 
     private func script(_ enabled: Bool, label: String) -> String {
         """
         <script>
-        webkit.messageHandlers.beeboxNarrationState.postMessage({enabled:\(enabled)});
+        webkit.messageHandlers.beeboxLocationState.postMessage({enabled:\(enabled)});
         webkit.messageHandlers.testProbe.postMessage("\(label)");
         </script>
         """
@@ -243,7 +241,7 @@ final class ChatWebViewBridgeTests: XCTestCase {
             allowedOrigin: "bbxbox://box.test",
             expected: ["main", "cross-origin", "same-origin"]
         )
-        XCTAssertEqual(result.narration, [true])
+        XCTAssertEqual(result.delivered, [true])
     }
 
     func testRealMainFrameUnderCSPSandboxIsRefusedThoughItsURLIsOnTheBox() {
@@ -258,7 +256,7 @@ final class ChatWebViewBridgeTests: XCTestCase {
             allowedOrigin: "bbxbox://box.test",
             expected: ["sandboxed"]
         )
-        XCTAssertEqual(result.narration, [])
+        XCTAssertEqual(result.delivered, [])
     }
 
     /// WebKit reports a default port as none and lowercases the host. If a paired
@@ -276,10 +274,10 @@ final class ChatWebViewBridgeTests: XCTestCase {
                 url: "page",
                 allowedOrigin: ChatWebView.origin(from: URL(string: paired)!)!,
                 expected: ["body"],
-                documentStartScript: "webkit.messageHandlers.beeboxNarrationState.postMessage({enabled:false});",
+                documentStartScript: "webkit.messageHandlers.beeboxLocationState.postMessage({enabled:false});",
                 htmlBaseURL: URL(string: base)!
             )
-            XCTAssertEqual(result.narration, [false, true], paired)
+            XCTAssertEqual(result.delivered, [false, true], paired)
         }
     }
 
@@ -290,6 +288,6 @@ final class ChatWebViewBridgeTests: XCTestCase {
             allowedOrigin: "bbxbox://box.test",
             expected: ["foreign"]
         )
-        XCTAssertEqual(result.narration, [])
+        XCTAssertEqual(result.delivered, [])
     }
 }

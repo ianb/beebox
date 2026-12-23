@@ -14,15 +14,17 @@ import { errnoCode } from "../../../shared/error-guards.js";
 import { getOpenAiThinkingKey } from "../../openai-thinking-key.js";
 import {
   HQ_TRANSCRIPTION_SERVICES,
+  currentHqServiceName,
   isMaiHqService,
   TRANSCRIPTION_SERVICES,
+  wordTimedHqService,
   type HqTranscriptionService,
   type MaiHqService,
   type TranscriptionService,
 } from "../../../shared/transcription-services.js";
-import { transcribeAudioWhisper, type WhisperVariant } from "./whisper.js";
+import { transcribeAudioWhisper } from "./whisper.js";
 import { getOpenRouterKey, routeVia } from "../../openrouter.js";
-import { transcribeAudioOpenRouter } from "./openrouter.js";
+import { transcribeAudioOpenRouter, type OpenRouterHqService } from "./openrouter.js";
 import { transcribeAudioGemini } from "./gemini.js";
 import { getGeminiApiKey } from "../../gemini-key.js";
 
@@ -177,21 +179,21 @@ export interface TranscriptionConfig {
    */
   service: TranscriptionService;
   /**
-   * Service used by the narration-mode HQ pass (POST /api/chat/transcribe-audio).
-   * Independent from `service` so a box can stream with deepgram but run
-   * HQ with whisper. Defaults to `whisper` when not stored.
+   * Service used by the HQ pass every voice message gets. Independent from
+   * `service` so a box can stream with one provider and run HQ with another.
+   * Defaults to `gpt-transcribe` when not stored.
    */
   hqService: HqTranscriptionService;
 }
 
 const storedTranscriptionConfigSchema = z.object({
   service: z.enum(TRANSCRIPTION_SERVICES).optional(),
-  hqService: z.enum(HQ_TRANSCRIPTION_SERVICES).optional(),
+  hqService: z.preprocess(currentHqServiceName, z.enum(HQ_TRANSCRIPTION_SERVICES).optional()),
 });
 type StoredTranscriptionConfig = z.infer<typeof storedTranscriptionConfigSchema>;
 
 export async function loadTranscriptionConfig(boxRoot?: string): Promise<TranscriptionConfig> {
-  const defaults: TranscriptionConfig = { service: "voxtral", hqService: "whisper" };
+  const defaults: TranscriptionConfig = { service: "voxtral", hqService: "gpt-transcribe" };
   if (!boxRoot) return defaults;
   const configPath = path.join(boxRoot, "_config/transcription.json");
   let content: string;
@@ -268,29 +270,36 @@ export async function transcribeAudio(
 }
 
 /**
- * HQ transcription pass for narration mode's checkpoint flow. Uses the
- * `hqService` config field (any non-deepgram service — deepgram is
- * realtime-only), unless the caller picks a service explicitly
- * (`bbx chat retranscribe --service ...`). Same shape as `transcribeAudio`
- * so callers can use either interchangeably; this just routes by service.
+ * The HQ transcription pass. Uses the `hqService` config field (any
+ * non-deepgram service — deepgram is realtime-only), unless the caller picks a
+ * service explicitly (`bbx chat retranscribe --service ...`). A caller that
+ * asks for word timings without picking gets a service that returns them.
+ * Same shape as `transcribeAudio` so callers can use either interchangeably.
  */
 export async function transcribeAudioHq(
   params: TranscribeAudioParams,
   overrides?: { service?: HqTranscriptionService | undefined }
 ): Promise<TranscriptionResult | DetailedTranscriptionResult> {
-  const service = overrides?.service ?? (await loadTranscriptionConfig(params.boxRoot)).hqService;
+  const service = overrides?.service ?? (await defaultHqService(params));
   const result = await dispatchHqTranscription(params, service);
   // Stamp the resolved name on the result — the one place that knows it,
   // since callers only ever pass in the unresolved `overrides?.service`.
   return { ...result, service };
 }
 
+export async function defaultHqService({ boxRoot, options }: Pick<TranscribeAudioParams, "boxRoot" | "options">): Promise<HqTranscriptionService> {
+  const { hqService } = await loadTranscriptionConfig(boxRoot);
+  return options?.wordTimestamps === true ? wordTimedHqService(hqService) : hqService;
+}
+
 /**
  * Which HQ services can fall back to OpenRouter, and how each is reached.
  *
- * The Whisper family can: `openai/whisper-1` through OpenRouter returns the
- * same text, duration, language, and word timings as the direct call, and the
- * two LLM variants are text-only on both routes. **Voxtral cannot** — measured
+ * `whisper` and `gpt-transcribe` can: `openai/whisper-1` through OpenRouter
+ * returns the same text, duration, language, and word timings as the direct
+ * call, and `openai/gpt-transcribe` the same text and duration. `gpt-diarized`
+ * is direct only: a box with an OpenRouter key has the faster `mai-diarized`.
+ * **Voxtral cannot** — measured
  * against the live API on 2026-09-06, `mistralai/voxtral-mini-transcribe`
  * refuses `verbose_json` and cannot diarize at all through OpenRouter
  * (`transcription/openrouter.ts` records the evidence). A box on voxtral HQ
@@ -306,8 +315,8 @@ export async function transcribeAudioHq(
  */
 export function hqRoutesThroughOpenRouter(
   service: HqTranscriptionService,
-): service is WhisperVariant | MaiHqService {
-  return service !== "voxtral" && service !== "voxtral-diarized" && service !== "gemini";
+): service is OpenRouterHqService {
+  return service !== "gpt-diarized" && service !== "voxtral" && service !== "voxtral-diarized" && service !== "gemini";
 }
 
 async function dispatchHqTranscription(
@@ -332,6 +341,7 @@ async function dispatchHqTranscription(
     if (key === null) throw new MissingOpenRouterKeyError({ service });
     return transcribeAudioOpenRouter(key, { ...params, variant: service });
   }
+  if (service === "gpt-diarized") return transcribeAudioWhisper(params, { variant: service });
   // The direct key is resolved here only to pick the route; the direct arm
   // resolves it again for itself, which keeps its own error and legacy
   // handling where it already lives.

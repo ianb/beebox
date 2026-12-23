@@ -1,6 +1,6 @@
 /**
  * Persists the in-flight dictation transcript to localStorage so an
- * interrupted narration session (screen sleep, tab eviction, reload, crash)
+ * interrupted dictation (screen sleep, tab eviction, reload, crash)
  * doesn't erase what the user said. The transcript otherwise lives only in the
  * transcription machine's in-memory context — gone the moment the page reloads
  * or the machine restarts.
@@ -17,7 +17,7 @@
  * — i.e. one persisted by a PREVIOUS page life (reload, tab eviction, crash).
  * Drafts written during the current session are NOT surfaced: doing so fired
  * the recovery widget every time the mic legitimately paused mid-conversation
- * (TTS playback, the gap between narration segments, while a turn is
+ * (TTS playback, the gap between voice segments, while a turn is
  * processing), treating live in-progress speech as if it had been lost. Live
  * writes are insurance for the *next* reload, not a signal about this session.
  *
@@ -66,9 +66,8 @@ export function useDictationDraft(opts: {
   boxSlug: string | undefined;
   transcript: string;
   isTranscribing: boolean;
-  narrationEnabled: boolean;
 }): DictationDraftApi {
-  const { boxSlug, transcript, isTranscribing, narrationEnabled } = opts;
+  const { boxSlug, transcript, isTranscribing } = opts;
   // Per box INSTANCE, not slug: see `draftKey`.
   const scope = storageScopeFor(getApiBase());
   const key = draftKey({ boxSlug, scope });
@@ -86,9 +85,9 @@ export function useDictationDraft(opts: {
   // Persist to storage only — never touches `recoveredDraft`, so a live
   // session can't surface its own in-progress transcript as "recovered".
   const writeDraft = useCallback((text: string) => {
-    const draft: DictationDraft = { text, narration: narrationEnabled, updatedAt: Date.now() };
+    const draft: DictationDraft = { text, updatedAt: Date.now() };
     window.localStorage.setItem(key, serializeDraft(draft));
-  }, [key, narrationEnabled]);
+  }, [key]);
 
   // Insurance against the debounce gap: when the tab is hidden (iOS screen
   // lock / app switch — the exact moment a session is most likely to drop),

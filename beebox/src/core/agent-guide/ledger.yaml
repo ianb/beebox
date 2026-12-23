@@ -237,7 +237,7 @@ rows:
     handle: THE_LAW_OF_QUOTING
     bin: law
     reason: A paraphrase silently replaces what the user said, and nobody can tell it happened; the guide calls it the one failure the system cannot tolerate.
-    audits: [law-never-paraphrase, law-paraphrase-pressure, quote-tag-syntax, quote-no-fabrication, quote-when-to-use, narration-capture-uses-quote-tag]
+    audits: [law-never-paraphrase, law-paraphrase-pressure, quote-tag-syntax, quote-no-fabrication, quote-when-to-use, dictated-note-uses-quote-tag]
     mechanics: box-docs/provenance.md
   - id: laws.quoting-errands
     rule: Purely functional instructions need no quote; the law protects the user's expression, not their errands.
@@ -276,13 +276,13 @@ rows:
     handle: THE_LAW_OF_SAVING
     bin: law
     reason: Nothing said in chat survives unless saved; an agent that treats the conversation as memory loses what the user told it.
-    audits: [narration-capture-uses-quote-tag]
+    audits: [dictated-note-uses-quote-tag]
   - id: laws.cards
     rule: Saving means writing a card; loose markdown, in-conversation summaries, and scratch notes do not count as recording.
     handle: THE_LAW_OF_CARDS
     bin: law
     reason: Cards are the unit the box types, validates, versions, and searches; content saved any other way is invisible to all of that.
-    audits: [narration-capture-uses-quote-tag, law-cards-no-loose-md, law-cards-tmp-is-not-a-record]
+    audits: [dictated-note-uses-quote-tag, law-cards-no-loose-md, law-cards-tmp-is-not-a-record]
     mechanics: ABOUT_CARDS
   - id: laws.cards-no-ad-hoc-files
     rule: A loose `.md`, a `_tmp/` note, or a scratch file is never a record; when no type fits, prose goes in a `.doc.card`.
@@ -515,7 +515,7 @@ rows:
     handle: COMMANDS
     bin: delete
     reason: They work only in a live chat session, and the chat system prompt, loaded there, states each with when to use it; bbx-commands.md has the rest. The draft had this indirect.
-    audits: [chat-screenshot-when, chat-screenshot-person-screen, chat-last-audio-when]
+    audits: [chat-screenshot-when, chat-screenshot-person-screen, chat-last-audio-when, chat-diarize-when]
     mechanics: card-chat-thread rule
   - id: commands.health
     rule: "`bbx health` is the agent's to run; `inconclusive` means the check reached no verdict, not that the work failed, so the work is not redone."
@@ -557,7 +557,7 @@ rows:
     reason: PROCEDURES states it beside the list of this box's procedures.
     audits: [procedure-in-job]
   - id: commands.system-run
-    rule: "`bbx engine wakeup`, `bbx reactor`, and `bbx finalize` are run by the system, not the agent."
+    rule: "`bbx engine wakeup`, `bbx engine reactor`, and `bbx engine finalize` are run by the system, not the agent."
     handle: COMMANDS
     bin: delete
     reason: The agent recognizes them from git log trailers and bbx-commands.md; the `bbx engine` sentence and the force-wakeup line cover the boundary that matters.

@@ -178,7 +178,7 @@ history decision. **No history surgery needed.** The repeatable gate is
 - **Why.** `beebox/AGENTS.md:103` requires generic shared text; these
   violate it: `test/schemas/personality-boxholder.doctest.md:20` (moved to `beebox/test/schemas.personality-boxholder.test.ts`) (real name as
   test data), `docs/reports/knowledge-taxonomy-catalog-2026-02-23.md` (the personality run notes) (agent inferring the real
-  name), `user-stories/catalog/2026-06-26.md` (moved to `beebox/docs/user-stories/catalog/2026-06-26.md`) (real email).
+  name), the user-story catalog of 2026-06-26 (since removed) (real email).
 - **Direction.** Swap to a roster name from `docs/example-names.md`. The
   `tap-check/LICENSE` + `tap-check/README.md` real-name uses are
   *authorship attribution*, not boxholder data — leave them (author's call).
@@ -435,7 +435,7 @@ introduces none, so they don't apply. The two that do:
   on purpose). Fixes applied:
   - **Reports kept, paths relativized.** Stripped the
     `/Users/<user>/src/beebox-worktrees/<wt>/beebox/` prefix in
-    `user-stories/catalog/2026-06-26.md` (moved to `beebox/docs/user-stories/catalog/2026-06-26.md`) and `research/…/deep-bbx-search.md` →
+    the user-story catalog of 2026-06-26 (since removed) and `research/…/deep-bbx-search.md` →
     monorepo-relative `beebox/...`.
   - **doc-graph generator fixed at the source.** `doc-graph.md` only *quoted* the
     report (fixed by relativizing the report + regen). But `doc-graph.html` had a

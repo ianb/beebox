@@ -20,5 +20,6 @@ in `_config/migrations.jsonl`, production boxes included. Removed too early,
 an un-migrated box shows "no schema registered for type browser-task" with no
 pointer to source cards.
 
-The migration script and its test stay: the manifest name must keep a
-registry entry.
+The migration was retired on 2026-12-23, after every known box had applied it;
+its manifest name keeps a registry entry. Only the hint is left. It also covers
+`memo`, and it costs two lines.

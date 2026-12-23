@@ -53,11 +53,8 @@ event changes calendar: the index still names the old folder, so the moved
 file reads as a new event.
 
 The flat layout (`_content/calendar/{date}_{shortId}.ics`) was converted once
-by the `calendar-folders-2026-10` migration
-(`src/scripts/migrate/calendar-folders/`). It writes a journal before moving
-anything; the connector refuses to sync while the journal exists, and a rerun
-finishes it. File contents are untouched, so recorded hashes still match and
-pending edits stay pending.
+by the `calendar-folders-2026-10` migration, now retired
+([retired migrations](../cards/migrations.md#retired-migrations)).
 
 Recurring events are stored as a single `.ics` with an `RRULE`; expansion to per-instance occurrences happens at query time in `loadAllEvents`, not on disk.
 
@@ -96,7 +93,7 @@ The sync tokens (cursors) live in the transient file; the index file's own
 
 The state file is an *index*, not a cache: a `.ics` file missing from it is read as a locally-created event and pushed to Google. So the connector writes it atomically and, if it is ever present but unreadable, refuses to sync — `CalendarStateCorruptError`, reported as a failed sync — rather than starting from an empty index and inserting a duplicate of every local event. Recovery is a human one: inspect the file, or remove it *together with* `_content/calendar/` to start over. `bbx calendar calendars` degrades to "event count unavailable" rather than showing `0`.
 
-Every way a sync can fall short is part of its result: a calendar whose pull failed, a rejected `x-bbx-DELETE`, a local `.ics` Google refused, a local edit whose patch was rejected. Each becomes a line in the commit's `Failed:` section and in `SyncResult.error`, so `bbx wakeup` counts it. **A push that fails leaves the local file and its recorded hash alone** — the boxholder's edit is never overwritten by Google's copy on a failed push, and the next sync retries. The mirror image is **an API call that succeeded and a local write that did not**: the tracking entry is written the moment Google accepts, before the file is touched, so a failed rewrite is one more reported failure and never an event Google holds that the box has stopped tracking (which the next run's orphan scan would insert a second time). The worst it can leave behind is a hash that no longer matches the file, which the push pass clears next run by re-sending content Google already has.
+Every way a sync can fall short is part of its result: a calendar whose pull failed, a rejected `x-bbx-DELETE`, a local `.ics` Google refused, a local edit whose patch was rejected. Each becomes a line in the commit's `Failed:` section and in `SyncResult.error`, so `bbx engine wakeup` counts it. **A push that fails leaves the local file and its recorded hash alone** — the boxholder's edit is never overwritten by Google's copy on a failed push, and the next sync retries. The mirror image is **an API call that succeeded and a local write that did not**: the tracking entry is written the moment Google accepts, before the file is touched, so a failed rewrite is one more reported failure and never an event Google holds that the box has stopped tracking (which the next run's orphan scan would insert a second time). The worst it can leave behind is a hash that no longer matches the file, which the push pass clears next run by re-sending content Google already has.
 
 **The recorded hash is the retry queue.** A tracked `.ics` whose content no longer matches the hash the connector last wrote holds an edit Google has not accepted, and the push phase patches it — whether it was edited a minute ago or a rejected patch left it pending three syncs back. This is a separate pass from the pull, because the pull only ever sees events Google *chose to return*: an incremental sync returns nothing for an event nobody else touched, yet the sync token advances past it. Without the pass, an ordinary local edit could sit unsent until the next full resync, and a failed patch was never retried at all. Nothing is pushed or reported twice — entries the same run already reconciled (or reported as stale) are skipped — and a file carrying an `x-bbx-DELETE` marker belongs to the delete pass, which runs first and wins. An edit leaves the queue when Google accepts it — or when it is stranded (below).
 
@@ -108,7 +105,7 @@ After a `410` (expired sync token) the connector refetches the full window and t
 
 ```bash
 # Pull calendar events
-bbx wakeup --connector google-calendar
+bbx engine wakeup --connector google-calendar
 
 # View today's events
 bbx calendar today
@@ -126,7 +123,7 @@ bbx calendar
 | `bbx calendar add <id>` | Add a calendar to the sync set. |
 | `bbx calendar remove <id>` | Remove a calendar from the sync set. |
 
-Sync itself runs through the normal connector path (`bbx wakeup --connector google-calendar` or as part of a full `bbx wakeup`).
+Sync itself runs through the normal connector path (`bbx engine wakeup --connector google-calendar` or as part of a full `bbx engine wakeup`).
 
 ## Connector shape
 

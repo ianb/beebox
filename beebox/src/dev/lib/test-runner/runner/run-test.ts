@@ -12,7 +12,7 @@ import { testSuiteSchema, type AuditTest, type SearchWhere, type TestSuite } fro
 import type { AgentInvokeOptions } from "../../../../core/agent/types.js";
 import type { PiSessionDeps } from "../../../../core/agent/pi-run/session/core.js";
 import { loadAgentEngine, type AgentEngine } from "../../../../core/box/config.js";
-import { chatSystemPrompt, NARRATION_OVERLAY } from "../../../../core/chat/session/run/core.js";
+import { chatSystemPrompt } from "../../../../core/chat/session/run/core.js";
 import { buildLandmarkBoxContext } from "../../../../core/chat/session/landmark-context.js";
 import { buildLandmarkSessionNote } from "../../../../core/chat/session/prompts.js";
 import type { ContextStats } from "../../context-usage.js";
@@ -148,7 +148,7 @@ export async function runTest(options: RunTestOptions): Promise<TestResult> {
     // landmark audit (context_dir) also carries the box context and landmark
     // note a Claude landmark chat gets (chat/session/run/start.ts).
     const basePrompt = test.chat_mode
-      ? `${chatSystemPrompt()}${NARRATION_OVERLAY}\n\nWORKING DIRECTORY: ${boxRoot}`
+      ? `${chatSystemPrompt()}\n\nWORKING DIRECTORY: ${boxRoot}`
       : `WORKING DIRECTORY: ${boxRoot}`;
     const systemPrompt = test.context_dir && engine === "claude"
       ? basePrompt + await buildLandmarkBoxContext(boxRoot) + buildLandmarkSessionNote(test.context_dir)

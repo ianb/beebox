@@ -239,7 +239,7 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
   const groups = useMemo(() => groupMessages(messages), [messages]);
 
   const logicalConversation = pool.conversationIdentity(target);
-  const model = useChatModelFeatures({ conversationKey: logicalConversation, sessionId, contextDir: effectiveContextDir, groupCount: groups.length, send, startEngine, startModel });
+  const model = useChatModelFeatures({ conversationKey: logicalConversation, sessionId, contextDir: effectiveContextDir, groupCount: groups.length, startEngine, startModel });
   const mute = useChatMute(); const tabs = useWorkspace();
   invariant(tabs, "InteractiveChat requires WorkspaceProvider");
   const { activeView } = tabs;
@@ -271,7 +271,7 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
   });
   const voice = useChatVoice({
     conversationKey: logicalConversation,
-    snapshot, sessionId, narrationEnabled: model.narrationEnabled,
+    snapshot, sessionId,
     selections: selections.selections, resetSelections: selections.resetSelections,
     emissionStore, resetAttachments: attach.resetAttachments,
     clearDraftRef, inputStore, captureEmissionDispatch, nativeComposer: usesNativeComposer,
@@ -279,7 +279,7 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
   });
   useNativeBridges({
     enabled: usesNativeShell, dispatchEmission: dispatchNativeEmission, boxSlug, sessionId,
-    narrationEnabled: model.narrationEnabled, responseActive: snapshot.value === "streaming",
+    responseActive: snapshot.value === "streaming",
     speechPlaying: voice.speechPlayback.isPlaying, stopSpeech: voice.handleStopSpeech });
   useEnsureComposerVisible({ ensureComposerVisibleRef, isTranscribing: voice.isTranscribing, setTypingMode, textareaRef });
   useReportDictating(voice.isTranscribing);
@@ -291,7 +291,6 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
     boxSlug,
     transcript: voice.transcription.transcript,
     isTranscribing: voice.isTranscribing,
-    narrationEnabled: model.narrationEnabled,
     hqInFlight: voice.hqInFlight,
     sessionId,
     sendVoiceSegment,

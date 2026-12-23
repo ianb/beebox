@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-23T23:00:45Z
+Generated: 2026-12-23T23:23:41Z
 Total documents: 790
 
 ## Issues
@@ -94,6 +94,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/remove-telegram.review.md** — "Remove Telegram: plan review record" (79 lines) · implementation review
 - **docs/implemented-plans/resilient-voice-recording.review.md** — "Cross-model review — resilient-voice-recording (round 1)" (139 lines) · implementation review
 - **docs/implemented-plans/responsive-figures.md** — "Responsive Figures" (412 lines) · shipped history · implemented
+- **docs/implemented-plans/retire-type-specific-core-tags.md** — "Retire the four type-specific core Markdoc tags" (312 lines) · shipped history · implemented
 - **docs/implemented-plans/retire-type-specific-core-tags.review.md** — "Plan Engineering Review — retire-type-specific-core-tags" (66 lines) · implementation review
 - **docs/implemented-plans/ribbon-theme.md** — "Ribbon system and card theme" (214 lines) · shipped history · implemented
 - **docs/implemented-plans/scan-uploader-removal.md** — "Remove the command-line scan uploader; keep what Bee Box Desktop needs" (129 lines) · shipped history · implemented
@@ -108,10 +109,12 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/transcription-length-limits.md** — "Per-service length limits for the HQ transcription job" (427 lines) · shipped history · implemented
 - **docs/implemented-plans/triage-todo-question.review.md** — "Plan Engineering Review — triage todo question" (109 lines) · implementation review
 - **docs/implemented-plans/view-declared-check-states.md** — "Views declare named check states" (237 lines) · shipped history · implemented
+- **docs/implemented-plans/websocket-chat-transport.md** — "WebSocket chat transport" (537 lines) · shipped history · implemented
 - **docs/implemented-plans/yaml-lazy-load.md** — "Load yaml only when needed; parse each card once in bbx validate" (290 lines) · shipped history · implemented
 - **docs/plans/admin-encrypted-backups.md** — "Configure encrypted backups in Admin" (261 lines) · proposal · partial
 - **docs/plans/chat-routing.review.md** — "Plan Engineering Review — chat routing" (104 lines) · plan review
 - **docs/plans/chat-session-delete.review.md** — "Plan Engineering Review — Chat Session Delete" (156 lines) · plan review
+- **docs/plans/code-ledger.md** — "Code ledger: what every module does, what every feature costs" (430 lines) · proposal · active
 - **docs/plans/codex-session-startup-auth.md** — "Production Codex session startup and authentication" (161 lines) · proposal · partial
 - **docs/plans/container-first-pass2.review.md** — "Plan Engineering Review 2 — container-first" (536 lines) · plan review
 - **docs/plans/container-first.review.md** — "Plan Engineering Review — container-first" (804 lines) · plan review
@@ -137,10 +140,8 @@ These documents are not referenced by any other document.
 - **docs/plans/scan-vision-claude.review.md** — "Plan Engineering Review — scan-vision-claude" (142 lines) · plan review
 - **docs/plans/webpage-capture-tools.md** — "bbx webpage save: make a webpage card from a URL or from the box browser" (249 lines) · proposal · partial
 - **docs/plans/workspace-pane-controls.review.md** — "Plan Engineering Review — workspace pane controls" (235 lines) · plan review
+- **docs/reports/2026-06-26-user-story-excerpts.md** — "User-story excerpts, 2026-06-26" (8 lines) · dated report
 - **docs/unimplemented-plans/sticky-hq-ios-parity.md** — "Sticky HQ dictation on iOS" (105 lines) · past proposal · superseded
-- **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
-- **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
-- **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (141 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -169,16 +170,6 @@ These references point to files that don't exist.
   Context: - Wildcards in expected values: `«*»` (anything), `«int»`, `«date»`, `«codeblock»` (a fenced block), `«blankline»`, plus
 - **docs/testing/knowledge-audits.md:196** → `MAP.md` (at-include)
   Context: - `context_dir` — box-relative subdirectory to run the agent from. Sets the SDK's `cwd` there and adds the box root to `
-- **docs/user-stories/catalog/2026-06-26.md:5348** → `MAP.md` (at-include)
-  Context: - Ensure per-dir CLAUDE.md includes are correct: IMPLEMENTED in finalize.ts lines 58-79 with `ensureClaudeMdInDir()` tha
-- **docs/user-stories/catalog/2026-08-21.md:5995** → `...briefing....md` (at-include)
-  Context: **Code check** — src/core/docs-gen/index.ts:518 calls ensureAgentContext(boxRoot, briefingPaths) inside generateDocs; en
-- **docs/user-stories/catalog/2026-08-21.md:6060** → `MAP.md` (at-include)
-  Context: **Code check** — src/core/maps/precheck.ts walks mappable dirs and compares each directory's immediate-children set at t
-- **docs/user-stories/catalog/2026-08-21.md:6166** → `path.md` (at-include)
-  Context: **Code check** — beebox/src/core/agent-context-includes.ts exports expandClaudeIncludes(), which recursively resolves `@
-- **docs/user-stories/catalog/2026-08-21.md:9061** → `file.md` (at-include)
-  Context: - **Give a Codex chat the box's own guidance** — The story misnames the channel; the capability is delivered by design.
 
 ## Document Inventory
 
@@ -381,7 +372,7 @@ Referenced by:
 - docs/plans/scan-vision-claude.md:496 (mention) — | Box AGENTS.md / settings leaking into the vision call | covered by construction | `settingSources: []`, `tools: []` —
 - docs/plans/source-available-release.md:396 (mention) — it now adds features beyond the task (`AGENTS.md` Behavioral Notes).
 - docs/plans/worktree-control-surface.md:146 (mention) — (`:236-242`), runs the workspace install (`:252`), generates the Codex AGENTS.md
-- docs/prompts/logging.md:7 (mention) — When agents run in a beebox (via `bbx wakeup`, `bbx reactor`, procedures, etc.), you can capture the full API traffic —
+- docs/prompts/logging.md:7 (mention) — When agents run in a beebox (via `bbx engine wakeup`, `bbx engine reactor`, procedures, etc.), you can capture the full
 - docs/prompts/review.md:23 (mention) — **Boxes go stale.** The box-side layers (AGENTS.md, agent guide, skills, rules) are what `bbx init` last wrote — re-run
 - docs/questions.md:62 (mention) — # the box AGENTS.md — see below)
 - docs/reports/activities-design-2026-04-19.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
@@ -392,9 +383,6 @@ Referenced by:
 - docs/reports/prompt-calibration-pilot-2026-09-12.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/reports/stack-decisions-2026-09-04.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/testing/knowledge-audits.md:18 (mention) — **When to use:** Verifying that documentation, agent guides, and conditional rules are working — that the agent has the
-- docs/user-stories/README.md:7 (mention) — Agent instruction files were named `CLAUDE.md` until 2026-10-09, in this repository and in boxes; they are `AGENTS.md` n
-- docs/user-stories/catalog/2026-06-26.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
-- docs/user-stories/catalog/2026-08-21.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - src/plugins/courseware/README.md:129 (mention) — `AGENTS.md` (see Migration). Nothing reads the field.
 - test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09-2.md:142 (mention) — | R5 | The template sync committed everything it wrote. | P+ | `0b068be` holds `briefing.md`, the exposition rule, its s
 - ../.claude/memory/MEMORY.md:4 (mention) — Auto-memory (`~/.claude/projects/` path) is problematic: path-hash-based, machine-specific, not version-controlled, easi
@@ -806,6 +794,7 @@ Referenced by:
 - docs/implemented-plans/landmark-arrival.md:83 (mention) — as a side effect of a click (frontend.md, "Workspace presentation").
 - docs/implemented-plans/local-password-auth.md:528 (mention) — precedent but non-dismissible. Per bbx-frontend conventions (frontend.md
 - docs/implemented-plans/modern-web-guidance-adoption.md:48 (mention) — file, plus about 200 lines of docs (`frontend.md`, `box-docs/views.md` (generated from `src/core/views/doc/`),
+- docs/implemented-plans/narration-mode.md:201 (mention) — Color and primitive choices follow the box's semantic palette (see `frontend.md`); the accent role is appropriate.
 - docs/implemented-plans/open-chat-from-card.md:61 (mention) — - `beebox/frontend.md` — UI primitives + semantic palette, `className` only for
 - docs/implemented-plans/point-to-comment.md:53 (mention) — The boxholder's screenshots show selected text and `+` becoming `[selection#1]` in the chat draft, with selection placed
 - docs/implemented-plans/reload-after-deploy.md:115 (mention) — Docs: a paragraph in `beebox/frontend.md` or the deploy README (~15 lines). Not
@@ -823,7 +812,6 @@ Referenced by:
 - docs/plans/chat-session-delete.md:80 (mention) — - **`frontend.md`:** destructive appearance uses the semantic `danger` role,
 - docs/plans/dapple-box-figures.subplan.md:201 (mention) — `<Notice>` also has `tone="warning"` (`frontend.md:240`: *"`tone="warning"`
 - docs/plans/invite-links-and-password-change.md:61 (mention) — - `frontend.md:32-85`: use existing primitives and cover loading, errors,
-- docs/plans/narration-mode.md:199 (mention) — Color and primitive choices follow the box's semantic palette (see `frontend.md`); the accent role is appropriate.
 - docs/plans/operator-member-password-reset.md:103 (mention) — - **Frontend primitives.** `frontend.md:32-43` requires existing `Button`,
 - docs/plans/publish-sites-admin.md:165 (mention) — **Direction:** The starter is a conventional site-local React/Tailwind project with pinned own dependencies and its own
 - docs/testing/check.md:314 (link) — The [accessible-name rule](../../frontend.md#frontend-ui-primitives) says
@@ -901,7 +889,6 @@ Referenced by:
 - docs/implemented-plans/workstreams.md:758 (mention) — — `README.md` and `*.review.md` are exempt (reviews are artifacts about
 - docs/server/boxes.md:32 (link) — see the root [`README.md`](../../README.md) for that path. This doc is about
 - docs/testing/knowledge-audits.md:73 (mention) — - **Referenced but not loaded** → *knows about*: engine reference docs in `node_modules/beebox/box-docs/*.md` (full card
-- docs/user-stories/catalog/2026-08-21.md:2640 (mention) — **Code check** — lib/markdoc-parse.ts constructs `new Tokenizer({ linkify: true })` and then sets fuzzyLink:false (plus
 - src/core/agent-guide/guide.md:130 (mention) — `node_modules/beebox/box-docs/`; its `README.md` has one line per doc saying
 - ../.claude/skills/security-report/SKILL.md:274 (mention) — `beebox/README.md` keeps a short "What leaves your machine" section
 - ../dev/devprocess-talk/slides/index.md:3 (link) — Draft deck for the development-practice talk; one file per slide. Main slides are numbered, supporting slides carry a le
@@ -1015,7 +1002,6 @@ Referenced by:
 - docs/plans/self-hosted-turn.md:67 (mention) — - **Planned origin firewall** — `deploy/hetzner/origin-firewall.sh:41-43` allows 22 and ICMP from everyone and 443 from
 - docs/security-report.md:499 (mention) — | Deploy drift | `setup-server.sh` (nginx/systemd) is not re-run by `deploy.sh` | gap | low | — | Infra changes require
 - docs/server.md:7 (link) — in `beebox/deploy/` ([map](../deploy/README.md)); nothing there runs until a
-- docs/user-stories/catalog/2026-08-21.md:4618 (mention) — **Code check** — NotificationsSection.tsx (rendered from src/frontend/src/pages/AdminPage.tsx line 44) runs detectSuppor
 - ../AGENTS.md:72 (link) — When the human asks to finish or land work, use [finish](.claude/skills/finish/SKILL.md). Auto-deploy runs only on `main
 - ../bin/AGENTS.md:213 (link) — [deploy README](../beebox/deploy/README.md#checking-deploy-state).
 - ../issues/bugs/2026-08-17-add-box-script-targets-a-service-that-no-longer-exists.md:40 (mention) — the box. `deploy/README.md:119-126` documents this as a known gap and says to
@@ -1108,7 +1094,6 @@ Referenced by:
 - docs/prompts/logging.md:10 (mention) — - Verifying that generated documentation (`agent-guide.md`, card rules) is actually loaded
 - docs/testing/knowledge-audits.md:37 (mention) — 1. **Knows directly** — Can answer without investigation. The information is directly in the agent's loaded context: `AG
 - docs/unimplemented-plans/boxes-as-packages-v1-superseded.md:232 (mention) — The scaffold provides `package.json` (with `beebox` pinned), `tsconfig.json`, the standard data directories (`box/`, `st
-- docs/user-stories/catalog/2026-08-21.md:6008 (mention) — **Code check** — core/docs-gen/index.ts generateDocs writes .beebox/agent-guide.md (via generateAgentGuide from core/age
 - src/core/agent-guide/guide.md:5 (mention) — comment and every rules comment. Spec: docs/agent-guide.md. Ledger: ledger.yaml.
 - test/user-stories/journeys/B-inventory/reports/2026-10-08-2.md:137 (mention) — | 45 | Note 9: the briefing is readable and useful; "the boxholder" is a funny name for me. | P+ / P | The briefing open
 - test/user-stories/journeys/B-inventory/reports/2026-10-08.md:143 (mention) — | 42 | Note 4: the page says "the user confirmed"; the walker is "the user". | P | The box agent guide says to address t
@@ -1233,8 +1218,6 @@ Referenced by:
 - docs/server/boxes.md:17 (link) — [`docs/box-layout.md`](../box-layout.md) for the full shape. `bbx init <path>`
 - docs/unimplemented-plans/bbxdocs.md:124 (mention) — `box-guidance.md`, `box-layout.md`). Not a BIG CHANGE.
 - docs/unimplemented-plans/dapple-tiles.md:84 (mention) — - Authored documentation: about **150** lines (`dapple/facts/stills.yaml`, one sentence in the `_tmp/` row of `beebox/do
-- docs/user-stories/catalog/2026-06-26.md:4941 (mention) — The user story is accurately implemented across both claimed files. `beebox/src/cli/commands/init.ts` provides the CLI o
-- docs/user-stories/catalog/2026-08-21.md:7679 (mention) — Files: `beebox/src/lib/box-shape.ts`, `beebox/docs/box-layout.md`
 - ../issues/closed/bugs/2026-08-21-generated-agent-guide-sends-box-agents-to-config-schema.md:16 (mention) — **Supporting stale references in the same family.** `bbx init` still creates the decoy directory: `config/schemas` is a
 - ../issues/closed/bugs/2026-08-22-agents-md-missing-from-claude-md-special-cases.md:46 (mention) — fields are already in `docs/box-layout.md`, so a per-box MAP bullet would only
 - ../issues/closed/bugs/2026-09-12-procedure-templates-ship-pre-one-root-paths.md:35 (mention) — and `_bookkeeping/…` (`docs/box-layout.md`).
@@ -1277,8 +1260,9 @@ Referenced by:
 - docs/implemented-plans/box-view-guidance-and-checks.md:718 (mention) — (`docs/box-work.md`, "Rules for every box"), with this worktree's engine.
 - docs/implemented-plans/journey-simulated-notifications.md:49 (mention) — - **Hand check, 2026-10-23**, throwaway box made per `beebox/docs/box-work.md` ("Making a throwaway box"): `BBX_NOTIFY_F
 - docs/implemented-plans/remove-telegram.md:95 (mention) — - **Keep data, drop code** (`docs/box-work.md`, and the boxholder's standing
+- docs/plans/code-ledger.md:306 (mention) — Read-only, with the owner's access, following `docs/box-work.md` and
 - docs/plans/dapple-layout-text-hits.subplan.md:988 (mention) — `box-work.md` says, and the audit then ran.
-- docs/testing.md:109 (link) — each lives and what not to touch: [box work](box-work.md).
+- docs/testing.md:108 (link) — each lives and what not to touch: [box work](box-work.md).
 - docs/testing/knowledge-audits.md:150 (mention) — (`.claude/skills/bbx-design/SKILL.md`, `beebox/docs/box-work.md`). The text
 - ../.claude/skills/box-work/SKILL.md:8 (mention) — Read `beebox/docs/box-work.md` for the task at hand. Three rules apply before anything runs:
 - ../AGENTS.md:19 (link) — Boxes live outside this repo at `~/src/boxes/` so they do not inherit dev-repo instructions. The primary test box is `~/
@@ -1386,7 +1370,7 @@ Referenced by:
 - docs/implemented-plans/runtime-lint.md:45 (mention) — | Docs (`docs/client-debug-log.md`, browse command reference) | ~50 |
 - docs/plans/dapple-box-figures.subplan.md:280 (mention) — `.beebox/client-debug.log` (`docs/client-debug-log.md`, "How It Works").
 - docs/server/operations.md:205 (link) — For SSH-only debugging: `ssh root@<server> tail /var/lib/beebox/<box>/box/.beebox/client-debug.log`. See [`client-debug-
-- docs/testing.md:100 (link) — - **The [client debug log](client-debug-log.md)**: browser console errors and
+- docs/testing.md:99 (link) — - **The [client debug log](client-debug-log.md)**: browser console errors and
 - frontend.md:176 (link) — Check changed UI in a browser with the browse skill, including the console errors in the [client debug log](docs/client-
 - ../.claude/skills/bbx-guide-api/SKILL.md:38 (mention) — misbehaves (`docs/client-debug-log.md`).
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:152 (mention) — - **Lives in:** `.claude/skills/field-probe/SKILL.md`; house pattern `beebox/src/frontend/src/lib/scroll-diagnostics/dia
@@ -1403,7 +1387,7 @@ References:
 Title: "Connectors" | 135 lines | current reference
 
 Referenced by:
-- docs/design/interaction-model.md:44 (link) — cards back out (flushed by `bbx finalize`). See [`../connectors.md`](../connectors.md);
+- docs/design/interaction-model.md:44 (link) — cards back out (flushed by `bbx engine finalize`). See [`../connectors.md`](../connectors.md);
 - docs/guides.md:14 (link) — | Connectors: the framework, Google auth, Calendar, Gmail, Drive | [connectors](connectors.md) |
 - docs/implemented-plans/agent-guide-spec.md:627 (mention) — | scheduled script gets a granted key | 7 | `connectors.md` Credentials | 17, gave up |
 - docs/implemented-plans/box-docs-in-package.md:27 (mention) — | `bbx-commands.md`, `connectors.md`, `views.md`, `chat-voice.md`, `narration-mode.md`, `reducing-claude-md.md`, `proced
@@ -1427,7 +1411,6 @@ Referenced by:
 - docs/reports/knowledge-taxonomy-catalog-2026-02-23.md:146 (mention) — - **Expected level: Discoverable** — the agent would need to look at `_config/connectors/` and/or `node_modules/beebox/b
 - docs/server/health-checks.md:204 (link) — The connector activity record (see [connectors.md](../connectors.md#activity-record))
 - docs/unimplemented-plans/email-volume-and-materialization-superseded.md:27 (mention) — - **Filesystem is state.** `beebox/docs/connectors.md:8`: *"External service → Connector.sync() → Writes/reads card file
-- docs/user-stories/catalog/2026-08-21.md:6008 (mention) — **Code check** — core/docs-gen/index.ts generateDocs writes .beebox/agent-guide.md (via generateAgentGuide from core/age
 - src/core/agent-guide/guide.md:568 (mention) — procedure step resolves one by name at call time (`connectors.md`,
 - test/user-stories/journeys/F-newcomer/reports/2026-10-22.md:71 (mention) — | 13 | Note 6: calendar: Google only, iCloud cannot connect; sign in and allow; changes only when asked; changes are kep
 - ../issues/closed/features/2026-04-27-gmail-sync-improvements.md:8 (mention) — **Closed:** Fully implemented: uncapped Gmail-id dedup checked before fetch, no date filters, incremental sync via the h
@@ -1516,9 +1499,10 @@ Referenced by:
 - docs/implemented-plans/remove-bbx-render.md:361 (mention) — **Regenerated, not hand-edited:** `docs/doc-graph.md` (and
 - docs/implemented-plans/remove-bbx-render.review.md:29 (mention) — 7. **Medium — the prose done-condition cannot pass as written.** The plan updates `publish-pages.md` but misses live ref
 - docs/plans/agent-docs.md:71 (mention) — `doc-graph.md` mentions `private-issues`. `box-docs/` has two benign hits
+- docs/plans/bbx-system-verbs.md:40 (mention) — - **Generated output:** none tracked, except `docs/doc-graph.md`.
+- docs/plans/retire-narration-mode.md:87 (mention) — - **Generated output:** two screenshots retired, `doc-graph.md`.
 - docs/plans/source-available-release.md:440 (mention) — - **doc-graph generator fixed at the source.** `doc-graph.md` only *quoted* the
 - docs/unimplemented-plans/dapple-tiles.md:85 (mention) — - Generated output: about **200** lines (`dapple/docs/stills.md`, the `start.md` index line, `beebox/docs/doc-graph.md`)
-- docs/user-stories/catalog/2026-08-21.md:8711 (mention) — **Code check** — beebox/package.json defines both scripts: "doc-graph": tsx src/dev/doc-graph.ts > docs/doc-graph.md and
 - src/dev/AGENTS.md:14 (mention) — | `doc-graph.ts` | Generates `docs/doc-graph.md` (cross-reference graph + orphan/broken-ref report) | `docs/development/
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:102 (mention) — - **Lives in:** `beebox/src/dev/doc-graph.ts`, `beebox/docs/doc-graph.md` (generated, tracked), `beebox/docs/doc-graph.h
 - ../issues/closed/code-quality/2026-10-10-append-only-and-generated-files-conflict-on-every-merge.md:17 (mention) — append. `doc-graph.md` is regenerated from the merged tree. The `union`
@@ -1808,6 +1792,7 @@ Referenced by:
 - docs/implemented-plans/doc-structure.md:535 (mention) — - `guides.md`, the hand-maintained topic index: once subjects are
 - docs/implemented-plans/prompt-calibration-bodies.subplan.md:307 (link) — Manual review restored the on-demand [guide index](../guides.md), the atomic-write
 - docs/install.md:28 (link) — listed in the [guide index](guides.md).
+- docs/plans/code-ledger.md:220 (mention) — surfaces, `docs/box/what-you-could-do.md` and `docs/guides.md`.
 
 References:
 - → docs/README.md (link)
@@ -1904,7 +1889,6 @@ Referenced by:
 - docs/plans/box-screen.md:510 (mention) — - **Agent guidance.** The `nav.card` instructions (`src/schemas/nav.ts`) name the avatar menu for the box-wide pages and
 - docs/unimplemented-plans/design-vision-superseded.md:13 (mention) — > retired (ruling 17; `../landmarks.md`); extensibility-through-knowledge →
 - docs/unimplemented-plans/query-cards.md:20 (mention) — planned in docs/landmarks.md long before this, useful for any list-shaped
-- docs/user-stories/catalog/2026-06-26.md:746 (mention) — The file src/core/frontmatter-field.ts exports two functions that implement the exact capability described. lookupField(
 - test/user-stories/journeys/A-lending/reports/2026-10-22.md:99 (mention) — | 36 | Note 11: opening "/" put the walker back in the same chat with the Todos tab. | P (designed) | The same browser t
 - ../issues/closed/bugs/2026-07-19-landmark-menu-overflows-mobile.md:66 (mention) — `src/schemas/landmark.ts` and `docs/landmarks.md`; an `expand` entry fans out to
 - ../issues/closed/bugs/2026-08-04-ios-landmark-opens-new-session-not-most-recent.md:70 (mention) — - `docs/landmarks.md` — the landmark↔session association model.
@@ -1943,7 +1927,7 @@ References:
 
 #### docs/mobile-contract.md
 
-Title: "Cross-Platform Mobile Contract" | 1984 lines | current reference
+Title: "Cross-Platform Mobile Contract" | 1971 lines | current reference
 
 Referenced by:
 - AGENTS.md:71 (link) — Use the [topic index](docs/guides.md) to find a guide, and [docs/README.md](docs/README.md) for documentation organizati
@@ -1998,6 +1982,7 @@ Referenced by:
 - docs/plans/ios-input-plane-parity.md:97 (mention) — | Bridge contract | Web `Emission` supports files and selections | Native payload carries only text/origin/diarized/imag
 - docs/plans/ios-share-extension-capture.md:54 (mention) — - Swift already demonstrates direct non-batched tRPC calls. `ios-app/BeeBox/Services/LogForwarder.swift:283` posts to `t
 - docs/plans/mac-app-shell.md:213 (mention) — `beebox/docs/mobile-contract.md` §1.1.
+- docs/plans/remove-bulk-upload.md:55 (mention) — 150 lines, mostly removed from `mobile-contract.md`. Generated output:
 - docs/plans/workspace-pane-controls.md:86 (mention) — | `docs/mobile-contract.md:285-290`: attention carries “focusedRef, and visible/hidden transcript”; “ordinary route move
 - docs/triage.md:28 (link) — ([mobile contract](mobile-contract.md), quick capture; `src/core/quick-capture/filing.ts`).
 - docs/unimplemented-plans/sticky-hq-ios-parity.md:21 (mention) — The boxholder requires the setting to work on iOS. The existing mobile contract requires web/native wire changes to upda
@@ -2006,7 +1991,6 @@ Referenced by:
 - ../dev/devprocess-talk/reports/sweep-quality.md:275 (mention) — - **One line:** Pre-commit records when a contract-surface anchor file is staged without a `beebox/docs/mobile-contract.
 - ../issues/bugs/2026-08-20-ios-record-button-silently-waits-for-speech.md:41 (mention) — This is deliberate and documented — `beebox/docs/mobile-contract.md` §4.5:
 - ../issues/bugs/2026-09-20-ios-composer-has-no-keyword-hints.md:76 (mention) — (`beebox/docs/mobile-contract.md:487-495`): native detects over its own
-- ../issues/bugs/2026-09-29-ios-record-button-does-not-show-mode-or-state.md:31 (link) — Web posts `beeboxNarrationState {enabled}` ([mobile contract](../../beebox/docs/mobile-contract.md) §4.4). `ChatWebView.
 - ../issues/closed/bugs/2026-07-17-mobile-device-store-unlocked-rmw.md:18 (mention) — `async`. Tests: `test/core/mobile/pairing-store-concurrency.doctest.md` (moved to `beebox/test/core/mobile/pairing.store
 - ../issues/closed/bugs/2026-07-21-device-store-crash-safety-and-renewal-race.md:21 (mention) — `docs/mobile-contract.md` § Cookie lifetime and revocation (decision: documented
 - ../issues/closed/bugs/2026-07-21-ios-location-always-shared-no-toggle.md:107 (link) — [mobile contract](../../../beebox/docs/mobile-contract.md).
@@ -2024,6 +2008,7 @@ Referenced by:
 - ../issues/closed/bugs/2026-10-22-paired-phone-keeps-box-access-after-member-removal.md:23 (mention) — re-added. `docs/mobile-contract.md` §2.3 and the security report's
 - ../issues/closed/code-quality/2026-07-19-mobile-contract-small-cleanups.md:14 (mention) — silently falling back to `"new"`. Docs (`docs/mobile-contract.md`) and tests updated to match.
 - ../issues/closed/code-quality/2026-08-22-memo-source-vs-emission-origin-vocabulary.md:27 (mention) — `docs/mobile-contract.md:262` (*"an unknown/absent `origin` coerces to
+- ../issues/closed/code-quality/2026-10-16-retire-memo-legacy-source-guard.md:41 (mention) — - `docs/mobile-contract.md`: the sentence on `migration-pending`.
 - ../issues/closed/features/2026-08-03-attach-vs-upload-menu-confusing.md:78 (mention) — (`docs/mobile-contract.md` §8 and the iOS mirror updated with it).
 - ../issues/closed/features/2026-08-03-detect-server-update-prompt-client-reload.md:52 (mention) — reload path (`docs/mobile-contract.md`; bbx-ios-overlap territory).
 - ../issues/closed/features/2026-08-03-ios-self-screenshot.md:66 (mention) — into the native bridge + `docs/mobile-contract.md`.
@@ -2033,7 +2018,6 @@ Referenced by:
 - ../issues/closed/features/2026-11-11-chat-shows-who-is-present-and-typing.md:51 (mention) — bridge contract (`beebox/docs/mobile-contract.md`).
 - ../issues/closed/features/2026-12-21-attach-files-over-50-mb-in-chat.md:26 (mention) — that the iOS composer shares (`beebox/docs/mobile-contract.md` §5.4). The capture
 - ../issues/code-quality/2026-07-19-mobile-device-token-no-expiry.md:31 (mention) — web (`docs/mobile-contract.md` §2).
-- ../issues/code-quality/2026-10-16-retire-memo-legacy-source-guard.md:38 (mention) — - `docs/mobile-contract.md`: the sentence on `migration-pending`.
 - ../issues/decisions/2026-09-15-dev-router-is-load-bearing-and-cannot-survive-its-own-restart.md:59 (mention) — `docs/mobile-contract.md:21-23` records the shape: *"A paired box's `baseURL`
 - ../issues/docs-and-chores/2026-08-03-mobile-contract-missing-capture-bulk-rows.md:10 (mention) — `docs/mobile-contract.md` presents itself as the canonical Contract Surface
 - ../issues/features/2026-07-18-android-companion-track1-unblocked.md:13 (mention) — - **Contract infrastructure live** — `docs/mobile-contract.md` (with the
@@ -2048,6 +2032,7 @@ Referenced by:
 - ../issues/features/2026-10-08-web-warns-when-ios-app-is-out-of-date.md:35 (mention) — (`beebox/docs/mobile-contract.md`) should also count, since a contract change
 - ../issues/features/2026-11-12-chat-shows-who-is-typing-or-speaking.md:29 (mention) — so iOS typing needs a native→web bridge message (`beebox/docs/mobile-contract.md`).
 - ../issues/features/2026-12-21-ios-attach-files-over-50-mb-in-chat.md:27 (mention) — app in the background. `beebox/docs/mobile-contract.md` says native never calls
+- ../issues/features/2026-12-23-record-how-people-use-voice.md:48 (mention) — endpoint, and the app needs a release (`beebox/docs/mobile-contract.md`). The
 - ../research/embedded-browser/beebox-today.md:83 (mention) — - Mobile: the iOS app is a WKWebView of the web app (`ios-app/BeeBox/Views/ChatWebView.swift`); contract in `beebox/docs
 - ../research/installable-app/tailscale.md:103 (mention) — (`beebox/docs/mobile-contract.md` §1.1). A box-owned node gives that URL a
 - ../research/modern-web-guidance/audit/a11y-html-ux.md:462 (mention) — - Safe-area: `viewport-fit=cover` absent from `index.html`; the one `env(safe-area-inset-bottom)` at `chat/everywhere/In
@@ -2090,6 +2075,7 @@ References:
 - → docs/mobile-contract.md (mention)
 - → docs/plans/android-companion-app.md (mention)
 - → docs/plans/chat-everywhere.md (link)
+- → docs/plans/remove-bulk-upload.md (link)
 - → docs/implemented-plans/ios-per-box-device-lock.md (mention)
 - → docs/plans/ios-native-capture-mode.md (mention)
 
@@ -2106,7 +2092,7 @@ Referenced by:
 - docs/implemented-plans/doc-structure-prompts.md:83 (mention) — `model-policy.md` (a box configuration subject), the agent guide sources,
 - docs/implemented-plans/model-engine-policy.md:48 (mention) — passes. The reference doc is `docs/model-policy.md`.
 - docs/implemented-plans/openrouter-chat-models.md:389 (mention) — - `docs/model-policy.md` gains an OpenRouter section covering: what adding a
-- docs/mobile-contract.md:1031 (mention) — > (`docs/model-policy.md`). Both are optional and absence means the box's
+- docs/mobile-contract.md:1024 (mention) — > (`docs/model-policy.md`). Both are optional and absence means the box's
 - docs/pi-engine.md:8 (link) — [model-policy](model-policy.md).
 - docs/plans/agent-docs.md:371 (mention) — `model-policy.md`, `chat-schedules.md`.
 - docs/plans/box-glm-provider.md:78 (mention) — prevent (`docs/model-policy.md`: "the resolver … cannot produce a name the
@@ -2165,6 +2151,7 @@ Referenced by:
 - docs/implemented-plans/notifications.md:20 (mention) — > walk"](../notifications.md#verification-walk) — has not run; it is gated
 - docs/implemented-plans/remove-telegram.md:38 (mention) — so I am told. The channel rule (`docs/notifications.md`, *Channels*) has
 - docs/implemented-plans/retire-type-specific-core-tags.md:148 (mention) — The sentences at `briefing.tsx:95-97` ("write their answer into `{% purpose %}`") and `:129-130` change to match. `docs/
+- docs/plans/bbx-system-verbs.md:47 (mention) — | `pairing` | a developer, from `docs/notifications.md` | move to `engine` |
 - docs/plans/web-data-sources.md:1437 (mention) — (`docs/notifications.md:173`) records notices instead of sending them.
 - docs/questions.md:166 (link) — the next finalize ([notifications](notifications.md#sources)).
 - docs/server/configuration.md:71 (link) — [notifications](../notifications.md).
@@ -2186,7 +2173,7 @@ References:
 Title: "The pi engine" | 139 lines | current reference
 
 Referenced by:
-- docs/development/technologies.md:46 (link) — [the pi engine](../pi-engine.md).
+- docs/development/technologies.md:47 (link) — [the pi engine](../pi-engine.md).
 - docs/guides.md:47 (link) — | The pi engine: open-source harness on added OpenRouter models | [pi-engine](pi-engine.md) |
 - docs/implemented-plans/pi-box-engine.md:124 (mention) — Docs: about 150 lines (`technologies.md`, a new `docs/pi-engine.md`, the
 - docs/model-policy.md:18 (link) — pin one as its default; see [the pi engine](pi-engine.md).
@@ -2237,7 +2224,6 @@ Referenced by:
 - docs/plans/web-data-sources.md:1135 (mention) — - Docs: `docs/procedure-implementation.md` (5 lines) and the open issues
 - docs/scheduler.md:51 (mention) — review runs out of turns — see `docs/procedure-implementation.md`; `bbx handle`
 - docs/server/health-checks.md:40 (mention) — cases — see `docs/procedure-implementation.md` → Instructions.
-- docs/user-stories/catalog/2026-06-26.md:5746 (mention) — **Verifier (flagged):** The code implements multi-phase procedure definitions and execution with progress tracking, but
 - ../issues/closed/code-quality/2026-06-26-procedure-validation-completion-d5.md:8 (mention) — **Closed:** Done: model-judged instruction validation, `severity: review` auto-retry, and resumable runs (`bbx procedure
 - ../issues/features/2026-09-24-agent-assigned-todos-have-no-pickup.md:49 (mention) — (`docs/procedure-implementation.md:176`); restoring is the procedure's
 - ../issues/features/2026-10-08-cross-tool-todo-as-a-target-use-case.md:38 (mention) — `beebox/docs/procedure-implementation.md` already describes; the judgement
@@ -2251,7 +2237,6 @@ Referenced by:
 - docs/guides.md:17 (link) — | The prompt surface: review, lenses, logging | [prompts](prompts.md) |
 - docs/implemented-plans/doc-structure-prompts.md:57 (mention) — | (new) | `prompts.md`: what the prompt surface is (the generated sources); members; owned elsewhere |
 - docs/plans/cli-restructure.md:30 (mention) — - **`bbx init-rules` standalone removed.** File moved from `src/cli/commands/init-rules.ts` to `src/core/init-rules.ts`
-- docs/user-stories/catalog/2026-08-21.md:8568 (mention) — **Code check** — beebox/package.json defines "prompt-report": "tsx src/dev/prompt-report.ts"; the script parses --output
 
 #### docs/publishing.md
 
@@ -2286,8 +2271,9 @@ Referenced by:
 - docs/implemented-plans/questions-later-and-figure-it-out.md:519 (mention) — 7. Docs: `docs/questions.md` (Later, provisional, the review),
 - docs/implemented-plans/todo-annotation.md:68 (mention) — (`docs/questions.md`) as the in-house proof that a pending-intent mechanism
 - docs/landmarks.md:74 (mention) — **`openers`** (zero or more strings) — one-line first moves, phrased from the person's side. They show as buttons on an
-- docs/mobile-contract.md:1040 (mention) — A question beside the chat travels as `openCard`, like any card (`docs/questions.md`, "Surfacing");
+- docs/mobile-contract.md:1033 (mention) — A question beside the chat travels as `openCard`, like any card (`docs/questions.md`, "Surfacing");
 - docs/plans/agent-docs.md:370 (mention) — `triage.md`, `questions.md`, `landmarks.md`, `procedure-implementation.md`,
+- docs/plans/bbx-system-verbs.md:173 (mention) — Fix `beebox/docs/questions.md:135`. `test/cli/entry/select-verb.test.ts:19` uses
 - docs/plans/shared-browser-ask.subplan.md:86 (mention) — - **Rejected reuse: question cards** (`docs/questions.md`). They are for durable decisions with learning, in a queue. Th
 - docs/plans/shared-browser.md:52 (mention) — - Acting in a logged-in account (send, post, buy, delete, change settings) starts as **confirmation**: box guidance tell
 - docs/reports/triage-design-2026-09-13.md:154 (mention) — The rule-update-plus-placement evolution landed: `learning:` (`docs/questions.md`, `docs/implemented-plans/questions-end
@@ -2391,7 +2377,7 @@ Referenced by:
 - docs/design/README.md:34 (link) — [`../connectors/calendar.md`](../connectors/calendar.md); scheduling → [`../scheduler.md`](../scheduler.md)
 - docs/design/interaction-model.md:9 (link) — (`bbx tick`, see [`../scheduler.md`](../scheduler.md)), a connector pulls new
 - docs/design/processing.md:32 (link) — it up after 7 days ([`../scheduler.md`](../scheduler.md#the-job-check)).
-- docs/glossary.md:55 (mention) — **wakeup cycle** — One full sync-and-process pass. `bbx wakeup` preprocesses inbox items → housekeeping + on-wakeup scri
+- docs/glossary.md:55 (mention) — **wakeup cycle** — One full sync-and-process pass. `bbx engine wakeup` preprocesses inbox items → housekeeping + on-wake
 - docs/guides.md:40 (link) — | Scheduler: the `bbx tick` daemon | [scheduler](scheduler.md) |
 - docs/implemented-plans/chat-review.md:714 (mention) — `docs/scheduler.md`'s example set.
 - docs/implemented-plans/deferred-recoverable-agent-failures.md:415 (mention) — 8. **Docs + issue reconciliation** — `docs/scheduler.md`, `docs/server/health-checks.md`
@@ -2632,7 +2618,7 @@ References:
 
 #### docs/testing.md
 
-Title: "Testing" | 126 lines | current reference
+Title: "Testing" | 125 lines | current reference
 
 Referenced by:
 - AGENTS.md:21 (link) — - Write tests as `.test.ts` files that use `t.check` ([reference](docs/testing/check.md)). The [testing guide](docs/test
@@ -2661,6 +2647,7 @@ Referenced by:
 - docs/implemented-plans/doc-structure.md:102 (mention) — prefix line. Promoted today from the pilot cluster: `testing.md`,
 - docs/implemented-plans/docs-reorg.gap-analysis.md:59 (mention) — `docs/testing.md:80` lists the helper without the prefixing.
 - docs/implemented-plans/docs-reorg.md:91 (mention) — (`box-layout.md`, `testing.md`, `migrations.md`, `adding-schemas.md`,
+- docs/implemented-plans/field-tests-into-journeys.md:135 (mention) — `docs/testing.md`, and comments.
 - docs/implemented-plans/figure-card-type.md:87 (mention) — - **`docs/testing.md`** — tests as a design tool, on substantial codepaths.
 - docs/implemented-plans/frontend-dom-harness.md:40 (mention) — | A. DOM harness + compiler load hook | ~170 (3 helper files, `.taprc`, `package.json`) | — | ~60 (`docs/testing/doctest
 - docs/implemented-plans/hub-healthz-box-aggregation.md:430 (mention) — **Test posture.** Per `docs/testing.md`, tests come first as a design tool.
@@ -2735,9 +2722,8 @@ References:
 - → docs/testing/dev-stubs.md (link)
 - → docs/testing/smoke.md (link)
 - → docs/testing/tours.md (link)
-- → docs/testing/field-testing.md (link)
+- → test/user-stories/journeys/README.md (link)
 - → docs/cards/validation.md (link)
-- → docs/user-stories/README.md (link)
 - → docs/client-debug-log.md (link)
 - → docs/box-work.md (link)
 
@@ -2816,8 +2802,6 @@ Referenced by:
 - docs/reports/plan-directory-migration-history-2026-09-13.md:23 (mention) — operation is in `docs/triage.md` and the mixed design record is in
 - docs/reports/triage-design-2026-09-13.md:4 (link) — instructions, see [the triage guide](../triage.md).
 - docs/unimplemented-plans/design-vision-superseded.md:17 (mention) — > categories → implemented as the triage pipeline (`../triage.md`). Whisper/
-- docs/user-stories/catalog/2026-06-26.md:1672 (mention) — **Design alignment:** Matches triage.md §5 exactly, with all three confidence levels implemented as specified including
-- docs/user-stories/catalog/2026-08-21.md:6008 (mention) — **Code check** — core/docs-gen/index.ts generateDocs writes .beebox/agent-guide.md (via generateAgentGuide from core/age
 - src/core/agent-guide/guide.md:435 (mention) — both paths are in `node_modules/beebox/box-docs/triage.md`. What a capture
 - ../issues/closed/bugs/2026-09-13-triage-items-nul-env-truncates-handler-batch.md:41 (mention) — `beebox/docs/triage.md` aligned with the corrected transport.
 - ../issues/closed/docs-and-chores/2026-10-08-product-rules-missing-from-design-layer.md:28 (mention) — (`docs/triage.md`).
@@ -3086,13 +3070,11 @@ Title: "Quotes and provenance" | 175 lines | current reference
 Referenced by:
 - docs/box-guidance.md:148 (link) — [provenance](box/provenance.md) holds the `{% quote %}` and `{% source %}`
 - docs/implemented-plans/doc-structure-box-guidance.md:443 (mention) — one sentence each): PROVENANCE and DIRECT_QUOTES → `box-docs/provenance.md`;
+- docs/plans/retire-narration-mode.md:309 (mention) — four site pages, `docs/box/provenance.md`, and the ledger's audit names. The
 - src/core/agent-guide/guide.md:266 (mention) — `provenance.md` for `ref`/`href` fields and what a ref can reach;
 - ../issues/features/2026-10-09-citation-conventions-and-kept-copies-of-sources.md:29 (mention) — body (`beebox/box-docs/provenance.md`); the chip jumps to the span by text
 - ../research/notebooklm/citations.md:42 (mention) — Bee Box has no retrieval step that produces citations. The agent searches (`bbx search` returns a card path plus a `#fra
 - ../research/notebooklm/comparison.md:19 (mention) — | Provenance over time | None for uploads and web pages; Drive sources re-sync | `version: sha256:` and `git:` on a sour
-
-References:
-- → docs/plans/narration-mode.md (mention)
 
 #### docs/box/publishing.md
 
@@ -3249,6 +3231,7 @@ Referenced by:
 - docs/implemented-plans/front-door.md:96 (mention) — | Empty-box suggestions lead with hobby collections, nothing about reminders (F row 7) | By design today: the `what-can-
 - docs/implemented-plans/retire-type-specific-core-tags.md:65 (mention) — Source plus tests about 830 changed lines. Authored docs and instructions about 120 lines (schema instruction strings, `
 - docs/implemented-plans/scan-uploader-removal.md:66 (mention) — - `docs/box/phone-photos.md`, `what-you-could-do.md`: use Bee Box Desktop's Watched Folders (osxphotos and token steps g
+- docs/plans/code-ledger.md:220 (mention) — surfaces, `docs/box/what-you-could-do.md` and `docs/guides.md`.
 - docs/plans/publish-shared-host-per-box.md:155 (mention) — Update `beebox/docs/box/publishing.md` and the relevant `beebox/docs/box/what-you-could-do.md` entry to teach agents tha
 - test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09-2.md:69 (mention) — | 6 | Note 1: three suggestions; "a class you're taking" felt like an invitation; "Once Google is connected …". | P+ | T
 - test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09.md:62 (mention) — | 9 | Note 1: three suggestions; mentions web research and "Google calendar/email". | P+ | Transcript 05:45:37: "Once Go
@@ -3268,7 +3251,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 77 lines | current reference
+Title: "What's new in Bee Box" | 80 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -3287,7 +3270,7 @@ Referenced by:
 - AGENTS.md:31 (link) — Cards use YAML frontmatter plus a Markdown body and are named `Name.<type>.card`; the filename determines the schema. At
 - README.md:104 (link) — - [`docs/cards/format.md`](docs/cards/format.md) — the card format
 - docs/cards.md:10 (link) — | [Format](cards/format.md) | The file format: naming, frontmatter and body, the shared Markdoc tags, attachments, refs,
-- docs/cards/migrations.md:423 (link) — - [Card format](format.md), the shape these migrators target; the [RFC](../implemented-plans/cards-as-markdown-rfc.md) f
+- docs/cards/migrations.md:388 (link) — - [Card format](format.md), the shape these migrators target; the [RFC](../implemented-plans/cards-as-markdown-rfc.md) f
 - docs/cards/schemas.md:82 (link) — - The filename's `.<type>.card` segment is the discriminator ([format](format.md#format)). A `type:` frontmatter key is
 - docs/cards/validation.md:99 (link) — Format reference: [format](format.md); design history and migration phases: `docs/implemented-plans/cards-as-markdown-rf
 - docs/design/README.md:41 (link) — - **§3 File formats and envelopes** — taught the XML envelope; cards are YAML frontmatter + markdown ([`../cards/format.
@@ -3325,13 +3308,14 @@ References:
 
 #### docs/cards/migrations.md
 
-Title: "Card migrations" | 466 lines | current reference
+Title: "Card migrations" | 431 lines | current reference
 
 Referenced by:
 - AGENTS.md:31 (link) — Cards use YAML frontmatter plus a Markdown body and are named `Name.<type>.card`; the filename determines the schema. At
 - README.md:107 (link) — - [`docs/cards/migrations.md`](docs/cards/migrations.md) — the data-migration runbook
 - docs/cards.md:13 (link) — | [Migrations](cards/migrations.md) | Changing cards already on disk: applying, the admission gate, writing a migrator,
 - docs/cards/validation.md:100 (link) — Migrators and their field-loss rules: [migrations](migrations.md).
+- docs/connectors/calendar.md:57 (link) — ([retired migrations](../cards/migrations.md#retired-migrations)).
 - docs/design/representation.md:89 (link) — controlled migration ([`../cards/migrations.md`](../cards/migrations.md)), not silent
 - docs/development/maintenance.md:67 (mention) — | Box data migrations | `bbx migrate` (per box) | After adding a migrator to `src/core/migrations.ts`. Author guide and
 - docs/implemented-plans/agent-applied-migrations.md:39 (mention) — `docs/cards/migrations.md` ("Writing an agent-applied (procedure) migration").
@@ -3390,8 +3374,6 @@ Referenced by:
 References:
 - → docs/server/deploying.md (link)
 - → docs/reports/migration-rollout-2026-05-23.md (link)
-- → docs/implemented-plans/landmark-arrival.md (mention)
-- → docs/implemented-plans/retire-type-specific-core-tags.md (mention)
 - → docs/cards/format.md (link)
 - → docs/implemented-plans/cards-as-markdown-rfc.md (link)
 - → docs/cards/schemas.md (link)
@@ -3406,7 +3388,7 @@ Referenced by:
 - README.md:105 (link) — - [`docs/cards/schemas.md`](docs/cards/schemas.md) — adding a new card type
 - docs/cards.md:11 (link) — | [Schemas](cards/schemas.md) | Adding a card type: the schema file, its hooks, registration, templates, the generated i
 - docs/cards/format.md:9 (link) — This is the living reference for the card *file format* — filenames, frontmatter/body split, attachments, and refs. For
-- docs/cards/migrations.md:424 (link) — - [Schemas](schemas.md), when a schema change rather than a migrator is the right move.
+- docs/cards/migrations.md:389 (link) — - [Schemas](schemas.md), when a schema change rather than a migrator is the right move.
 - docs/glossary.md:34 (mention) — **card** — A typed file validated by a schema from `beebox/cards`. The atomic unit of data in a box. Named `Title.type.c
 - docs/implemented-plans/box-schema-reload.md:253 (mention) — - Mirror in `docs/cards/schemas.md` if it implies `bbx init` re-registers.
 - docs/implemented-plans/box-search.md:54 (mention) — - `docs/cards/schemas.md`: the checklist any schema-surface change follows
@@ -3423,8 +3405,6 @@ Referenced by:
 - docs/implemented-plans/schema-validate-hook.md:13 (mention) — > convention lives in `docs/cards/schemas.md`, the box-local schema guide
 - docs/implemented-plans/standard-card-fields.md:63 (mention) — reserved-name rule to `docs/cards/schemas.md`. That stops the worst filler
 - docs/implemented-plans/todo-collection.md:686 (mention) — `docs/cards/schemas.md`, the box's own schema-authoring guide
-- docs/user-stories/catalog/2026-06-26.md:778 (mention) — Files: `src/cards/schema.ts`, `src/schemas/audio.tsx`, `src/schemas/memo.ts`, `docs/cards/schemas.md`
-- docs/user-stories/catalog/2026-08-21.md:9053 (mention) — - **Agent-added card fields survive a connector rewrite** — The mechanism is real, unconditional on the rewrite paths, a
 - ../.claude/skills/bbx-guide-schemas/SKILL.md:9 (mention) — and file-by-file checklist live in `beebox/docs/cards/schemas.md`.
 - ../.claude/skills/bbx-migration/SKILL.md:22 (mention) — **no migration.** Old cards load unchanged. See `docs/cards/schemas.md`.
 - ../issues/closed/code-quality/2026-09-27-review-standard-card-fields.md:13 (mention) — Closed: implemented by [the standard card fields plan](../../../beebox/docs/implemented-plans/standard-card-fields.md) (
@@ -3465,7 +3445,7 @@ References:
 
 #### docs/chat/composer.md
 
-Title: "Composer" | 389 lines | current reference
+Title: "Composer" | 370 lines | current reference
 
 Referenced by:
 - docs/chat.md:14 (link) — | [Composer](chat/composer.md) | The input bar: its coordination machine and a map of its rendered states. |
@@ -3476,6 +3456,7 @@ Referenced by:
 - docs/implemented-plans/docs-reorg.gap-analysis.md:121 (mention) — 10. `docs/chat/composer.md` leads with an unshipped 5-state
 - docs/implemented-plans/live-gap-marker.md:108 (mention) — `docs/chat/composer.md`.
 - docs/plans/composer-child-actors.md:12 (link) — [current composer guide](../chat/composer.md). It is not authorized runtime work. The
+- docs/plans/retire-narration-mode.md:308 (mention) — 4. Docs: `docs/chat/composer.md` and its two screenshots, the mobile contract,
 - docs/testing/dev-stubs.md:18 (link) — [composer states](../chat/composer.md)), `/dev/chat-scroll`. Tours walk the
 - ../issues/features/2026-09-18-hq-dictation-default-when-a-key-exists.md:81 (mention) — 3. **Cost.** Noted in the plan, `docs/chat/composer.md`, and contract §4.4a:
 
@@ -3501,7 +3482,7 @@ Referenced by:
 - docs/design/trust.md:53 (link) — [`../chat/quick-chat.md`](../chat/quick-chat.md)). The record is kept so an
 - docs/implemented-plans/clerk-quick-send.md:54 (mention) — today (`docs/chat/quick-chat.md`, "The box screen"). The page toast says
 - docs/landmarks.md:254 (link) — [Quick chat](chat/quick-chat.md#the-box-screen)). Next is **Find a
-- docs/mobile-contract.md:1356 (mention) — `page: {title,url}`: a page sent from the Clerk (`clerk.send`, `docs/chat/quick-chat.md`),
+- docs/mobile-contract.md:1349 (mention) — `page: {title,url}`: a page sent from the Clerk (`clerk.send`, `docs/chat/quick-chat.md`),
 - docs/plans/box-screen.md:376 (mention) — 9. Docs: `docs/chat/quick-chat.md`, `docs/box/quick-chat.md`, the landmarks and navigation references, `mobile-contract.
 - docs/plans/chat-routing.md:20 (link) — [Quick chat](../chat/quick-chat.md). Live evaluation of routing quality is
 - docs/plans/gmail-admission-and-preparation.md:26 (link) — [`chat/quick-chat.md`](../chat/quick-chat.md); the older combined issue should be
@@ -3615,7 +3596,7 @@ References:
 
 #### docs/connectors/calendar.md
 
-Title: "Calendar" | 177 lines | current reference
+Title: "Calendar" | 174 lines | current reference
 
 Referenced by:
 - docs/connectors.md:35 (link) — | Google Calendar | `google-calendar.ts` | `.ics` files | Two-way | [Calendar](connectors/calendar.md) |
@@ -3628,12 +3609,12 @@ Referenced by:
 - docs/implemented-plans/mvp-implementation-guide.md:695 (mention) — calendar.md          # Rules for calendar operations
 - docs/implemented-plans/user-story-audit-followups.md:37 (mention) — `docs/connectors/calendar.md` updated ([46]).
 - docs/plans/agent-docs.md:374 (mention) — `calendar.md`.
-- docs/user-stories/catalog/2026-06-26.md:2281 (mention) — Key limitation from docs/connectors/calendar.md (line 77): "One-way only. Local .ics edits are not detected or pushed ba
 - ../issues/closed/exploration/2026-09-17-caldir-calendar-as-a-directory.md:24 (mention) — (`beebox/docs/connectors/calendar.md`, `beebox/src/connectors/google-calendar-*.ts`).
 - ../issues/closed/features/2026-09-17-calendar-ics-filenames-carry-the-title.md:65 (mention) — `beebox/docs/connectors/calendar.md`: **no existing file is ever renamed, so no rename
 - ../issues/closed/features/2026-10-10-a-calendar-is-a-card-with-its-events-under-it.md:12 (mention) — > **Closed:** Closed by the calendar-cards workstream (merged to main). Each synced calendar is a `calendar` card with i
 
 References:
+- → docs/cards/migrations.md (link)
 - → docs/connectors/google-auth.md (link)
 
 #### docs/connectors/drive.md
@@ -3647,7 +3628,6 @@ Referenced by:
 - docs/implemented-plans/drive-folder-mounts.md:109 (mention) — after migration, `docs/connectors/drive.md:141-150` "Folder Mounts" section.
 - docs/implemented-plans/drive-sync-time-out-of-card.md:48 (mention) — - Docs: `docs/connectors/drive.md` about 6 lines.
 - docs/implemented-plans/small-dependency-sweep.md:107 (mention) — `beebox/docs/connectors/drive.md:262`,
-- docs/user-stories/catalog/2026-06-26.md:2716 (mention) — The implementation is complete and accurate. The google-drive.ts connector's syncFolder() method (lines 260-312) fully i
 - ../research/fabric-review.md:75 (mention) — - **Connectors cover more than copying.** Gmail, Calendar and Drive copy content into cards and commit it (`beebox/docs/
 
 References:
@@ -3662,7 +3642,6 @@ Referenced by:
 - docs/implemented-plans/doc-structure-connectors.md:60 (mention) — | `gmail-setup.md` | `connectors/gmail.md` |
 - docs/implemented-plans/gmail-explicit-action.md:110 (mention) — `docs/connectors/gmail.md` (the shorthand section currently describes it as legacy),
 - docs/plans/email-tracking.md:292 (mention) — - Update `docs/connectors.md` and `docs/connectors/gmail.md` to describe current code after implementation.
-- docs/user-stories/catalog/2026-06-26.md:2057 (mention) — - docs/connectors/gmail.md lines 37-41 (user documentation with examples)
 - ../research/fabric-review.md:75 (mention) — - **Connectors cover more than copying.** Gmail, Calendar and Drive copy content into cards and commit it (`beebox/docs/
 - ../research/google-connect-options-2026-10.md:353 (mention) — `docs.scalekit.com/agentkit/connectors/gmail.md`; Auth0
 
@@ -3676,7 +3655,7 @@ Title: "Google auth" | 139 lines | current reference
 
 Referenced by:
 - docs/connectors.md:31 (link) — authorization for the three Google connectors: [Google auth](connectors/google-auth.md).
-- docs/connectors/calendar.md:152 (link) — [Google auth](google-auth.md#where-tokens-live) grant and refresh on demand
+- docs/connectors/calendar.md:149 (link) — [Google auth](google-auth.md#where-tokens-live) grant and refresh on demand
 - docs/connectors/drive.md:20 (link) — 1. **Google OAuth** configured (see [Google auth](google-auth.md))
 - docs/connectors/gmail.md:15 (link) — in [Google auth](google-auth.md).
 - docs/implemented-plans/doc-structure-connectors.md:58 (mention) — | `google-setup.md` | `connectors/google-auth.md` |
@@ -3811,9 +3790,9 @@ References:
 Title: "Processing — wakeup, the reactor, and the question loop" | 84 lines | design rationale
 
 Referenced by:
-- docs/design/README.md:23 (link) — - [`processing.md`](processing.md) — what `bbx wakeup` and the reactor actually do (verified against code), what "proces
+- docs/design/README.md:23 (link) — - [`processing.md`](processing.md) — what `bbx engine wakeup` and the reactor actually do (verified against code), what
 - docs/design/interaction-model.md:12 (mention) — and load-bearing for the engine (see `processing.md`).
-- docs/glossary.md:55 (mention) — **wakeup cycle** — One full sync-and-process pass. `bbx wakeup` preprocesses inbox items → housekeeping + on-wakeup scri
+- docs/glossary.md:55 (mention) — **wakeup cycle** — One full sync-and-process pass. `bbx engine wakeup` preprocesses inbox items → housekeeping + on-wake
 - docs/implemented-plans/bounded-reactor-batches.md:75 (mention) — `beebox/docs/design/processing.md`). No generated output. Not a BIG CHANGE.
 - docs/implemented-plans/on-demand-job-triggers.md:42 (mention) — (`beebox/docs/design/processing.md`, "The question loop": *"When the user
 
@@ -3952,7 +3931,7 @@ Title: "Code Maintenance" | 102 lines | current reference
 Referenced by:
 - code-style.md:13 (mention) — pnpm lint:knip    # Dead code detector — run from the MONOREPO ROOT (see docs/development/maintenance.md)
 - docs/README.md:146 (link) — ([maintenance](development/maintenance.md), `schedules/`): the subject owns *what* and
-- docs/cards/migrations.md:425 (link) — - [Maintenance](../development/maintenance.md), where `bbx engine migrate` and `clean-broken-refs.ts` sit among the peri
+- docs/cards/migrations.md:390 (link) — - [Maintenance](../development/maintenance.md), where `bbx engine migrate` and `clean-broken-refs.ts` sit among the peri
 - docs/development.md:41 (link) — | [Maintenance](development/maintenance.md) | Periodic tasks: what runs on its own, what is not yet enrolled, what to ru
 - docs/implemented-plans/box-retrospectives.md:422 (mention) — (`enabled="false"`), `docs/box-layout.md` + `docs/development/maintenance.md` +
 - docs/implemented-plans/doc-structure-development.md:53 (mention) — | Enrolled schedules | maintenance.md "four enrolled today"; development-workflow.md lists eleven | contradiction; the n
@@ -3964,7 +3943,6 @@ Referenced by:
 - docs/plans/agent-docs.md:384 (mention) — `maintenance.md`, `server-operations.md`, `stack-decisions.md`,
 - docs/plans/cli-restructure.md:141 (mention) — - **Card normalization story.** `bbx format` was deleted (80-line one-off normalizer that re-serialized cards to flat XM
 - docs/testing/knowledge-audits.md:20 (link) — [maintenance](../development/maintenance.md). The latest full-corpus rerun record is `docs/reports/knowledge-audit-rerun
-- docs/user-stories/catalog/2026-08-21.md:8800 (mention) — Files: `beebox/src/services/docling-version.ts`, `bin/check-docling-update.ts`, `beebox/docs/development/maintenance.md`
 - src/dev/AGENTS.md:11 (mention) — | `prompt-report.ts` | Generates `src/dev/reports/prompt-report.md` (system-wide prompt inventory, gitignored) | `docs/d
 - ../.claude/skills/security-report/SKILL.md:96 (mention) — or suspected drift. This is also tracked in `beebox/docs/development/maintenance.md`.
 - ../dev/dependency-inventory-2026-10.md:34 (mention) — 2. **`madge` (79 MB, 73 packages only it pulls; on the server).** Its only job is the weekly `lint:circular` check. `oxl
@@ -4011,7 +3989,7 @@ References:
 
 #### docs/development/technologies.md
 
-Title: "Technologies and AI services" | 47 lines | current reference
+Title: "Technologies and AI services" | 48 lines | current reference
 
 Referenced by:
 - docs/development.md:31 (link) — **[Technologies and AI services](development/technologies.md)** names the stack and the
@@ -4126,7 +4104,6 @@ Title: "Agent browsing as the owner: a box opts in, the browse key becomes a per
 
 Referenced by:
 - docs/testing/tours.md:79 (mention) — (`docs/implemented-plans/agent-browsing-owner.md`). A healthy tour takes tens of seconds — both
-- docs/user-stories/README.md:267 (mention) — `docs/implemented-plans/agent-browsing-owner.md` the browse key acts as the owner on a box whose
 - ../.claude/skills/browse/references/authentication.md:55 (mention) — Mechanism: `beebox/docs/implemented-plans/agent-browsing-owner.md`.
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:240 (mention) — - **Lives in:** `beebox/docs/implemented-plans/agent-browsing-owner.md`.
 - ../issues/closed/bugs/2026-08-26-chat-load-logs-resumable-capture-list-error.md:13 (mention) — agent browsing as its owner", `docs/plans/agent-browsing-owner.md` →
@@ -4183,13 +4160,11 @@ Title: "Agent field tests — an agent-operator exercising realistic box activit
 
 Referenced by:
 - docs/implemented-plans/bbx-agent-surface.md:568 (mention) — throughout, with its own design doc (`docs/plans/agent-field-tests.md`); `bin/`
-- docs/testing/field-testing.md:13 (link) — [the implemented plan](../implemented-plans/agent-field-tests.md).
-- field-tests/onboarding-first-days/README.md:3 (mention) — The first real field-test scenario (`docs/implemented-plans/agent-field-tests.md`, Track 4):
 - ../issues/closed/code-quality/2026-08-08-field-test-run-setup-failure-no-teardown.md:5 (mention) — discovered-in: worktree integration-tests — implementing Track 5 (reporting) of docs/implemented-plans/agent-field-tests
 - ../issues/closed/features/2026-08-06-agent-driven-integration-tests.md:12 (mention) — > `docs/implemented-plans/agent-field-tests.md`: the `bbx field-test run|list|report`
 
 References:
-- → docs/testing/field-testing.md (link)
+- → docs/implemented-plans/field-tests-into-journeys.md (link)
 - → docs/engineering-principles.md (mention)
 - → src/services/AGENTS.md (mention)
 - → code-style.md (mention)
@@ -4365,7 +4340,6 @@ Referenced by:
 - docs/plans/asset-offbox-storage.md:38 (mention) — attachments tracked by `docs/asset-manifests.md`) currently exist on
 - docs/plans/pdf-intake-design.md:124 (link) — All the binaries are assets — tracked via the asset manifest, not committed to git. The card itself, the manifest, and t
 - docs/reports/plan-directory-migration-history-2026-09-13.md:45 (mention) — to `implemented-plans/` (superseded by `docs/asset-manifests.md`, now
-- docs/user-stories/catalog/2026-06-26.md:727 (mention) — 1. **Pre-commit hook integration missing**: The design doc (docs/asset-manifests.md) says "A pre-commit hook keeps the m
 - ../issues/closed/bugs/2026-07-20-worktree-box-clone-missing-attachments.md:27 (mention) — `beebox/docs/asset-manifests.md` and the `bbx-assets` block in the box
 - ../issues/closed/bugs/2026-07-27-bulk-upload-arbitrary-ext-gitignore.md:12 (mention) — extension. Documented in `docs/asset-manifests.md` ("Arbitrary-extension attach
 - ../issues/closed/code-quality/2026-05-27-review-asset-manifest-scope.md:11 (mention) — > `docs/asset-manifests.md` is now `docs/implemented-plans/asset-manifests.md`,
@@ -4535,7 +4509,7 @@ Referenced by:
 References:
 - → ../issues/docs-and-chores/2026-07-20-day-to-day-usage-docs.md (frontmatter)
 - → docs/connectors.md (mention)
-- → docs/plans/narration-mode.md (mention)
+- → docs/implemented-plans/narration-mode.md (mention)
 - → docs/triage.md (mention)
 - → docs/agent-guide.md (mention)
 - → README.md (mention)
@@ -4628,7 +4602,7 @@ Title: "Box Retrospectives" | 442 lines | shipped history | implemented
 
 Referenced by:
 - docs/design/teaching.md:19 (mention) — cards (`../implemented-plans/box-retrospectives.md`).
-- docs/glossary.md:67 (mention) — **retrospective** — The `process-retrospective` procedure (driven by `bbx retro`): mines recent chat sessions for what t
+- docs/glossary.md:67 (mention) — **retrospective** — The `process-retrospective` procedure (driven by `bbx engine retro`): mines recent chat sessions for
 - docs/implemented-plans/chat-review.md:72 (mention) — (`docs/implemented-plans/box-retrospectives.md`, `src/core/retro/`). The same
 - docs/implemented-plans/questions-end-to-end.md:28 (mention) — belief (the evidence model of `docs/implemented-plans/box-retrospectives.md`:
 - docs/questions.md:34 (mention) — `docs/implemented-plans/box-retrospectives.md`: inferred beliefs cap at
@@ -4734,7 +4708,6 @@ Referenced by:
 - docs/server/operations.md:68 (mention) — | Box manifest (which boxes the scheduler still sees — retirement deferred, see `docs/implemented-plans/boxes-as-package
 - docs/server/provisioning.md:295 (mention) — `docs/implemented-plans/boxes-as-packages-v2.md`'s "H4 deletions" for why
 - docs/unimplemented-plans/README.md:16 (mention) — | `boxes-as-packages-v1-superseded.md` | Superseded by `../implemented-plans/boxes-as-packages-v2.md` (2026-07-03), whic
-- docs/user-stories/catalog/2026-08-21.md:9058 (mention) — - **Keep the box I have open from being stopped underneath me** — Code is fine; the story's scope is wrong. The server h
 - ../issues/closed/bugs/2026-08-08-events-db-truncates-across-engine-checkouts.md:25 (mention) — `boxes-as-packages-v2.md` accepted.
 - ../issues/closed/docs-and-chores/2026-08-08-plan-lifecycle-frontmatter-and-issue-mapping.md:71 (mention) — `implemented-plans/boxes-as-packages-v2.md` is where the `events.db` two-engine
 - ../issues/docs-and-chores/2026-07-04-box-registry-manifests.md:34 (mention) — `beebox/docs/implemented-plans/boxes-as-packages-v2.md`.
@@ -4808,7 +4781,7 @@ Title: "Bulk file upload" | 468 lines | shipped history | implemented
 
 Referenced by:
 - docs/box-layout.md:161 (mention) — `docs/implemented-plans/bulk-file-upload.md`; agent duties:
-- docs/mobile-contract.md:1063 (mention) — `docs/implemented-plans/bulk-file-upload.md` §4 deferred). Neither may assume it is the only
+- docs/mobile-contract.md:1056 (mention) — `docs/implemented-plans/bulk-file-upload.md` §4 deferred). Neither may assume it is the only
 - docs/plans/chat-photo-batch-upload.md:36 (link) — [bulk-file-upload](../implemented-plans/bulk-file-upload.md) — the iOS native
 - ../issues/closed/bugs/2026-07-27-bulk-upload-arbitrary-ext-gitignore.md:16 (mention) — Surfaced building Track 1 chunk 1 of `docs/plans/bulk-file-upload.md`.
 
@@ -5070,7 +5043,7 @@ Title: "RFC: Cards as Markdown + YAML Frontmatter" | 2563 lines | shipped histor
 
 Referenced by:
 - docs/cards/format.md:9 (mention) — This is the living reference for the card *file format* — filenames, frontmatter/body split, attachments, and refs. For
-- docs/cards/migrations.md:423 (link) — - [Card format](format.md), the shape these migrators target; the [RFC](../implemented-plans/cards-as-markdown-rfc.md) f
+- docs/cards/migrations.md:388 (link) — - [Card format](format.md), the shape these migrators target; the [RFC](../implemented-plans/cards-as-markdown-rfc.md) f
 - docs/cards/validation.md:99 (mention) — Format reference: [format](format.md); design history and migration phases: `docs/implemented-plans/cards-as-markdown-rf
 - docs/implemented-plans/remove-cardworks-and-xml.md:126 (mention) — production migration"* (`docs/implemented-plans/cards-as-markdown-rfc.md`). **Reuse:** the
 - docs/plans/public-site-story-extraction.subplan.md:186 (mention) — `beebox/docs/implemented-plans/cards-as-markdown-rfc.md` (2555-line
@@ -6334,7 +6307,7 @@ References:
 - → docs/box/todos.md (mention)
 - → docs/server/operations.md (mention)
 - → docs/box-guidance.md (mention)
-- → docs/plans/narration-mode.md (mention)
+- → docs/implemented-plans/narration-mode.md (mention)
 
 #### docs/implemented-plans/doc-structure-cards.md **[ORPHAN]**
 
@@ -6485,7 +6458,6 @@ References:
 - → docs/testing/session-critiques.md (mention)
 - → docs/testing/dev-stubs.md (mention)
 - → docs/testing/smoke.md (mention)
-- → docs/testing/field-testing.md (mention)
 - → docs/reports/knowledge-taxonomy-catalog-2026-02-23.md (mention)
 - → docs/guides.md (mention)
 - → docs/questions.md (mention)
@@ -6658,6 +6630,8 @@ Title: "Backend duplication sweep: dates, text helpers, atomic writes and loader
 
 Referenced by:
 - docs/implemented-plans/dup-sweep-backend-remaining.md:16 (link) — three closed with [dup-sweep-backend-final](dup-sweep-backend-final.md):
+- docs/plans/code-ledger.md:90 (mention) — - **Past sweeps** (`docs/implemented-plans/dup-sweep-backend-final.md`,
+- ../dev/code-ledger/BRIEF.md:121 (mention) — `beebox/docs/implemented-plans/dup-sweep-backend-final.md`,
 - ../issues/closed/code-quality/2026-10-22-functional-duplication-sweep.md:145 (mention) — `beebox/docs/implemented-plans/dup-sweep-backend-final.md`. The backend pass
 - ../issues/closed/code-quality/2026-10-23-date-and-duration-formatting-variants.md:12 (mention) — Closed 2026-10-23 (worktree-dup-sweep-backend), plan `beebox/docs/implemented-plans/dup-sweep-backend-final.md`. Box-loc
 - ../issues/closed/code-quality/2026-10-23-hand-rolled-atomic-writes-and-state-loaders.md:12 (mention) — Closed 2026-10-23 (worktree-dup-sweep-backend), plan `beebox/docs/implemented-plans/dup-sweep-backend-final.md`. Atomic
@@ -6680,6 +6654,8 @@ Title: "Backend duplication sweep: the remaining groups" | 394 lines | shipped h
 
 Referenced by:
 - docs/implemented-plans/dup-sweep-backend-final.md:23 (link) — ([dup-sweep-backend-remaining](dup-sweep-backend-remaining.md))
+- docs/plans/code-ledger.md:91 (mention) — `dup-sweep-backend-remaining.md`, `ui-primitives-dedup.md`,
+- ../dev/code-ledger/BRIEF.md:122 (mention) — `dup-sweep-backend-remaining.md`, `ui-primitives-dedup.md` and
 
 References:
 - → ../issues/closed/code-quality/2026-10-23-two-card-filename-parsers.md (frontmatter)
@@ -6814,6 +6790,19 @@ References:
 - → ../issues/closed/bugs/2026-08-12-bbx-feedback-rejects-its-own-transcript.md (frontmatter)
 - → AGENTS.md (mention)
 
+#### docs/implemented-plans/field-tests-into-journeys.md
+
+Title: "Field tests into journeys" | 215 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/agent-field-tests.md:9 (link) — **Removed 2026-12-23:** journeys replaced field tests ([plan](field-tests-into-journeys.md)).
+- ../issues/closed/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md:12 (link) — **Closed (2026-12-23):** the field-test harness was removed ([plan](../../../beebox/docs/implemented-plans/field-tests-i
+
+References:
+- → ../issues/closed/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md (frontmatter)
+- → docs/testing.md (mention)
+- → docs/server/operations.md (mention)
+
 #### docs/implemented-plans/figure-card-type.md
 
 Title: "Figure card type" | 435 lines | shipped history | implemented
@@ -6821,7 +6810,6 @@ Title: "Figure card type" | 435 lines | shipped history | implemented
 Referenced by:
 - docs/implemented-plans/dapple-figure.md:31 (mention) — `docs/implemented-plans/figure-card-type.md`. This plan adds a runtime to
 - docs/plans/dapple-scene/host-boundaries.md:33 (mention) — there is no iframe or worker (`docs/implemented-plans/figure-card-type.md:336`).
-- docs/user-stories/catalog/2026-06-26.md:4244 (mention) — 7. **Documentation**: Complete plan documented in `beebox/docs/implemented-plans/figure-card-type.md` (marked as impleme
 - ../research/openui/beebox-surfaces.md:38 (mention) — Record: `beebox/docs/implemented-plans/figure-card-type.md`.
 
 References:
@@ -7028,6 +7016,8 @@ Title: "Merge the frontend's visual near-duplicates onto shared primitives" | 30
 
 Referenced by:
 - docs/implemented-plans/ui-primitives-dedup.md:155 (mention) — - **Shipped precedent:** `beebox/docs/implemented-plans/frontend-visual-near-duplicates.md`
+- docs/plans/code-ledger.md:92 (mention) — `frontend-visual-near-duplicates.md`, `small-dependency-sweep.md`) merged
+- ../dev/code-ledger/BRIEF.md:123 (mention) — `frontend-visual-near-duplicates.md`: some look-alikes are separate on purpose.
 - ../issues/closed/code-quality/2026-10-23-frontend-visual-near-duplicates.md:12 (link) — Closed by the plan [frontend-visual-near-duplicates](../../../beebox/docs/implemented-plans/frontend-visual-near-duplica
 - ../issues/code-quality/2026-10-23-frontend-smaller-near-duplicates.md:11 (link) — Partly addressed by [the near-duplicates plan](../../beebox/docs/implemented-plans/frontend-visual-near-duplicates.md) (
 
@@ -7136,9 +7126,10 @@ References:
 Title: "HQ transcription for every dictated message" | 109 lines | shipped history | implemented
 
 Referenced by:
-- docs/chat/composer.md:72 (mention) — Every voice send with a recording requests the HQ pass (`docs/implemented-plans/hq-always.md`);
+- docs/chat/composer.md:71 (mention) — Every voice send with a recording requests the HQ pass (`docs/implemented-plans/hq-always.md`);
 - docs/implemented-plans/ios-quick-chat-hq.md:11 (link) — ([hq-always](hq-always.md)). The iOS box-screen quick chat composer is the one
 - docs/mobile-contract.md:428 (mention) — `<speech stt="live">` (`docs/implemented-plans/hq-always.md`). `hqFallback:true` is still accepted and
+- docs/plans/retire-narration-mode.md:201 (mention) — message: `docs/implemented-plans/hq-always.md` removed the setting. The
 - docs/unimplemented-plans/sticky-hq-ios-parity.md:4 (frontmatter) — superseded-by: ../implemented-plans/hq-always.md
 - docs/unimplemented-plans/sticky-hq-ios-parity.md:11 (link) — > **Superseded 2026-10-09** by [hq-always](../implemented-plans/hq-always.md): every
 - ../issues/bugs/2026-09-21-typed-text-lost-when-hq-lands-after-a-recording-error.md:13 (mention) — > the HQ pass (`beebox/docs/implemented-plans/hq-always.md`), so the HQ wait this bug lives
@@ -7240,7 +7231,7 @@ No references in or out.
 Title: "iOS audio retranscription" | 170 lines | shipped history | implemented
 
 Referenced by:
-- docs/mobile-contract.md:793 (mention) — `docs/implemented-plans/ios-audio-retranscription.md`.
+- docs/mobile-contract.md:786 (mention) — `docs/implemented-plans/ios-audio-retranscription.md`.
 - ../issues/closed/bugs/2026-08-19-ios-dictated-messages-cannot-be-retranscribed.md:6 (frontmatter) — design: ../../../beebox/docs/implemented-plans/ios-audio-retranscription.md
 - ../issues/closed/bugs/2026-08-19-ios-dictated-messages-cannot-be-retranscribed.md:104 (link) — [iOS audio retranscription](../../../beebox/docs/implemented-plans/ios-audio-retranscription.md).
 
@@ -7269,7 +7260,7 @@ References:
 Title: "iOS box screen: an accurate chat list while the box sleeps, and an honest one when it cannot answer" | 242 lines | shipped history | implemented
 
 Referenced by:
-- docs/mobile-contract.md:1390 (mention) — (`docs/implemented-plans/ios-box-screen-stale-list.md`).
+- docs/mobile-contract.md:1383 (mention) — (`docs/implemented-plans/ios-box-screen-stale-list.md`).
 - ../issues/bugs/2026-10-26-ios-shows-stale-chat-when-box-is-asleep.md:42 (mention) — Plan: `beebox/docs/implemented-plans/ios-box-screen-stale-list.md`. The box screen
 
 References:
@@ -7326,7 +7317,7 @@ Title: "On-device HQ for iOS quick chat thoughts" | 236 lines | shipped history 
 
 Referenced by:
 - docs/implemented-plans/hq-always.md:83 (link) — | iOS quick chat (box screen) | on-device HQ, else live (`<speech source="box-screen" stt="live">`); no recording reache
-- docs/mobile-contract.md:1347 (mention) — the phone's live transcript (`docs/implemented-plans/ios-quick-chat-hq.md`). The record keeps origin, source,
+- docs/mobile-contract.md:1340 (mention) — the phone's live transcript (`docs/implemented-plans/ios-quick-chat-hq.md`). The record keeps origin, source,
 - ../issues/features/2026-10-09-ios-quick-chat-on-device-hq.md:40 (link) — should use it." Built per [the plan](../../beebox/docs/implemented-plans/ios-quick-chat-hq.md):
 
 References:
@@ -7415,7 +7406,6 @@ References:
 Title: "Landmark arrival" | 940 lines | shipped history | implemented
 
 Referenced by:
-- docs/cards/migrations.md:369 (mention) — Track B of `docs/implemented-plans/landmark-arrival.md`. Chat openers moved from briefing
 - docs/landmarks.md:332 (mention) — history entry. See `docs/implemented-plans/landmark-arrival.md`, Track D.
 - ../issues/closed/bugs/2026-09-21-fresh-chat-reservation-suppresses-openers.md:12 (mention) — **Closed (implemented):** resolved by the landmark-arrival work on branch worktree-journey-walks-oct (plan: beebox/docs/
 - ../issues/closed/bugs/2026-10-08-landmark-card-shows-its-config-not-its-places.md:12 (mention) — **Closed (implemented):** resolved by the landmark-arrival work on branch worktree-journey-walks-oct (plan: beebox/docs/
@@ -7499,7 +7489,7 @@ References:
 Title: "Mark gaps in the live transcript" | 296 lines | shipped history | implemented
 
 Referenced by:
-- docs/chat/composer.md:79 (mention) — words are missing (`docs/implemented-plans/live-gap-marker.md`). A reconnect that replays
+- docs/chat/composer.md:78 (mention) — words are missing (`docs/implemented-plans/live-gap-marker.md`). A reconnect that replays
 
 References:
 - → docs/architecture/spirit.md (mention)
@@ -7674,7 +7664,7 @@ References:
 Title: "Mobile device token: replace `?mobileToken=` with a box-scoped session cookie" | 513 lines | shipped history | implemented
 
 Referenced by:
-- docs/mobile-contract.md:1805 (mention) — `docs/implemented-plans/mobile-token-handshake.md`.
+- docs/mobile-contract.md:1792 (mention) — `docs/implemented-plans/mobile-token-handshake.md`.
 - ../issues/closed/bugs/2026-07-17-mobile-token-in-url-query.md:11 (mention) — `../../../beebox/docs/implemented-plans/mobile-token-handshake.md`. The query-param carrier is gone: the
 - ../issues/closed/code-quality/2026-07-17-mobile-auth-parser-plumbing-cleanups.md:13 (mention) — `../../../beebox/docs/implemented-plans/mobile-token-handshake.md`; the single resolver every mobile
 - ../issues/closed/decisions/2026-07-19-boxes-share-one-origin.md:42 (mention) — The mobile-token work (`docs/implemented-plans/mobile-token-handshake.md`) ran into this and deliberately
@@ -7782,6 +7772,29 @@ References:
 - → docs/implemented-plans/user-location.md (mention)
 - → code-style.md (mention)
 - → docs/box-layout.md (mention)
+
+#### docs/implemented-plans/narration-mode.md
+
+Title: "Narration Mode — Design" | 473 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/box-docs-in-package.md:27 (mention) — | `bbx-commands.md`, `connectors.md`, `views.md`, `chat-voice.md`, `narration-mode.md`, `reducing-claude-md.md`, `proced
+- docs/implemented-plans/doc-structure-box-guidance.md:778 (mention) — | narration mode | 5 | `narration-mode.md` | none |
+- docs/plans/retire-narration-mode.md:152 (mention) — Delete `NARRATION_OVERLAY` and its three users. `narration-mode.md` in the
+- docs/reports/activities-retrospective-2026-05-14.md:50 (mention) — The original design docs ([activities-design-2026-04-19.md](activities-design-2026-04-19.md), and references in `narrati
+- docs/reports/plan-directory-migration-history-2026-09-13.md:27 (mention) — to `plans/narration-mode.md` — the doc opens "Status: proposal, for
+- ../issues/features/2026-05-19-spark-mode.md:9 (link) — Conceptual inverse of narration mode (see [narration-mode.md](../../beebox/docs/implemented-plans/narration-mode.md)). N
+- ../issues/features/2026-09-27-ack-badge-design-review.md:52 (mention) — `docs/narration-mode.md` in the box package docs to change. Prompt
+- ../issues/features/2026-09-29-transcript-to-structure-fidelity-rules.md:15 (mention) — - Narration mode (`beebox/docs/implemented-plans/narration-mode.md`). The agent files todos
+- ../issues/features/2026-10-11-dictation-mode-spoken-commands.md:21 (mention) — and `beebox/docs/implemented-plans/narration-mode.md`.
+- ../research/omi-review.md:184 (mention) — (`beebox/docs/plans/narration-mode.md`, "file todos"), and diarized speech in
+
+References:
+- → docs/plans/retire-narration-mode.md (link)
+- → docs/implemented-plans/retire-doctest.md (mention)
+- → docs/reports/activities-retrospective-2026-05-14.md (link)
+- → frontend.md (mention)
+- → docs/reports/activities-design-2026-04-19.md (mention)
 
 #### docs/implemented-plans/native-hq-fallback-resilience.md **[ORPHAN]**
 
@@ -8477,7 +8490,6 @@ References:
 - → docs/cards/migrations.md (mention)
 - → docs/architecture/spirit.md (mention)
 - → docs/questions.md (mention)
-- → docs/user-stories/catalog/2026-06-26.md (mention)
 
 #### docs/implemented-plans/questions-later-and-figure-it-out.md
 
@@ -8601,7 +8613,6 @@ References:
 - → docs/plans/cli-restructure.md (mention)
 - → docs/implemented-plans/docs-reorg.gap-analysis.md (mention)
 - → docs/doc-graph.md (mention)
-- → docs/user-stories/catalog/2026-06-26.md (mention)
 - → docs/testing.md (mention)
 - → docs/client-debug-log.md (mention)
 - → ../issues/closed/bugs/2026-08-01-chat-turn-stream-never-arrives-ws.md (link)
@@ -8816,6 +8827,7 @@ References:
 Title: "Retire doctest: TypeScript tests with a typed check()" | 1286 lines | shipped history | implemented
 
 Referenced by:
+- docs/implemented-plans/narration-mode.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/implemented-plans/purge-agent-doctest.md:9 (mention) — The doctest format is gone (`beebox/docs/implemented-plans/retire-doctest.md`),
 - docs/plans/README.md:24 (mention) — findable without masquerading as current docs. Agent instruction files were named `CLAUDE.md` until 2026-10-09, in this
 - docs/plans/agent-points-at-ui.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
@@ -8863,7 +8875,6 @@ Referenced by:
 - docs/plans/ios-share-extension-capture.md:9 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/plans/mac-app-shell.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/plans/migration-reliability.md:10 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
-- docs/plans/narration-mode.md:9 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/plans/operator-member-password-reset.md:9 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/plans/pdf-render-webp.review.md:3 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/plans/prompt-surface-cleanup-evaluation.md:9 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
@@ -8896,6 +8907,7 @@ Referenced by:
 - ../issues/closed/bugs/2026-09-03-rename-left-old-gitignore-boxes-commit-state-dir.md:31 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/closed/bugs/2026-09-05-background-url-check-spins-forever-after-commit.md:29 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/closed/code-quality/2026-07-06-chat-session-shared-core.md:13 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
+- ../issues/closed/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md:14 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/closed/code-quality/2026-09-27-convert-test-ts-files-to-doctests.md:12 (mention) — Superseded by the opposite decision: `beebox/docs/implemented-plans/retire-doctest.md` converted every doctest to a `.te
 - ../issues/closed/code-quality/2026-10-08-landmark-menu-ssr-layout-effect-warning.md:13 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/closed/code-quality/2026-10-08-test-volume-sweep.md:14 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
@@ -8908,7 +8920,6 @@ Referenced by:
 - ../issues/code-quality/2026-08-07-no-socket-level-ws-auth-test.md:10 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/code-quality/2026-08-09-src-untested-by-import.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/code-quality/2026-08-09-test-suite-per-file-cost-floor.md:12 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
-- ../issues/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/code-quality/2026-10-08-remove-tests-that-never-earn-their-keep.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/code-quality/2026-10-09-retire-claude-md-box-compat.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/code-quality/2026-10-13-try-ai-deslop-rules-and-lint-doctest-code.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
@@ -8953,7 +8964,7 @@ Title: "Retire the memo card type into doc" | 400 lines | shipped history | impl
 Referenced by:
 - ../issues/closed/code-quality/2026-08-22-memo-source-vs-emission-origin-vocabulary.md:14 (mention) — **Closed:** Closed by the retire-memo branch. No memo `source` field remains; the glossary records `via` vs `origin`. Pl
 - ../issues/closed/code-quality/2026-09-27-retire-memo-card-type-into-doc.md:14 (mention) — **Closed:** Closed by the retire-memo branch (merge of worktree-retire-memo). The memo card type is removed; migration `
-- ../issues/code-quality/2026-10-16-retire-memo-legacy-source-guard.md:5 (frontmatter) — design: ../../beebox/docs/implemented-plans/retire-memo.md
+- ../issues/closed/code-quality/2026-10-16-retire-memo-legacy-source-guard.md:5 (frontmatter) — design: ../../../beebox/docs/implemented-plans/retire-memo.md
 
 References:
 - → ../issues/closed/code-quality/2026-09-27-retire-memo-card-type-into-doc.md (frontmatter)
@@ -8965,12 +8976,9 @@ References:
 - → src/core/agent-guide/guide.md (mention)
 - → docs/cards/migrations.md (mention)
 
-#### docs/implemented-plans/retire-type-specific-core-tags.md
+#### docs/implemented-plans/retire-type-specific-core-tags.md **[ORPHAN]**
 
 Title: "Retire the four type-specific core Markdoc tags" | 312 lines | shipped history | implemented
-
-Referenced by:
-- docs/cards/migrations.md:392 (mention) — `docs/implemented-plans/retire-type-specific-core-tags.md`, Track 4. The four
 
 References:
 - → docs/implemented-plans/plugins-slice-2.md (mention)
@@ -9213,7 +9221,6 @@ Referenced by:
 - docs/plans/publish-sites-admin.md:197 (mention) — A signed-in box member action and server-side connection write are the actual controls. Reuse box membership checks (`be
 - docs/secrets.md:6 (link) — rationale: [`plans/secret-custody.md`](implemented-plans/secret-custody.md). This page is
 - docs/security-report.md:370 (mention) — level down (Track 1 of `docs/implemented-plans/secret-custody.md`, 2026-08-17): a box
-- docs/user-stories/catalog/2026-08-21.md:9047 (mention) — - **Box subprocesses get a fail-closed environment** — The mechanism the story names is real and unconditional: pickBoxS
 - ../issues/closed/bugs/2026-08-07-connector-secret-file-modes.md:13 (mention) — (`docs/implemented-plans/secret-custody.md`), not fixed the way this issue
 - ../issues/closed/code-quality/2026-08-17-remove-legacy-secret-support.md:55 (mention) — (`beebox/docs/implemented-plans/secret-custody.md`) and the data
 - ../issues/closed/decisions/2026-03-15-per-box-secret-management.md:10 (mention) — (`docs/implemented-plans/secret-custody.md`): provisioning is now grants, not
@@ -9406,6 +9413,7 @@ Title: "Small dependency sweep: chalk, get-port, chokidar, cheerio, open, rollup
 
 Referenced by:
 - docs/implemented-plans/modern-web-guidance-adoption.md:101 (mention) — case recorded in `docs/implemented-plans/small-dependency-sweep.md:32`.
+- docs/plans/code-ledger.md:92 (mention) — `frontend-visual-near-duplicates.md`, `small-dependency-sweep.md`) merged
 - ../dev/dependency-inventory-2026-10.md:19 (mention) — - **Later rounds, 2026-10-27:** `better-sqlite3` became `node:sqlite` (`beebox/docs/implemented-plans/node-sqlite.md`).
 - ../research/modern-web-guidance/audit/forms.md:7 (mention) — - Already adopted: IME helper `beebox/src/frontend/src/lib/ime.ts` (checks `isComposing` and `keyCode === 229`), used in
 
@@ -9698,7 +9706,6 @@ Referenced by:
 - docs/implemented-plans/nav-card.md:18 (mention) — **Where the entries render changed (2026-08, `docs/implemented-plans/top-nav-ia.md`
 - docs/landmarks.md:205 (mention) — landmark-keyed page projected twice (`docs/implemented-plans/top-nav-ia.md` Track D).
 - docs/plans/box-screen.md:45 (mention) — - This changes shipped navigation from `beebox/docs/implemented-plans/top-nav-ia.md`: line 296 puts Dashboard, Browse, H
-- docs/user-stories/catalog/2026-08-21.md:9051 (mention) — - **Nav bar with live pending counts** — The pending-questions badge was deliberately retired, so the story describes a
 - ../issues/closed/bugs/2026-08-23-agent-guide-example-puts-landmarks-in-a-sidebar.md:42 (link) — [top-nav-ia](../../../beebox/docs/implemented-plans/top-nav-ia.md) — which
 - ../issues/closed/bugs/2026-08-23-no-consistent-way-back-to-chat.md:44 (mention) — That is a reasonable IA decision (`docs/implemented-plans/top-nav-ia.md` Track C), but it
 - ../issues/closed/code-quality/2026-08-02-card-vs-views-route-consolidation.md:6 (mention) — discovered-in: worktree-top-nav-ia — unified app bar (docs/implemented-plans/top-nav-ia.md)
@@ -9824,7 +9831,9 @@ References:
 Title: "UI primitives: remove duplicates and guard against new ones" | 1678 lines | shipped history | implemented
 
 Referenced by:
+- docs/plans/code-ledger.md:91 (mention) — `dup-sweep-backend-remaining.md`, `ui-primitives-dedup.md`,
 - docs/unimplemented-plans/temporal-everywhere.md:130 (mention) — `ui-primitives-dedup.md` Track 10 (the `toLocaleTimeString` /
+- ../dev/code-ledger/BRIEF.md:122 (mention) — `dup-sweep-backend-remaining.md`, `ui-primitives-dedup.md` and
 - ../issues/code-quality/2026-11-11-restrict-component-classes-skips-components.md:19 (mention) — of scope (`beebox/docs/implemented-plans/ui-primitives-dedup.md`, "NOT in scope").
 
 References:
@@ -9863,12 +9872,10 @@ Title: "User-story audit — follow-up plans" | 432 lines | shipped history | im
 Referenced by:
 - docs/implemented-plans/design-reconciliation.md:17 (mention) — `docs/implemented-plans/user-story-audit-followups.md`): the boxholder writes
 - docs/implemented-plans/docs-reorg.md:57 (mention) — and `user-story-audit-followups.md` (mostly done).
-- docs/user-stories/catalog/2026-06-26.md:12 (link) — > [the follow-up plan](../../implemented-plans/user-story-audit-followups.md) indexes into it by item
 - ../issues/closed/features/2026-06-26-drive-mounting-file-browsing-ui.md:18 (mention) — Surfaced by the user-story audit (`docs/plans/user-story-audit-followups.md` D9).
 - ../issues/closed/features/2026-06-26-questions-end-to-end-d1.md:18 (mention) — From the user-story audit (`docs/plans/user-story-audit-followups.md`, bucket D).
 
 References:
-- → docs/user-stories/catalog/2026-06-26.md (mention)
 - → docs/connectors/calendar.md (mention)
 - → docs/plans/pdf-intake-design.md (mention)
 
@@ -9995,12 +10002,9 @@ References:
 - → docs/implemented-plans/clerk-webpage-capture.md (link)
 - → code-style.md (mention)
 
-#### docs/implemented-plans/websocket-chat-transport.md
+#### docs/implemented-plans/websocket-chat-transport.md **[ORPHAN]**
 
 Title: "WebSocket chat transport" | 537 lines | shipped history | implemented
-
-Referenced by:
-- docs/user-stories/catalog/2026-06-26.md:1381 (mention) — The code accurately implements support for mid-turn resume via: TurnBuffer with seq numbers and version tracking, tracke
 
 References:
 - → AGENTS.md (mention)
@@ -10340,7 +10344,7 @@ Title: "The agent sees the interface and points at controls in it" | 1308 lines 
 
 Referenced by:
 - docs/implemented-plans/conversation-strip.md:158 (mention) — - `docs/plans/agent-points-at-ui.md`, NOT in scope: *"A spotlight tour.
-- docs/mobile-contract.md:670 (mention) — UI scan (`docs/plans/agent-points-at-ui.md`, Track 5) rides.
+- docs/mobile-contract.md:663 (mention) — UI scan (`docs/plans/agent-points-at-ui.md`, Track 5) rides.
 - ../issues/closed/bugs/2026-08-23-composer-states-gallery-duplicates-bbx-ids.md:18 (mention) — (`docs/plans/agent-points-at-ui.md`, Track 4), the gallery puts ~20 copies of
 - ../issues/closed/bugs/2026-08-23-share-extension-sends-classify-as-web-desktop.md:25 (link) — [agent-points-at-ui](../../../beebox/docs/plans/agent-points-at-ui.md).
 - ../issues/closed/bugs/2026-10-26-duplicate-bbx-nav-questions-id.md:22 (mention) — fails two examples ("The table in docs/plans/agent-points-at-ui.md (Track 4) is
@@ -10426,6 +10430,21 @@ References:
 - → AGENTS.md (mention)
 - → docs/testing.md (mention)
 - → docs/cards/migrations.md (mention)
+
+#### docs/plans/bbx-system-verbs.md
+
+Title: "Move system-run verbs out of the agent's bbx" | 299 lines | proposal | partial
+
+Referenced by:
+- ../issues/code-quality/2026-08-08-extract-bbx-serve-from-the-box-cli.md:97 (link) — Planned 2026-12-23: [move system-run verbs out of the agent's bbx](../../beebox/docs/plans/bbx-system-verbs.md).
+
+References:
+- → ../issues/code-quality/2026-08-08-extract-bbx-serve-from-the-box-cli.md (frontmatter)
+- → ../issues/code-quality/2026-08-08-extract-bbx-serve-from-the-box-cli.md (link)
+- → docs/doc-graph.md (mention)
+- → docs/notifications.md (mention)
+- → docs/prompts/logging.md (mention)
+- → docs/questions.md (mention)
 
 #### docs/plans/box-commentary-surface.md
 
@@ -10617,7 +10636,8 @@ Referenced by:
 Title: "Chat photo batch upload" | 515 lines | proposal | active
 
 Referenced by:
-- docs/mobile-contract.md:1062 (mention) — (`docs/plans/chat-photo-batch-upload.md`, the Track 3 that
+- docs/mobile-contract.md:1055 (mention) — (`docs/plans/chat-photo-batch-upload.md`, the Track 3 that
+- docs/plans/remove-bulk-upload.md:85 (mention) — `BulkPhotoStaging.swift` and in `docs/plans/chat-photo-batch-upload.md`.
 - ../issues/closed/bugs/2026-07-30-capture-teardown-race.md:15 (link) — [chat-photo-batch-upload](../../../beebox/docs/plans/chat-photo-batch-upload.md)):
 - ../issues/closed/bugs/2026-07-30-many-photos-to-chat-fails-ios.md:8 (frontmatter) — design: ../../../beebox/docs/plans/chat-photo-batch-upload.md
 - ../issues/closed/bugs/2026-07-30-many-photos-to-chat-fails-ios.md:23 (link) — [chat-photo-batch-upload](../../../beebox/docs/plans/chat-photo-batch-upload.md)).
@@ -10762,6 +10782,24 @@ References:
 - → docs/triage.md (mention)
 - → docs/server/boxes.md (mention)
 - → docs/development/maintenance.md (mention)
+
+#### docs/plans/code-ledger.md **[ORPHAN]**
+
+Title: "Code ledger: what every module does, what every feature costs" | 430 lines | proposal | active
+
+References:
+- → ../issues/code-quality/2026-09-14-what-can-we-remove-sweep.md (frontmatter)
+- → ../issues/code-quality/2026-09-14-what-can-we-remove-sweep.md (link)
+- → ../issues/features/2026-08-12-structured-module-docs-and-code-search.md (link)
+- → docs/implemented-plans/dup-sweep-backend-final.md (mention)
+- → docs/implemented-plans/dup-sweep-backend-remaining.md (mention)
+- → docs/implemented-plans/ui-primitives-dedup.md (mention)
+- → docs/implemented-plans/frontend-visual-near-duplicates.md (mention)
+- → docs/implemented-plans/small-dependency-sweep.md (mention)
+- → docs/box/what-you-could-do.md (mention)
+- → docs/guides.md (mention)
+- → docs/box-work.md (mention)
+- → docs/server/operations.md (mention)
 
 #### docs/plans/codex-session-startup-auth.md **[ORPHAN]**
 
@@ -11324,7 +11362,6 @@ Referenced by:
 
 References:
 - → docs/implemented-plans/retire-doctest.md (mention)
-- → docs/user-stories/catalog/2026-06-26.md (mention)
 - → docs/engineering-principles.md (mention)
 - → code-style.md (mention)
 - → docs/implemented-plans/local-password-auth.md (mention)
@@ -11419,7 +11456,7 @@ References:
 Title: "iOS Companion — follow-up code review (2026-07-17)" | 157 lines | proposal | active
 
 Referenced by:
-- docs/mobile-contract.md:1799 (mention) — reproduction, proposed fixes) is in `docs/plans/ios-companion-review-2026-07-17.md`.
+- docs/mobile-contract.md:1786 (mention) — reproduction, proposed fixes) is in `docs/plans/ios-companion-review-2026-07-17.md`.
 - docs/plans/android-companion-app.md:40 (mention) — `docs/plans/ios-companion-review-2026-07-17.md`. This plan ports the iOS
 - docs/plans/ios-companion-review-2026-07-09.md:11 (mention) — **Superseded:** follow-up review at `ios-companion-review-2026-07-17.md` (2026-07-17) — most iOS findings closed by the
 - ../issues/bugs/2026-07-17-ios-pairing-flow-robustness.md:6 (mention) — discovered-in: 2026-07-17 iOS companion review — beebox/docs/plans/ios-companion-review-2026-07-17.md
@@ -11586,29 +11623,6 @@ References:
 Title: "Plan Engineering Review — migration reliability" | 242 lines | plan review
 
 No references in or out.
-
-#### docs/plans/narration-mode.md
-
-Title: "Narration Mode — Design" | 471 lines | proposal | active
-
-Referenced by:
-- docs/box/provenance.md:61 (mention) — See `node_modules/beebox/box-docs/narration-mode.md`.
-- docs/implemented-plans/box-docs-in-package.md:27 (mention) — | `bbx-commands.md`, `connectors.md`, `views.md`, `chat-voice.md`, `narration-mode.md`, `reducing-claude-md.md`, `proced
-- docs/implemented-plans/doc-structure-box-guidance.md:778 (mention) — | narration mode | 5 | `narration-mode.md` | none |
-- docs/reports/activities-retrospective-2026-05-14.md:50 (mention) — The original design docs ([activities-design-2026-04-19.md](activities-design-2026-04-19.md), and references in `narrati
-- docs/reports/plan-directory-migration-history-2026-09-13.md:27 (mention) — to `plans/narration-mode.md` — the doc opens "Status: proposal, for
-- docs/user-stories/catalog/2026-06-26.md:1581 (mention) — The design doc (narration-mode.md line 240) explicitly states: "The chat has a `...` menu where settings live; the expli
-- ../issues/features/2026-05-19-spark-mode.md:9 (link) — Conceptual inverse of narration mode (see [narration-mode.md](../../beebox/docs/plans/narration-mode.md)). Narration is
-- ../issues/features/2026-09-27-ack-badge-design-review.md:52 (mention) — `docs/narration-mode.md` in the box package docs to change. Prompt
-- ../issues/features/2026-09-29-transcript-to-structure-fidelity-rules.md:15 (mention) — - Narration mode (`beebox/docs/plans/narration-mode.md`). The agent files todos
-- ../issues/features/2026-10-11-dictation-mode-spoken-commands.md:21 (mention) — and `beebox/docs/plans/narration-mode.md`.
-- ../research/omi-review.md:184 (mention) — (`beebox/docs/plans/narration-mode.md`, "file todos"), and diarized speech in
-
-References:
-- → docs/implemented-plans/retire-doctest.md (mention)
-- → docs/reports/activities-retrospective-2026-05-14.md (link)
-- → frontend.md (mention)
-- → docs/reports/activities-design-2026-04-19.md (mention)
 
 #### docs/plans/operator-member-password-reset.md **[ORPHAN]**
 
@@ -11867,6 +11881,41 @@ References:
 - → docs/README.md (link)
 - → docs/reports/plan-directory-migration-history-2026-09-13.md (link)
 
+#### docs/plans/remove-bulk-upload.md
+
+Title: "Remove bulk upload; the iPhone attaches photos to the message" | 231 lines | proposal | active
+
+Referenced by:
+- docs/mobile-parity.md:28 (link) — | Bulk file-upload batch (`<upload>` message → chat-agent filing) | removed 2026-12-23 — photos past the inline limit ar
+- ../issues/closed/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md:23 (link) — [the bulk-upload plan](../../../beebox/docs/plans/remove-bulk-upload.md) and can
+
+References:
+- → ../issues/closed/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md (frontmatter)
+- → ../issues/bugs/2026-08-22-batch-cancel-loses-folded-composer-photos.md (frontmatter)
+- → docs/mobile-contract.md (mention)
+- → docs/plans/chat-photo-batch-upload.md (mention)
+
+#### docs/plans/retire-narration-mode.md
+
+Title: "Retire narration mode; warn when HQ transcription is not possible" | 319 lines | proposal | partial
+
+Referenced by:
+- docs/implemented-plans/narration-mode.md:9 (link) — > **Removed 2026-12-23.** Nobody turned the mode on. The agent now judges from the message whether to stay silent; see [
+- ../issues/bugs/2026-09-29-ios-record-button-does-not-show-mode-or-state.md:37 (mention) — removed](../../beebox/docs/plans/retire-narration-mode.md), with its icon and its
+- ../issues/features/2026-08-29-listening-note-mode.md:112 (link) — [planned to be removed](../../beebox/docs/plans/retire-narration-mode.md). Speaker
+- ../issues/features/2026-10-11-dictation-mode-spoken-commands.md:92 (link) — [The plan](../../beebox/docs/plans/retire-narration-mode.md) removes the mode, so
+
+References:
+- → ../issues/features/2026-10-11-dictation-mode-spoken-commands.md (frontmatter)
+- → ../issues/bugs/2026-09-29-ios-record-button-does-not-show-mode-or-state.md (frontmatter)
+- → ../issues/features/2026-08-29-listening-note-mode.md (frontmatter)
+- → ../issues/features/2026-09-18-hq-dictation-default-when-a-key-exists.md (frontmatter)
+- → docs/doc-graph.md (mention)
+- → docs/implemented-plans/narration-mode.md (mention)
+- → docs/implemented-plans/hq-always.md (mention)
+- → docs/chat/composer.md (mention)
+- → docs/box/provenance.md (mention)
+
 #### docs/plans/route-splitting.md
 
 Title: "Route-level code splitting — plan and cost/benefit" | 193 lines | proposal | active
@@ -12055,7 +12104,6 @@ References:
 - → docs/architecture/family.md (mention)
 - → docs/plans/README.md (mention)
 - → docs/reports/knowledge-taxonomy-catalog-2026-02-23.md (mention)
-- → docs/user-stories/catalog/2026-06-26.md (mention)
 - → docs/implemented-plans/box-migration.subplan.md (mention)
 - → docs/plans/installation-story.md (mention)
 - → docs/implemented-plans/boxes-as-packages-v2.md (mention)
@@ -12101,7 +12149,7 @@ Title: "User-story journeys — a simulated person trying to get something done"
 
 Referenced by:
 - docs/implemented-plans/front-door.md:1190 (mention) — - The journey walks (`docs/plans/user-story-journeys.md`) are the tour; they
-- test/user-stories/journeys/README.md:8 (link) — Design and rationale: [`docs/plans/user-story-journeys.md`](../../../docs/plans/user-story-journeys.md).
+- test/user-stories/journeys/README.md:7 (link) — Design and rationale: [`docs/plans/user-story-journeys.md`](../../../docs/plans/user-story-journeys.md).
 - ../dev/devprocess-talk/chapters.md:397 (mention) — file: beebox/docs/plans/user-story-journeys.md
 - ../dev/devprocess-talk/inventory.md:572 (mention) — - **Where:** `beebox/test/user-stories/journeys/` (five journeys, walker prompt, provisioning), `beebox/docs/plans/user-
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:125 (mention) — - **New bottleneck exposed:** (a) panel voting bug: "shipped three stories with a ✅ directly above their own panel note…
@@ -12111,7 +12159,6 @@ Referenced by:
 - ../issues/closed/docs-and-chores/2026-08-22-doc-check-skips-untracked-docs.md:19 (mention) — Observed: `docs/plans/user-story-journeys.md` written with `status: proposed`.
 
 References:
-- → docs/user-stories/catalog/2026-08-21.md (link)
 - → test/plugins/courseware/journeys/D-chemistry/README.md (link)
 
 #### docs/plans/web-data-sources-design.md
@@ -12657,7 +12704,7 @@ Referenced by:
 - docs/box-guidance.md:92 (link) — [prompt logging](prompts/logging.md)). The `.codex/hooks.json` file is JSON and
 - docs/implemented-plans/box-docs-in-package.md:100 (mention) — `docs/prompts/logging.md` says so.
 - docs/implemented-plans/doc-structure-prompts.md:60 (mention) — | `prompt-logging.md` | `prompts/logging.md`; DOCID markers become a top-level heading |
-- docs/user-stories/catalog/2026-06-26.md:1340 (mention) — 6. **Supporting documentation**: `docs/prompts/logging.md` provides detailed guidance on using the feature, confirming t
+- docs/plans/bbx-system-verbs.md:106 (mention) — the ledger, and the recipe at `beebox/docs/prompts/logging.md:16`, which the
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:85 (mention) — - **Lives in:** `beebox/docs/prompts/review.md`, `beebox/docs/prompts/lenses.md`, `beebox/docs/prompts/logging.md`.
 
 References:
@@ -12689,6 +12736,12 @@ References:
 
 ### docs/reports/
 
+#### docs/reports/2026-06-26-user-story-excerpts.md **[ORPHAN]**
+
+Title: "User-story excerpts, 2026-06-26" | 8 lines | dated report
+
+No references in or out.
+
 #### docs/reports/2026-09-14-migration-implementation-scope.md
 
 Title: "Migration reliability implementation scope checkpoint" | 102 lines | dated report
@@ -12702,7 +12755,7 @@ Title: "Activities — Design Proposal" | 318 lines | dated report
 
 Referenced by:
 - docs/implemented-plans/docs-reorg.md:231 (mention) — `activities-design-2026-04-19.md` + `activities-retrospective-2026-05-14.md` pair (the model for
-- docs/plans/narration-mode.md:339 (mention) — - **Activities** (`docs/reports/activities-design-2026-04-19.md`): being phased out in favor of composable feature flags
+- docs/implemented-plans/narration-mode.md:341 (mention) — - **Activities** (`docs/reports/activities-design-2026-04-19.md`): being phased out in favor of composable feature flags
 - docs/reports/activities-retrospective-2026-05-14.md:14 (link) — An "Activity" was a reusable container for non-default chat shapes (language learning, notebook, guided journaling, etc.
 - docs/reports/plan-directory-migration-history-2026-09-13.md:35 (mention) — reference-vs-proposal before moving: `activities-design-2026-04-19.md`,
 
@@ -12719,7 +12772,7 @@ Referenced by:
 - docs/design/extensibility.md:27 (link) — ([Activities retrospective](../reports/activities-retrospective-2026-05-14.md)).
 - docs/implemented-plans/design-reconciliation.md:31 (mention) — `docs/reports/activities-retrospective-2026-05-14.md`).
 - docs/implemented-plans/docs-reorg.md:231 (mention) — `activities-design-2026-04-19.md` + `activities-retrospective-2026-05-14.md` pair (the model for
-- docs/plans/narration-mode.md:11 (link) — > Note: this doc references the Activities system as a coordinate ("the infrastructure that makes activities being phase
+- docs/implemented-plans/narration-mode.md:13 (link) — > Note: this doc references the Activities system as a coordinate ("the infrastructure that makes activities being phase
 - docs/reports/activities-design-2026-04-19.md:10 (link) — > **Status: removed.** The Activities system was built and then removed in May 2026 in favor of piecemeal opt-in feature
 - ../research/openclaw-hermes/deep-bbx-retro.md:14 (mention) — line-by-line below). Note: `beebox/docs/reports/activities-retrospective-2026-05-14.md` is an
 
@@ -12727,7 +12780,7 @@ References:
 - → AGENTS.md (mention)
 - → docs/design/extensibility.md (link)
 - → docs/reports/activities-design-2026-04-19.md (link)
-- → docs/plans/narration-mode.md (mention)
+- → docs/implemented-plans/narration-mode.md (mention)
 - → docs/implemented-plans/mvp-implementation-guide.md (mention)
 
 #### docs/reports/chat-scroll-investigation-2026-09-04.md
@@ -12860,7 +12913,7 @@ References:
 - → docs/plans/source-editor.md (mention)
 - → docs/triage.md (mention)
 - → docs/reports/triage-design-2026-09-13.md (mention)
-- → docs/plans/narration-mode.md (mention)
+- → docs/implemented-plans/narration-mode.md (mention)
 - → docs/reports/activities-design-2026-04-19.md (mention)
 - → docs/event-bus.md (mention)
 - → docs/unimplemented-plans/design-vision-superseded.md (mention)
@@ -13083,8 +13136,10 @@ Referenced by:
 - docs/implemented-plans/boxes-as-packages-v2.md:502 (mention) — rewritten for the hub era; `docs/server/operations.md` and `docs/ideas.md` had stale pre-hub
 - docs/implemented-plans/doc-structure-box-guidance.md:571 (mention) — > `docs/server/operations.md` to check parks after the deploy that carries
 - docs/implemented-plans/doc-structure-install-server.md:84 (mention) — | `deploy/README.md` prod-ssh, Production app diagnostics; `server-operations.md` Connecting, Writing scripts, Nightly u
+- docs/implemented-plans/field-tests-into-journeys.md:140 (mention) — `webapp/auth.ts` and its row in `docs/server/operations.md`. The other
 - docs/implemented-plans/per-box-units.md:777 (mention) — | Hub's `/etc/beebox/box.env` stale after `/home/beebox/.env` edit without hub restart | no | same as today: env changes
 - docs/implemented-plans/scanner-ingest.md:210 (mention) — `docs/server/operations.md`.
+- docs/plans/code-ledger.md:307 (mention) — `docs/server/operations.md`: nothing is written in a box or on the server and
 - docs/plans/migration-reliability.md:761 (link) — [migrations](../cards/migrations.md), [server operations](../server/operations.md),
 - docs/reports/git-annex-conversion-2026-08-01.md:13 (link) — > [`../server/operations.md`](../server/operations.md) for current operations,
 - docs/server.md:18 (link) — | [Operations](server/operations.md) | Connecting, running `bbx` on the server, scripts that run there, diagnostics, the
@@ -13198,19 +13253,6 @@ References:
 - → docs/chat/composer.md (link)
 - → docs/chat/scroll.md (link)
 
-#### docs/testing/field-testing.md
-
-Title: "Field tests" | 55 lines | current reference
-
-Referenced by:
-- docs/implemented-plans/agent-field-tests.md:9 (link) — **Current operation:** see the [field-testing runbook](../testing/field-testing.md).
-- docs/implemented-plans/doc-structure.md:310 (mention) — field-testing.md       is it discoverable end to end through the real UI?
-- docs/testing.md:56 (link) — | [Field tests](testing/field-testing.md) | Is it discoverable and usable end to end, through the real UI? | no | expens
-- ../dev/devprocess-talk/reports/sweep-quality.md:127 (mention) — - **Lives in (historical):** `src/scenario/` (deleted); successor `beebox/src/field-test/`, `beebox/field-tests/*/scenar
-
-References:
-- → docs/implemented-plans/agent-field-tests.md (link)
-
 #### docs/testing/knowledge-audits.md
 
 Title: "Knowledge audits" | 290 lines | current reference
@@ -13232,7 +13274,6 @@ Referenced by:
 - docs/reports/knowledge-taxonomy-catalog-2026-02-23.md:9 (link) — [knowledge audits](../testing/knowledge-audits.md). What remains here is the
 - docs/testing.md:49 (link) — | [Knowledge audits](testing/knowledge-audits.md) | Does the box agent know X, from what it is given? | no | model turns
 - docs/testing/build-evals.md:5 (link) — [knowledge audit](knowledge-audits.md) asks what the agent knows; a build eval
-- docs/user-stories/catalog/2026-06-26.md:5684 (mention) — Both claimed files exist at the correct paths. The implementation is complete: test-runner.ts extracts context metrics f
 - src/dev/AGENTS.md:7 (mention) — | `knowledge-audit.ts` | Runs YAML-defined tests against a real box agent, or (`--dev`) a headless Claude Code session i
 - ../.claude/memory/feedback_run_audits.md:10 (mention) — When the user asks for new knowledge audits in `src/dev/knowledge-audits.yaml`, just run them after writing them. Don't
 - ../.claude/skills/bbx-guide-schemas/SKILL.md:79 (mention) — (`docs/testing/knowledge-audits.md`).
@@ -13650,133 +13691,6 @@ References:
 - → frontend.md (mention)
 - → docs/implemented-plans/box-view-guidance-and-checks.md (mention)
 
-### docs/user-stories/
-
-#### docs/user-stories/README.md
-
-Title: "User stories" | 280 lines | current reference
-
-Referenced by:
-- docs/testing.md:58 (link) — | [User-stories catalog](user-stories/README.md) | What can the software actually do? Claims read from the source by age
-- docs/user-stories/README.md:24 (mention) — README.md                this file
-- docs/user-stories/catalog/2026-08-21.md:10 (link) — method are in [the pipeline README](../README.md). The underlying
-- ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:122 (mention) — - **Lives in:** `beebox/docs/user-stories/README.md`, `beebox/docs/user-stories/catalog/{2026-06-26.md,2026-08-21.md,.js
-- ../issues/closed/bugs/2026-08-21-capture-session-cards-never-record-the-transcription-fa.md:43 (link) — [the pipeline README](../../../beebox/docs/user-stories/README.md).
-- ../issues/closed/bugs/2026-08-21-drive-folder-mounts-cannot-be-configured-from-anywhere.md:62 (link) — [the pipeline README](../../../beebox/docs/user-stories/README.md).
-- ../issues/closed/bugs/2026-08-21-failed-in-box-image-shows-the-browser-glyph.md:56 (link) — [the pipeline README](../../../beebox/docs/user-stories/README.md).
-- ../issues/closed/bugs/2026-08-21-generated-agent-guide-sends-box-agents-to-config-schema.md:44 (link) — [the pipeline README](../../../beebox/docs/user-stories/README.md).
-- ../issues/closed/bugs/2026-08-21-history-shows-no-trigger-for-procedure-and-trick-commit.md:84 (link) — [the pipeline README](../../../beebox/docs/user-stories/README.md).
-- ../issues/closed/bugs/2026-08-21-published-pages-can-never-carry-a-submit-form-nothing-s.md:64 (link) — [the pipeline README](../../../beebox/docs/user-stories/README.md).
-- ../issues/closed/bugs/2026-08-21-rotated-image-cards-overflow-and-misplace-bbox.md:88 (link) — [the pipeline README](../../../beebox/docs/user-stories/README.md).
-- ../issues/closed/docs-and-chores/2026-05-26-dev-scripts-into-bin.md:45 (mention) — (`beebox/docs/user-stories/README.md`, `journeys/README.md` — 9 lines invoking
-
-References:
-- → docs/user-stories/catalog/2026-08-21.md (link)
-- → AGENTS.md (mention)
-- → docs/user-stories/README.md (mention)
-- → docs/user-stories/catalog/2026-06-26.md (mention)
-- → docs/implemented-plans/agent-browsing-owner.md (mention)
-
-### docs/user-stories/catalog/
-
-#### docs/user-stories/catalog/2026-06-26.md
-
-Title: "beebox — User Stories" | 5782 lines | current reference
-
-Referenced by:
-- docs/implemented-plans/questions-end-to-end.md:625 (mention) — `bin/browse` checks, per `user-stories/catalog/2026-06-26.md` (moved to `beebox/docs/user-stories/catalog/2026-06-26.md`
-- docs/implemented-plans/remove-bbx-render.md:368 (mention) — `user-stories/catalog/2026-06-26.md` (moved to `beebox/docs/user-stories/catalog/2026-06-26.md`), and the closed issues
-- docs/implemented-plans/user-story-audit-followups.md:9 (mention) — This plan triages the 95 `IAN:` comments left on `user-stories/catalog/2026-06-26.md` (moved to `beebox/docs/user-storie
-- docs/plans/invite-links-and-password-change.md:33 (mention) — `user-stories/catalog/2026-06-26.md` (moved to `beebox/docs/user-stories/catalog/2026-06-26.md`) is corrected because th
-- docs/plans/source-available-release.md:181 (mention) — name), `user-stories/catalog/2026-06-26.md` (moved to `beebox/docs/user-stories/catalog/2026-06-26.md`) (real email).
-- docs/user-stories/README.md:30 (mention) — 2026-06-26.md           the superseded predecessor, kept for its item
-
-References:
-- → AGENTS.md (mention)
-- → docs/user-stories/catalog/2026-08-21.md (link)
-- → docs/implemented-plans/user-story-audit-followups.md (link)
-- → docs/implemented-plans/asset-manifests.md (mention)
-- → docs/landmarks.md (mention)
-- → docs/cards/schemas.md (mention)
-- → docs/prompts/logging.md (mention)
-- → docs/implemented-plans/websocket-chat-transport.md (mention)
-- → docs/plans/narration-mode.md (mention)
-- → docs/triage.md (mention)
-- → docs/connectors/gmail.md (mention)
-- → docs/connectors/calendar.md (mention)
-- → docs/connectors/drive.md (mention)
-- → docs/implemented-plans/figure-card-type.md (mention)
-- → docs/box-layout.md (mention)
-- → MAP.md (at-include) **[BROKEN]**
-- → docs/testing/knowledge-audits.md (mention)
-- → docs/procedure-implementation.md (mention)
-
-#### docs/user-stories/catalog/2026-08-21.md
-
-Title: "beebox — What it does" | 9069 lines | current reference
-
-Referenced by:
-- docs/plans/user-story-journeys.md:14 (link) — [The 2026-08-21 catalog](../user-stories/catalog/2026-08-21.md) is an inventory: 649 statements
-- docs/user-stories/README.md:5 (link) — The current catalog is [catalog/2026-08-21.md](catalog/2026-08-21.md). It is produced by reading
-- docs/user-stories/catalog/2026-06-26.md:7 (link) — > [2026-08-21.md](2026-08-21.md). This file describes the product as it
-- test/user-stories/journeys/README.md:4 (link) — there. The [capability catalog](../../../docs/user-stories/catalog/2026-08-21.md) next door answers "does the
-- ../issues/closed/bugs/2026-08-21-capture-session-cards-never-record-the-transcription-fa.md:23 (link) — This issue is why [`capture/a-capture-still-arrives-when-transcription-is-down`](../../../../beebox/user-stories/catalog
-- ../issues/closed/bugs/2026-08-21-drive-folder-mounts-cannot-be-configured-from-anywhere.md:42 (link) — This issue is why [`connectors/configure-which-gmail-calendar-and-drive-content`](../../../beebox/docs/user-stories/cata
-- ../issues/closed/bugs/2026-08-21-failed-in-box-image-shows-the-browser-glyph.md:36 (link) — This issue is why [`browse/images-still-show-when-the-source-blocks`](../../../beebox/docs/user-stories/catalog/2026-08-
-- ../issues/closed/bugs/2026-08-21-generated-agent-guide-sends-box-agents-to-config-schema.md:24 (link) — This issue is why [`cards/define-box-local-card-types-that-hot-reload`](../../../beebox/docs/user-stories/catalog/2026-0
-- ../issues/closed/bugs/2026-08-21-history-shows-no-trigger-for-procedure-and-trick-commit.md:62 (link) — This issue is why [`browse/see-which-changes-the-box-made-on-its-own-and`](../../../beebox/docs/user-stories/catalog/202
-- ../issues/closed/bugs/2026-08-21-one-failing-calendar-aborts-the-whole-calendar-sync-ins.md:53 (link) — An independent adversarial source recheck marked [`connectors/calendar-sync-repairs-an-expired-sync-token-and`](../../..
-- ../issues/closed/bugs/2026-08-21-published-pages-can-never-carry-a-submit-form-nothing-s.md:42 (link) — This issue is why [`publish/collect-replies-from-a-published-page`](../../../beebox/docs/user-stories/catalog/2026-08-21
-- ../issues/closed/bugs/2026-08-21-rotated-image-cards-overflow-and-misplace-bbox.md:66 (link) — This issue is why [`browse/view-a-photo-card-with-its-analysis`](../../../beebox/docs/user-stories/catalog/2026-08-21.md
-- ../issues/closed/bugs/2026-08-21-trashing-or-deleting-a-google-drive-card-does-not-stop.md:35 (link) — The story was narrowed from raw deletion to the supported trash-and-restore lifecycle and re-keyed as [`connectors/stop-
-- ../issues/closed/bugs/2026-10-05-speech-browser-test-fails-on-main.md:34 (mention) — 2026-08-21 recorded this cause (`beebox/docs/user-stories/catalog/2026-08-21.md`)
-- ../issues/closed/docs-and-chores/2026-08-24-stories-frontmatter-field-undocumented.md:17 (mention) — pointing at slugs in `beebox/user-stories/catalog/2026-08-21.md` (moved to `beebox/docs/user-stories/catalog/2026-08-21.
-
-References:
-- → AGENTS.md (mention)
-- → docs/user-stories/README.md (link)
-- → src/core/reactor/DESIGN.md (mention)
-- → README.md (mention)
-- → deploy/README.md (mention)
-- → ...briefing....md (at-include) **[BROKEN]**
-- → docs/agent-guide.md (mention)
-- → docs/connectors.md (mention)
-- → docs/triage.md (mention)
-- → MAP.md (at-include) **[BROKEN]**
-- → path.md (at-include) **[BROKEN]**
-- → docs/box-layout.md (mention)
-- → docs/prompts.md (mention)
-- → docs/doc-graph.md (mention)
-- → docs/development/maintenance.md (mention)
-- → docs/implemented-plans/secret-custody.md (mention)
-- → docs/implemented-plans/top-nav-ia.md (mention)
-- → docs/cards/schemas.md (mention)
-- → docs/implemented-plans/boxes-as-packages-v2.md (mention)
-- → file.md (at-include) **[BROKEN]**
-
-### field-tests/onboarding-first-days/
-
-#### field-tests/onboarding-first-days/persona.md **[ORPHAN]**
-
-Title: "Priya Marlowe" | 22 lines
-
-No references in or out.
-
-#### field-tests/onboarding-first-days/README.md **[ORPHAN]**
-
-Title: "onboarding-first-days" | 60 lines
-
-References:
-- → docs/implemented-plans/agent-field-tests.md (mention)
-
-### field-tests/spine/
-
-#### field-tests/spine/persona.md **[ORPHAN]**
-
-Title: "Priya Marlowe" | 22 lines
-
-No references in or out.
-
 ### src/connectors/
 
 #### src/connectors/AGENTS.md
@@ -13888,7 +13802,6 @@ Referenced by:
 - docs/implemented-plans/docs-reorg.md:205 (mention) — `DESIGN.md`/`IMPLEMENTATION.md` — never cross-referenced. Decide canonical
 - docs/implemented-plans/on-demand-job-triggers.md:80 (mention) — `beebox/src/core/reactor/DESIGN.md`). No generated output. Not a BIG CHANGE.
 - docs/implemented-plans/remove-telegram.md:260 (mention) — *Chat jobs* section of `src/core/reactor/DESIGN.md:37`; the thread helpers
-- docs/user-stories/catalog/2026-08-21.md:934 (mention) — Files: `beebox/src/core/reactor/chat-jobs.ts`, `beebox/src/core/chat/reactor-sessions.ts`, `beebox/src/core/reactor/DESI
 - src/core/reactor/AGENTS.md:3 (link) — See [DESIGN.md](DESIGN.md) for the full architecture, flow, and rationale.
 - ../dev/devprocess-talk/reports/sweep-instructions.md:13 (mention) — - **Bottleneck relieved:** Without it, each session rediscovered layout, test commands, and card format. The March 3 con
 - ../dev/devprocess-talk/slides/04a-condense-diff.md:3 (mention) — - The reasoning moved behind a pointer to docs/DESIGN.md; the summary stayed
@@ -14166,7 +14079,7 @@ Title: "Chemistry journey (retired)" | 18 lines
 
 Referenced by:
 - docs/plans/user-story-journeys.md:50 (link) — [`test/plugins/courseware/journeys/D-chemistry/`](../../test/plugins/courseware/journeys/D-chemistry/README.md).
-- test/user-stories/journeys/README.md:14 (link) — [`test/plugins/courseware/journeys/D-chemistry/`](../../plugins/courseware/journeys/D-chemistry/README.md).
+- test/user-stories/journeys/README.md:13 (link) — [`test/plugins/courseware/journeys/D-chemistry/`](../../plugins/courseware/journeys/D-chemistry/README.md).
 
 References:
 - → src/plugins/courseware/README.md (link)
@@ -14383,14 +14296,14 @@ References:
 
 #### test/user-stories/journeys/README.md
 
-Title: "Journeys" | 178 lines
+Title: "Journeys" | 186 lines
 
 Referenced by:
+- docs/testing.md:56 (link) — | [Journeys](../test/user-stories/journeys/README.md) | Is it discoverable and usable end to end, by someone with a goal
 - ../dev/journeys/overview.md:5 (link) — Sources: [the design plan](../../beebox/docs/plans/user-story-journeys.md), [the journeys README](../../beebox/test/user
 - ../issues/bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md:80 (mention) — Seen again in [D](../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09.md) (H1) and [A](../../be
 
 References:
-- → docs/user-stories/catalog/2026-08-21.md (link)
 - → docs/plans/user-story-journeys.md (link)
 - → test/plugins/courseware/journeys/D-chemistry/README.md (link)
 - → test/user-stories/journeys/walker-prompt.md (mention)
@@ -14400,7 +14313,7 @@ References:
 
 #### test/user-stories/journeys/walker-prompt.md
 
-Title: "You are trying out an app" | 234 lines
+Title: "You are trying out an app" | 236 lines
 
 Referenced by:
 - docs/implemented-plans/journey-simulated-notifications.md:38 (mention) — - **Do not invent events** (`beebox/test/user-stories/journeys/walker-prompt.md`, "Do not invent events"). Moving time i
@@ -14422,7 +14335,7 @@ Title: "A-lending, 2026-08-25" | 107 lines
 
 Referenced by:
 - test/user-stories/journeys/A-lending/reports/2026-09-21-recovery.md:11 (link) — The [original report](2026-08-25.md) and journey definition are now under
-- test/user-stories/journeys/README.md:176 (link) — served. The recovered [lending report](A-lending/reports/2026-08-25.md) observed
+- test/user-stories/journeys/README.md:184 (link) — served. The recovered [lending report](A-lending/reports/2026-08-25.md) observed
 - ../dev/journeys/reports/sweep-issues.md:102 (mention) — | `2026-08-23-auth-preflight-blocks-new-chats-when-claude-not-on-path` | BUG | 08-23 | 08-29 | 6 | impl. | `ba64fc852` (
 - ../dev/journeys/reports/sweep-walks.md:25 (mention) — | **No self-judged success.** "They do not judge their own success. `collect.ts` reads the box to see what actually land
 
@@ -15339,4 +15252,15 @@ References:
 - → test/user-stories/journeys/walker-prompt.md (mention)
 - → ../issues/closed/code-quality/2026-10-22-journey-boxes-look-like-test-runs.md (link)
 - → ../issues/closed/code-quality/2026-10-22-journey-collect-timing-misses-completion.md (link)
+
+### test/user-stories/journeys/K-dentist/reports/
+
+#### test/user-stories/journeys/K-dentist/reports/2026-12-23.md
+
+Title: "K-dentist, 2026-12-23" | 46 lines
+
+Referenced by:
+- ../issues/bugs/2026-12-23-an-open-page-shows-404-when-the-box-moves-its-file.md:16 (link) — Evidence: [report](../../beebox/test/user-stories/journeys/K-dentist/reports/2026-12-23.md), row 3.
+- ../issues/bugs/2026-12-23-clicking-a-narrow-tab-pins-it.md:21 (link) — Evidence: [report](../../beebox/test/user-stories/journeys/K-dentist/reports/2026-12-23.md), row 4.
+- ../issues/bugs/2026-12-23-intake-repeats-a-weekday-that-contradicts-the-date.md:20 (link) — Evidence: [report](../../beebox/test/user-stories/journeys/K-dentist/reports/2026-12-23.md), row 2.
 

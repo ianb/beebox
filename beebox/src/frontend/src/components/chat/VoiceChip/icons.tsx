@@ -2,9 +2,6 @@
 
 import type { ReactElement } from "react";
 
-/** Podcast ("box") is drawn for completeness; the mode is not yet reachable. */
-export type ConversationFloor = "shared" | "person" | "box";
-
 function PersonMark(): ReactElement {
   return (
     <>
@@ -26,12 +23,8 @@ function BotMark(): ReactElement {
   );
 }
 
-function FloorMarks({ floor, diarizationEnabled }: { floor: ConversationFloor; diarizationEnabled: boolean }): ReactElement {
-  const arrows = {
-    shared: "M10 5h6l-2-2M16 11h-6l2 2",
-    person: "M10 8h6m-2.5-2.5 2.5 2.5-2.5 2.5",
-    box: "M16 8h-6m2.5-2.5-2.5 2.5 2.5 2.5",
-  } satisfies Record<ConversationFloor, string>;
+/** The person (or diarized group) and the bot, with an arrow each way: they take turns. */
+function ParticipantMarks({ diarizationEnabled }: { diarizationEnabled: boolean }): ReactElement {
   return (
     <>
       <g transform="translate(0 1)">
@@ -42,7 +35,7 @@ function FloorMarks({ floor, diarizationEnabled }: { floor: ConversationFloor; d
           </>
         ) : <PersonMark />}
       </g>
-      <path d={arrows[floor]} />
+      <path d="M10 5h6l-2-2M16 11h-6l2 2" />
       <BotMark />
     </>
   );
@@ -54,9 +47,8 @@ function AnswerMarks({ muted }: { muted: boolean }): ReactElement {
 
 /**
  * One human (or diarized group), arrows, and one bot carrying its answer style.
- * Floor and answer channel remain independent: narration permits spoken
- * exceptions unless answers are explicitly in text. The shared bot connects
- * those facts without drawing it twice or making both participants emit sound.
+ * The shared bot connects the conversation to its answer channel without
+ * drawing it twice or making both participants emit sound.
  *
  * Same four marks as ever, drawn bigger. They used to sit in a 50×16 box at
  * 1:1, which put about 8px and a 1.3px stroke into each one: legible on a
@@ -71,14 +63,13 @@ function AnswerMarks({ muted }: { muted: boolean }): ReactElement {
  * it had been applied at desktop width where nothing was wrong. Shrink the
  * spacing before the vocabulary.
  */
-export function ConversationIcon({ floor, muted, diarizationEnabled }: {
-  floor: ConversationFloor;
+export function ConversationIcon({ muted, diarizationEnabled }: {
   muted: boolean;
   diarizationEnabled: boolean;
 }): ReactElement {
   return (
     <svg className="w-[51px] h-5 shrink-0" viewBox="0 0 41 16" fill="none" stroke="currentColor" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <FloorMarks floor={floor} diarizationEnabled={diarizationEnabled} />
+      <ParticipantMarks diarizationEnabled={diarizationEnabled} />
       <AnswerMarks muted={muted} />
     </svg>
   );
@@ -90,15 +81,6 @@ export function SpeakerIcon({ muted }: { muted: boolean }): ReactElement {
     <svg className="w-[26px] h-5 shrink-0" viewBox="19 0 22 16" fill="none" stroke="currentColor" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <BotMark />
       <AnswerMarks muted={muted} />
-    </svg>
-  );
-}
-
-/** The same participants and arrows, isolated for the narration menu row. */
-export function FloorIcon({ floor, diarizationEnabled }: { floor: ConversationFloor; diarizationEnabled: boolean }): ReactElement {
-  return (
-    <svg className="w-[34px] h-5 shrink-0" viewBox="0 0 28 16" fill="none" stroke="currentColor" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <FloorMarks floor={floor} diarizationEnabled={diarizationEnabled} />
     </svg>
   );
 }

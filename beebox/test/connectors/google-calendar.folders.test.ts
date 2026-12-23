@@ -17,7 +17,6 @@ import { createFakeGoogleCalendar } from "../../src/services/google-calendar/cor
 import type { CalendarEvent, CalendarListEntry, GoogleCalendarService } from "../../src/services/google-calendar/core.js";
 import { createGoogleCalendarConnector } from "../../src/connectors/google-calendar/connector.js";
 import { loadCalendarState } from "../../src/connectors/google-calendar/state.js";
-import { consoleLines } from "../helpers/console-lines.js";
 
 const NOW = () => new Date("2026-06-15T12:00:00Z");
 
@@ -178,20 +177,4 @@ void test("a calendar with two cards, or whose card was deleted, is skipped and 
     files: ["Copy.calendar.card", "Family.attach", "Family.calendar.card", "School.attach"],
     tracked: ["evt-1 family@group", "evt-1 school@group"],
   });
-});
-
-// ## An unfinished folder migration blocks the sync
-//
-// While the migration's journal exists, some files may be moved while the index
-// still names their old place. A sync would read them as new local events and
-// insert them into Google, so it refuses and says what to run.
-void test("an unfinished folder migration blocks the sync", async (t) => {
-  const box = await newBox(["family@group"]);
-  await box.seed("_bookkeeping/connectors/google-calendar-migration.json", "{}");
-  const calendar = calendarsWith([FAMILY], []);
-  const errors = consoleLines(t, "error");
-  const refusal = "Calendar sync refused: the calendar-folders migration is unfinished (run bbx engine migrate)";
-  t.check(await sync(box, calendar), { success: false, created: [], updated: [], error: refusal });
-  // The same refusal goes to the sync log:
-  t.check(errors(), [refusal]);
 });

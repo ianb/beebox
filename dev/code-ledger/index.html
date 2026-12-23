@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code ledger</title>
+<!-- Reads the ledger files beside it; nothing is built into the page.
+     Refresh prices with `node --import tsx bin/code-ledger.ts price`. -->
+<style>
+  :root { color-scheme: light dark;
+    --bg: light-dark(#fbf8f3, #1d1a16); --fg: light-dark(#2b2620, #ece5da); --muted: light-dark(#6f6458, #a49886);
+    --rule: light-dark(#e6ddd0, #3a342c); --bar: #c9a36b; --bar-bg: light-dark(#efe6d8, #2e2922); --field: light-dark(#fff, #25211c); }
+  :root[data-theme=light] { color-scheme: light } :root[data-theme=dark] { color-scheme: dark }
+  * { box-sizing: border-box; min-width: 0 }
+  body { background: var(--bg); color: var(--fg); margin: 0; font: 16px/1.5 system-ui, -apple-system, sans-serif }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 64px }
+  h1 { margin: 0 0 4px } h2 { margin: 40px 0 8px; border-bottom: 1px solid var(--rule); padding-bottom: 4px }
+  p { max-width: 75ch } .muted, .stamp { color: var(--muted); font-size: 14px }
+  nav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px } a { color: inherit }
+  dl.sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin: 24px 0 }
+  dl.sum dd { margin: 0; font-size: 30px; font-weight: 650; font-variant-numeric: tabular-nums } dl.sum dt { color: var(--muted); font-size: 14px }
+  .wrap { overflow-x: auto } table { border-collapse: collapse; width: 100%; font-size: 14px }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap } th button { all: unset; cursor: pointer; padding: 6px 0 } th button:focus-visible { outline: 2px solid var(--bar) }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+  td.path { font: 13px ui-monospace, monospace; overflow-wrap: anywhere; min-width: 220px } td.text { min-width: 260px }
+  .bar { background: var(--bar-bg); height: 8px; border-radius: 2px; margin-top: 6px } .bar i { display: block; background: var(--bar); height: 8px; border-radius: 2px }
+  details summary { cursor: pointer } details ul { font: 13px ui-monospace, monospace; padding-left: 18px; overflow-wrap: anywhere }
+  form { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 } input, select, #more { font: inherit; color: inherit; background: var(--field); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px; min-height: 44px; max-width: 100% } input { flex: 1 1 220px }
+  #error { color: light-dark(#b3261e, #f2b8b5) }
+</style>
+</head>
+<body><main>
+<h1>Code ledger</h1>
+<div class="stamp" id="stamp">Loading…</div>
+<nav><a href="#decisions">Decisions</a><a href="#overlaps">Done twice</a><a href="#options">Options</a><a href="#logging">Missing logging</a><a href="#files">Every file</a></nav>
+<p id="error" role="alert"></p>
+<dl class="sum" id="sum"></dl>
+<h2 id="decisions">Decisions for you</h2>
+<p class="muted">Each figure is what would go if that code were removed. Figures overlap in a few places, so the total above counts each line once. “Tests” are test files that only cover the removed files. “To edit first” names files that stay but import a removed one.</p>
+<div class="wrap"><table id="t-decisions"></table></div>
+<h2 id="overlaps">Jobs done twice</h2>
+<div class="wrap"><table id="t-overlaps"></table></div>
+<h2 id="options">Options tried, and what is in use</h2>
+<p class="muted">Counts come from eight production boxes and two local ones, December 2026.</p>
+<div id="t-options"></div>
+<h2 id="logging">Missing logging</h2>
+<p class="muted" id="retention"></p>
+<div class="wrap"><table id="t-logging"></table></div>
+<h2 id="files">Every file</h2>
+<form onsubmit="return false">
+  <input id="find" type="search" placeholder="Find a path, purpose or reason" aria-label="Find a path, purpose or reason">
+  <select id="verdict" aria-label="Verdict"></select><select id="category" aria-label="Category"></select>
+  <select id="feature" aria-label="Feature"></select><select id="slice" aria-label="Slice"></select>
+</form>
+<p class="muted" id="count"></p>
+<div class="wrap"><table id="t-files"></table></div>
+<button id="more" type="button">Show 200 more</button>
+</main>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const num = (n) => n.toLocaleString("en-US");
+const get = async (name) => { const r = await fetch(name); if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.text(); };
+const json = async (name) => JSON.parse(await get(name));
+const jsonl = async (name) => (await get(name)).split("\n").filter(Boolean).map((l) => JSON.parse(l));
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const cell = (value, className = "") => el("td", { className }, value instanceof Node ? value : String(value ?? ""));
+const table = (id, heads, rows) => $(id).replaceChildren(
+  el("thead", {}, el("tr", {}, ...heads.map((h) => el("th", { className: h.n ? "n" : "" }, h.node ?? h.t)))), el("tbody", {}, ...rows));
+const short = (path) => path.replace(/^beebox\//, "");
+const list = (items, name = "places") => el("details", {}, el("summary", {}, `${items.length} ${name}`), el("ul", {}, ...items.map((i) => el("li", {}, short(i)))));
+const bar = (share) => { const i = el("i"); i.style.width = `${share * 100}%`; return el("div", { className: "bar" }, i); };
+
+const run = async () => {
+  const [facts, slices, features, decisions, prices, overlaps, options, logging, usage] = await Promise.all([
+    json("facts.json"), json("slices.json"), json("features.json"), json("decisions.json"), json("prices.json"),
+    jsonl("overlaps.jsonl"), json("options.json"), json("logging-gaps.json"), json("usage.json")]);
+  const rows = (await Promise.all(slices.slices.map((s) => jsonl(`slices/${s.id}.jsonl`)))).flat();
+  const fact = new Map(facts.files.map((f) => [f.path, f]));
+  const sum = (l) => l.reduce((n, x) => n + x.lines, 0);
+  $("stamp").textContent = `beebox/ at ${facts.commit.slice(0, 9)}, ${facts.commitDate}. ${num(facts.files.length)} files read.`;
+  $("sum").replaceChildren(...[
+    ["Lines of code", sum(facts.files)], ["Lines of tests", sum(facts.tests)], ["Can go now", prices.deleteLines],
+    ["Saved by merging", prices.mergeSaves], ["Waiting on your decisions", prices.decisionLines], ["Smaller questions", prices.other.lines],
+  ].map(([t, n]) => el("div", {}, el("dt", {}, t), el("dd", {}, num(n)))));
+
+  const about = new Map(decisions.map((d) => [d.id, d])), top = prices.decisions[0].lines;
+  table("t-decisions", [{ t: "Lines", n: 1 }, { t: "Tests", n: 1 }, { t: "Question" }, { t: "What is known" }, { t: "Where" }], prices.decisions.map((p) => {
+    const d = about.get(p.id), n = cell(num(p.lines), "n"); n.append(bar(p.lines / top));
+    return el("tr", {}, n, cell(num(p.testLines), "n"), cell(el("div", {}, el("b", {}, d.title), el("div", {}, d.question)), "text"), cell(el("div", {}, d.evidence, ...(d.before ? [el("div", { className: "muted" }, `Before removing: ${d.before}`)] : [])), "text"), cell(el("div", {}, list([...p.files, ...p.cuts]), ...(p.edits.length > 0 ? [list(p.edits, "to edit first")] : []))));
+  }));
+  table("t-overlaps", [{ t: "Saves about", n: 1 }, { t: "Job" }, { t: "What differs" }, { t: "Which stays" }, { t: "Where" }], overlaps.toSorted((a, b) => b.saves - a.saves).map((o) =>
+    el("tr", {}, cell(num(o.saves), "n"), cell(o.job, "text"), cell(o.differs, "text"), cell(o.survivor, "text"), cell(list(o.where)))));
+  $("t-options").replaceChildren(...options.map((f) => {
+    const t = el("table", {}, el("tbody", {}, ...f.options.map((o) => el("tr", {}, cell(o.name), cell(o.use), cell(o.state)))));
+    return el("section", {}, el("h3", {}, f.family), el("p", { className: "muted" }, f.note), el("div", { className: "wrap" }, t));
+  }));
+  $("retention").textContent = logging.retention;
+  table("t-logging", [{ t: "Event" }, { t: "Question it answers" }, { t: "Where" }, { t: "Volume" }], logging.events.map((e) =>
+    el("tr", {}, cell(e.event, "path"), cell(e.question, "text"), cell(short(e.where), "path"), cell(e.volume))));
+
+  // How often a file's features were used, from every surface the feature owns.
+  const pattern = (s) => new RegExp(`^${s.split("*").map((x) => x.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`);
+  const uses = new Map(features.map((f) => {
+    const own = f.surfaces.map(pattern), seen = usage.surfaces.filter((u) => own.some((p) => p.test(u.surface))).flatMap((u) => [u.server, u.local]).filter(Boolean);
+    return [f.id, seen.length === 0 ? null : seen.reduce((n, u) => n + u.uses, 0)];
+  }));
+  const data = rows.map((r) => {
+    const f = fact.get(r.path), known = r.features.map((id) => uses.get(id)).filter((n) => n != null), cuts = r.cuts ?? [];
+    return { r, path: short(r.path), lines: f.lines, slice: f.slice, last: f.lastChange || f.created, use: known.length === 0 ? -1 : Math.max(...known),
+      cut: cuts.reduce((n, c) => n + c.lines[1] - c.lines[0] + 1, 0), verdicts: [r.verdict, ...cuts.map((c) => c.verdict)], categories: [r.category, ...cuts.map((c) => c.category)].filter(Boolean),
+      text: JSON.stringify(r).toLowerCase() };
+  });
+  const fill = (id, all, values) => $(id).replaceChildren(el("option", { value: "" }, all), ...values.map(([v, t]) => el("option", { value: v }, t)));
+  const same = (l) => [...new Set(l)].toSorted().map((v) => [v, v]);
+  fill("verdict", "Any verdict", same(data.flatMap((d) => d.verdicts))); fill("category", "Any reason", same(data.flatMap((d) => d.categories)));
+  fill("feature", "Any feature", features.map((f) => [f.id, f.name])); fill("slice", "Any slice", slices.slices.map((s) => [s.id, s.title]));
+  let sort = "lines", down = true, limit = 200;
+  const why = (d) => {
+    const box = el("div", {}, d.r.does);
+    if (d.r.why) box.append(el("div", { className: "muted" }, d.r.why));
+    if (d.r.unsure) box.append(el("div", { className: "muted" }, `Unsure: ${d.r.unsure}`));
+    for (const c of d.r.cuts ?? []) box.append(el("div", { className: "muted" }, `${c.verdict} ${c.lines.join("–")}: ${c.why}`));
+    return box;
+  };
+  const draw = () => {
+    const words = $("find").value.toLowerCase().trim(), pick = (id) => $(id).value;
+    const hit = data.filter((d) => (!words || d.text.includes(words)) && (!pick("verdict") || d.verdicts.includes(pick("verdict"))) && (!pick("category") || d.categories.includes(pick("category")))
+      && (!pick("feature") || d.r.features.includes(pick("feature"))) && (!pick("slice") || d.slice === pick("slice")));
+    const key = (d) => sort === "verdict" ? d.r.verdict : d[sort];
+    hit.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0) * (down ? -1 : 1));
+    $("count").textContent = `${num(hit.length)} files, ${num(hit.reduce((n, d) => n + d.lines, 0))} lines. “Use” is the busiest feature the file serves: commands, requests and cards counted in boxes; “?” where no log can say.`;
+    const head = (id, t, n) => ({ n, node: el("button", { type: "button", onclick: () => { down = sort === id ? !down : true; sort = id; draw(); } }, t + (sort === id ? (down ? " ↓" : " ↑") : "")) });
+    table("t-files", [head("path", "File"), head("lines", "Lines", 1), head("cut", "Cuts", 1), head("verdict", "Verdict"), { t: "Purpose and reason" }, head("use", "Use", 1), head("last", "Last change")], hit.slice(0, limit).map((d) =>
+      el("tr", {}, cell(d.path, "path"), cell(num(d.lines), "n"), cell(d.cut || "", "n"), cell(d.r.verdict), cell(why(d), "text"), cell(d.use < 0 ? "?" : num(d.use), "n"), cell(d.last, "n"))));
+    $("more").hidden = hit.length <= limit;
+  };
+  for (const id of ["find", "verdict", "category", "feature", "slice"]) $(id).addEventListener("input", () => { limit = 200; draw(); });
+  $("more").addEventListener("click", () => { limit += 200; draw(); });
+  draw();
+};
+run().catch((e) => { $("stamp").textContent = ""; $("error").textContent = `Could not load the ledger. ${e.message}`; });
+}
+</script>
+</body></html>

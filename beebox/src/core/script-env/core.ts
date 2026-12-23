@@ -259,7 +259,7 @@ export function engineChildEnvironment(additions?: Readonly<Record<string, strin
 
 /**
  * `buildScriptEnv` plus `CONNECTOR_ENV_ALLOWLIST` — for spawn sites that run
- * the box's own tooling (`bbx wakeup`, `bbx finalize`, scheduled `runs:`
+ * the box's own tooling (`bbx wakeup`, `bbx engine finalize`, scheduled `runs:`
  * commands, which are overwhelmingly `bbx` invocations). Those children run the
  * connectors, so on an env-var-configured server they need the connector
  * credentials the agent profile withholds.

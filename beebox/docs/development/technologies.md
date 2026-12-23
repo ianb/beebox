@@ -30,7 +30,8 @@ each is configured by the person running the box. Keys live in a machine-level
 secrets store; a box gets access only when granted. The store and its grants are
 documented in [secrets.md](../secrets.md).
 
-Transcription has four backends: OpenAI Whisper, Mistral's Voxtral, Deepgram,
+Transcription has four backends: OpenAI (GPT Transcribe, or Whisper where word
+timings are needed), Mistral's Voxtral, Deepgram,
 and Microsoft's diarized service, the last reachable only through OpenRouter.
 Text to speech uses OpenAI, or Gemini on Google's own API (OpenRouter proved too
 slow and unreliable as a proxy for it, and drops speaking style). Search embeddings use

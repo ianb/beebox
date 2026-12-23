@@ -22,17 +22,18 @@ steps:
     precheck:
       shells:
         - |-
-          if ! bbx retro status --check > /dev/null 2>&1; then
-            exit $CHECK_SKIP
-          fi
-          bbx retro status
+          # Exit status 3 means nothing is ready. Any other failure is real.
+          status=0
+          bbx engine retro status --check || status=$?
+          if [ "$status" -eq 3 ]; then exit $CHECK_SKIP; fi
+          exit "$status"
       whys:
         - |-
           No need to run the observer when no chat session has gone quiet
           since the last run.
     run:
       shells:
-        - bbx retro scan
+        - bbx engine retro scan
     validate:
       shells:
         - |-
@@ -275,8 +276,8 @@ steps:
           # Some landmark still offers openers — this step never adds a list to
           # a place that has none. (2) A retro report has landed since the last
           # curation: that is the "sessions happened" signal here, because the
-          # scan step has already consumed the sessions `bbx retro status
-          # --check` counts, so asking it again always says none. Phases run
+          # scan step has already consumed the sessions `bbx engine retro
+          # status --check` counts, so asking it again always says none. Phases run
           # under set -e -u -o pipefail, so guard every glob with `|| true` to
           # fall through cleanly when a directory is empty. File lists go
           # through NUL-delimited find + arrays: a box path may contain spaces,

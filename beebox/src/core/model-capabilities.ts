@@ -11,9 +11,10 @@
  * are restated here by hand:
  *
  * - `transcription/index.ts`'s `dispatchHqTranscription`: the Whisper family
- *   (`whisper`, `whisper-llm`, `whisper-llm-mini`) routes through
+ *   (`whisper`, `gpt-transcribe`) routes through
  *   `routeVia`, which prefers `openai-thinking` and falls back to
- *   `openrouter` — so either key makes those three usable. `voxtral` /
+ *   `openrouter` — so either key makes those two usable.
+ *   `gpt-diarized` goes direct only and needs `openai-thinking` alone. `voxtral` /
  *   `voxtral-diarized` never route through OpenRouter
  *   (`hqRoutesThroughOpenRouter`) and need `mistral` alone. `mai` /
  *   `mai-diarized` (`isMaiHqService`) have no direct arm at all and need
@@ -73,8 +74,8 @@ export async function serviceCapabilities(boxRoot: string): Promise<ServiceCapab
 
   const hq: Record<HqTranscriptionService, ServiceCapability> = {
     whisper: whisperFamily,
-    "whisper-llm": whisperFamily,
-    "whisper-llm-mini": whisperFamily,
+    "gpt-transcribe": whisperFamily,
+    "gpt-diarized": capability(hasOpenAiThinking, ["openai-thinking"]),
     voxtral: voxtralFamily,
     "voxtral-diarized": voxtralFamily,
     mai: maiFamily,

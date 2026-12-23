@@ -1,0 +1,1179 @@
+[
+ {
+  "id": "chat-core",
+  "name": "Chat with the box agent",
+  "kind": "person",
+  "does": "Send messages to an agent and read its replies: threads, history, turns, queueing, interruption.",
+  "surfaces": [
+   "verb:chat",
+   "verb:session",
+   "trpc:chat.*",
+   "trpc:events.*",
+   "http:/api/chat/default",
+   "page:/chat",
+   "page:/chats",
+   "card:chat",
+   "card:chat-thread",
+   "http:/api/chat/send",
+   "http:/api/chat/self-note",
+   "http:/api/chat/whats-changed",
+   "http:/api/task-output"
+  ]
+ },
+ {
+  "id": "chat-composer",
+  "name": "Chat composer",
+  "kind": "person",
+  "does": "The message box: typing, drafts, attachments, slash commands, paste.",
+  "surfaces": [
+   "http:/api/chat/upload-file"
+  ]
+ },
+ {
+  "id": "chat-transcript",
+  "name": "Chat transcript display",
+  "kind": "person",
+  "does": "How messages, tool calls, plans and results are drawn, and how the transcript scrolls.",
+  "surfaces": [
+   "http:/api/chat/strip"
+  ]
+ },
+ {
+  "id": "chat-panes",
+  "name": "Workspace panes and floating chat",
+  "kind": "person",
+  "does": "Chat beside other pages, multiple panes, saved tab arrangements.",
+  "surfaces": [
+   "card:tab-arrangement"
+  ]
+ },
+ {
+  "id": "chat-routing",
+  "name": "Chat placement and landmark chats",
+  "kind": "person",
+  "does": "Which place a chat belongs to and which chat a page opens.",
+  "surfaces": []
+ },
+ {
+  "id": "chat-options",
+  "name": "Chat model, effort and feature options",
+  "kind": "person",
+  "does": "Choosing the model, provider, thinking effort and optional chat features.",
+  "surfaces": []
+ },
+ {
+  "id": "chat-search",
+  "name": "Chat search",
+  "kind": "person",
+  "does": "Find past chats and messages.",
+  "surfaces": []
+ },
+ {
+  "id": "chat-delete",
+  "name": "Delete and archive chats",
+  "kind": "person",
+  "does": "Remove or archive a chat and its husk record.",
+  "surfaces": []
+ },
+ {
+  "id": "chat-checkins",
+  "name": "Scheduled check-ins in chat",
+  "kind": "person",
+  "does": "An agent returns to a chat at a set time.",
+  "surfaces": [
+   "verb:remind"
+  ]
+ },
+ {
+  "id": "chat-review",
+  "name": "Unattended review of chats",
+  "kind": "agent",
+  "does": "Background pass over finished chats to file what was missed.",
+  "surfaces": []
+ },
+ {
+  "id": "chat-presence",
+  "name": "Who else is in the chat",
+  "kind": "person",
+  "does": "Presence and typing indicators between people.",
+  "surfaces": [
+   "trpc:chat-presence.*",
+   "trpc:presence.*"
+  ]
+ },
+ {
+  "id": "chat-call",
+  "name": "Voice call between people in a chat",
+  "kind": "person",
+  "does": "Person-to-person call with recording and transcript.",
+  "surfaces": [
+   "trpc:chat-call.*"
+  ]
+ },
+ {
+  "id": "quick-chat",
+  "name": "Quick chat",
+  "kind": "person",
+  "does": "Send one message without choosing a place; the box routes it.",
+  "surfaces": [
+   "trpc:quick-chat.*",
+   "page:/quick-chat"
+  ]
+ },
+ {
+  "id": "engine-claude",
+  "name": "Claude agent engine",
+  "kind": "platform",
+  "does": "Run box agents on Claude.",
+  "surfaces": []
+ },
+ {
+  "id": "engine-codex",
+  "name": "Codex agent engine",
+  "kind": "platform",
+  "does": "Run box agents on Codex.",
+  "surfaces": [
+   "script:codex-protocol"
+  ]
+ },
+ {
+  "id": "engine-pi",
+  "name": "Pi and OpenRouter agent engine",
+  "kind": "platform",
+  "does": "Run box agents through Pi, OpenRouter or GLM models.",
+  "surfaces": [
+   "script:pi-smoke"
+  ]
+ },
+ {
+  "id": "agent-runtime",
+  "name": "Shared agent runtime",
+  "kind": "platform",
+  "does": "Engine-neutral session running, context, hooks, model policy.",
+  "surfaces": [
+   "verb:agent-context",
+   "trpc:agents.*"
+  ]
+ },
+ {
+  "id": "voice-dictation",
+  "name": "Dictation",
+  "kind": "person",
+  "does": "Speech to text in the composer, streaming and batch, with several providers.",
+  "surfaces": [
+   "http:/api/chat/transcribe-ws",
+   "http:/api/chat/voice-config",
+   "http:/api/chat/transcribe-audio",
+   "trpc:transcription.*",
+   "trpc:voice.*"
+  ]
+ },
+ {
+  "id": "voice-tts",
+  "name": "Spoken replies",
+  "kind": "person",
+  "does": "Text to speech for replies, with several providers and voices.",
+  "surfaces": [
+   "trpc:tts.*",
+   "http:/api/chat/tts"
+  ]
+ },
+ {
+  "id": "voice-hands-free",
+  "name": "Hands-free voice conversation",
+  "kind": "person",
+  "does": "Voice mode: wake, turn-taking, barge-in, earcons, live narration.",
+  "surfaces": []
+ },
+ {
+  "id": "voice-recording",
+  "name": "Voice recordings kept as audio",
+  "kind": "person",
+  "does": "Record, store and re-transcribe audio messages.",
+  "surfaces": [
+   "trpc:voice-recording.*",
+   "card:audio",
+   "http:/api/chat/audio-review",
+   "http:/api/chat/last-audio*"
+  ]
+ },
+ {
+  "id": "capture",
+  "name": "Capture session",
+  "kind": "person",
+  "does": "Photograph and talk at once; becomes a timeline card.",
+  "surfaces": [
+   "trpc:capture.*",
+   "page:/capture",
+   "card:capture-session",
+   "http:/api/capture/*"
+  ]
+ },
+ {
+  "id": "quick-capture",
+  "name": "Quick capture from phone surfaces",
+  "kind": "person",
+  "does": "Send a note, photo or recording from a phone shortcut or native app.",
+  "surfaces": [
+   "trpc:quick-capture.*",
+   "http:/api/quick-captures/*"
+  ]
+ },
+ {
+  "id": "bulk-upload",
+  "name": "Bulk upload",
+  "kind": "person",
+  "does": "Drop many files at once and have them placed.",
+  "surfaces": [
+   "verb:upload",
+   "card:upload-batch",
+   "http:/api/chat/large-upload*",
+   "http:/api/bulk/*"
+  ]
+ },
+ {
+  "id": "scan-intake",
+  "name": "Document scanner intake",
+  "kind": "person",
+  "does": "Scans uploaded from a desktop agent become pages with OCR.",
+  "surfaces": [
+   "verb:scan-import",
+   "trpc:scan-tokens.*",
+   "http:/api/scan/*"
+  ]
+ },
+ {
+  "id": "web-clipper",
+  "name": "Browser clerk extension and web pages",
+  "kind": "person",
+  "does": "Save, comment on and send web pages from Chrome.",
+  "surfaces": [
+   "trpc:clerk.*",
+   "verb:webpage",
+   "card:webpage",
+   "card:commentary",
+   "http:/api/proxy-image"
+  ]
+ },
+ {
+  "id": "mobile-app",
+  "name": "Native phone app support",
+  "kind": "person",
+  "does": "Pairing, bridge and sessions for the iOS app.",
+  "surfaces": [
+   "verb:pairing",
+   "trpc:pairing.*",
+   "http:/api/pairing/*"
+  ]
+ },
+ {
+  "id": "share-target",
+  "name": "Share text into the box",
+  "kind": "person",
+  "does": "Send text or a link from another app.",
+  "surfaces": [
+   "trpc:share.*",
+   "http:/api/cards/submit"
+  ]
+ },
+ {
+  "id": "location",
+  "name": "Location",
+  "kind": "person",
+  "does": "Record where the person is and use it.",
+  "surfaces": [
+   "verb:location",
+   "trpc:location.*"
+  ]
+ },
+ {
+  "id": "cards-core",
+  "name": "Cards: format, read, write, move",
+  "kind": "platform",
+  "does": "Card files, parsing, schemas, attachments, validation on load.",
+  "surfaces": [
+   "verb:create",
+   "verb:rm",
+   "verb:mv",
+   "verb:ls",
+   "verb:handle",
+   "verb:attachments",
+   "trpc:card.*",
+   "card:record",
+   "card:guide",
+   "card:file",
+   "card:doc",
+   "card:feedback"
+  ]
+ },
+ {
+  "id": "card-validation",
+  "name": "Card validation and lint",
+  "kind": "agent",
+  "does": "Check cards and box files, and warn on commit.",
+  "surfaces": [
+   "verb:validate"
+  ]
+ },
+ {
+  "id": "card-refs",
+  "name": "References, link repair and contains",
+  "kind": "agent",
+  "does": "Inbound references, moved cards, containment.",
+  "surfaces": [
+   "verb:refs",
+   "verb:relink",
+   "verb:contains",
+   "card:contains-backfill-job"
+  ]
+ },
+ {
+  "id": "card-view",
+  "name": "Reading a card in the browser",
+  "kind": "person",
+  "does": "The page that shows a card, its fields, comments and place.",
+  "surfaces": [
+   "page:/card/$",
+   "trpc:files.*"
+  ]
+ },
+ {
+  "id": "card-composition",
+  "name": "Composed and editable card bodies",
+  "kind": "person",
+  "does": "Edit a card body in the browser and merge with the agent's edits.",
+  "surfaces": []
+ },
+ {
+  "id": "markdown-render",
+  "name": "Markdown and tag rendering",
+  "kind": "platform",
+  "does": "Markdoc parsing, box tags, footnotes, includes, code display.",
+  "surfaces": []
+ },
+ {
+  "id": "image-cards",
+  "name": "Images, HEIC and lightbox",
+  "kind": "person",
+  "does": "Image cards, conversion, descriptions, zoom.",
+  "surfaces": [
+   "card:image",
+   "http:/api/image*",
+   "http:/api/${SESSION_MEDIA_ROUTE}/*"
+  ]
+ },
+ {
+  "id": "pdf-cards",
+  "name": "PDF cards",
+  "kind": "person",
+  "does": "PDF extraction, pages and reading.",
+  "surfaces": [
+   "verb:pdf",
+   "card:pdf"
+  ]
+ },
+ {
+  "id": "sources",
+  "name": "Sources and provenance",
+  "kind": "agent",
+  "does": "Where facts came from, checking and repairing links.",
+  "surfaces": [
+   "verb:source",
+   "trpc:source.*",
+   "card:source",
+   "procedure:source-repair",
+   "procedure:source-review",
+   "verb:source-review"
+  ]
+ },
+ {
+  "id": "extfiles",
+  "name": "Files kept outside the box",
+  "kind": "agent",
+  "does": "Cards that point to a file elsewhere on disk.",
+  "surfaces": [
+   "verb:extfile",
+   "card:extfile"
+  ]
+ },
+ {
+  "id": "annex",
+  "name": "Large file storage",
+  "kind": "platform",
+  "does": "git-annex storage and off-box copies.",
+  "surfaces": []
+ },
+ {
+  "id": "people-places",
+  "name": "People and place cards",
+  "kind": "person",
+  "does": "Cards for people and physical places, with maps.",
+  "surfaces": [
+   "card:person",
+   "card:place"
+  ]
+ },
+ {
+  "id": "todos",
+  "name": "Todos",
+  "kind": "person",
+  "does": "Todo items in cards, lists, review sweeps.",
+  "surfaces": [
+   "verb:todos",
+   "verb:query",
+   "trpc:todos.*",
+   "card:todo-view",
+   "card:todo-review-job",
+   "procedure:todo-review",
+   "verb:todo-review"
+  ]
+ },
+ {
+  "id": "questions",
+  "name": "Questions to the person",
+  "kind": "person",
+  "does": "The box asks; the person answers later; follow-up work runs.",
+  "surfaces": [
+   "verb:answer",
+   "verb:dismiss",
+   "verb:question",
+   "trpc:actions.*",
+   "page:/questions",
+   "card:question",
+   "card:questions",
+   "card:question-followup-job",
+   "procedure:question-review",
+   "http:/api/actions/create",
+   "verb:question-review"
+  ]
+ },
+ {
+  "id": "landmarks",
+  "name": "Landmarks and navigation",
+  "kind": "person",
+  "does": "Named places in the box, the menu and maps of folders.",
+  "surfaces": [
+   "trpc:landmarks.*",
+   "trpc:nav.*",
+   "page:/landmarks",
+   "card:landmark",
+   "card:landmarks",
+   "card:nav"
+  ]
+ },
+ {
+  "id": "maps",
+  "name": "Folder maps",
+  "kind": "agent",
+  "does": "Generated MAP.md files that describe folders to agents.",
+  "surfaces": [
+   "verb:refresh-maps",
+   "procedure:refresh-maps"
+  ]
+ },
+ {
+  "id": "search",
+  "name": "Search",
+  "kind": "person",
+  "does": "Text and meaning search over the box.",
+  "surfaces": [
+   "verb:search",
+   "trpc:search.*",
+   "card:search"
+  ]
+ },
+ {
+  "id": "browse",
+  "name": "Browse files",
+  "kind": "person",
+  "does": "Folder listings and file viewing.",
+  "surfaces": [
+   "page:/browse/$",
+   "card:browse",
+   "http:/api/browse/*",
+   "http:/api/files*",
+   "http:/api/files-commit"
+  ]
+ },
+ {
+  "id": "history",
+  "name": "History",
+  "kind": "person",
+  "does": "What changed in the box, with diffs.",
+  "surfaces": [
+   "verb:changes",
+   "trpc:history.*",
+   "page:/history",
+   "page:/history/$hash",
+   "card:history",
+   "http:/api/history/*"
+  ]
+ },
+ {
+  "id": "inventory",
+  "name": "Inventory",
+  "kind": "person",
+  "does": "A page listing what the box holds.",
+  "surfaces": [
+   "trpc:inventory.*",
+   "page:/inventory",
+   "card:inventory"
+  ]
+ },
+ {
+  "id": "dashboard",
+  "name": "Dashboard and briefing",
+  "kind": "person",
+  "does": "The home page and the daily briefing.",
+  "surfaces": [
+   "page:/dashboard",
+   "card:dashboard",
+   "card:briefing",
+   "trpc:status.*"
+  ]
+ },
+ {
+  "id": "views",
+  "name": "Custom views",
+  "kind": "agent",
+  "does": "Pages an agent writes for a box, and the widgets they use.",
+  "surfaces": [
+   "verb:view",
+   "trpc:views.*",
+   "page:/views/$",
+   "card:view",
+   "http:/api/views/*"
+  ]
+ },
+ {
+  "id": "figures",
+  "name": "Figures",
+  "kind": "agent",
+  "does": "Interactive drawings made with dapple, and checks that run them.",
+  "surfaces": [
+   "verb:figure",
+   "trpc:figure-point.*",
+   "card:figure",
+   "http:/api/figure/*"
+  ]
+ },
+ {
+  "id": "collections",
+  "name": "Collections and queries over cards",
+  "kind": "agent",
+  "does": "Lists of cards by query.",
+  "surfaces": [
+   "trpc:collections.*"
+  ]
+ },
+ {
+  "id": "tours",
+  "name": "In-product tours",
+  "kind": "person",
+  "does": "Guided walks through the interface.",
+  "surfaces": [
+   "card:tour"
+  ]
+ },
+ {
+  "id": "themes",
+  "name": "Themes",
+  "kind": "person",
+  "does": "Whole-interface and per-card looks, and the studio for them.",
+  "surfaces": [
+   "trpc:presentation.*"
+  ]
+ },
+ {
+  "id": "publishing",
+  "name": "Publishing pages to the web",
+  "kind": "person",
+  "does": "Approve and publish box content to a public site.",
+  "surfaces": [
+   "verb:pub",
+   "trpc:publications.*",
+   "trpc:cloudflare-publish-connections.*",
+   "card:publication"
+  ]
+ },
+ {
+  "id": "calendar",
+  "name": "Google Calendar",
+  "kind": "person",
+  "does": "Sync events to cards and write them back.",
+  "surfaces": [
+   "verb:calendar",
+   "trpc:calendar.*",
+   "connector:google-calendar",
+   "card:calendar"
+  ]
+ },
+ {
+  "id": "gmail",
+  "name": "Gmail",
+  "kind": "person",
+  "does": "Email threads as cards, admission, drafts and sending.",
+  "surfaces": [
+   "trpc:gmail.*",
+   "connector:gmail",
+   "card:email-message",
+   "card:email-outbound",
+   "card:email-thread"
+  ]
+ },
+ {
+  "id": "drive",
+  "name": "Google Drive",
+  "kind": "person",
+  "does": "Docs, sheets and folders mounted as cards, with comments.",
+  "surfaces": [
+   "verb:drive",
+   "trpc:drive.*",
+   "connector:google-drive",
+   "card:gdoc",
+   "card:gfolder",
+   "card:glink",
+   "card:gsheet"
+  ]
+ },
+ {
+  "id": "google-auth",
+  "name": "Google sign-in and tokens",
+  "kind": "platform",
+  "does": "OAuth to Google for the connectors.",
+  "surfaces": [
+   "http:/auth/google-services/callback"
+  ]
+ },
+ {
+  "id": "connector-base",
+  "name": "Connector framework and health",
+  "kind": "platform",
+  "does": "What every connector shares: sync loop, activity, alerts.",
+  "surfaces": [
+   "verb:connector"
+  ]
+ },
+ {
+  "id": "scheduler",
+  "name": "Schedules",
+  "kind": "agent",
+  "does": "Run scripts and procedures on a cadence.",
+  "surfaces": [
+   "verb:scheduled",
+   "verb:tick",
+   "verb:scheduler",
+   "trpc:scheduler.*",
+   "card:scheduled-script"
+  ]
+ },
+ {
+  "id": "procedures",
+  "name": "Procedures",
+  "kind": "agent",
+  "does": "Multi-step workflows written as cards.",
+  "surfaces": [
+   "verb:procedure",
+   "verb:run-summary",
+   "card:procedure",
+   "card:procedure-run"
+  ]
+ },
+ {
+  "id": "wakeup-reactor",
+  "name": "Wakeup and reactor",
+  "kind": "platform",
+  "does": "The pass that takes in jobs, runs agents over them and finalizes.",
+  "surfaces": [
+   "verb:reactor",
+   "verb:finalize",
+   "verb:finish",
+   "verb:force-wakeup",
+   "verb:wakeup",
+   "trpc:wakeup.*",
+   "trpc:commands.*"
+  ]
+ },
+ {
+  "id": "intake-triage",
+  "name": "Intake and triage",
+  "kind": "agent",
+  "does": "Sort incoming items and file them.",
+  "surfaces": [
+   "verb:intake",
+   "verb:triage",
+   "card:intake-job"
+  ]
+ },
+ {
+  "id": "triggers",
+  "name": "Triggers",
+  "kind": "agent",
+  "does": "Start work when a card or connector changes.",
+  "surfaces": [
+   "trpc:triggers.*"
+  ]
+ },
+ {
+  "id": "judgment",
+  "name": "Small-model judgments",
+  "kind": "agent",
+  "does": "Ask a cheap model a yes/no or scoring question.",
+  "surfaces": [
+   "verb:judge",
+   "card:judgment"
+  ]
+ },
+ {
+  "id": "intentions",
+  "name": "Intentions",
+  "kind": "agent",
+  "does": "Record what the person means to do and review it.",
+  "surfaces": [
+   "verb:intentions",
+   "procedure:refresh-intentions"
+  ]
+ },
+ {
+  "id": "retro",
+  "name": "Retrospectives",
+  "kind": "agent",
+  "does": "Review past sessions to improve box guidance.",
+  "surfaces": [
+   "verb:retro",
+   "procedure:process-retrospective"
+  ]
+ },
+ {
+  "id": "personality",
+  "name": "Personality",
+  "kind": "person",
+  "does": "How the box speaks.",
+  "surfaces": [
+   "card:personality"
+  ]
+ },
+ {
+  "id": "notifications",
+  "name": "Notifications",
+  "kind": "person",
+  "does": "Push, phone and email notices, loudness and channels.",
+  "surfaces": [
+   "verb:notify",
+   "trpc:notifications.*",
+   "trpc:push.*",
+   "http:/api/push/resubscribe"
+  ]
+ },
+ {
+  "id": "agent-guidance",
+  "name": "Generated agent guide and box docs",
+  "kind": "agent",
+  "does": "Docs and rules written into a box for its agents.",
+  "surfaces": [
+   "verb:docs",
+   "script:lint:guide",
+   "script:prompt-report",
+   "script:prompt-viewer",
+   "script:agent-context"
+  ]
+ },
+ {
+  "id": "templates",
+  "name": "Starter templates and updates",
+  "kind": "agent",
+  "does": "Stock files installed in a box and kept current.",
+  "surfaces": [
+   "verb:template",
+   "script:template-stock:update"
+  ]
+ },
+ {
+  "id": "tricks",
+  "name": "Tricks",
+  "kind": "agent",
+  "does": "Reusable recipes an agent can install.",
+  "surfaces": [
+   "verb:trick"
+  ]
+ },
+ {
+  "id": "agent-browser",
+  "name": "Browser used by the agent",
+  "kind": "agent",
+  "does": "The agent drives a web browser, with sign-in help from the person.",
+  "surfaces": [
+   "verb:browser",
+   "verb:browser-host",
+   "http:/browser*",
+   "http:/api/browser/page",
+   "http:/api/browser/*"
+  ]
+ },
+ {
+  "id": "plugin-system",
+  "name": "Plugins",
+  "kind": "platform",
+  "does": "Loading and building box plugins.",
+  "surfaces": [
+   "verb:plugins"
+  ]
+ },
+ {
+  "id": "plugin-recipe",
+  "name": "Recipe plugin",
+  "kind": "person",
+  "does": "Recipe cards with scaling and cooking mode.",
+  "surfaces": [
+   "plugin:recipe"
+  ]
+ },
+ {
+  "id": "plugin-courseware",
+  "name": "Courseware plugin",
+  "kind": "person",
+  "does": "Lessons, concepts and exercises.",
+  "surfaces": [
+   "plugin:courseware"
+  ]
+ },
+ {
+  "id": "proactive-activity",
+  "name": "Activity tracking",
+  "kind": "person",
+  "does": "What the person looked at, used to prioritize.",
+  "surfaces": [
+   "verb:activity",
+   "trpc:activity.*"
+  ]
+ },
+ {
+  "id": "admin",
+  "name": "Admin page",
+  "kind": "person",
+  "does": "Boxes, members, credentials and settings for the owner.",
+  "surfaces": [
+   "trpc:admin.*",
+   "page:/admin",
+   "card:admin"
+  ]
+ },
+ {
+  "id": "settings",
+  "name": "Settings page",
+  "kind": "person",
+  "does": "A person's own settings for a box.",
+  "surfaces": [
+   "page:/settings",
+   "card:settings"
+  ]
+ },
+ {
+  "id": "accounts",
+  "name": "Accounts, sign-in and invitations",
+  "kind": "person",
+  "does": "Passwords, OAuth sign-in, invites, owner and member roles.",
+  "surfaces": [
+   "verb:auth",
+   "http:/auth/*",
+   "page:/auth/login",
+   "page:/auth/setup"
+  ]
+ },
+ {
+  "id": "secrets",
+  "name": "Secrets",
+  "kind": "person",
+  "does": "Store keys and grant them to boxes.",
+  "surfaces": [
+   "verb:secrets",
+   "trpc:secrets.*",
+   "http:/api/secrets/*"
+  ]
+ },
+ {
+  "id": "usage-quota",
+  "name": "Usage and quota",
+  "kind": "person",
+  "does": "Token use and subscription limits.",
+  "surfaces": [
+   "verb:usage"
+  ]
+ },
+ {
+  "id": "backup",
+  "name": "Backups",
+  "kind": "person",
+  "does": "Encrypted box backups and restore checks.",
+  "surfaces": [
+   "verb:backup"
+  ]
+ },
+ {
+  "id": "box-health",
+  "name": "Health checks and growth warnings",
+  "kind": "person",
+  "does": "Diagnose a box and warn before it grows too large.",
+  "surfaces": [
+   "verb:health",
+   "verb:doctor",
+   "verb:status",
+   "trpc:health.*",
+   "http:/api/health",
+   "http:/healthz"
+  ]
+ },
+ {
+  "id": "box-lifecycle",
+  "name": "Create, upgrade and migrate boxes",
+  "kind": "agent",
+  "does": "Init, upgrade, maintenance mode and data migrations.",
+  "surfaces": [
+   "verb:init",
+   "verb:upgrade",
+   "verb:migrate",
+   "verb:migrate-view-links",
+   "verb:migrate-fields",
+   "verb:maintenance",
+   "verb:boxes",
+   "migration:*"
+  ]
+ },
+ {
+  "id": "hub-server",
+  "name": "Hub and web server",
+  "kind": "platform",
+  "does": "One server in front of many boxes: routing, processes, sockets, static files.",
+  "surfaces": [
+   "verb:hub",
+   "verb:serve",
+   "http:/",
+   "http:/api/boxes",
+   "http:/api/build-info",
+   "http:/manifest.webmanifest",
+   "page:/",
+   "page:/$",
+   "page:/$boxSlug",
+   "trpc:build.*",
+   "script:start",
+   "http:/icon-:size.png"
+  ]
+ },
+ {
+  "id": "tailscale",
+  "name": "Tailscale access",
+  "kind": "person",
+  "does": "Reach a box over a private network.",
+  "surfaces": [
+   "verb:tailscale"
+  ]
+ },
+ {
+  "id": "host-packages",
+  "name": "System packages for a box",
+  "kind": "agent",
+  "does": "Ask for and install OS packages.",
+  "surfaces": [
+   "verb:host"
+  ]
+ },
+ {
+  "id": "client-debug",
+  "name": "Client debug log and probes",
+  "kind": "developer",
+  "does": "Collect browser and phone logs, timing and security reports.",
+  "surfaces": [
+   "trpc:debug-log.*",
+   "http:/api/csp-report",
+   "script:csp-*"
+  ]
+ },
+ {
+  "id": "ui-kit",
+  "name": "Interface primitives and page frame",
+  "kind": "platform",
+  "does": "Buttons, dialogs, menus, navigation bar, layout.",
+  "surfaces": []
+ },
+ {
+  "id": "client-data",
+  "name": "Browser data layer",
+  "kind": "platform",
+  "does": "tRPC client, sockets, caching, live refresh, build-change notices.",
+  "surfaces": []
+ },
+ {
+  "id": "storage-git",
+  "name": "Files, git and locking",
+  "kind": "platform",
+  "does": "Atomic writes, git access, locks, paths, watching.",
+  "surfaces": []
+ },
+ {
+  "id": "base-utils",
+  "name": "General helpers",
+  "kind": "platform",
+  "does": "Dates, text, errors, invariants, process running.",
+  "surfaces": []
+ },
+ {
+  "id": "external-services",
+  "name": "Service wrappers",
+  "kind": "platform",
+  "does": "Clients for outside services shared by several features.",
+  "surfaces": []
+ },
+ {
+  "id": "public-api",
+  "name": "Public imports for box code",
+  "kind": "platform",
+  "does": "beebox/cards, beebox/schema, beebox/view-widgets.",
+  "surfaces": []
+ },
+ {
+  "id": "build-release",
+  "name": "Build and packaging",
+  "kind": "developer",
+  "does": "Bundles, declarations, releases, CLI build.",
+  "surfaces": [
+   "script:build*",
+   "script:release",
+   "script:pretest*",
+   "script:dev",
+   "script:bbx",
+   "script:smoke*"
+  ]
+ },
+ {
+  "id": "deploy",
+  "name": "Deployment and server setup",
+  "kind": "developer",
+  "does": "Provisioning, deploy, units, Docker image.",
+  "surfaces": []
+ },
+ {
+  "id": "dev-checks",
+  "name": "Static checks",
+  "kind": "developer",
+  "does": "Layout, UI, docs, lint and type checks.",
+  "surfaces": [
+   "script:layout-*",
+   "script:ui-check",
+   "script:doc-check",
+   "script:lint",
+   "script:lint:changed",
+   "script:lint:backend",
+   "script:lint:frontend",
+   "script:lint:oxlint",
+   "script:lint:circular",
+   "script:typecheck*"
+  ]
+ },
+ {
+  "id": "dev-doc-graph",
+  "name": "Documentation graph and images",
+  "kind": "developer",
+  "does": "Pages and pictures about the docs themselves.",
+  "surfaces": [
+   "script:doc-graph*",
+   "script:generate:doc-images"
+  ]
+ },
+ {
+  "id": "dev-perf",
+  "name": "Performance measurements",
+  "kind": "developer",
+  "does": "Scripts that time the hub, server and CLI.",
+  "surfaces": [
+   "script:perf:*"
+  ]
+ },
+ {
+  "id": "dev-agent-evals",
+  "name": "Agent evaluations",
+  "kind": "developer",
+  "does": "Knowledge audits, build evaluations and field tests with real agents.",
+  "surfaces": [
+   "verb:field-test",
+   "script:knowledge-audit",
+   "script:build-eval"
+  ]
+ },
+ {
+  "id": "dev-user-stories",
+  "name": "User stories and journeys",
+  "kind": "developer",
+  "does": "Discover, verify and walk user stories.",
+  "surfaces": [
+   "script:build:workflows"
+  ]
+ },
+ {
+  "id": "dev-tours",
+  "name": "Scripted browser tours and theme checks",
+  "kind": "developer",
+  "does": "Screenshots and checks of the running interface.",
+  "surfaces": []
+ },
+ {
+  "id": "test-infra",
+  "name": "Test helpers",
+  "kind": "developer",
+  "does": "Boxes, servers and fakes that tests use.",
+  "surfaces": [
+   "script:test*"
+  ]
+ },
+ {
+  "id": "dev-probes",
+  "name": "One-off probes and reproductions",
+  "kind": "developer",
+  "does": "Scripts run by hand to test an outside service or reproduce a bug.",
+  "surfaces": [
+   "script:gdoc-tabs-live"
+  ]
+ },
+ {
+  "id": "agent-ui-control",
+  "name": "The agent drives the person's screen",
+  "kind": "agent",
+  "does": "From a chat, the agent opens pages, takes screenshots and operates the interface.",
+  "surfaces": [
+   "http:/api/chat/open*",
+   "http:/api/chat/screenshot*",
+   "http:/api/chat/ui*"
+  ]
+ },
+ {
+  "id": "external-docs",
+  "name": "External files served to a box page",
+  "kind": "agent",
+  "does": "Serve allowed files from outside the box to its pages.",
+  "surfaces": [
+   "http:/api/external"
+  ]
+ },
+ {
+  "id": "cli-core",
+  "name": "The bbx command itself",
+  "kind": "platform",
+  "does": "Starting bbx, choosing and loading a verb, output and errors shared by verbs.",
+  "surfaces": [
+   "script:cli"
+  ]
+ },
+ {
+  "id": "dev-journeys",
+  "name": "User-story journeys",
+  "kind": "developer",
+  "does": "Prepares, times and collects walks in which an agent uses a box as a person would, with a simulated clock.",
+  "surfaces": []
+ },
+ {
+  "id": "added-models",
+  "name": "Added models",
+  "kind": "person",
+  "does": "Models beside the main ones: OpenRouter models a box adds, and GLM.",
+  "surfaces": []
+ }
+]

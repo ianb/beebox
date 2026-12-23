@@ -56,12 +56,18 @@ void test("An agent-surface verb is never touched, and neither is a bare invocat
   t.check(rewriteLegacyHandoff(argv()).rewrote, null);
 });
 
-// The list is deliberately the two real handoffs, not a general alias table: no
+// A box's installed retrospective procedure from before the move still says
+// `bbx retro`, and it would take an unknown command for "nothing to do".
+void test("An installed retrospective procedure's old spelling still runs", async (t) => {
+  t.check(rewritten("retro", "status", "--check"), "engine retro status --check");
+});
+
+// The list is deliberately these real callers, not a general alias table: no
 // other evicted verb is accepted at the top level, because nothing else spawns
 // one across engine versions.
-void test("The list is deliberately the two real handoffs, not a general alias table:", async (t) => {
+void test("The list is deliberately these real callers, not a general alias table:", async (t) => {
   t.check(
-    ["serve", "hub", "wakeup", "boxes", "activity", "auth", "tailscale"]
+    ["serve", "hub", "wakeup", "finalize", "reactor", "boxes", "activity", "auth", "tailscale"]
       .filter((verb) => rewriteLegacyHandoff(argv(verb)).rewrote !== null),
     [],
   );

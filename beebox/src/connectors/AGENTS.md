@@ -20,6 +20,6 @@ A connector sync rebuilds a card's frontmatter+body wholesale from its template.
 
 ## Currently service-injected
 
-- **gmail/connector.ts** — uses `GoogleGmailService` (Gmail REST API via shared Google OAuth). Also honors `BBX_FAKE_GMAIL=<state file>` so a *subprocess* (`bbx engine wakeup`) can run on a fake mailbox, which in-process injection can't reach — fail-closed: without the `_config/test-box` marker it throws rather than serving fake mail to a real box (`src/field-test/fake-gmail-gate.ts`).
+- **gmail/connector.ts** — uses `GoogleGmailService` (Gmail REST API via shared Google OAuth). Also honors `BBX_FAKE_GMAIL=<state file>` so a *subprocess* (`bbx engine wakeup`) can run on a fake mailbox, which in-process injection can't reach — fail-closed: outside a journey walk box (`fakeNotifications` in `_config/box.json`) it throws rather than serving fake mail to a real box (`src/services/fake-mailbox/gate.ts`).
 - **google-drive/connector.ts** — uses `GoogleDriveService`
 - **google-calendar/connector.ts** — uses `GoogleCalendarService`. ICS parsing via `ical.js` stays in the connector — pure transformation, not an external dependency. `fetchAvailableCalendars` in `google-calendar/config.ts` also takes a `GoogleCalendarService`; build one from auth with `createGoogleCalendarService(createGoogleAuthService(auth))` when calling from a CLI or route without an injected service.

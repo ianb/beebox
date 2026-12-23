@@ -7,7 +7,7 @@
  * the `name` is the manifest key and reordering would change which
  * migrations a box thinks it has applied.
  *
- * Every box had applied every entry below as of 2026-10-08, so each one now
+ * Every box had applied every entry below as of 2026-12-23, so each one now
  * runs the shared tombstone `src/scripts/migrate/retired.ts` (a box that never
  * applied the entry gets exit 1); the migrators that did the work are in git
  * history. A retired entry keeps its name and position.
@@ -131,84 +131,18 @@ export const MIGRATIONS: ReadonlyArray<Migration> = [
   { name: "source-fields-2026-09", script: RETIRED },
   { name: "annex-config-2026-10", script: RETIRED },
   { name: "publication-cards-2026-10", script: RETIRED },
-  // Chat openers move from briefing cards to the place's landmark
-  // (`navigation.openers`). Fails closed (exit 1, nothing written) on a list it
-  // cannot move without a person's choice. See the script's plan.ts.
-  { name: "briefing-openers-2026-10", script: "src/scripts/migrate/briefing-openers/run.ts" },
-  // Renames every box CLAUDE.md to AGENTS.md (a non-card file), moving its
-  // template-ledger entry and parked update with it, root first. Fails closed
-  // (exit 1, nothing written) on two instruction files in one directory, a
-  // CLAUDE.local.md, or differing ledger/park duplicates. Legacy support to
-  // remove: issues/code-quality/2026-10-09-retire-claude-md-box-compat.md.
-  { name: "agents-md-2026-10", script: "src/scripts/migrate/agents-md/run.ts" },
-  // Rewrites the retired image/silence/purpose/correction Markdoc tags: image
-  // and silence become a link and plain text, a briefing's purpose moves to
-  // frontmatter, its corrections to a `## Corrections` section. Fails closed
-  // (exit 1, nothing written) on a tag it cannot place. See the script's plan.ts.
-  { name: "body-tags-2026-10", script: "src/scripts/migrate/body-tags/run.ts" },
-  // Retires the memo card type: each memo becomes a doc with the same path
-  // stem, its recording moves under an audio card in the doc's attach scope,
-  // and mentions of the memo file follow the rename. Fails closed (exit 1,
-  // nothing written) on a field it does not map or an ambiguous recording.
-  // Legacy support to remove: issues/code-quality/2026-10-16-retire-memo-legacy-source-guard.md.
-  { name: "retire-memo-2026-10", script: "src/scripts/migrate/retire-memo/run.ts" },
-  // Replaces a machine-local `link:` beebox dependency (deploy's
-  // link:/opt/beebox/beebox, a laptop checkout path, a worktree override) with
-  // the portable "link:.beebox/engine" and points the gitignored .beebox/engine
-  // at the old target. Leaves a pinned engine (file: tarball, semver range, a
-  // link into the box) alone. Refreshes a tracked lockfile offline; a failed
-  // refresh restores both files and exits 1, so it stays pending. It runs
-  // before box-shape-record so that migration's package.json commit does not
-  // carry the machine path again.
-  // Plan: plan:portable-engine-dependency.
-  { name: "engine-link-spec-2026-10", script: "src/scripts/migrate/engine-link-spec/run.ts" },
-  // Copies shapeVersion and created from the gitignored .beebox/box.json into a
-  // "beebox" block in the box's tracked package.json, so a clone of the box is
-  // a box. Leaves the marker on disk (and tracked where it was) so an older
-  // engine still opens the box after a rollback. Fails closed (exit 1, nothing
-  // written) on a marker without both fields. Legacy support to remove:
-  // issues/code-quality/2026-10-20-drop-box-marker-fallback.md.
-  { name: "box-shape-record-2026-10", script: "src/scripts/migrate/box-shape-record/run.ts" },
-  // Repairs the seeded root question card: `learning.ref` gains its leading `/`
-  // (the bare form fails `bbx validate`), and a still-pending card's template
-  // proposal "This box is for <what the person said>." becomes a belief
-  // sentence. Touches only lines that match the stock text; an answered,
-  // dismissed, or expired card keeps its proposal.
-  { name: "root-question-2026-10", script: "src/scripts/migrate/root-question/run.ts" },
-  // Moves each .gfolder.card's `last-sync` into the gitignored Drive state
-  // (`folders` in google-drive.state.json) and deletes the key, so a mirror
-  // pass that changed nothing on Drive changes no tracked file. Seeds the
-  // state before writing cards; a card it cannot plan exits 2 as a leftover.
-  // Plan: plan:drive-sync-time-out-of-card.
-  { name: "gfolder-last-sync-2026-10", script: "src/scripts/migrate/gfolder-last-sync/run.ts" },
-  // Moves the flat `_content/calendar/*.ics` into one `<Name>.calendar.card`
-  // per calendar with its events in `<Name>.attach/`, renamed to
-  // `{date}_{title}_{shortId}.ics`, and rewrites the event index to match.
-  // Writes a journal first; the calendar connector refuses to sync while it
-  // exists, and a rerun finishes it. Plan: plan:calendar-cards.
-  { name: "calendar-folders-2026-10", script: "src/scripts/migrate/calendar-folders/run.ts" },
-  // Re-applies the git-annex configuration after ASSET_EXTENSIONS gained
-  // `.bin`, office, and archive types, then restages files staged as raw bytes
-  // before their extension was an asset, so a box blocked by the commit guard
-  // commits again. Writes no tracked file; no legacy code tolerates the old
-  // shape. Plan: plan:attach-guard-bin-text.
-  { name: "annex-config-2026-11", script: "src/scripts/migrate/annex-config/run.ts" },
-  // The drawing library canvas-loop became dapple: a figure card's
-  // `runtime: canvas-loop` becomes `runtime: dapple`, and box TypeScript's
-  // `@ianbicking/canvas-loop` imports become `@ianb/dapple`. Prose keeps the
-  // old name. No legacy code reads the old shape. Plan: plan:dapple-split.
-  { name: "dapple-rename-2026-12", script: "src/scripts/migrate/dapple-rename/run.ts" },
-  // The browser-task card type is gone (a recurring read of a site is a source
-  // card). Each `*.browser-task.card` becomes a `*.doc.card` with the same stem:
-  // the prompt stays the body, every field goes into a closing YAML section, the
-  // `<stem>.attach/` folder (schema, inbox batches) stays beside it, and mentions
-  // of the card file follow the rename. Removes the stock
-  // `_config/procedures/browser-task-drain.procedure.card`; an edited copy is
-  // kept and reported (exit 2). Fails closed (exit 1, nothing written) on a
-  // field it does not map. Legacy support to remove:
-  // issues/deferred/2026-12-10-retire-browser-task-legacy-hint.md.
-  // Plan: plan:web-data-sources, Track H.
-  { name: "retire-browser-task-2026-12", script: "src/scripts/migrate/retire-browser-task/run.ts" },
+  { name: "briefing-openers-2026-10", script: RETIRED },
+  { name: "agents-md-2026-10", script: RETIRED },
+  { name: "body-tags-2026-10", script: RETIRED },
+  { name: "retire-memo-2026-10", script: RETIRED },
+  { name: "engine-link-spec-2026-10", script: RETIRED },
+  { name: "box-shape-record-2026-10", script: RETIRED },
+  { name: "root-question-2026-10", script: RETIRED },
+  { name: "gfolder-last-sync-2026-10", script: RETIRED },
+  { name: "calendar-folders-2026-10", script: RETIRED },
+  { name: "annex-config-2026-11", script: RETIRED },
+  { name: "dapple-rename-2026-12", script: RETIRED },
+  { name: "retire-browser-task-2026-12", script: RETIRED },
 ];
 
 export const MANIFEST_PATH = "_config/migrations.jsonl";

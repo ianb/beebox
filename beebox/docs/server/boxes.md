@@ -41,7 +41,7 @@ pnpm install
 ```
 
 Fill in the seed `_content/briefing.briefing.card` with the box's purpose, key
-people, and critical context — `bbx wakeup` (or the next scheduler tick)
+people, and critical context — `bbx engine wakeup` (or the next scheduler tick)
 compiles it into the agent's generated docs.
 
 Push the repo somewhere the hub host can reach it (its own git remote is the

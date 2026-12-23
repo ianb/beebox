@@ -22,6 +22,7 @@ import { parse } from "yaml";
 import { errorMessage } from "../../../../src/shared/error-guards.ts";
 import { isRecord } from "../../../../src/shared/is-record.ts";
 import { runHealthChecks } from "../../../../src/webapp/trpc/routers/health/router.ts";
+import { seedMail, writeMailConfig } from "../mail.ts";
 import { JOURNEY_WORK as WORK, assertPreviousRunsReported, allocateRun, liveRuns } from "../provisioning.ts";
 
 const JOURNEYS = resolve(import.meta.dirname, "..");
@@ -44,6 +45,8 @@ interface Journey {
      */
     init_date?: string
   }
+  /** An email file beside journey.yaml, delivered at the end of the first wait (mail.ts). */
+  mail?: string
   assets?: Asset[]
   sittings?: number
   budget_actions?: number
@@ -85,6 +88,9 @@ for (const a of assets) {
     fail(`asset missing: ${join(journeyDir, "assets", a.file)}`);
   }
 }
+
+const mailFixture = journey.mail === undefined ? null : join(journeyDir, journey.mail);
+if (mailFixture !== null && !existsSync(mailFixture)) fail(`mail missing: ${mailFixture}`);
 
 // Check evidence before creating anything. Preserve previous boxes, screenshots,
 // and transcripts; a new run never needs to erase another run to be fresh.
@@ -136,6 +142,8 @@ const boxConfig: unknown = existsSync(boxConfigPath) ? JSON.parse(readFileSync(b
 if (!isRecord(boxConfig)) fail(`${boxConfigPath} is not a JSON object`);
 writeFileSync(boxConfigPath, `${JSON.stringify({ ...boxConfig, agentBrowsing: "owner", fakeNotifications: true }, null, 2)}\n`);
 
+if (mailFixture !== null) writeMailConfig(boxDir);
+
 if (typeof journey.box.setup === "string" && journey.box.setup.trim() !== "") {
   try {
     execFileSync("bash", ["-euo", "pipefail", "-c", journey.box.setup], {
@@ -152,6 +160,8 @@ execFileSync("git", ["-C", boxDir, "config", "user.name", "Journey Box"], { stdi
 execFileSync("git", ["-C", boxDir, "config", "user.email", "journey@example.com"], { stdio: "inherit" });
 execFileSync("git", ["-C", boxDir, "add", "-A"], { stdio: "inherit" });
 execFileSync("git", ["-C", boxDir, "commit", "-q", "-m", "Box as it was handed over"], { stdio: "inherit" });
+
+if (mailFixture !== null) await seedMail({ box: boxDir, runDir, fixture: mailFixture, bbx: join(MONO_ROOT, "beebox", "bin", "bbx") });
 
 // Use the same structured checks as the dashboard, not the agent-facing health CLI.
 const checks = await runHealthChecks(boxDir);

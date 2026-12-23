@@ -192,7 +192,7 @@ is state** — a card's directory determines its lifecycle stage. From
 | `_content/drive/` | Google Drive sync (spreadsheets as JSON, docs as markdown). |
 | `_content/calendar/` | `.ics` files for two-way Google Calendar sync. |
 | `_content/chat/` | Chat-thread cards, one directory per connector/thread (`_content/chat/<connector>/<slug>/`); web chat sessions live under `_content/chat/web/`. |
-| `_content/reviews/retro/` | Retrospective run reports (`<runId>.md`): what sessions were examined, what was observed, what belief edits were made. Written by `bbx retro scan`, finalized by the `process-retrospective` procedure. Committed — this is the boxholder's audit trail for retrospective learning. |
+| `_content/reviews/retro/` | Retrospective run reports (`<runId>.md`): what sessions were examined, what was observed, what belief edits were made. Written by `bbx engine retro scan`, finalized by the `process-retrospective` procedure. Committed — this is the boxholder's audit trail for retrospective learning. |
 | `_content/people/` | Person cards — referenced from briefings, useful for relationship-aware processing. |
 | `_content/places/` | Place cards — named locations (Home, Office) the box recognizes; `bbx location get` names the place the boxholder is in, `bbx location mark` stamps a place's coordinates. |
 
@@ -204,14 +204,14 @@ user content.
 | Directory | Purpose |
 |-----------|---------|
 | `_bookkeeping/jobs/` | Pending job cards for the reactor. Filename pattern: `<timestamp>.<type>.job.card`. |
-| `_bookkeeping/output/` | Outbound cards staged for delivery (push notifications, replies). Flushed by `bbx finalize`. |
+| `_bookkeeping/output/` | Outbound cards staged for delivery (push notifications, replies). Flushed by `bbx engine finalize`. |
 | `_bookkeeping/resources/` | Connector-synced external state that doesn't belong in the inbox. |
 | `_bookkeeping/questions/` | Open questions awaiting a user answer. |
 | `_bookkeeping/archive/done/` | Completed items archived after a successful pipeline run. |
 | `_bookkeeping/archive/failed/` | Items that errored and were moved out of the working set. |
 | `_bookkeeping/archive/processed/` | Items consumed by a procedure step (e.g., raw inputs after digestion). |
 | `_bookkeeping/trash/` | Soft-deleted items (`bbx rm` moves here, not to `/dev/null`). |
-| `_bookkeeping/usage/` | Usage tracking output — session manifest (`session-manifest.jsonl`) mapping agent sessions to tasks, read by `bbx usage`. |
+| `_bookkeeping/usage/` | Usage tracking output — session manifest (`session-manifest.jsonl`) mapping agent sessions to tasks, read by `bbx engine usage`. |
 | `_bookkeeping/procedure/runs/` | Procedure run state. A recent cache, not an archive — no-op runs never persist and `bbx procedure gc` deletes expired runs (git history retains everything). |
 | `_bookkeeping/connectors/` | Per-connector sync state (`<name>.state.json`) — machine-owned, split from `_config/connectors/` (which keeps `<name>.json` config and the gitignored `<name>.secret.json`). |
 

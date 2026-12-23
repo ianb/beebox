@@ -33,7 +33,7 @@ import assert from "node:assert/strict";
 
 /** One user message as the fake backend records it: the chat-app header, then the text. */
 function sentText(body: string) {
-  return [{ type: "text" as const, text: str`<chat-app narration="off" prose="on" local-time="${any(String)}"/>\n${body}` }];
+  return [{ type: "text" as const, text: str`<chat-app prose="on" local-time="${any(String)}"/>\n${body}` }];
 }
 
 // ## Backend sees the right options

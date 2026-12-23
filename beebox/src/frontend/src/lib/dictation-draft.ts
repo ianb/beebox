@@ -8,7 +8,7 @@
  * continuously while the user speaks so a screen sleep, tab eviction, or reload
  * can't erase the whole in-progress transcript (the original feedback). On
  * recovery the text is surfaced in a dedicated widget — not auto-filled into
- * the composer — and submitted as a narration `<speech>` message.
+ * the composer — and submitted as a `<speech>` message.
  *
  * Since chunk 4 (plan:input-extraction) the key is a singleton per
  * box, not per session — matching the composer's singleton-draft decision:
@@ -33,8 +33,6 @@ const LEGACY_KEY_PREFIX = "bbx-chat-draft";
 export interface DictationDraft {
   /** The realtime transcript captured so far (trimmed, non-empty). */
   text: string;
-  /** Whether narration mode was on when this was captured — drives framing on submit. */
-  narration: boolean;
   /** Epoch ms of the last write, for the "captured N ago" label and staleness. */
   updatedAt: number;
 }
@@ -92,7 +90,8 @@ export function adoptLegacyDictationDrafts(
 /**
  * Parse a stored draft, returning null for absent, malformed, or empty-text
  * values. The parse boundary is the only place untrusted JSON enters, so it
- * validates the full shape rather than trusting the cast.
+ * validates the full shape rather than trusting the cast. Unknown keys are
+ * dropped, not refused: older stored drafts carry a `narration` flag.
  */
 export function parseDraft(raw: string | null): DictationDraft | null {
   if (raw === null || raw === "") return null;
@@ -106,11 +105,10 @@ export function parseDraft(raw: string | null): DictationDraft | null {
   // Parse boundary: localStorage JSON arrives untyped. Every field is
   // validated below before the typed object is returned.
   if (!isRecord(value)) return null;
-  const { text, narration, updatedAt } = value;
+  const { text, updatedAt } = value;
   if (typeof text !== "string" || text.trim() === "") return null;
-  if (typeof narration !== "boolean") return null;
   if (typeof updatedAt !== "number" || !Number.isFinite(updatedAt)) return null;
-  return { text, narration, updatedAt };
+  return { text, updatedAt };
 }
 
 export function serializeDraft(draft: DictationDraft): string {

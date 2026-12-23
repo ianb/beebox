@@ -11,7 +11,7 @@
  * installed package (`package-docs.ts`, `ensurePackageDocs`), which this
  * module keeps current on every run.
  *
- * Called by `bbx engine init` and at the start of `bbx reactor`.
+ * Called by `bbx engine init` and at the start of `bbx engine reactor`.
  */
 
 import { join } from "node:path";

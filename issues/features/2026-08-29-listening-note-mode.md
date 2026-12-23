@@ -107,3 +107,7 @@ two of the design questions above.
   segment by speech gap first and merge by judgment after. Show a relevance
   discard as a visible state with a reason. Omi's users read silent discards
   as data loss or as someone else's private conversation.
+
+Note 2026-12-23: narration mode, the comparison above, is
+[planned to be removed](../../beebox/docs/plans/retire-narration-mode.md). Speaker
+labels on a finished recording no longer need a Mistral key.

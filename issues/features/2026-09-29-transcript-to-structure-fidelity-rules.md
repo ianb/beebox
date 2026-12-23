@@ -12,7 +12,7 @@ The box agent turns speech into structure in three places:
 
 - Capture annotation and filing (`beebox/src/schemas/capture-session.tsx:58`).
   A quick note "becomes a todo".
-- Narration mode (`beebox/docs/plans/narration-mode.md`). The agent files todos
+- Narration mode (`beebox/docs/implemented-plans/narration-mode.md`). The agent files todos
   and memos from a long dictation.
 - Diarized speech in chat (`beebox/src/core/chat/session/prompts.ts:61`). That
   prompt already says speaker labels are anonymous.

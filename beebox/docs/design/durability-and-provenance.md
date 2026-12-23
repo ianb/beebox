@@ -13,7 +13,7 @@ aren't commit-mediated — but a lot does, and new features should default to it
 
 What did *not* survive: "commit as action" — the command-card lifecycle where
 a validation-gated status flip drove execution. Nothing is commit-*triggered*
-today; actions run through reactor jobs and `bbx finalize`, and commits record
+today; actions run through reactor jobs and `bbx engine finalize`, and commits record
 what happened.
 
 ## The filesystem is the index

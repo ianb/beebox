@@ -94,6 +94,21 @@ actor ComposerDraftRepository {
         try data.write(to: manifestURL(boxID: boxID, scope: scope), options: .atomic)
     }
 
+    /// Change a stored draft in one step, so two changes arriving together
+    /// cannot each save over the other. Nil when no draft is stored.
+    func update(
+        boxID: UUID,
+        scope: ComposerDraftScope,
+        _ mutate: @Sendable (inout ComposerDraft) -> Void
+    ) throws -> ComposerDraft? {
+        guard var draft = try load(boxID: boxID, scope: scope) else {
+            return nil
+        }
+        mutate(&draft)
+        try save(draft, boxID: boxID, scope: scope)
+        return draft
+    }
+
     func loadConversationStartups(boxID: UUID) throws -> [NativeConversationStartup] {
         let url = boxDirectory(boxID: boxID).appendingPathComponent("conversation-startups.json")
         guard fileManager.fileExists(atPath: url.path) else { return [] }

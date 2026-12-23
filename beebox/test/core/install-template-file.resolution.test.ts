@@ -8,7 +8,7 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { installTemplateFile, listParkedTemplateUpdates } from "../../src/core/install-template-file.js";
-import { readTemplateUpdate, resolveTemplateUpdate, recordAutomatedTemplateRewrite } from "../../src/core/template-update.js";
+import { readTemplateUpdate, resolveTemplateUpdate } from "../../src/core/template-update.js";
 import { templateCommand } from "../../src/cli/commands/template.js";
 import { writeBoxFiles } from "../helpers/test-helpers.js";
 
@@ -69,25 +69,6 @@ void test("Two separate conflicts stay parked instead of aborting the install:",
   await write(root, stock.replace("\nA\n", "\nbox A\n").replace("\nB\n", "\nbox B\n"));
   const upstream = stock.replace("\nA\n", "\nup A\n").replace("\nB\n", "\nup B\n");
   t.check(await installTemplateFile({ boxRoot: root, relPath: rel, templateContent: upstream }), { outcome: "parked", writtenAt: parkedRel });
-});
-
-// A migration that rewrites unmodified stock records its new bytes, so a later upstream revision can update it:
-void test("A migration that rewrites unmodified stock records its new bytes, so a later...", async (t) => {
-  const root = await box();
-  await seed(root);
-  const migrated = v1.replace("local line", "renamed field");
-  await write(root, migrated);
-  await recordAutomatedTemplateRewrite({ boxRoot: root, relPath: rel, before: v1, after: migrated });
-  t.check(await installTemplateFile({ boxRoot: root, relPath: rel, templateContent: v1.replace("upstream line", "new upstream") }), { outcome: "overwritten", writtenAt: rel });
-});
-
-// An automated rewrite of a box-customized copy does not claim that content as stock:
-void test("An automated rewrite of a box-customized copy does not claim that content as...", async (t) => {
-  const root = await box();
-  await seed(root);
-  await write(root, "box customized\n");
-  await recordAutomatedTemplateRewrite({ boxRoot: root, relPath: rel, before: "box customized\n", after: "box migrated\n" });
-  t.check(await installTemplateFile({ boxRoot: root, relPath: rel, templateContent: "new upstream\n" }), { outcome: "parked", writtenAt: parkedRel });
 });
 
 // A text merge that creates invalid YAML frontmatter also stays parked:

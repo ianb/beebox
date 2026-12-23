@@ -1,7 +1,7 @@
 // # The diagnostic bearer reaches the whitelisted read procedures through the box scope
 //
-// `BBX_DIAG_API_KEY` as a bearer opens `health.check`, `debugLog.get` and
-// `chat.statusAll` on a GET (`isDiagnosticBypassRequest`, `src/webapp/auth.ts`),
+// `BBX_DIAG_API_KEY` as a bearer opens `health.check` and `debugLog.get`
+// on a GET (`isDiagnosticBypassRequest`, `src/webapp/auth.ts`),
 // applied in the box auth preHandler (`src/webapp/server-box-scope.ts`).
 // `docs/server/operations.md` ("Live health") documents the call.
 

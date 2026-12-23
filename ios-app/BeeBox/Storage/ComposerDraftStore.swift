@@ -12,6 +12,37 @@ final class ComposerDraftStore: ObservableObject {
         fileprivate var snapshot: ComposerDraft
         fileprivate var boxID: UUID
     }
+
+    typealias FileUploader = (
+        _ name: String,
+        _ mimeType: String,
+        _ data: Data,
+        _ batch: String?,
+        _ onProgress: @escaping @Sendable (Double) -> Void
+    ) async throws -> UploadedChatFile
+
+    /// What reading one picked selection produced.
+    struct PhotoImportOutcome {
+        /// Photos that ride inline and still need processing.
+        var images: [DraftImage] = []
+        /// Photos that were not added, by their 1-based place in the selection.
+        var failures: [(position: Int, reason: String)] = []
+        var picked = 0
+
+        var failureStatus: String? {
+            guard let first = failures.first else {
+                return nil
+            }
+            let positions = failures.map { String($0.position) }.joined(separator: ", ")
+            return failures.count == 1
+                ? "Photo \(positions) of \(picked) was not added. \(first.reason)"
+                : "Photos \(positions) of \(picked) were not added. \(first.reason)"
+        }
+    }
+
+    /// Each upload holds its whole file in memory, so this bounds memory.
+    static let maximumConcurrentUploads = 2
+
     @Published private(set) var draft = ComposerDraft.empty
     @Published private(set) var isReady = false
     @Published private(set) var restoreNotice: String?
@@ -19,21 +50,34 @@ final class ComposerDraftStore: ObservableObject {
     let scope: ComposerDraftScope
     private let repository: ComposerDraftRepository
     private let defaults: UserDefaults
+    private let now: () -> Date
     private var activeBoxID: UUID?
     private var activatingBoxID: UUID?
     private var activationGeneration = UUID()
     private var activationWaiters: [UUID: [CheckedContinuation<Void, Never>]] = [:]
     private var saveTask: Task<Void, Never>?
     private var voiceSelectionContext: VoiceSelectionContext?
+    /// Attachments picked but not yet in the draft. Not saved: the pick is gone
+    /// after a relaunch. Clearing it ends the adds, so an attachment cannot
+    /// arrive in a draft it was not picked for.
+    @Published private var addsInProgress: Set<UUID> = []
+    /// The library read under way, which `endPhotoRead` can settle early.
+    private var photoRead: (id: UUID, task: Task<Void, Never>, continuation: CheckedContinuation<PickedPhotoFile, Error>)?
+    private var photoImportTask: Task<PhotoImportOutcome, Never>?
+    private var fileUploader: (boxID: UUID, upload: FileUploader)?
+    /// Stored names of the files and inline originals being uploaded now.
+    private var uploadsInFlight: Set<String> = []
 
     init(
         scope: ComposerDraftScope,
         repository: ComposerDraftRepository = ComposerDraftRepository(),
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        now: @escaping () -> Date = { Date() }
     ) {
         self.scope = scope
         self.repository = repository
         self.defaults = defaults
+        self.now = now
     }
 
     func activate(boxID: UUID) async {
@@ -61,6 +105,8 @@ final class ComposerDraftStore: ObservableObject {
         activatingBoxID = boxID
         isReady = false
         draft = .empty
+        addsInProgress = []
+        endPhotoRead()
         defer {
             if activationGeneration == generation, activatingBoxID == boxID {
                 activatingBoxID = nil
@@ -82,7 +128,7 @@ final class ComposerDraftStore: ObservableObject {
                 for id in missingFileIDs {
                     ComposerDraftReducer.reduce(&restored, .removeFile(id))
                 }
-                var interruptedUpload = false
+                var interruptedImage = false
                 for var image in restored.images {
                     if missingOriginalIDs.contains(image.id) {
                         // The original is gone, so the upload can never land.
@@ -95,26 +141,44 @@ final class ComposerDraftStore: ObservableObject {
                     guard case .uploading = image.state else {
                         continue
                     }
-                    interruptedUpload = true
+                    interruptedImage = true
                     image.state = .failed(message: "Image processing was interrupted. Retry to continue.")
                     ComposerDraftReducer.reduce(&restored, .updateImage(image))
                 }
+                // A file whose upload was cut short goes back in the queue; the
+                // composer starts the queue when the draft is ready.
                 for var file in restored.files {
-                    guard case .uploading = file.state else {
+                    guard case .uploading = file.state, uploadsInFlight.contains(file.filename) == false else {
                         continue
                     }
-                    interruptedUpload = true
-                    file.state = .failed(message: "Upload was interrupted. Retry when connected.")
+                    file.state = .local
                     ComposerDraftReducer.reduce(&restored, .updateFile(file))
                 }
+                let interruptedImport = restored.photoImport
+                restored.photoImport = nil
                 draft = restored
                 isReady = true
+                requeueExpiredFiles()
+                var notices: [String] = []
                 if missingImageIDs.isEmpty == false || missingFileIDs.isEmpty == false
                     || missingOriginalIDs.isEmpty == false {
-                    restoreNotice = "Some draft attachments were missing and were removed."
-                    await flush()
-                } else if interruptedUpload {
-                    restoreNotice = "An interrupted attachment is ready to retry."
+                    notices.append("Some draft attachments were missing and were removed.")
+                } else if interruptedImage {
+                    notices.append("An interrupted attachment is ready to retry.")
+                }
+                if let interruptedImport {
+                    notices.append(
+                        "\(interruptedImport.added) of \(interruptedImport.picked) photos were added."
+                            + " Choose the rest again."
+                    )
+                    BoxLog.warn(
+                        "photo import interrupted picked=\(interruptedImport.picked) added=\(interruptedImport.added)",
+                        category: .composer,
+                        targetBoxID: boxID
+                    )
+                }
+                if notices.isEmpty == false {
+                    restoreNotice = notices.joined(separator: " ")
                     await flush()
                 }
                 return
@@ -269,7 +333,7 @@ final class ComposerDraftStore: ObservableObject {
         }
     }
 
-    func beginImageImport(data: Data, mimeType: String) async -> DraftImage? {
+    func beginImageImport(data: Data, mimeType: String, importID: UUID? = nil, addID: UUID? = nil) async -> DraftImage? {
         guard let activeBoxID else {
             return nil
         }
@@ -287,7 +351,7 @@ final class ComposerDraftStore: ObservableObject {
         let filename = "image-source-\(UUID().uuidString.lowercased()).\(fileExtension)"
         do {
             try await repository.savePayload(data, filename: filename, boxID: activeBoxID)
-            guard self.activeBoxID == activeBoxID else {
+            guard self.activeBoxID == activeBoxID, isCurrentImport(importID), isCurrentAdd(addID) else {
                 try? await repository.removePayload(filename: filename, boxID: activeBoxID)
                 return nil
             }
@@ -298,6 +362,9 @@ final class ComposerDraftStore: ObservableObject {
                 state: .uploading(progress: 0)
             )
             ComposerDraftReducer.reduce(&draft, .addImage(image))
+            if importID != nil {
+                ComposerDraftReducer.reduce(&draft, .finishPhoto(added: true))
+            }
             await flush()
             return image
         } catch {
@@ -306,7 +373,8 @@ final class ComposerDraftStore: ObservableObject {
         }
     }
 
-    /// Repoint the image at its downscaled copy and hand the ORIGINAL payload to
+    /// Repoint the image, found by its stored name because numbers start again
+    /// in the next message, at its downscaled copy and hand the ORIGINAL payload to
     /// the upload path.
     ///
     /// The source payload is deliberately kept: it is the only copy of the
@@ -315,23 +383,22 @@ final class ComposerDraftStore: ObservableObject {
     /// value predates `original` and starting the upload from it would upload
     /// nothing.
     func completeImageImport(
-        id: Int,
+        filename sourceFilename: String,
         data: Data,
         mimeType: String,
         fileExtension: String,
         boxID: UUID
     ) async -> DraftImage? {
         guard activeBoxID == boxID,
-              var image = draft.images.first(where: { $0.id == id }) else {
+              var image = draft.images.first(where: { $0.filename == sourceFilename }) else {
             return nil
         }
-        let sourceFilename = image.filename
         let sourceMimeType = image.mimeType
         let filename = "image-\(UUID().uuidString.lowercased()).\(fileExtension)"
         do {
             try await repository.savePayload(data, filename: filename, boxID: boxID)
             guard activeBoxID == boxID,
-                  draft.images.contains(where: { $0.id == id }) else {
+                  draft.images.contains(where: { $0.filename == sourceFilename }) else {
                 try? await repository.removePayload(filename: filename, boxID: boxID)
                 return nil
             }
@@ -347,18 +414,18 @@ final class ComposerDraftStore: ObservableObject {
             await flush()
             return image
         } catch {
-            await failImageImport(id: id, message: "The processed image could not be saved.", boxID: boxID)
+            await failImageImport(filename: sourceFilename, message: "The processed image could not be saved.", boxID: boxID)
             return nil
         }
     }
 
-    func failImageImport(id: Int, message: String, boxID: UUID) async {
-        await setImageState(id: id, state: .failed(message: message), boxID: boxID)
+    func failImageImport(filename: String, message: String, boxID: UUID) async {
+        await setImageState(filename: filename, state: .failed(message: message), boxID: boxID)
     }
 
-    func setImageState(id: Int, state: DraftTransferState, boxID: UUID) async {
+    func setImageState(filename: String, state: DraftTransferState, boxID: UUID) async {
         guard activeBoxID == boxID,
-              var image = draft.images.first(where: { $0.id == id }) else {
+              var image = draft.images.first(where: { $0.filename == filename }) else {
             return
         }
         image.state = state
@@ -382,16 +449,11 @@ final class ComposerDraftStore: ObservableObject {
             await flush()
             return draft.uploadBatchID
         }
-        guard var stored = try? await repository.load(boxID: boxID, scope: scope) else {
-            return nil
-        }
-        if let existing = stored.uploadBatchID {
-            return existing
-        }
         let batchID = ComposerUploadBatch.newID()
-        ComposerDraftReducer.reduce(&stored, .setUploadBatchID(batchID))
-        try? await repository.save(stored, boxID: boxID, scope: scope)
-        return stored.uploadBatchID
+        let updated = await updateDraft(boxID: boxID, persist: .flush) { draft in
+            ComposerDraftReducer.reduce(&draft, .setUploadBatchID(batchID))
+        }
+        return updated?.uploadBatchID
     }
 
     /// Bytes of the image's ORIGINAL, for the upload. Nil once the upload has
@@ -418,75 +480,81 @@ final class ComposerDraftStore: ObservableObject {
         }
     }
 
-    func setImageOriginalState(id: Int, state: DraftTransferState, boxID: UUID) async {
-        await updateImageOriginal(id: id, boxID: boxID, persist: .flush) { original in
+    func setImageOriginalState(filename: String, state: DraftTransferState, boxID: UUID) async {
+        await updateImageOriginal(filename: filename, boxID: boxID, persist: .flush) { original in
             original.state = state
         }
     }
 
-    func setImageOriginalProgress(id: Int, progress: Double, boxID: UUID) async {
-        let boundedProgress = min(1, max(0, progress))
-        await updateImageOriginal(id: id, boxID: boxID, persist: .schedule) { original in
+    func setImageOriginalProgress(filename: String, progress: Double, boxID: UUID) async {
+        await updateImageOriginal(filename: filename, boxID: boxID, persist: .schedule) { original in
             guard case .uploading = original.state else {
                 return
             }
-            original.state = .uploading(progress: boundedProgress)
+            original.state = .uploading(progress: min(1, max(0, progress)))
         }
     }
 
     /// The original landed on the box. Keep the path and drop the local copy:
     /// the bytes now exist somewhere a retry can no longer need them.
-    func markImageOriginalUploaded(id: Int, path: String, boxID: UUID) async {
-        var payloadToRemove: String?
-        await updateImageOriginal(id: id, boxID: boxID, persist: .flush) { original in
-            payloadToRemove = original.filename
+    func markImageOriginalUploaded(filename: String, path: String, boxID: UUID) async {
+        await updateImageOriginal(filename: filename, boxID: boxID, persist: .flush) { original in
             original.state = .uploaded(path: path)
         }
-        guard let payloadToRemove else {
-            return
-        }
-        try? await repository.removePayload(filename: payloadToRemove, boxID: boxID)
+        try? await repository.removePayload(filename: filename, boxID: boxID)
     }
 
-    private enum OriginalPersistence {
-        case flush
-        case schedule
-    }
-
-    /// Apply a change to one image's original, on the active draft or, after a
-    /// box switch, on that box's stored draft — the file setters' rule, so an
-    /// upload started before the switch still lands where it belongs.
     private func updateImageOriginal(
-        id: Int,
+        filename: String,
         boxID: UUID,
-        persist: OriginalPersistence,
-        _ mutate: (inout DraftOriginal) -> Void
+        persist: AttachmentPersistence,
+        _ mutate: @escaping @Sendable (inout DraftOriginal) -> Void
     ) async {
-        if activeBoxID == boxID {
-            guard var image = draft.images.first(where: { $0.id == id }),
+        await updateDraft(boxID: boxID, persist: persist) { draft in
+            guard var image = draft.images.first(where: { $0.original?.filename == filename }),
                   var original = image.original else {
                 return
             }
             mutate(&original)
             image.original = original
             ComposerDraftReducer.reduce(&draft, .updateImage(image))
-            switch persist {
-            case .flush:
-                await flush()
-            case .schedule:
-                scheduleSave()
+        }
+    }
+
+    private enum AttachmentPersistence {
+        case flush
+        case schedule
+    }
+
+    /// Change the draft an upload belongs to: the active one or, after a box
+    /// switch, that box's stored one.
+    ///
+    /// Uploads match their attachment on its stored name, never its number:
+    /// numbers start again after a send, so a late upload could otherwise mark
+    /// the next message's attachment as done. `mutate` can run twice, because
+    /// the box may come back while its stored draft is being changed.
+    @discardableResult
+    private func updateDraft(
+        boxID: UUID,
+        persist: AttachmentPersistence,
+        _ mutate: @escaping @Sendable (inout ComposerDraft) -> Void
+    ) async -> ComposerDraft? {
+        await waitForActivation(boxID: boxID)
+        if activeBoxID != boxID || isReady == false {
+            let stored = try? await repository.update(boxID: boxID, scope: scope, mutate)
+            await waitForActivation(boxID: boxID)
+            guard activeBoxID == boxID, isReady else {
+                return stored
             }
-            return
         }
-        guard var stored = try? await repository.load(boxID: boxID, scope: scope),
-              var image = stored.images.first(where: { $0.id == id }),
-              var original = image.original else {
-            return
+        mutate(&draft)
+        switch persist {
+        case .flush:
+            await flush()
+        case .schedule:
+            scheduleSave()
         }
-        mutate(&original)
-        image.original = original
-        ComposerDraftReducer.reduce(&stored, .updateImage(image))
-        try? await repository.save(stored, boxID: boxID, scope: scope)
+        return draft
     }
 
     func removeImage(id: Int) async {
@@ -504,11 +572,49 @@ final class ComposerDraftStore: ObservableObject {
         }
     }
 
+    /// Run one add from the moment its picker returns. Send is blocked until
+    /// `work` ends; pass the ID on so an erased draft refuses the attachment.
+    @discardableResult
+    func add(_ work: @escaping (_ addID: UUID) async -> Void) -> Task<Void, Never> {
+        let addID = UUID()
+        addsInProgress.insert(addID)
+        return Task {
+            await work(addID)
+            addsInProgress.remove(addID)
+        }
+    }
+
+    var isAdding: Bool {
+        addsInProgress.isEmpty == false
+    }
+
+    /// Everything that keeps the draft from being sent.
+    func sendBlockers(isPreparingSend: Bool) -> [ComposerSendBlocker] {
+        ComposerSendBlocker.blockers(
+            isPreparingSend: isPreparingSend,
+            isDraftReady: isReady,
+            isAdding: isAdding,
+            draft: draft
+        )
+    }
+
+    /// What stops a command, tapped or spoken. Asked before the draft or the
+    /// dictation is consumed; the Send button is `.send`.
+    func blockers(for action: SpeechKeywordAction, isPreparingSend: Bool) -> [ComposerSendBlocker] {
+        if action.commitsKeywordSubstitution {
+            requeueExpiredFiles()
+        }
+        return ComposerSendBlocker.blocking(action, blockers: sendBlockers(isPreparingSend: isPreparingSend))
+    }
+
     func addFile(
         from sourceURL: URL,
         originalName: String,
         mimeType: String,
-        size: Int
+        size: Int,
+        importID: UUID? = nil,
+        addID: UUID? = nil,
+        afterFileID: Int? = nil
     ) async -> DraftFile? {
         guard let activeBoxID else {
             return nil
@@ -518,7 +624,7 @@ final class ComposerDraftStore: ObservableObject {
         let filename = "file-\(UUID().uuidString.lowercased())\(suffix)"
         do {
             try await repository.importPayload(from: sourceURL, filename: filename, boxID: activeBoxID)
-            guard self.activeBoxID == activeBoxID else {
+            guard self.activeBoxID == activeBoxID, isCurrentImport(importID), isCurrentAdd(addID) else {
                 try? await repository.removePayload(filename: filename, boxID: activeBoxID)
                 return nil
             }
@@ -530,7 +636,10 @@ final class ComposerDraftStore: ObservableObject {
                 mimetype: mimeType,
                 state: .local
             )
-            ComposerDraftReducer.reduce(&draft, .addFile(file))
+            ComposerDraftReducer.reduce(&draft, .addFile(file, afterFileID: afterFileID))
+            if importID != nil {
+                ComposerDraftReducer.reduce(&draft, .finishPhoto(added: true))
+            }
             await flush()
             return file
         } catch {
@@ -543,71 +652,345 @@ final class ComposerDraftStore: ObservableObject {
         try? await repository.loadPayload(filename: file.filename, boxID: boxID)
     }
 
-    func setFileState(id: Int, state: DraftTransferState, boxID: UUID) async {
-        if activeBoxID == boxID {
-            guard var file = draft.files.first(where: { $0.id == id }) else {
+    /// Read a picked selection into the draft, one photo at a time, before any
+    /// of it uploads.
+    ///
+    /// A selection that fits rides inline; otherwise every photo in it becomes
+    /// a file on the same message. A second selection waits for the first, so
+    /// its share of the inline limit is counted against what really arrived.
+    func importPhotos(
+        count: Int,
+        read: @escaping (_ index: Int) async throws -> PickedPhotoFile
+    ) async -> PhotoImportOutcome {
+        guard activeBoxID != nil, isReady, count > 0 else {
+            return PhotoImportOutcome()
+        }
+        let earlierImport = draft.photoImport == nil ? nil : photoImportTask
+        let importID = draft.photoImport?.id ?? UUID()
+        ComposerDraftReducer.reduce(&draft, .beginPhotoImport(id: importID, count: count))
+        let task = Task {
+            await flush()
+            _ = await earlierImport?.value
+            return await readPhotos(count: count, importID: importID, read: read)
+        }
+        photoImportTask = task
+        return await task.value
+    }
+
+    private func readPhotos(
+        count: Int,
+        importID: UUID,
+        read: @escaping (_ index: Int) async throws -> PickedPhotoFile
+    ) async -> PhotoImportOutcome {
+        let ridesInline = InlinePhotoLimit.fits(existingInline: draft.images.count, incoming: count)
+        let boxID = activeBoxID
+        var outcome = PhotoImportOutcome(picked: count)
+        var previousFileID: Int?
+        for index in 0..<count {
+            guard isCurrentImport(importID) else {
+                break
+            }
+            var reason = "The photo could not be saved."
+            do {
+                let photo = try await readPhoto(index, using: read)
+                defer { try? FileManager.default.removeItem(at: photo.url) }
+                guard isCurrentImport(importID) else {
+                    break
+                }
+                if ridesInline {
+                    let data = try Data(contentsOf: photo.url)
+                    if let image = await beginImageImport(data: data, mimeType: photo.mimeType, importID: importID) {
+                        outcome.images.append(image)
+                        continue
+                    }
+                } else {
+                    let size = try photo.url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+                    guard size <= ChatUploadLimits.maximumFileBytes else {
+                        throw ChatAPI.ChatAPIError.fileTooLarge
+                    }
+                    let number = String(format: "%03d", draft.nextFileID)
+                    if let file = await addFile(
+                        from: photo.url,
+                        originalName: "photo-\(number).\(photo.url.pathExtension)",
+                        mimeType: photo.mimeType,
+                        size: size,
+                        importID: importID,
+                        afterFileID: previousFileID
+                    ) {
+                        previousFileID = file.id
+                        continue
+                    }
+                }
+            } catch {
+                reason = error.localizedDescription
+            }
+            guard isCurrentImport(importID) else {
+                break
+            }
+            outcome.failures.append((index + 1, reason))
+            ComposerDraftReducer.reduce(&draft, .finishPhoto(added: false))
+            await flush()
+        }
+        if let boxID {
+            BoxLog.info(
+                "photo import ended picked=\(count) failed=\(outcome.failures.count) inline=\(ridesInline)",
+                category: .composer,
+                targetBoxID: boxID
+            )
+        }
+        return outcome
+    }
+
+    /// Nil is an attachment that belongs to no photo selection.
+    private func isCurrentImport(_ importID: UUID?) -> Bool {
+        importID == nil || draft.photoImport?.id == importID
+    }
+
+    private func isCurrentAdd(_ addID: UUID?) -> Bool {
+        addID.map(addsInProgress.contains) ?? true
+    }
+
+    /// Stop reading picked photos, including a selection waiting its turn, and
+    /// keep the ones already added. Returns what to tell the person.
+    func cancelPhotoImport() async -> String? {
+        guard let photoImport = draft.photoImport else {
+            return nil
+        }
+        ComposerDraftReducer.reduce(&draft, .endPhotoImport)
+        endPhotoRead()
+        if let activeBoxID {
+            BoxLog.info(
+                "photo import canceled picked=\(photoImport.picked) added=\(photoImport.added)",
+                category: .composer,
+                targetBoxID: activeBoxID
+            )
+        }
+        await flush()
+        startWaitingUploads()
+        return "\(photoImport.added) of \(photoImport.picked) photos were added."
+    }
+
+    /// The photo library can take forever to answer for a photo in iCloud, so
+    /// the wait for it can be ended without it.
+    private func readPhoto(
+        _ index: Int,
+        using read: @escaping (_ index: Int) async throws -> PickedPhotoFile
+    ) async throws -> PickedPhotoFile {
+        let id = UUID()
+        return try await withCheckedThrowingContinuation { continuation in
+            let task = Task {
+                do {
+                    let photo = try await read(index)
+                    if settlePhotoRead(id, with: .success(photo)) == false {
+                        try? FileManager.default.removeItem(at: photo.url)
+                    }
+                } catch {
+                    settlePhotoRead(id, with: .failure(error))
+                }
+            }
+            photoRead = (id, task, continuation)
+        }
+    }
+
+    @discardableResult
+    private func settlePhotoRead(_ id: UUID, with result: Result<PickedPhotoFile, Error>) -> Bool {
+        guard let photoRead, photoRead.id == id else {
+            return false
+        }
+        self.photoRead = nil
+        photoRead.continuation.resume(with: result)
+        return true
+    }
+
+    /// Call after the draft has let go of the import, so its loop stops.
+    private func endPhotoRead() {
+        guard let photoRead else {
+            return
+        }
+        photoRead.task.cancel()
+        settlePhotoRead(photoRead.id, with: .failure(CancellationError()))
+    }
+
+    /// Upload everything waiting in the active draft. The draft is the queue: a
+    /// `.local` file is waiting, so picks, retries, and expired uploads all
+    /// join by taking that state. An inline photo's original is waiting while
+    /// it is `.uploading` with no upload running, which is also how a relaunch
+    /// finds an interrupted one.
+    ///
+    /// A late call from another box's composer must not replace the uploader of
+    /// the box on screen, whose queue would stop.
+    func uploadWaitingFiles(boxID: UUID, using upload: @escaping FileUploader) {
+        guard boxID == activeBoxID else {
+            return
+        }
+        fileUploader = (boxID, upload)
+        startWaitingUploads()
+    }
+
+    func retryFile(filename: String, boxID: UUID) async {
+        await setFileState(filename: filename, state: .local, boxID: boxID)
+        startWaitingUploads()
+    }
+
+    /// Put files the box may have deleted by now back in the queue.
+    func requeueExpiredFiles() {
+        let expired = draft.files.filter { $0.uploadExpired(now: now()) }
+        guard expired.isEmpty == false else {
+            return
+        }
+        for var file in expired {
+            file.state = .local
+            ComposerDraftReducer.reduce(&draft, .updateFile(file))
+        }
+        if let activeBoxID {
+            BoxLog.info(
+                "expired uploads queued again count=\(expired.count)",
+                category: .composer,
+                targetBoxID: activeBoxID
+            )
+        }
+        scheduleSave()
+        startWaitingUploads()
+    }
+
+    private func startWaitingUploads() {
+        guard isReady, let fileUploader, activeBoxID == fileUploader.boxID, draft.photoImport == nil else {
+            return
+        }
+        let (boxID, upload) = fileUploader
+        for image in resumableImageOriginals() {
+            guard uploadsInFlight.count < Self.maximumConcurrentUploads else {
                 return
             }
+            guard let original = image.original, uploadsInFlight.insert(original.filename).inserted else {
+                continue
+            }
+            Task {
+                await uploadOriginal(original, of: image, boxID: boxID, using: upload)
+                uploadsInFlight.remove(original.filename)
+                startWaitingUploads()
+            }
+        }
+        for file in draft.files {
+            guard uploadsInFlight.count < Self.maximumConcurrentUploads else {
+                return
+            }
+            guard case .local = file.state, uploadsInFlight.insert(file.filename).inserted else {
+                continue
+            }
+            Task {
+                await uploadFile(file, boxID: boxID, using: upload)
+                uploadsInFlight.remove(file.filename)
+                startWaitingUploads()
+            }
+        }
+    }
+
+    /// Upload an inline photo's original so the agent gets a file. A failure
+    /// never blocks the send: the inline copy is the primary payload and the
+    /// message simply carries no path.
+    private func uploadOriginal(
+        _ original: DraftOriginal,
+        of image: DraftImage,
+        boxID: UUID,
+        using upload: FileUploader
+    ) async {
+        let filename = original.filename
+        guard let data = await imageOriginalData(for: image, boxID: boxID) else {
+            await setImageOriginalState(
+                filename: filename,
+                state: .failed(message: "The original image data is missing."),
+                boxID: boxID
+            )
+            BoxLog.warn(
+                "image original payload missing imageID=\(image.id)",
+                category: .composer,
+                targetBoxID: boxID
+            )
+            return
+        }
+        let batch = await ensureUploadBatchID(boxID: boxID)
+        do {
+            let uploaded = try await upload(filename, original.mimeType, data, batch) { progress in
+                Task {
+                    await self.setImageOriginalProgress(filename: filename, progress: progress, boxID: boxID)
+                }
+            }
+            await markImageOriginalUploaded(filename: filename, path: uploaded.path, boxID: boxID)
+        } catch {
+            await setImageOriginalState(
+                filename: filename,
+                state: .failed(message: error.localizedDescription),
+                boxID: boxID
+            )
+            BoxLog.warn(
+                "image original upload failed imageID=\(image.id) bytes=\(data.count)"
+                    + " mime=\(original.mimeType): \(error.localizedDescription)",
+                category: .composer,
+                targetBoxID: boxID
+            )
+        }
+    }
+
+    private func uploadFile(_ file: DraftFile, boxID: UUID, using upload: FileUploader) async {
+        let filename = file.filename
+        await setFileState(filename: filename, state: .uploading(progress: 0), boxID: boxID)
+        guard let data = await fileData(for: file, boxID: boxID) else {
+            await setFileState(filename: filename, state: .failed(message: "Local file data is missing."), boxID: boxID)
+            return
+        }
+        let batch = await ensureUploadBatchID(boxID: boxID)
+        do {
+            let uploaded = try await upload(file.originalName, file.mimetype, data, batch) { progress in
+                Task {
+                    await self.setFileProgress(filename: filename, progress: progress, boxID: boxID)
+                }
+            }
+            await markFileUploaded(filename: filename, upload: uploaded, boxID: boxID)
+        } catch {
+            await setFileState(filename: filename, state: .failed(message: error.localizedDescription), boxID: boxID)
+        }
+    }
+
+    func setFileState(filename: String, state: DraftTransferState, boxID: UUID) async {
+        await updateFile(filename: filename, boxID: boxID, persist: .flush) { file in
             file.state = state
-            ComposerDraftReducer.reduce(&draft, .updateFile(file))
-            await flush()
-            return
         }
-        guard var stored = try? await repository.load(boxID: boxID, scope: scope),
-              var file = stored.files.first(where: { $0.id == id }) else {
-            return
-        }
-        file.state = state
-        ComposerDraftReducer.reduce(&stored, .updateFile(file))
-        try? await repository.save(stored, boxID: boxID, scope: scope)
     }
 
-    func setFileProgress(id: Int, progress: Double, boxID: UUID) async {
-        let boundedProgress = min(1, max(0, progress))
-        if activeBoxID == boxID {
-            guard var file = draft.files.first(where: { $0.id == id }),
-                  case .uploading = file.state else {
+    func setFileProgress(filename: String, progress: Double, boxID: UUID) async {
+        await updateFile(filename: filename, boxID: boxID, persist: .schedule) { file in
+            guard case .uploading = file.state else {
                 return
             }
-            file.state = .uploading(progress: boundedProgress)
-            ComposerDraftReducer.reduce(&draft, .updateFile(file))
-            scheduleSave()
-            return
+            file.state = .uploading(progress: min(1, max(0, progress)))
         }
-        guard var stored = try? await repository.load(boxID: boxID, scope: scope),
-              var file = stored.files.first(where: { $0.id == id }),
-              case .uploading = file.state else {
-            return
-        }
-        file.state = .uploading(progress: boundedProgress)
-        ComposerDraftReducer.reduce(&stored, .updateFile(file))
-        try? await repository.save(stored, boxID: boxID, scope: scope)
     }
 
-    func markFileUploaded(id: Int, upload: UploadedChatFile, boxID: UUID) async {
-        if activeBoxID == boxID {
-            guard var file = draft.files.first(where: { $0.id == id }) else {
+    func markFileUploaded(filename: String, upload: UploadedChatFile, boxID: UUID) async {
+        let uploadedAt = now()
+        await updateFile(filename: filename, boxID: boxID, persist: .flush) { file in
+            file.originalName = upload.originalName
+            file.size = upload.size
+            file.mimetype = upload.mimetype
+            file.state = .uploaded(path: upload.path)
+            file.uploadedAt = uploadedAt
+        }
+    }
+
+    private func updateFile(
+        filename: String,
+        boxID: UUID,
+        persist: AttachmentPersistence,
+        _ mutate: @escaping @Sendable (inout DraftFile) -> Void
+    ) async {
+        await updateDraft(boxID: boxID, persist: persist) { draft in
+            guard var file = draft.files.first(where: { $0.filename == filename }) else {
                 return
             }
-            apply(upload, to: &file)
+            mutate(&file)
             ComposerDraftReducer.reduce(&draft, .updateFile(file))
-            await flush()
-            return
         }
-        guard var stored = try? await repository.load(boxID: boxID, scope: scope),
-              var file = stored.files.first(where: { $0.id == id }) else {
-            return
-        }
-        apply(upload, to: &file)
-        ComposerDraftReducer.reduce(&stored, .updateFile(file))
-        try? await repository.save(stored, boxID: boxID, scope: scope)
-    }
-
-    private func apply(_ upload: UploadedChatFile, to file: inout DraftFile) {
-        file.originalName = upload.originalName
-        file.size = upload.size
-        file.mimetype = upload.mimetype
-        file.state = .uploaded(path: upload.path)
     }
 
     func removeFile(id: Int) async {
@@ -662,7 +1045,7 @@ final class ComposerDraftStore: ObservableObject {
             try? await repository.save(.empty, boxID: boxID, scope: scope)
             return
         }
-        ComposerDraftReducer.reduce(&draft, .reset)
+        resetDraft()
         await flush()
     }
 
@@ -680,6 +1063,13 @@ final class ComposerDraftStore: ObservableObject {
         await repository.removePayloads(for: snapshot.files, boxID: boxID)
     }
 
+    private func resetDraft() {
+        ComposerDraftReducer.reduce(&draft, .reset)
+        restoreNotice = nil
+        addsInProgress = []
+        endPhotoRead()
+    }
+
     /// Detach the current draft synchronously so a command can begin its next
     /// input generation from the reset composer. Persistence and payload
     /// cleanup may finish later, but they retain ownership of only this
@@ -689,7 +1079,7 @@ final class ComposerDraftStore: ObservableObject {
             return nil
         }
         let discarded = DiscardedDraft(snapshot: draft, boxID: activeBoxID)
-        ComposerDraftReducer.reduce(&draft, .reset)
+        resetDraft()
         saveTask?.cancel()
         saveTask = Task { [weak self] in
             await self?.flush()
@@ -706,7 +1096,7 @@ final class ComposerDraftStore: ObservableObject {
             return
         }
         let snapshot = draft
-        ComposerDraftReducer.reduce(&draft, .reset)
+        resetDraft()
         await flush()
         await discard(snapshot, boxID: activeBoxID)
     }

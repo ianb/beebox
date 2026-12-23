@@ -408,7 +408,7 @@ void test("The spawn gate alone is not enough:", async (t) => {
     false,
     ["OpenRouterSetupError"],
     // The turn's header carries the local time.
-    [[{ type: "text", text: str`<chat-app narration="off" prose="on" local-time="${any(String)}"/>\nfirst` }]],
+    [[{ type: "text", text: str`<chat-app prose="on" local-time="${any(String)}"/>\nfirst` }]],
     true,
     ["moonshotai/kimi-k2-0905:exacto"],
   ]);

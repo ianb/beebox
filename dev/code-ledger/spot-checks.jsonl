@@ -1,0 +1,145 @@
+{"seed": 20261223, "drawn": "six keep rows without cuts, 20 lines or more, from each of 24 slices", "note": "results before the rows were corrected"}
+{"path": "beebox/src/cli/commands/webpage/command.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/cli/commands/view/lint.ts", "does": "right", "features": "right", "missed": {"lines": [1, 40], "category": "relevance", "why": "Lower confidence: a repository-wide search finds no hook, schedule, test or agent guidance that runs `bbx view lint`; the box docs name only view check, typecheck and states. Usage logs count `view` as a whole, so they cannot show whether lint is used.", "at": "beebox/src/cli/commands/view/command.ts:386"}}
+{"path": "beebox/src/cli/commands/chat/trigger/shared.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/cli/commands/drive/status-cli.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/cli/commands/drive/mount-cli.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/cli/commands/figure/command.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/hub/box-status.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/lib/attach-lint.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/lib/typescript/tsc.ts", "does": "right", "features": "right", "missed": {"lines": [1, 32], "category": "relevance", "why": "Its only importer is build-workflows.ts, which the survey marks ask as part of the whole user-story catalog feature; this file goes with it and should carry the same question.", "at": "beebox/src/scripts/user-stories/build-workflows.ts:25"}}
+{"path": "beebox/src/cli/entry/surface-data.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/lib/closed-sign.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/cli/lib/browser-post.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/connectors/google-drive/handlers/docs/single-pull.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/google/auth-gap.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/connectors/gmail/commit.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/connectors/gmail/mime.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/connectors/google-drive/types.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/connectors.ts", "does": "wrong", "features": "right", "missed": null, "reason": "Finalize does not use this registry: it builds its own array of the three factories (beebox/src/cli/commands/finalize.ts:71). The registry's users are wakeup and core/commands/connector-sync.ts:110."}
+{"path": "beebox/src/core/docs-gen/package-docs/bbx-commands-scheduling.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/docs-gen/package-docs/procedure-guide.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/agent/codex-agent.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/agent/invoke/stream.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/docs-gen/content.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/judgment/service.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/box-growth/bytes.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/box/package.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/annex/doctor/core.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/annex/text-sniff.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/commands/move/command.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/commands/scan-import/cards.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/source-review/review/latch.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/card-lint/core/rrule-dtstart.ts", "does": "wrong", "features": "right", "missed": null, "reason": "The message says to write DTSTART in UTC, converted from the box's timezone (rrule-dtstart.ts:19-21), not in the box's timezone."}
+{"path": "beebox/src/core/sources/recipe.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/search/refresh/manifest.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/activity/cursor.ts", "does": "wrong", "features": "right", "missed": null, "reason": "The window serves `bbx chat activity` (beebox/src/cli/commands/chat/activity.ts:2). `bbx activity` is a different, cross-box verb that reports in-flight work."}
+{"path": "beebox/src/core/card-lint/core/anchor-refs.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/chat/session/registry/pins.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/chat/routing/quick-chat-submit/submit.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/chat/session/run/transcript-sync.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/chat/session/list/label.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/chat/voice-doc.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/chat/session/origin.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/list-cards.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/incoming.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/composition-file.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/claude-oauth-token.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/body-markdoc-lint.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/location-format.ts", "does": "right", "features": "right", "missed": {"lines": [1, 34], "category": "relevance", "why": "The location verb and location capture have zero recorded uses. The survey's ask on place-mark.ts names this file as going with it, but this row does not carry the question.", "at": "dev/code-ledger/usage.json:488"}}
+{"path": "beebox/src/core/notification/log.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/todo/extract/core.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/todo/review-sweep.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/notification/target-check.ts", "does": "wrong", "features": "right", "missed": null, "reason": "It checks only `place:` and `chat:new:<place>` targets for a landmark card; card, question, chat and admin targets return null unchecked (target-check.ts:19-20)."}
+{"path": "beebox/src/core/triage/run/core.ts", "does": "right", "features": "right", "missed": {"lines": [1, 217], "category": "settled", "why": "This is one of two selectable triage engines. The survey marks the Jev files ask/settled and names this one as the alternative, but the brief says to mark both sides.", "at": "beebox/src/core/commands/triage.ts:31"}}
+{"path": "beebox/src/core/notification/target.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/transcription/upstream-body.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/scan/promote/wakeup-retry.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/tts/interaction-stream.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/webpage/box-function/detect-block.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/capture/prepare/timeline.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/core/scan/promote/questions.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/dev/ui-check/check.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/dev/layout/model.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/dev/layout/scan/package/files.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/dev/doc-check/link-repair.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/dev/layout/check/rules/sets/member-imports.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/dev/layout/check/rules.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/chat/screenshot-capture.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/chat/InteractiveChat-composer/composer-caret.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/chat/input-store.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/chat/ambient/AmbientReplies/view.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/chat/user-message/audio-overlay-badge.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/chat/CalloutBlock.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/chat/workspace/state-model.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/actions.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/session-search.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/TranscriptSelection.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/chat/conversation/use-bound-emission/PendingHqSends.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/shell.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/lib/boxes.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/lib/audio/mic-capture/fake-mic.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/lib/audio/chat-mute.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/lib/ui-scan/live-dom/scan.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/lib/selection/serialize.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/lib/bus-events.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/machines/realtime-transcription-live/transcription-actor.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/hooks/useViewHistory.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/pages/login/LoginPage.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/pages/browse/BrowsePage.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/pages/dev/components/CaptureModeHarness.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/public/sw.js", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/themes/chrome.css", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/themes/quote-sheets.css", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/themes/chat-material.css", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/themes/materials.css", "does": "wrong", "features": "right", "missed": null, "reason": "The file styles paper and post-it stocks only; the letter-set colors are in themes/letter-set.css:3."}
+{"path": "beebox/src/frontend/src/themes/figure-controls.css", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/renderers/image.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/admin/SecretsSection/connect.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/admin/AgentEngineSection/pi.ts", "does": "wrong", "features": "right", "missed": {"lines": [1, 31], "category": "settled", "why": "Exists only so the admin section can offer the Pi engine, which no production box selects; the other Pi-only files (pi-run/*, pi-chat.ts, invoke/pi-agent.ts) are ask/settled for this reason.", "at": "beebox/src/frontend/src/components/admin/AgentEngineSection/pi.ts:18"}, "reason": "It holds no choices and saves nothing: two pure functions say what a box lacks to run Pi and pick the default model a switch would save."}
+{"path": "beebox/src/frontend/src/components/todo/TodoActionsProvider.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/settings/DriveSection/DriveMountRow.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/admin/SecretsSection/forms.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/landmarks/LandmarkGroupRows.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/view-widgets/window-globals.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/Markdown/Source.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/PlaceView/view.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/BuildSkewBanner.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/ui/TextLink.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/src/components/Markdown/IncludeFile.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/scripts/migrate/retired.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/scripts/smoke-external-box.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/docker/smoke-dev-install.sh", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/field-tests/onboarding-first-days/checks/save-recipe-card-exists.sh", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/deploy/server-bin/bbx-nginx-site", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/scripts/build-deploy-page.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/plugins/recipe/base.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/services/docling/convert.py", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/plugins/beebox-codex/.codex-plugin/plugin.json", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/pub-worker/src/content-type.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/services/google-gmail/threads.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/pub-worker/src/shared-site.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/shared/markdoc-config/html-policy.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/shared/chat-tags.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/scheduled-script-duration.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/schemas/gsheet.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/shared/box-path.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/schemas/briefing.tsx", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/test/services/codex-app-server/chat/fake-connection.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/test/helpers/react-compiler-hooks.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/test/helpers/isolate-auth-file.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/frontend/test/helpers/dom-harness.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/test/tours/tour-lib/backdrop.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/test/helpers/child-process.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/webapp/routes/bulk-upload/stream-gate.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/webapp/routes/auth/invite.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/webapp/chat-runtime.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/webapp/routes/chat/send-run.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/webapp/routes/capture/voice-lifecycle.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/webapp/routes/capture-request-owner.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/webapp/trpc/context.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/webapp/trpc/routers/landmarks/payload.ts", "does": "right", "features": "right", "missed": {"lines": [98, 175], "category": "dead", "why": "The derive option: both callers (landmarks/router.ts:56 and :142) pass true, and the hqPreferences caller it names no longer exists. Also dead: the payload field features (lines 56-61, 175), which no client reads. About 14 scattered lines in all.", "at": "beebox/src/webapp/trpc/routers/landmarks/payload.ts:147"}, "reason": "An option nothing sets to false and a payload field nothing reads."}
+{"path": "beebox/src/webapp/trpc/agent-default-switch.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/webapp/trpc/routers/health/checks/templates.ts", "does": "right", "features": "right", "missed": null}
+{"path": "beebox/src/webapp/trpc/routers/history.ts", "does": "right", "features": "right", "missed": {"lines": [72, 87], "category": "dead", "why": "Shim for the retired v2 layout. It strips the box root directory name, which was content/ when git sat one level up; every box is now shapeVersion 3 with one root, so git paths never start with that name and old content/ paths are not matched either.", "at": "beebox/src/webapp/trpc/routers/history.ts:82"}, "reason": "Also a duplicate at lines 195-222: the Claude branch repeats what SESSION_STORES.claude (core/chat/session/native-store.ts:56) and loadSessionHistory already do for the branch above it."}
+{"path": "beebox/src/webapp/trpc/routers/views.ts", "does": "right", "features": "right", "missed": null}

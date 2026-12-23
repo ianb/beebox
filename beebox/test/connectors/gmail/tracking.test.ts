@@ -6,7 +6,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
 import { initBox } from "../../../src/core/box/structure/core.js";
@@ -408,4 +408,27 @@ void test("Tracking one thread is explicit and idempotent", async (t) => {
   });
 
   t.check(gmail.drafts, []);
+});
+
+// ## An import cut short writes the whole message the next time
+//
+// The message card marks a message as imported, so it is written last. Here the body
+// cannot be written, as when the process stops partway.
+void test("An import cut short writes the whole message the next time", async (t) => {
+  const box = await makeTmpBox({ git: true });
+  t.teardown(() => box.cleanup());
+  await initBox(box.root);
+  box.commitAll("initialize box");
+  const gmail = createFakeGoogleGmail({
+    labels: [{ id: "INBOX", name: "INBOX", type: "system" }],
+    messages: [gmailMessage({ id: "m1", threadId: "thread-track", subject: "Track me", body: "First" })],
+  });
+  const track = () => trackGmailThread({ boxRoot: box.root, service: gmail, threadId: "thread-track", trackedBy: "explicit-command" });
+  const bodyPath = join(box.root, "_content/inbox/email/thread-Track_me-ad-track.attach/msg-001.attach/msg-001.body.txt");
+  await mkdir(bodyPath, { recursive: true });
+  await t.checkThrows(track, "Error");
+
+  await rm(bodyPath, { recursive: true });
+  await track();
+  t.check(await readFile(bodyPath, "utf-8"), "First");
 });

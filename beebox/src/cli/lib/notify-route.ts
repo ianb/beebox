@@ -71,7 +71,7 @@ export async function channelReach(boxRoot: string, opts: { route: NotifyRoute; 
 }
 
 /**
- * A sender for the sweeps `bbx finalize` runs (question nudges and alerts):
+ * A sender for the sweeps `bbx engine finalize` runs (question nudges and alerts):
  * the box server when this process has the box environment, else this
  * process. As with `bbx notify`, a named server that does not answer throws;
  * the caller leaves its latch unset and tries again at the next finalize.

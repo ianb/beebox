@@ -11,7 +11,7 @@ import * as path from "node:path";
 import { z } from "zod";
 import { boxTmpDir } from "../../lib/box-tmp.js";
 import { assertNever } from "../../shared/invariant.js";
-import { HQ_TRANSCRIPTION_SERVICES } from "../../shared/transcription-services.js";
+import { currentHqServiceName, HQ_TRANSCRIPTION_SERVICES } from "../../shared/transcription-services.js";
 import { CaptureAudioFormatSchema } from "./audio-format.js";
 
 /**
@@ -159,7 +159,7 @@ export type VoiceHandoff = z.infer<typeof VoiceHandoffSchema>;
  */
 const VoiceHqRequestSchema = z.object({
   requestedAt: z.string(),
-  service: z.enum(HQ_TRANSCRIPTION_SERVICES),
+  service: z.preprocess(currentHqServiceName, z.enum(HQ_TRANSCRIPTION_SERVICES)),
   /** Null for a call recording: no composer message waits on it (plan:chat-calls, Track F). */
   emissionId: z.string().nullable(),
   sessionId: z.string().nullable(),

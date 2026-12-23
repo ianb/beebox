@@ -12,7 +12,6 @@ export type NativeShellChannel =
   | "beeboxEmissionReceipt"
   | "beeboxLocationResult"
   | "beeboxLocationState"
-  | "beeboxNarrationState"
   | "beeboxHqDictationState"
   | "beeboxSpeechPlaybackState"
   | "beeboxResponseState"

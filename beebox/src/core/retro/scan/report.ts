@@ -1,7 +1,7 @@
 /**
  * Per-run retrospective report — the boxholder's review surface.
  *
- * Each `bbx retro scan` writes `_content/reviews/retro/<runId>.md` recording
+ * Each `bbx engine retro scan` writes `_content/reviews/retro/<runId>.md` recording
  * exactly what was looked at, what was noticed, and (once the integrator
  * has run) what was done about it. Plain markdown rather than a card: a
  * machine-written audit artifact, browsable via the file renderer, with

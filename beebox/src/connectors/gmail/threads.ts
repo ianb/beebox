@@ -129,10 +129,6 @@ async function writeMessage(opts: {
   const messageAttachDir = path.join(opts.attachDir, `${basename}.attach`);
   await fs.mkdir(messageAttachDir, { recursive: true });
   const cardPath = path.join(opts.attachDir, ref);
-  await fs.writeFile(
-    cardPath,
-    createEmailMessageTemplate(messageTemplateOptions(message, bodyFilename)),
-  );
   const bodyPath = path.join(messageAttachDir, bodyFilename);
   await fs.writeFile(bodyPath, message.textBody);
   const paths = [path.relative(opts.boxRoot, cardPath), path.relative(opts.boxRoot, bodyPath)];
@@ -145,6 +141,12 @@ async function writeMessage(opts: {
       paths.push(path.relative(opts.boxRoot, attachmentPath));
     }
   }
+  // The card goes last: it marks the message as imported, so a sync cut short
+  // before it writes the whole message again.
+  await fs.writeFile(
+    cardPath,
+    createEmailMessageTemplate(messageTemplateOptions(message, bodyFilename)),
+  );
   return { paths, ref };
 }
 

@@ -160,14 +160,14 @@ void test("A coined session already knows its id, so captureAssignedSessionId re
     }
   });
   const chat = await makeChat();
-  await chat.reserve({ contextDir: "_content/recipes", seedFeatures: { narration: "on" } });
+  await chat.reserve({ contextDir: "_content/recipes", seedFeatures: { prose: "off" } });
   await chat.firstRun();
 
   t.check((await loadHistoryEntries(chat.box.root)).map((e) => ({ id: e.id, features: e.features ?? null, engine: e.engine, contextDir: e.contextDir })), [
     {
       id: "11111111-2222-4333-8444-555555555555",
       features: {
-        narration: "on",
+        prose: "off",
       },
       engine: "claude",
       contextDir: "_content/recipes",

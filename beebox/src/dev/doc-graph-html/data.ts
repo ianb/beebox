@@ -183,7 +183,6 @@ export const CURATOR: CuratorSection[] = [
       { path: "docs/event-bus.md", note: "An event bus, designed, awaiting motivation to exist." },
       { path: "docs/unimplemented-plans/boxes-as-packages-v1-superseded.md", note: "What if every box were an npm package? Thought experiment." },
       { path: "docs/unimplemented-plans/box-user-account-spec.md", note: "What if every box were a Linux user? Also thought experiment." },
-      { path: "docs/plans/narration-mode.md", note: "Speculative voice/narration mode for the agent." },
       { path: "docs/plans/pdf-intake-design.md", note: "PDF processing path. Partly implemented." },
       { path: "docs/unimplemented-plans/capture-pipeline-redesign.md", note: "Plan for redoing the capture pipeline. Parked." },
       { path: "docs/reports/activities-design-2026-04-19.md", note: "Designed a thing called Activities…" },

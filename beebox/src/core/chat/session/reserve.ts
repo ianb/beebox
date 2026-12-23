@@ -50,7 +50,7 @@ export interface ChatReservation {
    * landmark unlabelled until its first turn.
    */
   contextDir: string | null;
-  /** Pre-session chat-feature choices (landmark defaults, narration, …). */
+  /** Pre-session chat-feature choices (landmark defaults, prose, …). */
   seedFeatures: Record<string, string>;
   createdAt: number;
 }

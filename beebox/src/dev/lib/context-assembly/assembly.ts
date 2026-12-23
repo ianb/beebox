@@ -16,7 +16,6 @@
 
 import {
   chatSystemPrompt,
-  NARRATION_OVERLAY,
   buildLandmarkSessionNote,
 } from "../../../core/chat/session/prompts.js";
 import {
@@ -139,9 +138,9 @@ async function systemPromptLayers(
   // unchanged in that case — matching the runtime.
   const tzContext = await buildTimezoneContext(options.boxRoot);
   if (situation === "chat") {
-    // Composed exactly as start.ts does: prompt + tz + overlay, then the
+    // Composed exactly as start.ts does: prompt + tz, then the
     // landmark session note (when scoped to a landmark directory) appended last.
-    let text = chatSystemPrompt() + tzContext + NARRATION_OVERLAY;
+    let text = chatSystemPrompt() + tzContext;
     if (options.landmarkDir !== undefined) {
       text += buildLandmarkSessionNote(options.landmarkDir);
     }

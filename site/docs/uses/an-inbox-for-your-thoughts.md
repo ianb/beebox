@@ -23,8 +23,7 @@ recording and transcript attached; a photographed or typed one becomes a doc too
 it later and decides what it is: a todo, a record card for a thing you keep
 track of, a note appended to a card that already exists, or a question back to
 you when it cannot tell. Your own words are kept quoted and are not rewritten
-unless you ask. In narration mode the box stays quiet and collects while you
-dump.
+unless you ask. While you think aloud the box stays quiet and collects.
 
 **What it needs.** Nothing beyond the box for typing. For voice: a microphone
 and a transcription vendor key (Mistral, OpenAI, or Deepgram).

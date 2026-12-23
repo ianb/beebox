@@ -105,14 +105,26 @@ const GEMINI_DIRECT_OPUS: HqLengthLimit = {
     + "the documented 20 MB and matches MAI's policy.",
 };
 
+const OPENAI_DIARIZED_TIME: HqLengthLimit = {
+  kind: "seconds",
+  maxSeconds: 300,
+  route: "OpenAI direct, gpt-4o-transcribe-diarize",
+  source:
+    "Measured 2026-12-23 on synthetic two-voice speech: the answer takes about half the audio's length "
+    + "(20 s in 8 s, 60 s in 35 s, 120 s in 66 s), so time binds long before the 25 MB upload does.",
+};
+
 /**
- * The narration-mode HQ checkpoint pass — non-streaming services only.
+ * The HQ pass every voice message gets — non-streaming services only.
  *
- * - `whisper`: OpenAI's classic `whisper-1`. The default, and the only variant
- *   here that returns word timings.
- * - `whisper-llm` / `whisper-llm-mini`: OpenAI's LLM audio models
- *   (`gpt-4o-transcribe`, `gpt-4o-mini-transcribe`) — text only, no duration,
- *   language, or timestamps.
+ * - `gpt-transcribe`: OpenAI's `gpt-transcribe`. The default. Text, language
+ *   and duration; no word timings.
+ * - `gpt-diarized`: OpenAI's `gpt-4o-transcribe-diarize`, direct only, in the
+ *   same speaker-prefixed shape as `voxtral-diarized`. Too slow for every
+ *   message (see its limit), so the picker leaves it out; `bbx chat
+ *   retranscribe --diarize` reaches it.
+ * - `whisper`: OpenAI's classic `whisper-1`, kept for word timings, which no
+ *   newer OpenAI model returns (`wordTimedHqService`).
  * - `voxtral`: Mistral's Voxtral non-streaming model.
  * - `voxtral-diarized`: Voxtral with diarization on — output is
  *   speaker-prefixed lines ("Speaker 0: …\nSpeaker 1: …").
@@ -124,13 +136,13 @@ const GEMINI_DIRECT_OPUS: HqLengthLimit = {
  *   TTS backend of the same name (`shared/tts-backends.ts`).
  *
  * `lengthLimits` lists the limits on every route the service can take. The
- * Whisper family goes direct or through OpenRouter, chosen per call by which
+ * OpenAI models go direct or through OpenRouter, chosen per call by which
  * key the box holds, so both routes' limits apply and the smaller binds.
  */
 const HQ_SERVICE_DEFINITIONS = [
+  { id: "gpt-transcribe", lengthLimits: [OPENAI_DIRECT_UPLOAD, OPENROUTER_JSON_BODY] },
+  { id: "gpt-diarized", lengthLimits: [OPENAI_DIARIZED_TIME, OPENAI_DIRECT_UPLOAD] },
   { id: "whisper", lengthLimits: [OPENAI_DIRECT_UPLOAD, OPENROUTER_JSON_BODY] },
-  { id: "whisper-llm", lengthLimits: [OPENAI_DIRECT_UPLOAD, OPENROUTER_JSON_BODY] },
-  { id: "whisper-llm-mini", lengthLimits: [OPENAI_DIRECT_UPLOAD, OPENROUTER_JSON_BODY] },
   { id: "voxtral", lengthLimits: [MISTRAL_DURATION, MISTRAL_UPLOAD] },
   { id: "voxtral-diarized", lengthLimits: [MISTRAL_DURATION, MISTRAL_UPLOAD] },
   { id: "mai", lengthLimits: [MAI_OPENROUTER_OPUS] },
@@ -165,5 +177,40 @@ export function isMaiHqService(service: HqTranscriptionService): service is MaiH
  * on-device model cannot separate speakers (mobile contract §4.4a).
  */
 export function isDiarizedHqService(service: HqTranscriptionService): boolean {
-  return service === "voxtral-diarized" || service === "mai-diarized";
+  return diarizedVariant(service) === service;
+}
+
+/** The service that labels speakers with the same provider's model, or null when it has none. */
+export function diarizedVariant(service: HqTranscriptionService): HqTranscriptionService | null {
+  switch (service) {
+    case "gpt-transcribe":
+    case "gpt-diarized":
+      return "gpt-diarized";
+    case "voxtral":
+    case "voxtral-diarized":
+      return "voxtral-diarized";
+    case "mai":
+    case "mai-diarized":
+      return "mai-diarized";
+    case "whisper":
+    case "gemini":
+      return null;
+  }
+}
+
+/**
+ * The service to use when the caller needs word timings: the given one, or
+ * `whisper` (same keys) for the OpenAI models that return none.
+ */
+export function wordTimedHqService(service: HqTranscriptionService): HqTranscriptionService {
+  return service === "gpt-transcribe" || service === "gpt-diarized" ? "whisper" : service;
+}
+
+/**
+ * Names a box's config or a staged recording may still hold for the OpenAI
+ * models `gpt-transcribe` replaced on 2026-12-23. Delete once no box's
+ * `_config/transcription.json` has one.
+ */
+export function currentHqServiceName(stored: unknown): unknown {
+  return stored === "whisper-llm" || stored === "whisper-llm-mini" ? "gpt-transcribe" : stored;
 }

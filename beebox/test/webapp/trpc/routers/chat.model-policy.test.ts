@@ -118,7 +118,7 @@ void test("chat.setModel and chat.setFeature change a setting on a conversation 
 
   t.check([
     await api.chat.setModel({ session: unknown, model: "claude-sonnet-5-6" }).catch((e) => e.code),
-    await api.chat.setFeature({ session: unknown, feature: "narration", value: "on" }).catch((e) => e.code),
+    await api.chat.setFeature({ session: unknown, feature: "prose", value: "off" }).catch((e) => e.code),
   ], ["NOT_FOUND", "NOT_FOUND"]);
 
   // The id is also not left behind in the registry — refusing it and registering it

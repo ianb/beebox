@@ -31,7 +31,7 @@ import { boxGrowthHealthCheck } from "../../../../core/box-growth/health.js";
 import { acknowledgeBoxGrowthProcedure, expectBoxGrowthRatesProcedure } from "./procedures.js";
 import { isWritable, writability } from "./checks/writability.js";
 import { legacySecretFilesCheck } from "./checks/secrets.js";
-import { geminiKeyCheck, modelRoutesCheck } from "./checks/model-routes.js";
+import { geminiKeyCheck, hqTranscriptionCheck, modelRoutesCheck } from "./checks/model-routes.js";
 import { pendingMigrationsCheck } from "./checks/migrations.js";
 import { annexHealthChecks } from "./checks/annex.js";
 import { unfiledCapturesCheck, stalledJobsCheck } from "./checks/stale.js";
@@ -49,6 +49,9 @@ import { notificationHealthChecks } from "../../../../core/notification/health.j
 import { engineQuotaChecks, scheduledTasksCheck } from "./checks/schedules.js";
 import { sourcesCheck } from "./checks/sources.js";
 import { boxEngineUnavailability } from "../../../../core/schedule/engine-wait.js";
+
+/** What the web loses with no live transcription. Recorded messages still get the HQ text. */
+const LIVE_TEXT_LOST = "in the browser, no words show while you speak and spoken commands such as \"send message\" do not work";
 
 export type { HealthCheck };
 
@@ -268,8 +271,8 @@ export async function runHealthChecks(
   // exception: its value is JSON that must parse, so it is read with
   // `observe: false` and logged.
 
-  // Transcription service (Voxtral / Deepgram / Whisper). Only require the
-  // key for the configured service; the others are optional.
+  // The live transcription service. Only the configured one needs its key; the
+  // text a voice message is sent with comes from the HQ service, checked below.
   const transcriptionConfig = await loadTranscriptionConfig(boxRoot);
   if (transcriptionConfig.service === "voxtral") {
     const hasMistral = await secretIsResolvable({ boxRoot, name: MISTRAL_SECRET_NAME, access: "server" });
@@ -278,7 +281,7 @@ export async function runHealthChecks(
       ok: hasMistral,
       message: hasMistral
         ? "Mistral API key configured (Voxtral)"
-        : 'Mistral API key not found — voice transcription will not work. Grant the "mistral" secret to this box',
+        : `Mistral API key not found — ${LIVE_TEXT_LOST}. Grant the "mistral" secret to this box`,
       severity: "warning",
     });
   } else if (transcriptionConfig.service === "deepgram") {
@@ -288,7 +291,7 @@ export async function runHealthChecks(
       ok: deepgramCreds !== null,
       message: deepgramCreds !== null
         ? "Deepgram credentials configured"
-        : 'Deepgram credentials not found — voice transcription will not work. Grant the "deepgram" secret to this box',
+        : `Deepgram credentials not found — ${LIVE_TEXT_LOST}. Grant the "deepgram" secret to this box`,
       severity: "warning",
     });
   } else if (transcriptionConfig.service === "openai-realtime") {
@@ -298,10 +301,12 @@ export async function runHealthChecks(
       ok: hasKey,
       message: hasKey
         ? "OpenAI API key configured (gpt-realtime-whisper)"
-        : 'No OpenAI key — realtime transcription will not work. Grant the "openai-thinking" secret to this box.',
+        : `No OpenAI key — ${LIVE_TEXT_LOST}. Grant the "openai-thinking" secret to this box.`,
       severity: "warning",
     });
   }
+
+  checks.push(await hqTranscriptionCheck(boxRoot));
 
   // OpenAI / Whisper key (needed for TTS, and Whisper transcription if selected)
   const hasOpenai = await secretIsResolvable({ boxRoot, name: OPENAI_THINKING_SECRET_NAME, access: "server" });

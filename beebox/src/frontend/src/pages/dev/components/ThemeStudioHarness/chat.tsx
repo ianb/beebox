@@ -21,19 +21,18 @@ import { PendingHqMessage } from "../../../../components/chat/PendingHqMessage";
 
 function noop() { /* The specimen never sends a message or opens a card. */ }
 
-/** The composer at rest, then in the states themes style: a draft, dictation, dictation paused for speech, narration, the phone keyboard with a draft and empty (send disabled). */
+/** The composer at rest, then in the states themes style: a draft, dictation, dictation paused for speech, the phone keyboard with a draft and empty (send disabled). */
 const RESTING = {
   input: "",
   isTranscribing: false, transcript: "", speechPlaying: false,
-  voicePaused: false, isStreaming: false, narrationEnabled: false,
-  badge: false, muted: false, typingMode: false, typingLocked: false,
+  voicePaused: false, isStreaming: false,
+  muted: false, typingMode: false, typingLocked: false,
 };
 const DRAFT = "Make a short checklist for Saturday";
 const COMPOSER_STATES = [
   { ...RESTING, input: DRAFT },
   { ...RESTING, isTranscribing: true, transcript: "bring the spare tape" },
   { ...RESTING, speechPlaying: true, voicePaused: true },
-  { ...RESTING, narrationEnabled: true, badge: true },
   { ...RESTING, input: DRAFT, typingMode: true },
   { ...RESTING, typingMode: true },
 ];

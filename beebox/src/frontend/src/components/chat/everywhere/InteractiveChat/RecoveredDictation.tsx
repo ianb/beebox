@@ -2,11 +2,11 @@
  * Recovered-dictation widget. Surfaces a dictation transcript that was
  * persisted mid-session (see `useDictationDraft`) when the session was
  * interrupted — screen sleep, tab eviction, reload. Rather than auto-filling
- * the composer (awkward: it may or may not get submitted, and loses the
- * narration framing), the captured text is shown in this dedicated card with
+ * the composer (awkward: it may or may not get submitted, and loses its
+ * `<speech>` framing), the captured text is shown in this dedicated card with
  * explicit Send / Discard actions.
  *
- * Send commits the text as a narration `<speech>` message — the audio is gone
+ * Send commits the text as a `<speech>` message — the audio is gone
  * after a drop, so this is the realtime transcript taking the place of the HQ
  * pass, exactly the design's documented HQ-failure fallback.
  *
@@ -61,7 +61,7 @@ export function RecoveredDictation(props: {
         </Text>
         <Row gap="sm" justify="between" align="center">
           <Text as="span" size="xs" tone="muted">
-            {draft.narration ? "Narration · " : ""}realtime transcript — review before sending
+            realtime transcript — review before sending
           </Text>
           <Row gap="sm">
             <Button id="bbx-dictation-recovered-discard" intent="secondary" size="sm" onClick={onDiscard}>Discard</Button>

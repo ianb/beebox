@@ -29,7 +29,7 @@ import { detectBoxTarget, scaffoldPackageRoot } from "../src/core/box/package.js
 import { initBox, installProcedures, installGuides, installSchedules, installPersonality } from "../src/core/box/structure/core.js";
 import { PACKAGE_ROOT } from "../src/lib/package-root.js";
 import { signSession } from "../src/webapp/auth.js";
-import { BOX_KILL_GRACE_MS } from "../src/hub/child-process-utils.js";
+import { BOX_KILL_GRACE_MS } from "../src/hub/supervisor/child-process-utils.js";
 
 const execFileP = promisify(execFile);
 

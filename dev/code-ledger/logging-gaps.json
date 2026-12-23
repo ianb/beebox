@@ -1,0 +1,65 @@
+{
+ "retention": "Two months, as counts per day and per box, is enough to decide removals. The request log keeps 15 days and is too short for monthly habits.",
+ "events": [
+  {
+   "event": "page.open {page}",
+   "question": "Which pages do people open? Moves between pages inside the app reach no log.",
+   "where": "beebox/src/frontend/src/main/router.tsx",
+   "volume": "tens a day"
+  },
+  {
+   "event": "command.run {verb, caller}",
+   "question": "Which bbx commands run, by an agent, a person, a schedule or a deploy? Transcripts show agents only.",
+   "where": "beebox/src/cli/entry/run.ts",
+   "volume": "thousands a day; keep daily counts"
+  },
+  {
+   "event": "trpc.call {procedure}",
+   "question": "Which server calls are used? The web log misses calls made on the server and subscriptions.",
+   "where": "beebox/src/webapp/trpc",
+   "volume": "thousands a day; keep daily counts"
+  },
+  {
+   "event": "speech.in {engine, service, mode}",
+   "question": "Which dictation and transcription services really run, on-device included?",
+   "where": "beebox/src/core/transcription/",
+   "volume": "tens a day"
+  },
+  {
+   "event": "speech.command {action}",
+   "question": "Which spoken commands are used?",
+   "where": "beebox/src/frontend/src/lib/audio/speech-keywords.ts",
+   "volume": "tens a day"
+  },
+  {
+   "event": "speech.out {backend, voice, path}",
+   "question": "How often do replies speak, in which voice, on which device?",
+   "where": "beebox/src/services/tts.ts",
+   "volume": "tens a day"
+  },
+  {
+   "event": "agent.run {engine, provider, model}",
+   "question": "Which engines and models start?",
+   "where": "beebox/src/core/agent/invoke/run.ts",
+   "volume": "tens a day"
+  },
+  {
+   "event": "triage.run {engine, items}",
+   "question": "Which triage engine runs?",
+   "where": "beebox/src/core/commands/triage.ts",
+   "volume": "a few a day"
+  },
+  {
+   "event": "old-format.read {name}",
+   "question": "Does any box still hold a given old format? One event in each reader that accepts one.",
+   "where": "every row marked as an old format",
+   "volume": "near zero, which is the point"
+  },
+  {
+   "event": "call.start, chat-search.run, plugin.open",
+   "question": "Are calls, chat search, recipes and courseware used?",
+   "where": "beebox/src/webapp/trpc/routers",
+   "volume": "a few a day"
+  }
+ ]
+}

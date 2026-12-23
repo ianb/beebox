@@ -61,8 +61,6 @@ export interface PendingHq {
 }
 
 interface ComposerContext {
-  /** Narration mode (HQ transcription on send, silent responses). Mirrored from the model hook. */
-  narration: boolean;
   /** Speech muted. Follows `lib/audio/chat-mute.ts` synchronously; gates whether queued TTS ever plays. */
   muted: boolean;
   /** A voice conversation is active — reopen the mic after the agent finishes speaking/replying. */
@@ -96,7 +94,6 @@ export type ComposerEvent =
   /** The user control: stop waiting for HQ and send the live text now. */
   | { type: "HQ_SEND_LIVE"; id: string }
   // --- mirrored settings + send ---
-  | { type: "SET_NARRATION"; value: boolean }
   | { type: "SET_MUTE"; value: boolean }
   | { type: "MESSAGE_SENT" }
   // --- mobile keyboard shell ---
@@ -109,7 +106,7 @@ export const composerMachine = setup({
     context: {} as ComposerContext,
     events: {} as ComposerEvent,
     emitted: {} as { type: "command"; command: DeviceCommand },
-    input: {} as Partial<Pick<ComposerContext, "narration" | "muted">>,
+    input: {} as Partial<Pick<ComposerContext, "muted">>,
   },
   guards: {
     isMuted: ({ context }) => context.muted,
@@ -127,7 +124,6 @@ export const composerMachine = setup({
     beginTurn: assign({ turnTaking: true }),
     endTurn: assign({ turnTaking: false }),
     setRecording: assign(({ event }) => ({ recording: event.type === "RECORDING" ? event.value : false })),
-    setNarration: assign(({ event }) => ({ narration: event.type === "SET_NARRATION" ? event.value : false })),
     setMute: assign(({ event }) => ({ muted: event.type === "SET_MUTE" ? event.value : false })),
     setTranscript: assign(({ event }) => ({ transcriptNonEmpty: event.type === "TRANSCRIPT" ? event.nonEmpty : false })),
     addPendingHq: assign(({ context, event }) => ({
@@ -170,7 +166,6 @@ export const composerMachine = setup({
   id: "composer",
   type: "parallel",
   context: ({ input }) => ({
-    narration: input.narration ?? false,
     muted: input.muted ?? false,
     turnTaking: false,
     recording: false,
@@ -180,7 +175,6 @@ export const composerMachine = setup({
   // Internal (target-less) root handlers mirror device/settings state. None
   // exit a region.
   on: {
-    SET_NARRATION: { actions: "setNarration" },
     SET_MUTE: { actions: "setMute" },
     RECORDING: { actions: "setRecording" },
     TRANSCRIPT: { actions: "setTranscript" },

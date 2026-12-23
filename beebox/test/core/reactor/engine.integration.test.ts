@@ -9,6 +9,7 @@ import { any, not } from "@ianbicking/tap-check/check";
 import {
   runReactor,
 } from "../../../src/core/reactor/engine/core.js";
+import { runFinalize } from "../../../src/core/reactor/engine/subprocess.js";
 import { finishJob } from "../../../src/core/finish-job.js";
 import { createFakeAgent } from "../fake-agent.js";
 import type { FakeAgent } from "../fake-agent.js";
@@ -33,7 +34,7 @@ const intakeJob = (description: string, opts?: { priority?: "normal" | "low" }) 
 
 // Override the reactor's slow real subsystems with no-ops. None of these
 // tests assert on their effects, but each does real, expensive work per run:
-//   - runSync / runFinalize spawn `bbx wakeup` / `bbx finalize` (a ~1s Node+tsx
+//   - runSync / runFinalize spawn `bbx wakeup` / `bbx engine finalize` (a ~1s Node+tsx
 //     cold start each, no-opping on an empty test box)
 //   - generateDocs regenerates agent docs (~1s cold on a fresh box)
 // Faking them keeps these tests in-process, fast, and deterministic.
@@ -251,6 +252,40 @@ void test("Stale lock is cleaned up", async (t) => {
   t.check(result, { success: true, jobsProcessed: 1, jobsRemaining: 0 });
 
   await box.cleanup();
+});
+
+// ## Finalize
+//
+// ### The reactor's finalize child is a command that exists
+//
+// The other tests fake it, so only this one notices a wrong argv.
+void test("The real finalize child runs on a box with no connectors", async (t) => {
+  const box = await makeTmpBox({ git: true });
+  t.teardown(() => box.cleanup());
+  const log: string[] = [];
+  const ok = await runFinalize(box.root, (text) => { log.push(text); });
+  t.check([ok, log.join("")], [true, any(String).includes("[Finalize: running outbound connectors]")]);
+});
+
+// ### A finalize that did not run fails the reactor
+void test("A finalize that did not run fails the reactor", async (t) => {
+  const box = await makeTmpBox({ git: true });
+  t.teardown(() => box.cleanup());
+  await box.write("_bookkeeping/jobs/task.intake.job.card", intakeJob("Write a haiku"));
+  box.commitAll("Add job");
+  const result = await runReactor({
+    boxRoot: box.root,
+    ...testOverrides,
+    runFinalize: async () => false,
+    createAgent: (opts: CreateAgentOptions) => createFakeAgent({
+      name: opts.name,
+      act: async ({ boxRoot }) => {
+        await finishJob({ boxRoot, jobRelPath: "_bookkeeping/jobs/task.intake.job.card" });
+        return { success: true };
+      },
+    }),
+  });
+  t.check(result, { success: false, jobsProcessed: 1, jobsRemaining: 0 });
 });
 
 // ## Cycle loop

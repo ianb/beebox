@@ -19,7 +19,6 @@ import { composeSendSnapshot, type HealthGate } from "../../../session-context.j
 import { advanceForSend, renderActivityHint } from "../../../activity/cursor.js";
 import {
   chatSystemPrompt,
-  NARRATION_OVERLAY,
   buildLandmarkSessionNote,
 } from "../prompts.js";
 import {
@@ -63,18 +62,14 @@ interface StartContext {
 /**
  * Resolve the system prompt for a new run. Uses the options override
  * if provided; otherwise falls back to the main-chat default
- * (chatSystemPrompt() + tzContext + NARRATION_OVERLAY).
- *
- * NARRATION_OVERLAY is always included — its rules are gated in the
- * prose on what the agent reads in the per-turn <chat-app> snapshot,
- * so toggling narration mid-session works without a subprocess restart.
+ * (chatSystemPrompt() + tzContext).
  */
 async function resolveSystemPrompt(ctx: StartContext): Promise<string> {
   if (ctx.options.systemPrompt !== undefined) {
     return ctx.options.systemPrompt(ctx.boxRoot);
   }
   const tzContext = await buildTimezoneContext(ctx.boxRoot);
-  return chatSystemPrompt() + tzContext + NARRATION_OVERLAY;
+  return chatSystemPrompt() + tzContext;
 }
 
 /**

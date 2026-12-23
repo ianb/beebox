@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import { readJson } from "../../../src/scripts/user-stories/json-io.ts";
+import { readJson } from "./json-io.ts";
 import { claudeProjectsRoot, encodeProjectDir } from "../../../src/core/chat/session/transcript-paths.ts";
 
 /**
