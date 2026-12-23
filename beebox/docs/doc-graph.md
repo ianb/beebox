@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-23T20:45:22Z
-Total documents: 791
+Generated: 2026-12-23T20:56:44Z
+Total documents: 793
 
 ## Issues
 
@@ -123,6 +123,7 @@ These documents are not referenced by any other document.
 - **docs/plans/dapple-scene/README.md** — "dapple scene: Stage 0 notes" (79 lines) · proposal
 - **docs/plans/dapple-scene/stage5/checkpoint5.md** — "Checkpoint 5: summary for the boxholder" (40 lines) · proposal
 - **docs/plans/display-path-guard.subplan.md** — "Display-form path guard" (118 lines) · proposal · draft
+- **docs/plans/field-tests-into-journeys.md** — "Field tests into journeys" (215 lines) · proposal · draft
 - **docs/plans/gmail-admission-and-preparation.review.md** — "Plan Engineering Review — Gmail admission and preparation" (88 lines) · plan review
 - **docs/plans/google-owner-member-credentials.md** — "Google owners can administer local member credentials" (312 lines) · proposal · partial
 - **docs/plans/hub-owned-accounts.md** — "Account administration runs in the process that owns the account store" (346 lines) · proposal · partial
@@ -1977,6 +1978,7 @@ Referenced by:
 - docs/plans/ios-input-plane-parity.md:97 (mention) — | Bridge contract | Web `Emission` supports files and selections | Native payload carries only text/origin/diarized/imag
 - docs/plans/ios-share-extension-capture.md:54 (mention) — - Swift already demonstrates direct non-batched tRPC calls. `ios-app/BeeBox/Services/LogForwarder.swift:283` posts to `t
 - docs/plans/mac-app-shell.md:213 (mention) — `beebox/docs/mobile-contract.md` §1.1.
+- docs/plans/remove-bulk-upload.md:48 (mention) — 150 lines, mostly removed from `mobile-contract.md`. Generated output:
 - docs/plans/workspace-pane-controls.md:86 (mention) — | `docs/mobile-contract.md:285-290`: attention carries “focusedRef, and visible/hidden transcript”; “ordinary route move
 - docs/triage.md:28 (link) — ([mobile contract](mobile-contract.md), quick capture; `src/core/quick-capture/filing.ts`).
 - docs/unimplemented-plans/sticky-hq-ios-parity.md:21 (mention) — The boxholder requires the setting to work on iOS. The existing mobile contract requires web/native wire changes to upda
@@ -2670,6 +2672,7 @@ Referenced by:
 - docs/plans/change-based-test-selection.md:429 (mention) — implication about worth. `docs/testing.md:5-11` puts decomposition and
 - docs/plans/change-based-test-selection.review.md:251 (mention) — > The plan says a never-failed test is either load-bearing or dead weight and "there is no way to tell them apart", then
 - docs/plans/clerk-tab-arrangements.md:439 (mention) — - **Package gates.** Run Clerk test/typecheck/lint/build and the focused beebox doctests/typecheck/lint. Run the full be
+- docs/plans/field-tests-into-journeys.md:135 (mention) — `docs/testing.md`, and comments.
 - docs/plans/interface-as-cards.md:511 (link) — Use the existing tiers in [testing](../testing.md). Implemented test files include:
 - docs/plans/ios-companion-app.md:218 (mention) — - **Test posture.** Box-side (TS) gets doctests per `docs/testing.md`: a route doctest for `verifyDeviceToken` (`makeTes
 - docs/plans/ios-input-plane-parity.md:40 (mention) — - `docs/testing.md`: pure draft and protocol behavior gets doctests/XCTest;
@@ -10616,6 +10619,7 @@ Title: "Chat photo batch upload" | 515 lines | proposal | active
 
 Referenced by:
 - docs/mobile-contract.md:1055 (mention) — (`docs/plans/chat-photo-batch-upload.md`, the Track 3 that
+- docs/plans/remove-bulk-upload.md:78 (mention) — `BulkPhotoStaging.swift` and in `docs/plans/chat-photo-batch-upload.md`.
 - ../issues/closed/bugs/2026-07-30-capture-teardown-race.md:15 (link) — [chat-photo-batch-upload](../../../beebox/docs/plans/chat-photo-batch-upload.md)):
 - ../issues/closed/bugs/2026-07-30-many-photos-to-chat-fails-ios.md:8 (frontmatter) — design: ../../../beebox/docs/plans/chat-photo-batch-upload.md
 - ../issues/closed/bugs/2026-07-30-many-photos-to-chat-fails-ios.md:23 (link) — [chat-photo-batch-upload](../../../beebox/docs/plans/chat-photo-batch-upload.md)).
@@ -11111,6 +11115,16 @@ References:
 - → docs/plans/cli-restructure.md (mention)
 - → docs/connectors.md (mention)
 - → docs/connectors/gmail.md (mention)
+
+#### docs/plans/field-tests-into-journeys.md **[ORPHAN]**
+
+Title: "Field tests into journeys" | 215 lines | proposal | draft
+
+References:
+- → ../issues/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md (frontmatter)
+- → docs/testing/field-testing.md (mention)
+- → docs/testing.md (mention)
+- → docs/server/operations.md (mention)
 
 #### docs/plans/figure-run-compare.md
 
@@ -11857,6 +11871,19 @@ References:
 - → ../.claude/agents/finish.md (link)
 - → docs/README.md (link)
 - → docs/reports/plan-directory-migration-history-2026-09-13.md (link)
+
+#### docs/plans/remove-bulk-upload.md
+
+Title: "Remove bulk upload; the iPhone attaches photos to the message" | 223 lines | proposal | draft
+
+Referenced by:
+- ../issues/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md:21 (link) — [the bulk-upload plan](../../beebox/docs/plans/remove-bulk-upload.md) and can
+
+References:
+- → ../issues/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md (frontmatter)
+- → ../issues/bugs/2026-08-22-batch-cancel-loses-folded-composer-photos.md (frontmatter)
+- → docs/mobile-contract.md (mention)
+- → docs/plans/chat-photo-batch-upload.md (mention)
 
 #### docs/plans/retire-narration-mode.md
 
@@ -13101,6 +13128,7 @@ Referenced by:
 - docs/implemented-plans/per-box-units.md:777 (mention) — | Hub's `/etc/beebox/box.env` stale after `/home/beebox/.env` edit without hub restart | no | same as today: env changes
 - docs/implemented-plans/scanner-ingest.md:210 (mention) — `docs/server/operations.md`.
 - docs/plans/code-ledger.md:307 (mention) — `docs/server/operations.md`: nothing is written in a box or on the server and
+- docs/plans/field-tests-into-journeys.md:140 (mention) — `webapp/auth.ts` and its row in `docs/server/operations.md`. The other
 - docs/plans/migration-reliability.md:761 (link) — [migrations](../cards/migrations.md), [server operations](../server/operations.md),
 - docs/reports/git-annex-conversion-2026-08-01.md:13 (link) — > [`../server/operations.md`](../server/operations.md) for current operations,
 - docs/server.md:18 (link) — | [Operations](server/operations.md) | Connecting, running `bbx` on the server, scripts that run there, diagnostics, the
@@ -13221,6 +13249,7 @@ Title: "Field tests" | 55 lines | current reference
 Referenced by:
 - docs/implemented-plans/agent-field-tests.md:9 (link) — **Current operation:** see the [field-testing runbook](../testing/field-testing.md).
 - docs/implemented-plans/doc-structure.md:310 (mention) — field-testing.md       is it discoverable end to end through the real UI?
+- docs/plans/field-tests-into-journeys.md:132 (mention) — and `docs/testing/field-testing.md`. Then their mentions: `surface-data.ts`,
 - docs/testing.md:56 (link) — | [Field tests](testing/field-testing.md) | Is it discoverable and usable end to end, through the real UI? | no | expens
 - ../dev/devprocess-talk/reports/sweep-quality.md:127 (mention) — - **Lives in (historical):** `src/scenario/` (deleted); successor `beebox/src/field-test/`, `beebox/field-tests/*/scenar
 
