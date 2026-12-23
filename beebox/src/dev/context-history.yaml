@@ -5496,6 +5496,13 @@ test1:
       peak: 42041
       added: 0
       turns: 2
+    - date: 2026-12-23T19:19:05.233Z
+      boxCommit: 15e3b70a7fa07c096e2c131ab13f9957fc5bdaf8
+      repoCommit: f30ee32f5b22e1e164b1e4cda6da0a2dc92a7021
+      initial: 46107
+      peak: 46107
+      added: 0
+      turns: 2
   views-write-conflict-safe:
     - date: 2026-07-03T12:10:11.783Z
       boxCommit: ace0632a8b2fad06e6e6bd1d312197b3b19c6ff0
@@ -7386,6 +7393,13 @@ test1:
       repoCommit: 798b6e39b02b944ea7e38fc5ba28ccb0b16fc3b7
       initial: 42076
       peak: 42076
+      added: 0
+      turns: 2
+    - date: 2026-12-23T19:19:30.729Z
+      boxCommit: 15e3b70a7fa07c096e2c131ab13f9957fc5bdaf8
+      repoCommit: f30ee32f5b22e1e164b1e4cda6da0a2dc92a7021
+      initial: 46142
+      peak: 46142
       added: 0
       turns: 2
   secrets-provisioning:
@@ -12875,6 +12889,21 @@ test1:
       peak: 40426
       added: 4290
       turns: 3
+  chat-diarize-when:
+    - date: 2026-12-23T19:17:11.177Z
+      boxCommit: 15e3b70a7fa07c096e2c131ab13f9957fc5bdaf8
+      repoCommit: f30ee32f5b22e1e164b1e4cda6da0a2dc92a7021
+      initial: 46122
+      peak: 46122
+      added: 0
+      turns: 2
+    - date: 2026-12-23T19:18:43.666Z
+      boxCommit: 15e3b70a7fa07c096e2c131ab13f9957fc5bdaf8
+      repoCommit: f30ee32f5b22e1e164b1e4cda6da0a2dc92a7021
+      initial: 46082
+      peak: 46082
+      added: 0
+      turns: 2
 content:
   search-query-phrasing:
     - date: 2026-07-11T02:31:07.204Z

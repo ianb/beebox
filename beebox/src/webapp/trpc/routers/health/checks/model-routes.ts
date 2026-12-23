@@ -43,9 +43,11 @@ export async function modelRoutesCheck(boxRoot: string): Promise<HealthCheck[]> 
   const lines: string[] = [];
   // Four different truths about HQ transcription, and conflating them would
   // mislead: MAI runs ONLY on OpenRouter, Voxtral only on Mistral, Gemini only
-  // on its own key, and the Whisper family genuinely falls back.
+  // on its own key, and the OpenAI models genuinely fall back.
   if (hqService === "gemini") {
     lines.push(`HQ transcription (${hqService}) → Gemini only; OpenRouter does not stand in`);
+  } else if (hqService === "gpt-diarized") {
+    lines.push(`HQ transcription (${hqService}) → OpenAI only; OpenRouter does not stand in`);
   } else if (isMaiHqService(hqService)) {
     lines.push(`HQ transcription (${hqService}) → OpenRouter only; MAI is reachable no other way`);
   } else if (hqRoutesThroughOpenRouter(hqService)) {

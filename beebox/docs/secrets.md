@@ -77,12 +77,12 @@ one in this table; see "Google client credentials" below.
 | `turn-server` | `core/turn-server-key.ts` (`{secret, urls}`; the host's own coturn, signed locally in `trpc/routers/chat-call.ts`; `deploy/server-bin/bbx-turn-install` renders coturn's config from the master store's copy) | — | — (store-only) |
 | `cloudflare-turn` | `core/cloudflare-turn-key.ts` (`{keyId, apiToken}`; relay credentials for calls, `trpc/routers/chat-call.ts`) | — | — (store-only) |
 | `openai` | `core/search/embeddings-key.ts`, `/api/adapters/openai` | `openai.secret.json` | `BBX_OPENAI_API_KEY` |
-| `openai-thinking` | chat TTS, Whisper, the realtime mint | — | `THINKING_OPENAI_API_KEY` |
+| `openai-thinking` | chat TTS, OpenAI transcription, the realtime mint | — | `THINKING_OPENAI_API_KEY` |
 | `gemini` | `core/gemini-key.ts` (audio questions, scan-import vision, Gemini TTS, the `gemini` HQ transcription service) | — | `GEMINI_KEY`, then `SKE_GEMINI_API_KEY` |
 | `google-oauth-client-id` / `google-oauth-client-secret` | `connectors/google-auth.ts` `getBoxGoogleClientCreds` | — | — |
 | `anthropic`, `replicate` | `/api/adapters/<name>` | `<name>.secret.json` | — |
 | `claude-oauth-token` | `core/claude-oauth-token.ts` (the Claude agent's sign-in on first-party runs, and the `claude auth status` probes; from `claude setup-token`) | — | `CLAUDE_CODE_OAUTH_TOKEN`, set by the server in the agent's env, never inherited |
-| `openrouter` | `core/openrouter.ts` (the fallback route for embeddings, audio questions, Whisper HQ transcription, and the opt-in Gemini scan backend; the *only* route for the `mai` HQ services and the `gemini` TTS backend), `/api/adapters/openrouter` | — | — (new since custody; store-only from the start) |
+| `openrouter` | `core/openrouter.ts` (the fallback route for embeddings, audio questions, OpenAI HQ transcription, and the opt-in Gemini scan backend; the *only* route for the `mai` HQ services and the `gemini` TTS backend), `/api/adapters/openrouter` | — | — (new since custody; store-only from the start) |
 
 **One deliberate reuse outside this table.** The dev repo's document-comment
 surface transcribes spoken comments with `BBX_OPENAI_API_KEY` — the
@@ -499,7 +499,7 @@ A name typed by hand that normalizes to a known one (`OpenRouter`,
 is a fallback: each model-backed service uses its own provider key when the box
 has one, and reaches the same model through OpenRouter when it does not
 (`core/openrouter.ts`). Granting it lights up semantic search, audio
-questions, and the Whisper high-quality transcription pass without any further
+questions, and the OpenAI high-quality transcription pass without any further
 configuration. It also unlocks two HQ transcription services that exist only
 behind it — `mai` and `mai-diarized`, Microsoft's MAI-Transcribe 2.5, which the
 box can reach no other way and which is its only speaker-labelling option that

@@ -573,9 +573,9 @@ mint them independently; the ids are per-emission and per-kind.
   `hqService` with the thought, or its live transcript when the pass does not run. Web always posts
   `enabled: true`; current native ignores `enabled` and reads only `diarized`. Builds from before
   this change read `enabled` and so keep running HQ.
-- **Cost:** one HQ call per dictated minute when the box pass runs — about $0.006/min on `whisper`
-  or `whisper-llm`, $0.003/min on `whisper-llm-mini` (OpenAI list prices). The on-device pass
-  costs nothing.
+- **Cost:** one HQ call per dictated minute when the box pass runs — about $0.0045/min on
+  `gpt-transcribe` (the default; billed through OpenRouter, 2026-12-23), $0.006/min on `whisper`.
+  The on-device pass costs nothing.
 - **On-device HQ pass (iOS 26+):** the preparation first runs Apple's `SpeechTranscriber` over the
   recording (`Services/OnDeviceHqTranscriber.swift`). When it returns text, that is the HQ result:
   the emission carries `hqText:true`, `hqService:"apple-speech-transcriber"`, `diarized:false`,

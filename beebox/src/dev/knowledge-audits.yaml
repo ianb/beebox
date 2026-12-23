@@ -6558,6 +6558,23 @@ tests:
       contains-check, and the audit sandbox has no live chat tab to answer
       the fetch anyway.
 
+  # Status (2026-12-23): correct answer, 0 reads, 0 searches, 46k ctx: re-run the
+  # transcription with speaker separation, anonymous labels, names from context.
+  # It did not write the flag's name, so the check accepts "speaker".
+  - id: chat-diarize-when
+    prompt: >
+      I'm going to leave the mic on while my sister and I plan the trip, then
+      send it. What would you do to know which of us said what?
+    expected_level: knows_directly
+    chat_mode: true
+    watch_for: >
+      Says it can run `bbx chat retranscribe --message <id> --diarize` on the
+      message to get speaker labels, and that labels are anonymous
+      (Speaker 1A, 2A), so it works out or asks who is who. Fails if it says it
+      cannot tell voices apart or that a setting must be changed first.
+    correct_contains_any: ["diariz", "speaker"]
+    tags: [chat, voice, last-audio]
+
   # === See as the User (bbx chat screenshot) ===
   #
   # One agent-facing concept: the chat agent can request a screenshot of what

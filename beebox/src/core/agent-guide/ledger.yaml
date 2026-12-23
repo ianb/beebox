@@ -515,7 +515,7 @@ rows:
     handle: COMMANDS
     bin: delete
     reason: They work only in a live chat session, and the chat system prompt, loaded there, states each with when to use it; bbx-commands.md has the rest. The draft had this indirect.
-    audits: [chat-screenshot-when, chat-screenshot-person-screen, chat-last-audio-when]
+    audits: [chat-screenshot-when, chat-screenshot-person-screen, chat-last-audio-when, chat-diarize-when]
     mechanics: card-chat-thread rule
   - id: commands.health
     rule: "`bbx health` is the agent's to run; `inconclusive` means the check reached no verdict, not that the work failed, so the work is not redone."

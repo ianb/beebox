@@ -114,7 +114,7 @@ export async function transcribeCaptureClips(opts: {
         boxRoot,
       });
       // `wordTimestamps: true` is requested above, but not every service
-      // honors it (e.g. whisper-llm variants never return word timing) — the
+      // honors it (a service may return none for a clip) — the
       // return type reflects that reality with `words` genuinely optional
       // rather than asserting it away.
       const words = "words" in result ? result.words : undefined;

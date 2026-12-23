@@ -25,9 +25,10 @@
  * **Only the HQ pass routes here.** `transcribeAudio` — the capture and
  * transcribe-preaction path — can carry a `prompt` that biases the model toward
  * a card's existing content (Whisper's `prompt`, Voxtral's `context_bias`), and
- * OpenRouter's transcription request has no parameter for it. A dropped bias is
- * a quality regression nobody would see, so the batch path stays direct and
- * this one warns if a prompt ever reaches it.
+ * this route does not pass it on (OpenRouter lists a `prompt` parameter as of
+ * 2026-12-23; untested here). A dropped bias is a quality regression nobody
+ * would see, so the batch path stays direct and this one warns if a prompt
+ * ever reaches it.
  *
  * **The request is JSON, not multipart — but JSON is not size-unbounded.**
  * Measured 2026-09-10 against this same route: two synthetic two-voice WAVs
@@ -69,7 +70,7 @@ import type {
   WordTimestamp,
 } from "./core.js";
 import type { MaiHqService } from "./core.js";
-import { AUDIO_CONTENT_TYPES, type WhisperVariant } from "./whisper.js";
+import { AUDIO_CONTENT_TYPES, type OpenAiHqService } from "./whisper.js";
 
 /**
  * OpenRouter answered, but not with a transcript. Permanent: a response
@@ -160,10 +161,12 @@ interface OpenRouterSttModel {
  */
 const AZURE_DIARIZATION = { azure: { diarization: { enabled: true } } } as const;
 
-const OPENROUTER_STT_MODELS: Record<WhisperVariant | MaiHqService, OpenRouterSttModel> = {
+/** The HQ services this route serves: OpenAI's two as a fallback, MAI as its only route. */
+export type OpenRouterHqService = Exclude<OpenAiHqService, "gpt-diarized"> | MaiHqService;
+
+const OPENROUTER_STT_MODELS: Record<OpenRouterHqService, OpenRouterSttModel> = {
   whisper: { model: "openai/whisper-1", verbose: true },
-  "whisper-llm": { model: "openai/gpt-4o-transcribe", verbose: false },
-  "whisper-llm-mini": { model: "openai/gpt-4o-mini-transcribe", verbose: false },
+  "gpt-transcribe": { model: "openai/gpt-transcribe", verbose: false },
   mai: { model: "microsoft/mai-transcribe-2.5", verbose: true },
   "mai-diarized": { model: "microsoft/mai-transcribe-2.5", verbose: true, diarize: AZURE_DIARIZATION },
 };
@@ -209,7 +212,7 @@ function startsWith(audio: Buffer, magic: Buffer): boolean {
  * are already WAV or Ogg and pass through untouched.
  */
 export async function audioForModel(
-  variant: WhisperVariant | MaiHqService,
+  variant: OpenRouterHqService,
   { audio, filename }: { audio: Buffer; filename: string },
 ): Promise<{ data: Buffer; format: string }> {
   const format = audioFormatToken(filename);
@@ -222,7 +225,7 @@ export async function audioForModel(
 
 export async function transcribeAudioOpenRouter(
   apiKey: string,
-  { variant, ...params }: TranscribeAudioParams & { variant: WhisperVariant | MaiHqService },
+  { variant, ...params }: TranscribeAudioParams & { variant: OpenRouterHqService },
 ): Promise<TranscriptionResult | DetailedTranscriptionResult> {
   const { model, verbose, diarize } = OPENROUTER_STT_MODELS[variant];
   const diarization = diarize !== undefined;
@@ -231,8 +234,8 @@ export async function transcribeAudioOpenRouter(
   if (params.prompt !== undefined && params.prompt !== "" && !warnedAboutDroppedPrompt) {
     warnedAboutDroppedPrompt = true;
     console.warn(
-      "[transcription/openrouter] context-biasing prompt dropped: OpenRouter's transcription request has no " +
-        "prompt/context_bias parameter. Grant this box the provider's own key to keep the bias.",
+      "[transcription/openrouter] context-biasing prompt dropped: the OpenRouter route does not " +
+        "send one. Grant this box the provider's own key to keep the bias.",
     );
   }
 

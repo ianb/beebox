@@ -11,9 +11,8 @@
  *   model (Claude cannot listen to audio; Gemini can — see
  *   core/audio-question.ts), printing its answer.
  * - `bbx chat retranscribe` re-runs the recording through the HQ
- *   transcription pass (Whisper/Voxtral) — for when narration mode was off,
- *   so the message committed with the realtime transcript, and that
- *   transcript looks wrong.
+ *   transcription pass — for a message that kept its live transcript, or, with
+ *   `--diarize`, to learn who said what.
  *
  * Registered on the `bbx chat` command in chat.ts.
  */
@@ -26,10 +25,14 @@ import { askAudioQuestion } from "../../../core/audio-question.js";
 import { getGeminiApiKey } from "../../../core/gemini-key.js";
 import { routeVia } from "../../../core/openrouter.js";
 import {
+  loadTranscriptionConfig,
   transcribeAudioHq,
   HQ_TRANSCRIPTION_SERVICES,
   type HqTranscriptionService,
 } from "../../../core/transcription/dispatch/core.js";
+import { serviceCapabilities } from "../../../core/model-capabilities.js";
+import { pickDiarizingService } from "../../../core/transcription/diarizing-service.js";
+import { diarizedVariant } from "../../../shared/transcription-services.js";
 import { findBoxRoot } from "../../../lib/paths/core.js";
 import {
   audioExtension,
@@ -203,14 +206,41 @@ interface RetranscribeOptions {
   message?: string;
 }
 
+/** The speaker-labeling service `--diarize` means here; prints why and exits when there is none. */
+async function resolveDiarizingService(opts: {
+  label: string;
+  boxRoot: string | null;
+  requested: HqTranscriptionService | undefined;
+}): Promise<HqTranscriptionService> {
+  const { label, boxRoot, requested } = opts;
+  if (requested !== undefined) {
+    const variant = diarizedVariant(requested);
+    if (variant !== null) return variant;
+    console.error(`${label}: --service ${requested} cannot label speakers; leave --service out to let the box choose`);
+    process.exit(1);
+  }
+  if (boxRoot === null) {
+    console.error(`${label}: --diarize needs a box to find a key in; run it inside one`);
+    process.exit(1);
+  }
+  const { hqService } = await loadTranscriptionConfig(boxRoot);
+  const service = pickDiarizingService(hqService, (await serviceCapabilities(boxRoot)).hq);
+  if (service !== null) return service;
+  console.error(
+    `${label}: no key on this box reaches a service that labels speakers. `
+      + 'Ask the boxholder to grant the "openrouter", "mistral" or "openai-thinking" secret to this box',
+  );
+  process.exit(1);
+}
+
 export const retranscribeCommand = new Command("retranscribe")
   .description("Re-run a specific voice message (--message <id>, required unless --file is given) through high-quality transcription")
   .option("--service <name>", `HQ service to use: ${HQ_TRANSCRIPTION_SERVICES.join(", ")} (default: the box's hqService config)`)
-  .option("--diarize", "Label speakers in the output (uses Voxtral — the only HQ service with diarization)")
+  .option("--diarize", "Label who is speaking, with whichever service this box has a key for")
   .option("--file <path>", "Transcribe this audio file instead of fetching a voice message")
   .option("--message <id>", "The message-id (read off message-id=\"…\" on the <speech> wrapper of the message you mean) to fetch the recording for — required unless --file is given")
   .option("--timeout <seconds>", "How long to wait for a browser tab to answer (default 10)")
-  .option("--timestamps", "Request word-level timing and write it to a `<audio>.words.json` sidecar (voxtral/whisper/deepgram/mai/gemini only)")
+  .option("--timestamps", "Request word-level timing and write it to a `<audio>.words.json` sidecar (uses Whisper when the box's service returns none)")
   .action(async (options: RetranscribeOptions) => {
     const label = "bbx chat retranscribe";
     let service: HqTranscriptionService | undefined;
@@ -221,14 +251,8 @@ export const retranscribeCommand = new Command("retranscribe")
       }
       service = options.service;
     }
-    if (options.diarize === true) {
-      // --diarize asks for the capability; only Voxtral has it.
-      if (service !== undefined && service !== "voxtral" && service !== "voxtral-diarized") {
-        console.error(`${label}: --service ${service} does not support diarization (only voxtral does)`);
-        process.exit(1);
-      }
-      service = "voxtral-diarized";
-    }
+    const boxRoot = await findBoxRoot(process.cwd());
+    if (options.diarize === true) service = await resolveDiarizingService({ label, boxRoot, requested: service });
 
     let audio: Buffer;
     let filename: string;
@@ -269,7 +293,6 @@ export const retranscribeCommand = new Command("retranscribe")
       fetchedMessageId = fetched.messageId;
     }
 
-    const boxRoot = await findBoxRoot(process.cwd());
     try {
       const result = await transcribeAudioHq(
         {

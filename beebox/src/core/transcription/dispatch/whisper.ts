@@ -1,12 +1,13 @@
 /**
- * OpenAI's transcription endpoint — the `whisper` HQ variants, as a sibling of
- * `voxtral.ts` and `deepgram.ts` rather than a passenger in the dispatcher.
+ * OpenAI's transcription endpoint, as a sibling of `voxtral.ts` and
+ * `deepgram.ts` rather than a passenger in the dispatcher.
  *
- * Three models share one endpoint and differ in what they will answer with:
- * classic `whisper-1` returns `verbose_json` with duration, language, and
- * optional word timing, while the LLM audio models return plain `json` and
- * nothing else. The route through OpenRouter for the same three models lives in
- * `openrouter.ts`; `index.ts` picks between them.
+ * Three models share one endpoint and each takes its own response format:
+ * `whisper-1` returns `verbose_json` with duration, language, and optional
+ * word timing; `gpt-transcribe` refuses that format and returns `json` with
+ * the language and billed seconds; `gpt-4o-transcribe-diarize` returns
+ * `diarized_json`, whose segments each name a speaker. The first two are also
+ * reachable through OpenRouter (`openrouter.ts`); `core.ts` picks the route.
  */
 
 import ky, { isHTTPError } from "ky";
@@ -20,6 +21,7 @@ import type {
   TranscriptionError,
   TranscriptionResult,
 } from "./core.js";
+import { buildDiarizedText } from "../voxtral-text.js";
 import { readUpstreamErrorBody, truncateUpstreamBody } from "../upstream-body.js";
 
 const OPENAI_ENDPOINT = "https://api.openai.com/v1/audio/transcriptions";
@@ -63,27 +65,62 @@ class WhisperApiError extends Error implements TranscriptionError {
   }
 }
 
-/**
- * Map our HQ service identifiers to OpenAI model names. The classic
- * Whisper model (`whisper-1`) returns verbose_json with duration/language
- * and supports word timestamps. The newer LLM-based audio models
- * (`gpt-4o-transcribe`, `gpt-4o-mini-transcribe`) only support
- * `response_format: "json"` and don't return timestamps — same endpoint,
- * different request shape.
- */
-const OPENAI_WHISPER_MODELS = {
-  whisper: "whisper-1",
-  "whisper-llm": "gpt-4o-transcribe",
-  "whisper-llm-mini": "gpt-4o-mini-transcribe",
-} as const;
-export type WhisperVariant = keyof typeof OPENAI_WHISPER_MODELS;
-function isLlmWhisperVariant(variant: WhisperVariant): boolean {
-  return variant === "whisper-llm" || variant === "whisper-llm-mini";
+interface OpenAiModel {
+  model: string;
+  responseFormat: "verbose_json" | "json" | "diarized_json";
+  timeoutMs: number;
+}
+
+const OPENAI_MODELS = {
+  whisper: { model: "whisper-1", responseFormat: "verbose_json", timeoutMs: 120_000 },
+  "gpt-transcribe": { model: "gpt-transcribe", responseFormat: "json", timeoutMs: 120_000 },
+  // Takes about half the audio's length to answer (measured 2026-12-23), and
+  // `bbx chat retranscribe --file` sends a whole recording in one request.
+  "gpt-diarized": { model: "gpt-4o-transcribe-diarize", responseFormat: "diarized_json", timeoutMs: 600_000 },
+} as const satisfies Record<string, OpenAiModel>;
+export type OpenAiHqService = keyof typeof OPENAI_MODELS;
+
+const openAiTranscriptSchema = z.object({
+  text: z.string(),
+  duration: z.number().optional(),
+  language: z.string().optional(),
+  words: z.array(z.object({ word: z.string(), start: z.number(), end: z.number() })).optional(),
+  /** `gpt-transcribe` only: the languages it heard, most likely first. */
+  languages: z.array(z.object({ code: z.string() })).optional(),
+  usage: z.object({ seconds: z.number().optional() }).optional(),
+  /** `gpt-4o-transcribe-diarize` only. */
+  segments: z.array(z.object({ text: z.string(), speaker: z.string().optional() })).optional(),
+});
+
+/** Turn any of the three models' answers into the shape every caller handles. */
+export function shapeOpenAiResult(
+  body: unknown,
+  { variant, wordTimestamps }: { variant: OpenAiHqService; wordTimestamps: boolean },
+): TranscriptionResult | DetailedTranscriptionResult {
+  const parsed = openAiTranscriptSchema.parse(body);
+  const result = {
+    text: parsed.text,
+    duration: parsed.duration ?? parsed.usage?.seconds ?? 0,
+    language: parsed.language ?? parsed.languages?.[0]?.code ?? "",
+  };
+  if (variant === "gpt-diarized") {
+    // "@" is the letter before "A": the model's mark for speech it gave no one.
+    const segments = parsed.segments?.map(({ text, speaker }) => ({
+      text,
+      speaker_id: speaker === undefined || speaker === "@" ? null : speaker,
+    }));
+    const labeled = buildDiarizedText(segments);
+    return { ...result, text: labeled ?? result.text, diarized: labeled !== null };
+  }
+  if (wordTimestamps && parsed.words !== undefined) {
+    return { ...result, words: parsed.words } satisfies DetailedTranscriptionResult;
+  }
+  return result;
 }
 
 export async function transcribeAudioWhisper(
   params: TranscribeAudioParams,
-  opts?: { variant: WhisperVariant },
+  opts?: { variant: OpenAiHqService },
 ): Promise<TranscriptionResult | DetailedTranscriptionResult> {
   opts = opts ?? { variant: "whisper" };
   const { audioBuffer, filename, prompt, options } = params;
@@ -95,8 +132,8 @@ export async function transcribeAudioWhisper(
   if (!apiKey) {
     throw new MissingWhisperKeyError();
   }
-  const model = OPENAI_WHISPER_MODELS[opts.variant];
-  const isLlm = isLlmWhisperVariant(opts.variant);
+  const { model, responseFormat, timeoutMs } = OPENAI_MODELS[opts.variant];
+  const wordTimestamps = responseFormat === "verbose_json" && options?.wordTimestamps === true;
 
   // Detect content type from extension
   const ext = filename.split(".").pop()?.toLowerCase();
@@ -109,27 +146,23 @@ export async function transcribeAudioWhisper(
       file: { name: "file", filename, contentType, data: audioBuffer },
     },
     { kind: "field", field: { name: "model", value: model } },
-    // response_format field. LLM models only support `json`.
-    {
-      kind: "field",
-      field: { name: "response_format", value: isLlm ? "json" : "verbose_json" },
-    },
+    { kind: "field", field: { name: "response_format", value: responseFormat } },
   ];
 
-  // timestamp_granularities[] is whisper-1 only; the LLM models reject it.
-  if (!isLlm && options?.wordTimestamps) {
+  if (wordTimestamps) {
     parts.push({ kind: "field", field: { name: "timestamp_granularities[]", value: "word" } });
   }
-
-  // Add prompt if provided
-  if (prompt) {
+  // The diarizing model requires a chunking strategy past 30 s and refuses a prompt.
+  if (responseFormat === "diarized_json") {
+    parts.push({ kind: "field", field: { name: "chunking_strategy", value: "auto" } });
+  } else if (prompt) {
     parts.push({ kind: "field", field: { name: "prompt", value: prompt } });
   }
 
   const { body, boundary } = buildMultipartForm(parts);
 
   try {
-    const result = await ky
+    const answer = await ky
       .post(OPENAI_ENDPOINT, {
         body,
         headers: {
@@ -137,33 +170,10 @@ export async function transcribeAudioWhisper(
           "Content-Type": `multipart/form-data; boundary=${boundary}`,
         },
         retry: 2,
-        timeout: 120_000,
+        timeout: timeoutMs,
       })
-      .json<{
-        text: string;
-        duration?: number;
-        language?: string;
-        words?: Array<{ word: string; start: number; end: number }>;
-      }>();
-
-    if (!isLlm && options?.wordTimestamps && result.words) {
-      return {
-        text: result.text,
-        duration: result.duration ?? 0,
-        language: result.language ?? "",
-        words: result.words.map((w) => ({
-          word: w.word,
-          start: w.start,
-          end: w.end,
-        })),
-      } satisfies DetailedTranscriptionResult;
-    }
-
-    return {
-      text: result.text,
-      duration: result.duration ?? 0,
-      language: result.language ?? "",
-    };
+      .json<unknown>();
+    return shapeOpenAiResult(answer, { variant: opts.variant, wordTimestamps });
   } catch (error) {
     if (isTranscriptionError(error)) {
       throw error;

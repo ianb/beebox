@@ -5,7 +5,7 @@
 // one normalized shape. These tests cover the translation into the result every
 // transcription caller already handles — no network, just the shaper.
 //
-// Two kinds of service arrive here: the Whisper family, for which OpenRouter is a
+// Two kinds of service arrive here: `whisper` and `gpt-transcribe`, for which OpenRouter is a
 // fallback, and MAI-Transcribe-2 (`mai`, `mai-diarized`), which has no other route
 // at all. Voxtral is deliberately absent — measured against the live API,
 // OpenRouter's `voxtral-mini-transcribe` refuses `verbose_json` and cannot
@@ -25,11 +25,12 @@ import { classifyHqError } from "../../../../src/core/voice-recording/classify.j
 
 // ## Which HQ services route here at all
 //
-// Voxtral stays on Mistral and Gemini on its own key; everything else reaches
+// Voxtral stays on Mistral, Gemini on its own key, and OpenAI's speaker-labeling
+// model on the direct route; everything else reaches
 // OpenRouter one way or another.
 void test("Voxtral stays on Mistral; everything else reaches OpenRouter one way or another.", async (t) => {
   const routable = HQ_TRANSCRIPTION_SERVICES.filter(hqRoutesThroughOpenRouter);
-  t.check(routable.join(","), "whisper,whisper-llm,whisper-llm-mini,mai,mai-diarized");
+  t.check(routable.join(","), "gpt-transcribe,whisper,mai,mai-diarized");
 });
 
 // The MAI pair is not a fallback but a requirement — those two have no direct arm,

@@ -45,7 +45,7 @@ void test("An authenticated non-owner is refused, and nothing is written", async
 
   t.check(await attempt(() => caller(boxRoot, { authed: true }).setService({ service: "deepgram" })), "THREW:FORBIDDEN");
   t.check(await attempt(() => caller(boxRoot, { authed: true }).setHqService({ hqService: "voxtral" })), "THREW:FORBIDDEN");
-  t.check(await caller(boxRoot, { authed: true }).config(), { service: "voxtral", hqService: "whisper" });
+  t.check(await caller(boxRoot, { authed: true }).config(), { service: "voxtral", hqService: "gpt-transcribe" });
 
   // ## The owner repoints it, and the change lands on disk
 
