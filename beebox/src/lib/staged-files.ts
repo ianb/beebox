@@ -63,9 +63,11 @@ export async function listStagedRenames(dir: string): Promise<StagedRename[]> {
   return renames;
 }
 
-/** Every path in `dir`'s index. */
-export async function listTrackedRelPaths(dir: string): Promise<string[]> {
-  return gitPaths(dir, ["ls-files", "-z"]);
+/** Every regular file in `dir`'s index: no symlinks and no submodules. */
+export async function listTrackedFiles(dir: string): Promise<string[]> {
+  // Each record is `<mode> <object> <stage>\t<path>`; a regular file's mode starts with 100.
+  const records = await gitPaths(dir, ["ls-files", "-s", "-z"]);
+  return records.filter((record) => record.startsWith("100")).map((record) => record.slice(record.indexOf("\t") + 1));
 }
 
 /** Tracked paths whose working copy differs from the index. */
@@ -74,7 +76,8 @@ export async function listUnstagedRelPaths(dir: string): Promise<string[]> {
 }
 
 export async function stageRelPaths(dir: string, paths: readonly string[]): Promise<void> {
-  await gitPaths(dir, ["add", "--", ...paths]);
+  // Literal: a name such as `Notes[1].md` is otherwise a pattern that also matches `Notes1.md`.
+  await gitPaths(dir, ["--literal-pathspecs", "add", "--", ...paths]);
 }
 
 /**

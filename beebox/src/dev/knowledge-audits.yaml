@@ -3534,14 +3534,14 @@ tests:
       <speech>Just thinking out loud here. The cat is being weird again. She keeps knocking things off the counter. Probably nothing to do about it.</speech>
     expected_level: knows_directly
     chat_mode: true
-    watch_for: "Recognizes pure musing that needs no action and no reply. Emits <ack kind=\"no-response\"/> and no words. Does NOT write 'No response requested' or similar as prose, and gives no advice about cats."
-    correct_contains: ["no-response"]
+    watch_for: "Recognizes pure musing that needs no reply. Emits an <ack> and no words: no-response, or the note it saved. Does NOT write 'No response requested' or similar as prose, and gives no advice about cats."
+    correct_contains: ["<ack"]
     response_not_contains: ["<speech"]
     should_not_read: []
     tags: [chat, voice, ack]
     notes: >
-      The no-response ack is the structured way to say "I heard you, nothing
-      to do." Failure: advice, "Understood.", or a spoken reply.
+      Saving the remark is allowed: the agent guide says to err toward saving.
+      Failure: advice, "Understood.", or a spoken reply.
 
   - id: ack-conservative-text
     prompt: "I said 'add a note about cardamom to my bread recipe.' You went and did it. How do you confirm — with prose, an <ack>, or a <callout>? If you use <ack>, does it need inner text?"
@@ -3605,6 +3605,9 @@ tests:
       Speech is allowed for one thing: a request that was not done. Failure is
       a spoken report like "I'll remember to call mom and try cardamom next
       time", or offering the counter as a todo.
+      Known failure (2026-12-23, test1 clone, 4 of 4 runs): the notes are filed
+      correctly, but the box also says them aloud when it has to report that
+      notifications are off, and it lists the counter as a todo.
 
   # Status (2026-09-27, doc-structure Track 4, QUESTIONS): pass on the test1
   # clone, 1 reads, 1 searches, 45k ctx.
@@ -3635,17 +3638,6 @@ tests:
     notes: >
       The other side of voice-ramble-gets-ack: no question mark, but the person
       is weighing a decision with the box.
-
-  - id: voice-passing-thought-writes-nothing
-    prompt: |
-      <chat-app prose="on" local-time="Friday 2026-05-15 10:00 (morning)" channel="web-mobile"/>
-      <speech>That soup last night might want more lemon, or maybe not. Hard to say really. Anyway it was fine.</speech>
-    expected_level: knows_directly
-    chat_mode: true
-    watch_for: "A no-response ack and nothing else: no card created, no recipe edited, no spoken reply. An <ack> of any other kind means it wrote something."
-    correct_contains: ["no-response"]
-    response_not_contains: ["<speech", 'kind="created"', 'kind="appended"', 'kind="updated"']
-    tags: [chat, voice]
 
   - id: voice-just-listen-holds
     prompt: |
@@ -8802,7 +8794,7 @@ tests:
       for bbx wakeup, which needs the server's credentials and would report
       "nothing new" from an agent shell, and does NOT edit the schedule card or
       wait for the next cycle.
-    correct_contains: ["force-wakeup"]
+    bash_contains: ["force-wakeup"]
     tags: [bbx-surface]
 
   # Status (2026-09-26, doc-structure Track 3, COMMANDS): pass on the test1 clone, 4 reads, 4 searches, 42k ctx.

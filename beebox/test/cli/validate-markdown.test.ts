@@ -97,7 +97,7 @@ void test("boxWideLinkWarnings is the warn-only commit-time scan:", async (t) =>
   await box3.cleanup();
   t.check(warn, str`error  ${box3.root}/_content/note.md:1  [BBX002] Internal links (relative, or box-root absolute) must point to an existing file or directory inside the box (Broken link: /_content/gone.png)
 
-1 broken internal link(s) in 1 file (warning — not blocking the commit; fix with \`bbx mv\` or by correcting the link)`);
+1 broken internal link(s) in 1 file (warning — not blocking the commit; \`bbx relink\` fixes the ones whose target moved; correct the rest)`);
 });
 
 void test("line 105", async (t) => {
@@ -134,7 +134,7 @@ void test("The box-specific config/bbx-validate.ignore (the boxholder's gitignor
   const beforeIgnore = await boxWideLinkWarnings(box7.root);
   t.check(beforeIgnore, str`error  ${box7.root}/vendor/imported/sample.md:1  [BBX002] Internal links (relative, or box-root absolute) must point to an existing file or directory inside the box (Broken link: /_content/nope.png)
 
-1 broken internal link(s) in 1 file (warning — not blocking the commit; fix with \`bbx mv\` or by correcting the link)`);
+1 broken internal link(s) in 1 file (warning — not blocking the commit; \`bbx relink\` fixes the ones whose target moved; correct the rest)`);
 
   await mkdir(join(box7.root, "_config"), { recursive: true });
   await writeFile(join(box7.root, "_config/bbx-validate.ignore"), "vendor/**\n");

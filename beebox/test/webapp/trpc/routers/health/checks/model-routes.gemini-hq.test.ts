@@ -37,7 +37,7 @@ void test("Gemini HQ with only an OpenRouter key: the key check fails, the route
     { ok: check.ok, message: check.message, routeSaysGeminiOnly: routes[0]?.message.includes("HQ transcription (gemini) → Gemini only") },
     {
       ok: false,
-      message: "No key for gemini, so voice messages from the browser are sent with the rough live text. Grant the \"gemini\" secret to this box, or choose another service",
+      message: "No key for gemini, so voice messages from the browser are sent with the rough live text, or with no text when live text is off. Grant the \"gemini\" secret to this box, or choose another service",
       routeSaysGeminiOnly: true,
     },
   );
@@ -56,7 +56,7 @@ void test("The default service is usable with an OpenRouter key alone", async (t
     {
       name: "hq-transcription",
       ok: false,
-      message: "No key for gpt-transcribe, so voice messages from the browser are sent with the rough live text. Grant the \"openai-thinking\" or \"openrouter\" secret to this box, or choose another service",
+      message: "No key for gpt-transcribe, so voice messages from the browser are sent with the rough live text, or with no text when live text is off. Grant the \"openai-thinking\" or \"openrouter\" secret to this box, or choose another service",
       severity: "warning",
     },
     { name: "hq-transcription", ok: true, message: "Voice messages are transcribed by gpt-transcribe", severity: "warning" },

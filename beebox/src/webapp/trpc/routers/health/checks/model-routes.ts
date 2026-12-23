@@ -20,7 +20,7 @@ import type { HealthCheck } from "../router.js";
 
 /**
  * Can the box make the transcript a voice message is sent with? Without it the
- * message goes out with the rough live text, and nothing else says so. This is
+ * message goes out with the rough live text, if there is any, and nothing else says so. This is
  * what the box can do: a recent iPhone may make the transcript itself, no key
  * needed.
  */
@@ -33,7 +33,7 @@ export async function hqTranscriptionCheck(boxRoot: string): Promise<HealthCheck
     ok: usable,
     message: usable
       ? `Voice messages are transcribed by ${hqService}`
-      : `No key for ${hqService}, so voice messages from the browser are sent with the rough live text. Grant the ${keys} secret to this box, or choose another service`,
+      : `No key for ${hqService}, so voice messages from the browser are sent with the rough live text, or with no text when live text is off. Grant the ${keys} secret to this box, or choose another service`,
     severity: "warning",
   };
 }
