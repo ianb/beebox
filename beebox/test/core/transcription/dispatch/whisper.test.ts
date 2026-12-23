@@ -7,6 +7,8 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { shapeOpenAiResult } from "../../../../src/core/transcription/dispatch/whisper.js";
+import { extractHqErrorInput } from "../../../../src/core/transcription/dispatch/core.js";
+import { classifyHqError } from "../../../../src/core/voice-recording/classify.js";
 import { wordTimedHqService } from "../../../../src/shared/transcription-services.js";
 
 void test("gpt-transcribe reports its language and billed seconds", (t) => {
@@ -58,4 +60,17 @@ void test("Whisper keeps word timings when asked, and stands in for the models w
   });
   t.check((["gpt-transcribe", "gpt-diarized", "voxtral", "mai"] as const).map(wordTimedHqService), ["whisper", "whisper", "voxtral", "mai"]);
   t.end();
+});
+
+void test("a null detail is absent, and an answer without text fails for good", async (t) => {
+  const opts = { variant: "gpt-transcribe", wordTimestamps: false } as const;
+  t.check(shapeOpenAiResult({ text: "Hi.", language: null, usage: null }, opts), { text: "Hi.", duration: 0, language: "" });
+  const failure = ((): unknown => {
+    try {
+      return shapeOpenAiResult({ text: null }, opts);
+    } catch (e) {
+      return e;
+    }
+  })();
+  t.check(classifyHqError(extractHqErrorInput(failure)), "permanent");
 });

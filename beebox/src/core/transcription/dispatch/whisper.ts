@@ -47,6 +47,16 @@ class WhisperNetworkError extends Error implements TranscriptionError {
   }
 }
 
+/** A successful answer without usable text. Asking again would not change it. */
+class OpenAiTranscriptionShapeError extends Error implements TranscriptionError {
+  readonly permanent = true;
+  readonly code = "bad_response_shape";
+  constructor(cause: z.ZodError) {
+    super(`OpenAI transcription response is unusable: ${z.prettifyError(cause)}`, { cause });
+    this.name = "OpenAiTranscriptionShapeError";
+  }
+}
+
 class WhisperApiError extends Error implements TranscriptionError {
   readonly permanent: boolean;
   readonly code: string;
@@ -82,14 +92,14 @@ export type OpenAiHqService = keyof typeof OPENAI_MODELS;
 
 const openAiTranscriptSchema = z.object({
   text: z.string(),
-  duration: z.number().optional(),
-  language: z.string().optional(),
-  words: z.array(z.object({ word: z.string(), start: z.number(), end: z.number() })).optional(),
+  duration: z.number().nullish(),
+  language: z.string().nullish(),
+  words: z.array(z.object({ word: z.string(), start: z.number(), end: z.number() })).nullish(),
   /** `gpt-transcribe` only: the languages it heard, most likely first. */
-  languages: z.array(z.object({ code: z.string() })).optional(),
-  usage: z.object({ seconds: z.number().optional() }).optional(),
+  languages: z.array(z.object({ code: z.string() })).nullish(),
+  usage: z.object({ seconds: z.number().nullish() }).nullish(),
   /** `gpt-4o-transcribe-diarize` only. */
-  segments: z.array(z.object({ text: z.string(), speaker: z.string().optional() })).optional(),
+  segments: z.array(z.object({ text: z.string(), speaker: z.string().nullish() })).nullish(),
 });
 
 /** Turn any of the three models' answers into the shape every caller handles. */
@@ -97,7 +107,8 @@ export function shapeOpenAiResult(
   body: unknown,
   { variant, wordTimestamps }: { variant: OpenAiHqService; wordTimestamps: boolean },
 ): TranscriptionResult | DetailedTranscriptionResult {
-  const parsed = openAiTranscriptSchema.parse(body);
+  const { data: parsed, error } = openAiTranscriptSchema.safeParse(body);
+  if (parsed === undefined) throw new OpenAiTranscriptionShapeError(error);
   const result = {
     text: parsed.text,
     duration: parsed.duration ?? parsed.usage?.seconds ?? 0,
@@ -107,12 +118,12 @@ export function shapeOpenAiResult(
     // "@" is the letter before "A": the model's mark for speech it gave no one.
     const segments = parsed.segments?.map(({ text, speaker }) => ({
       text,
-      speaker_id: speaker === undefined || speaker === "@" ? null : speaker,
+      speaker_id: speaker === "@" ? null : speaker ?? null,
     }));
     const labeled = buildDiarizedText(segments);
     return { ...result, text: labeled ?? result.text, diarized: labeled !== null };
   }
-  if (wordTimestamps && parsed.words !== undefined) {
+  if (wordTimestamps && parsed.words) {
     return { ...result, words: parsed.words } satisfies DetailedTranscriptionResult;
   }
   return result;

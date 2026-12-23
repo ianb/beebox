@@ -25,14 +25,16 @@ import { askAudioQuestion } from "../../../core/audio-question.js";
 import { getGeminiApiKey } from "../../../core/gemini-key.js";
 import { routeVia } from "../../../core/openrouter.js";
 import {
+  defaultHqService,
   loadTranscriptionConfig,
-  transcribeAudioHq,
   HQ_TRANSCRIPTION_SERVICES,
   type HqTranscriptionService,
 } from "../../../core/transcription/dispatch/core.js";
 import { serviceCapabilities } from "../../../core/model-capabilities.js";
 import { pickDiarizingService } from "../../../core/transcription/diarizing-service.js";
-import { diarizedVariant } from "../../../shared/transcription-services.js";
+import { transcribeWholeRecording } from "../../../core/voice-recording/whole-recording.js";
+import { resolveChatSessionId } from "../../../core/chat/session/id-file.js";
+import { diarizedVariant, isDiarizedHqService } from "../../../shared/transcription-services.js";
 import { findBoxRoot } from "../../../lib/paths/core.js";
 import {
   audioExtension,
@@ -167,7 +169,8 @@ export const askAboutAudioCommand = new Command("ask-about-audio")
       // The system's own transcript rides along automatically so the model
       // can flag transcription flaws; an explicit --transcript wins.
       transcript = transcript ?? fetched.text;
-      fetchedSessionId = fetched.sessionId;
+      // A recording made before its new chat had an id names no session.
+      fetchedSessionId = fetched.sessionId ?? (await resolveChatSessionId({ waitMs: 0 }));
       fetchedMessageId = fetched.messageId;
     }
 
@@ -251,6 +254,11 @@ export const retranscribeCommand = new Command("retranscribe")
       }
       service = options.service;
     }
+    // No service's answer carries both: word timing would replace the labels.
+    if (options.timestamps === true && (options.diarize === true || (service !== undefined && isDiarizedHqService(service)))) {
+      console.error(`${label}: --timestamps cannot be combined with speaker labels; run it once for each`);
+      process.exit(1);
+    }
     const boxRoot = await findBoxRoot(process.cwd());
     if (options.diarize === true) service = await resolveDiarizingService({ label, boxRoot, requested: service });
 
@@ -289,40 +297,42 @@ export const retranscribeCommand = new Command("retranscribe")
       audioPath = path.resolve(filename);
       recordedAt = fetched.recordedAt;
       realtimeTranscript = fetched.text;
-      fetchedSessionId = fetched.sessionId;
+      // A recording made before its new chat had an id names no session.
+      fetchedSessionId = fetched.sessionId ?? (await resolveChatSessionId({ waitMs: 0 }));
       fetchedMessageId = fetched.messageId;
     }
 
     try {
-      const result = await transcribeAudioHq(
-        {
-          audioBuffer: audio,
-          filename,
-          ...(boxRoot !== null ? { boxRoot } : {}),
-          ...(options.timestamps === true ? { options: { wordTimestamps: true } } : {}),
-        },
-        { service },
-      );
-      console.log(result.text.trim());
+      const wordTimestamps = options.timestamps === true;
+      const box = boxRoot === null ? {} : { boxRoot };
+      const result = await transcribeWholeRecording({
+        audio,
+        filename,
+        service: service ?? (await defaultHqService({ ...box, options: { wordTimestamps } })),
+        boxRoot: boxRoot ?? undefined,
+        sessionId: fetchedSessionId,
+        wordTimestamps,
+      });
+      console.log(result.text);
 
       // When asked, write word-level timing to a sidecar next to the audio
       // rather than inlining it into the transcript body.
       let sidecarPath: string | null = null;
       if (options.timestamps === true) {
-        if ("words" in result && result.words.length > 0) {
+        if (result.words !== null) {
           sidecarPath = `${audioPath}.words.json`;
           await fs.writeFile(sidecarPath, JSON.stringify(result.words, null, 2) + "\n");
         } else {
-          console.error(`${label}: --timestamps requested but service ${result.service ?? service ?? "(box default)"} returned no word timing`);
+          console.error(`${label}: --timestamps requested but service ${result.service} returned no word timing`);
         }
       }
 
       // Footer: what produced this, and the realtime transcript it replaces
       // so the caller can see what the live pass got wrong.
       for (const line of retranscriptionFooter({
-        service: result.service ?? service,
+        service: result.service,
         language: result.language,
-        diarized: result.diarized === true,
+        diarized: result.diarized,
         sidecarPath,
         recordedAt,
         realtimeTranscript,
@@ -334,9 +344,9 @@ export const retranscribeCommand = new Command("retranscribe")
       const report = buildRetranscriptionReport({
         sessionId: fetchedSessionId,
         messageId: fetchedMessageId,
-        newText: result.text.trim(),
+        newText: result.text,
         service: result.service,
-        diarized: result.diarized === true,
+        diarized: result.diarized,
         recordedAt,
       });
       if (report !== null) await postAudioReviewReport(report);

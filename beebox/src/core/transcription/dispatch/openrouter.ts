@@ -265,7 +265,7 @@ export async function transcribeAudioOpenRouter(
     throw new OpenRouterNetworkError(errorMessage(error));
   }
 
-  return shapeOpenRouterResult(body, { diarization, wordTimestamps });
+  return shapeOpenRouterResult(body, { diarization, wordTimestamps, segmented: verbose });
 }
 
 interface ParsedSegment {
@@ -288,7 +288,12 @@ interface ParsedSegment {
  */
 export function shapeOpenRouterResult(
   body: unknown,
-  { diarization, wordTimestamps }: { diarization: boolean; wordTimestamps: boolean },
+  { diarization, wordTimestamps, segmented }: {
+    diarization: boolean;
+    wordTimestamps: boolean;
+    /** False for a model that answers with plain text, which is already spaced and is kept as it is. */
+    segmented?: boolean;
+  },
 ): TranscriptionResult | DetailedTranscriptionResult {
   if (!isRecord(body)) throw new OpenRouterTranscriptionShapeError({ missing: "object" });
   throwIfErrorEnvelope(body);
@@ -327,7 +332,7 @@ export function shapeOpenRouterResult(
     );
   }
   const labeledText = diarization ? buildDiarizedText(segments) : null;
-  const text = labeledText ?? joinSegmentTexts(segments) ?? repairMissingSentenceSpaces(rawText);
+  const text = labeledText ?? joinSegmentTexts(segments) ?? (segmented === false ? rawText : repairMissingSentenceSpaces(rawText));
   return { text, duration, language, ...(diarization && { diarized: labeledText !== null }) };
 }
 

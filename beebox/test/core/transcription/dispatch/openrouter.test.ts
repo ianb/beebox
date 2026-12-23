@@ -290,3 +290,8 @@ void test("An error carried in a 200 response is read as its status", async (t) 
     classification: "transient",
   });
 });
+
+void test("GPT Transcribe's plain text is kept as it is, so an address is not split", async (t) => {
+  const body = { text: "Open example.com. Then stop." };
+  t.check(shapeOpenRouterResult(body, { diarization: false, wordTimestamps: false, segmented: false }).text, "Open example.com. Then stop.");
+});

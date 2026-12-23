@@ -287,7 +287,7 @@ export async function transcribeAudioHq(
   return { ...result, service };
 }
 
-async function defaultHqService({ boxRoot, options }: TranscribeAudioParams): Promise<HqTranscriptionService> {
+export async function defaultHqService({ boxRoot, options }: Pick<TranscribeAudioParams, "boxRoot" | "options">): Promise<HqTranscriptionService> {
   const { hqService } = await loadTranscriptionConfig(boxRoot);
   return options?.wordTimestamps === true ? wordTimedHqService(hqService) : hqService;
 }
