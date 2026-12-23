@@ -100,9 +100,18 @@ export type ImportedViewMeta = z.infer<typeof importedViewMetaSchema>;
 
 /**
  * The import outcome: the metadata, a description of the export that failed
- * validation, or null when compiling or importing failed.
+ * validation, the error the module threw on import, or null when the import
+ * timed out or could not run. A timeout is separate because the module may be
+ * fine on a machine that is slow right now.
  */
-export type ImportedViewMetaResult = { meta: ImportedViewMeta } | { invalid: string } | null;
+export type ImportedViewMetaResult = { meta: ImportedViewMeta } | { invalid: string } | { threw: string } | null;
+
+/** The message line of a thrown error's stack, without the frames under it. */
+function thrownMessage(stderr: string): string {
+  const lines = stderr.trim().split("\n");
+  const firstFrame = lines.findIndex((line) => line.trimStart().startsWith("at "));
+  return (firstFrame === -1 ? lines : lines.slice(0, firstFrame)).join("\n");
+}
 
 /** Run the runner script against `moduleUrl` in a killable child with a timeout. Never rejects. */
 function runInSubprocess(dir: string, moduleUrl: string): Promise<ImportedViewMetaResult> {
@@ -114,11 +123,20 @@ function runInSubprocess(dir: string, moduleUrl: string): Promise<ImportedViewMe
       killSignal: "SIGKILL",
     });
     let stdout = "";
+    let stderr = "";
+    child.stderr.on("data", (chunk: Buffer) => {
+      stderr += chunk.toString();
+    });
     child.stdout.on("data", (chunk: Buffer) => {
       stdout += chunk.toString();
     });
     child.on("error", () => resolve(null));
     child.on("close", (code) => {
+      // The runner sets exit code 1 itself after a throw; a kill has no code.
+      if (code === 1 && stderr !== "") {
+        resolve({ threw: thrownMessage(stderr) });
+        return;
+      }
       if (code !== 0) {
         resolve(null);
         return;
@@ -140,9 +158,9 @@ function runInSubprocess(dir: string, moduleUrl: string): Promise<ImportedViewMe
 
 /**
  * Compile-then-import a view's node-target output in a subprocess and
- * return its metadata exports, which export failed validation, or null if
- * compiling or importing failed (including a timeout) — the caller degrades
- * to a filename + error marker, never throws.
+ * return its metadata exports, which export failed validation, what the module
+ * threw, or null for a timeout — the caller degrades to a filename + error
+ * marker, never throws.
  */
 export async function importViewMetadata(nodeOutput: string, host: ViewHostContext): Promise<ImportedViewMetaResult> {
   const mod = await writeNodeViewModule(nodeOutput, host);

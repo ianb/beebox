@@ -13,6 +13,8 @@ import { Notice } from "./ui/Notice";
 interface Props {
   children: React.ReactNode;
   onRetry?: () => void;
+  /** Told of each error caught, with React's component stack. */
+  onError?: (error: Error, componentStack: string) => void;
   /**
    * Bumped by the host each time it reloads the view module. A change clears a
    * latched error so the freshly-reloaded module (e.g. a view the box just
@@ -36,6 +38,7 @@ export class ViewErrorBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
     console.error("View render error:", error, info.componentStack);
+    this.props.onError?.(error, info.componentStack ?? "");
   }
 
   componentDidUpdate(prevProps: Props): void {

@@ -304,6 +304,12 @@ Field conventions and published methods, not one project's idea. One line each, 
 - **What we took:** named waves of time with a period, low and high values; here in seconds with a phase.
 - **Where it landed:** `dapple/src/core/motion/wave.ts`
 
+### Errors a view hits in the browser, from Pi Roam
+
+- **Source:** [earendil-works/pi](https://github.com/earendil-works/pi), `apps/roam` (MIT).
+- **What we took:** the approach, no code: a browser error is mapped to the first line of the author's own code, repeats are merged, and new code clears the list, so the agent can read what people hit.
+- **Where it landed:** `beebox/src/webapp/views/view-errors.ts`
+
 ## Licensed assets we redistribute
 
 Code dependencies are not listed; their licenses travel in `node_modules`. This section is for assets we redistribute and display, where the license asks for a credit a person can find.

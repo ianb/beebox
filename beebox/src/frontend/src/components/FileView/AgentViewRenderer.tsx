@@ -32,6 +32,7 @@ import {
 } from "../../lib/view-host";
 import { type NavigateHint, type ViewTarget } from "../../lib/view-url";
 import { viewSlugFromSourcePath } from "../../lib/view-source-path";
+import { listenForViewErrors, reportViewError } from "../../lib/view-error-report";
 import { type ViewState } from "../../lib/view-url";
 import type { ViewHistory, ViewLayout } from "@core/views/types.js";
 import { useViewHistory } from "../../hooks/useViewHistory";
@@ -194,6 +195,8 @@ interface ViewModule {
   description?: string;
   dependencies?: string[];
   layout?: ViewLayout;
+  /** Set in place of a view that does not load: why (`buildErrorModule`). */
+  viewError?: string;
 }
 
 interface CardsPayload {
@@ -243,7 +246,7 @@ export function AgentViewRenderer({ slug: rawSlug, embedded, viewMode, params, v
   // mounted view, which keeps its React state and its scroll position. The
   // view gets the params its cards were loaded for, so new params never arrive
   // with the old params' cards.
-  const [loadedModule, setLoadedModule] = useState<{ slug: string; mod: ViewModule } | null>(null);
+  const [loadedModule, setLoadedModule] = useState<{ slug: string; version: string; mod: ViewModule } | null>(null);
   const [loadedCards, setLoadedCards] = useState<{ slug: string; params: Record<string, string>; cards: ViewCard[]; files: ViewFile[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const mod = loadedModule?.slug === slug ? loadedModule.mod : null;
@@ -262,19 +265,21 @@ export function AgentViewRenderer({ slug: rawSlug, embedded, viewMode, params, v
   const apiBase = getApiBase();
 
   const loadModule = useCallback(async () => {
+    versionRef.current = Date.now();
+    const version = String(versionRef.current);
     try {
-      versionRef.current = Date.now();
       // eslint-disable-next-line no-restricted-syntax -- dynamic import of a box-compiled, agent-authored view module; there is no static type for arbitrary runtime-loaded JS, so this boundary cast is unavoidable.
       const imported = await import(
-        /* @vite-ignore */ `${apiBase}/views/${slug}/module.js?v=${versionRef.current}`
+        /* @vite-ignore */ `${apiBase}/views/${slug}/module.js?v=${version}`
       ) as ViewModule;
-      setLoadedModule({ slug, mod: imported });
-      setError(null);
+      setLoadedModule({ slug, version, mod: imported });
+      setError(imported.viewError === undefined ? null : `This view does not load, so it cannot show this card.\n\n${imported.viewError}`);
       // Bump *after* the new module is in so the boundary's reset and the
       // fixed component land in the same render — bumping before the await
       // would reset against the still-broken module and immediately re-throw.
       setReloadSeq((n) => n + 1);
     } catch (e) {
+      reportViewError(e, { slug, version, kind: "load" });
       setError(errorMessage(e));
     }
   }, [apiBase, slug]);
@@ -299,7 +304,7 @@ export function AgentViewRenderer({ slug: rawSlug, embedded, viewMode, params, v
 
   // Both loaders catch their own errors into `error`. The module reloads only
   // for a new slug; new params refetch only the cards.
-  useEffect(() => { void loadModule(); }, [loadModule]);
+  useEffect(() => { listenForViewErrors(); void loadModule(); }, [loadModule]);
   useEffect(() => { void loadCards(); }, [loadCards]);
 
 
@@ -381,7 +386,11 @@ export function AgentViewRenderer({ slug: rawSlug, embedded, viewMode, params, v
 
   return (
     <div className="bbx-card-view" data-view-layout={layout} data-view-embedded={embedded || undefined}>
-      <ViewErrorBoundary onRetry={() => void loadModule()} resetKey={reloadSeq}>
+      <ViewErrorBoundary
+        onRetry={() => void loadModule()}
+        onError={(e, componentStack) => { reportViewError(e, { slug, version: loadedModule?.version ?? "", kind: "render", componentStack }); }}
+        resetKey={reloadSeq}
+      >
         <ViewHostProvider value={viewHost}>
           <Component
             cards={cards}

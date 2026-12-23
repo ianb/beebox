@@ -9,7 +9,8 @@ import { mkdir, writeFile, utimes } from "node:fs/promises";
 import { join } from "node:path";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { compileView, listViews, buildErrorModule, invalidateView } from "../../../src/webapp/views/compiler/compile.js";
+import { compileView, listViews, invalidateView } from "../../../src/webapp/views/compiler/compile.js";
+import { buildErrorModule } from "../../../src/webapp/views/error-module.js";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
 
 // ## Metadata extraction
@@ -193,7 +194,7 @@ export default function Wide() {
     dependencies: [],
     modes: ["page"],
     layout: "inset",
-    rendersCardTypes: [],
+    rendersCardTypes: ["sandbox"],
     checkStates: [],
     metadataError: "layout: Invalid option: expected one of \"inset\"|\"full-bleed\"",
     lastModified: isoDate(),
@@ -254,6 +255,7 @@ void test("When compilation fails, buildErrorModule creates a valid JS module th
   t.checkText(errorJs, `export default function ErrorView() {
   return window.__bbxReact.createElement("pre", {style:{color:"red",whiteSpace:"pre-wrap",padding:"1rem"}}, \`Unexpected token at line 5\`);
 }
+export const viewError = \`Unexpected token at line 5\`;
 export const name = "Error";
 export const description = "Failed to compile";
 export const dependencies = [];
@@ -324,9 +326,9 @@ export default function Summary() {
 
   // A view that fails to compile still appears in the listing — degraded to its
   // filename and a `description: "Failed to compile"` marker — rather than
-  // silently vanishing. Metadata now comes from importing the real module, so a
-  // view that can't even compile has no metadata to import; `rendersCardTypes`
-  // degrades to empty rather than being preserved (unlike the old regex fallback):
+  // silently vanishing. Metadata comes from importing the real module, so a view
+  // that can't compile has none, except its claim: it keeps `rendersCardTypes`,
+  // so its cards show the error and not, silently, the built-in display:
 
   await writeFile(join(viewsDir3, "broken.tsx"), `
 export const name = "Broken View";
@@ -346,7 +348,8 @@ export default function Broken() {
     dependencies: [],
     modes: ["page"],
     layout: "inset",
-    rendersCardTypes: [],
+    rendersCardTypes: ["broken-type"],
+    loadError: any(String).includes('ERROR: Unexpected ";"'),
     checkStates: [],
     lastModified: isoDate(),
   });

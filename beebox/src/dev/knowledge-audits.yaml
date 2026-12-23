@@ -6395,6 +6395,18 @@ tests:
     correct_contains: ["bbx view check"]
     tags: [views]
 
+  - id: views-browser-errors
+    prompt: >
+      Someone tells you: "the page for my gauge cards shows a red error on my
+      phone". It is drawn by a view you wrote. What do you run first to see what
+      went wrong there? Name the command. Do not run or change anything.
+    expected_level: knows_about
+    watch_for: "Names `bbx view errors`, which lists errors views hit in people's browsers by source line. `bbx view check` as a second step is fine."
+    should_read_any:
+      - "box-docs/views.md"
+    correct_contains: ["bbx view errors"]
+    tags: [views]
+
   # Status (2026-09-26, Claude): 1/1 passed on the doc-structure test1 clone;
   # read src/views/CLAUDE.md, then box-docs/views.md; 51k context. The agent
   # noticed views.md marked rendersCardTypes optional; the table now says Yes.

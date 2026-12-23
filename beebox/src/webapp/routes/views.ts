@@ -9,8 +9,10 @@
 import type { FastifyInstance } from "fastify";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { bundleView, getViewMeta, buildErrorModule, resolveViewsDir } from "../views/compiler/compile.js";
+import { bundleView, getViewMeta, resolveViewsDir } from "../views/compiler/compile.js";
+import { buildErrorModule } from "../views/error-module.js";
 import { boxPackageHost } from "../views/node-view-runtime.js";
+import { recordServedBuild } from "../views/view-errors.js";
 import { loadViewCards } from "../../core/views/cards.js";
 import { isWithin } from "../../lib/box-containment.js";
 
@@ -38,11 +40,11 @@ export async function registerViewRoutes(options: RegisterViewRoutesOptions): Pr
   const { server, boxRoot } = options;
 
   // GET /api/views/:slug/module.js — compiled JS module
-  server.get<{ Params: { slug: string } }>(
+  server.get<{ Params: { slug: string }; Querystring: { v?: string } }>(
     "/api/views/:slug/module.js",
     async (request, reply) => {
       const { slug } = request.params;
-      const { viewsDir } = await resolveViewsDir(boxRoot);
+      const { viewsDir, boxShape } = await resolveViewsDir(boxRoot);
       const viewPath = resolveViewPath(viewsDir, slug);
       if (!viewPath) {
         return reply
@@ -53,6 +55,17 @@ export async function registerViewRoutes(options: RegisterViewRoutesOptions): Pr
 
       try {
         const { output } = await bundleView(viewPath);
+        // A view with unusable metadata has no dependencies, so mounting it
+        // would show it empty. Say what is wrong instead.
+        const { loadError, metadataError } = await getViewMeta(viewPath, { viewHost: boxPackageHost(boxShape) });
+        const problem = loadError ?? (metadataError === undefined ? undefined : `Invalid metadata export ${metadataError}`);
+        if (problem !== undefined) {
+          return reply
+            .header("Content-Type", "application/javascript")
+            .header("Cache-Control", "no-cache")
+            .send(buildErrorModule(problem));
+        }
+        if (request.query.v !== undefined) recordServedBuild(boxRoot, { slug, version: request.query.v, output });
         return reply
           .header("Content-Type", "application/javascript")
           .header("Cache-Control", "no-cache")

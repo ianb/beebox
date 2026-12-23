@@ -1,0 +1,74 @@
+// # The claim of a view that does not load
+//
+// A view claims card types with `rendersCardTypes`. When an edit breaks it, it
+// keeps the claim, so its cards show the error. The last version that loaded
+// decides; a server that never saw one reads the source text.
+
+import { test } from "tap";
+import "@ianbicking/tap-check/tap";
+import { any } from "@ianbicking/tap-check/check";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { makeTmpBox } from "../../helpers/test-helpers.js";
+import { getViewMeta } from "../../../src/webapp/views/compiler/compile.js";
+import { readLiteralListExport } from "../../../src/webapp/views/compiler/claim.js";
+
+const BROKEN_BODY = "export default function V() { return <div; }\n";
+const WORKING_BODY = "export default function V() { return <div>ok</div>; }\n";
+
+void test("only a plain list of string literals is read from source", (t) => {
+  const read = (source: string) => readLiteralListExport(source, "rendersCardTypes");
+  t.check(read(`export const name = "x";\nexport const rendersCardTypes: string[] = [\n  "recipe",\n  'menu',\n];\n${BROKEN_BODY}`), ["recipe", "menu"]);
+  t.check(read("export const rendersCardTypes = [];"), []);
+  // A computed or half-written list is not guessed at.
+  t.check(read('export const rendersCardTypes = [RECIPE, "menu"];'), null);
+  t.check(read('export const rendersCardTypes = ["recipe", "me];'), null);
+  t.check(read('// export const rendersCardTypes = ["recipe"];'), null);
+  t.end();
+});
+
+void test("a view keeps its claim while it is broken", async (t) => {
+  const box = await makeTmpBox({ deps: true });
+  t.teardown(() => box.cleanup());
+  await mkdir(join(box.root, "src", "views"), { recursive: true });
+  await mkdir(join(box.root, "src", "lib"), { recursive: true });
+  const claimOf = async (file: string, source: string) => {
+    const viewPath = join(box.root, "src", "views", file);
+    await writeFile(viewPath, source);
+    const { rendersCardTypes, modes, loadError, metadataError } = await getViewMeta(viewPath);
+    return { rendersCardTypes, modes, problem: loadError ?? metadataError };
+  };
+
+  // Never seen working: the source text says.
+  t.check(await claimOf("fresh.tsx", `export const modes = ["page", "strip"];\nexport const rendersCardTypes = ["gauge"];\n${BROKEN_BODY}`), {
+    rendersCardTypes: ["gauge"], modes: ["page", "strip"], problem: any(String).includes("ERROR"),
+  });
+
+  // Seen working: a computed claim is kept, and a broken edit takes no new cards.
+  const computed = 'export const rendersCardTypes = ["rec" + "ipe"];\n';
+  t.check(await claimOf("recipe.tsx", computed + WORKING_BODY), { rendersCardTypes: ["recipe"], modes: ["page"], problem: undefined });
+  t.check(await claimOf("recipe.tsx", `export const rendersCardTypes = ["note"];\n${BROKEN_BODY}`), {
+    rendersCardTypes: ["recipe"], modes: ["page"], problem: any(String).includes("ERROR"),
+  });
+
+  // A throw on import and a bad export keep it too.
+  t.check(await claimOf("recipe.tsx", `${computed}throw new Error("no window here");\n${WORKING_BODY}`), {
+    rendersCardTypes: ["recipe"], modes: ["page"], problem: "Error: no window here",
+  });
+  t.check(await claimOf("recipe.tsx", `${computed}export const layout = "wide";\n${WORKING_BODY}`), {
+    rendersCardTypes: ["recipe"], modes: ["page"], problem: any(String).includes("layout: "),
+  });
+
+  // A module that hangs on import would freeze the page, so it gets no cards.
+  t.check(await claimOf("hangs.tsx", `export const rendersCardTypes = ["recipe"];\nwhile (true) {}\n${WORKING_BODY}`), {
+    rendersCardTypes: [], modes: ["page"], problem: undefined,
+  });
+
+  // Fixing only an imported file is seen, though the view's own source is unchanged.
+  const helper = join(box.root, "src", "lib", "unit.ts");
+  const importing = `import { unit } from "../lib/unit.ts";\nexport const rendersCardTypes = [unit];\n${WORKING_BODY}`;
+  await writeFile(helper, "export const unit = ;\n");
+  t.check(await claimOf("unit.tsx", importing), { rendersCardTypes: [], modes: ["page"], problem: any(String).includes("ERROR") });
+  await writeFile(helper, 'export const unit = "gram";\n');
+  t.check(await claimOf("unit.tsx", importing), { rendersCardTypes: ["gram"], modes: ["page"], problem: undefined });
+});
