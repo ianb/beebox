@@ -19,11 +19,11 @@ const lastClaims = new Map<string, ViewClaim>();
 
 /**
  * The two exports a claim is made of, as a whole list written in place: a
- * `["recipe"].slice(1)` is not one.
+ * `["recipe"].slice(1)` is not one, on one line or two.
  */
 const LIST_EXPORTS = {
-  rendersCardTypes: /^[\t ]*export\s+const\s+rendersCardTypes\s*(?::[^\n=]+)?=\s*\[([^\]]*)](?:\s*as\s+const)?[\t ]*(?:;|$)/m,
-  modes: /^[\t ]*export\s+const\s+modes\s*(?::[^\n=]+)?=\s*\[([^\]]*)](?:\s*as\s+const)?[\t ]*(?:;|$)/m,
+  rendersCardTypes: /^[\t ]*export\s+const\s+rendersCardTypes\s*(?::[^\n=]+)?=\s*\[([^\]]*)](?:\s*as\s+const)?[\t ]*(?:;|$(?!\s*[(.?[]))/m,
+  modes: /^[\t ]*export\s+const\s+modes\s*(?::[^\n=]+)?=\s*\[([^\]]*)](?:\s*as\s+const)?[\t ]*(?:;|$(?!\s*[(.?[]))/m,
 };
 
 /**

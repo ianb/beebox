@@ -477,16 +477,8 @@ export async function resolveViewsDir(boxRoot: string): Promise<{ viewsDir: stri
  */
 export async function listViews(boxRoot: string): Promise<ViewMeta[]> {
   const { viewsDir, boxShape } = await resolveViewsDir(boxRoot);
-  try {
-    await fs.access(viewsDir);
-  } catch (_e) {
-    // fs.access throwing means the box has no views dir — a box with no
-    // views is normal, so return an empty list. The error carries no
-    // actionable info beyond "directory absent".
-    return [];
-  }
-
   const viewHost = boxPackageHost(boxShape);
+  // A box with no views directory is normal: the glob finds nothing there.
   const files = await glob("*.tsx", { cwd: viewsDir });
   forgetMissingClaims(viewsDir, files);
   const metas: ViewMeta[] = [];

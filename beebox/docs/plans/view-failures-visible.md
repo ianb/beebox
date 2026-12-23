@@ -73,6 +73,14 @@ found while fixing them: a page that was disconnected during the fix kept the
 notice. Actual size: source and tests about 1,000 changed lines, over the
 estimate because of the tests and these fixes.
 
+**Second diff review:** six findings. Four fixed: a drawing error stayed after a
+fix made while the page was disconnected; a reload for one view could replace
+another just selected; a removed views directory left its claims behind; a list
+computed over two lines was read as literal. Two accepted, because the worst result
+is a lost or outdated line in the agent's error list: a report that races an edit
+can drop newer reports, and a view broken and then restored to the same code can
+list its earlier error again.
+
 ## Stated preferences this plan trades against
 
 - The developer: "sure, do [both issues] here", after the offer "keeps the view's

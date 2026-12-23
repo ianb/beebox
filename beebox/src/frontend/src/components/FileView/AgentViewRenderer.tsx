@@ -261,6 +261,8 @@ export function AgentViewRenderer({ slug: rawSlug, embedded, viewMode, params, v
   // error — a runtime-throwing view that the box then fixes recovers on its own
   // reload instead of staying stuck until a manual Retry.
   const [reloadSeq, setReloadSeq] = useState(0);
+  // The mounted module threw while drawing; ViewErrorBoundary shows it.
+  const drawingFailed = useRef(false);
 
   const apiBase = getApiBase();
 
@@ -275,6 +277,7 @@ export function AgentViewRenderer({ slug: rawSlug, embedded, viewMode, params, v
       ) as ViewModule;
       // A slower load of an older edit must not replace a newer one.
       if (String(versionRef.current) !== version) return;
+      drawingFailed.current = false;
       setLoadedModule({ slug, version, mod: imported });
       setError(imported.viewError === undefined ? null : `This view does not load, so it cannot show this card.\n\n${imported.viewError}`);
       // Bump *after* the new module is in so the boundary's reset and the
@@ -326,13 +329,16 @@ export function AgentViewRenderer({ slug: rawSlug, embedded, viewMode, params, v
   // Cards come before the module: a broken view selects no cards, so its fixed
   // version would otherwise mount with none.
   const reloadView = useCallback(async () => {
+    const before = versionRef.current;
     await loadCards({ refetch: true });
+    // A module load began meanwhile: it is as new as this one, or for another view.
+    if (versionRef.current !== before) return;
     await loadModule();
   }, [loadCards, loadModule]);
   // While an error shows, a refresh tries the whole view again. The edit that
   // fixed it may have come while this page was disconnected.
   const failed = error !== null;
-  const refreshCards = useCallback(() => { void (failed ? reloadView() : loadCards({ refetch: true })); }, [failed, loadCards, reloadView]);
+  const refreshCards = useCallback(() => { void (failed || drawingFailed.current ? reloadView() : loadCards({ refetch: true })); }, [failed, loadCards, reloadView]);
   const cardsChanged = useCallback((event: RealtimeEvent) => {
     const fileChange = busEventData(event, "file-change");
     if (!fileChange) return false;
@@ -402,7 +408,7 @@ export function AgentViewRenderer({ slug: rawSlug, embedded, viewMode, params, v
     <div className="bbx-card-view" data-view-layout={layout} data-view-embedded={embedded || undefined}>
       <ViewErrorBoundary
         onRetry={() => void loadModule()}
-        onError={(e, componentStack) => { reportViewError(e, { slug, version: loadedModule?.version ?? "", kind: "render", componentStack }); }}
+        onError={(e, componentStack) => { drawingFailed.current = true; reportViewError(e, { slug, version: loadedModule?.version ?? "", kind: "render", componentStack }); }}
         resetKey={reloadSeq}
       >
         <ViewHostProvider value={viewHost}>

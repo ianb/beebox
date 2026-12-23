@@ -25,6 +25,8 @@ void test("only a plain list of string literals is read from source", (t) => {
   t.check(read('export const rendersCardTypes = [RECIPE, "menu"];'), null);
   t.check(read('export const rendersCardTypes = ["recipe", "me];'), null);
   t.check(read('export const rendersCardTypes = ["recipe"].slice(1);'), null);
+  t.check(read('export const rendersCardTypes = ["recipe"]\n  .slice(1);'), null);
+  t.check(read('export const rendersCardTypes = ["recipe"]\nexport const x = 1;'), ["recipe"]);
   t.check(read('// export const rendersCardTypes = ["recipe"];'), null);
   t.end();
 });
@@ -66,6 +68,14 @@ void test("a view keeps its claim while it is broken", async (t) => {
   await listViews(box.root);
   t.check(await claimOf("recipe.tsx", `export const rendersCardTypes = ["menu"];\n${BROKEN_BODY}`), {
     rendersCardTypes: ["menu"], modes: ["page"], problem: any(String).includes("ERROR"),
+  });
+
+  // The same when the whole directory went.
+  await rm(join(box.root, "src", "views"), { recursive: true });
+  t.check(await listViews(box.root), []);
+  await mkdir(join(box.root, "src", "views"));
+  t.check(await claimOf("recipe.tsx", `export const rendersCardTypes = ["recipe"];\n${BROKEN_BODY}`), {
+    rendersCardTypes: ["recipe"], modes: ["page"], problem: any(String).includes("ERROR"),
   });
 
   // A module that hangs on import would freeze the page, so it gets no cards.
