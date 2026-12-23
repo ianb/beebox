@@ -97,3 +97,17 @@ gains `grant` and `revoke`, or the hub (which already owns the master store)
 does the store edit and asks the helper only to install the box's copy.
 Each box's Admin page then links to the management plane for anything
 machine-wide, and keeps its box-scoped view.
+
+## An agent at this level, and the container refactor (2026-12-22)
+
+The developer wants
+[a management agent above the boxes](2026-12-22-management-agent-above-the-boxes.md)
+that can go into a box and fix it, and says it ties into a refactor of the box
+container that includes secret management. This management plane is the closest
+existing issue to that refactor. Two things to settle together:
+
+- Whether the agent acts only through this plane's fixed operations. Repair needs
+  more than those: reading a box's files and changing them.
+- Whether the agent may use the secret operations. It reads box content, which
+  can carry text written to steer it, so a limit to granting names without
+  reading values may not be enough.
