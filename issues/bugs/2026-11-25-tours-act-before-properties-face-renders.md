@@ -115,3 +115,24 @@ with no System theme section. No landing in the last 14 days changed
 `SystemThemePicker.tsx` or the "Use default" / "Use box default" labels.
 Artifacts: `beebox/test/tours/.artifacts/card-themes/2026-12-16T22-37-31-218Z/`
 and `beebox/test/tours/.artifacts/system-themes/2026-12-16T22-38-18-168Z/`.
+
+## 2026-12-23 (tour check run run-20261223-164004): fixed in the tours
+
+Measured in the running app: the Appearance section is absent when the
+"Properties" click returns and appears about 180 ms later. The tour's next
+command ran before that. Opened after the face renders, "Change" shows the
+System theme section and "Use box default", so the app is correct.
+
+`beebox/test/tours/properties-face.ts` now holds bounded waits (5 seconds) that
+`card-themes` and `system-themes` use: for the Appearance section, for the card
+to turn back to its front, and for a button to hold still before a click. A wait
+that runs out records nothing, so the expectation after it still fails if the
+face never renders. No expectation changed.
+
+`card-themes` then walked all 16 checkpoints with no findings, twice in a row.
+`system-themes` walked with no findings once. Artifacts:
+`beebox/test/tours/.artifacts/card-themes/2026-12-23T22-56-07-325Z/` and
+`beebox/test/tours/.artifacts/system-themes/2026-12-23T22-53-54-475Z/`.
+
+The `theme-studio` heading race noted on 2026-12-02 is a different step and was
+not changed: it missed once this run and passed on the re-run.

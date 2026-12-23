@@ -25,3 +25,8 @@ settings. The tour check found no landing that explains it.
 
 The screenshot review of `nav-pages/2026-12-16T22-32-52-764Z/chat.mobile.png`
 saw the chat view, not Settings. If the next run shows the same, close this.
+
+## 2026-12-23 (tour check run run-20261223-164004)
+
+`beebox/test/tours/.artifacts/nav-pages/2026-12-23T22-44-17-403Z/chat.mobile.png`
+shows the chat view again, the second run in a row.

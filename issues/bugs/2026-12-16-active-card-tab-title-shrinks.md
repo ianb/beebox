@@ -34,3 +34,11 @@ tab label.
 
 The artifacts directory is not committed; re-run `bin/tour nav-pages` to
 reproduce.
+
+## Re-encounter, 2026-12-23 (tour check run run-20261223-164004)
+
+Same at both viewports. On a phone it starts at three tabs: `nav-pages`
+`settings.mobile.png` shows "History", "Storage", "S…". On desktop,
+`history`, `storage`, `settings` and `admin` show one or two letters for the
+active tab. The priority may be stale. Artifacts:
+`beebox/test/tours/.artifacts/nav-pages/2026-12-23T22-44-17-403Z/`.

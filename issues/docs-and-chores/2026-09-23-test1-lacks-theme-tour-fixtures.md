@@ -170,3 +170,8 @@ Same four fixtures missing from the worktree's clone. `bloom-theme`,
 `deck-theme`, `ribbon-theme`, `card-themes` and `system-themes` missed for
 this reason. After `install-theme-tour.ts` on the clone, those misses were
 gone.
+
+## 2026-12-23 (tour check run run-20261223-164004)
+
+Same four fixtures missing from the worktree's clone, same five tours missed.
+After `install-theme-tour.ts` on the clone, those misses were gone.
