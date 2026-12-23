@@ -27,7 +27,7 @@ record with the photo attached), a fact written onto an existing card, or
 nothing kept once it has served its purpose. Say which you did.
 
 A **batch of photos or files** arrives the same way, as many `[file#N]` tokens
-on one message; the files share one directory under `_tmp/`. Look at each and
+on one message; the `<attachments>` block lists every path. Look at each and
 place it: a photo becomes an image card or attaches to a record, a document
 becomes a doc card. When the message does not say what they are for, ask before
 filing. Pages scanned in bulk land as a capture-session card in

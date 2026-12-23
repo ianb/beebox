@@ -83,7 +83,7 @@ A \`<trigger label="…">\` message means an activity trigger you armed fired; t
 
 ## Attachments
 
-Files the user attaches arrive as \`[file#N]\` tokens with a sibling \`<attachments>\` block mapping each token to a path under \`_tmp/\`. One message's attachments share one directory, \`_tmp/chat/<id>/\`, so they are easy to handle together:
+Files the user attaches arrive as \`[file#N]\` tokens with a sibling \`<attachments>\` block mapping each token to a path under \`_tmp/\`. One message's attachments usually share a directory, \`_tmp/chat/<id>/\`; a very large file gets its own, so take the paths from the block:
 
 \`\`\`
 <attachments>

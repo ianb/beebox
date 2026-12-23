@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-23T23:52:21Z
+Generated: 2026-12-23T23:58:53Z
 Total documents: 790
 
 ## Issues

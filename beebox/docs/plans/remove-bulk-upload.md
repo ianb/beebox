@@ -16,9 +16,9 @@ removes the pipeline.
 **State on 2026-12-23.** Tracks 1 and 2 are done: the iPhone attaches a large
 pick to the message
 ([NativeComposerView.swift](../../../ios-app/BeeBox/Views/NativeComposerView.swift))
-and has one send check. It has not been tried on a real phone. Track 3 is still
-to do: the server still accepts bulk uploads, on purpose, until the new build is
-on every phone in use.
+and has one send check. It has not been tried on a real phone. Track 3 is
+written on the branch and not landed. Once it is live, a phone on an older build
+gets a 404 when it picks more than three photos, and keeps the text.
 
 **Issues addressed:**
 `issues/closed/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md`,
