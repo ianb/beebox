@@ -47,7 +47,7 @@ test("docsOnly is an iff over every path", () => {
   // A docs directory inside a source or test tree holds code, not doc assets.
   assert.equal(isDocsOnly(["beebox/src/connectors/google-drive/handlers/docs/handler.ts"]), false);
   assert.equal(isDocsOnly(["beebox/test/connectors/google-drive/handlers/docs/whitespace.test.ts"]), false);
-  assert.equal(isDocsOnly(["beebox/docs/user-stories/catalog/2026-08-21.jsonl", "docs/diagram.svg"]), true);
+  assert.equal(isDocsOnly(["beebox/docs/reports/data.jsonl", "docs/diagram.svg"]), true);
   assert.equal(isDocsOnly(["beebox/docs/render.ts"]), false);
 });
 

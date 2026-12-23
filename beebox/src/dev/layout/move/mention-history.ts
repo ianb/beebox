@@ -12,7 +12,6 @@ const HISTORY_DOC_DIRS = [
   "beebox/docs/implemented-plans/",
   "beebox/docs/unimplemented-plans/",
   "beebox/docs/reports/",
-  "beebox/docs/user-stories/catalog/",
   "issues/closed/",
 ];
 

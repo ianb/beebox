@@ -44,7 +44,7 @@ export interface MentionAnnotateResult {
 
 // Mirrors `doc-check.ts`'s `FROZEN_SCAN_PREFIXES`: point-in-time snapshots
 // whose old-path mentions are frozen on purpose, not decayed references.
-const FROZEN_ANNOTATE_PREFIXES = ["beebox/docs/reports/", "beebox/docs/user-stories/catalog/"];
+const FROZEN_ANNOTATE_PREFIXES = ["beebox/docs/reports/"];
 
 // Mirrors `doc-check.ts`'s `GENERATED_NO_SCAN`: emitted output that quotes
 // other files' content verbatim; regenerate it instead of annotating it.

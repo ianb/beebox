@@ -65,7 +65,7 @@ relative to the doc's directory, its package root, `beebox/`, or the monorepo
 root. Placeholders (`<x>`, `*`, `{}`, `...`), fenced code, gitignored paths,
 and box-facing docs (`docs/box/`) are skipped, and a `:line` suffix is
 ignored. Historical records (implemented and unimplemented plans, reports,
-user-story catalogs, closed issues, `research/`, changelogs) are exempt. A
+closed issues, `research/`, changelogs) are exempt. A
 plan or issue path whose file moved to another lifecycle directory (plans to
 `implemented-plans/`, an issue to `issues/closed/`) is a fixable finding when
 exactly one plan or issue file has its basename; two matches are reported.

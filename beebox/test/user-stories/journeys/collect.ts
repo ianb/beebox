@@ -13,7 +13,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { loadavg } from "node:os";
 import { join } from "node:path";
 
-import { readJson } from "../../../src/scripts/user-stories/json-io.ts";
+import { readJson } from "./json-io.ts";
 import { agentTiming, type TurnDetail } from "./agent-time.ts";
 import { JOURNEY_WORK as WORK, liveRuns } from "./provisioning.ts";
 

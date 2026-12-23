@@ -51,17 +51,13 @@ const ALLOWED_BROKEN = new Set([
 
 // Frozen point-in-time snapshots: their refs were valid at freeze time and
 // are not maintained.
-const BROKEN_EXEMPT_PREFIXES = ["docs/reports/", "docs/user-stories/catalog/"];
+const BROKEN_EXEMPT_PREFIXES = ["docs/reports/"];
 
 const ORPHAN_EXEMPT_PREFIXES = [
   "docs/plans/",
   "docs/implemented-plans/",
   "docs/unimplemented-plans/",
   "docs/reports/",
-  // Dated user-story catalogs: same frozen-snapshot category as reports/. Their
-  // verification prose quotes code identifiers ("MAP.md", "path.md") that the
-  // ref extractor cannot tell from links.
-  "docs/user-stories/catalog/",
 ];
 
 // Every tracked .md in the monorepo (repo-relative POSIX paths).

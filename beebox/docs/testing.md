@@ -55,7 +55,6 @@ reason with its tests.
 | Lima VM (example: [TURN installer smoke](../deploy/server-bin/bbx-turn-install.smoke.sh)) | Does a systemd unit, root helper, cgroup limit, or Linux GPU path behave? Use Lima where a script assumes Docker; `limactl list` shows existing VMs. | no | minutes |
 | [Field tests](testing/field-testing.md) | Is it discoverable and usable end to end, through the real UI? | no | expensive; on demand |
 | [Card validator hook](cards/validation.md) | Does a card still validate after an agent edit? Runs on its own during agent sessions. | blocks bad commits | automatic |
-| [User-stories catalog](user-stories/README.md) | What can the software actually do? Claims read from the source by agents, each verified by a different agent than the one that wrote it. | no | many model turns |
 
 ## Choosing an instrument
 

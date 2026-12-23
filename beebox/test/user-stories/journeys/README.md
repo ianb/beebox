@@ -1,9 +1,8 @@
 # Journeys
 
 A journey is one person with one goal from their own life, and whether they can get
-there. The [capability catalog](../../../docs/user-stories/catalog/2026-08-21.md) next door answers "does the
-product do X"; this answers "can someone actually use it for something they wanted",
-which is a different question and the catalog is structurally blind to it.
+there. A test answers "does the product do X"; this answers "can someone actually use it
+for something they wanted".
 
 Design and rationale: [`docs/plans/user-story-journeys.md`](../../../docs/plans/user-story-journeys.md).
 

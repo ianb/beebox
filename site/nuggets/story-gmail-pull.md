@@ -1,5 +1,5 @@
 ---
-source: beebox/docs/user-stories/catalog/2026-06-26.md
+source: beebox/docs/reports/2026-06-26-user-story-excerpts.md
 span: "As a box user, I want to pull incoming emails from Gmail into my box's inbox, so that I can process them locally as cards alongside my other work."
 status: excerpt
 ---

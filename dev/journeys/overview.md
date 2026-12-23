@@ -6,7 +6,7 @@ Sources: [the design plan](../../beebox/docs/plans/user-story-journeys.md), [the
 
 ## 1. What a journey is for
 
-The capability catalog of 2026-08-21 holds 649 statements of the form "the product can do X". The plan opens by naming what that cannot see: "It has no notion of a person with a motive." A journey is "a goal from someone's life with a reason attached, because the reason decides what a good outcome looks like." An agent with a browser plays that person, knowing one sentence ("an AI-powered app for organizing your life") and no product words, walks a fresh box for an evening's worth of actions, and writes notes in character. A second pass turns the notes into verified findings and issues.
+The capability catalog of 2026-08-21 (removed on 2026-12-23) held 649 statements of the form "the product can do X". The plan opens by naming what that cannot see: "It has no notion of a person with a motive." A journey is "a goal from someone's life with a reason attached, because the reason decides what a good outcome looks like." An agent with a browser plays that person, knowing one sentence ("an AI-powered app for organizing your life") and no product words, walks a fresh box for an evening's worth of actions, and writes notes in character. A second pass turns the notes into verified findings and issues.
 
 The plan's central prediction is that the usual outcome is not wrong behavior but "data turns up and the box has no shape to put it in", which it calls the ordinary condition of a box that has not been taught anything. So the reader watches whether the box notices, asks, proposes a shape, or files the thing somewhere generic.
 

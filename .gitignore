@@ -86,17 +86,10 @@ dev/apps/story-eval/runs/
 /exhibits
 
 # User-story working files: journey-walk runs in journeys/ (walker notes, shots,
-# before/after snapshots; beebox/test/user-stories/journeys/README.md) and the
-# discovery pipeline's intermediates in discovery/ (beebox/docs/user-stories/README.md).
+# before/after snapshots; beebox/test/user-stories/journeys/README.md).
 # Kept outside beebox/ because a box's node_modules/beebox links into it and the
 # box agent must not read them.
 /user-stories-work/
-
-# Workflow scripts, built from the `.ts` sources beside them by
-# `beebox/src/scripts/user-stories/build-workflows.ts`. The Workflow tool parses
-# plain JavaScript and cannot import anything, so the runnable form has to be
-# `.mjs`; only the TypeScript is committed (and dist/ above already covers the
-# build output). Build before invoking one.
 
 # Journey assets. Photographs are committed once compressed (a few hundred KB of
 # webp) so a journey is self-contained and runnable from a clean checkout.
