@@ -28,3 +28,11 @@ agent that suspects the server. Watching for the directory's creation would fix
 the two known cases with no command. One does not replace the other.
 
 Related: [a stale server schema shows nowhere](../bugs/2026-12-21-server-schema-staleness-invisible-to-agents.md).
+
+**From Pi Roam (2026-12-22).** Roam's agent makes its edits live with one
+command, and the answer says what each running process loaded and what failed,
+with file and line ([research](../../research/pi-roam/self-change.md)). For Bee
+Box the same shape could close this issue and the related one together: a command
+asks the running server to reload the box's schemas, then prints for each file
+the version loaded, whether it matches the disk, and any error. It fails plainly
+when no server answers. Edits would still go live on save.

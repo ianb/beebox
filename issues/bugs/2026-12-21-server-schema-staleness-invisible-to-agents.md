@@ -32,3 +32,7 @@ agent would need a command that asks the server and not its own process. Which
 command does that, and what it says when no server runs, is not decided.
 
 Related: [no way to force a schema reload](../features/2026-12-21-agent-forces-schema-reload.md).
+
+**From Pi Roam (2026-12-22).** One command could both reload and report; the
+sketch is on [the reload issue](../features/2026-12-21-agent-forces-schema-reload.md).
+Roam also keeps the last record on disk, so the answer survives a restart.

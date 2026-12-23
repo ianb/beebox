@@ -44,3 +44,10 @@ is valid at a sibling's port. A unit host mints one per box
 Done when schemas load outside the process that holds the credentials, or the
 boxholder accepts the remaining routes under the trust model and
 `docs/security-report.md` says so.
+
+**A second reason (2026-12-22), from the Pi Roam research.** The same placement
+is a stability risk. A schema whose top-level code never finishes would block the
+server, and the next start would load it again. Nothing was run to confirm this.
+Roam has the same weakness with plugin server code, and has no way to start
+without it ([research](../../research/pi-roam/self-change.md)). Loading schemas
+in a child process with a time limit would remove both problems.
