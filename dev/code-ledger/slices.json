@@ -1,0 +1,511 @@
+{
+ "commit": "0bf3514e565a486bdc04a578b3a09815dc242a63",
+ "root": "beebox",
+ "slices": [
+  {
+   "id": "connectors",
+   "title": "Google connectors and connector base",
+   "include": [
+    "beebox/src/connectors/",
+    "beebox/src/google/",
+    "beebox/src/connector.ts",
+    "beebox/src/connectors.ts",
+    "beebox/src/connector-activity/"
+   ]
+  },
+  {
+   "id": "core-chat",
+   "title": "Chat engine: sessions, transcripts, quick chat, chat search",
+   "include": [
+    "beebox/src/core/chat/",
+    "beebox/src/core/chat-search/",
+    "beebox/src/core/quick-capture/"
+   ]
+  },
+  {
+   "id": "core-flat",
+   "title": "Single files directly in src/core",
+   "include": [
+    "beebox/src/core/*"
+   ]
+  },
+  {
+   "id": "core-agent",
+   "title": "Agent runtime, generated guidance, secrets, retrospectives",
+   "include": [
+    "beebox/src/core/agent/",
+    "beebox/src/core/agent-guide/",
+    "beebox/src/core/docs-gen/",
+    "beebox/src/core/provider-env/",
+    "beebox/src/core/script-env/",
+    "beebox/src/core/secrets/",
+    "beebox/src/core/judgment/",
+    "beebox/src/core/retro/",
+    "beebox/src/core/external/",
+    "beebox/src/core/mobile/"
+   ]
+  },
+  {
+   "id": "core-box",
+   "title": "Box lifecycle, backup, annex, commands, events",
+   "include": [
+    "beebox/src/core/box/",
+    "beebox/src/core/box-backup/",
+    "beebox/src/core/box-growth/",
+    "beebox/src/core/box-inventory/",
+    "beebox/src/core/annex/",
+    "beebox/src/core/migrations/",
+    "beebox/src/core/event-bus/",
+    "beebox/src/core/plugins/",
+    "beebox/src/core/commands/"
+   ]
+  },
+  {
+   "id": "core-jobs",
+   "title": "Schedules, procedures, triage, triggers, reactor, todos",
+   "include": [
+    "beebox/src/core/schedule/",
+    "beebox/src/core/procedure/",
+    "beebox/src/core/triage/",
+    "beebox/src/core/triggers/",
+    "beebox/src/core/reactor/",
+    "beebox/src/core/notification/",
+    "beebox/src/core/preactions/",
+    "beebox/src/core/intention-review/",
+    "beebox/src/core/question-review/",
+    "beebox/src/core/todo/",
+    "beebox/src/job-cards/"
+   ]
+  },
+  {
+   "id": "core-media",
+   "title": "Capture, speech, scans, uploads, PDF, web pages, browser",
+   "include": [
+    "beebox/src/core/capture/",
+    "beebox/src/core/transcription/",
+    "beebox/src/core/tts/",
+    "beebox/src/core/voice-recording/",
+    "beebox/src/core/scan/",
+    "beebox/src/core/bulk-upload/",
+    "beebox/src/core/describe-images/",
+    "beebox/src/core/pdf/",
+    "beebox/src/core/webpage/",
+    "beebox/src/core/browser/"
+   ]
+  },
+  {
+   "id": "core-cards",
+   "title": "Sources, views, search, landmarks, maps, card checks",
+   "include": [
+    "beebox/src/core/sources/",
+    "beebox/src/core/views/",
+    "beebox/src/core/search/",
+    "beebox/src/core/landmark/",
+    "beebox/src/core/maps/",
+    "beebox/src/core/card-lint/",
+    "beebox/src/core/collection/",
+    "beebox/src/core/rewrite-card-refs/",
+    "beebox/src/core/markdoc/",
+    "beebox/src/core/activity/",
+    "beebox/src/core/lint-prominence/",
+    "beebox/src/core/card-fields/",
+    "beebox/src/core/source-review/",
+    "beebox/src/core/cards/",
+    "beebox/src/core/card-files/"
+   ]
+  },
+  {
+   "id": "cli-commands",
+   "title": "bbx verbs",
+   "include": [
+    "beebox/src/cli/commands/"
+   ]
+  },
+  {
+   "id": "cli-hub-lib",
+   "title": "CLI entry and helpers, hub, generic library",
+   "include": [
+    "beebox/src/cli/",
+    "beebox/src/hub/",
+    "beebox/src/lib/",
+    "beebox/bin/",
+    "beebox/tsx-preload.mjs"
+   ],
+   "exclude": [
+    "beebox/src/cli/commands/"
+   ]
+  },
+  {
+   "id": "shared-schemas",
+   "title": "Browser/server shared code, card schemas, template registry",
+   "include": [
+    "beebox/src/shared/",
+    "beebox/src/schemas/",
+    "beebox/src/cards/",
+    "beebox/src/exports/",
+    "beebox/src/types/",
+    "beebox/src/*",
+    "beebox/templates/",
+    "beebox/src/templates/",
+    "beebox/dapple-images.d.ts"
+   ],
+   "exclude": [
+    "beebox/src/connector.ts",
+    "beebox/src/connectors.ts"
+   ]
+  },
+  {
+   "id": "services-plugins",
+   "title": "External service wrappers, plugins, publishing",
+   "include": [
+    "beebox/src/services/",
+    "beebox/src/plugins/",
+    "beebox/src/publish/",
+    "beebox/pub-worker/",
+    "beebox/plugins/"
+   ]
+  },
+  {
+   "id": "webapp-routes",
+   "title": "HTTP routes and server shell",
+   "include": [
+    "beebox/src/webapp/"
+   ],
+   "exclude": [
+    "beebox/src/webapp/trpc/",
+    "beebox/src/webapp/views/"
+   ]
+  },
+  {
+   "id": "webapp-trpc",
+   "title": "tRPC routers and server-side views",
+   "include": [
+    "beebox/src/webapp/trpc/",
+    "beebox/src/webapp/views/"
+   ]
+  },
+  {
+   "id": "fe-chat-a",
+   "title": "Chat UI: messages, composer, voice, scroll",
+   "include": [
+    "beebox/src/frontend/src/components/chat/"
+   ],
+   "exclude": [
+    "beebox/src/frontend/src/components/chat/everywhere/",
+    "beebox/src/frontend/src/components/chat/workspace/",
+    "beebox/src/frontend/src/components/chat/conversation/"
+   ]
+  },
+  {
+   "id": "fe-chat-b",
+   "title": "Chat UI: panes, floating chat, conversation strip",
+   "include": [
+    "beebox/src/frontend/src/components/chat/everywhere/",
+    "beebox/src/frontend/src/components/chat/workspace/",
+    "beebox/src/frontend/src/components/chat/conversation/"
+   ]
+  },
+  {
+   "id": "fe-lib",
+   "title": "Frontend library",
+   "include": [
+    "beebox/src/frontend/src/lib/"
+   ]
+  },
+  {
+   "id": "fe-surfaces-a",
+   "title": "UI: admin, settings, history, dashboard, navigation, capture",
+   "include": [
+    "beebox/src/frontend/src/components/admin/",
+    "beebox/src/frontend/src/components/settings/",
+    "beebox/src/frontend/src/components/history/",
+    "beebox/src/frontend/src/components/dashboard/",
+    "beebox/src/frontend/src/components/AppNav/",
+    "beebox/src/frontend/src/components/app-bar-faces/",
+    "beebox/src/frontend/src/components/capture/",
+    "beebox/src/frontend/src/components/agents/",
+    "beebox/src/frontend/src/components/box-screen/",
+    "beebox/src/frontend/src/components/call/",
+    "beebox/src/frontend/src/components/chat-delete/",
+    "beebox/src/frontend/src/components/chat-husk/",
+    "beebox/src/frontend/src/components/session-pickers/",
+    "beebox/src/frontend/src/components/notifications/",
+    "beebox/src/frontend/src/components/publications/",
+    "beebox/src/frontend/src/components/questions/",
+    "beebox/src/frontend/src/components/landmarks/",
+    "beebox/src/frontend/src/components/intention/",
+    "beebox/src/frontend/src/components/search/",
+    "beebox/src/frontend/src/components/todo/",
+    "beebox/src/frontend/src/components/todo-view/",
+    "beebox/src/frontend/src/components/themes/",
+    "beebox/src/frontend/src/components/system-cards/",
+    "beebox/src/frontend/src/components/card-actions/"
+   ]
+  },
+  {
+   "id": "fe-surfaces-b",
+   "title": "UI: primitives, card and file views, single components",
+   "include": [
+    "beebox/src/frontend/src/components/*",
+    "beebox/src/frontend/src/components/ui/",
+    "beebox/src/frontend/src/components/Markdown/",
+    "beebox/src/frontend/src/components/markdown-link/",
+    "beebox/src/frontend/src/components/MarkdownCardView/",
+    "beebox/src/frontend/src/components/CalendarView/",
+    "beebox/src/frontend/src/components/CardContents/",
+    "beebox/src/frontend/src/components/CodeText/",
+    "beebox/src/frontend/src/components/DoclingView/",
+    "beebox/src/frontend/src/components/ExtfileView/",
+    "beebox/src/frontend/src/components/FigureView/",
+    "beebox/src/frontend/src/components/FileView/",
+    "beebox/src/frontend/src/components/PdfCardView/",
+    "beebox/src/frontend/src/components/PersonView/",
+    "beebox/src/frontend/src/components/PlaceView/",
+    "beebox/src/frontend/src/components/SourceCardView/",
+    "beebox/src/frontend/src/components/TourCard/",
+    "beebox/src/frontend/src/components/openers/",
+    "beebox/src/frontend/src/components/view-widgets/"
+   ]
+  },
+  {
+   "id": "fe-shell-a",
+   "title": "Pages, machines, app entry, hooks, input, public files",
+   "include": [
+    "beebox/src/frontend/src/",
+    "beebox/src/frontend/index.html",
+    "beebox/src/frontend/public/"
+   ],
+   "exclude": [
+    "beebox/src/frontend/src/components/",
+    "beebox/src/frontend/src/lib/",
+    "beebox/src/frontend/src/themes/",
+    "beebox/src/frontend/src/dev/",
+    "beebox/src/frontend/src/renderers/",
+    "beebox/src/frontend/src/file-types/"
+   ]
+  },
+  {
+   "id": "fe-shell-b",
+   "title": "Themes, renderers, file types, frontend dev plugins",
+   "include": [
+    "beebox/src/frontend/src/themes/",
+    "beebox/src/frontend/src/dev/",
+    "beebox/src/frontend/src/renderers/",
+    "beebox/src/frontend/src/file-types/"
+   ]
+  },
+  {
+   "id": "dev-tools",
+   "title": "Developer tools in src/dev",
+   "include": [
+    "beebox/src/dev/",
+    "beebox/tools/"
+   ]
+  },
+  {
+   "id": "scripts-deploy",
+   "title": "Build, migration and one-off scripts; field tests; deployment",
+   "include": [
+    "beebox/src/scripts/",
+    "beebox/src/field-test/",
+    "beebox/field-tests/",
+    "beebox/deploy/",
+    "beebox/docker/"
+   ]
+  },
+  {
+   "id": "test-support",
+   "title": "Test helpers, tour library, journey harness",
+   "include": [
+    "beebox/test/",
+    "beebox/src/frontend/test/"
+   ]
+  }
+ ],
+ "excluded": [
+  {
+   "reason": "recorded data",
+   "pattern": "beebox/src/dev/knowledge-audits.yaml"
+  },
+  {
+   "reason": "recorded data",
+   "pattern": "beebox/src/dev/context-history.yaml"
+  },
+  {
+   "reason": "test fixtures and data",
+   "pattern": "beebox/test/tours/.gitignore"
+  },
+  {
+   "reason": "test fixtures and data",
+   "pattern": "beebox/test/careful.txt"
+  },
+  {
+   "reason": "test fixtures and data",
+   "pattern": "*.jsonl"
+  },
+  {
+   "reason": "test fixtures and data",
+   "pattern": "*journey.yaml"
+  },
+  {
+   "reason": "test fixtures and data",
+   "pattern": "beebox/test/plugins/recipe/corpus/"
+  },
+  {
+   "reason": "images, sound and fonts",
+   "pattern": "*.webp"
+  },
+  {
+   "reason": "images, sound and fonts",
+   "pattern": "*.svg"
+  },
+  {
+   "reason": "images, sound and fonts",
+   "pattern": "*.wav"
+  },
+  {
+   "reason": "images, sound and fonts",
+   "pattern": "*.mp3"
+  },
+  {
+   "reason": "images, sound and fonts",
+   "pattern": "*.png"
+  },
+  {
+   "reason": "images, sound and fonts",
+   "pattern": "*.jpg"
+  },
+  {
+   "reason": "images, sound and fonts",
+   "pattern": "*.heic"
+  },
+  {
+   "reason": "images, sound and fonts",
+   "pattern": "*.pdf"
+  },
+  {
+   "reason": "images, sound and fonts",
+   "pattern": "*.ico"
+  },
+  {
+   "reason": "images, sound and fonts",
+   "pattern": "*.woff2"
+  },
+  {
+   "reason": "prose",
+   "pattern": "*.md"
+  },
+  {
+   "reason": "prose",
+   "pattern": "beebox/docs/"
+  },
+  {
+   "reason": "prose",
+   "pattern": "beebox/deploy/restic-LICENSE"
+  },
+  {
+   "reason": "test fixtures and data",
+   "pattern": "beebox/test/fixtures/"
+  },
+  {
+   "reason": "test fixtures and data",
+   "pattern": "beebox/test/mobile-contract/fixtures/"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "beebox/.agents/"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "beebox/.claude/"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "beebox/.env.example"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "beebox/.gitignore"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "beebox/.oxlint-cycles.json"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "beebox/.taprc"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "beebox/deploy/.gitignore"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "*tsconfig.json"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "*package.json"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "*tailwind.config.js"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "*postcss.config.js"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "*eslint.config.ts"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "*vite.config.ts"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "*vitest.config.ts"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "*wrangler.jsonc"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "beebox/tsconfig.base.json"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "beebox/tsconfig.declarations.dapple.json"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "beebox/tsconfig.declarations.json"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "beebox/tsconfig.declarations.server.json"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "beebox/tsconfig.typecheck.json"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "beebox/src/frontend/tsconfig.node.json"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "beebox/src/frontend/tsconfig.test.json"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "beebox/deploy/target.env.example"
+  },
+  {
+   "reason": "project configuration",
+   "pattern": "beebox/docker/tailscale.env.example"
+  }
+ ]
+}

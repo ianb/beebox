@@ -1,0 +1,106 @@
+# Survey brief
+
+You are accounting for one slice of the code: what each file does, what it is
+for, and whether it could go. The boxholder wants the codebase smaller and will
+choose removals from what you write. Read-only: change nothing except your own
+output file. Commit nothing.
+
+## Inputs
+
+- Your packet: `node --import tsx bin/code-ledger.ts packet <slice>` (run from
+  the repository root; save it in your scratch directory). For each file:
+  lines, how entry points reach it, who imports it, what names it by path,
+  exports only tests use, first and last change. "Reached by NOTHING" is a
+  lead, not proof.
+- `dev/code-ledger/features.json`: the features. Use these ids. Do not edit it.
+- Issues and history when a file looks old: `issues/`, `beebox/docs/plans/`,
+  `beebox/docs/implemented-plans/`, `git log --follow <file>`.
+
+## Output
+
+`dev/code-ledger/slices/<slice>.jsonl`: one JSON object per line, one line for
+every file in the packet. Write it in batches as you go, so nothing is lost.
+
+    {"path":"beebox/src/a.ts","does":"…","features":["todos"],"verdict":"keep"}
+
+Fields: `path`; `does` (one sentence, 15 to 400 characters, what it does and for
+whom, not its name restated); `features`; `verdict`; and when they apply `into`,
+`saves`, `category`, `why`, `evidence`, `callers`, `unsure`, `cuts`. No others.
+
+**Read the body of every file.** Code that is reachable but bloated cannot be
+seen from exports and callers. Skim plain files; slow down on large ones.
+
+### Features
+
+List every feature that would break or lose code if this file went. Not every
+feature that happens to run it. A platform feature (`kind: platform`) is right
+for machinery used by many; do not then add its users. If one feature is the
+only user, name that feature instead of a platform one. If none fits, use the
+closest and propose a new one in your report.
+
+### Verdicts
+
+| Verdict | Use when |
+|---|---|
+| `keep` | It does a needed job at about the right size. Most files. |
+| `delete` | Nothing live needs it. You can show that. |
+| `merge` | Another file does the same job. `into` names it; `saves` is your honest estimate of net lines removed, after the survivor grows. |
+| `ask` | It works, and whether it should stay is the boxholder's choice. |
+
+Every verdict but `keep` needs `category`, `why` and `evidence`:
+
+- `duplicate`: same job as something else.
+- `dead`: no live entry point, a flag nothing sets, a finished migration, or a
+  shim for a past format.
+- `guard`: handles a state that cannot occur. Show it at the runtime boundary.
+  A type alone is not proof.
+- `hedge` (ask): possible, but unlikely and cheap to suffer.
+- `verbose`: the same behavior fits in much less code. Give `saves`.
+- `settled` (ask): one of several options from an exploration (providers,
+  voices, models, themes, modes, settings) that seems to have ended. The
+  boxholder names voice as the main example. Say what the other options are and
+  which looks like the one in use. Mark it even when it is reachable.
+- `relevance` (ask): works, but a person may not want the feature at all.
+
+For part of a file, keep the file and use `cuts`: `lines` `[first, last]` plus
+the same fields. Skip cuts under about 15 lines, unless the same thing repeats
+across files.
+
+Do not propose a deletion because code is small, old, ugly, or untested. Do not
+invent work. A slice with few cuts is a fine result. A wrong deletion costs more
+than a missed one.
+
+### Evidence
+
+Machine-checked at the recorded commit. Two forms:
+
+- `{"at":"beebox/src/x.ts:12","quote":"exact text"}`: the text is at that line.
+- `{"search":"fixedString","in":["beebox","bin"],"hits":["every/file.ts"]}`:
+  every file that holds the string under those paths. An empty `hits` is how
+  you show that nothing uses something. Pick a string specific enough to list.
+
+Before `delete`, search the whole repository, not only `beebox/`. Callers that
+imports do not show: deploy scripts and unit files, `package.json`, hooks,
+skills in `.claude/`, `schedules/`, the iOS app (`ios-app/`), the Mac app, the
+Chrome extension (`beebox-clerk/`), registries, code in a box that imports
+`beebox/cards`, `beebox/schema` or `beebox/view-widgets`, and guidance text that
+tells an agent to run a command. Put non-import callers in `callers`. Never mark
+a public export `delete`; use `ask`.
+
+Before `duplicate`, read
+`beebox/docs/implemented-plans/dup-sweep-backend-final.md`,
+`dup-sweep-backend-remaining.md`, `ui-primitives-dedup.md` and
+`frontend-visual-near-duplicates.md`: some look-alikes are separate on purpose.
+
+## Finish
+
+Run `node --import tsx bin/code-ledger.ts check <slice>` until it prints
+nothing. Fix the row, never loosen the evidence to fit.
+
+Then report, in under 500 words: the largest candidate cuts; jobs that seem to
+be done twice, in this slice or outside it; families of options (settings,
+providers, variants) and which look settled; what only production usage or
+logging could answer, and what log event would answer it; proposed features;
+anything in this brief that was unclear.
+
+No private content. American spelling.
