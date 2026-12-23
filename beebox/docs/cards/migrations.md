@@ -239,7 +239,7 @@ nothing is written.
 
 ### Steps
 
-1. **Write the script** at `src/scripts/migrate/<name>.ts`. `bbx engine migrate` runs it as `<script> <boxRoot> --apply`. Exit 0 when nothing is left. Exit 2 when it ran but left work: cards it could not convert, or leftovers as above. A repair-enabled pass then repairs it, or records it with a question; without repair it stays pending. Exit anything else for a hard failure that stops the queue (`runMigrationScript` in `src/core/migration-run.ts`). The old card-walking harness was deleted on 2026-10-08. For an all-or-nothing migration, copy `src/scripts/migrate/briefing-openers/run.ts` (plan the whole box, apply, verify, exit 1 without writing on a plan failure); a migration that converts cards independently keeps the exit-2 contract above.
+1. **Write the script** at `src/scripts/migrate/<name>.ts`. `bbx engine migrate` runs it as `<script> <boxRoot> --apply`. Exit 0 when nothing is left. Exit 2 when it ran but left work: cards it could not convert, or leftovers as above. A repair-enabled pass then repairs it, or records it with a question; without repair it stays pending. Exit anything else for a hard failure that stops the queue (`runMigrationScript` in `src/core/migration-run.ts`). The old card-walking harness was deleted on 2026-10-08. For an all-or-nothing migration, start from the retired `briefing-openers/run.ts` ([retired migrations](#retired-migrations) says how to restore it; plan the whole box, apply, verify, exit 1 without writing on a plan failure); a migration that converts cards independently keeps the exit-2 contract above.
 
 2. **Be idempotent.** Detect the post-migration shape and skip cards already in it — second runs should report "already migrated N" rather than re-doing work or erroring. Two patterns we use:
    - Filename-based: skip cards whose name already has the new extension.
@@ -356,59 +356,22 @@ works end-to-end.
 
 ## Retired migrations
 
-Every migration registered on 2026-10-08 had been applied by every box, so each
+Every migration registered on 2026-12-23 had been applied by every box, so each
 entry now runs the shared tombstone `src/scripts/migrate/retired.ts`. The entries
 keep their names and order because the manifest is append-only. The migrators
 themselves, their tests, and the two migration procedure templates are in git
 history; the early rollout is in [the rollout report](../reports/migration-rollout-2026-05-23.md).
 
-On a box that applied the entry the manifest already records it and the tombstone never runs. On a box that has not (a restored backup, an archived or soft-launch box) the tombstone exits 1 with a message naming the migration, the retirement commit (`81c647230`), and this section; it writes nothing, so the manifest never records a migration the box did not run. The sweep treats a retired entry (`isRetiredMigration` in `src/core/migrations.ts`: the entry points at the tombstone) as needing a human: with repair on it writes the `Migration_<name>-N` question card without invoking the agent, and stops with status `failed` like any hard failure. Restore that migrator from git history, run it by hand, and record it in the manifest; the next pass then closes the question. This includes `one-root`: `getBoxShape` refuses a shapeVersion 2 box, and the v2 bootstrap path in `bbx migrate` is deleted.
+On a box that applied the entry the manifest already records it and the tombstone never runs. On a box that has not (a restored backup, an archived or soft-launch box) the tombstone exits 1 with a message naming the migration and this section; it writes nothing, so the manifest never records a migration the box did not run. The sweep treats a retired entry (`isRetiredMigration` in `src/core/migrations.ts`: the entry points at the tombstone) as needing a human: with repair on it writes the `Migration_<name>-N` question card without invoking the agent, and stops with status `failed` like any hard failure. Restore that migrator from git history, run it by hand, and record it in the manifest; the next pass then closes the question. This includes `one-root`: `getBoxShape` refuses a shapeVersion 2 box, and the v2 bootstrap path in `bbx migrate` is deleted.
 
-#### `briefing-openers-2026-10` (move — briefing `openers` to the landmark)
+To find a migrator, list the commits that deleted scripts and restore from the parent of the one that names yours:
 
-Track B of `docs/implemented-plans/landmark-arrival.md`. Chat openers moved from briefing
-cards to the place's landmark (`navigation.openers`), where the chat and the
-place page read them. Per briefing: an untouched stock seed at
-`_content/briefing.briefing.card` (a `briefing-seed` hash, old or current)
-becomes the current seed and gives the root landmark the stock openers unless
-it already has an `openers` key; a list moves to the landmark in the same
-directory; a landmark that already lists openers (`[]` included) is
-authoritative, and an equal list is dropped from the briefing; a root briefing
-with no root landmark creates one. A different list (`conflict`), a non-root
-briefing with openers and no landmark (`no-place`), or an `openers` value that
-is not a list of strings (`malformed`) fails the whole box: the script prints
-each path, writes nothing, and exits 1, so no manifest entry is recorded and
-later migrations wait until a person resolves it.
+```bash
+git log --diff-filter=D --name-status -- beebox/src/scripts/ beebox/templates/procedures/
+git checkout <commit>^ -- beebox/src/scripts/migrate/<name>
+```
 
-The script does not use the harness: it plans the whole box before writing,
-and its failure must be hard, not the harness's soft exit 2. Without `--apply`
-it prints the plan; after applying it verifies that no briefing still carries
-`openers`, and `--verify` alone runs only that check. Parked template mirrors
-under `_config/_template-updates/` are skipped. Idempotent. See
-`src/scripts/migrate/briefing-openers/plan.ts`.
-
-#### `body-tags-2026-10` (rewrite — retired `image`, `silence`, `purpose`, `correction` tags)
-
-`docs/implemented-plans/retire-type-specific-core-tags.md`, Track 4. The four
-type-specific core Markdoc tags are gone; every `*.card` is rewritten. Tags are
-located with the Markdoc parse. `{% image ref="X" /%}` becomes `[<stem>](X)` and
-`{% silence duration="D" /%}` becomes `— D silence —`, in any card type. In a
-briefing, the one `{% purpose %}` block becomes frontmatter `purpose` (after
-`type`), and each `{% correction [test] %}` block leaves the body and becomes a
-bullet under a final `## Corrections` heading (`Test: <test>` appended). A root
-briefing that is an untouched stock seed (a `briefing-seed` hash) becomes the
-current seed verbatim and keeps its template ledger in step.
-
-A tag inside a code fence or another tag, a `purpose`/`correction` that is
-inline, in a list, or outside a briefing, a block-form `image`/`silence`, an image ref with whitespace or `] ( ) < >`, a non-string correction `test`, two `purpose` blocks, a conflicting
-`purpose:` key, an existing `## Corrections` heading, or a body Markdoc cannot
-parse (single-quoted attribute values included) fails the whole box: the script
-prints each path and line, writes nothing, and exits 1, so no manifest entry is
-recorded. Like `briefing-openers-2026-10` it skips the harness, plans before
-writing, and `--verify` alone re-parses every card and exits 1 on a leftover
-tag (`bbx validate` only warns). Writes are per file; a rerun finishes a
-half-converted box, and it also repairs a template ledger left on the old
-seed hash by an interrupted run. See `src/scripts/migrate/body-tags/plan.ts`.
+It may import helpers deleted with it, so running it from a checkout of `<commit>^` is often simpler. The two retirements were `c59001ae3` (2026-10-08) and the commit that last changed this section's list, on 2026-12-23.
 
 ## Manual runs (for debugging)
 

@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CATEGORIES = [
+const CATEGORIES = [
   "duplicate",
   "dead",
   "guard",

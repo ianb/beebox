@@ -48,8 +48,6 @@ async function resolveSource(boxRoot: string, ref: string): Promise<string> {
   return path.join(boxRoot, safe);
 }
 const SOURCE_SUFFIX = ".doc.card";
-/** Settling period only: sources written before the retire-memo-2026-10 migration. */
-const LEGACY_SOURCE_SUFFIX = ".memo.card";
 /** The recording's audio card, inside the source doc's attach scope. */
 const RECORDING_CARD = "recording.audio.card";
 
@@ -68,19 +66,14 @@ export async function findCaptureSource(boxRoot: string, record: CaptureRecord):
     return path.relative(boxRoot, abs).split(path.sep).join("/");
   }
   const matches: string[] = [];
-  let legacy = false;
   for (const file of await listBoxCardFiles(boxRoot)) {
-    const isSource = file.endsWith(SOURCE_SUFFIX);
-    if (!isSource && !file.endsWith(LEGACY_SOURCE_SUFFIX)) continue;
+    if (!file.endsWith(SOURCE_SUFFIX)) continue;
     const content = await fs.readFile(file, "utf8");
     if (parseFrontmatterObject(content)?.["share-id"] !== record.id) continue;
-    if (!isSource) { legacy = true; continue; }
     parseCardText(content, { source: file, schemas });
     matches.push(path.relative(boxRoot, file).split(path.sep).join("/"));
   }
   if (matches.length > 1) throw new QuickCaptureError({ reason: "duplicate-source" });
-  // A memo source means the retire-memo migration has not run; "not found" would tombstone the capture.
-  if (matches.length === 0 && legacy) throw new QuickCaptureError({ reason: "migration-pending" });
   return matches[0] ?? null;
 }
 /** Caller already holds this capture's lock: persist filing/deletion reconciliation once. */

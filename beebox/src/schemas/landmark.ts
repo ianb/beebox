@@ -94,7 +94,7 @@ export type LandmarkChatAppData = z.infer<typeof LandmarkChatApp>;
  * something to quietly trim away.
  */
 const OPENER_MAX_LENGTH = 120;
-export const OpenerEntry = z
+const OpenerEntry = z
   .string()
   .refine((s) => s.trim() !== "", "an opener must not be blank")
   .refine((s) => !s.includes("\n"), "an opener must be a single line")

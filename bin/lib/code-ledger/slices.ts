@@ -8,7 +8,7 @@ export type Placement =
   | { kind: "problem"; problem: string };
 
 /** `a/b/` matches everything below it, `a/*` the files directly in `a`, else the exact path. */
-export function matches(pattern: string, path: string): boolean {
+function matches(pattern: string, path: string): boolean {
   if (pattern.endsWith("/")) return path.startsWith(pattern);
   if (pattern.startsWith("*")) return path.endsWith(pattern.slice(1));
   if (pattern.endsWith("/*")) {

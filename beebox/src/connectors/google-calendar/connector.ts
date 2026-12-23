@@ -56,9 +56,7 @@ import { runCalendarSync } from "./run.js";
 import { pushAndCleanOrphans, processLocalDeletes } from "./push.js";
 import { pushPendingLocalEdits } from "./local-push.js";
 import { dropDuplicateFilenames } from "./event-index.js";
-import { calendarMigrationJournalPath } from "./calendar-folders.js";
 import { prepareCalendarFolders } from "./calendar-cards.js";
-import { pathExistsStrict } from "../../lib/file-exists.js";
 import { assertNever } from "../../shared/invariant.js";
 
 interface GoogleCalendarConnectorOptions {
@@ -133,15 +131,6 @@ class GoogleCalendarConnector implements Connector {
     const calendar = await this.getCalendar();
     if (!calendar) {
       return skippedSync(await serviceNotConfigured(this.boxRoot));
-    }
-
-    // A half-finished calendar-folders migration leaves files moved but the
-    // index not yet pointing at them; a sync now would insert them into Google
-    // as new events. The migration resumes from its journal.
-    if (await pathExistsStrict(calendarMigrationJournalPath(this.boxRoot), { followLinks: true })) {
-      const error = "Calendar sync refused: the calendar-folders migration is unfinished (run bbx engine migrate)";
-      console.error(error);
-      return { success: false, created: [], updated: [], error };
     }
 
     const config = await this.loadConfig();

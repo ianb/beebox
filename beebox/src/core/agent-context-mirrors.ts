@@ -17,7 +17,7 @@ import { splitCardContent } from "../cards/frontmatter.js";
 const GENERATED_AGENTS_MARKER = "GENERATED from Claude guidance";
 
 /** Whether `content` is a legacy generated `AGENTS.md` (an old mirror, not authored guidance). */
-export function isLegacyGeneratedAgentsFile(content: string): boolean {
+function isLegacyGeneratedAgentsFile(content: string): boolean {
   return content.includes(GENERATED_AGENTS_MARKER);
 }
 
@@ -55,7 +55,7 @@ async function ensureRelativeSymlink(linkPath: string, targetPath: string): Prom
  * adopted, and the mirror dangles once the parked copy is accepted or
  * discarded.
  */
-export const INSTRUCTION_WALK_SKIP_DIRS: ReadonlySet<string> = new Set([".git", "node_modules", ".agents", "_template-updates"]);
+const INSTRUCTION_WALK_SKIP_DIRS: ReadonlySet<string> = new Set([".git", "node_modules", ".agents", "_template-updates"]);
 
 interface ClaudeDocScan {
   claudeDocs: string[];

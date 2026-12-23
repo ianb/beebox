@@ -1,6 +1,5 @@
 // Event filenames: `{date}_{title}_{shortId}.ics`, built from the Google event
-// by `eventFilename` and from its parts by `eventFileStem` (which the
-// calendar-folders migration also uses, so both must agree).
+// by `eventFilename` and from its parts by `eventFileStem`.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";

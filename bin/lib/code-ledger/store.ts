@@ -6,13 +6,11 @@ import {
   decisionsSchema,
   factsSchema,
   featuresSchema,
-  overlapSchema,
   rowSchema,
   slicesSchema,
   type Decision,
   type Facts,
   type Feature,
-  type Overlap,
   type Row,
   type Slices,
 } from "./schema.js";
@@ -40,16 +38,12 @@ export function loadDecisions(): Decision[] {
   return decisionsSchema.parse(readJson("decisions.json"));
 }
 
-export function loadOverlaps(): Overlap[] {
-  const lines = readFileSync(join(dataDir, "overlaps.jsonl"), "utf8").split("\n");
-  return lines.filter((line) => line !== "").map((line) => overlapSchema.parse(JSON.parse(line)));
-}
 
 function issuesOf(error: ZodError): string {
   return error.issues.map((issue) => `${issue.path.join(".")} ${issue.message}`.trim()).join("; ");
 }
 
-export function parseRows(params: { text: string; name: string }): { rows: Row[]; problems: string[] } {
+function parseRows(params: { text: string; name: string }): { rows: Row[]; problems: string[] } {
   const rows: Row[] = [];
   const problems: string[] = [];
   for (const [index, line] of params.text.split("\n").entries()) {

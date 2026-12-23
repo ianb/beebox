@@ -32,7 +32,7 @@ class EmptyKnipReportError extends Error {
   }
 }
 
-export function countLines(text: string): number {
+function countLines(text: string): number {
   return text.split("\n").filter((line) => line.trim() !== "").length;
 }
 

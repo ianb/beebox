@@ -40,7 +40,7 @@ const MIN_KNOWN_SHAPE_VERSION = 3;
 const MAX_KNOWN_SHAPE_VERSION = 3;
 
 /** The `beebox` block in a box's `package.json`. */
-export const shapeBlockSchema = z.object({ shapeVersion: z.number().int(), created: z.string() });
+const shapeBlockSchema = z.object({ shapeVersion: z.number().int(), created: z.string() });
 type ShapeBlock = z.infer<typeof shapeBlockSchema>;
 
 const markerSchema = z.object({ shapeVersion: z.number().optional(), created: z.string().optional() });

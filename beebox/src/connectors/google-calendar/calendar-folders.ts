@@ -57,11 +57,6 @@ export function cardFolder(cardPath: string): string {
   return `${cardPath.slice(0, -CARD_SUFFIX.length)}.attach`;
 }
 
-/** Path of the calendar-folders migration journal; while it exists the connector must not sync. */
-export function calendarMigrationJournalPath(boxRoot: string): string {
-  return path.join(getBoxDir(boxRoot, "connectorState"), "google-calendar-migration.json");
-}
-
 const CALENDAR_SCHEMAS = new Map([[CalendarSchema.type, CalendarSchema]]);
 
 /** The calendar a card names, with its name and access, or undefined when the card does not parse as one. */

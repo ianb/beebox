@@ -53,11 +53,8 @@ event changes calendar: the index still names the old folder, so the moved
 file reads as a new event.
 
 The flat layout (`_content/calendar/{date}_{shortId}.ics`) was converted once
-by the `calendar-folders-2026-10` migration
-(`src/scripts/migrate/calendar-folders/`). It writes a journal before moving
-anything; the connector refuses to sync while the journal exists, and a rerun
-finishes it. File contents are untouched, so recorded hashes still match and
-pending edits stay pending.
+by the `calendar-folders-2026-10` migration, now retired
+([retired migrations](../cards/migrations.md#retired-migrations)).
 
 Recurring events are stored as a single `.ics` with an `RRULE`; expansion to per-instance occurrences happens at query time in `loadAllEvents`, not on disk.
 
