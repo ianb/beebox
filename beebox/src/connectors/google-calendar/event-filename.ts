@@ -12,7 +12,7 @@ import { type GoogleCalendarEvent } from "./ics.js";
  * two same-day, same-title events apart. A title with no usable characters
  * drops its segment, leaving `{date}_{shortId}.ics`.
  */
-export function eventFileStem(opts: { date: string; summary: string | undefined; shortId: string }): string {
+function eventFileStem(opts: { date: string; summary: string | undefined; shortId: string }): string {
   const { date, summary, shortId } = opts;
   const title = sanitizeFilenameStem(summary ?? "", { maxLength: 40, fallback: "" });
   return title ? `${date}_${title}_${shortId}` : `${date}_${shortId}`;

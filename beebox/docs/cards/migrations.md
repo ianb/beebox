@@ -364,14 +364,16 @@ history; the early rollout is in [the rollout report](../reports/migration-rollo
 
 On a box that applied the entry the manifest already records it and the tombstone never runs. On a box that has not (a restored backup, an archived or soft-launch box) the tombstone exits 1 with a message naming the migration and this section; it writes nothing, so the manifest never records a migration the box did not run. The sweep treats a retired entry (`isRetiredMigration` in `src/core/migrations.ts`: the entry points at the tombstone) as needing a human: with repair on it writes the `Migration_<name>-N` question card without invoking the agent, and stops with status `failed` like any hard failure. Restore that migrator from git history, run it by hand, and record it in the manifest; the next pass then closes the question. This includes `one-root`: `getBoxShape` refuses a shapeVersion 2 box, and the v2 bootstrap path in `bbx migrate` is deleted.
 
-To find a migrator, list the commits that deleted scripts and restore from the parent of the one that names yours:
+A migrator's directory does not always match its name in the list, and many used helpers that were deleted with them. So run it from the last commit where its entry still named a script:
 
 ```bash
-git log --diff-filter=D --name-status -- beebox/src/scripts/ beebox/templates/procedures/
-git checkout <commit>^ -- beebox/src/scripts/migrate/<name>
+git log --oneline -S'"<name>"' -- beebox/src/core/migrations.ts beebox/scripts/migrate/
+git log --oneline -S'migrate/' -- beebox/src/core/migrations.ts   # the retirements are in this list
+git show <retirement>^:beebox/src/core/migrations.ts | grep '<name>'  # the script path
+git worktree add <dir> <retirement>^                              # install, then run it there
 ```
 
-It may import helpers deleted with it, so running it from a checkout of `<commit>^` is often simpler. The two retirements were `c59001ae3` (2026-10-08) and the commit that last changed this section's list, on 2026-12-23.
+Entries were retired on 2026-10-08 (`c59001ae3`) and 2026-12-23. `one-root` is not in the list at all, so `--mark-applied` refuses it: its script was deleted in commit `0df8baec2`, which shows the old path.
 
 ## Manual runs (for debugging)
 
