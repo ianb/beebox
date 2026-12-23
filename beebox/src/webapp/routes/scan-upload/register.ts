@@ -15,8 +15,8 @@
  * work here and nowhere else.
  *
  * Raw Fastify, not tRPC: the PUT streams `request.raw` straight to disk (a 50 MB
- * scan must never be buffered whole), which is the same reason capture and
- * bulk-upload stayed raw. Fastify's `bodyLimit` does NOT meter a passthrough
+ * scan must never be buffered whole), which is the same reason capture
+ * stayed raw. Fastify's `bodyLimit` does NOT meter a passthrough
  * parser, so the route meters the stream itself via `hashStreamToFile`.
  *
  * WIRE CONTRACT (scan-upload): must match docs/scan-upload-contract.md — change both sides together.
@@ -271,7 +271,7 @@ export async function registerScanUploadRoutes(options: {
 
   await server.register(async (instance) => {
     // Pass the raw body through untouched so the PUT can stream it to disk —
-    // the same parser shape bulk-upload and the hub use. `done(null)` leaves
+    // the same parser shape the hub uses. `done(null)` leaves
     // `request.raw` readable in the handler.
     // eslint-disable-next-line max-params -- Fastify's addContentTypeParser callback signature is (request, payload, done)
     instance.addContentTypeParser("application/octet-stream", (_request, _payload, done) => done(null));

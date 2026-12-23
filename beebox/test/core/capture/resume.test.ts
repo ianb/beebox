@@ -3,10 +3,9 @@
 // On webapp startup, `resumeStagingSessions` re-fires preparation for any capture
 // session left `sealed`/`preparing`/`delivering` by a crash or restart, and
 // re-fires the HQ job (`plan:resilient-voice-recording`) for any voice
-// session whose `hq.state` is `queued`/`transcribing`/`retrying`. Bulk-upload
-// sessions resume through their own path (`resumeBulkSessions`) and a voice
+// session whose `hq.state` is `queued`/`transcribing`/`retrying`. A voice
 // session with no HQ requested (`hq: none`) or already at a terminal state is
-// left untouched — the scan is exhaustive over `kind` so a future fourth kind
+// left untouched — the scan is exhaustive over `kind` so a future third kind
 // fails to compile here until this decides how it resumes.
 
 import { test } from "tap";

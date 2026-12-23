@@ -137,11 +137,12 @@ function anyCaseGlob(ext: string): string {
 }
 
 /**
- * A bulk-upload batch's attach scope — the one place a NON-asset extension
- * still belongs in the annex.
+ * An old bulk-upload batch's attach scope — the one place a NON-asset extension
+ * still belongs in the annex. Bulk upload was removed 2026-12-23; the pattern
+ * stays while boxes hold such folders, in trash included.
  *
- * A batch lands whatever the boxholder picked (`.zip`, `.csv`, extensionless),
- * so `core/bulk-upload/prepare.ts` writes a batch-local `.gitattributes` setting
+ * A batch held whatever the boxholder picked (`.zip`, `.csv`, extensionless),
+ * so it carries a batch-local `.gitattributes` setting
  * `* annex.largefiles=anything` over the scope. That override is inert on its
  * own: `annex.largefiles` is only consulted for a path the filter-process
  * actually sees, and the extension lines above were the whole of what it saw.
@@ -151,7 +152,7 @@ function anyCaseGlob(ext: string): string {
  * override reachable.
  *
  * Unanchored for the same reason as {@link CAPTURE_STAGING_IGNORE_PATTERN}: a
- * batch lands under `<contextDir>/tmp-upload/`, not only the box root.
+ * batch landed under `<contextDir>/tmp-upload/`, not only the box root.
  */
 export const BULK_BATCH_ATTACH_PATTERN = "**/upload-*.attach/**";
 

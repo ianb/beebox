@@ -275,7 +275,7 @@ export function ChatInputArea({
               {captureDisabledReason !== undefined ? `Capture… (${captureDisabledReason.toLowerCase()})` : "Capture…"}
             </MenuItem>
           ) : null}
-          {/* One file entry: where the files land (inline vs. bulk batch) is
+          {/* One file entry: how the files travel (inline or uploaded) is
               decided by `file-routing.ts`, not by the user picking a menu item
               (issues/closed/features/2026-08-03-attach-vs-upload-menu-confusing.md). */}
           <MenuItem id={hasControlIds ? "bbx-composer-add-files" : undefined} onClick={onAddFiles}>Add files…</MenuItem>

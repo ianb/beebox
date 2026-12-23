@@ -2,7 +2,7 @@
  * Who the message is for, and who creates the chat if it does not exist yet.
  *
  * This used to be answered in four places that had nothing coordinating them —
- * the chat-send route, capture/bulk delivery, and both schedule-fire fallbacks
+ * the chat-send route, capture delivery, and both schedule-fire fallbacks
  * each called `registry.createNew()` on their own. Two of them can run at the
  * same time for one intended chat (a capture delivering while the composer
  * sends), and the result was two chats. This module is the single owner:

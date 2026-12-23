@@ -15,8 +15,8 @@ that the pan is the good one for baking. Or drop in a folder of files, or run a
 stack of pages through a scanner.
 
 **What the box does.** A capture becomes a capture-session card: a timeline of your
-transcribed speech with each photo placed where it was taken. A bulk drop becomes
-an upload-batch card with a manifest. A scanned stack becomes one image card per
+transcribed speech with each photo placed where it was taken. Files you drop into
+a chat arrive together on one message. A scanned stack becomes one image card per
 page, each carrying the text read off it and a description. The agent then
 extracts one record card per thing: a name, where it is, dates, and links back to
 the photo and to the words it came from. Asides that fit no field stay on the card as your words.
@@ -50,5 +50,4 @@ upside down.
 **Read next.** [Triage](../concepts/triage.md),
 [capture-session](../reference/cards/capture-session.md),
 [image](../reference/cards/image.md),
-[upload-batch](../reference/cards/upload-batch.md),
 [record](../reference/cards/record.md), [pdf](../reference/cards/pdf.md).

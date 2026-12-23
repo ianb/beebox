@@ -1,6 +1,6 @@
 /**
- * Compact upload chip — how a delivered `<upload>` user message renders in the
- * transcript. Sibling of `CaptureChip`.
+ * Compact upload chip — how an `<upload>` message in an old transcript renders.
+ * Nothing sends these since bulk upload was removed (2026-12-23). Sibling of `CaptureChip`.
  *
  * The boxholder's own introduction renders as their words, above the batch
  * metadata — not folded into a label. It IS the message they wrote; the counts
@@ -9,11 +9,11 @@
  * literal `<upload …>` markup in their own chat log.
  */
 
-import type { UploadChipModel } from "./upload-message";
+import type { UploadUserMessage } from "@shared/delivered-user-message";
 import { CaptureBadge } from "../CaptureChip";
 import { AttachmentChipFrame } from "../AttachmentChipFrame";
 
-export function UploadChip({ model }: { model: UploadChipModel }) {
+export function UploadChip({ model }: { model: Omit<UploadUserMessage, "kind"> }) {
   const fileLabel = `${String(model.files)} file${model.files === 1 ? "" : "s"}`;
   const sizeLabel = model.bytes === "" ? "" : ` · ${model.bytes}`;
   return (

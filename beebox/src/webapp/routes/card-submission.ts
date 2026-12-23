@@ -6,7 +6,7 @@
  *
  * Multipart layout: a `card` field naming the box-relative target card, a
  * `records` part holding the JSON manifest, and zero or more file parts. This
- * stays a raw Fastify route (not tRPC) for the same reason chat/bulk uploads
+ * stays a raw Fastify route (not tRPC) for the same reason chat uploads
  * do: streamed binary parts don't fit the tRPC request/response shape.
  *
  * The route does the IO-shell work — stream parts to a temp dir, parse the

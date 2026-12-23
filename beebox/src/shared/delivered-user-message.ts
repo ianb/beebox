@@ -1,14 +1,13 @@
 /**
  * Shared codec for first-class user messages delivered by the server.
  *
- * Capture, bulk-upload, question-handoff, call and trigger messages are persisted as
+ * Capture, question-handoff, call and trigger messages are persisted as
  * pseudo-XML because the agent consumes that vocabulary directly. The transcript UI needs the inverse
  * operation. Keeping both directions behind one closed kind registry makes a
  * new supported kind fail typechecking until it has a parser.
  */
 
 import { assertNever, invariant } from "./invariant.js";
-import { humanBytes } from "./human-bytes.js";
 import { stripChatAppTags } from "./chat-tags.js";
 import { decodeXmlAttr, escapeXmlAttr } from "./self-note.js";
 import { parseCall, serializeCall, type CallUserMessage } from "./delivered-call-message.js";
@@ -26,6 +25,10 @@ export interface CaptureUserMessage {
   transcriptionFailed: boolean;
 }
 
+/**
+ * A batch of files sent through bulk upload, removed 2026-12-23. Nothing sends
+ * one now; the kind stays so old transcripts still show a chip.
+ */
 export interface UploadUserMessage {
   kind: "upload";
   /** Box-relative path of the upload-batch card. */
@@ -306,25 +309,5 @@ export function buildCaptureWrapper(opts: {
     summary: opts.summary,
     partial: opts.partial === true,
     transcriptionFailed: opts.transcriptionFailed === true,
-  });
-}
-
-/** Existing bulk-domain builder, now delegated to the shared serializer. */
-export function buildUploadWrapper(opts: {
-  docPath: string;
-  fileCount: number;
-  totalBytes: number;
-  failedCount: number;
-  summary: string;
-  note?: string | undefined;
-}): string {
-  return serializeDeliveredUserMessage({
-    kind: "upload",
-    doc: opts.docPath,
-    files: opts.fileCount,
-    bytes: humanBytes(opts.totalBytes),
-    failed: opts.failedCount,
-    note: opts.note ?? "",
-    summary: opts.summary,
   });
 }

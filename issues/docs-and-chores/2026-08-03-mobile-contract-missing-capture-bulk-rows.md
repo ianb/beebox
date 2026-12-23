@@ -1,5 +1,5 @@
 ---
-title: "mobile-contract.md lacks capture rows and marks shipped bulk-upload native side deferred"
+title: "mobile-contract.md lacks capture rows"
 workstream: skill-review
 area: beebox
 filed-by: agent
@@ -12,15 +12,11 @@ Index (§7) with a same-commit sync rule, but it lags shipped code:
 
 - No capture rows at all, while `src/webapp/routes/capture.ts` (moved to `beebox/src/webapp/routes/capture/register.ts`) ↔
   `ios-app/BeeBox/Services/CaptureAPI.swift` is a live contract surface.
-- Bulk-upload endpoints' native side is marked "deferred", while
-  `ios-app/BeeBox/Services/BulkUploadAPI.swift` and
-  `BulkUploadCoordinator.swift` ship against `src/webapp/routes/bulk-upload.ts` (moved to `beebox/src/webapp/routes/bulk-upload/register.ts`).
-- The hook anchor block (~line 785) omits `capture.ts`, `CaptureAPI.swift`,
-  `BulkUploadAPI.swift`, and `BulkUploadCoordinator.swift`, so the commit
-  tripwire never fires for changes to those files.
+- The hook anchor block (§11) omits `capture/register.ts`, `CaptureAPI.swift` and
+  `CaptureUploadCoordinator.swift`, so the commit tripwire never fires for
+  changes to those files.
 
-The `bbx-ios-overlap` skill currently carries a caveat about this gap; once the
-doc's index and anchor block cover capture + bulk, drop that caveat from the
-skill.
+The `bbx-ios-overlap` skill carries a caveat about this gap; drop it once the
+index and anchor block cover capture.
 
-Re-reviewed 2026-10-30: unchanged. The bulk rows also cite the old routes/bulk-upload.ts path, and ios-app now has CaptureUploadCoordinator.swift and BulkPhotoStaging.swift, which the anchor list should also consider.
+The bulk-upload half of this issue ended 2026-12-23, when bulk upload was removed.

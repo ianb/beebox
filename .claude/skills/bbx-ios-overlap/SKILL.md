@@ -1,6 +1,6 @@
 ---
 name: bbx-ios-overlap
-description: Trace contracts mirrored between beebox web/backend and `ios-app/`. Use for chat upload or transcription endpoints, capture or bulk-upload routes, pairing or auth, the native bridge, session or webview parameters, and iOS work with a web counterpart; not for frontend-only UI without an HTTP or bridge surface.
+description: Trace contracts mirrored between beebox web/backend and `ios-app/`. Use for chat upload or transcription endpoints, capture routes, pairing or auth, the native bridge, session or webview parameters, and iOS work with a web counterpart; not for frontend-only UI without an HTTP or bridge surface.
 ---
 
 # iOS ↔ web overlap
@@ -14,8 +14,7 @@ The reference is `beebox/docs/mobile-contract.md`: §7 Contract Surface Index,
 §8 mirrored constants, §9 open risks, §11 anchor manifest. The pre-commit and
 commit-msg hooks (`pnpm mobile-contract-check`) block a commit that stages an
 anchored file without that doc, unless it carries a `Contract-Unchanged:
-<reason>` trailer. The index lags (no capture rows; bulk-upload's native side
-still marked deferred); where a row is missing, the route and Swift files are
+<reason>` trailer. The index lags (no capture rows); where a row is missing, the route and Swift files are
 the contract, so add the row.
 
 Shared surfaces (backend under `beebox/src/webapp/routes/`, Swift under
@@ -24,7 +23,6 @@ Shared surfaces (backend under `beebox/src/webapp/routes/`, Swift under
 - Chat upload/transcribe: `chat/uploads.ts`, `chat/audio-routes.ts`,
   `chat/register.ts` ↔ `Services/ChatAPI.swift`.
 - Capture: `capture/register.ts` ↔ `Services/CaptureAPI.swift`.
-- Bulk upload: `bulk-upload/register.ts` ↔ `Services/BulkUploadAPI.swift`.
 - Pairing: `pairing.ts`. Swift redeems (`Storage/PairedBoxStore.swift`,
   `Services/PairingURLInbox.swift`); the webview refreshes its session
   (`lib/mobile-auth.ts`); `components/settings/CompanionPairingSection.tsx`

@@ -19,7 +19,6 @@ import { registerQuickCaptureRoutes } from "./routes/quick-capture/register.js";
 import { registerCaptureRoutes } from "./routes/capture/register.js";
 import { registerCallTranscripts } from "./routes/call-transcripts.js";
 import { registerSecretsRoutes } from "./routes/secrets.js";
-import { registerBulkUploadRoutes } from "./routes/bulk-upload/register.js";
 import { registerCardSubmissionRoutes } from "./routes/card-submission.js";
 import { registerScanUploadRoutes } from "./routes/scan-upload/register.js";
 import { isPairingRedeemUrl, registerPairingRoutes } from "./routes/pairing.js";
@@ -368,7 +367,6 @@ async function registerBoxRoutes(instance: FastifyInstance, deps: BoxScopeDeps):
   // credentials and this interface accepts exactly one of them (the agent
   // bearer), because it is the only one that discloses a stored value.
   registerSecretsRoutes({ server: instance, boxRoot: box.boxRoot, boxSlug: box.slug });
-  await registerBulkUploadRoutes({ server: instance, boxRoot: box.boxRoot, eventBus });
   registerCardSubmissionRoutes({ server: instance, boxRoot: box.boxRoot, eventBus });
   await registerViewRoutes({ server: instance, boxRoot: box.boxRoot });
   registerFigureRoutes({ server: instance, boxRoot: box.boxRoot });

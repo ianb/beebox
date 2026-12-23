@@ -1,13 +1,16 @@
 ---
 title: "A session id with no record can be re-materialized into a resumable, guessed-engine session by `setModel`/`setFeature`, bypassing the recorded-engine check"
-workstream: unattached
+workstream: code-accounting-survey
 area: beebox
 labels: [chat, box-shape]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-box-state-not-tracked — cross-model review of the unknown-session-id fix
 priority: backlog
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-23):** The last open door, the bulk-upload self-notes, went with bulk upload on 2026-12-23. The other two closed 2026-09-13.
 
 The chat reads now refuse to route an unrecorded session id to a guessed engine
 (`resolveRecordedChatEngine`, `issues/closed/bugs/2026-09-03-rename-left-old-gitignore-boxes-commit-state-dir.md`).

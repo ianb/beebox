@@ -360,7 +360,7 @@ export const chatControlProcedures = {
   // Kill the subprocess (preserving session id + queue).
   /**
    * Accept a client-coined chat id, so a brand-new chat is addressable before
-   * its first message — capture, bulk upload, and a second quick send all name
+   * its first message — capture and a second quick send all name
    * the same chat instead of racing to create one
    * (`core/chat/session/reserve.ts`).
    *

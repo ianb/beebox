@@ -169,7 +169,7 @@ export class ChatSessionRegistry extends EventEmitter {
 
   /**
    * Whether this box can address the id at all — a live entry or a
-   * reservation. The existence gates (send availability, capture and bulk
+   * reservation. The existence gates (send availability, capture
    * delivery targets) ask this instead of proving a chat exists by finding its
    * transcript, which a reserved chat has not written yet.
    */

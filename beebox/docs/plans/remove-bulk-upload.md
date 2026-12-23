@@ -130,18 +130,14 @@ land alone.
 Of the 8 `upload-batch` cards in production, 7 were already in the box's trash. The
 agent filed the last one, with the boxholder's yes: it had asked "Should I go
 ahead?" in October and nobody answered, and the weekly reminder does not reach a
-closed chat. Three staging sessions remain (one failed, two abandoned); every
-photo in them is already in the box. Track 3's drain settles them.
+closed chat. Track 3 settled the three staging sessions that were left.
 
 ### Track 3: the server stops accepting batches
 
-After the new build is on every phone in use.
-
-- **Drain first:** refuse new batches, keep the reader and worker, and list every
-  bulk staging session on every box (read-only). Settle each by hand: open and
-  abandoned, delivering but never landed, and failed ones do not clear by
-  waiting. Delete the `"bulk"` kind only when none is left, because a leftover
-  becomes a file the shared store cannot read.
+- **Drained 2026-12-23:** the three leftover staging sessions were deleted with
+  the boxholder's yes, after checking that each photo is a live file in the box.
+  All 8 old cards are in the trash. Check again for `"bulk"` sessions right
+  before landing: an iPhone on an old build can still start one.
 - **Remove:** `routes/bulk-upload/` and its registration in
   `server-box-scope.ts`, `core/bulk-upload/`, `staging-stream.ts`, the `"bulk"`
   cases in the staging store and in `capture/resume.ts`,
@@ -149,8 +145,9 @@ After the new build is on every phone in use.
   knowledge audits, the two capture tests' use of these modules, and
   `mobile-contract.md` §5.6, rows U1 to U6 and the exception in §8.
 - **Keep, so old chats still read well:** the decoder in
-  `shared/delivered-user-message.ts` and `UploadChip.tsx`. The writer and
-  `parseUploadWrapper` go.
+  `shared/delivered-user-message.ts` and `UploadChip.tsx`. The builder and
+  `parseUploadWrapper` go; the codec keeps its serializer because its round-trip
+  test needs one per kind.
 - **Keep while old batch folders exist, trash included:** the `.gitattributes`
   patterns in `lib/asset-extensions.ts` and the matching check in
   `core/annex/info-attributes.ts`.

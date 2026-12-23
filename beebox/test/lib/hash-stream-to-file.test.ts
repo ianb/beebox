@@ -1,7 +1,7 @@
 // # Hashing an upload to disk
 //
 // `hashStreamToFile` writes a request body to a file while counting and hashing
-// it. Both raw-upload routes (bulk-upload staging and scan-upload quarantine)
+// it. The raw-upload routes
 // rely on two promises it makes: it stops a body that runs past `maxBytes`
 // before the whole body lands, and on any failure the partial file is gone, so
 // the caller never cleans up after a throw.

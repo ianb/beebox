@@ -7,6 +7,7 @@
 const RETIRED_CARD_TYPES: Readonly<Record<string, string>> = {
   memo: "the memo type was retired; a captured note is a doc card (`Name.doc.card`)",
   "browser-task": "the browser-task type was retired; a recurring read of a site is a source card (`Name.source.card`)",
+  "upload-batch": "the upload-batch type was retired; files sent to a chat are attachments on the message, and each file is placed on its own",
 };
 
 /** ` (<what to use instead>)` for a retired type, or "" for any other. */

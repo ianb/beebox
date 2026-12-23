@@ -11,7 +11,7 @@
 import type { StagingSession } from "./staging-store/core.js";
 
 export const MAX_STAGED_BYTES = 1024 * 1024 * 1024; // 1 GiB
-export const MAX_STAGED_ITEMS = 500;
+const MAX_STAGED_ITEMS = 500;
 
 /** An upload would push the session past {@link MAX_STAGED_BYTES}. */
 export class StagingByteLimitError extends Error {

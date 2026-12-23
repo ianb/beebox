@@ -34,7 +34,6 @@ import { AudioSchema } from "./schemas/audio.js";
 import { FileSchema } from "./schemas/file.js";
 import { PdfSchema } from "./schemas/pdf.js";
 import { CaptureSessionSchema } from "./schemas/capture-session.js";
-import { UploadBatchSchema } from "./schemas/upload-batch.js";
 import { RecordSchema } from "./schemas/record.js";
 import { EmailThreadSchema } from "./schemas/email-thread.js";
 import { CalendarSchema } from "./schemas/calendar.js";
@@ -128,7 +127,6 @@ export const cardSchemas = defineRegistry<CardSchema>({
     ExtfileSchema,
     TabArrangementSchema,
     CaptureSessionSchema,
-    UploadBatchSchema,
     ImageSchema,
     AudioSchema,
     FileSchema,

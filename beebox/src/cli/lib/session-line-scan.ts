@@ -28,7 +28,7 @@ const CHUNK_BYTES = 256 * 1024;
  *
  * The route materializes the whole line to reach one payload inside it, so
  * this is the endpoint's memory bound. An image-bearing turn measures ~0.7-1.3
- * MB per photo, and a large photo selection is routed to bulk upload rather
+ * MB per photo, and a large photo selection is uploaded as files rather
  * than inlined, so 8 MB covers a turn carrying half a dozen while keeping the
  * worst allocation a request can ask for by name well clear of the multiplier
  * that made the 2026-08 OOM fatal.

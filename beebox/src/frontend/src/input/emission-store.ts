@@ -147,8 +147,8 @@ export interface EmissionEditor {
    */
   addImage(item: ImageItem): void;
   /**
-   * Puts images BACK that were taken out of a composition — a bulk batch the
-   * user cancelled, a persisted draft coming home. Adds them (in id order) without touching
+   * Puts images BACK that were taken out of a composition — a persisted
+   * draft coming home. Adds them (in id order) without touching
    * `pendingImages`, which is what separates it from {@link addImage}: that
    * counter tracks photos still encoding, and each `addImage` clears the slot
    * its own photo was occupying. A restore has no slot to clear, so routing it

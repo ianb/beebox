@@ -270,7 +270,7 @@ void test("The third rendering:", async (t) => {
 //
 // The batch lines are the only non-extension entries, and they are what make the
 // batch-local `.gitattributes` (`* annex.largefiles=anything`, written by
-// `core/bulk-upload/prepare.ts`) mean anything: largefiles is only consulted for a
+// bulk upload until its removal) mean anything: largefiles is only consulted for a
 // path the filter-process sees. Without this line a batch's `.zip` and
 // extensionless files commit as raw blobs while its photos annex — verified at
 // 1.5 MB each before it was added. The first line matches a batch's scope,
