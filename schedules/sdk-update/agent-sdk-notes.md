@@ -38,7 +38,7 @@ Codex entries here are labeled as such; they carry their own pin.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.354` (SDK), `2.1.354` (Claude Code), `0.179.0` (Codex)
+- **Latest reviewed upstream version:** `0.3.357` (SDK), `2.1.357` (Claude Code), `0.180.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
 - **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
   to `0.3.330`, Codex to `0.171.0`; Agent SDK to `0.3.331` on 2026-11-25; both
@@ -53,7 +53,8 @@ Codex entries here are labeled as such; they carry their own pin.
   Agent SDK to `0.3.351` (with `0.3.349`/`0.3.350`) on 2026-12-18; both to
   `0.3.352` / `0.179.0` on 2026-12-19; Agent SDK to `0.3.353` on 2026-12-20.
   Next: `0.3.354` (2026-12-23T18:19Z; fixes a 0.3.353 regression, see its
-  entry). Codex memory v2
+  entry), `0.3.355`–`0.3.357` (2026-12-24T05:45Z to 2026-12-25T02:55Z), Codex
+  `0.180.0` (2026-12-25T01:47Z). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -88,6 +89,29 @@ inheriting the binary's default. `0.153.4` is not held back: take it when it
 settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.md`).
 
 ## Release ledger
+
+### Codex 0.180.0 — pending (published 2026-12-23T01:47Z)
+
+- **Relevant to beebox's Codex chat:** automatic compaction counts the incoming
+  prompt before a turn starts, so fewer context overflows.
+- Eligible `workspace-write` sessions default to automatic approval review;
+  beebox runs `danger-full-access` with `approvalPolicy: "never"`, so
+  unaffected, as by the Linux sandbox symlink and bind-mount fixes.
+- `codex exec` gains `--effort` and a direct control for memory reads. The
+  latter is a second way to act on the open question in
+  `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`.
+- **Action:** Settled path; takeable 2026-12-25T01:47Z.
+- **Sources:** [rust-v0.180.0](https://github.com/openai/codex/releases/tag/rust-v0.180.0)
+
+### 0.3.355 – 0.3.357 / Claude Code 2.1.355 – 2.1.357 — pending, unitemized (published 2026-12-22T05:45Z, 18:41Z and 2026-12-23T02:55Z)
+
+SDK parity-only; Claude Code says only "Bug fixes and reliability
+improvements" for each. `sdk.d.ts` and `sdk-tools.d.ts` are byte-identical from
+0.3.354 through 0.3.357, so the changes are inside the bundled CLI. Three
+releases within 33 hours of 2.1.354 suggest follow-up fixes to it; the notes do
+not say what.
+- **Action:** Settled path; takeable 2026-12-24T05:45Z, 2026-12-24T18:41Z and
+  2026-12-25T02:55Z.
 
 ### 0.3.354 / Claude Code 2.1.354 — pending (published 2026-12-21T18:19Z); fixes a regression in the current pin
 
