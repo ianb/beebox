@@ -11,6 +11,9 @@ Newest first. Each line says what changed; the doc it names has the details.
 If an entry and a note of yours disagree, check the current docs or command,
 then fix what is out of date.
 
+- 2026-12-21 (1ffc91165): New: recipe plugin cards take `{% op %}` for a table layout and keep cooking progress. Older boxes: follow Migration in the plugin README (`bbx plugins list`). See `card-recipe.md`.
+- 2026-12-21 (1ffc91165): Fixed: a box schema's `validate` issue at `warning` severity no longer blocks a commit.
+- 2026-12-21 (8cba9db42): Web chat now takes attachments up to 1 GB, after asking the person. Only the iPhone app still stops at 50 MB.
 - 2026-12-18 (53f6c01d0): `bbx secrets declare` needs `--access agent|server` (`agent`: code you write reads the key); `--use` and `bbx secrets describe` are gone. Saving a key now grants it. See `tricks.md`.
 - 2026-12-17 (6d7f24cd1): `bbx source changes --after` takes the printed position, not a number. A record is gone after two missed reads; `bbx source run --accept-drop` confirms a real drop. See `sources.md`.
 - 2026-12-16 (cb62fcd0f): New: in a composition, `{% editorial kind="edit" with="…" %}` wraps the person's words to propose a cut or rewording; they accept or decline. Never use `~~` for it.
@@ -48,6 +51,3 @@ then fix what is out of date.
 - 2026-10-27 (ca4699775): `bbx view test` is gone. Use `bbx view check`. See `bbx-commands.md`.
 - 2026-10-20 (b28d11ae2): `bbx todos --now` replaces `--on-plate`, and `bbx query todos --group status` replaces `--group plate`. See `todos.md`.
 - 2026-10-18 (7256fd038): The chat `<schedule>` tag is gone. `bbx remind --here 20m "..."` sets a check-in in this chat; `--in` and `--at` make a reminder that reaches the person.
-- 2026-10-16 (0f0aa9e85): The `memo` card type is gone. Captured notes and voice notes are `.doc.card`.
-- 2026-10-11 (1db131732): Telegram is gone: `bbx notify --channel telegram` is invalid. Channels are apns and web-push. See **REACHING_THE_BOXHOLDER**.
-- 2026-10-10 (d117d8c79): `{% purpose %}`, `{% correction %}`, `{% image %}`, and `{% silence %}` are gone. Purpose is the briefing's `purpose:` field; captures link image cards.
