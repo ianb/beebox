@@ -16,6 +16,8 @@ export interface PricedDecision {
   files: string[];
   /** Passages in files that stay, as `path:from-to`. */
   cuts: string[];
+  /** Kept files that import a removed one, and so must change first. */
+  edits: string[];
 }
 
 export interface Prices {
@@ -47,7 +49,11 @@ function add(target: LineSet, params: { path: string; lines: Set<number> }): voi
 
 const count = (set: LineSet): number => [...set.values()].reduce((sum, lines) => sum + lines.size, 0);
 
+const isExcluded = (decision: Decision, path: string): boolean =>
+  (decision.exclude ?? []).some((prefix) => path.startsWith(prefix));
+
 function matches(decision: Decision, finding: { path: string; why?: string | undefined }): boolean {
+  if (isExcluded(decision, finding.path)) return false;
   if (!(decision.paths ?? []).some((prefix) => finding.path.startsWith(prefix))) return false;
   const why = (finding.why ?? "").toLowerCase();
   return decision.whyHas === undefined || decision.whyHas.some((part) => why.includes(part.toLowerCase()));
@@ -78,6 +84,8 @@ export function priceLedger(params: { rows: Row[]; facts: Facts; decisions: Deci
       decision.features === undefined ? [] : removableFor({ removed: new Set(decision.features), rows, facts }).files,
     );
     for (const row of rows) if (row.verdict === "ask" && matches(decision, row)) files.add(row.path);
+    for (const path of decision.include ?? []) files.add(path);
+    for (const path of files) if (isExcluded(decision, path)) files.delete(path);
     for (const path of files) add(own, { path, lines: linesIn(path) });
     const cuts: string[] = [];
     for (const row of rows) {
@@ -91,7 +99,15 @@ export function priceLedger(params: { rows: Row[]; facts: Facts; decisions: Deci
     for (const [path, lines] of own) add(all, { path, lines });
     for (const path of files) allFiles.add(path);
     const testLines = testsOf(files).reduce((sum, test) => sum + test.lines, 0);
-    return { id: decision.id, lines: count(own), testLines, files: [...files].toSorted(), cuts };
+    const edits = new Set(facts.files.filter((file) => files.has(file.path)).flatMap((file) => file.importers));
+    return {
+      id: decision.id,
+      lines: count(own),
+      testLines,
+      files: [...files].toSorted(),
+      cuts,
+      edits: [...edits].filter((path) => !files.has(path)).toSorted(),
+    };
   });
 
   const findings = rows.flatMap((row) => {

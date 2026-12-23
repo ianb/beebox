@@ -1161,5 +1161,19 @@
   "surfaces": [
    "script:cli"
   ]
+ },
+ {
+  "id": "dev-journeys",
+  "name": "User-story journeys",
+  "kind": "developer",
+  "does": "Prepares, times and collects walks in which an agent uses a box as a person would, with a simulated clock.",
+  "surfaces": []
+ },
+ {
+  "id": "added-models",
+  "name": "Added models",
+  "kind": "person",
+  "does": "Models beside the main ones: OpenRouter models a box adds, and GLM.",
+  "surfaces": []
  }
 ]

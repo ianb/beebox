@@ -130,7 +130,7 @@
  },
  {
   "family": "Spoken commands",
-  "note": "Always on; nothing records which phrase fired.",
+  "note": "Always on. No event records which phrase fired; a sent message keeps the send phrase in its text, and that was not counted.",
   "options": [
    {
     "name": "send",
@@ -212,7 +212,7 @@
  },
  {
   "family": "Agent engine",
-  "note": "By sessions in two months: about 1,300 Claude, 74 Codex, 0 Pi. One session can count under several models.",
+  "note": "No Pi session file exists in any box. By sessions in two months: about 1,300 Claude, 74 Codex, 0 Pi. One session can count under several models.",
   "options": [
    {
     "name": "claude",
@@ -259,17 +259,17 @@
  },
  {
   "family": "Triage engine",
-  "note": "All in one box.",
+  "note": "All in one box, in two months. Not settled.",
   "options": [
    {
     "name": "agent",
-    "use": "18 runs with no engine named",
+    "use": "plain command, 4 runs",
     "state": "in use"
    },
    {
     "name": "jev",
-    "use": "2 runs",
-    "state": "unknown"
+    "use": "its judge tool, 4 runs",
+    "state": "in use"
    }
   ]
  },

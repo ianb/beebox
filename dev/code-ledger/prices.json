@@ -1,15 +1,13 @@
 {
  "deleteLines": 2213,
- "mergeSaves": 1297,
+ "mergeSaves": 1267,
  "decisions": [
   {
    "id": "old-migrations",
-   "lines": 3889,
-   "testLines": 752,
+   "lines": 3499,
+   "testLines": 439,
    "files": [
     "beebox/src/core/annex/restage-raw-assets.ts",
-    "beebox/src/core/chat/session/codex-transcript/v2-cwd.ts",
-    "beebox/src/core/migrations/one-root-mapping.ts",
     "beebox/src/core/template-sibling-key.ts",
     "beebox/src/scripts/migrate/agents-md/plan.ts",
     "beebox/src/scripts/migrate/agents-md/run.ts",
@@ -43,15 +41,17 @@
     "beebox/src/connectors/google-calendar/event-index.ts:134-136",
     "beebox/src/connectors/google-calendar/event-index.ts:140-170",
     "beebox/src/connectors/google-calendar/event-index.ts:226-301"
+   ],
+   "edits": [
+    "beebox/src/core/install-template-file.ts",
+    "beebox/src/core/template-update.ts"
    ]
   },
   {
    "id": "user-stories",
-   "lines": 3751,
+   "lines": 2947,
    "testLines": 28,
    "files": [
-    "beebox/src/frontend/src/hooks/useBoxClockSync.ts",
-    "beebox/src/frontend/src/lib/box-clock.ts",
     "beebox/src/lib/typescript/tsc.ts",
     "beebox/src/scripts/user-stories/apply-consolidation.ts",
     "beebox/src/scripts/user-stories/apply-recheck.ts",
@@ -73,14 +73,10 @@
     "beebox/src/scripts/user-stories/validate-discovery.ts",
     "beebox/src/scripts/user-stories/verify.workflow.ts",
     "beebox/src/scripts/user-stories/work-dir.ts",
-    "beebox/src/scripts/user-stories/workflow-globals.d.ts",
-    "beebox/test/user-stories/journeys/agent-time.ts",
-    "beebox/test/user-stories/journeys/clock.ts",
-    "beebox/test/user-stories/journeys/collect.ts",
-    "beebox/test/user-stories/journeys/prepare/core.ts",
-    "beebox/test/user-stories/journeys/provisioning.ts"
+    "beebox/src/scripts/user-stories/workflow-globals.d.ts"
    ],
-   "cuts": []
+   "cuts": [],
+   "edits": []
   },
   {
    "id": "unused-themes",
@@ -107,7 +103,39 @@
     "beebox/src/frontend/src/themes/tempest-chrome.css",
     "beebox/src/frontend/src/themes/tempest.css"
    ],
-   "cuts": []
+   "cuts": [],
+   "edits": [
+    "beebox/src/frontend/src/components/themes/BoxPresentationProvider.tsx",
+    "beebox/src/frontend/src/main/app.tsx",
+    "beebox/src/frontend/src/pages/dev/components/ThemeStudioHarness/view.tsx"
+   ]
+  },
+  {
+   "id": "bulk-upload",
+   "lines": 2188,
+   "testLines": 324,
+   "files": [
+    "beebox/src/core/bulk-upload/batch-format.ts",
+    "beebox/src/core/bulk-upload/prepare.ts",
+    "beebox/src/core/bulk-upload/resume.ts",
+    "beebox/src/core/bulk-upload/sweep.ts",
+    "beebox/src/core/bulk-upload/worker/core.ts",
+    "beebox/src/core/bulk-upload/worker/deliver.ts",
+    "beebox/src/core/capture/staging-stream.ts",
+    "beebox/src/frontend/src/components/chat/user-message/UploadChip.tsx",
+    "beebox/src/frontend/src/components/chat/user-message/upload-message.ts",
+    "beebox/src/schemas/upload-batch.tsx",
+    "beebox/src/webapp/routes/bulk-upload/lifecycle.ts",
+    "beebox/src/webapp/routes/bulk-upload/register.ts",
+    "beebox/src/webapp/routes/bulk-upload/stream-gate.ts",
+    "beebox/src/webapp/routes/bulk-upload/validation.ts"
+   ],
+   "cuts": [],
+   "edits": [
+    "beebox/src/frontend/src/components/chat/user-message/user-entry-content.tsx",
+    "beebox/src/schemas.ts",
+    "beebox/src/webapp/server-box-scope.ts"
+   ]
   },
   {
    "id": "triage-engine",
@@ -130,7 +158,13 @@
     "beebox/src/core/triage/request.ts",
     "beebox/src/core/triage/snapshot.ts"
    ],
-   "cuts": []
+   "cuts": [],
+   "edits": [
+    "beebox/src/cli/commands/triage/command.ts",
+    "beebox/src/cli/commands/triage/decisions.ts",
+    "beebox/src/cli/commands/triage/duplicates.ts",
+    "beebox/src/core/commands/triage.ts"
+   ]
   },
   {
    "id": "chat-call",
@@ -158,30 +192,15 @@
     "beebox/src/webapp/routes/call-transcripts.ts",
     "beebox/src/webapp/trpc/routers/chat-call.ts"
    ],
-   "cuts": []
-  },
-  {
-   "id": "bulk-upload",
-   "lines": 1906,
-   "testLines": 324,
-   "files": [
-    "beebox/src/cli/commands/upload.ts",
-    "beebox/src/core/bulk-upload/batch-format.ts",
-    "beebox/src/core/bulk-upload/prepare.ts",
-    "beebox/src/core/bulk-upload/resume.ts",
-    "beebox/src/core/bulk-upload/sweep.ts",
-    "beebox/src/core/bulk-upload/worker/core.ts",
-    "beebox/src/core/bulk-upload/worker/deliver.ts",
-    "beebox/src/core/capture/staging-stream.ts",
-    "beebox/src/frontend/src/components/chat/user-message/UploadChip.tsx",
-    "beebox/src/frontend/src/components/chat/user-message/upload-message.ts",
-    "beebox/src/frontend/src/lib/time-left.ts",
-    "beebox/src/schemas/upload-batch.tsx",
-    "beebox/src/webapp/routes/bulk-upload/lifecycle.ts",
-    "beebox/src/webapp/routes/bulk-upload/stream-gate.ts",
-    "beebox/src/webapp/routes/bulk-upload/validation.ts"
-   ],
-   "cuts": []
+   "cuts": [],
+   "edits": [
+    "beebox/src/core/chat/presence/room.ts",
+    "beebox/src/frontend/src/components/AppNav/PresenceHeads.tsx",
+    "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/view.tsx",
+    "beebox/src/frontend/src/components/chat/user-message/user-entry-content.tsx",
+    "beebox/src/webapp/server-box-scope.ts",
+    "beebox/src/webapp/trpc/routers.ts"
+   ]
   },
   {
    "id": "layout-move",
@@ -209,33 +228,8 @@
     "beebox/src/dev/layout/move/ts-edit.ts",
     "beebox/src/dev/layout/move/validate.ts"
    ],
-   "cuts": []
-  },
-  {
-   "id": "pi-engine",
-   "lines": 1887,
-   "testLines": 0,
-   "files": [
-    "beebox/src/core/agent/invoke/pi-agent.ts",
-    "beebox/src/core/agent/pi-run/outcome.ts",
-    "beebox/src/core/agent/pi-run/run/core.ts",
-    "beebox/src/core/agent/pi-run/run/result-tool.ts",
-    "beebox/src/core/agent/pi-run/session/context.ts",
-    "beebox/src/core/agent/pi-run/session/core.ts",
-    "beebox/src/core/agent/pi-run/session/model.ts",
-    "beebox/src/core/agent/pi-run/session/nested-guidance.ts",
-    "beebox/src/core/agent/pi-run/session/offline.ts",
-    "beebox/src/core/agent/pi-run/session/tools.ts",
-    "beebox/src/core/agent/pi-run/validate.ts",
-    "beebox/src/core/chat/session/pi-transcript.ts",
-    "beebox/src/core/glm-key.ts",
-    "beebox/src/dev/pi-smoke.ts",
-    "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/model-availability-store.ts",
-    "beebox/src/services/claude-chat/pi-chat.ts",
-    "beebox/src/webapp/trpc/routers/admin/box-config-openrouter.ts",
-    "beebox/src/webapp/trpc/routers/admin/openrouter.ts"
-   ],
-   "cuts": []
+   "cuts": [],
+   "edits": []
   },
   {
    "id": "tailscale",
@@ -255,7 +249,51 @@
     "beebox/src/services/tailscale-target.ts",
     "beebox/src/services/tailscale.ts"
    ],
-   "cuts": []
+   "cuts": [],
+   "edits": [
+    "beebox/src/cli/commands.ts",
+    "beebox/src/frontend/src/components/admin/AdminOverview/use-admin-overview.ts",
+    "beebox/src/frontend/src/pages/AdminPage.tsx",
+    "beebox/src/webapp/trpc/routers/admin/router.ts"
+   ]
+  },
+  {
+   "id": "pi-engine",
+   "lines": 1519,
+   "testLines": 0,
+   "files": [
+    "beebox/src/core/agent/invoke/pi-agent.ts",
+    "beebox/src/core/agent/pi-run/outcome.ts",
+    "beebox/src/core/agent/pi-run/run/core.ts",
+    "beebox/src/core/agent/pi-run/run/result-tool.ts",
+    "beebox/src/core/agent/pi-run/session/context.ts",
+    "beebox/src/core/agent/pi-run/session/core.ts",
+    "beebox/src/core/agent/pi-run/session/model.ts",
+    "beebox/src/core/agent/pi-run/session/nested-guidance.ts",
+    "beebox/src/core/agent/pi-run/session/offline.ts",
+    "beebox/src/core/agent/pi-run/session/tools.ts",
+    "beebox/src/core/chat/session/pi-transcript.ts",
+    "beebox/src/dev/pi-smoke.ts",
+    "beebox/src/services/claude-chat/pi-chat.ts"
+   ],
+   "cuts": [],
+   "edits": [
+    "beebox/src/core/agent/invoke/core.ts",
+    "beebox/src/core/chat-search/refresh.ts",
+    "beebox/src/core/chat/session/delete/apply/core.ts",
+    "beebox/src/core/chat/session/list/core.ts",
+    "beebox/src/core/chat/session/list/label.ts",
+    "beebox/src/core/chat/session/native-store.ts",
+    "beebox/src/dev/knowledge-audit.ts",
+    "beebox/src/dev/lib/box-audits/core.ts",
+    "beebox/src/dev/lib/openrouter-dev-key.ts",
+    "beebox/src/dev/lib/test-runner/runner/audit-agent.ts",
+    "beebox/src/dev/lib/test-runner/runner/pi-audit.ts",
+    "beebox/src/dev/lib/test-runner/runner/run-test.ts",
+    "beebox/src/services/claude-chat/core.ts",
+    "beebox/src/webapp/routes/api/register/session-media.ts",
+    "beebox/src/webapp/trpc/routers/admin/openrouter.ts"
+   ]
   },
   {
    "id": "one-off-scripts",
@@ -272,7 +310,8 @@
     "beebox/tools/slopo/slopo.conf.yaml",
     "beebox/tools/slopo/slopo.ignore.txt"
    ],
-   "cuts": []
+   "cuts": [],
+   "edits": []
   },
   {
    "id": "field-diagnostics",
@@ -287,7 +326,47 @@
     "beebox/src/frontend/src/lib/scroll-diagnostics/scroll-observation.ts",
     "beebox/src/webapp/server/memory-probe.ts"
    ],
-   "cuts": []
+   "cuts": [],
+   "edits": [
+    "beebox/src/core/agent/invoke/run.ts",
+    "beebox/src/core/agent/invoke/stream.ts",
+    "beebox/src/frontend/src/api-chat.ts",
+    "beebox/src/frontend/src/components/admin/AdminHangProbe.tsx",
+    "beebox/src/frontend/src/components/chat/chat-scroll/ease.ts",
+    "beebox/src/frontend/src/components/chat/chat-scroll/scroll.ts",
+    "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/ChatRenderProfiler.tsx",
+    "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/ws.ts",
+    "beebox/src/frontend/src/input/targets/chat-target.ts",
+    "beebox/src/frontend/src/input/targets/receipts.ts",
+    "beebox/src/frontend/src/machines/chatMachine/chat-actions.ts",
+    "beebox/src/frontend/src/machines/chatMachine/chat-actors-fakestream.ts",
+    "beebox/src/frontend/src/machines/chatMachine/chat-actors.ts",
+    "beebox/src/frontend/src/machines/chatMachine/chat-receipt-settlement.ts",
+    "beebox/src/frontend/src/main/app-shell.tsx",
+    "beebox/src/frontend/src/pages/dev/components/ChatScrollHarness/view.tsx",
+    "beebox/src/webapp/server/app.ts"
+   ]
+  },
+  {
+   "id": "repair-verbs",
+   "lines": 972,
+   "testLines": 340,
+   "files": [
+    "beebox/src/cli/commands/migrate-fields.ts",
+    "beebox/src/cli/commands/migrate-view-links.ts",
+    "beebox/src/cli/commands/relink.ts",
+    "beebox/src/core/canonicalize-refs.ts",
+    "beebox/src/core/card-fields/apply.ts",
+    "beebox/src/core/card-fields/field-edits.ts",
+    "beebox/src/core/card-fields/map.ts",
+    "beebox/src/core/link-repair.ts",
+    "beebox/src/core/views/link-migration.ts"
+   ],
+   "cuts": [],
+   "edits": [
+    "beebox/src/cli/commands.ts",
+    "beebox/src/cli/commands/validate/canonical.ts"
+   ]
   },
   {
    "id": "chat-search",
@@ -304,7 +383,12 @@
     "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/session-search.tsx",
     "beebox/src/webapp/trpc/routers/chat/search.ts"
    ],
-   "cuts": []
+   "cuts": [],
+   "edits": [
+    "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/SessionListMenuBody.tsx",
+    "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/messages.tsx",
+    "beebox/src/webapp/trpc/routers/chat/router.ts"
+   ]
   },
   {
    "id": "inventory",
@@ -324,22 +408,13 @@
     "beebox/src/schemas/inventory.ts",
     "beebox/src/webapp/trpc/routers/inventory.ts"
    ],
-   "cuts": []
-  },
-  {
-   "id": "repair-verbs",
-   "lines": 870,
-   "testLines": 340,
-   "files": [
-    "beebox/src/cli/commands/migrate-view-links.ts",
-    "beebox/src/core/canonicalize-refs.ts",
-    "beebox/src/core/card-fields/apply.ts",
-    "beebox/src/core/card-fields/field-edits.ts",
-    "beebox/src/core/card-fields/map.ts",
-    "beebox/src/core/link-repair.ts",
-    "beebox/src/core/views/link-migration.ts"
-   ],
-   "cuts": []
+   "cuts": [],
+   "edits": [
+    "beebox/src/core/system-cards.ts",
+    "beebox/src/frontend/src/renderers/system-cards.tsx",
+    "beebox/src/schemas.ts",
+    "beebox/src/webapp/trpc/routers.ts"
+   ]
   },
   {
    "id": "doc-graph-page",
@@ -351,7 +426,8 @@
     "beebox/src/dev/doc-graph-html/html.ts",
     "beebox/src/dev/doc-graph-html/render.ts"
    ],
-   "cuts": []
+   "cuts": [],
+   "edits": []
   },
   {
    "id": "csp-tools",
@@ -364,6 +440,9 @@
    ],
    "cuts": [
     "beebox/src/webapp/server-root/root-routes.ts:94-124"
+   ],
+   "edits": [
+    "beebox/src/webapp/server/app.ts"
    ]
   },
   {
@@ -377,47 +456,32 @@
     "beebox/src/dev/prompt-report.ts",
     "beebox/src/dev/prompt-viewer.ts"
    ],
-   "cuts": []
+   "cuts": [],
+   "edits": []
   },
   {
-   "id": "publishing-old",
-   "lines": 610,
-   "testLines": 0,
+   "id": "location",
+   "lines": 669,
+   "testLines": 192,
    "files": [
-    "beebox/pub-worker/src/access-auth.ts",
-    "beebox/pub-worker/src/access.ts",
-    "beebox/src/services/cloudflare-bearer.ts"
+    "beebox/src/cli/commands/location.ts",
+    "beebox/src/core/geo.ts",
+    "beebox/src/core/location-format.ts",
+    "beebox/src/core/location-store.ts",
+    "beebox/src/core/place-mark.ts",
+    "beebox/src/frontend/src/components/chat/InteractiveChat-composer/ShareLocationMenuItem.tsx",
+    "beebox/src/frontend/src/hooks/useLocationShare.ts",
+    "beebox/src/frontend/src/lib/location-share.ts",
+    "beebox/src/webapp/trpc/routers/location.ts"
    ],
-   "cuts": [
-    "beebox/src/core/secrets/cloudflare-publish.ts:107-108",
-    "beebox/pub-worker/src/deps.ts:17-18",
-    "beebox/pub-worker/src/env.ts:27-39",
-    "beebox/pub-worker/src/env.ts:48-62",
-    "beebox/pub-worker/src/manifest-store.ts:40-46",
-    "beebox/pub-worker/src/site.ts:13-75",
-    "beebox/pub-worker/src/site.ts:128-162",
-    "beebox/pub-worker/src/site.ts:164-193",
-    "beebox/pub-worker/src/worker.ts:46-46",
-    "beebox/src/publish/managed-publication-actions.ts:14-16",
-    "beebox/src/publish/managed-publication-actions.ts:17-19",
-    "beebox/src/publish/managed-publication-actions.ts:39-47",
-    "beebox/src/publish/managed-publication-queries.ts:56-57",
-    "beebox/src/publish/managed-publications/core.ts:35-36",
-    "beebox/src/publish/managed-publications/core.ts:182-186",
-    "beebox/src/publish/managed-publications/core.ts:197-197",
-    "beebox/src/publish/managed-publications/core.ts:250-255",
-    "beebox/src/publish/managed-publications/workers.ts:61-118",
-    "beebox/src/publish/manifest-edge.ts:65-71",
-    "beebox/src/publish/manifest-edge.ts:80-80",
-    "beebox/src/publish/manifest-edge.ts:76-76",
-    "beebox/src/publish/manifest-edge.ts:94-98",
-    "beebox/src/publish/publication-definition.ts:36-46",
-    "beebox/src/services/cloudflare-provisioning/core.ts:126-137",
-    "beebox/src/services/managed-publication-runtime/worker-deployer.ts:8-14",
-    "beebox/src/services/managed-publication-runtime/worker-deployer.ts:57-60",
-    "beebox/src/services/managed-publication-runtime/worker-deployer.ts:79-79",
-    "beebox/src/services/publish-remote-store.ts:141-154",
-    "beebox/src/webapp/trpc/routers/publications.ts:122-129"
+   "cuts": [],
+   "edits": [
+    "beebox/src/cli/commands.ts",
+    "beebox/src/core/place-cards.ts",
+    "beebox/src/frontend/src/components/chat/InteractiveChat-composer/view.tsx",
+    "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/dispatch.ts",
+    "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/use-native-bridge.ts",
+    "beebox/src/webapp/trpc/routers.ts"
    ]
   },
   {
@@ -430,34 +494,8 @@
     "beebox/src/dev/generate-doc-images/render.ts",
     "beebox/src/dev/generate-doc-images/types.ts"
    ],
-   "cuts": []
-  },
-  {
-   "id": "agent-engine-triage",
-   "lines": 558,
-   "testLines": 276,
-   "files": [
-    "beebox/src/core/triage/instructions.ts",
-    "beebox/src/core/triage/run/core.ts",
-    "beebox/src/core/triage/run/routing.ts"
-   ],
-   "cuts": []
-  },
-  {
-   "id": "location",
-   "lines": 502,
-   "testLines": 127,
-   "files": [
-    "beebox/src/cli/commands/location.ts",
-    "beebox/src/core/geo.ts",
-    "beebox/src/core/location-format.ts",
-    "beebox/src/core/location-store.ts",
-    "beebox/src/core/place-mark.ts",
-    "beebox/src/frontend/src/components/chat/InteractiveChat-composer/ShareLocationMenuItem.tsx",
-    "beebox/src/frontend/src/hooks/useLocationShare.ts",
-    "beebox/src/webapp/trpc/routers/location.ts"
-   ],
-   "cuts": []
+   "cuts": [],
+   "edits": []
   },
   {
    "id": "secrets-migrate",
@@ -470,6 +508,10 @@
    "cuts": [
     "beebox/src/cli/commands/secrets/migrate.ts:31-92",
     "beebox/src/cli/commands/secrets/migrate.ts:134-142"
+   ],
+   "edits": [
+    "beebox/src/cli/commands/secrets/migrate.ts",
+    "beebox/src/webapp/trpc/routers/health/router.ts"
    ]
   },
   {
@@ -480,7 +522,10 @@
     "beebox/src/frontend/src/pages/dev/theme-studio-studies.css",
     "beebox/src/frontend/src/pages/dev/theme-studio-textiles.css"
    ],
-   "cuts": []
+   "cuts": [],
+   "edits": [
+    "beebox/src/frontend/src/pages/dev/ThemeStudioPage.tsx"
+   ]
   },
   {
    "id": "extfile",
@@ -494,7 +539,12 @@
     "beebox/src/frontend/src/renderers/extfile.tsx",
     "beebox/src/schemas/extfile.tsx"
    ],
-   "cuts": []
+   "cuts": [],
+   "edits": [
+    "beebox/src/cli/commands.ts",
+    "beebox/src/frontend/src/renderers.ts",
+    "beebox/src/schemas.ts"
+   ]
   },
   {
    "id": "card-submission",
@@ -506,21 +556,107 @@
    ],
    "cuts": [
     "beebox/src/cards/schema.ts:295-332"
+   ],
+   "edits": [
+    "beebox/src/webapp/server-box-scope.ts"
    ]
   },
   {
-   "id": "live-dictation",
-   "lines": 376,
+   "id": "handle-verb",
+   "lines": 421,
    "testLines": 0,
    "files": [
-    "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/OnDeviceOffer.tsx",
-    "beebox/src/frontend/src/lib/audio/openai-realtime-key.ts"
+    "beebox/src/cli/commands/handle.ts",
+    "beebox/src/core/commands/handle.ts",
+    "beebox/src/core/handle.ts"
+   ],
+   "cuts": [],
+   "edits": [
+    "beebox/src/cli/commands.ts",
+    "beebox/src/core/commands.ts"
+   ]
+  },
+  {
+   "id": "backup-status",
+   "lines": 413,
+   "testLines": 170,
+   "files": [
+    "beebox/src/core/box/backup-status.ts",
+    "beebox/src/frontend/src/components/admin/BackupSection.tsx"
+   ],
+   "cuts": [],
+   "edits": [
+    "beebox/src/frontend/src/pages/AdminPage.tsx",
+    "beebox/src/webapp/trpc/routers/admin/backup.ts"
+   ]
+  },
+  {
+   "id": "agent-engine-triage",
+   "lines": 410,
+   "testLines": 0,
+   "files": [
+    "beebox/src/core/triage/run/core.ts",
+    "beebox/src/core/triage/run/routing.ts"
+   ],
+   "cuts": [],
+   "edits": [
+    "beebox/src/core/commands/triage.ts",
+    "beebox/src/dev/lib/prompt-inventory.ts"
+   ]
+  },
+  {
+   "id": "old-codex-threads",
+   "lines": 390,
+   "testLines": 313,
+   "files": [
+    "beebox/src/core/chat/session/codex-transcript/v2-cwd.ts",
+    "beebox/src/core/migrations/one-root-mapping.ts"
+   ],
+   "cuts": [],
+   "edits": [
+    "beebox/src/core/chat/session/codex-transcript/core.ts"
+   ]
+  },
+  {
+   "id": "browser-ask",
+   "lines": 368,
+   "testLines": 199,
+   "files": [
+    "beebox/src/core/browser/question.ts",
+    "beebox/src/webapp/routes/browser/proxy/question-bar.ts",
+    "beebox/src/webapp/routes/browser/proxy/question-routes.ts"
    ],
    "cuts": [
-    "beebox/src/webapp/trpc/routers/health/router.ts:294-303",
-    "beebox/src/webapp/trpc/routers/transcription.ts:60-119",
-    "beebox/src/webapp/trpc/routers/transcription.ts:121-204",
-    "beebox/src/frontend/src/machines/realtime-transcription-live/transcription-connections.ts:249-354"
+    "beebox/src/webapp/routes/browser/exec-route.ts:122-143"
+   ],
+   "edits": [
+    "beebox/src/webapp/routes/browser/exec-route.ts",
+    "beebox/src/webapp/routes/browser/proxy/route.ts"
+   ]
+  },
+  {
+   "id": "publishing-closed",
+   "lines": 367,
+   "testLines": 0,
+   "files": [
+    "beebox/pub-worker/src/access-auth.ts",
+    "beebox/pub-worker/src/access.ts"
+   ],
+   "cuts": [
+    "beebox/pub-worker/src/deps.ts:17-18",
+    "beebox/pub-worker/src/env.ts:27-39",
+    "beebox/pub-worker/src/env.ts:48-62",
+    "beebox/pub-worker/src/site.ts:164-193",
+    "beebox/src/publish/managed-publication-actions.ts:17-19",
+    "beebox/src/publish/managed-publication-actions.ts:39-47",
+    "beebox/src/publish/managed-publications/core.ts:35-36",
+    "beebox/src/publish/manifest-edge.ts:94-98",
+    "beebox/src/publish/publication-definition.ts:36-46"
+   ],
+   "edits": [
+    "beebox/pub-worker/src/deps.ts",
+    "beebox/pub-worker/src/env.ts",
+    "beebox/pub-worker/src/site.ts"
    ]
   },
   {
@@ -534,25 +670,48 @@
     "beebox/src/frontend/src/renderers/view.tsx",
     "beebox/src/schemas/view.ts"
    ],
-   "cuts": []
+   "cuts": [],
+   "edits": [
+    "beebox/src/frontend/src/renderers.ts",
+    "beebox/src/schemas.ts"
+   ]
   },
   {
-   "id": "handle-verb",
-   "lines": 315,
+   "id": "dictation-deepgram",
+   "lines": 322,
+   "testLines": 53,
+   "files": [
+    "beebox/src/core/transcription/dispatch/deepgram.ts",
+    "beebox/src/frontend/src/lib/audio/deepgram-key.ts"
+   ],
+   "cuts": [
+    "beebox/src/webapp/trpc/routers/transcription.ts:60-119"
+   ],
+   "edits": [
+    "beebox/src/core/transcription/dispatch/core.ts",
+    "beebox/src/frontend/src/machines/realtime-transcription-live/transcription-connections.ts"
+   ]
+  },
+  {
+   "id": "added-models",
+   "lines": 307,
    "testLines": 0,
    "files": [
-    "beebox/src/core/handle.ts"
+    "beebox/src/core/glm-key.ts",
+    "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/model-availability-store.ts",
+    "beebox/src/webapp/trpc/routers/admin/box-config-openrouter.ts",
+    "beebox/src/webapp/trpc/routers/admin/openrouter.ts"
    ],
-   "cuts": []
-  },
-  {
-   "id": "backup-status",
-   "lines": 308,
-   "testLines": 170,
-   "files": [
-    "beebox/src/core/box/backup-status.ts"
-   ],
-   "cuts": []
+   "cuts": [],
+   "edits": [
+    "beebox/src/core/agent/readiness.ts",
+    "beebox/src/core/provider-env/core.ts",
+    "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/SessionChip-model-menu-body.tsx",
+    "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/SessionChip.tsx",
+    "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/use-chat-model.ts",
+    "beebox/src/webapp/trpc/routers/admin/router.ts",
+    "beebox/src/webapp/trpc/routers/chat/control-procedures.ts"
+   ]
   },
   {
    "id": "feedback-cards",
@@ -565,6 +724,11 @@
    ],
    "cuts": [
     "beebox/src/core/preactions/transcribe.ts:72-193"
+   ],
+   "edits": [
+    "beebox/src/cli/commands/wakeup/steps.ts",
+    "beebox/src/core/preactions/transcribe.ts",
+    "beebox/src/schemas.ts"
    ]
   },
   {
@@ -574,18 +738,9 @@
    "files": [
     "beebox/src/core/transcription/dispatch/gemini.ts"
    ],
-   "cuts": []
-  },
-  {
-   "id": "browser-ask",
-   "lines": 264,
-   "testLines": 127,
-   "files": [
-    "beebox/src/webapp/routes/browser/proxy/question-bar.ts",
-    "beebox/src/webapp/routes/browser/proxy/question-routes.ts"
-   ],
-   "cuts": [
-    "beebox/src/webapp/routes/browser/exec-route.ts:122-143"
+   "cuts": [],
+   "edits": [
+    "beebox/src/core/transcription/dispatch/core.ts"
    ]
   },
   {
@@ -606,6 +761,44 @@
     "beebox/src/lib/box-identity.ts:114-126",
     "beebox/src/lib/box-identity.ts:205-209",
     "beebox/src/lib/paths/core.ts:98-103"
+   ],
+   "edits": [
+    "beebox/src/cli/entry/run.ts",
+    "beebox/src/core/box/structure/core.ts",
+    "beebox/src/lib/box-identity.ts",
+    "beebox/src/lib/box-shape.ts",
+    "beebox/src/lib/paths/core.ts",
+    "beebox/src/lib/state-dir.ts"
+   ]
+  },
+  {
+   "id": "dictation-openai",
+   "lines": 236,
+   "testLines": 0,
+   "files": [
+    "beebox/src/frontend/src/lib/audio/openai-realtime-key.ts"
+   ],
+   "cuts": [
+    "beebox/src/webapp/trpc/routers/health/router.ts:294-303",
+    "beebox/src/webapp/trpc/routers/transcription.ts:121-204",
+    "beebox/src/frontend/src/machines/realtime-transcription-live/transcription-connections.ts:249-354"
+   ],
+   "edits": [
+    "beebox/src/frontend/src/machines/realtime-transcription-live/transcription-connections.ts"
+   ]
+  },
+  {
+   "id": "scan-vision",
+   "lines": 217,
+   "testLines": 0,
+   "files": [
+    "beebox/src/core/describe-images/openrouter.ts"
+   ],
+   "cuts": [
+    "beebox/src/services/scan-vision.ts:128-205"
+   ],
+   "edits": [
+    "beebox/src/services/scan-vision.ts"
    ]
   },
   {
@@ -621,7 +814,25 @@
     "beebox/src/hub/supervisor/core.ts:197-201",
     "beebox/src/hub/supervisor/core.ts:324-327",
     "beebox/src/hub/supervisor/lazy-idle.ts:68-77"
+   ],
+   "edits": [
+    "beebox/src/hub/supervisor/core.ts"
    ]
+  },
+  {
+   "id": "publishing-pinned",
+   "lines": 154,
+   "testLines": 0,
+   "files": [],
+   "cuts": [
+    "beebox/pub-worker/src/site.ts:13-75",
+    "beebox/pub-worker/src/site.ts:128-162",
+    "beebox/pub-worker/src/worker.ts:46-46",
+    "beebox/src/publish/managed-publications/workers.ts:61-118",
+    "beebox/src/services/managed-publication-runtime/worker-deployer.ts:8-14",
+    "beebox/src/services/managed-publication-runtime/worker-deployer.ts:57-60"
+   ],
+   "edits": []
   },
   {
    "id": "starters",
@@ -630,37 +841,35 @@
    "files": [],
    "cuts": [
     "beebox/src/templates/builtins/starters.ts:19-155"
-   ]
+   ],
+   "edits": []
   },
   {
    "id": "nav-cards",
-   "lines": 101,
+   "lines": 114,
    "testLines": 0,
    "files": [
-    "beebox/src/core/nav.ts"
+    "beebox/src/core/nav.ts",
+    "beebox/src/webapp/trpc/routers/nav.ts"
    ],
-   "cuts": []
-  },
-  {
-   "id": "scan-vision",
-   "lines": 73,
-   "testLines": 0,
-   "files": [],
-   "cuts": [
-    "beebox/src/services/scan-vision.ts:128-205"
+   "cuts": [],
+   "edits": [
+    "beebox/src/core/chat/routing/quick-chat-home.ts",
+    "beebox/src/webapp/trpc/routers.ts",
+    "beebox/src/webapp/trpc/routers/health/router.ts"
    ]
   }
  ],
- "decisionLines": 36453,
- "decisionTestLines": 5132,
+ "decisionLines": 36556,
+ "decisionTestLines": 5046,
  "other": {
-  "lines": 4442,
+  "lines": 4725,
   "findings": [
    {
     "at": "beebox/src/dev/gen-image.ts",
     "lines": 208,
     "category": "duplicate",
-    "why": "bin/gen-image.ts is a second Gemini image command with the same job (dev artifacts); this one also takes reference images. Keeping one is enough; the stub beebox/bin/gen-image and the knip.ts entry go with it."
+    "why": "bin/gen-image.ts is a second Gemini image command. This one also takes reference images and a prompt on standard input, so it is the one to keep, and the arguments differ."
    },
    {
     "at": "beebox/src/shared/card-theme/catalog.ts:72-239",
@@ -723,6 +932,12 @@
     "why": "Compiles per-chat chat.guide.card files under _content/chat/<connector>/<slug>/. The instruction telling an agent to read them was removed with Telegram (cc0025e96), nothing creates one, and no migration converted them."
    },
    {
+    "at": "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/OnDeviceOffer.tsx",
+    "lines": 80,
+    "category": "settled",
+    "why": "Alternative to the box's live dictation services (voxtral, deepgram): this advertises Chrome on-device recognition, a third live engine. Production boxes select voxtral (6) or deepgram (2); the on-device choice is per device, so no log says who uses it. Dropping the on-device engine also removes lib/audio/on-device-offer and browser-speech code outside this slice."
+   },
+   {
     "at": "beebox/src/frontend/src/components/admin/GoogleServicesSection/useGoogleServices.ts:45-128",
     "lines": 74,
     "category": "verbose",
@@ -745,6 +960,12 @@
     "lines": 62,
     "category": "hedge",
     "why": "Handles a damaged or schema-incompatible sessionStorage envelope that only this code writes. Without it, sends stay blocked in that one tab until it closes; a simpler version could move the unreadable value aside automatically. Removing also drops the quarantine functions in pending-sends.ts (about 50 lines)."
+   },
+   {
+    "at": "beebox/src/core/agent/pi-run/validate.ts",
+    "lines": 61,
+    "category": "settled",
+    "why": "The pi engine is the third of three agent engines; production on 2026-12-23 runs Claude for nearly all boxes, Codex in three and pi in none."
    },
    {
     "at": "beebox/src/core/chat/husk.ts:177-238",
@@ -787,6 +1008,12 @@
     "lines": 53,
     "category": "dead",
     "why": "Deprecated `scheduler add/remove/list` aliases of `bbx boxes add/remove/list`; they print a notice that they will be removed. No deploy script or source calls them; docs/scheduler.md mentions them as deprecated."
+   },
+   {
+    "at": "beebox/src/frontend/src/lib/box-clock.ts",
+    "lines": 53,
+    "category": "relevance",
+    "why": "The gap is zero on every real box; it exists only so simulated-time walks show box dates. Removing it means reverting boxNow() to Date.now() at about 16 importers and dropping the server report."
    },
    {
     "at": "beebox/src/frontend/src/renderers/docling.tsx:46-101",
@@ -1047,6 +1274,12 @@
     "why": "Redacts machine paths in question cards written before failure text was redacted at creation. No migration converts them; the sweep calls it before each migration."
    },
    {
+    "at": "beebox/src/services/cloudflare-bearer.ts",
+    "lines": 19,
+    "category": "dead",
+    "why": "The only BearerProvider is a fixed API token whose refresh returns the same string, so the retry after a 401 repeats an identical request; it is left from an OAuth access-token credential."
+   },
+   {
     "at": "beebox/deploy/deploy.sh:762-780",
     "lines": 19,
     "category": "dead",
@@ -1221,6 +1454,12 @@
     "why": "Workflow is the pre-rename trailer for procedures with no writer left; it keeps old box history filterable. Git history is not migrated, so dropping it hides old procedure commits from that filter."
    },
    {
+    "at": "beebox/src/services/publish-remote-store.ts:141-154",
+    "lines": 14,
+    "category": "dead",
+    "why": "The only BearerProvider is a fixed API token whose refresh returns the same string, so the retry after a 401 repeats an identical request; it is left from an OAuth access-token credential."
+   },
+   {
     "at": "beebox/src/webapp/routes/auth/capabilities.ts:142-155",
     "lines": 14,
     "category": "dead",
@@ -1267,6 +1506,12 @@
     "lines": 12,
     "category": "settled",
     "why": "Length limit for the gemini high-quality service (with its entry on line 138). No box selects it; production uses mai-diarized, voxtral-diarized, whisper-llm and the default."
+   },
+   {
+    "at": "beebox/src/services/cloudflare-provisioning/core.ts:126-137",
+    "lines": 12,
+    "category": "dead",
+    "why": "The only BearerProvider is a fixed API token whose refresh returns the same string, so the retry after a 401 repeats an identical request; it is left from an OAuth access-token credential."
    },
    {
     "at": "beebox/deploy/deploy.sh:330-341",
@@ -1449,6 +1694,12 @@
     "why": "Git LFS is retired and no box writes LFS files; only commits made before the move to git-annex can hold LFS pointers, and no migration rewrites history. Keep only if old revisions must still open."
    },
    {
+    "at": "beebox/src/webapp/trpc/routers/publications.ts:122-129",
+    "lines": 8,
+    "category": "dead",
+    "why": "publications.revoke has no caller in any client, so a publication cannot be revoked from the app or bbx; only disable is offered. Either wire a control or remove it with revokeManagedPublication."
+   },
+   {
     "at": "beebox/src/frontend/src/components/chat/VoiceChip/panels.tsx:57-64",
     "lines": 8,
     "category": "settled",
@@ -1495,6 +1746,18 @@
     "lines": 7,
     "category": "settled",
     "why": "Of eight high-quality services, whisper-llm-mini, voxtral (undiarized), mai (undiarized) and gemini are selected by no box. In use: mai-diarized (1 box), voxtral-diarized (2), whisper-llm (1), and the default whisper."
+   },
+   {
+    "at": "beebox/pub-worker/src/manifest-store.ts:40-46",
+    "lines": 7,
+    "category": "dead",
+    "why": "previousRelease is written with a ten-minute expiry and hash-checked on load, but no serve path reads its files (only the active release is served)."
+   },
+   {
+    "at": "beebox/src/publish/manifest-edge.ts:65-71",
+    "lines": 7,
+    "category": "dead",
+    "why": "previousRelease is written with a ten-minute expiry and hash-checked on load, but no serve path reads its files (only the active release is served)."
    },
    {
     "at": "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/use-native-bridge.ts:289-295",
@@ -1551,6 +1814,12 @@
     "why": "Of the model table's five entries, plain 'mai' and 'whisper-llm-mini' are selected by no production box; 'mai-diarized' and 'whisper-llm' are. The same two ids also sit in shared/transcription-services.ts, model-capabilities.ts and the Voice settings list."
    },
    {
+    "at": "beebox/src/publish/managed-publications/core.ts:250-255",
+    "lines": 6,
+    "category": "dead",
+    "why": "A custom hostname per publication: the fields are read, compared and published, but nothing assigns binding.customHostname; the plan that would have is unimplemented and the per-box shared host replaced it."
+   },
+   {
     "at": "beebox/src/webapp/trpc/routers/landmarks/payload.ts:56-61",
     "lines": 6,
     "category": "dead",
@@ -1603,6 +1872,12 @@
     "lines": 5,
     "category": "dead",
     "why": "verifyScanToken has no product caller; requests go through resolveScanRequestAuth, and only two test files call it. Only test callers: beebox/test/core/scan/tokens.test.ts, beebox/test/webapp/trpc/routers/scan-tokens.test.ts."
+   },
+   {
+    "at": "beebox/src/publish/managed-publications/core.ts:182-186",
+    "lines": 5,
+    "category": "dead",
+    "why": "A custom hostname per publication: the fields are read, compared and published, but nothing assigns binding.customHostname; the plan that would have is unimplemented and the per-box shared host replaced it."
    },
    {
     "at": "beebox/src/frontend/src/components/chat/workspace/WorkspaceProvider/provider.tsx:209-213",
@@ -1725,6 +2000,12 @@
     "why": "Reads the .beebox/box.json marker replaced by the box-shape-record-2026-10 migration, recorded on every known box; the file says it still serves clones of unmigrated boxes."
    },
    {
+    "at": "beebox/src/publish/managed-publication-actions.ts:14-16",
+    "lines": 3,
+    "category": "dead",
+    "why": "A custom hostname per publication: the fields are read, compared and published, but nothing assigns binding.customHostname; the plan that would have is unimplemented and the per-box shared host replaced it."
+   },
+   {
     "at": "beebox/src/webapp/routes/api/register/box-image.ts:40-42",
     "lines": 3,
     "category": "dead",
@@ -1803,6 +2084,12 @@
     "why": "GLM is one of the model providers beside first-party Claude and OpenRouter; the 2026-12-23 usage counts show no GLM use, so the provider may be a settled choice to drop (same GLM entry in provider-env and three secret registries). Usage counts do not record which model a chat ran on."
    },
    {
+    "at": "beebox/src/core/secrets/cloudflare-publish.ts:107-108",
+    "lines": 2,
+    "category": "dead",
+    "why": "Guards against a per-publication customHostname that no current code writes (shared per-box hosts replaced it on 2026-09-26); no migration converted existing bindings. Production stores may still hold bindings with the field, and the admin page lists them as legacy hosts."
+   },
+   {
     "at": "beebox/src/core/search/store/index-store.ts:22-23",
     "lines": 2,
     "category": "dead",
@@ -1837,6 +2124,12 @@
     "lines": 2,
     "category": "dead",
     "why": "Past format with no migration: the `rules` field was once compiled into a box rule and is now read by nothing but a health check asking people to move it."
+   },
+   {
+    "at": "beebox/src/publish/managed-publication-queries.ts:56-57",
+    "lines": 2,
+    "category": "dead",
+    "why": "A custom hostname per publication: the fields are read, compared and published, but nothing assigns binding.customHostname; the plan that would have is unimplemented and the per-box shared host replaced it."
    },
    {
     "at": "beebox/src/webapp/trpc/routers/chat/control-procedures.ts:98-99",
@@ -1981,6 +2274,30 @@
     "lines": 1,
     "category": "dead",
     "why": "Past format with no migration: the `rules` field was once compiled into a box rule and is now read by nothing but a health check asking people to move it."
+   },
+   {
+    "at": "beebox/src/publish/managed-publications/core.ts:197-197",
+    "lines": 1,
+    "category": "dead",
+    "why": "previousRelease is written with a ten-minute expiry and hash-checked on load, but no serve path reads its files (only the active release is served)."
+   },
+   {
+    "at": "beebox/src/publish/manifest-edge.ts:80-80",
+    "lines": 1,
+    "category": "dead",
+    "why": "previousRelease is written with a ten-minute expiry and hash-checked on load, but no serve path reads its files (only the active release is served)."
+   },
+   {
+    "at": "beebox/src/publish/manifest-edge.ts:76-76",
+    "lines": 1,
+    "category": "dead",
+    "why": "A custom hostname per publication: the fields are read, compared and published, but nothing assigns binding.customHostname; the plan that would have is unimplemented and the per-box shared host replaced it."
+   },
+   {
+    "at": "beebox/src/services/managed-publication-runtime/worker-deployer.ts:79-79",
+    "lines": 1,
+    "category": "dead",
+    "why": "The only BearerProvider is a fixed API token whose refresh returns the same string, so the retry after a 401 repeats an identical request; it is left from an OAuth access-token credential."
    },
    {
     "at": "beebox/src/webapp/routes/chat/schedule-fire.ts:131-131",

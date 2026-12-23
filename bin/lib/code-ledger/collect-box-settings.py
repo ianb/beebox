@@ -18,14 +18,13 @@ RUNTIMES = {"p5js", "three", "d3", "dapple"}
 VOICES = set("alloy ash ballad cedar coral echo fable marin nova onyx sage shimmer verse".split())
 MODEL = re.compile(r'"model"\s*:\s*"((?:claude|glm|gpt)-[a-z0-9.\-]{1,30}|[a-z\-]+/[a-z0-9.\-]{1,40})"')
 FLAGS = {
-    "triage --engine jev": re.compile(r"bbx\s+triage\b[^\n\"]{0,80}--engine[ =]jev"),
-    "triage --engine agent": re.compile(r"bbx\s+triage\b[^\n\"]{0,80}--engine[ =]agent"),
-    "triage, no engine named": re.compile(r"bbx\s+triage\b(?![^\n\"]{0,80}--engine)"),
     "validate --canonical": re.compile(r"bbx\s+validate\b[^\n\"]{0,80}--canonical"),
     "validate --fix": re.compile(r"bbx\s+validate\b[^\n\"]{0,80}--fix"),
     "chat retranscribe --service": re.compile(r"retranscribe\b[^\n\"]{0,80}--service"),
     "schedule tag written": re.compile(r"<schedule[ >]"),
 }
+TRIAGE = re.compile(r"bbx\s+triage\b((?:\s+--?[a-z-]+(?:[ =][a-z]+)?)*)\s*([a-z-]*)")
+TRIAGE_WORDS = {"prepare", "judge", "compile", "decide", "decisions", "status", "help"}
 TEXT = {
     "view: link": re.compile(r"\]\(view:"),
     "[imageN] token": re.compile(r"\[image\d+\]"),
@@ -56,7 +55,7 @@ def scan_card(box, path, name):
     with open(path, errors="replace") as f:
         text = f.read(400_000)
     parts = name.split(".")
-    kind = parts[-2] if len(parts) > 2 else "?"
+    kind = parts[-2]
     end = text.find("\n---", 4) if text.startswith("---") else -1
     head = text[:end] if end > 0 else ""
     for m in re.finditer(r"^(system-theme|theme):[ \t]*(\S*)((?:\n[ \t]+.*){0,8})", head, re.M):
@@ -84,9 +83,11 @@ def scan_config(box, path):
         return
     if base == "box.json":
         with open(path) as f:
-            chrome = (json.load(f).get("presentation") or {}).get("chrome") or {}
-        name = chrome.get("name") if isinstance(chrome, dict) else chrome
-        hit("box theme", name if name in THEMES else "none set", box)
+            presentation = json.load(f).get("presentation") or {}
+        # Themes can be set as the default, for the frame, by rule or by card type.
+        words = set(re.findall(r'"([a-z0-9-]+)"', json.dumps(presentation))) & THEMES
+        for name in words or {"none set"}:
+            hit("box theme, any setting", name, box)
     if base == "google-drive.json":
         try:
             with open(path) as f:
@@ -114,6 +115,8 @@ for box, home in box_dirs():
                 with open(path, errors="replace") as f:
                     if re.search(r"\bsubmissions\b", f.read()):
                         hit("box code", "schema declares submissions", box)
+    pi = glob.glob(os.path.join(box, ".beebox/pi/sessions/**/*.jsonl"), recursive=True)
+    hit("pi sessions", "files", box, len(pi))
     if home is None:
         continue
     for pattern in (".claude/projects/*/*.jsonl", ".codex/sessions/*/*/*/*.jsonl"):
@@ -122,6 +125,10 @@ for box, home in box_dirs():
             with open(path, errors="replace") as f:
                 for line in f:
                     models.update(MODEL.findall(line))
+                    if '"command"' in line or '"cmd"' in line:
+                        for flags, word in TRIAGE.findall(line):
+                            kind = word if word in TRIAGE_WORDS else "plain"
+                            hit("triage commands", kind + (" --engine jev" if "jev" in flags else ""), box)
                     if "bbx" in line or "<schedule" in line:
                         for key, rx in FLAGS.items():
                             if rx.search(line):

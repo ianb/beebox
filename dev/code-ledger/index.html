@@ -37,7 +37,7 @@
 <p id="error" role="alert"></p>
 <dl class="sum" id="sum"></dl>
 <h2 id="decisions">Decisions for you</h2>
-<p class="muted">Each figure is what would go if that code were removed. Figures overlap in a few places, so the total above counts each line once. “Tests” are test files that only cover the removed files.</p>
+<p class="muted">Each figure is what would go if that code were removed. Figures overlap in a few places, so the total above counts each line once. “Tests” are test files that only cover the removed files. “To edit first” names files that stay but import a removed one.</p>
 <div class="wrap"><table id="t-decisions"></table></div>
 <h2 id="overlaps">Jobs done twice</h2>
 <div class="wrap"><table id="t-overlaps"></table></div>
@@ -69,7 +69,7 @@ const cell = (value, className = "") => el("td", { className }, value instanceof
 const table = (id, heads, rows) => $(id).replaceChildren(
   el("thead", {}, el("tr", {}, ...heads.map((h) => el("th", { className: h.n ? "n" : "" }, h.node ?? h.t)))), el("tbody", {}, ...rows));
 const short = (path) => path.replace(/^beebox\//, "");
-const list = (items) => el("details", {}, el("summary", {}, `${items.length} places`), el("ul", {}, ...items.map((i) => el("li", {}, short(i)))));
+const list = (items, name = "places") => el("details", {}, el("summary", {}, `${items.length} ${name}`), el("ul", {}, ...items.map((i) => el("li", {}, short(i)))));
 const bar = (share) => { const i = el("i"); i.style.width = `${share * 100}%`; return el("div", { className: "bar" }, i); };
 
 const run = async () => {
@@ -88,7 +88,7 @@ const run = async () => {
   const about = new Map(decisions.map((d) => [d.id, d])), top = prices.decisions[0].lines;
   table("t-decisions", [{ t: "Lines", n: 1 }, { t: "Tests", n: 1 }, { t: "Question" }, { t: "What is known" }, { t: "Where" }], prices.decisions.map((p) => {
     const d = about.get(p.id), n = cell(num(p.lines), "n"); n.append(bar(p.lines / top));
-    return el("tr", {}, n, cell(num(p.testLines), "n"), cell(el("div", {}, el("b", {}, d.title), el("div", {}, d.question)), "text"), cell(d.evidence, "text"), cell(list([...p.files, ...p.cuts])));
+    return el("tr", {}, n, cell(num(p.testLines), "n"), cell(el("div", {}, el("b", {}, d.title), el("div", {}, d.question)), "text"), cell(d.evidence, "text"), cell(el("div", {}, list([...p.files, ...p.cuts]), ...(p.edits.length > 0 ? [list(p.edits, "to edit first")] : []))));
   }));
   table("t-overlaps", [{ t: "Saves about", n: 1 }, { t: "Job" }, { t: "What differs" }, { t: "Which stays" }, { t: "Where" }], overlaps.toSorted((a, b) => b.saves - a.saves).map((o) =>
     el("tr", {}, cell(num(o.saves), "n"), cell(o.job, "text"), cell(o.differs, "text"), cell(o.survivor, "text"), cell(list(o.where)))));

@@ -35,7 +35,8 @@ def cards(box):
             if not name.endswith(".card"):
                 continue
             parts = name.split(".")
-            kind = parts[-2] if len(parts) > 2 else "?"
+            # A singleton such as `nav.card` is named by its type alone.
+            kind = parts[-2]
             day = datetime.date.fromtimestamp(os.lstat(os.path.join(root, name)).st_mtime).isoformat()
             entry = found.setdefault(kind, [0, ""])
             entry[0] += 1

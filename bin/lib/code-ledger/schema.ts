@@ -121,6 +121,10 @@ export const decisionsSchema = z.array(
     features: z.array(z.string()).optional(),
     /** Path prefixes whose `ask` rows and cuts belong here. */
     paths: z.array(z.string()).optional(),
+    /** Files that go whatever their row says. */
+    include: z.array(z.string()).optional(),
+    /** Path prefixes that stay: a kept feature needs them. */
+    exclude: z.array(z.string()).optional(),
     /** Narrows `paths` to findings whose `why` holds one of these, case ignored. */
     whyHas: z.array(z.string()).optional(),
   }),

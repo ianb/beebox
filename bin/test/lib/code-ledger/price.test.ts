@@ -38,7 +38,7 @@ const facts: Facts = {
   commit: "c",
   commitDate: "d",
   excluded: [],
-  files: rows.map((row) => file(row.path, [])),
+  files: rows.map((row) => file(row.path, row.path === "x/call.ts" ? ["x/core.ts"] : [])),
   tests: [
     { path: "t/call.test.ts", lines: 7, imports: ["x/call.ts"] },
     { path: "t/both.test.ts", lines: 9, imports: ["x/call.ts", "x/core.ts"] },
@@ -55,12 +55,12 @@ const price = (decisions: Decision[]): ReturnType<typeof priceLedger> => priceLe
 test("overlapping findings count a line once, and blank lines never", async (t) => {
   const prices = price([decision("call", { features: ["call"] })]);
   t.check(prices.deleteLines, 3);
-  t.check(prices.decisions[0], { id: "call", lines: 3, testLines: 7, files: ["x/call.ts"], cuts: [] });
+  t.check(prices.decisions[0], { id: "call", lines: 3, testLines: 7, files: ["x/call.ts"], cuts: [], edits: ["x/core.ts"] });
 });
 
 test("a path decision takes only the open findings its words match", async (t) => {
   const prices = price([decision("old", { paths: ["x/"], whyHas: ["migration"] })]);
-  t.check(prices.decisions[0], { id: "old", lines: 4, testLines: 0, files: ["x/old.ts"], cuts: ["x/core.ts:4-5"] });
+  t.check(prices.decisions[0], { id: "old", lines: 4, testLines: 0, files: ["x/old.ts"], cuts: ["x/core.ts:4-5"], edits: [] });
   t.check(prices.other.findings, []);
 });
 

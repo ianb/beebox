@@ -8,8 +8,6 @@
    "beebox/src/scripts/migrate/",
    "beebox/src/core/annex/restage-raw-assets.ts",
    "beebox/src/core/template-sibling-key.ts",
-   "beebox/src/core/migrations/one-root-mapping.ts",
-   "beebox/src/core/chat/session/codex-transcript/v2-cwd.ts",
    "beebox/src/connectors/google-calendar/event-index.ts"
   ],
   "whyHas": [
@@ -20,7 +18,7 @@
   "id": "user-stories",
   "title": "User-story catalog and its tools",
   "question": "Is the catalog still a tool you use? It was built in one push and records what the app does as stories.",
-  "evidence": "The committed catalog is dated 2026-08-21. No schedule runs the pipeline.",
+  "evidence": "The committed catalog is dated 2026-08-21. No schedule runs the pipeline. The journey walks are separate and stay.",
   "features": [
    "dev-user-stories"
   ],
@@ -31,8 +29,8 @@
  {
   "id": "triage-engine",
   "title": "Two triage engines",
-  "question": "Which engine should sort new items: the agent (default) or Jev? The other can go. The figure here is for Jev.",
-  "evidence": "Agent commands in two months: 18 triage runs named no engine, 2 named jev, all in 1 box.",
+  "question": "Which engine should sort new items: the agent or Jev? The figure is for Jev, with its prepare, judge and compile tools.",
+  "evidence": "Agents ran the plain command 4 times and the Jev judge tool 4 times in two months, in 1 box. Neither is clearly settled.",
   "paths": [
    "beebox/src/core/triage/"
   ],
@@ -52,10 +50,13 @@
  {
   "id": "bulk-upload",
   "title": "Bulk photo and file upload",
-  "question": "Does the iPhone app still need its own path for sending many files at once? Capture and scan would remain.",
-  "evidence": "No request in 15 days.",
+  "question": "Does the iPhone app still need its own path for sending many files at once? Capture and scan would remain. First, someone must file the 8 upload batches that boxes still hold.",
+  "evidence": "No request in 15 days, but boxes hold 8 upload batch cards, and each means files wait to be placed.",
   "features": [
    "bulk-upload"
+  ],
+  "include": [
+   "beebox/src/webapp/routes/bulk-upload/register.ts"
   ]
  },
  {
@@ -81,35 +82,45 @@
  },
  {
   "id": "pi-engine",
-  "title": "The Pi agent engine and added models",
-  "question": "Keep a third agent engine beside Claude and Codex? It is what allows models from OpenRouter.",
-  "evidence": "No Pi session and no OpenRouter model in production. GLM ended on 2026-11-28 and no session uses it.",
+  "title": "The Pi agent engine",
+  "question": "Keep a third agent engine beside Claude and Codex?",
+  "evidence": "No Pi session file in any of the 10 boxes.",
   "features": [
    "engine-pi"
+  ]
+ },
+ {
+  "id": "added-models",
+  "title": "Models added beside the main ones",
+  "question": "Keep the settings for adding OpenRouter models and GLM? Claude and Pi can both run them.",
+  "evidence": "No session used one in two months. GLM ended on 2026-11-28.",
+  "features": [
+   "added-models"
   ],
   "paths": [
    "beebox/src/core/glm-key.ts",
-   "beebox/src/core/agent/pi-run/",
-   "beebox/src/core/agent/invoke/pi-agent.ts",
-   "beebox/src/core/chat/session/pi-transcript.ts",
-   "beebox/src/services/claude-chat/pi-chat.ts",
-   "beebox/src/webapp/trpc/routers/admin/box-config-openrouter.ts",
-   "beebox/src/webapp/trpc/routers/admin/openrouter.ts",
+   "beebox/src/webapp/trpc/routers/admin/",
    "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/model-availability-store.ts"
   ],
   "whyHas": [
-   "pi engine",
-   "engine-claude",
-   "glm",
-   "openrouter",
-   "pi model"
+   "models added beside"
+  ]
+ },
+ {
+  "id": "old-codex-threads",
+  "title": "Codex chats from before the one-root move",
+  "question": "May Codex conversations from before the move stop opening? Codex keeps them outside the box with the old folder name.",
+  "evidence": "The migration could not change those files. Whether any is still opened is not logged.",
+  "paths": [
+   "beebox/src/core/migrations/one-root-mapping.ts",
+   "beebox/src/core/chat/session/codex-transcript/v2-cwd.ts"
   ]
  },
  {
   "id": "unused-themes",
   "title": "Themes no box has chosen",
   "question": "Which of the decorative themes do you want to keep? Each can go alone. Paper, overprint, rose-trellis, veil and spectrum are chosen somewhere and are not counted.",
-  "evidence": "Four boxes use the default, and one each uses rose-trellis, paper, overprint and veil. One landmark uses spectrum. beebox.run rotates through all themes.",
+  "evidence": "Counted in box settings, cards and landmarks: four boxes use the default, and one each uses rose-trellis, paper, overprint and veil. One landmark uses spectrum. beebox.run rotates through all themes.",
   "paths": [
    "beebox/src/frontend/src/themes/deck.css",
    "beebox/src/frontend/src/themes/night-atlas",
@@ -251,16 +262,23 @@
    "beebox/src/cli/commands/migrate-fields",
    "beebox/src/cli/commands/migrate-view-links",
    "beebox/src/cli/commands/relink"
+  ],
+  "include": [
+   "beebox/src/cli/commands/relink.ts",
+   "beebox/src/cli/commands/migrate-fields.ts"
   ]
  },
  {
   "id": "handle-verb",
   "title": "The handle command",
-  "question": "Remove the command that handles one item outside triage?",
+  "question": "Remove the command that works through items already sorted by triage?",
   "evidence": "No agent ran it in two months.",
   "paths": [
-   "beebox/src/core/handle.ts",
-   "beebox/src/cli/commands/handle"
+   "beebox/src/core/handle.ts"
+  ],
+  "include": [
+   "beebox/src/cli/commands/handle.ts",
+   "beebox/src/core/commands/handle.ts"
   ]
  },
  {
@@ -275,18 +293,32 @@
   ]
  },
  {
-  "id": "publishing-old",
-  "title": "Publishing: closed audiences and old workers",
-  "question": "Will you finish publishing to a closed audience? And drop support for one worker per publication?",
-  "evidence": "Approval always refuses the closed audiences today.",
+  "id": "publishing-closed",
+  "title": "Publishing to a closed audience",
+  "question": "Will you finish publishing to a closed audience, or drop the started part?",
+  "evidence": "Approval always refuses these audiences today, so nothing live uses the code.",
   "paths": [
    "beebox/pub-worker/",
    "beebox/src/publish/",
-   "beebox/src/services/managed-publication",
-   "beebox/src/services/cloudflare",
-   "beebox/src/services/publish-remote-store.ts",
-   "beebox/src/core/secrets/cloudflare-publish.ts",
+   "beebox/src/services/",
    "beebox/src/webapp/trpc/routers/publications"
+  ],
+  "whyHas": [
+   "Account-restricted"
+  ]
+ },
+ {
+  "id": "publishing-pinned",
+  "title": "One worker per publication",
+  "question": "Drop support for publications made before the shared worker?",
+  "evidence": "New publications require the shared worker. Whether an old one is still live was not counted.",
+  "paths": [
+   "beebox/pub-worker/",
+   "beebox/src/publish/",
+   "beebox/src/services/"
+  ],
+  "whyHas": [
+   "pinned Worker"
   ]
  },
  {
@@ -303,23 +335,36 @@
   ]
  },
  {
-  "id": "live-dictation",
-  "title": "Live dictation choices",
-  "question": "Drop OpenAI realtime, which no box selects? Then: is Deepgram (2 boxes) needed beside Voxtral (6)? The figure covers all the marked alternatives, Deepgram included.",
-  "evidence": "Box settings. How often on-device dictation is used is not logged.",
+  "id": "dictation-openai",
+  "title": "OpenAI realtime dictation",
+  "question": "Drop the live dictation service no box selects?",
+  "evidence": "No box selects it: voxtral 6, deepgram 2.",
   "paths": [
    "beebox/src/frontend/src/machines/realtime-transcription-live/",
    "beebox/src/webapp/trpc/routers/transcription.ts",
    "beebox/src/webapp/trpc/routers/health/router.ts",
-   "beebox/src/core/transcription/dispatch/",
-   "beebox/src/frontend/src/lib/audio/",
-   "beebox/src/frontend/src/components/chat/everywhere/InteractiveChat/OnDeviceOffer.tsx"
+   "beebox/src/frontend/src/lib/audio/openai-realtime-key.ts"
   ],
   "whyHas": [
-   "dictation",
-   "realtime",
-   "Deepgram",
-   "deepgram"
+   "openai-realtime",
+   "OpenAI realtime"
+  ]
+ },
+ {
+  "id": "dictation-deepgram",
+  "title": "Deepgram dictation",
+  "question": "Is Deepgram needed beside Voxtral? The figure leaves out about 80 lines of connection code in a file that stays.",
+  "evidence": "2 of 8 boxes select it.",
+  "paths": [
+   "beebox/src/webapp/trpc/routers/transcription.ts",
+   "beebox/src/core/transcription/dispatch/"
+  ],
+  "whyHas": [
+   "Alternative to voxtral"
+  ],
+  "include": [
+   "beebox/src/core/transcription/dispatch/deepgram.ts",
+   "beebox/src/frontend/src/lib/audio/deepgram-key.ts"
   ]
  },
  {
@@ -329,6 +374,9 @@
   "evidence": "A machine variable selects it, and no service file on the server sets it.",
   "paths": [
    "beebox/src/services/scan-vision.ts"
+  ],
+  "include": [
+   "beebox/src/core/describe-images/openrouter.ts"
   ]
  },
  {
@@ -339,6 +387,9 @@
   "paths": [
    "beebox/src/core/box/backup-status.ts",
    "beebox/src/frontend/src/components/admin/Backup"
+  ],
+  "include": [
+   "beebox/src/frontend/src/components/admin/BackupSection.tsx"
   ]
  },
  {
@@ -375,6 +426,9 @@
   ],
   "paths": [
    "beebox/src/core/place-mark.ts"
+  ],
+  "include": [
+   "beebox/src/frontend/src/lib/location-share.ts"
   ]
  },
  {
@@ -389,6 +443,9 @@
   "whyHas": [
    "question bar",
    "browser ask"
+  ],
+  "include": [
+   "beebox/src/core/browser/question.ts"
   ]
  },
  {
@@ -411,6 +468,9 @@
    "beebox/src/core/nav.ts",
    "beebox/src/webapp/trpc/routers/nav.ts",
    "beebox/src/schemas/nav"
+  ],
+  "include": [
+   "beebox/src/webapp/trpc/routers/nav.ts"
   ]
  },
  {
