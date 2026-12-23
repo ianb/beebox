@@ -39,8 +39,11 @@ It does not replace detection. A
 or an [error in a browser](2026-12-22-agent-reads-errors-its-views-hit-in-browsers.md)
 must still be recorded where some agent can read it.
 
-**What exists.** The hub already starts and supervises boxes
-(`beebox/src/hub/`), and has no agent. The hourly `schedules/box-convergence/`
+**What exists.** On a machine without per-box users, the hub starts and
+supervises boxes (`beebox/src/hub/`). In production, systemd starts them and the
+hub only routes; it was deliberately given no privilege over a box's user
+([per-box units](../../beebox/docs/implemented-plans/per-box-units.md)). Neither
+has an agent. The hourly `schedules/box-convergence/`
 run may start a bounded repair agent for a failed migration, inside one box
 ([migrations](../../beebox/docs/cards/migrations.md)).
 
@@ -59,6 +62,33 @@ run may start a bounded repair agent for a failed migration, inside one box
   remember or adjust is not decided.
 - **Where it runs.** The production host, a self-hosted container and the Mac app
   each have a different "above the box".
+
+## Part of a larger refactor (2026-12-22)
+
+The developer says this ties into a refactor of the box container, which also
+includes secret management. No issue for that whole refactor was found. These
+cover parts of it:
+
+- [A management plane for the server](2026-10-26-create-a-box-on-the-server-without-the-script.md)
+  is the closest. It already asks for one owner-only place, above the boxes, that
+  creates boxes, grants and revokes secrets, and shows health. This agent could
+  be a user of those operations.
+- [The agent files a grant request](2026-10-08-agent-files-a-grant-request.md):
+  how a box agent asks for a secret. The approval could happen above the box.
+- [Write-only secret capture in chat](2026-07-19-write-only-secret-capture-in-chat.md):
+  how a person supplies a value that no model sees.
+- [Central Google auth and policy proxy](2026-07-28-google-auth-policy-proxy.md):
+  credentials held outside the box, which gets a limited view.
+- [Schemas load in the server process](../bugs/2026-10-30-box-schemas-load-inside-the-server-process.md):
+  box code can read the server's credentials.
+- [Container install is the primary path](2026-09-06-container-install-is-the-primary-path.md)
+  and its draft plan [container-first](../../beebox/docs/plans/container-first.md):
+  one box in one container, with nothing above it.
+- [Agent containment](2026-07-20-agent-containment-allowed-directories.md): put
+  at lower priority because containers were to be the main restriction.
+
+The per-box units plan (October 2026) dropped per-box containers and a secrets
+broker as over-build. The refactor may reopen both.
 
 Pi Roam is a useful contrast: its repair agent runs inside the server it
 changes, and its docs advise a second, stable copy for risky work
