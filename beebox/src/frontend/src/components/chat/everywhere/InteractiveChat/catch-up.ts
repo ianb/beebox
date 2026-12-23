@@ -9,7 +9,15 @@
  * which on iOS takes seconds. Until then the chat reads as "the agent did
  * nothing" (issues/bugs/2026-11-01-chat-return-shows-old-transcript-with-no-loading-sign.md).
  *
- * On a return after at least {@link CATCH_UP_MIN_HIDDEN_MS} hidden, an idle
+ * A socket that stayed open while the page was hidden delivered everything, so
+ * a return refreshes only when the page may have missed something: hidden at
+ * least {@link CATCH_UP_MIN_HIDDEN_MS} and the socket is down, went down while
+ * hidden, or goes down within {@link CATCH_UP_WATCH_MS} of the return (a
+ * suspended page learns its socket died only after it is shown again, and the
+ * keepalive ping takes up to 25 s to notice a dead one). A hide of
+ * {@link CATCH_UP_STALE_HIDDEN_MS} or more refreshes regardless.
+ *
+ * On such a return an idle
  * chat refreshes history over HTTP at once, without waiting for the socket,
  * and marks itself catching up until history lands (the machine's
  * `historySyncs` counts only successful loads, so a failed fetch does not end
@@ -28,6 +36,10 @@ import { chatDisplayPhase, type ChatMachineDisplayPhase, type ChatSnapshotLike }
 
 /** A hide shorter than this keeps its socket and misses nothing worth a refresh. */
 export const CATCH_UP_MIN_HIDDEN_MS = 10_000;
+/** After a hide this long, refresh even when the socket reports itself open. */
+export const CATCH_UP_STALE_HIDDEN_MS = 5 * 60_000;
+/** How long after a return a socket drop still counts as "died while hidden". Covers the keepalive's 15 s ping plus 10 s pong timeout. */
+export const CATCH_UP_WATCH_MS = 30_000;
 /** A refresh that lands sooner than this shows no label. */
 export const CATCH_UP_SHOW_DELAY_MS = 400;
 /** After this, stop claiming to catch up once no fetch is in flight. */
@@ -36,6 +48,10 @@ const CATCH_UP_MAX_MS = 20_000;
 export interface CatchUpState {
   /** When the page was last hidden; null while visible. */
   hiddenAt: number | null;
+  /** The socket was down at some moment of the current hide. */
+  droppedWhileHidden: boolean;
+  /** After a long hide with the socket open: a drop before this time starts a catch-up. */
+  watchUntil: number | null;
   /** History has not landed since the last long-hidden return. */
   active: boolean;
   /** CATCH_UP_MAX_MS has passed; end as soon as no fetch is in flight. */
@@ -46,7 +62,7 @@ export interface CatchUpState {
   progressAtReturn: number;
 }
 
-export const initialCatchUpState: CatchUpState = { hiddenAt: null, active: false, expired: false, syncsAtReturn: 0, progressAtReturn: 0 };
+export const initialCatchUpState: CatchUpState = { hiddenAt: null, droppedWhileHidden: false, watchUntil: null, active: false, expired: false, syncsAtReturn: 0, progressAtReturn: 0 };
 
 /** What the policy reads from the chat machine. */
 export interface CatchUpChat {
@@ -57,12 +73,14 @@ export interface CatchUpChat {
   syncs: number;
   /** The chat has a session or a turn in flight, so it has history to fall behind on. */
   tracked: boolean;
+  /** The event socket is open. */
+  connected: boolean;
 }
 
 export type CatchUpInput =
-  | { type: "hidden"; at: number }
+  | { type: "hidden"; at: number; connected: boolean }
   | { type: "visible"; at: number; chat: CatchUpChat }
-  | { type: "observe"; chat: CatchUpChat }
+  | { type: "observe"; at: number; chat: CatchUpChat }
   | { type: "expire"; chat: CatchUpChat };
 
 function fetching(phase: ChatMachineDisplayPhase): boolean {
@@ -83,46 +101,75 @@ function caughtUp(state: CatchUpState, chat: CatchUpChat): boolean {
 export function advanceCatchUp(state: CatchUpState, input: CatchUpInput): { state: CatchUpState; refresh: boolean } {
   switch (input.type) {
     case "hidden":
-      return { state: { ...state, hiddenAt: state.hiddenAt ?? input.at }, refresh: false };
+      return {
+        state: {
+          ...state,
+          hiddenAt: state.hiddenAt ?? input.at,
+          droppedWhileHidden: (state.hiddenAt !== null && state.droppedWhileHidden) || !input.connected,
+          watchUntil: null,
+        },
+        refresh: false,
+      };
     case "visible": {
       if (state.hiddenAt === null) return { state, refresh: false };
-      const longHide = input.at - state.hiddenAt >= CATCH_UP_MIN_HIDDEN_MS;
-      if (!longHide || !input.chat.tracked) return { state: { ...state, hiddenAt: null }, refresh: false };
-      return {
-        state: { hiddenAt: null, active: true, expired: false, syncsAtReturn: input.chat.syncs, progressAtReturn: input.chat.progress },
-        refresh: input.chat.phase === "idle",
-      };
+      const hiddenFor = input.at - state.hiddenAt;
+      const shown = { ...state, hiddenAt: null, droppedWhileHidden: false };
+      if (hiddenFor < CATCH_UP_MIN_HIDDEN_MS || !input.chat.tracked) return { state: shown, refresh: false };
+      const mayHaveMissed = !input.chat.connected || state.droppedWhileHidden || hiddenFor >= CATCH_UP_STALE_HIDDEN_MS;
+      if (mayHaveMissed) return beginCatchUp(input.chat);
+      return { state: { ...shown, watchUntil: input.at + CATCH_UP_WATCH_MS }, refresh: false };
     }
-    case "observe":
-    case "expire": {
-      if (!state.active) return { state, refresh: false };
-      const next = input.type === "expire" ? { ...state, expired: true } : state;
-      return { state: caughtUp(next, input.chat) ? { ...next, active: false } : next, refresh: false };
+    case "observe": {
+      let next = state;
+      if (next.hiddenAt !== null && !input.chat.connected && !next.droppedWhileHidden) next = { ...next, droppedWhileHidden: true };
+      if (next.watchUntil !== null) {
+        if (input.at > next.watchUntil) next = { ...next, watchUntil: null };
+        else if (!input.chat.connected && input.chat.tracked) return beginCatchUp(input.chat);
+      }
+      return settle(next, input.chat);
     }
+    case "expire":
+      return settle(state.active ? { ...state, expired: true } : state, input.chat);
   }
+}
+
+/** Start a catch-up now; an idle chat is asked to refresh. */
+function beginCatchUp(chat: CatchUpChat): { state: CatchUpState; refresh: boolean } {
+  return {
+    state: { hiddenAt: null, droppedWhileHidden: false, watchUntil: null, active: true, expired: false, syncsAtReturn: chat.syncs, progressAtReturn: chat.progress },
+    refresh: chat.phase === "idle",
+  };
+}
+
+/** End an active catch-up once history or the live stream has delivered. */
+function settle(state: CatchUpState, chat: CatchUpChat): { state: CatchUpState; refresh: boolean } {
+  if (!state.active) return { state, refresh: false };
+  return { state: caughtUp(state, chat) ? { ...state, active: false } : state, refresh: false };
 }
 
 /** True while the chat should show "Catching up…". */
 export function useCatchUp(chat: CatchUpChat & { send: (event: ChatEvent) => void }): boolean {
-  const { phase, progress, syncs, tracked, send } = chat;
+  const { phase, progress, syncs, tracked, connected, send } = chat;
   const stateRef = useRef<CatchUpState>(initialCatchUpState);
-  const latestRef = useRef({ chat: { phase, progress, syncs, tracked }, send });
+  const latestRef = useRef({ chat: { phase, progress, syncs, tracked, connected }, send });
   const [active, setActive] = useState(false);
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
-    const current = { phase, progress, syncs, tracked };
+    const current = { phase, progress, syncs, tracked, connected };
     latestRef.current = { chat: current, send };
-    stateRef.current = advanceCatchUp(stateRef.current, { type: "observe", chat: current }).state;
-    setActive(stateRef.current.active);
-  }, [phase, progress, syncs, tracked, send]);
+    const step = advanceCatchUp(stateRef.current, { type: "observe", at: Date.now(), chat: current });
+    stateRef.current = step.state;
+    setActive(step.state.active);
+    if (step.refresh) send({ type: "REFRESH" });
+  }, [phase, progress, syncs, tracked, connected, send]);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
     const onChange = () => {
       const latest = latestRef.current;
       const step = advanceCatchUp(stateRef.current, document.visibilityState === "hidden"
-        ? { type: "hidden", at: Date.now() }
+        ? { type: "hidden", at: Date.now(), connected: latest.chat.connected }
         : { type: "visible", at: Date.now(), chat: latest.chat });
       stateRef.current = step.state;
       setActive(step.state.active);
@@ -154,6 +201,8 @@ export function useCatchUp(chat: CatchUpChat & { send: (event: ChatEvent) => voi
 export function useChatCatchUp(opts: {
   snapshot: ChatSnapshotLike & { context: { sessionId: string | null; streamText: string; streamTools: readonly SessionContentBlock[]; historySyncs: number } };
   send: (event: ChatEvent) => void;
+  /** The event socket is open (`useBusSubscription`'s `connected`). */
+  connected: boolean;
 }): boolean {
   const { context } = opts.snapshot;
   const phase = chatDisplayPhase(opts.snapshot);
@@ -162,6 +211,7 @@ export function useChatCatchUp(opts: {
     progress: visibleStreamText(context).length + context.streamTools.length,
     syncs: context.historySyncs,
     tracked: context.sessionId !== null || phase !== "idle",
+    connected: opts.connected,
     send: opts.send,
   });
 }

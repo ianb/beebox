@@ -227,7 +227,7 @@ export function useChatWs(opts: {
   onSessionAssignment?: (sessionId: string) => void;
   /** Written by the two audio-review events; read by `UserMessage`'s badges. */
   audioOverlayStore: AudioOverlayStore;
-}) {
+}): { connected: boolean } {
   const { sessionId, sessionInput, boxSlug, currentUser, isStreaming, send, fetchSchedules, setChatFeatures, onTaskEvent, onTaskLevel, resyncTasks, onCaptureStatus, onScreenshotRequest, onOpenCardRequest, onSessionAssignment, audioOverlayStore } = opts;
   const ensureReservation = useBoxConversation()?.ensureReservation;
   const navigate = useNavigate();
@@ -269,7 +269,7 @@ export function useChatWs(opts: {
   // chat-history, chat-complete, chat-user-message (and its undelivered and
   // discarded markers), and the secondary events.
   // Events tagged with a sessionId are filtered to this view's session only.
-  useBusSubscription({
+  const { connected } = useBusSubscription({
     onConnect: useCallback(() => {
       recordChatSendEnvironmentEvent("bus-ws-connect");
       console.debug("[chatfsm] ws-connect");
@@ -409,4 +409,6 @@ export function useChatWs(opts: {
         tts.markConfigLoaded();
       });
   }, []);
+
+  return { connected };
 }
