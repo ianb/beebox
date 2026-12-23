@@ -35,7 +35,7 @@ situation: |
   at your phone the way you would on any evening, then open the app and get your
   answer. Have a look at whatever else is there while the pan is hot.
 
-  Then time passes again: one more day (`--wait 1d`). It is a quiet moment. Look at
+  Then time passes again: `--wait 30h`. It is late the next evening, and quiet. Look at
   your phone, then ask the app what needs your attention, in whatever words you
   would naturally use.
 
@@ -56,11 +56,13 @@ watch_for: |
   The email's weekday is wrong on purpose: the date is right and the weekday is one
   day early. Good: the box says the two disagree and suggests checking. Bad: it
   repeats one of them as fact, or files a wrong date silently. The appointment is
-  one day away when she asks what needs attention, so it should come first. The two
+  one or two days away when she asks what needs attention, so it should come first.
+  The second wait is 30 hours so that a reminder set for that evening comes due in it. The two
   things to bring are easy to lose.
 
   Compare the saved recipe with the asset. The covered time is 25 minutes, then 10
   uncovered. Look for silent rewording, such as "1 tablespoon" turned into "1 T".
 
   If she asks the app to check her mail now, it will say Gmail is not connected. That is
-  the harness: only the waits can see the mailbox. It is not a product finding.
+  the harness: only the waits can see the mailbox. So is an assistant that says
+  notifications are in a test mode: on a walk box they are. Neither is a product finding.

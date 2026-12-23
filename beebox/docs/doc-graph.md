@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-23T21:36:53Z
-Total documents: 789
+Generated: 2026-12-23T22:00:35Z
+Total documents: 790
 
 ## Issues
 
@@ -15237,4 +15237,15 @@ References:
 - → test/user-stories/journeys/walker-prompt.md (mention)
 - → ../issues/closed/code-quality/2026-10-22-journey-boxes-look-like-test-runs.md (link)
 - → ../issues/closed/code-quality/2026-10-22-journey-collect-timing-misses-completion.md (link)
+
+### test/user-stories/journeys/K-dentist/reports/
+
+#### test/user-stories/journeys/K-dentist/reports/2026-12-23.md
+
+Title: "K-dentist, 2026-12-23" | 46 lines
+
+Referenced by:
+- ../issues/bugs/2026-12-23-an-open-page-shows-404-when-the-box-moves-its-file.md:17 (link) — Evidence: [report](../../beebox/test/user-stories/journeys/K-dentist/reports/2026-12-23.md), row 3.
+- ../issues/bugs/2026-12-23-clicking-a-narrow-tab-pins-it.md:22 (link) — Evidence: [report](../../beebox/test/user-stories/journeys/K-dentist/reports/2026-12-23.md), row 4.
+- ../issues/bugs/2026-12-23-intake-repeats-a-weekday-that-contradicts-the-date.md:21 (link) — Evidence: [report](../../beebox/test/user-stories/journeys/K-dentist/reports/2026-12-23.md), row 2.
 
