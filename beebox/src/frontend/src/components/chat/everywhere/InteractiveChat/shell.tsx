@@ -217,7 +217,8 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
   // Put the turn in the tab title, so a chat left in a background tab says
   // whether the box is still working on it. The deps are one boolean, so this
   // publishes once per turn rather than once per streamed token.
-  useWorking(isStreaming);
+  // A history refetch is not the agent working; only a streaming turn marks the tab.
+  useWorking(snapshot.matches("streaming"));
   const currentUser = useCurrentUser();
   const backgroundTasks = useBackgroundTasks(sessionId); const audioOverlayStore = useMemo(() => createAudioOverlayStore(), []); // see audio-overlay-store.ts
   // Composer text lives outside React state, so keystrokes re-render only its textareas.
@@ -248,7 +249,6 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
   const queuedCount = pendingMessages.filter((entry) => entry.pending === true && entry.undelivered !== true).length;
   usePendingMessagePoll({ pendingCount: queuedCount, sessionId, send });
   const showAgentWorking = useProcessingStatusPoll({ processBusy: Boolean(processBusy), snapshot, sessionId, send });
-  const catchingUp = useChatCatchUp({ snapshot, send });
 
   // The one user-send funnel: every send site builds an Emission and lands
   // in dispatchEmission (plan:input-extraction chunk 1); assembly
@@ -301,7 +301,7 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
     dismissExpiredAttachments,
   });
 
-  useChatWs({
+  const { connected: socketConnected } = useChatWs({
     sessionId, sessionInput, boxSlug, currentUser, isStreaming, send,
     fetchSchedules: schedules.fetchSchedules, setChatFeatures: model.setChatFeatures,
     onTaskEvent: backgroundTasks.onTaskEvent,
@@ -312,6 +312,7 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
     shellManaged: true,
     audioOverlayStore,
   });
+  const catchingUp = useChatCatchUp({ snapshot, send, connected: socketConnected });
   const actions = useChatActions({
     send, sessionId, boxSlug, effectiveContextDir, messages, totalEntries, loadingOlder, setLoadingOlder,
     inputStore, emissionStore,

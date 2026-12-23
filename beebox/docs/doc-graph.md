@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-23T22:10:37Z
+Generated: 2026-12-23T23:15:50Z
 Total documents: 790
 
 ## Issues
@@ -933,6 +933,11 @@ Referenced by:
 - ../research/openui/beebox-fit.md:7 (link) — [README](README.md) carries the disposition table; this note is the reasoning.
 - ../research/openui/beebox-surfaces.md:4 (link) — this date; see [README](README.md) for the comparison and dispositions.
 - ../research/pai/telos.md:7 (mention) — - `$PAI/PAI/USER/TELOS/` — nine source files + `README.md` + generated summary + `CURRENT_STATE/`/`IDEAL_STATE/` dirs
+- ../research/pi-roam/guidance.md:3 (link) — Read at `24110871c`. `R/` is `apps/roam/`. See [README](README.md) for the
+- ../research/pi-roam/product-updates.md:4 (link) — [README](README.md) for the claim marks.
+- ../research/pi-roam/runtime.md:3 (link) — Read at `24110871c`. `R/` is `apps/roam/`. See [README](README.md) for the
+- ../research/pi-roam/self-change.md:3 (link) — Read at `24110871c`. `R/` is `apps/roam/`. See [README](README.md) for the
+- ../research/pi-roam/sharing-storage.md:3 (link) — Read at `24110871c`. `R/` is `apps/roam/`. See [README](README.md) for the
 - ../research/pixijs-features/README.md:323 (mention) — | 55 | `Application.init` options: `resizeTo`, `autoDensity`, `resolution`, `antialias`, `background`, `backgroundAlpha`
 - ../research/web-search-fetch/oss-fetch-and-feeds.md:3 (link) — Context: a box agent keeps a per-box list of sources to re-check on each pass (a pottery-scene box: potters' own event p
 
@@ -1225,6 +1230,7 @@ Referenced by:
 - ../research/embedded-browser/beebox-today.md:74 (mention) — - Box layout (`beebox/docs/box-layout.md`): the box root is a git repo with a closed top-level vocabulary. `.beebox/` is
 - ../research/imbue-studio/comparison.md:21 (mention) — | Self-modification | The whole shell, chat app, and skills live in the workspace repo; an `update-self` skill merges up
 - ../research/pai/information-layout.md:13 (mention) — knows-about / discoverable layering) and `docs/box-layout.md`. The two systems
+- ../research/pi-roam/comparison.md:16 (link) — ([box layout](../../beebox/docs/box-layout.md)). Less can break, so less was
 
 References:
 - → docs/agent-guide.md (mention)
@@ -1369,6 +1375,7 @@ Referenced by:
 - ../.claude/skills/bbx-guide-api/SKILL.md:38 (mention) — misbehaves (`docs/client-debug-log.md`).
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:152 (mention) — - **Lives in:** `.claude/skills/field-probe/SKILL.md`; house pattern `beebox/src/frontend/src/lib/scroll-diagnostics/dia
 - ../issues/closed/bugs/2026-08-20-cannot-switch-landmarks-from-chat.md:83 (mention) — entries land in the same sink tagged `[ios]` (`docs/client-debug-log.md`). If
+- ../issues/features/2026-12-22-agent-reads-errors-its-views-hit-in-browsers.md:18 (link) — ([client debug log](../../beebox/docs/client-debug-log.md)). A line there is text
 
 References:
 - → docs/mobile-contract.md (mention)
@@ -1846,6 +1853,7 @@ Referenced by:
 - docs/implemented-plans/doc-structure-install-server.md:75 (mention) — | (new) | `install.md`: which path for whom; what every path shares |
 - docs/implemented-plans/remove-telegram.md:160 (mention) — `docs/glossary.md`, `docs/install.md`, `README.md`,
 - ../issues/closed/code-quality/2026-09-12-vibe-check-installs-circular-check-that-counts-type-imports.md:11 (mention) — **Closed 2026-10-17:** fixed on the bug-burndown-2 branch ("vibe-init writes a .madgerc that skips type imports"). `vibe
+- ../research/pi-roam/sharing-storage.md:69 (mention) — (`R/docs/install.md`, "Plugin sources").
 
 References:
 - → docs/install/docker.md (link)
@@ -2952,6 +2960,7 @@ Referenced by:
 - docs/implemented-plans/whats-new.md:96 (mention) — - **Box `agent-changes` precedent** (`docs/box/agent-changes.md`): the same
 - docs/plans/dapple-box-figures.subplan.md:276 (mention) — - **Box changelog.** `docs/box/agent-changes.md` is written by the
 - ../issues/features/2026-09-23-smoke-gate-skipped-by-scheduled-and-direct-landings.md:291 (mention) — `beebox/docs/box/agent-changes.md` only).
+- ../research/pi-roam/comparison.md:132 (link) — changes in [agent-changes](../../beebox/docs/box/agent-changes.md). Revisit when
 
 References:
 - → docs/box/tricks.md (mention)
@@ -3242,7 +3251,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 77 lines | current reference
+Title: "What's new in Bee Box" | 80 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -3359,6 +3368,7 @@ Referenced by:
 - ../issues/decisions/2026-07-20-release-discipline-and-update-story.md:26 (mention) — (`docs/cards/migrations.md` is currently a maintainer runbook, not an
 - ../issues/docs-and-chores/2026-07-19-questions-end-to-end-followups.md:17 (mention) — `~/src/boxes/test1`** per `beebox/docs/cards/migrations.md`
 - ../issues/features/2026-08-25-shellcheck-shell-in-box-cards.md:22 (mention) — gate for agent-applied migrations, per `docs/cards/migrations.md`), and any `runs:`
+- ../issues/features/2026-12-22-management-agent-above-the-boxes.md:48 (link) — ([migrations](../../beebox/docs/cards/migrations.md)).
 - ../research/box-backups/2026-10-25-portable-encrypted-backup.md:49 (mention) — (`beebox/docs/cards/migrations.md:94-123`). The proposed agent-readable export
 
 References:
@@ -7997,6 +8007,7 @@ Referenced by:
 - ../issues/closed/code-quality/2026-08-07-deploy-infra-drift-setup-server-not-rerun.md:11 (mention) — **Closed:** resolved by the box-isolation branch (per-box-units, `beebox/docs/plans/per-box-units.md`). `deploy/deploy.s
 - ../issues/closed/features/2026-09-04-cross-box-filesystem-isolation.md:15 (mention) — > **Status (2026-10-24):** the implementation (one Linux user and one socket-activated unit per box, `beebox/docs/implem
 - ../issues/features/2026-10-26-create-a-box-on-the-server-without-the-script.md:25 (mention) — `docs/implemented-plans/per-box-units.md`), so an Admin button cannot do these
+- ../issues/features/2026-12-22-management-agent-above-the-boxes.md:45 (link) — ([per-box units](../../beebox/docs/implemented-plans/per-box-units.md)). Neither
 - ../research/embedded-browser/beebox-today.md:53 (mention) — - One Ubuntu VPS, many boxes (`beebox/deploy/README.md`, `beebox/docs/server/provisioning.md:95-130`). Per-box isolation
 - ../research/embedded-browser/linux-verification.md:36 (mention) — - **Memory.** 688 MB for three tabs fits under `MemoryHigh=1G` alone, but the engine (144-223 MB per `docs/implemented-p
 
@@ -10845,6 +10856,7 @@ Referenced by:
 - docs/implemented-plans/doc-structure-install-server.md:20 (link) — [installation story](../plans/installation-story.md) and [container-first](../plans/container-first.md)
 - docs/plans/container-first.review.md:5 (mention) — Reviewed `beebox/docs/plans/container-first.md` at draft status. Every
 - ../issues/features/2026-09-06-container-install-is-the-primary-path.md:45 (mention) — Partly done. The root `README.md` no longer lists the from-source guide first. It points to an agent install prompt, and
+- ../issues/features/2026-12-22-management-agent-above-the-boxes.md:85 (link) — and its draft plan [container-first](../../beebox/docs/plans/container-first.md):
 
 References:
 - → ../issues/features/2026-09-06-container-install-is-the-primary-path.md (frontmatter)
@@ -13062,6 +13074,7 @@ Referenced by:
 - ../issues/closed/bugs/2026-10-22-deploy-failure-after-stop-leaves-services-down.md:18 (mention) — `beebox/docs/server/deploying.md` now matches. The per-box reinstall marker was
 - ../issues/features/2026-11-13-deploy-fast-manual-rollback-command.md:12 (link) — [releases](../../beebox/docs/server/deploying.md#releases)). A failure after
 - ../issues/features/2026-11-16-deploy-resumes-the-chats-it-cut-short.md:19 (link) — - The deploy closes admission and waits for accepted work to finish. The drain limit is ten minutes ([deploying](../../b
+- ../research/pi-roam/comparison.md:112 (link) — ([deploying](../../beebox/docs/server/deploying.md)). The Mac app restores the
 
 References:
 - → docs/cards/migrations.md (link)

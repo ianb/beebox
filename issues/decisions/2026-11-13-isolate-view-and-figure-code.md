@@ -35,3 +35,12 @@ Options when this is taken up:
   `connect-src`; it cannot separate same-origin calls by caller.
 
 Related: [view-file-writes-too-broad](2026-11-13-view-file-writes-too-broad.md).
+
+**Evidence from Pi Roam (2026-12-22).** Roam's plugins run in the page's own
+origin, as views do here. Its agent-written HTML widgets use the first option
+above: an iframe with `sandbox="allow-scripts allow-modals"` (no origin, so no
+session), a content policy that starts at `default-src 'none'`, shared state
+passed in over a message channel, and errors reported back to the agent. The
+policy still allows connections to any `https:` address, so a widget can send out
+what it is shown. Details:
+[guidance note](../../research/pi-roam/guidance.md), "HTML widgets".
