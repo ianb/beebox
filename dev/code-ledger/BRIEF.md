@@ -13,6 +13,10 @@ output file. Commit nothing.
   exports only tests use, first and last change. "Reached by NOTHING" is a
   lead, not proof.
 - `dev/code-ledger/features.json`: the features. Use these ids. Do not edit it.
+- `dev/code-ledger/usage.json`: for each command, request, and card type, how
+  often real boxes used it (`server`: 8 boxes, 15 days of requests, two months
+  of agent commands; `local`: 2 boxes). `null` means no log can say. Zero is a
+  reason to look harder, and to say so in `why`; it is not proof of `dead`.
 - Issues and history when a file looks old: `issues/`, `beebox/docs/plans/`,
   `beebox/docs/implemented-plans/`, `git log --follow <file>`.
 
@@ -60,15 +64,32 @@ Every verdict but `keep` needs `category`, `why` and `evidence`:
   voices, models, themes, modes, settings) that seems to have ended. The
   boxholder names voice as the main example. Say what the other options are and
   which looks like the one in use. Mark it even when it is reachable.
-- `relevance` (ask): works, but a person may not want the feature at all.
+- `relevance` (ask): works, but a person may not want the feature at all. Also
+  temporary diagnostics and probes that were meant to be removed.
 
 For part of a file, keep the file and use `cuts`: `lines` `[first, last]` plus
-the same fields. Skip cuts under about 15 lines, unless the same thing repeats
-across files.
+the same fields. For `dead` code and past-format shims, record a cut of any size.
+For the other categories skip cuts under about 15 lines, unless the same thing
+repeats across files. If you would mention it in your report as a leftover, it
+belongs in a row.
 
 Do not propose a deletion because code is small, old, ugly, or untested. Do not
 invent work. A slice with few cuts is a fine result. A wrong deletion costs more
 than a missed one.
+
+**Migrations and past formats.** Every box known to the boxholder (8 in
+production, 2 local) has recorded every migration that still has code in
+`beebox/src/scripts/migrate/`, up to `retire-browser-task-2026-12`. So a
+migration, and any code that reads a format one of them replaced, is `ask`,
+category `dead`: other installs may exist, and the boxholder decides when to
+stop supporting them. Give the migration's name in `why`. This does not cover a
+shim whose old format no migration converted; say which in `why`.
+
+**Settings in use** (production, 2026-12-23), for `settled`: live dictation
+`voxtral` (6 boxes), `deepgram` (2). High-quality transcription `mai-diarized`
+(1), `voxtral-diarized` (2), `whisper-llm` (1); the rest use the default. Speech
+output `gemini` (2), the rest the default `openai`. Agent engines: Claude for
+nearly all messages, Codex in 3 boxes, Pi none. Anything else is unselected.
 
 ### Evidence
 
@@ -84,7 +105,8 @@ imports do not show: deploy scripts and unit files, `package.json`, hooks,
 skills in `.claude/`, `schedules/`, the iOS app (`ios-app/`), the Mac app, the
 Chrome extension (`beebox-clerk/`), registries, code in a box that imports
 `beebox/cards`, `beebox/schema` or `beebox/view-widgets`, and guidance text that
-tells an agent to run a command. Put non-import callers in `callers`. Never mark
+tells an agent to run a command. Evidence searches may leave out docs
+(`"in":["beebox/src","beebox/test","bin"]`), but look at the docs hits yourself. Put non-import callers in `callers`. Never mark
 a public export `delete`; use `ask`.
 
 Before `duplicate`, read
@@ -93,6 +115,11 @@ Before `duplicate`, read
 `frontend-visual-near-duplicates.md`: some look-alikes are separate on purpose.
 
 ## Finish
+
+For CLI entry and dispatch code use the feature `cli-core`.
+
+Your transcript is checked afterwards for how much of each file you displayed.
+Print files in groups small enough that no output is cut off.
 
 Run `node --import tsx bin/code-ledger.ts check <slice>` until it prints
 nothing. Fix the row, never loosen the evidence to fit.

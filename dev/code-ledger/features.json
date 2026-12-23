@@ -956,7 +956,6 @@
    "page:/$boxSlug",
    "trpc:build.*",
    "script:start",
-   "script:cli",
    "http:/icon-:size.png"
   ]
  },
@@ -1152,6 +1151,15 @@
   "does": "Serve allowed files from outside the box to its pages.",
   "surfaces": [
    "http:/api/external"
+  ]
+ },
+ {
+  "id": "cli-core",
+  "name": "The bbx command itself",
+  "kind": "platform",
+  "does": "Starting bbx, choosing and loading a verb, output and errors shared by verbs.",
+  "surfaces": [
+   "script:cli"
   ]
  }
 ]
