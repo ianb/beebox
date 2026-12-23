@@ -96,6 +96,8 @@ and only one should survive, mark both `ask`/`settled`, and start each `why`
 with `Alternative to <path or feature>:` so their lines are never added together.
 A question about a whole feature goes on each of its files with the same `why`.
 `callers` and `unsure` belong to the row, not to a cut.
+A cut needs its own `verdict`, `category`, `why` and `evidence`, and only a `keep`
+row may hold cuts; on any other row, describe the extra dead lines in `why`.
 
 ### Evidence
 
@@ -126,6 +128,9 @@ For CLI entry and dispatch code use the feature `cli-core`.
 
 Your transcript is checked afterwards for how much of each file you displayed.
 Print files in groups small enough that no output is cut off.
+
+A commit check refuses the product's old name, in any spelling. Write "the old
+product name", and quote a part of the line that leaves it out.
 
 Run `node --import tsx bin/code-ledger.ts check <slice>` until it prints
 nothing. Fix the row, never loosen the evidence to fit.
