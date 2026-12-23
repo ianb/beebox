@@ -17,7 +17,7 @@ export function useLargeFileDialog(onAccept: (files: File[]) => void): { ask: (f
   return { ask, dialog };
 }
 
-export function LargeFileDialog({ files, onUpload, onCancel }: {
+function LargeFileDialog({ files, onUpload, onCancel }: {
   files: ReadonlyArray<Pick<File, "name" | "size">>;
   onUpload: () => void;
   onCancel: () => void;

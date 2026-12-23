@@ -164,7 +164,7 @@ const VIEWPORT_LAYER_OWNERS = [
   "src/pages/dev/components/ThemeStudioHarness/controls.tsx",
 ];
 const VIEWPORT_LAYER_MESSAGE =
-  "A viewport layer is a ui/ primitive: ModalDialog, Popover, Menu, AnchoredLayer, ControlRing, ToastViewport.";
+  "A viewport layer is a ui/ primitive: ModalDialog, Popover, Menu, ControlRing, ToastViewport.";
 
 export default [
   // `test` in roots (boxholder decision, 2026-10-16): test/ is held to the same

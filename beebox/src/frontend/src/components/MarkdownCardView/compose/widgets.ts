@@ -45,7 +45,7 @@ export const refusalReporter = Facet.define<(message: string) => void>();
 const EDIT_REFUSED = "That change would alter other marks, so it was not made. Edit the text by hand.";
 
 /** Decide one edit mark: `apply` makes the suggested change; `keep` keeps the person's words. */
-export function decideEdit(view: EditorView, { mark, decision }: { mark: MarkRange; decision: "apply" | "keep" }): boolean {
+function decideEdit(view: EditorView, { mark, decision }: { mark: MarkRange; decision: "apply" | "keep" }): boolean {
   const { scan } = view.state.field(marksField);
   if (scan.malformed) return false;
   const changes = editChanges(view.state.doc.toString(), { mark, marks: scan.marks, decision });

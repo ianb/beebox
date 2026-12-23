@@ -37,7 +37,7 @@ export function initialAccess(requested: AccessLevel | undefined): AccessLevel {
 }
 
 /** One line naming the agent's request, or null when it made none. */
-export function requestedAccessLine(requested: AccessLevel | undefined): string | null {
+function requestedAccessLine(requested: AccessLevel | undefined): string | null {
   if (requested === undefined) return null;
   return requested === "agent"
     ? "The agent asked for this: code it writes needs to read the key."

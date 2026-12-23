@@ -1,7 +1,6 @@
 /**
  * The anchored layer: one owner for placing a panel beside a trigger or at a
- * point, and for dismissing it. `Menu` and `Popover` call `useAnchoredLayer`;
- * `<AnchoredLayer at>` places a free element (the selection "+" button).
+ * point, and for dismissing it. `Menu` and `Popover` call `useAnchoredLayer`.
  *
  * The layer is `position: fixed` from the anchor's viewport box, placed by
  * `placeAnchored` (`lib/anchored-placement.ts`: flip to the roomier side,
@@ -9,11 +8,10 @@
  * and re-placed on scroll, resize and its own size changes.
  */
 
-import { useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useDismiss, type DismissReason } from "../../hooks/useDismiss";
 import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect";
 import { placeAnchored, type AnchorAlign, type AnchorBox, type AnchorVertical } from "../../lib/anchored-placement";
-import { cn } from "../../lib/cn";
 
 export type { AnchorAlign, AnchorVertical };
 
@@ -29,6 +27,7 @@ export type Anchor = { trigger: RefObject<Element | null> } | { at: AnchorPoint 
 /** Why an anchored layer closed itself: a press outside, Escape, or (point anchors) a scroll or resize. */
 export type LayerDismissReason = DismissReason | "moved";
 
+/** Space between anchor and layer. */
 const GAP_PX = 4;
 const MARGIN_PX = 8;
 
@@ -68,8 +67,6 @@ export interface AnchoredLayerOptions {
   layer: RefObject<HTMLElement | null>;
   align: AnchorAlign;
   vertical: AnchorVertical;
-  /** Space between anchor and layer in px. Default 4. */
-  gap?: number;
   /** Re-place when this changes (a menu whose width class changes). */
   measureKey?: unknown;
   /**
@@ -104,7 +101,7 @@ function usePointMovedDismiss({ open, layer, onDismiss }: { open: boolean; layer
 }
 
 /** Place `layer` against `anchor` while open; returns its fixed-position style. */
-export function useAnchoredLayer({ open, anchor, layer, align, vertical, gap, measureKey, onDismiss }: AnchoredLayerOptions): CSSProperties {
+export function useAnchoredLayer({ open, anchor, layer, align, vertical, measureKey, onDismiss }: AnchoredLayerOptions): CSSProperties {
   // Fixed from the first render: a layer laid out in the page flow until it
   // is measured would lengthen the page, and focusing into it would scroll.
   const [coords, setCoords] = useState<CSSProperties>({ position: "fixed", top: 0, left: 0 });
@@ -114,7 +111,6 @@ export function useAnchoredLayer({ open, anchor, layer, align, vertical, gap, me
   const triggerRef = isPoint ? null : anchor.trigger;
   const latestAnchor = useRef(anchor);
   useIsomorphicLayoutEffect(() => { latestAnchor.current = anchor; });
-  const gapPx = gap ?? GAP_PX;
 
   useIsomorphicLayoutEffect(() => {
     if (!open) return;
@@ -128,7 +124,7 @@ export function useAnchoredLayer({ open, anchor, layer, align, vertical, gap, me
         viewport: visibleViewport(),
         align,
         vertical,
-        gap: gapPx,
+        gap: GAP_PX,
         margin: MARGIN_PX,
         rem: rootRem(),
       });
@@ -153,39 +149,10 @@ export function useAnchoredLayer({ open, anchor, layer, align, vertical, gap, me
       window.visualViewport?.removeEventListener("scroll", update);
       resizeObserver?.disconnect();
     };
-  }, [open, align, vertical, gapPx, measureKey, isPoint, pointX, pointY, layer]);
+  }, [open, align, vertical, measureKey, isPoint, pointX, pointY, layer]);
 
   const boundary = triggerRef === null ? [layer] : [triggerRef, layer];
   useDismiss({ boundary, open: open && onDismiss !== undefined, onDismiss: (reason) => onDismiss?.(reason) });
   usePointMovedDismiss({ open: open && isPoint, layer, onDismiss: onDismiss ?? null });
   return coords;
-}
-
-export interface AnchoredLayerProps {
-  /** The point the layer is placed at, in viewport coordinates. */
-  at: AnchorPoint;
-  children: ReactNode;
-  /** Layer edge aligned to the point. Default `"left"`. */
-  align?: AnchorAlign;
-  /** Default `"below"`. */
-  vertical?: AnchorVertical;
-  /** Space between the point and the layer in px. Default 0. */
-  gap?: number;
-  /** Outer-layout classes. */
-  className?: string;
-}
-
-/**
- * A free element placed at a viewport point and kept inside the visible
- * viewport (the selection "+" button). It has no dismiss of its own: the
- * caller owns when it shows.
- */
-export function AnchoredLayer({ at, children, align, vertical, gap, className }: AnchoredLayerProps) {
-  const layer = useRef<HTMLDivElement>(null);
-  const style = useAnchoredLayer({ open: true, anchor: { at }, layer, align: align ?? "left", vertical: vertical ?? "below", gap: gap ?? 0 });
-  return (
-    <div ref={layer} style={style} className={cn("z-50 w-max", className)}>
-      {children}
-    </div>
-  );
 }

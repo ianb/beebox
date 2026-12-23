@@ -26,7 +26,7 @@ export class SendCanceledError extends Error {
 }
 
 /** Another message of this draft is already waiting. */
-export class AnotherSendWaitingError extends Error {
+class AnotherSendWaitingError extends Error {
   constructor() {
     super("Another message is waiting for its uploads.");
     this.name = "AnotherSendWaitingError";
