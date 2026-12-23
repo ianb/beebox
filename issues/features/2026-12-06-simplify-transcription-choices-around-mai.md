@@ -91,18 +91,22 @@ set. Some of the services here were added when they were ahead of the rest; now
 several do the same job. The boxholder remembers poor voice latency through
 OpenRouter and asked whether that is still true.
 
+People more often hold an OpenAI key than a Mistral one (boxholder, 2026-12-23).
+
 **Proposed sets**
 
 | The box has | Live text | Final transcript | Spoken replies |
 |---|---|---|---|
 | No key | on the device | on the device (iOS); live text (web) | none |
+| OpenAI | on the device, or OpenAI realtime | GPT Transcribe; the diarizing model for speaker labels | OpenAI |
 | OpenRouter | on the device | MAI 2.5, speaker labels on request | Gemini 3.8 Flash-Lite |
-| OpenRouter and Mistral | Voxtral, where the device's own recognizer is poor | the same | the same |
 
-The OpenRouter key also serves search embeddings, scan reading and added chat
-models. This set would make the OpenAI, Gemini and Deepgram keys unnecessary for
-voice. OpenAI's own voices would go; `core/tts/voices.ts` already maps each one
-to a Gemini voice the boxholder chose by ear.
+Either key is enough alone, and OpenAI's is the only one of the two with live
+text. Both also serve search embeddings. The Mistral, Deepgram and direct Gemini
+voice routes would go, though 6 boxes select Voxtral and 2 select Deepgram for
+live text today. No box selects OpenAI realtime, so it must be tried on real
+speech before the others go. The box uses `gpt-realtime-whisper` there; the key
+also lists the newer `gpt-live-transcribe`.
 
 **Measured 2026-12-23** from a laptop, synthetic speech, 8 calls each, three
 requests at a time. Median seconds, with the slowest in parentheses.
@@ -112,6 +116,7 @@ requests at a time. Median seconds, with the slowest in parentheses.
 | Whisper, OpenAI direct (today's default) | 1.90 (2.95) | 3.07 (9.32) |
 | Whisper, OpenRouter | 1.93 (2.94) | 3.49 (14.40) |
 | MAI 2.5, OpenRouter | 0.78 (1.07) | 1.28 (1.82) |
+| GPT Transcribe, OpenAI direct (measured separately) | 0.84 (8.41) | not measured |
 | Gemini Transcribe 1, direct | 1.34 (1.65) | 1.89 (2.27) |
 | Voxtral mini, Mistral direct | 0.69 (0.84) | 1.16 (1.50) |
 | Voxtral mini 3.1, OpenRouter | 0.84 (1.08) | 1.43 (2.16) |
