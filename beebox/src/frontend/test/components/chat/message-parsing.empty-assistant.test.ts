@@ -67,8 +67,8 @@ void test("Real activity still renders, including a tool following empty thinkin
   t.check(hasRenderableAssistantContent([assistant([{ type: "thinking", text: "Checking", progressUpdate: true }])]), true);
 });
 
-// Narration mode hides prose and tool activity, so only a speech control or a callout makes an assistant message visible.
-void test("Narration mode hides prose and tool activity, so only a speech control or a c...", async (t) => {
+// A chat with prose off hides prose and tool activity, so only a speech control or a callout makes an assistant message visible.
+void test("A chat with prose off hides prose and tool activity, so only a speech control...", async (t) => {
   t.check(items([assistant([{ type: "tool_use", toolName: "Read", toolId: "tool-1", input: {} }, { type: "text", text: "Done." }])], { proseEnabled: false }), []);
 
   t.check(items([assistant([{ type: "text", text: '<callout context="Result">Done.</callout>' }])], { proseEnabled: false }), [

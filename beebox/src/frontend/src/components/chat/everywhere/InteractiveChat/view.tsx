@@ -47,7 +47,7 @@ function BarChromeRegion(props: ChatBodyProps) {
     sessionId, processRunning, isStreaming, debugView, setDebugView, showDebugLog, setShowDebugLog,
   } = props;
   const { onZoomView } = tabs;
-  const { agentEngine, selectedModel, modelInForce, boxDefault, enabledEngines, boxEngine, handlePinModel, handleOpenModelPanel, narrationEnabled, handleToggleNarration, handleSelectModel } = model;
+  const { agentEngine, selectedModel, modelInForce, boxDefault, enabledEngines, boxEngine, handlePinModel, handleOpenModelPanel, handleSelectModel } = model;
   // Pinning writes box configuration, so it is the owner's control — the same
   // signal the dashboard uses for its owner-only actions.
   const currentUser = useCurrentUser();
@@ -105,8 +105,6 @@ function BarChromeRegion(props: ChatBodyProps) {
       onZoomView={onZoomView}
       muted={mute.muted}
       onToggleMute={mute.handleToggleMute}
-      narrationEnabled={narrationEnabled}
-      onToggleNarration={handleToggleNarration}
       hqInFlight={voice.hqInFlight}
       onNewSession={actions.handleNewSession}
       selectedModel={selectedModel}
@@ -190,7 +188,7 @@ function MessageListRegion(props: ChatBodyProps) {
 
 function ComposerRegion(props: ChatBodyProps) {
   const {
-    model, voice, recoveredDictation, expiredAttachmentsNotice, attach, selections, actions, isStreaming, processBusy, textareaRef,
+    voice, recoveredDictation, expiredAttachmentsNotice, attach, selections, actions, isStreaming, processBusy, textareaRef,
     typingMode, setTypingMode, typingLocked, setTypingLocked, onVoiceSegmentSend, onEnterCapture, captureEnabled, captureDisabledReason,
   } = props;
   const { transcription, isTranscribing, voicePaused, handleStopForEdit, editStatus, clearDraft, handleCancelTranscription, startVoice, unpauseVoice } = voice;
@@ -248,7 +246,6 @@ function ComposerRegion(props: ChatBodyProps) {
           onEnterCapture={onEnterCapture}
           captureEnabled={captureEnabled}
           captureDisabledReason={captureDisabledReason}
-          narrationEnabled={model.narrationEnabled}
         />
       }
       mobileRow={

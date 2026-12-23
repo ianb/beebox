@@ -196,7 +196,7 @@ export function ChatInputArea({
   onKeyboard, onVoice, onStopForEdit, editStatus, onVoiceSegmentSend,
   voicePaused, onUnpause, hideMobile,
   onPaste, onDrop, onAddFiles, addFiles, onEnterCapture, captureEnabled, captureDisabledReason,
-  narrationEnabled, includeControlIds, label,
+  includeControlIds, label,
 }: ComposerRowProps & {
   textareaRef: React.RefObject<HTMLTextAreaElement>;
   handleKeyDown: (e: React.KeyboardEvent) => void;
@@ -215,7 +215,6 @@ export function ChatInputArea({
   captureEnabled: boolean;
   /** When set, the capture affordance renders disabled with this tooltip (X1). */
   captureDisabledReason?: string | undefined;
-  narrationEnabled: boolean;
   /** Omit authored addresses when rendered repeatedly in a development gallery. */
   includeControlIds?: boolean;
   /** The landmark's name; a gallery showing several composers names each one. */
@@ -343,7 +342,6 @@ export function ChatInputArea({
         <VoiceToggleButton
           voicePaused={voicePaused}
           isTranscribing={isTranscribing}
-          narrationEnabled={narrationEnabled}
           onStopForEdit={onStopForEdit}
           onUnpause={onUnpause}
           onVoice={onVoice}

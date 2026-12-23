@@ -6,8 +6,7 @@
 // the server prepends to user messages, and parses agent-emitted
 // `<chat-app>` mutation tags out of assistant responses.
 //
-// See `plan:narration-mode` for the bigger picture; this file
-// covers the registry primitives.
+// This file covers the registry primitives.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
@@ -31,33 +30,34 @@ console.warn = () => {};
 // caller can ignore).
 void test("resolveFeatures() merges stored values over defaults, dropping unknown keys a...", async (t) => {
   t.check(resolveFeatures(), {
-    narration: "off",
     prose: "on",
     strip: "none",
   });
 
-  t.check(resolveFeatures({ narration: "on" }), {
-    narration: "on",
-    prose: "on",
+  t.check(resolveFeatures({ prose: "off" }), {
+    prose: "off",
     strip: "none",
   });
 
-  t.check(resolveFeatures({ narration: "on", bogus: "yes", prose: "wrong" }), {
-    narration: "on",
+  t.check(resolveFeatures({ strip: "dismissed", bogus: "yes", prose: "wrong" }), {
     prose: "on",
-    strip: "none",
+    strip: "dismissed",
   });
 });
 
-// A retired feature still stored by older sessions — `hq-dictation`, from before
-// every dictated message got the HQ pass (plan:hq-always) — is dropped
+// Features retired from the registry — `hq-dictation` (plan:hq-always) and
+// `narration` (plan:retire-narration-mode) — are still stored by older sessions
+// and may still be set from habit by an agent in an old chat. Both are dropped
 // without a warning:
-void test("A retired feature still stored by older sessions — hq-dictation, from before...", async (t) => {
-  t.check(resolveFeatures({ narration: "on", "hq-dictation": "on" }), {
-    narration: "on",
-    prose: "on",
-    strip: "none",
-  });
+void test("A retired feature is dropped without a warning, stored or set by the agent", async (t) => {
+  const warnings: unknown[] = [];
+  const silent = console.warn;
+  console.warn = (message: unknown) => { warnings.push(message); };
+  t.teardown(() => { console.warn = silent; });
+
+  t.check(resolveFeatures({ prose: "off", narration: "on", "hq-dictation": "on" }), { prose: "off", strip: "none" });
+  t.check(parseChatAppDeltas("Listening. <chat-app narration=\"on\"/>"), { deltas: [], cleaned: "Listening. " });
+  t.check(warnings, []);
 });
 
 // ## Seeding a new session
@@ -68,12 +68,12 @@ void test("A retired feature still stored by older sessions — hq-dictation, fr
 void test("mergeSeedFeatures builds the initial feature map for a brand-new chat by laye...", async (t) => {
   t.check(
     mergeSeedFeatures({
-      landmark: { narration: "off", prose: "off" },
-      request: { narration: "on" },
+      landmark: { prose: "off", strip: "dismissed" },
+      request: { prose: "on" },
     }),
     {
-    narration: "on",
-    prose: "off",
+    prose: "on",
+    strip: "dismissed",
   },
   );
 });
@@ -91,7 +91,7 @@ void test("Unknown features and invalid values from either source are dropped, s
   t.check(
     mergeSeedFeatures({
       landmark: { bogus: "yes" },
-      request: { narration: "maybe", prose: "off" },
+      request: { strip: "maybe", prose: "off" },
     }),
     {
     prose: "off",
@@ -106,9 +106,9 @@ void test("Unknown features and invalid values from either source are dropped, s
 void test("The server prepends the <chat-app> snapshot to each user message.", async (t) => {
   t.check(
     composeChatAppSnapshot({
-      features: { narration: "on", prose: "off" },
+      features: { prose: "off" },
     }),
-    "<chat-app narration=\"on\" prose=\"off\"/>",
+    "<chat-app prose=\"off\"/>",
   );
 });
 
@@ -119,7 +119,7 @@ void test("Missing keys fall back to defaults — the snapshot always carries ev
     composeChatAppSnapshot({
       features: {},
     }),
-    "<chat-app narration=\"off\" prose=\"on\"/>",
+    "<chat-app prose=\"on\"/>",
   );
 });
 
@@ -136,7 +136,7 @@ void test("The optional context attributes (computed by session-context.ts) seri
       channel: "web-mobile",
       lastActivity: "3 days ago",
     }),
-    "<chat-app narration=\"off\" prose=\"on\" local-time=\"Wednesday 2026-05-13 10:00 (morning)\" channel=\"web-mobile\" last-activity=\"3 days ago\"/>",
+    "<chat-app prose=\"on\" local-time=\"Wednesday 2026-05-13 10:00 (morning)\" channel=\"web-mobile\" last-activity=\"3 days ago\"/>",
   );
 });
 
@@ -150,7 +150,7 @@ void test("channel is a closed union (shared/chat-channel.ts), and its third mem
       localTime: "Wednesday 2026-05-13 10:00 (morning)",
       channel: "ios-native",
     }),
-    "<chat-app narration=\"off\" prose=\"on\" local-time=\"Wednesday 2026-05-13 10:00 (morning)\" channel=\"ios-native\"/>",
+    "<chat-app prose=\"on\" local-time=\"Wednesday 2026-05-13 10:00 (morning)\" channel=\"ios-native\"/>",
   );
 });
 
@@ -164,7 +164,7 @@ void test("The companion-pane open-card attribute (box-relative path) rides on e
       features: {},
       openCard: "_content/notes/Trip.doc.card",
     }),
-    "<chat-app narration=\"off\" prose=\"on\" open-card=\"_content/notes/Trip.doc.card\"/>",
+    "<chat-app prose=\"on\" open-card=\"_content/notes/Trip.doc.card\"/>",
   );
 });
 
@@ -176,7 +176,7 @@ void test("Child elements make <chat-app> a paired tag", async (t) => {
       openCard: "_content/notes/Trip.doc.card",
       activityChildren: '<activity entries="3" cards="1"/>',
     }),
-    `<chat-app narration="off" prose="on" open-card="_content/notes/Trip.doc.card">
+    `<chat-app prose="on" open-card="_content/notes/Trip.doc.card">
 <activity entries="3" cards="1"/>
 </chat-app>`,
   );
@@ -188,9 +188,9 @@ void test("Child elements make <chat-app> a paired tag", async (t) => {
 // returns the deltas and the content with the tags removed.
 void test("The agent emits <chat-app> tags as state mutations.", async (t) => {
   const result = parseChatAppDeltas(
-    "Sure, switching to narration. <chat-app narration=\"on\"/> Done."
+    "Sure, hiding the rest. <chat-app prose=\"off\"/> Done."
   );
-  t.check(result, { deltas: [{ feature: "narration", value: "on" }], cleaned: "Sure, switching to narration.  Done." });
+  t.check(result, { deltas: [{ feature: "prose", value: "off" }], cleaned: "Sure, hiding the rest.  Done." });
 });
 
 // The paired form (with empty body) parses the same way.
@@ -205,18 +205,18 @@ void test("The paired form (with empty body) parses the same way.", async (t) =>
 // agent echoing one back is not a mutation.
 void test("Unknown features and invalid values are dropped.", async (t) => {
   const r = parseChatAppDeltas(
-    "<chat-app narration=\"on\" bogus=\"yes\" prose=\"maybe\" time=\"now\" local-time=\"x\" channel=\"y\" last-activity=\"z\" calendar=\"w\" open-card=\"a.card\"/>"
+    "<chat-app bogus=\"yes\" prose=\"maybe\" time=\"now\" local-time=\"x\" channel=\"y\" last-activity=\"z\" calendar=\"w\" open-card=\"a.card\"/>"
   );
-  t.check(r, { deltas: [{ feature: "narration", value: "on" }], cleaned: "" });
+  t.check(r, { deltas: [], cleaned: "" });
 });
 
 // Multiple tags in one response yield multiple deltas, in document
 // order.
 void test("Multiple tags in one response yield multiple deltas, in document order.", async (t) => {
-  t.check(parseChatAppDeltas("<chat-app narration=\"on\"/> body <chat-app prose=\"off\"/>"), {
+  t.check(parseChatAppDeltas("<chat-app prose=\"off\"/> body <chat-app prose=\"on\"/>"), {
     deltas: [
-      { feature: "narration", value: "on" },
       { feature: "prose", value: "off" },
+      { feature: "prose", value: "on" },
     ],
     cleaned: " body ",
   });
@@ -244,13 +244,13 @@ void test("an agent <chat-app strip> tag yields no delta", async (t) => {
 });
 
 void test("the snapshot omits strip at none and shows it for a path and for dismissed", async (t) => {
-  t.check(composeChatAppSnapshot({ features: { strip: "none" } }), "<chat-app narration=\"off\" prose=\"on\"/>");
+  t.check(composeChatAppSnapshot({ features: { strip: "none" } }), "<chat-app prose=\"on\"/>");
   t.check(
     composeChatAppSnapshot({ features: { strip: "/a.tour.card" } }),
-    "<chat-app narration=\"off\" prose=\"on\" strip=\"/a.tour.card\"/>",
+    "<chat-app prose=\"on\" strip=\"/a.tour.card\"/>",
   );
   t.check(
     composeChatAppSnapshot({ features: { strip: "dismissed" } }),
-    "<chat-app narration=\"off\" prose=\"on\" strip=\"dismissed\"/>",
+    "<chat-app prose=\"on\" strip=\"dismissed\"/>",
   );
 });

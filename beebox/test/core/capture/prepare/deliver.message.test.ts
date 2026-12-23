@@ -23,7 +23,7 @@ import { deliverCaptureMessage, buildCaptureWrapper, resolveCaptureDeliveryTarge
 const W = buildCaptureWrapper({ docPath: "tmp-capture/x.capture-session.card", imageCount: 1, audioSeconds: 7, summary: "hi" });
 
 // The chat-app prelude carries the local time, which varies between runs.
-const SENT_WRAPPER = str`<chat-app narration="off" prose="on" local-time="${any(String)}"/>\n${W}`;
+const SENT_WRAPPER = str`<chat-app prose="on" local-time="${any(String)}"/>\n${W}`;
 
 function makeRegistry(box: TmpBox, backend: ChatBackend) {
   return new ChatSessionRegistry(box.root, {
@@ -104,7 +104,7 @@ void test("Target chat is busy → the message is enqueued, not sent", async (t)
 
   // The wrapper did not reach the backend — only the in-flight turn's message did:
 
-  t.check(backend.lastRun()?.sent, [[{ type: "text", text: str`<chat-app narration="off" prose="on" local-time="${any(String)}"/>\nfirst turn` }]]);
+  t.check(backend.lastRun()?.sent, [[{ type: "text", text: str`<chat-app prose="on" local-time="${any(String)}"/>\nfirst turn` }]]);
 });
 
 // ## Explicit targetSessionId (known to the box) → delivered to it

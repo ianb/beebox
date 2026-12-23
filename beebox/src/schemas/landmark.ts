@@ -77,11 +77,10 @@ export type LandmarkExpandData = z.infer<typeof LandmarkExpand>;
 
 /**
  * Chat-feature seed for chats opened from this landmark. Each key is a
- * feature name; only applied at session open. A retired `hq-dictation` key
- * on an older card is stripped by the lenient parse and ignored.
+ * feature name; only applied at session open. A retired `hq-dictation` or
+ * `narration` key on an older card is stripped by the lenient parse and ignored.
  */
 const LandmarkChatApp = z.object({
-  narration: z.enum(["on", "off"]).optional(),
   prose: z.enum(["on", "off"]).optional(),
 });
 export type LandmarkChatAppData = z.infer<typeof LandmarkChatApp>;
@@ -237,7 +236,6 @@ navigation:
     - query: "**/*.image.card"
       group: Images           # optional: render matches as a collapsible submenu titled "Images"
   chat-app:                 # optional chat-feature seed for chats opened here
-    narration: "on"
     prose: "off"
   openers:                  # optional one-line first moves for a chat here
     - What can I cook tonight?

@@ -44,7 +44,7 @@ export interface ChatSessionOptions {
   /** Called once when the SDK assigns a new session ID. Used for per-session bookkeeping. */
   onSessionIdAssigned?: (sessionId: string) => Promise<void> | void;
   /**
-   * Initial chat-feature flags for this session (e.g. `{ narration: "on" }`).
+   * Initial chat-feature flags for this session (e.g. `{ prose: "off" }`).
    * Used by landmark seeding: when a chat is opened from a landmark that
    * declares feature defaults, those defaults seed the session. The values
    * land in the in-memory feature map immediately so the first user message's

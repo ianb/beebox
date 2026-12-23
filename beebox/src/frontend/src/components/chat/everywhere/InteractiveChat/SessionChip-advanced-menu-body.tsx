@@ -1,9 +1,8 @@
 /**
  * The session chip's "Advanced" sub-panel — split out of its host file to
  * keep that under the 300-line cap (the host was `ChatMenu` until the app
- * bar's `SessionChip` replaced it, plan:top-nav-ia Track C2). Debug toggles + process controls only; Model,
- * Voice settings, and Narration mode moved to the voice chip's own panels
- * (`VoiceChip-panels.tsx`) in chunk 3 of plan:chat-header-chips.
+ * bar's `SessionChip` replaced it, plan:top-nav-ia Track C2). Debug toggles +
+ * process controls only; voice settings live in the voice chip's own panels (`VoiceChip/panels.tsx`).
  */
 
 import { MenuItem, MenuDivider } from "../../../ui/menu-item";

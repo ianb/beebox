@@ -66,8 +66,8 @@ export const sendBodySchema = z.object({
    */
   contextDir: boxRelativePathSchema.optional(),
   /**
-   * Chat-feature seeds chosen before the session existed (e.g. turning on
-   * narration in a brand-new chat). Honored only when `session === "new"`,
+   * Chat-feature seeds chosen before the session existed (e.g. hiding
+   * prose in a brand-new chat). Honored only when `session === "new"`,
    * merged over any landmark defaults, so the choice applies to the very
    * first turn. Unknown features / invalid values are dropped server-side.
    */

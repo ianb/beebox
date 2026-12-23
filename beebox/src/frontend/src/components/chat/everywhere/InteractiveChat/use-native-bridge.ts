@@ -68,14 +68,6 @@ function useNativeLocationBridge(opts: { enabled: boolean; boxSlug: string | und
   }, [enabled, boxSlug]);
 }
 
-function useNativeNarrationBridge(opts: { enabled: boolean; narrationEnabled: boolean }) {
-  const { enabled, narrationEnabled } = opts;
-  useEffect(() => {
-    if (!enabled) return;
-    postNativeNarrationState(narrationEnabled, window);
-  }, [enabled, narrationEnabled]);
-}
-
 /**
  * Contract §4.4a. `diarized` tells native the box's HQ service labels
  * speakers, so its HQ pass stays on the box rather than on the device. It
@@ -139,7 +131,7 @@ function useNativeResponseBridge(opts: { enabled: boolean; active: boolean }) {
 }
 
 /**
- * All six native-shell bridges in one call — InteractiveChat's root has no
+ * All the native-shell bridges in one call — InteractiveChat's root has no
  * per-bridge logic of its own, so grouping them here keeps that function
  * under the max-lines-per-function budget the same way ChatModeOverlays does
  * for the composer overlays.
@@ -149,15 +141,13 @@ export function useNativeBridges(opts: {
   dispatchEmission: (emission: Emission, binding?: SendBinding) => Promise<Receipt>;
   boxSlug: string | undefined;
   sessionId: string | null;
-  narrationEnabled: boolean;
   responseActive: boolean;
   speechPlaying: boolean;
   stopSpeech: () => void;
 }) {
-  const { enabled, dispatchEmission, boxSlug, sessionId, narrationEnabled, responseActive, speechPlaying, stopSpeech } = opts;
+  const { enabled, dispatchEmission, boxSlug, sessionId, responseActive, speechPlaying, stopSpeech } = opts;
   useNativeEmissionBridge({ enabled, dispatchEmission });
   useNativeLocationBridge({ enabled, boxSlug });
-  useNativeNarrationBridge({ enabled, narrationEnabled });
   useNativeHqDictationBridge({ enabled, sessionId });
   useNativeResponseBridge({ enabled, active: responseActive });
   useNativeSpeechPlaybackBridge({ enabled, playing: speechPlaying });
@@ -280,10 +270,6 @@ function postNativeLocationResult(result: NativeLocationResult): void {
 
 export function postNativeLocationState(enabled: boolean, shell: NativeShellWindow): void {
   postNativeMessage(shell, { channel: "beeboxLocationState", payload: { enabled } });
-}
-
-export function postNativeNarrationState(enabled: boolean, shell: NativeShellWindow): void {
-  postNativeMessage(shell, { channel: "beeboxNarrationState", payload: { enabled } });
 }
 
 /** `enabled` is always true; it is still sent for native builds that read it (contract §4.4a). */

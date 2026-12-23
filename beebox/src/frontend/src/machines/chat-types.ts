@@ -50,7 +50,6 @@ export type ChatEvent =
   | { type: "ACCEPTED_REFETCHED"; accepted: PendingSessionEntry[] }
   | { type: "INJECTED_USER_MESSAGE"; message: string; timestamp: string }
   | { type: "PREPEND_MESSAGES"; messages: SessionEntry[] }
-  | { type: "SET_SEED_FEATURE"; feature: string; value: string }
   | { type: "SESSION_ASSIGNED"; sessionId: string }
   // The box accepted a "new" chat's send as this turn. Lets a refresh ask the
   // box for the turn's session id when the live view dropped before init.
@@ -155,13 +154,6 @@ export interface ChatContext {
    * which point the backend has persisted the association).
    */
   contextDir?: string;
-  /**
-   * Chat-feature seeds chosen before the session exists (e.g. turning on
-   * narration in a brand-new chat). Folded into the first send of a `"new"`
-   * session so the choice applies to the very first turn; cleared once the
-   * session id is assigned (the backend has persisted them by then).
-   */
-  seedFeatures?: Record<string, string>;
   /**
    * Engine and model chosen before the chat exists. Folded into the first send
    * of a `"new"` session, the only send that can carry them — a chat's engine

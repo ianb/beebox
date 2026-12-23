@@ -41,9 +41,9 @@ phone, not a bolt-on to typing.
   stops responding, the microphone closes and your words stay in the message
   box. The project has not yet checked it with a real voice on a real
   microphone.
-- A narration mode for long, loose voice dumps: the box stays quiet,
-  transcribes, and files what you said rather than chatting back line by
-  line.
+- When you think aloud or dictate at length, the box stays quiet and files
+  what you said rather than chatting back. It answers a question you slip in,
+  and it talks a decision through with you. There is no mode to turn on.
 - A voice memo recorded on the phone becomes an audio card with a transcript
   and a short summary once transcription finishes.
 - A capture session groups a burst of photos and spoken remarks from one
@@ -102,6 +102,6 @@ support.
 [chat.md](chat.md), [phone-capture.md](phone-capture.md),
 [provenance.md](provenance.md),
 [../reference/chat-voice.md](../reference/chat-voice.md),
-[../reference/narration-mode.md](../reference/narration-mode.md),
+[../reference/dictation.md](../reference/dictation.md),
 [../reference/cards/audio.md](../reference/cards/audio.md),
 [../reference/cards/capture-session.md](../reference/cards/capture-session.md)

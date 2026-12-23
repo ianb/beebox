@@ -58,7 +58,7 @@ interface VoiceDevices {
 }
 
 /**
- * Mirror device + settings state into the composer machine so its guards can
+ * Mirror device state into the composer machine so its guards can
  * read it. Module-level so `useChatVoice` stays under the per-function line
  * budget.
  */
@@ -66,18 +66,14 @@ function useComposerMirrors(opts: {
   composerSend: (event: ComposerEvent) => void;
   recording: boolean;
   transcriptNonEmpty: boolean;
-  narrationEnabled: boolean;
 }) {
-  const { composerSend, recording, transcriptNonEmpty, narrationEnabled } = opts;
+  const { composerSend, recording, transcriptNonEmpty } = opts;
   useEffect(() => {
     composerSend({ type: "RECORDING", value: recording });
   }, [recording, composerSend]);
   useEffect(() => {
     composerSend({ type: "TRANSCRIPT", nonEmpty: transcriptNonEmpty });
   }, [transcriptNonEmpty, composerSend]);
-  useEffect(() => {
-    composerSend({ type: "SET_NARRATION", value: narrationEnabled });
-  }, [narrationEnabled, composerSend]);
 }
 
 /**
@@ -106,7 +102,6 @@ function useComposerMute(composerSend: (event: ComposerEvent) => void, devicesRe
 export function useChatVoice(opts: {
   conversationKey?: string; snapshot: SnapshotLike;
   sessionId: string | null;
-  narrationEnabled: boolean;
   selections: SelectionItem[];
   resetSelections: () => void;
   /** Pending images/files sweep into keyword sends (read at fire time, like the text store). */
@@ -124,13 +119,13 @@ export function useChatVoice(opts: {
   /** The composer's own send, which takes over a spoken one that waits long. */
   sendTypedRef: React.MutableRefObject<() => void>;
 }) {
-  const { snapshot, sessionId, narrationEnabled, selections, resetSelections, emissionStore, resetAttachments, clearDraftRef, inputStore, nativeComposer, waitForUploads, sendTypedRef } = opts;
+  const { snapshot, sessionId, selections, resetSelections, emissionStore, resetAttachments, clearDraftRef, inputStore, nativeComposer, waitForUploads, sendTypedRef } = opts;
 
   // Live device handles, in a ref the command subscriber reads at emit time
   // (never during render). Effects below keep its fields current.
   const devicesRef = useRef<VoiceDevices>({ transcription: null, speechPlayback: null });
   const [composerSnapshot, composerSend, composerActor] = useMachine(composerMachine, {
-    input: { narration: narrationEnabled, muted: chatMute().get() },
+    input: { muted: chatMute().get() },
   });
 
   // Execute the device commands the machine emits against the live handles.
@@ -233,7 +228,6 @@ export function useChatVoice(opts: {
     // With live text paused, the user may be mid-sentence with nothing on
     // screen: treat it as talking so the box doesn't speak over them.
     transcriptNonEmpty: transcription.transcript.trim().length > 0 || transcription.state === "recordingLocal",
-    narrationEnabled,
   });
   useComposerMute(composerSend, devicesRef);
 
@@ -241,7 +235,7 @@ export function useChatVoice(opts: {
 
   // Screen wake lock — held for the whole voice-conversation window: mic
   // recording, mic paused for speech, or TTS actively playing. Release is
-  // debounced so the brief idle gap between narration segments doesn't churn.
+  // debounced so the brief idle gap between voice segments doesn't churn.
   //
   // Not under the native composer: there the microphone is native and this hook
   // can only see the speech half of a turn, so it would hold the screen through

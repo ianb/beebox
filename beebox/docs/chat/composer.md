@@ -11,8 +11,7 @@ it). The unbuilt child-actor design is separate in
 [`plans/composer-child-actors.md`](../plans/composer-child-actors.md).
 
 The composer is the bottom button bar (+ inline textarea on desktop, + a
-drop-up textarea row on mobile) plus two header chips (the narration badge and
-the mute button) that change with the same state. Screenshots are tight
+drop-up textarea row on mobile) plus the mute button in the header, which changes with the same state. Screenshots are tight
 viewport crops: desktop at 1100×380 (header + bar), mobile at 390-wide (bar /
 typing row).
 
@@ -120,7 +119,6 @@ machines that own them:
 | transcription | `idle` / `connecting` / `recording` / `reconnecting` / `finalizing` | `realtimeTranscriptionMachine` (→ `isTranscribing`) |
 | TTS playback | playing / not | `speechPlaybackMachine` (→ `speechPlaying`) |
 | agent turn | streaming / not | `chatMachine` (→ `isStreaming`) |
-| narration | on / off | model hook (→ header badge, mic icon) |
 | HQ pass | in flight / not | `composerMachine.hq` (→ voice chip sub-label) |
 | muted | on / off | `lib/audio/chat-mute.ts`, one value per page (→ voice chip, composer guard, schedule announcements) |
 | typed input | empty / non-empty | component state (→ Send enabled) |
@@ -135,7 +133,6 @@ machines that own them:
 |---|---|---|
 | `voicePaused` (`voice === pausedForSpeech`) | pulsing mic + pause badge | "Resume recording (stops speech)" |
 | `isTranscribing` | red stop square | "Stop recording" |
-| `narrationEnabled` | mic-with-bubble | "Voice input (narration mode)" |
 | else | plain mic | "Voice input" |
 
 **Stop buttons** (can show together, left of the mic): `speechPlaying` → "Stop
@@ -150,11 +147,11 @@ which action you were about to take.
 
 The resting state. `+` (Add menu), the textarea placeholder "Type or paste an
 image…", a **disabled** Send (faint up-arrow), and the plain **mic** ("Voice
-input"). Header: speaker (unmuted), no narration badge.
+input"). Header: speaker (unmuted).
 
 ![desktop idle](composer/desktop-idle.png)
 
-→ **Typing** (type text) · **Recording** (tap mic) · toggle **narration** /
+→ **Typing** (type text) · **Recording** (tap mic) · toggle
 **muted** from the header/debug menu.
 
 #### Typing (Send enabled)
@@ -166,19 +163,6 @@ newline.
 ![desktop typing](composer/desktop-typing.png)
 
 → **Idle** (clear / send) · send fires `MESSAGE_SENT` (ends any voice turn).
-
-#### Narration mode
-
-Header gains the `🎙️ narration ×` badge; the mic swaps to the
-**mic-with-speech-bubble** icon ("Voice input (narration mode)"). Narration
-means silent/structured replies. (Every voice send gets the HQ pass, narration
-or not.)
-
-![desktop narration](composer/desktop-narration.png)
-
-→ while an HQ pass is in flight after a voice send, the voice chip gains a
-`· transcribing…` sub-label (`composerMachine.hq === inFlight`) — *capture
-pending, see below*.
 
 #### Muted
 
@@ -281,7 +265,7 @@ should *not* flicker between the agent's sentences.
 
 #### Speaking, not paused (`speaking`)
 
-**Stop speaking** shows; the mic stays the plain/narration mic (it wasn't
+**Stop speaking** shows; the mic stays the plain mic (it wasn't
 recording). Reached when the agent speaks and you weren't mid-utterance (a
 replay-while-idle, or a spoken reply to a typed message).
 
@@ -307,8 +291,6 @@ mid-stream speech (speaker-x + stop circle, one per concern):
 The voice chip gains a `transcribing…` sub-label while the HQ round-trip runs
 after a voice send; the mic has usually already reopened.
 
-![desktop narration HQ](composer/desktop-narration-hq.png)
-
 ### Voice states, mobile
 
 The mobile bar is icon-only; transcription shows the drop-up row beneath it, and
@@ -330,7 +312,7 @@ Speaking — Stop-speaking speaker-x + plain mic:
 ### Realizable combinations
 
 `R` = recording, `Sp` = speaking, `Pa` = pausedForSpeech, `St` = streaming,
-`N` = narration, `M` = muted, `T` = typed text present.
+`M` = muted, `T` = typed text present.
 
 | voice | mic+transcription | TTS | stream | shows |
 |---|---|---|---|---|
@@ -343,8 +325,7 @@ Speaking — Stop-speaking speaker-x + plain mic:
 | pausedForSpeech | recording (held) | playing | — | **mic + pause badge**; **Stop speaking**; Discard/Edit/Send |
 | pausedForSpeech | recording (held) | playing | St | mic + pause badge; Stop speaking + Stop agent |
 
-× narration (badge + mic-bubble icon) and × muted (mute icon; forces TTS off)
-overlay the rows above, except where excluded below.
+× muted (mute icon; forces TTS off) overlays the rows above, except where excluded below.
 
 ### Impossible combinations
 
@@ -369,7 +350,7 @@ overlay the rows above, except where excluded below.
 
 ## Regenerating the screenshots
 
-The idle / typing / narration / muted shots come from a live chat session; the
+The idle / typing / muted shots come from a live chat session; the
 voice states come from the dev gallery at **`/dev/composer-states`** (dev-only,
 omitted from production builds — see `router.tsx` and
 `pages/dev/components/ComposerStatesHarness.tsx`). The gallery renders the real
@@ -377,11 +358,11 @@ presentational composer with fabricated props, so it stays prop-typed against
 the components and breaks the typecheck if their contracts drift.
 
 The gallery doesn't hand-pick states — it declares the axes (button bar:
-primary mode × narration × muted × streaming; mobile keyboard: lock × input;
+primary mode × muted × streaming; mobile keyboard: lock × input;
 plus the recording-before-words card), takes the cross-product, filters the
-impossible combos (listing them with reasons), and renders all **37**
+impossible combos (listing them with reasons), and renders all **21**
 realizable ones. Each card is keyed by its active axes
-(`idle`, `idle-streaming`, `recording-narration-muted`, `recording-empty`,
+(`idle`, `idle-streaming`, `recording-muted`, `recording-empty`,
 `typing-keyboard-locked`, …); isolate one with `?state=<key>` for a clean
 capture. To re-shoot, point `bin/browse` at
 `/dev/composer-states?state=<key>` and `screenshot`. The named-state shots above

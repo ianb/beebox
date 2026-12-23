@@ -395,14 +395,14 @@ closeWarmCount: 1`);
   // accepted start choice; a feature toggle cannot mint a competing history row.
   clock += 7 * 60 * 60 * 1_000;
   const reservationAfterExpiry = codexRegistry.getReservation(coined);
-  await coinedSession.setFeature("narration", "on");
+  await coinedSession.setFeature("prose", "off");
   await coinedSession.send("hi");
   await tick();
   const { loadHistoryEntries } = await import("../../../../src/core/chat/session/history.js");
   const { findChatHuskEntry } = await import("../../../../src/core/chat/husk-read.js");
   await waitFor(async () => {
     const entry = (await loadHistoryEntries(codexBox.root)).find((candidate) => candidate.id === coined);
-    return entry?.features?.narration === "on"
+    return entry?.features?.prose === "off"
       && (await findChatHuskEntry(codexBox.root, coined))?.engine === "claude";
   });
   const historyEntry = (await loadHistoryEntries(codexBox.root)).find((entry) => entry.id === coined);
@@ -420,7 +420,7 @@ closeWarmCount: 1`);
       origin: here.id,
       originName: here.name,
     },
-    history: { id: coined, engine: "claude", features: { narration: "on" } },
+    history: { id: coined, engine: "claude", features: { prose: "off" } },
   });
 
   await codexRegistry.shutdown();

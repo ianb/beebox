@@ -58,7 +58,7 @@ these fixes keep a quote faithful:
   says it again more clearly. Treat the two as one self-correction: keep the
   clean second version, drop the first.
 
-See `node_modules/beebox/box-docs/narration-mode.md`.
+See `node_modules/beebox/box-docs/dictation.md`.
 
 ## PROVENANCE — the `{% source %}` tag
 

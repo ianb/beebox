@@ -232,12 +232,6 @@ function validateLocation(fx: Fixture): Verdict {
   return { ok: false, detail: `unknown location variant ${JSON.stringify(fx.variant)}` };
 }
 
-function validateNarrationState(fx: Fixture): Verdict {
-  const input = dict(fx.input);
-  const got = typeof input.enabled === "boolean" ? { enabled: input.enabled } : null;
-  return deepEqual(got, fx.expected) ? { ok: true } : { ok: false, detail: `got ${JSON.stringify(got)}` };
-}
-
 // ── hq-dictation-state (contract §4.4a): `diarized` absent reads false; `enabled` is ignored ──
 function validateHqDictationState(fx: Fixture): Verdict {
   const { diarized = false } = dict(fx.input);
@@ -447,13 +441,6 @@ void test("The three dispositions with their per-disposition fields.", async (t)
 // unsolicited current-state payload.
 void test("Toggle request {id,action}, result {id,success,enabled,message}, and the unso...", async (t) => {
   await t.checkText(runFamily("location", validateLocation), "{\"family\":\"location\",\"cases\":5,\"pass\":5}");
-});
-
-// ## narration-state
-//
-// The current session's narration flag is mirrored to native without ambiguity:
-void test("The current session's narration flag is mirrored to native without ambiguity:", async (t) => {
-  await t.checkText(runFamily("narration-state", validateNarrationState), "{\"family\":\"narration-state\",\"cases\":2,\"pass\":2}");
 });
 
 // ## hq-dictation-state

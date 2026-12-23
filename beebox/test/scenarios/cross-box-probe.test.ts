@@ -103,7 +103,7 @@ void test("A card with a unique marker string, a landmark card (with a distincti
   await fs.mkdir(path.join(ctx.b.boxRoot, "_content", "sub"), { recursive: true });
   await fs.writeFile(
     path.join(ctx.b.boxRoot, "_content", "sub", "Landmark.landmark.card"),
-    "---\nnavigation:\n  label: BetaLandmark\n  chat-app:\n    narration: on\n---\n",
+    "---\nnavigation:\n  label: BetaLandmark\n  chat-app:\n    prose: off\n---\n",
   );
   await commitAll(ctx.b.boxRoot, "seed beta marker + landmark");
   const betaHash = execSync("git log -1 --format=%H", { cwd: ctx.b.boxRoot, encoding: "utf-8" }).trim();

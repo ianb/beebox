@@ -46,7 +46,7 @@ export async function encodePiece(opts: {
  * Join every piece's text into one `VoiceHqResult`. Non-diarized pieces join
  * with a blank line (matching the multi-clip join the existing HQ route
  * uses elsewhere). Diarized pieces each get the NEXT speaker letter — seeded
- * from the target session's log tail, exactly as the narration-mode HQ route
+ * from the target session's log tail, exactly as the chat HQ route
  * does for a single recording (boxholder decision 2) — and, when there is
  * more than one piece, a `— part N of M —` marker precedes each. With no
  * session yet (the first message of a new chat) there is no prior letter,

@@ -1,6 +1,6 @@
 ---
 title: "Retire narration mode; warn when HQ transcription is not possible"
-status: draft
+status: active
 workstream: code-accounting-survey
 issues:
   - ../../../issues/features/2026-10-11-dictation-mode-spoken-commands.md
@@ -299,7 +299,7 @@ by types and the existing feature, composer and contract tests.
 4. Docs: `docs/chat/composer.md` and its two screenshots, the mobile contract,
    four site pages, `docs/box/provenance.md`, and the ledger's audit names. The
    old package doc name joins the list that prunes old copies from boxes
-   (`beebox/src/core/docs-gen/box-docs.ts:60`). The old design, `docs/plans/narration-mode.md`, still marked
+   (`beebox/src/core/docs-gen/box-docs.ts:60`). The old design, `narration-mode.md`, still marked
    active, moves to `implemented-plans/` with a note.
 
 ## Rollout shape

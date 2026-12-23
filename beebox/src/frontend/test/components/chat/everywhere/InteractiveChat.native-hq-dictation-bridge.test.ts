@@ -1,12 +1,11 @@
-// # Native narration state
+// # Native HQ dictation state
 //
-// The embedded chat tells the native composer whether the current session has
-// narration mode enabled. The native side defaults to off; this message only
-// changes which transcript is used after a voice keyword send.
+// The embedded chat tells the native composer whether the box's HQ service
+// labels speakers (contract §4.4a).
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { postNativeHqDictationState, postNativeNarrationState } from "../../../../src/components/chat/everywhere/InteractiveChat/use-native-bridge.js";
+import { postNativeHqDictationState } from "../../../../src/components/chat/everywhere/InteractiveChat/use-native-bridge.js";
 import type { NativeShellWindow } from "../../../../src/components/chat/native-post.js";
 
 // The HQ state channel carries `diarized`: the box's HQ service labels
@@ -28,26 +27,6 @@ void test("The HQ state channel carries diarized:", async (t) => {
     {
       channel: "beeboxHqDictationState",
       payload: "{\"enabled\":true,\"diarized\":true}",
-    },
-  ]);
-});
-
-// The neutral bridge receives the current state as a JSON payload:
-void test("The neutral bridge receives the current state as a JSON payload:", async (t) => {
-  const calls: Array<{ channel: string; payload: string }> = [];
-  const shell: NativeShellWindow = {
-    beeboxNativePost: (channel, payload) => calls.push({ channel, payload }),
-  };
-  postNativeNarrationState(false, shell);
-  postNativeNarrationState(true, shell);
-  t.check(calls, [
-    {
-      channel: "beeboxNarrationState",
-      payload: "{\"enabled\":false}",
-    },
-    {
-      channel: "beeboxNarrationState",
-      payload: "{\"enabled\":true}",
     },
   ]);
 });

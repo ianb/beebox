@@ -18,7 +18,7 @@ to act on now, not as more content to capture.
 This is part of narration mode. It does not need a separate mode. Rename narration mode
 ("narration" does not say who narrates to whom; "dictation mode" does).
 Narration mode today: `beebox/src/core/docs-gen/package-docs/narration-mode-doc.ts`
-and `beebox/docs/plans/narration-mode.md`.
+and `beebox/docs/implemented-plans/narration-mode.md`.
 
 The command keyword works in every mode, like the other voice keywords.
 Narration mode promotes it: there the agent is silent by default, so the

@@ -40,9 +40,9 @@ void test("line 13", async (t) => {
   const tool = await acquireBoxWork(box.root, { reason: "test", inherited: run.startOptions.env.BBX_BOX_WORK });
   await tool.release();
   t.check(run.sent, [
-    [{ type: "text", text: str`<chat-app narration="off" prose="on" local-time="${any(String)}"/>
+    [{ type: "text", text: str`<chat-app prose="on" local-time="${any(String)}"/>
 first` }],
-    [{ type: "text", text: str`<chat-app narration="off" prose="on" local-time="${any(String)}"/>
+    [{ type: "text", text: str`<chat-app prose="on" local-time="${any(String)}"/>
 second` }],
   ]);
 
@@ -54,9 +54,9 @@ second` }],
   await maintenance.drain();
   await maintenance.beginChanges();
   t.check(run.sent, [
-    [{ type: "text", text: str`<chat-app narration="off" prose="on" local-time="${any(String)}"/>
+    [{ type: "text", text: str`<chat-app prose="on" local-time="${any(String)}"/>
 first` }],
-    [{ type: "text", text: str`<chat-app narration="off" prose="on" local-time="${any(String)}"/>
+    [{ type: "text", text: str`<chat-app prose="on" local-time="${any(String)}"/>
 second` }],
   ]);
 
@@ -64,7 +64,7 @@ second` }],
   session.resumeAfterMaintenance();
   await waitForRuns(backend, { count: 2, timeoutMs: 3000 });
   t.check(backend.lastRun()?.sent, [
-    [{ type: "text", text: str`<chat-app narration="off" prose="on" local-time="${any(String)}"/>
+    [{ type: "text", text: str`<chat-app prose="on" local-time="${any(String)}"/>
 third queued before closure` }],
   ]);
 });
@@ -102,7 +102,7 @@ void test("Maintenance that cannot wait tells the chat why its tasks ended", asy
   // While the task is live the record holds it; an ordinary turn now carries no note.
   t.check(JSON.parse(await box.read(NOTE)), { tasks: ["collect sources"], lastSeenAt: isoDate(), writer: uuid() });
   await session.send("how is it going?");
-  t.check(run.sent.at(-1), [{ type: "text", text: str`<chat-app narration="off" prose="on" local-time="${any(String)}"/>
+  t.check(run.sent.at(-1), [{ type: "text", text: str`<chat-app prose="on" local-time="${any(String)}"/>
 how is it going?` }]);
   const busy = once(session, "done");
   run.emitResult();
@@ -126,7 +126,7 @@ how is it going?` }]);
 
   await session.send("did it finish?");
   t.check({ sent: backend.lastRun()?.sent, notes: await box.list(".beebox/chat-run-ended") }, {
-    sent: [[{ type: "text", text: str`<chat-app narration="off" prose="on" local-time="${any(String)}">
+    sent: [[{ type: "text", text: str`<chat-app prose="on" local-time="${any(String)}">
 <run-ended at="${isoDate()}" cause="box maintenance (deployment)">
 Your previous run ended at ${isoDate()} while 1 background task was still running, because box maintenance (deployment). They did not finish; restart any that are still needed.
 - collect sources
@@ -148,7 +148,7 @@ void test("A run that ends on its own says so", async (t) => {
   await run.close();
   await closed;
   await session.send("did it finish?");
-  t.check(backend.lastRun()?.sent, [[{ type: "text", text: str`<chat-app narration="off" prose="on" local-time="${any(String)}">
+  t.check(backend.lastRun()?.sent, [[{ type: "text", text: str`<chat-app prose="on" local-time="${any(String)}">
 <run-ended at="${isoDate()}" cause="the agent process ended on its own">
 Your previous run ended at ${isoDate()} while 1 background task was still running, because the agent process ended on its own. They did not finish; restart any that are still needed.
 - collect sources
@@ -171,7 +171,7 @@ void test("A record no process stamped means the server itself stopped", async (
   t.teardown(async () => { session.stop(); await box.cleanup(); });
   await box.write(NOTE, JSON.stringify({ tasks: ["collect sources", "draft summary"], lastSeenAt: "2026-11-02T14:06:00.000Z", writer: "an-earlier-server" }));
   await session.send("did it finish?");
-  t.check(backend.lastRun()?.sent, [[{ type: "text", text: str`<chat-app narration="off" prose="on" local-time="${any(String)}">
+  t.check(backend.lastRun()?.sent, [[{ type: "text", text: str`<chat-app prose="on" local-time="${any(String)}">
 <run-ended last-seen="2026-11-02T14:06:00.000Z" cause="unknown">
 Your previous run ended while 2 background tasks were running; it was last seen working at 2026-11-02T14:06:00.000Z. No cause was recorded, and the Bee Box server has restarted since (most recently at ${isoDate()}), so the server most likely crashed or was killed, for example for running out of memory. They did not finish; restart any that are still needed.
 - collect sources
@@ -185,7 +185,7 @@ did it finish?` }]]);
   await done;
   await box.write(NOTE, JSON.stringify({ at: "2026-11-02T20:05:00.000Z", reason: "deployment", tasks: ["collect sources"] }));
   await session.send("and now?");
-  t.check(backend.lastRun()?.sent.at(-1), [{ type: "text", text: str`<chat-app narration="off" prose="on" local-time="${any(String)}">
+  t.check(backend.lastRun()?.sent.at(-1), [{ type: "text", text: str`<chat-app prose="on" local-time="${any(String)}">
 <run-ended at="2026-11-02T20:05:00.000Z" cause="box maintenance (deployment)">
 Your previous run ended at 2026-11-02T20:05:00.000Z while 1 background task was still running, because box maintenance (deployment). They did not finish; restart any that are still needed.
 - collect sources
@@ -272,7 +272,7 @@ void test("A message sent while a restart closes the run reaches the fresh run",
   t.check({ busyWhileClosing, firstRun: first.sent.length, fresh: backend.lastRun()?.sent }, {
     busyWhileClosing: true,
     firstRun: 1,
-    fresh: [[{ type: "text", text: str`<chat-app narration="off" prose="on" local-time="${any(String)}"/>
+    fresh: [[{ type: "text", text: str`<chat-app prose="on" local-time="${any(String)}"/>
 sent during the restart` }]],
   });
 });

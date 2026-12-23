@@ -532,15 +532,8 @@ mint them independently; the ids are per-emission and per-kind.
   | web handle | `src/frontend/src/components/chat/everywhere/InteractiveChat/use-native-bridge.ts` — `useNativeLocationBridge`, `handleNativeLocationRequest` (→ `captureAndStore(boxSlug, Date.now())`), `postNativeLocationResult`, `drainNativeLocationQueue` |
 - **Drift:** request → SILENT→LOUD (15s native timeout); result → LOUD (status message shown).
 
-### 4.4 Narration state (web → native)
+### 4.4 Spoken keywords (each side detects its own, no wire)
 
-- **Wire shape:** `{ enabled: boolean }` on `beeboxNarrationState`.
-- **Semantics:** the web chat posts the current session's narration flag whenever it changes.
-  Native decodes it but no longer acts on it: narration once chose the HQ pass for native voice
-  sends, and every conversation voice send now gets that pass (§4.4a).
-- **Anchors:** web `use-native-bridge.ts` — `useNativeNarrationBridge`; native
-  `Views/ChatWebView.swift` — `receiveNarrationState`.
-- **Drift:** none observable — native ignores the value.
 - **Keyword detection is per-side, not bridged.** Each surface detects spoken keywords over its own
   transcript (`Services/SpeechKeywords.swift` natively; `lib/audio/speech-keywords.ts` +
   `input/voice-intent.ts` on web) and only the resulting tagged text crosses the bridge as ordinary
@@ -1611,7 +1604,6 @@ symbol; drift is LOUD or SILENT (§Drift legend).
 | B6 | Composer command acknowledgement | native→web | accepted `{version:1,id,accepted:true}` or rejected `{version:1,id,accepted:false,reason}` via `beeboxNativeComposerCommandAck`, queue + `beebox:native-composer-command-ack` event | `Models/NativeComposerContract.swift` · `NativeComposerCommandAcknowledgement`; `Views/ChatWebView.swift` · `deliverComposerCommandAcknowledgements` | `native-composer-command.ts` · `nativeComposerCommandAcknowledgementFromDetail`; `use-native-composer-commands.ts` | LOUD |
 | B11 | Speech control (barge-in) | native→web | V1 `{version:1,action:"stop"}` via `beeboxNativeSpeechCommand`, queue `beeboxNativeSpeechCommandQueue`, event `beebox:native-speech-command`; no ack — §4.5 `{playing:false}` reports the stop | `Models/NativeComposerContract.swift` · `NativeSpeechCommand`; `Services/SpeechDictation.swift` · `NativeVoiceTurnState`; `Views/ChatWebView.swift` · `deliverSpeechStopRequest` | `native-speech-command.ts` · `nativeSpeechCommandFromDetail`; `use-native-bridge.ts` · `useNativeSpeechCommandBridge` | SILENT-degraded (speech plays into an open mic) |
 | B10 | Last-audio request relay | web→native | V1 `{version:1,requestId,messageId,sessionId\|null}` via `beeboxLastAudioRequest`; answered by H6, not by an ack | `Models/NativeComposerContract.swift` · `NativeLastAudioRequest`; `Views/ChatWebView.swift` · `receiveLastAudioRequest`; `Views/RootView.swift` · `answerLastAudioRequest` | `native-last-audio-request.ts`; `lib/audio/last-audio.ts` · `fulfillLastAudioRequest` | QUIET (asleep phone is indistinguishable) |
-| B7 | Narration state | web→native | `{enabled}` via `beeboxNarrationState` | `Views/ChatWebView.swift` · `receiveNarrationState`; `Views/NativeComposerView.swift` · `sendKeywordIntent` | `use-native-bridge.ts` · `useNativeNarrationBridge` | fail-local |
 | B14 | HQ dictation state | web→native | `{enabled:true,diarized}` via `beeboxHqDictationState`; native reads only `diarized`, which keeps the HQ pass off the device | `Views/ChatWebView.swift` · `receiveHqDictationState`; `Views/NativeComposerView.swift` · `send`, `sendKeywordIntent`, `transcribeOnDevice` | `use-native-bridge.ts` · `useNativeHqDictationBridge` | fail-local |
 | B8 | Speech playback state | web→native | `{playing}` via `beeboxSpeechPlaybackState` | `Views/ChatWebView.swift` · `receiveSpeechPlaybackState`; `Views/NativeComposerView.swift` · `applyVoiceTurn` | `use-native-bridge.ts` · `useNativeSpeechPlaybackBridge` | fail-local |
 | B9 | Response generation state | web→native | `{active}` via `beeboxResponseState` | `Views/ChatWebView.swift` · `receiveResponseState`; `Services/NativeEarcons.swift` · `NativeEarconState` | `use-native-bridge.ts` · `useNativeResponseBridge` | fail-local |
@@ -1725,8 +1717,7 @@ without the other is a contract break.
   native-authored startup script in `Views/ChatWebView.swift` ↔ `use-native-bridge.ts` /
   `use-native-composer-commands.ts` / `native-control-scan.ts`.
 - **Script-message channel names** `beeboxSession` / `beeboxEmissionReceipt` /
-  `beeboxLocationResult` / `beeboxLocationState` / `beeboxNarrationState` /
-  `beeboxHqDictationState` /
+  `beeboxLocationResult` / `beeboxLocationState` / `beeboxHqDictationState` /
   `beeboxSpeechPlaybackState` / `beeboxResponseState` /
   `beeboxComposerCommand` / `beeboxLastAudioRequest` / `beeboxComposerBinding` /
   `beeboxCallState` —

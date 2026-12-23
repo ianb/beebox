@@ -98,7 +98,7 @@ void test("a turn streams, ends with its entries in history, and applies its fea
     fauxAssistantMessage(fauxToolCall("bash", { command }, { id: "call-1" })),
     (context) => {
       shell = context.messages.flatMap((m) => (m.role === "toolResult" ? m.content : []));
-      return fauxAssistantMessage("Done. <chat-app narration=\"on\"/>");
+      return fauxAssistantMessage("Done. <chat-app prose=\"off\"/>");
     },
   ]);
   const messages = await turn({ text: "hello" });
@@ -108,10 +108,10 @@ void test("a turn streams, ends with its entries in history, and applies its fea
     { type: "system" },
     { type: "user" },
     { type: "assistant", uuid, content: [{ type: "tool_use", id: "call-1", name: "bash", input: { command } }] },
-    { type: "assistant", uuid, content: [{ type: "text", text: "Done. <chat-app narration=\"on\"/>" }] },
+    { type: "assistant", uuid, content: [{ type: "text", text: "Done. <chat-app prose=\"off\"/>" }] },
     { type: "result", subtype: "completed", session_id: sessionId, is_error: false, duration_ms: 0, num_turns: 1, total_cost_usd: 0 },
   ]);
-  t.check(streamed(messages), "Done. <chat-app narration=\"on\"/>");
+  t.check(streamed(messages), "Done. <chat-app prose=\"off\"/>");
   t.check(shell, [{ type: "text", text: `id=${sessionId}\n` }]);
 
   // Read at once, as the chat UI does when a turn ends.
@@ -119,7 +119,7 @@ void test("a turn streams, ends with its entries in history, and applies its fea
   const history = await loadSessionHistory(box.root, { sessionId, slice: { mode: "tail", tail: 20 } });
   t.check(history.entries.filter((entry) => entry.type === "assistant").map((entry) => entry.uuid), emitted);
 
-  await eventually(() => session.getFeatures().narration === "on", { label: "the reply's <chat-app> tag applied" });
+  await eventually(() => session.getFeatures().prose === "off", { label: "the reply's <chat-app> tag applied" });
 });
 
 // The image check uses the model's input modalities, before pi is called.

@@ -36,7 +36,7 @@ function desktop(includeControlIds: boolean): Promise<string> {
   return render(h(ChatInputArea, {
     ...rowProps, textareaRef: createRef<HTMLTextAreaElement>(), handleKeyDown: noop,
     onKeyboard: noop, onVoice: noop, voicePaused: false, onUnpause: noop, onAddFiles: noop, addFiles: () => Promise.resolve({ added: 0 }),
-    onEnterCapture: noop, captureEnabled: false, narrationEnabled: false, includeControlIds,
+    onEnterCapture: noop, captureEnabled: false, includeControlIds,
   }));
 }
 

@@ -57,9 +57,12 @@ export async function writeBoxCardDocs(params: {
   await Promise.all(stale.map((file) => unlink(join(boxRoot, DOCS_DIR, file))));
 }
 
+/** Engine docs under a name the package no longer uses. */
+const RETIRED_ENGINE_DOCS = ["narration-mode.md"];
+
 /** Remove engine docs an earlier engine wrote into the box; they are in the package now. */
 async function pruneEngineDocs(boxRoot: string): Promise<void> {
-  await Promise.all(engineDocFilenames().map(async (file) => {
+  await Promise.all([...engineDocFilenames(), ...RETIRED_ENGINE_DOCS].map(async (file) => {
     try {
       await unlink(join(boxRoot, DOCS_DIR, file));
     } catch (e) {

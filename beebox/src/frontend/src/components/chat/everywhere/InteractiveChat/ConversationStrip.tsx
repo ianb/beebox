@@ -29,7 +29,7 @@ export function ConversationStrip({ features, sessionId, setChatFeatures }: {
   const workspace = useWorkspace();
   // A dismiss answer applies only while its conversation is still the open
   // one and no later dismiss has started; otherwise conversation A's answer
-  // would overwrite conversation B's feature map (the narration toggle's rule).
+  // would overwrite conversation B's feature map.
   const requestIdRef = useRef(0);
   useEffect(() => {
     requestIdRef.current++;

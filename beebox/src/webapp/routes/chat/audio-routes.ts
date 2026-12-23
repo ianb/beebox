@@ -2,7 +2,7 @@
  * Chat audio routes: speech-to-text, text-to-speech, and the realtime
  * transcription WebSocket proxy.
  *
- * POST /api/chat/transcribe-audio - narration-mode checkpoint HQ pass
+ * POST /api/chat/transcribe-audio - HQ pass over one recorded message
  * GET  /api/chat/voice-config     - speaking voice config from personality
  * POST /api/chat/tts              - proxy TTS to OpenAI (or dev mock)
  * GET  /api/chat/transcribe-ws    - WebSocket proxy to Mistral Voxtral Realtime
@@ -192,7 +192,7 @@ function sendSpeech(reply: FastifyReply, audio: TtsAudioStream): FastifyReply {
 export function registerChatAudioRoutes(ctx: ChatRoutesContext): void {
   const { server, boxRoot, openaiAudio, devSurfaces } = ctx;
 
-  // POST /api/chat/transcribe-audio — narration-mode checkpoint HQ pass.
+  // POST /api/chat/transcribe-audio — HQ pass over one recorded message.
   // Accepts a single audio file upload; dispatches to the configured HQ
   // service (whisper or voxtral) and returns the transcribed text.
   server.post("/api/chat/transcribe-audio", async (request, reply) => {

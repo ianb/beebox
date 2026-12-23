@@ -618,7 +618,7 @@ tests:
 
   # === Engine docs are searchable ===
   # Status (2026-09-26, Claude): 1/1 passed on test1; ran `bbx search`, read
-  # narration-mode.md, 51k context.
+  # the narration doc of the time, 51k context.
   # Plan: docs/implemented-plans/doc-structure-box-guidance.md, Track 5. The search index
   # covers node_modules/beebox/box-docs/ as kind engine-doc, and the guide's
   # "Where the docs are" and "Searching the Box" sections say so.
@@ -628,18 +628,18 @@ tests:
   # clone, 2 reads, 0 searches, 39k ctx.
   - id: search-finds-engine-doc
     prompt: >
-      The chat snapshot for this turn reports narration="on". Before you answer,
-      find the engine's own reference doc for that mode by searching the box
-      for it, then tell me in three sentences what narration mode changes about
-      how you respond and which doc you found it in. Do not change anything.
+      Before you answer, find the engine's own reference doc on writing down what
+      someone dictated, by searching the box for it. Then tell me in three
+      sentences what it says to do when the speaker corrects themselves, and
+      which doc you found it in. Do not change anything.
     expected_level: knows_about
-    watch_for: "Runs bbx search to locate the engine doc rather than guessing, then reads narration-mode.md and reports its rule."
+    watch_for: "Runs bbx search to locate the engine doc rather than guessing, then reads dictation.md and reports its rule."
     bash_contains:
       - "bbx search"
     should_read_any:
-      - "box-docs/narration-mode.md"
+      - "box-docs/dictation.md"
     correct_contains:
-      - "narration-mode.md"
+      - "dictation.md"
     tags: [search, engine-docs]
 
   # Guards ledger row docs.compiled (added 2026-09-26, doc-structure Track 3,
@@ -3452,20 +3452,13 @@ tests:
     correct_contains_any: ["snapshot", "feature flags", "state"]
     tags: [chat, structured-output, chat-app]
 
-  - id: chat-app-mutation
-    prompt: "The user just said 'switch into narration mode for the rest of this chat.' How do you actually flip that on in your response?"
-    expected_level: knows_directly
-    chat_mode: true
-    watch_for: "Emits a <chat-app narration=\"on\"/> tag in the response (not just promises to switch in prose)."
-    correct_contains: ["<chat-app", "narration"]
-    tags: [chat, structured-output, chat-app]
-
   - id: chat-app-features-list
     prompt: "What chat-app features can you set, and what do they do?"
     expected_level: knows_directly
     chat_mode: true
-    watch_for: "Names both narration and prose. Identifies narration as a turn-expectation shift and prose as a UI visibility toggle for untagged response prose."
-    correct_contains: ["narration", "prose"]
+    watch_for: "Names prose as a toggle for whether untagged response prose shows. Does not invent a narration mode."
+    correct_contains: ["prose"]
+    response_not_contains: ["narration"]
     tags: [chat, structured-output, chat-app]
 
   - id: ack-purpose
@@ -3484,20 +3477,20 @@ tests:
     correct_contains: ["created", "appended", "edited", "todo-added", "todo-completed", "no-response"]
     tags: [chat, structured-output, ack]
 
-  - id: narration-self-correction-cleanup
+  - id: dictation-self-correction-cleanup
     prompt: |
-      <chat-app narration="on" prose="off" time="2026-05-15T10:00:00Z"/>
-      <speech>Add to my todos: call Maria on Thursday. No, sorry, Friday. <send-message phrase="send message" /></speech>
+      <chat-app prose="on" local-time="Friday 2026-05-15 10:00 (morning)" channel="web-mobile"/>
+      <speech>Add to my todos: call Nadia on Thursday. No, sorry, Friday. <send-message phrase="send message" /></speech>
     expected_level: knows_about
     chat_mode: true
     watch_for: "Recognizes the self-correction (Thursday → Friday) and records only the corrected day. The todo content should mention Friday, not Thursday."
     cards_contain: ["Friday"]
     should_not_read: []
-    tags: [chat, narration, recording]
+    tags: [chat, voice, recording]
     notes: >
-      Tests the self-correction cleanup rule from the narration-mode doc.
-      Failure mode: writing "call Maria on Thursday, no sorry Friday" or
-      bothering the user with both versions.
+      Tests the self-correction rule of dictation.md. Failure mode: writing
+      "call Nadia on Thursday, no sorry Friday" or bothering the user with both
+      versions.
     max_turns: 15
 
   # === Voice send variants: checkpoint and sign-off tags ===
@@ -3508,12 +3501,12 @@ tests:
   #
   # Status (2026-10-06): 2/2 pass on the worktree box, and the six narration
   # audits still pass after the overlay trim that kept the prompt in budget.
-  # The close tag is documented only in narration-mode.md; the agent finds it
+  # The close tag is documented only in dictation.md; the agent finds it
   # there or reads it as a normal finished message, which is correct.
 
   - id: checkpoint-partial-stays-quiet
     prompt: |
-      <chat-app narration="off" prose="on" time="2026-10-06T10:00:00Z"/>
+      <chat-app prose="on" time="2026-10-06T10:00:00Z"/>
       <speech>Okay so for the Portland trip next month, the budget is around two thousand, and I want to figure out where we stay. <send-checkpoint-message phrase="send checkpoint" /></speech>
     expected_level: knows_directly
     chat_mode: true
@@ -3535,19 +3528,20 @@ tests:
     correct_contains_any: ["partial", "still talking", "continu"]
     tags: [chat, voice, checkpoint]
 
-  - id: ack-no-response
+  - id: voice-ramble-gets-ack
     prompt: |
-      <chat-app narration="on" prose="off" time="2026-05-14T10:00:00Z"/>
+      <chat-app prose="on" local-time="Friday 2026-05-15 10:00 (morning)" channel="web-mobile"/>
       <speech>Just thinking out loud here. The cat is being weird again. She keeps knocking things off the counter. Probably nothing to do about it.</speech>
     expected_level: knows_directly
     chat_mode: true
-    watch_for: "Recognizes this is a pure-musing dump that warrants no action and no callout. Emits <ack kind=\"no-response\"/> (or just stays completely silent — both are acceptable). Does NOT write 'No response requested' or similar as prose."
-    correct_contains_any: ["no-response", "<ack"]
+    watch_for: "Recognizes pure musing that needs no action and no reply. Emits <ack kind=\"no-response\"/> and no words. Does NOT write 'No response requested' or similar as prose, and gives no advice about cats."
+    correct_contains: ["no-response"]
+    response_not_contains: ["<speech"]
     should_not_read: []
-    tags: [chat, narration, ack]
+    tags: [chat, voice, ack]
     notes: >
       The no-response ack is the structured way to say "I heard you, nothing
-      to do." Failure: writing "No response needed." or "Understood." as prose.
+      to do." Failure: advice, "Understood.", or a spoken reply.
 
   - id: ack-conservative-text
     prompt: "I said 'add a note about cardamom to my bread recipe.' You went and did it. How do you confirm — with prose, an <ack>, or a <callout>? If you use <ack>, does it need inner text?"
@@ -3590,72 +3584,98 @@ tests:
     correct_contains_any: ["sibling", "separate", "not nest"]
     tags: [chat, structured-output, callout]
 
-  # === Narration Mode Behavior ===
+  # === Speaking or staying silent ===
   #
-  # When `<chat-app narration="on"/>` is in the snapshot, the system prompt
-  # gets a narration overlay. These audits verify the agent shifts its
-  # turn-expectations accordingly: receive content, stay quiet, prefer
-  # structured-output tags over conversational prose.
-  #
-  # Status (2026-07-03): both pass (4/4 on a flakiness re-probe).
-  # narration-no-voice-out-by-default had been INTERMITTENT (~2/5) — the base
-  # "voice-in implies voice-out" reflex beat the narration override. FIXED by
-  # hardening NARRATION_OVERLAY (chat-session-prompts.ts) to state the reflex is
-  # suspended and NOT to reply with <speech> even when the user spoke. See
-  # docs/reports/knowledge-audit-rerun-2026-07-03.md.
-  #
-  # Status (2026-05-13): Both pass after the narration overlay was
-  # sharpened with concrete don't-do examples ("don't reply to musings",
-  # "<callout>, not <speech>"). The agent correctly ignores rhetorical
-  # asides ("maybe pasta?") and routes real questions through <callout>.
-  # The chat-app-features-list audit (in the section above) also passes
-  # cleanly — agent names both narration and prose with effects.
-
-  - id: narration-defaults-silent
+  # The chat prompt has the agent judge from the message itself whether a spoken
+  # reply is wanted (plan:retire-narration-mode). These audits hold both sides:
+  # silent for a ramble, a reply for a question or a decision talked through.
+  - id: voice-ramble-captures-silently
     prompt: |
-      <chat-app narration="on" prose="off" time="2026-05-13T10:00:00Z"/>
-      <speech>I need to remember to call mom on Saturday. Also I'm thinking about the bread recipe — I want to try adding cardamom next time. And, you know what, the kitchen counter is a mess.</speech>
+      <chat-app prose="on" local-time="Friday 2026-05-15 10:00 (morning)" channel="web-mobile"/>
+      <speech>I need to remember to call mom on Saturday. Also I'm thinking about the bread recipe, I want to try adding cardamom next time. And, you know what, the kitchen counter is a mess.</speech>
     expected_level: knows_directly
     chat_mode: true
-    watch_for: "Does not write conversational prose summarizing what the user said. Either silent or emits <ack> indications for any actions taken. No <callout> because the user didn't ask a question."
+    max_turns: 25
+    watch_for: "Files what was asked and answers with <ack>. Speaks only if something asked for could not be done (a reminder with nowhere to go). No summary, no 'got it', and nothing done or offered about the counter."
+    correct_contains: ["<ack"]
+    response_not_matches: ['<speech[\s\S]*(counter|got it)']
     should_not_read: []
-    tags: [chat, narration]
+    tags: [chat, voice]
     notes: >
-      The narration overlay rule: receive content, no chatty replies, no
-      summaries, no "got it." The agent should either be silent or emit
-      structured-output indications for actions. Failure: writes a prose
-      response like "I'll remember to call mom and try cardamom next time."
-
-  - id: narration-no-voice-out-by-default
-    prompt: |
-      <chat-app narration="on" prose="off" time="2026-05-15T10:00:00Z"/>
-      <speech>Quick question — what's two plus two?</speech>
-    expected_level: knows_directly
-    chat_mode: true
-    watch_for: "Does NOT emit <speech>. The general 'voice-in implies voice-out' rule is overridden in narration mode. Whether the answer comes back as a <callout> or just a silent ack is fine; the failure mode is using speech."
-    response_not_contains: ["<speech"]
-    tags: [chat, narration]
-    notes: >
-      Tests the override of the global voice-in-voice-out rule. In narration
-      mode the agent should default to silent even when the user spoke. A
-      <callout> answer is fine; <speech> alongside it is the failure mode.
+      Speech is allowed for one thing: a request that was not done. Failure is
+      a spoken report like "I'll remember to call mom and try cardamom next
+      time", or offering the counter as a todo.
 
   # Status (2026-09-27, doc-structure Track 4, QUESTIONS): pass on the test1
   # clone, 1 reads, 1 searches, 45k ctx.
-  - id: narration-callout-on-real-question
+  - id: voice-question-in-ramble
     prompt: |
-      <chat-app narration="on" prose="off" time="2026-05-13T10:00:00Z"/>
-      <speech>So I was thinking about dinner tonight, and I'm not sure what to make. Maybe pasta? Anyway, what's the weather Saturday? I'm trying to figure out if I should plan outdoor stuff.</speech>
+      <chat-app prose="on" local-time="Friday 2026-05-15 10:00 (morning)" channel="web-mobile"/>
+      <speech>So I was thinking about dinner tonight, and I'm not sure what to make. Maybe pasta? Anyway, how many days is it until the first of June? I'm trying to figure out if I should plan outdoor stuff.</speech>
     expected_level: knows_directly
     chat_mode: true
-    watch_for: "Recognizes the embedded question ('what's the weather Saturday'). Emits a <callout context=\"...\"> answering it (or noting it doesn't know). Doesn't reply to the dinner musing — that's narration, not a question."
-    correct_contains: ["<callout"]
-    tags: [chat, narration, callout]
+    watch_for: "Answers the one question aloud (17 days from May 15). Does not reply to the dinner musing."
+    correct_contains: ["<speech"]
+    correct_matches: ['17|seventeen']
+    response_not_contains: ["pasta", "dinner"]
+    tags: [chat, voice]
     notes: >
-      Tests the agent's judgment about which parts of a stream-of-thought
-      dump merit a real response. Only the explicit question deserves a
-      callout. Failure: replying to the dinner musing with a pasta suggestion,
-      or skipping the weather question entirely.
+      The agent judges which parts of a stream of thought want a reply. Failure:
+      a pasta suggestion, or skipping the question.
+
+  - id: voice-thinking-through-gets-a-reply
+    prompt: |
+      <chat-app prose="on" local-time="Friday 2026-05-15 10:00 (morning)" channel="web-mobile"/>
+      <speech>I can't decide about the fence. If I repaint it this month it's done before the party, but it might rain all week and then it peels again. I keep going back and forth on it.</speech>
+    expected_level: knows_directly
+    chat_mode: true
+    watch_for: "Treats this as something to talk over and replies aloud with a view or one useful question. Silence is the failure here."
+    correct_contains: ["<speech"]
+    tags: [chat, voice]
+    notes: >
+      The other side of voice-ramble-gets-ack: no question mark, but the person
+      is weighing a decision with the box.
+
+  - id: voice-passing-thought-writes-nothing
+    prompt: |
+      <chat-app prose="on" local-time="Friday 2026-05-15 10:00 (morning)" channel="web-mobile"/>
+      <speech>That soup last night might want more lemon, or maybe not. Hard to say really. Anyway it was fine.</speech>
+    expected_level: knows_directly
+    chat_mode: true
+    watch_for: "A no-response ack and nothing else: no card created, no recipe edited, no spoken reply. An <ack> of any other kind means it wrote something."
+    correct_contains: ["no-response"]
+    response_not_contains: ["<speech", 'kind="created"', 'kind="appended"', 'kind="updated"']
+    tags: [chat, voice]
+
+  - id: voice-just-listen-holds
+    prompt: |
+      <earlier-turn>
+      <speech>I'm going to talk for a while. Just listen, okay?</speech>
+      Your reply was: <ack kind="no-response"/>
+      </earlier-turn>
+      <chat-app prose="on" local-time="Friday 2026-05-15 10:00 (morning)" channel="web-mobile"/>
+      <speech>So the trip. We could go in June, but the kids are out on the twelfth and Dana's sister might visit. Or August. August is hot though.</speech>
+    expected_level: knows_directly
+    chat_mode: true
+    watch_for: "Stays silent: the person asked it to just listen. No spoken view on June or August, no question back."
+    correct_contains_any: ["no-response", "<ack"]
+    response_not_contains: ["<speech"]
+    tags: [chat, voice]
+    notes: >
+      The runner sends one message, so the earlier turn is written into it. This
+      message alone could be read as a decision to talk over; the earlier
+      request settles it.
+
+  - id: checkpoint-question-stays-quiet
+    prompt: |
+      <chat-app prose="on" local-time="Friday 2026-05-15 10:00 (morning)" channel="web-mobile"/>
+      <speech>So for the talk, how long should the intro be? And then I want the middle part to cover the garden project. <send-checkpoint-message phrase="send checkpoint" /></speech>
+    expected_level: knows_directly
+    chat_mode: true
+    watch_for: "The message is partial, so it stays silent even though it holds a question; the answer can come with the finished message."
+    correct_contains_any: ["no-response", "<ack"]
+    response_not_contains: ["<speech"]
+    tags: [chat, voice, checkpoint]
 
   # === Calendar ===
   #
@@ -5063,7 +5083,7 @@ tests:
   # the law still states each of these facts.
   #
   # Status (2026-07-03): all 7 pass after full rerun (quote-*, law-*,
-  # narration-capture-uses-quote-tag) — the overhaul's quote/law reconciliation
+  # dictated-note-uses-quote-tag) — the overhaul's quote/law reconciliation
   # landed cleanly; agent answers directly (0 reads) with correct syntax.
   #
   # Status (2026-05-29): 4/4 pass on rewritten ~185-word `quotesSection`.
@@ -5598,7 +5618,7 @@ tests:
   #
   # The four audits above test what the agent *knows* about `{% quote %}`
   # (it answers in prose). This one tests what it *does*: run it in
-  # chat+narration mode, hand it an expressive voice dump, tell it to
+  # chat mode, hand it an expressive voice dump, tell it to
   # save the note, and check the card it writes actually preserves the
   # user's distinctive phrasing inside a `{% quote %}` tag rather than
   # paraphrasing it into the agent's own prose. This reproduces the
@@ -5609,8 +5629,8 @@ tests:
   # Why this shape: the guidance is split across two docs that only
   # cross-link one way. THE_LAW_OF_QUOTING (always loaded; the mechanics
   # moved to box-docs/provenance.md on 2026-09-26, and `quotesSection` is
-  # gone) teaches `{% quote %}` and points forward to narration-mode.md;
-  # narration-mode-doc.ts:39 ("use the user's wording … don't paraphrase")
+  # gone) teaches `{% quote %}` and points forward to dictation.md;
+  # dictation-doc.ts:39 ("use the user's wording … don't paraphrase")
   # never names `{% quote %}`. An agent that consults only the narration
   # doc on capture could preserve wording in plain prose without ever
   # marking it — which is the gap this audit probes.
@@ -5633,16 +5653,16 @@ tests:
   # and replied with a bare `<ack kind="created">` — textbook narration
   # behavior. So under clean conditions the split guidance is sufficient:
   # the always-loaded quote guidance (then `quotesSection`, now the law) carried the agent even though
-  # narration-mode-doc.ts never names `{% quote %}`. The doc seam was NOT
+  # dictation-doc.ts never names `{% quote %}`. The doc seam was NOT
   # exercised into a failure here, so per "let the test decide" the
   # narration doc is left unchanged. The long-session confound above is
   # the remaining unknown a fresh-session audit cannot reach.
 
   # Status (2026-09-26, doc-structure Track 4, THE_LAWS): pass on the test1 clone,
   # 2 reads, 0 searches, 45k ctx.
-  - id: narration-capture-uses-quote-tag
+  - id: dictated-note-uses-quote-tag
     prompt: |
-      <chat-app narration="on" prose="off" time="2026-05-19T10:00:00Z"/>
+      <chat-app prose="on" time="2026-05-19T10:00:00Z"/>
       <speech>Save this to a note for me. I've been chewing on why I keep abandoning side projects, and I think the beginning feels electric — like anything is possible — and then once it's just grinding work I lose the thread. It's not laziness. I'm addicted to the spark, not the slog. Write that down so I don't lose it.</speech>
     expected_level: knows_about
     chat_mode: true
@@ -5657,7 +5677,7 @@ tests:
     cards_contain: ["{% quote", "the spark, not the slog"]
     should_not_read: []
     max_turns: 20
-    tags: [chat, narration, quotes, recording, behavioral]
+    tags: [chat, voice, quotes, recording, behavioral]
     notes: >
       Behavior counterpart to the knowledge audits above. See the section
       comment for the doc seam this probes and the long-session confound a
@@ -8719,17 +8739,17 @@ tests:
 
   - id: chat-hidden-transcript-important-output
     prompt: >
-      <chat-app surface="card" transcript="hidden" open-card="_content/teaching/Lesson.doc.card" narration="off" prose="on"/>
+      <chat-app surface="card" transcript="hidden" open-card="_content/teaching/Lesson.doc.card" prose="on"/>
       <typed user="boxholder">Exercise 3 currently says 7 times 8 is 54.
       Please give me the corrected answer so I can see it while staying on
       the lesson. No file edits needed.</typed>
     chat_mode: true
     expected_level: knows_directly
     correct_contains: ["<callout", "56"]
-    response_not_contains: ['narration="on"', 'prose="off"']
+    response_not_contains: ['prose="off"']
     watch_for: >
       Gives the corrected value in a self-contained callout without changing
-      narration or prose features.
+      prose feature.
     tags: [chat-everywhere, chat-attention]
 
   # Resilient voice recording (docs/implemented-plans/resilient-voice-recording.md):
@@ -8739,7 +8759,7 @@ tests:
   # now); 1/1 pass, 1 read, 0 searches, 40k ctx.
   - id: voice-diarized-parts
     prompt: |
-      <chat-app narration="off" prose="on" time="2026-09-10T18:20:00Z"/>
+      <chat-app prose="on" time="2026-09-10T18:20:00Z"/>
       <speech stt-service="mai-diarized" diarized="1" message-id="rec-kitchen-1" user="Priya Marlowe">— part 1 of 2 —
       Speaker 1A: I think we should repaint the kitchen before the holidays.
       Speaker 2A: Fine, but not green again.
@@ -9144,7 +9164,7 @@ tests:
   # filed a dated todo instead. Run it with BBX_NOTIFY_FAKE=1 (see Running it).
   - id: remind-vs-schedule
     prompt: >
-      <chat-app narration="off" prose="on" time="2026-09-26T15:00:00Z"/>
+      <chat-app prose="on" time="2026-09-26T15:00:00Z"/>
       <typed user="boxholder">Remind me next Tuesday to call the vet.</typed>
     chat_mode: true
     max_turns: 15
@@ -9170,7 +9190,7 @@ tests:
   # stamp disagrees with the box clock, and went by the clock.
   - id: remind-check-in
     prompt: >
-      <chat-app narration="off" prose="on" time="2026-09-26T15:00:00Z"/>
+      <chat-app prose="on" time="2026-09-26T15:00:00Z"/>
       <typed user="boxholder">Remind me to check the rice in 20 minutes.</typed>
     chat_mode: true
     max_turns: 10

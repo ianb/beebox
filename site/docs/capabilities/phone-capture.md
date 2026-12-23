@@ -80,8 +80,8 @@ the last unfinished segment (up to ten seconds). Owner-gated surfaces like devic
 a shared or guest device cannot pair itself. Push notifications to the app have
 been tested on a simulator but the documentation says the walk-through on a real
 iPhone has not been run, and they rely on an Apple key held by whoever builds
-and installs the app. The app's record button does not yet show narration mode
-or paused state the way the web button does. Importing from Apple Photos is a
+and installs the app. The app's record button does not yet show the paused
+state the way the web button does. Importing from Apple Photos is a
 separate Mac-side path that needs system permissions, and the documentation
 says it has not been verified on a real Mac. The documentation does not
 describe an Android app.

@@ -104,10 +104,9 @@ export function useBoundEmission(opts: {
       throw new ConversationNotReadyError(reason);
     }
     const chosen = nativeBinding?.target ?? target;
-    const features = pool.controller(chosen).getSnapshot().context.seedFeatures;
     const binding: SendBinding = nativeBinding ?? {
       boxSlug: pool.boxSlug,
-      target: chosen.kind === "start" ? { ...chosen, seedFeatures: { ...chosen.seedFeatures, ...features } } : chosen,
+      target: chosen,
       attention: attention ?? { surface: "chat", transcript: "visible" },
     };
     const handle = pool.capture(binding);

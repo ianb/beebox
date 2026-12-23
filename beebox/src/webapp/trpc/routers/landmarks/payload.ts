@@ -54,7 +54,7 @@ export interface LandmarkPayload {
   /** Nesting depth relative to ancestor landmarks (root = 0). */
   depth: number;
   /**
-   * Chat-feature seeds (e.g. `{ narration: "on" }`) declared via
+   * Chat-feature seeds (e.g. `{ prose: "off" }`) declared via
    * `navigation.chat-app`. Applied at session-open time for chats bound
    * to this landmark's directory.
    */

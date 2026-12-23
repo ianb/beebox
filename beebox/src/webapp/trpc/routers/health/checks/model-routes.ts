@@ -15,7 +15,28 @@ import { OPENAI_SECRET_NAME } from "../../../../../core/search/embeddings-key.js
 import { secretIsResolvable } from "../../../../../core/secrets/resolve.js";
 import { hqRoutesThroughOpenRouter, isMaiHqService, loadTranscriptionConfig } from "../../../../../core/transcription/dispatch/core.js";
 import { loadTtsConfig } from "../../../../../core/tts/config.js";
+import { serviceCapabilities } from "../../../../../core/model-capabilities.js";
 import type { HealthCheck } from "../router.js";
+
+/**
+ * Can the box make the transcript a voice message is sent with? Without it the
+ * message goes out with the rough live text, and nothing else says so. This is
+ * what the box can do: a recent iPhone may make the transcript itself, no key
+ * needed.
+ */
+export async function hqTranscriptionCheck(boxRoot: string): Promise<HealthCheck> {
+  const { hqService } = await loadTranscriptionConfig(boxRoot);
+  const { usable, needs } = (await serviceCapabilities(boxRoot)).hq[hqService];
+  const keys = needs.map((name) => `"${name}"`).join(" or ");
+  return {
+    name: "hq-transcription",
+    ok: usable,
+    message: usable
+      ? `Voice messages are transcribed by ${hqService}`
+      : `No key for ${hqService}, so voice messages from the browser are sent with the rough live text. Grant the ${keys} secret to this box, or choose another service`,
+    severity: "warning",
+  };
+}
 
 /**
  * Which route each OpenRouter-capable service is on right now — the visible
@@ -85,21 +106,12 @@ export async function modelRoutesCheck(boxRoot: string): Promise<HealthCheck[]> 
  * (`core/openrouter.ts`). Reporting "audio questions will not work" on a box
  * that answers them perfectly well would be a check that lies. Speech is the
  * exception: it takes the `gemini` key or nothing (`core/tts/resolve.ts`), so
- * a box set to speak with Gemini and holding no `gemini` key fails here.
+ * a box set to speak with Gemini and holding no `gemini` key fails here. (HQ
+ * transcription with Gemini needs it too; `hqTranscriptionCheck` covers that.)
  * `model-routes` says which way the rest is reached.
  */
 export async function geminiKeyCheck(boxRoot: string): Promise<HealthCheck> {
   const direct = await hasServerKey(boxRoot, GEMINI_SECRET_NAME);
-  if (!direct && (await loadTranscriptionConfig(boxRoot)).hqService === "gemini") {
-    const speechToo = (await loadTtsConfig(boxRoot)).backend === "gemini" ? " (chat speech is set to Gemini too, and fails the same way)" : "";
-    return {
-      name: "gemini-api-key",
-      ok: false,
-      message: `HQ transcription service "gemini" but no Gemini key — every HQ pass will fail${speechToo}. Grant the "gemini" `
-        + "secret to this box, or choose a different HQ service; an OpenRouter key does not stand in",
-      severity: "warning",
-    };
-  }
   if (!direct && (await loadTtsConfig(boxRoot)).backend === "gemini") {
     return {
       name: "gemini-api-key",

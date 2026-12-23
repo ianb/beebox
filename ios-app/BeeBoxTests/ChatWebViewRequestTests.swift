@@ -40,7 +40,6 @@ final class ChatWebViewRequestTests: XCTestCase {
             onEmissionReceipt: { _ in },
             onLocationShareResult: { _ in },
             onLocationSharingStateChange: { _ in },
-            onNarrationStateChange: { _ in },
             onSpeechPlaybackStateChange: { _ in },
             onResponseStateChange: { _ in },
             onScreenshotResult: { _ in },
@@ -157,11 +156,6 @@ final class ChatWebViewRequestTests: XCTestCase {
     func testLocationSharingStateDecodesNeutralBridgePayload() {
         XCTAssertEqual(ChatWebView.locationSharingEnabled(from: #"{"enabled":true}"#), true)
         XCTAssertNil(ChatWebView.locationSharingEnabled(from: #"{"enabled":"yes"}"#))
-    }
-
-    func testNarrationStateDecodesNeutralBridgePayload() {
-        XCTAssertEqual(ChatWebView.narrationEnabled(from: #"{"enabled":true}"#), true)
-        XCTAssertNil(ChatWebView.narrationEnabled(from: #"{"enabled":"yes"}"#))
     }
 
     func testHQDictationStateDecodesNeutralBridgePayload() {
@@ -444,7 +438,6 @@ final class ChatWebViewRequestTests: XCTestCase {
             onEmissionReceipt: onReceipt,
             onLocationShareResult: { _ in },
             onLocationSharingStateChange: { _ in },
-            onNarrationStateChange: { _ in },
             onSpeechPlaybackStateChange: { _ in },
             onResponseStateChange: { _ in },
             onScreenshotResult: { _ in },
