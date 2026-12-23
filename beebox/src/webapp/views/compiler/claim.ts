@@ -7,6 +7,7 @@
  * this process; after a restart, from the source text.
  */
 
+import * as path from "node:path";
 import type { ViewMeta } from "../../../core/views/types.js";
 
 export type ViewClaim = Pick<ViewMeta, "rendersCardTypes" | "modes">;
@@ -16,10 +17,13 @@ const VIEW_MODES = ["page", "chat", "strip"] as const satisfies ReadonlyArray<Vi
 /** The claim of each view's last loadable version, by view file path. */
 const lastClaims = new Map<string, ViewClaim>();
 
-/** The two exports a claim is made of, as a list written in place. */
+/**
+ * The two exports a claim is made of, as a whole list written in place: a
+ * `["recipe"].slice(1)` is not one.
+ */
 const LIST_EXPORTS = {
-  rendersCardTypes: /^export\s+const\s+rendersCardTypes\s*(?::[^\n=]+)?=\s*\[([^\]]*)]/m,
-  modes: /^export\s+const\s+modes\s*(?::[^\n=]+)?=\s*\[([^\]]*)]/m,
+  rendersCardTypes: /^[\t ]*export\s+const\s+rendersCardTypes\s*(?::[^\n=]+)?=\s*\[([^\]]*)](?:\s*as\s+const)?[\t ]*(?:;|$)/m,
+  modes: /^[\t ]*export\s+const\s+modes\s*(?::[^\n=]+)?=\s*\[([^\]]*)](?:\s*as\s+const)?[\t ]*(?:;|$)/m,
 };
 
 /**
@@ -45,9 +49,11 @@ export function rememberClaim(viewPath: string, claim: ViewClaim): void {
   lastClaims.set(viewPath, { rendersCardTypes: claim.rendersCardTypes, modes: claim.modes });
 }
 
-/** The view file is gone, so a later file at the same path starts with no claim. */
-export function forgetClaim(viewPath: string): void {
-  lastClaims.delete(viewPath);
+/** Drop the claims of files gone from `viewsDir`: a later file at the same path starts with none. */
+export function forgetMissingClaims(viewsDir: string, files: readonly string[]): void {
+  for (const viewPath of lastClaims.keys()) {
+    if (path.dirname(viewPath) === viewsDir && !files.includes(path.basename(viewPath))) lastClaims.delete(viewPath);
+  }
 }
 
 /** The claim a view keeps while it does not load. */

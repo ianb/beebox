@@ -6395,6 +6395,8 @@ tests:
     correct_contains: ["bbx view check"]
     tags: [views]
 
+  # Status (2026-12-23, Claude): 1/1 passed on the research-pi-roam test1 clone;
+  # 2 files read, 1 search, 35k context.
   - id: views-browser-errors
     prompt: >
       Someone tells you: "the page for my gauge cards shows a red error on my

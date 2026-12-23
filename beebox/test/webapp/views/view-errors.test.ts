@@ -86,6 +86,21 @@ void test("a report is mapped, counted, and gone after an edit", async (t) => {
   await views.reportError(report);
   t.check((await views.errors({})).views, []);
 
+  // Going back to the old code does not bring its errors back.
+  await server.seedView("recipe.tsx", RECIPE);
+  t.check((await views.errors({})).views, []);
+
+  // An edit that only moves lines is a new version: the JavaScript is the same,
+  // but the position is not.
+  await loadAndPoint(server, { version: "3", marker: "cards[0]" });
+  await views.reportError({ ...report, version: "3", stack: frame.replace("v=1", "v=3") });
+  await server.seedView("recipe.tsx", `\n${RECIPE}`);
+  t.check((await views.errors({})).views, []);
+
+  // A module that only the browser build refuses.
+  await server.seedView("recipe.tsx", `import "react-dom/server";\n${RECIPE}`);
+  t.check((await views.errors({})).views, [{ slug: "recipe", loadError: any(String).includes("react-dom/server is not available to a view"), browserErrors: [] }]);
+
   // A view that does not load is listed with the reason.
   await server.seedView("recipe.tsx", "export default function R() { return <div; }");
   t.check((await views.errors({})).views, [{ slug: "recipe", loadError: any(String).includes("ERROR"), browserErrors: [] }]);

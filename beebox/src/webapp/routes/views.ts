@@ -54,7 +54,7 @@ export async function registerViewRoutes(options: RegisterViewRoutesOptions): Pr
       }
 
       try {
-        const { output } = await bundleView(viewPath);
+        const bundle = await bundleView(viewPath, { sourceMap: true });
         // A view with unusable metadata has no dependencies, so mounting it
         // would show it empty. Say what is wrong instead.
         const { loadError, metadataError } = await getViewMeta(viewPath, { viewHost: boxPackageHost(boxShape) });
@@ -65,11 +65,11 @@ export async function registerViewRoutes(options: RegisterViewRoutesOptions): Pr
             .header("Cache-Control", "no-cache")
             .send(buildErrorModule(problem));
         }
-        if (request.query.v !== undefined) recordServedBuild(boxRoot, { slug, version: request.query.v, output });
+        if (request.query.v !== undefined) recordServedBuild(boxRoot, { slug, version: request.query.v, bundle });
         return reply
           .header("Content-Type", "application/javascript")
           .header("Cache-Control", "no-cache")
-          .send(output);
+          .send(bundle.output);
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e);
         return reply

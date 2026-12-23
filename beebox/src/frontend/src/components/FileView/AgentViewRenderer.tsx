@@ -265,13 +265,16 @@ export function AgentViewRenderer({ slug: rawSlug, embedded, viewMode, params, v
   const apiBase = getApiBase();
 
   const loadModule = useCallback(async () => {
-    versionRef.current = Date.now();
+    // Always larger than the last, so it also tells the newest load.
+    versionRef.current = Math.max(Date.now(), versionRef.current + 1);
     const version = String(versionRef.current);
     try {
       // eslint-disable-next-line no-restricted-syntax -- dynamic import of a box-compiled, agent-authored view module; there is no static type for arbitrary runtime-loaded JS, so this boundary cast is unavoidable.
       const imported = await import(
         /* @vite-ignore */ `${apiBase}/views/${slug}/module.js?v=${version}`
       ) as ViewModule;
+      // A slower load of an older edit must not replace a newer one.
+      if (String(versionRef.current) !== version) return;
       setLoadedModule({ slug, version, mod: imported });
       setError(imported.viewError === undefined ? null : `This view does not load, so it cannot show this card.\n\n${imported.viewError}`);
       // Bump *after* the new module is in so the boundary's reset and the
@@ -279,6 +282,7 @@ export function AgentViewRenderer({ slug: rawSlug, embedded, viewMode, params, v
       // would reset against the still-broken module and immediately re-throw.
       setReloadSeq((n) => n + 1);
     } catch (e) {
+      if (String(versionRef.current) !== version) return;
       reportViewError(e, { slug, version, kind: "load" });
       setError(errorMessage(e));
     }
@@ -318,13 +322,23 @@ export function AgentViewRenderer({ slug: rawSlug, embedded, viewMode, params, v
   // A change to the view's own source reloads the module at once, from the
   // same subscription: `when` sees every event, and a module reload is not a
   // card refresh.
-  const refreshCards = useCallback(() => { void loadCards({ refetch: true }); }, [loadCards]);
+  //
+  // Cards come before the module: a broken view selects no cards, so its fixed
+  // version would otherwise mount with none.
+  const reloadView = useCallback(async () => {
+    await loadCards({ refetch: true });
+    await loadModule();
+  }, [loadCards, loadModule]);
+  // While an error shows, a refresh tries the whole view again. The edit that
+  // fixed it may have come while this page was disconnected.
+  const failed = error !== null;
+  const refreshCards = useCallback(() => { void (failed ? reloadView() : loadCards({ refetch: true })); }, [failed, loadCards, reloadView]);
   const cardsChanged = useCallback((event: RealtimeEvent) => {
     const fileChange = busEventData(event, "file-change");
     if (!fileChange) return false;
     const changedPath = fileChange.path;
     if (viewSlugFromSourcePath(changedPath) === slug) {
-      void loadModule();
+      void reloadView();
     }
     // Non-card files count when they sit under a dependency glob's static
     // prefix (e.g. an attach-scope .jsonl the view renders).
@@ -332,7 +346,7 @@ export function AgentViewRenderer({ slug: rawSlug, embedded, viewMode, params, v
       .map((d) => d.split("*")[0] ?? "")
       .filter((prefix) => prefix !== "");
     return changedPath.endsWith(".card") || depPrefixes.some((prefix) => changedPath.startsWith(prefix));
-  }, [slug, loadModule, mod]);
+  }, [slug, reloadView, mod]);
   useLiveRefresh({ when: cardsChanged, refresh: refreshCards });
 
   const fileHelpers = useViewFileHelpers(apiBase);

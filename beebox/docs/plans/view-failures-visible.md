@@ -30,8 +30,8 @@ copy an error off my phone.* *When I am reading and a view had one odd error, I
 do not want to be interrupted.*
 
 **Place and time.** The person sees the existing "View Error" notice where the
-view was. On a card page the existing view switcher still offers the built-in
-display, so the card stays readable. Nothing notifies anyone. The agent looks
+view was. The card's Properties still offer the built-in display and the original
+text under *View*, so the card stays readable. Nothing notifies anyone. The agent looks
 when it has a reason: after it changes a view, or when a person says a view is
 broken.
 
@@ -65,6 +65,14 @@ Uses touched: `getViewMeta` has three source callers (`compileView`, `listViews`
 `bundleView` has six; it gains one optional field. `ViewErrorBoundary` has two
 users (`AgentViewRenderer`, `FigureView/view.tsx`); it gains one optional prop.
 
+**Cross-model diff review** (same model, same day) found eight faults, all
+confirmed and fixed. The main ones: a view fixed while its card was open mounted
+with no cards; a build was identified by its JavaScript alone, so moved lines kept
+old positions; the command missed a failure of the browser build alone. A ninth,
+found while fixing them: a page that was disconnected during the fix kept the
+notice. Actual size: source and tests about 1,000 changed lines, over the
+estimate because of the tests and these fixes.
+
 ## Stated preferences this plan trades against
 
 - The developer: "sure, do [both issues] here", after the offer "keeps the view's
@@ -83,7 +91,7 @@ users (`AgentViewRenderer`, `FigureView/view.tsx`); it gains one optional prop.
 
 - Claim lookup: `src/frontend/src/lib/view-bindings.ts`, `pageViewFor`. Reuse.
 - Switcher: `FileView/view.tsx` puts the bound view before the built-in
-  renderers and shows `RendererToggle` for more than one. Reuse.
+  renderers, and `PropertiesFace.tsx` lists them all. Reuse.
 - Error notice: `AgentViewRenderer.tsx` renders "View Error" from its `error`
   state; a compile failure today arrives as a component instead
   (`buildErrorModule`, `compile.ts`). Reuse the notice. `FigureView` already
@@ -173,7 +181,8 @@ Page, `src/frontend/src/lib/view-error-report.ts`:
 
 Server, `src/webapp/views/view-errors.ts`:
 
-- `module.js` records `(slug, v) → hash` for each build it serves, newest 500.
+- `module.js` records `(slug, v) → hash` for each build it serves, newest 500. The
+  hash covers the JavaScript and the source map, so any edit is a new build.
 - `views.reportError({ slug, version, kind, message, stack })`, a
   `publicProcedure` like `debugLog.submit`, behind the same box wall.
 - The server compiles the view again (cached). If its hash is not the served one,
@@ -244,7 +253,8 @@ No critical gap.
 (3) The list still has `rendersCardTypes: ["recipe"]`; the module carries
 `viewError`. (4) The person sees the notice, and may switch to the built-in
 display. **Way out.** (5) The agent fixes the file. (6) The same event reloads the
-module; `setError(null)` clears the notice.
+cards and then the module, and the notice clears. A page that missed the event
+does the same when it reconnects.
 
 **Way in, runtime.** (1) A card with no `servings` makes the view throw. (2) The
 boundary shows the notice and reports. (3) The person says the page is broken.
@@ -279,7 +289,9 @@ phone; the agent should reach for `bbx view errors`.
 Unit tests for the literal reader and the stack parser; compiler tests for the
 claim; a route-server test that serves a module, reports an error at a compiled
 position, and reads back the source line, then edits the view and reads nothing.
-The page half is checked once by hand in a browser.
+The page half was checked by hand in a browser on 2026-12-23: errors while
+drawing, in a click and in async code; a view broken and fixed while its card was
+open; and a view fixed while the page was offline.
 
 ## Implementation order
 

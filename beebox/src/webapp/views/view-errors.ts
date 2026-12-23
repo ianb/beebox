@@ -11,6 +11,7 @@
 import { createHash } from "node:crypto";
 import { SourceMap } from "node:module";
 import * as path from "node:path";
+import { errorMessage } from "../../shared/error-guards.js";
 import { bundleView, listViews, resolveViewsDir } from "./compiler/compile.js";
 
 /** `render`: while drawing. `uncaught`, `rejection`: in a handler or async code. `load`: while importing the module. */
@@ -55,7 +56,7 @@ export interface ViewErrorListing {
 
 interface BoxState {
   since: string;
-  /** `<slug> <version>` to the hash of the JavaScript served for it, oldest first. */
+  /** `<slug> <version>` to the build served for it, oldest first. */
   served: Map<string, string>;
   /** Errors by slug, all of them from `build`. */
   errors: Map<string, { build: string; list: BrowserViewError[] }>;
@@ -74,14 +75,26 @@ function boxState(boxRoot: string): BoxState {
   return state;
 }
 
-function buildOf(output: string): string {
-  return createHash("sha256").update(output).digest("hex");
+/**
+ * A build's identity. The source map holds the source text, so an edit that
+ * moves lines without changing the JavaScript is a new build too.
+ */
+function buildOf({ output, map }: { output: string; map?: string | undefined }): string {
+  return createHash("sha256").update(output).update(map ?? "").digest("hex");
+}
+
+/** Drop a view's errors when they are from another build than `build`. */
+function dropOtherBuilds(state: BoxState, { slug, build }: { slug: string; build: string | null }): void {
+  if (state.errors.get(slug)?.build !== build) state.errors.delete(slug);
 }
 
 /** Remember which build a page got for the `v` in its module URL. */
-export function recordServedBuild(boxRoot: string, { slug, version, output }: { slug: string; version: string; output: string }): void {
-  const { served } = boxState(boxRoot);
-  served.set(`${slug} ${version}`, buildOf(output));
+export function recordServedBuild(boxRoot: string, { slug, version, bundle }: { slug: string; version: string; bundle: { output: string; map?: string | undefined } }): void {
+  const state = boxState(boxRoot);
+  const { served } = state;
+  const build = buildOf(bundle);
+  served.set(`${slug} ${version}`, build);
+  dropOtherBuilds(state, { slug, build });
   for (const oldest of served.keys()) {
     if (served.size <= MAX_SERVED_BUILDS) break;
     served.delete(oldest);
@@ -115,13 +128,12 @@ async function viewFile(boxRoot: string, slug: string): Promise<{ viewsDir: stri
   return known ? { viewsDir, viewPath: path.join(viewsDir, `${slug}.tsx`) } : null;
 }
 
-/** The current build's hash, or null when the view does not build. */
-async function currentBuild(viewPath: string): Promise<string | null> {
+/** The build a browser would get now, or why there is none. */
+async function currentBuild(viewPath: string): Promise<{ build: string; problem: null } | { build: null; problem: string }> {
   try {
-    return buildOf((await bundleView(viewPath)).output);
-  } catch (_e) {
-    // The listing reports the build failure itself, from `loadError`.
-    return null;
+    return { build: buildOf(await bundleView(viewPath, { sourceMap: true })), problem: null };
+  } catch (e) {
+    return { build: null, problem: errorMessage(e) };
   }
 }
 
@@ -133,10 +145,10 @@ async function sourcePosition(state: BoxState, { boxRoot, slug, build, stack }: 
   if (file === null) return null;
   let entry = state.maps.get(slug);
   if (entry?.build !== build) {
-    const { output, map } = await bundleView(file.viewPath, { sourceMap: true });
+    const bundle = await bundleView(file.viewPath, { sourceMap: true });
     // The view changed since the report was checked.
-    if (map === undefined || buildOf(output) !== build) return null;
-    entry = { build, map: new SourceMap(JSON.parse(map)) };
+    if (bundle.map === undefined || buildOf(bundle) !== build) return null;
+    entry = { build, map: new SourceMap(JSON.parse(bundle.map)) };
     state.maps.set(slug, entry);
   }
   for (const { line, column } of positions) {
@@ -153,15 +165,19 @@ export async function recordViewError(boxRoot: string, report: ViewErrorReport):
   const state = boxState(boxRoot);
   const { slug } = report;
   const file = await viewFile(boxRoot, slug);
-  const build = file === null ? null : await currentBuild(file.viewPath);
+  if (file === null) return;
+  const { build } = await currentBuild(file.viewPath);
   if (build === null) return;
   const served = state.served.get(`${slug} ${report.version}`);
   if (served !== undefined && served !== build) return;
   // A page loaded before this server started: its positions may be from other code.
   const at = served === undefined ? null : await sourcePosition(state, { boxRoot, slug, build, stack: report.stack });
 
-  const kept = state.errors.get(slug);
-  const list = kept?.build === build ? kept.list : [];
+  // The view may have changed while the position was mapped. Nothing below waits.
+  if ((await currentBuild(file.viewPath)).build !== build) return;
+
+  dropOtherBuilds(state, { slug, build });
+  const list = state.errors.get(slug)?.list ?? [];
   const message = cleanMessage(report.message);
   const now = new Date().toISOString();
   // Not split by kind: React's development build throws a render error again on
@@ -181,10 +197,11 @@ export async function listViewErrors(boxRoot: string, slug?: string): Promise<Vi
   const views: ViewErrors[] = [];
   for (const meta of await listViews(boxRoot)) {
     if (slug !== undefined && meta.slug !== slug) continue;
-    const kept = state.errors.get(meta.slug);
-    const current = kept !== undefined && kept.build === (await currentBuild(path.join(viewsDir, `${meta.slug}.tsx`)));
-    const loadError = meta.loadError ?? meta.metadataError ?? null;
-    const browserErrors = current ? kept.list : [];
+    const { build, problem } = await currentBuild(path.join(viewsDir, `${meta.slug}.tsx`));
+    dropOtherBuilds(state, { slug: meta.slug, build });
+    // The metadata comes from a build for Node, which can pass where the browser's fails.
+    const loadError = problem ?? meta.loadError ?? meta.metadataError ?? null;
+    const browserErrors = state.errors.get(meta.slug)?.list ?? [];
     if (loadError !== null || browserErrors.length > 0) views.push({ slug: meta.slug, loadError, browserErrors });
   }
   return { since: state.since, views };

@@ -17,7 +17,7 @@ import { glob } from "glob";
 import type { ViewMeta } from "../../../core/views/types.js";
 import { getBoxShape, boxCodePaths, type BoxShape } from "../../../lib/box-shape.js";
 import { importViewMetadata } from "./meta-import.js";
-import { claimOfBrokenView, forgetClaim, rememberClaim } from "./claim.js";
+import { claimOfBrokenView, forgetMissingClaims, rememberClaim } from "./claim.js";
 import { bundleInputs, inputsUnchanged, type BundleInput } from "./box-imports.js";
 import { boxPlugins } from "./box-plugins.js";
 import { boxPackageHost, type ViewHostContext } from "../node-view-runtime.js";
@@ -45,6 +45,7 @@ interface CacheEntry {
   // edits.
   size: number;
   output: string;
+  map: string | undefined;
   /** Every on-disk file the bundle inlined; an edit to any of them is a miss. */
   inputs: BundleInput[];
 }
@@ -226,7 +227,7 @@ function splitOutput(files: readonly esbuild.OutputFile[], viewPath: string): { 
  * map's paths are made relative to it and name the entry by its own file, so
  * a stack maps to the real source. `sourceMap` also returns the browser
  * build's source map, with paths relative to the view's directory; it does not
- * change `output`, and skips the cache.
+ * change `output`.
  */
 export async function bundleView(
   viewPath: string,
@@ -239,7 +240,7 @@ export async function bundleView(
   // must always reflect current disk state pass `cache: false`; a figure
   // sketch is cheap enough to redo per request, and that is strictly correct.
   const withMap = opts?.sourceMap === true;
-  const useCache = !withMap && (opts?.cache ?? true);
+  const useCache = opts?.cache ?? true;
   // Extra bare specifiers to leave unbundled. Figure sketches receive their
   // runtime library (p5/three/d3) as an argument from the harness; marking
   // those external means a stray `import p5` fails loudly at load instead of
@@ -257,11 +258,11 @@ export async function bundleView(
   // The viewPath is always the final `:`-delimited segment — invalidateView
   // relies on that to sweep every key referencing a path.
   const images = opts?.images === true;
-  const cacheKey = `${target}:${extraExternal.join(",")}:${opts?.outfile ?? ""}:${String(images)}:${viewPath}`;
+  const cacheKey = `${target}:${extraExternal.join(",")}:${opts?.outfile ?? ""}:${String(images)}:${String(withMap)}:${viewPath}`;
   if (useCache) {
     const cached = cache.get(cacheKey);
     if (cached && cached.mtime === mtime && cached.size === size && (await inputsUnchanged(cached.inputs))) {
-      return { output: cached.output, inputs: cached.inputs };
+      return { output: cached.output, inputs: cached.inputs, map: cached.map };
     }
   }
 
@@ -321,7 +322,7 @@ export async function bundleView(
 
   const { output, map } = splitOutput(result.outputFiles, viewPath);
   const inputs = await bundleInputs(result.metafile, workingDir);
-  if (useCache) cache.set(cacheKey, { mtime, size, output, inputs });
+  if (useCache) cache.set(cacheKey, { mtime, size, output, map, inputs });
   return { output, inputs, map };
 }
 
@@ -366,7 +367,6 @@ export async function getViewMeta(viewPath: string, opts?: { viewHost?: ViewHost
   } catch (_e) {
     // The file vanished (a race with glob/delete) or was never readable —
     // nothing to hash or compile; degrade without touching the cache.
-    forgetClaim(viewPath);
     return { ...fallback, lastModified: new Date().toISOString() };
   }
 
@@ -488,6 +488,7 @@ export async function listViews(boxRoot: string): Promise<ViewMeta[]> {
 
   const viewHost = boxPackageHost(boxShape);
   const files = await glob("*.tsx", { cwd: viewsDir });
+  forgetMissingClaims(viewsDir, files);
   const metas: ViewMeta[] = [];
   for (const file of files) {
     const viewPath = path.join(viewsDir, file);
