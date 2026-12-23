@@ -36,3 +36,8 @@ Box the same shape could close this issue and the related one together: a comman
 asks the running server to reload the box's schemas, then prints for each file
 the version loaded, whether it matches the disk, and any error. It fails plainly
 when no server answers. Edits would still go live on save.
+
+**Direction (2026-12-22).** The developer wants some box-recovery problems solved
+by [a management agent above the boxes](2026-12-22-management-agent-above-the-boxes.md).
+Settle who asks for the reload, the box agent or that one, before building a
+command here.

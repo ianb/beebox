@@ -66,6 +66,10 @@ Filed from this research:
 - [Undo the last change to the box's own code](../../issues/features/2026-12-22-undo-the-last-change-to-box-code.md)
 - [Watch: re-read Pi Roam](../../issues/watch/2026-12-22-pi-roam-sandboxing-and-restore-points.md)
 
+Filed from the developer's direction in the same session:
+
+- [A management agent above the boxes](../../issues/features/2026-12-22-management-agent-above-the-boxes.md)
+
 Extended with a dated note:
 
 - [An agent cannot force a schema reload](../../issues/features/2026-12-21-agent-forces-schema-reload.md)

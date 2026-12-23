@@ -35,6 +35,12 @@ the description "Failed to compile". The page chooses a view from that list
 (`beebox/src/frontend/src/lib/view-bindings.ts`, `pageViewFor`), so the fallback
 in the page follows from the code and was not watched in a browser.
 
+**Direction from the developer, after this comparison was drafted.** Some of
+these recovery problems should be solved by a
+[management agent above the boxes](../../issues/features/2026-12-22-management-agent-above-the-boxes.md),
+which can enter a box and repair it. This bears on items 2, 4 and 12. Read their
+dispositions as what must be possible, not as who does it.
+
 ## Adopt
 
 **1. Errors that views hit in browsers, readable by the agent.** Roam maps each

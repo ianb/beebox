@@ -36,3 +36,7 @@ Related: [no way to force a schema reload](../features/2026-12-21-agent-forces-s
 **From Pi Roam (2026-12-22).** One command could both reload and report; the
 sketch is on [the reload issue](../features/2026-12-21-agent-forces-schema-reload.md).
 Roam also keeps the last record on disk, so the answer survives a restart.
+
+**Direction (2026-12-22).** The developer wants some box-recovery problems solved
+by [a management agent above the boxes](../features/2026-12-22-management-agent-above-the-boxes.md).
+It would still need the server to report what it loaded.

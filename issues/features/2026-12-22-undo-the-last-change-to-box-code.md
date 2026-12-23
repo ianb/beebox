@@ -34,3 +34,8 @@ never rewrites history.
 - The agent. It must learn that its change was undone, or it may repeat it.
 
 Source: [Pi Roam comparison](../../research/pi-roam/comparison.md), item 4.
+
+**Direction (2026-12-22).** The developer wants some box-recovery problems solved
+by [a management agent above the boxes](2026-12-22-management-agent-above-the-boxes.md).
+It could do the undo when the box agent is the cause or is down. Whether a
+person also gets a direct control is open.

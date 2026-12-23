@@ -51,3 +51,8 @@ server, and the next start would load it again. Nothing was run to confirm this.
 Roam has the same weakness with plugin server code, and has no way to start
 without it ([research](../../research/pi-roam/self-change.md)). Loading schemas
 in a child process with a time limit would remove both problems.
+
+**Direction (2026-12-22).** The developer wants some box-recovery problems solved
+by [a management agent above the boxes](../features/2026-12-22-management-agent-above-the-boxes.md).
+It could repair a box that a schema stops from starting. The credential exposure
+stays.
