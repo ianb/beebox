@@ -60,7 +60,7 @@ export const BUILTIN_TEMPLATES: TemplateDefinition[] = [
       at: z.string().optional().describe("ISO datetime for one-shot execution"),
       rrule: z.string().optional().describe("iCalendar RRULE string"),
       notBefore: z.string().optional().describe("Minimum interval since last run (e.g., '5m', '1h')"),
-      onWakeup: z.coerce.boolean().optional().describe("Also run during bbx wakeup"),
+      onWakeup: z.coerce.boolean().optional().describe("Also run during each wakeup"),
       once: z.coerce.boolean().optional().describe("Delete after successful execution"),
       reason: z.string().optional().describe("Why this schedule exists"),
       "lock-group": z.string().optional().describe("Named concurrency group"),

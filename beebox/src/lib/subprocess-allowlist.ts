@@ -104,7 +104,7 @@ const SCRIPT_ENV_PLAIN: readonly string[] = [
   "BBX_SUMMARY_FILE", // a temp file path `bbx run-summary` writes the run's summary to.
 
   // --- Test/scenario harness (src/scenario/runner.ts sets these on process.env
-  //     precisely so its spawned `bbx wakeup`/`bbx finalize` children inherit them) ---
+  //     precisely so its spawned `bbx wakeup`/`bbx engine finalize` children inherit them) ---
   "BBX_TIME", // src/cli/lib/time.ts, fetch.ts -- scenario/time-travel harness.
   "BBX_SCENARIO_START_TIME", // src/cli/lib/fetch.ts -- scenario harness.
   "BBX_STUBS_FILE", // src/cli/lib/fetch.ts -- scenario fixture path.

@@ -148,12 +148,12 @@ function firstLine(output: string): string {
 }
 
 /**
- * `bbx reactor`, as the field-test day advance drains (`src/field-test/run/pre-actions.ts`).
+ * `bbx engine reactor`, as the field-test day advance drains (`src/field-test/run/pre-actions.ts`).
  * A failed job is the box's own failure, recorded as it would be on any day,
  * so it is reported and the wait goes on.
  */
 function drain(box: string, opts: { at: Date; failed: string[] }): void {
-  const result = bbx(box, { args: ["reactor", "--max-cycles", "5"], at: opts.at });
+  const result = bbx(box, { args: ["engine", "reactor", "--max-cycles", "5"], at: opts.at });
   if (!result.ok) opts.failed.push(`jobs at ${opts.at.toISOString()}: ${firstLine(result.output)}`);
 }
 

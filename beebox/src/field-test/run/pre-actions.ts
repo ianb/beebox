@@ -84,7 +84,7 @@ async function runBbx(opts: {
  * keeps the box from ever going quiescent, so without this every email item and
  * every day boundary burns its full quiescence timeout (seen in the first
  * onboarding run: a `gmail.intake` job left by the dentist email was still
- * pending two items later). `bbx reactor` processes every source, low priority
+ * pending two items later). `bbx engine reactor` processes every source, low priority
  * included, across several cycles — leaving the box the way a user finds it
  * "later", with the arrived work finished and nothing pending. It does not sync
  * (no `--sync`) or push, so it only drains what already exists.
@@ -94,13 +94,13 @@ async function runBbx(opts: {
  * That matches "the box has caught up by the time the user looks" and no
  * current scenario relies on leaving a job pending across a pre action; a
  * scenario that ever wanted to observe pending work would need a narrower
- * drain. `bbx reactor` also exits 0 when jobs still remain after its cycle
+ * drain. `bbx engine reactor` also exits 0 when jobs still remain after its cycle
  * budget, so the loop re-checks quiescence after the pre actions
  * (`run-item.ts`) rather than trusting this call's exit code.
  */
 async function drainJobs(opts: { boxRoot: string; env: NodeJS.ProcessEnv; action: string }): Promise<void> {
   await runBbx({
-    args: ["reactor", "--max-cycles", "5"],
+    args: ["engine", "reactor", "--max-cycles", "5"],
     boxRoot: opts.boxRoot,
     env: opts.env,
     action: opts.action,

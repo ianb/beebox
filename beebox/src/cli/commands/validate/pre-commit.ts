@@ -17,6 +17,8 @@
  *   staged pass already checks. Side effect, accepted: a pre-existing dangling
  *   link stops being re-warned on every unrelated commit — `bbx health` and
  *   `bbx validate --links` still surface it on demand.
+ * - **References to moved files** are fixed first, so the checks see the result
+ *   (`core/renamed-refs.ts`). Only a commit that renames a file pays for it.
  * - **Unlisted binaries** are read from the index rather than the tree
  *   (`core/annex/staged-unlisted.ts`).
  */
@@ -37,6 +39,8 @@ import { listStagedCards, listStagedRelPaths } from "../../../lib/staged-files.j
 import { getBoxShape, findLegacySchemaFiles, describeLegacySchemaFiles } from "../../../lib/box-shape.js";
 import { checkBoxRoot } from "../../../lib/box-root-check.js";
 import { checkReservedSegmentErrors } from "./box-checks.js";
+import { describeRenamedRefs, repairRenamedRefs } from "../../../core/renamed-refs.js";
+import { errorMessage } from "../../../shared/error-guards.js";
 import { checkStagedTrickHelp } from "./trick-help.js";
 import {
   boxWideLinkWarnings,
@@ -53,8 +57,20 @@ export interface PreCommitOutcome {
    * (no staged delete/rename) or found nothing. Never affects the exit code.
    */
   linkWarnings: string | null;
+  /** What was fixed because this commit moves files, for stderr; null when nothing was. */
+  movedRefs: string | null;
   /** Blocking errors. Non-zero means the commit must be rejected. */
   errorCount: number;
+}
+
+/** A failed repair must not cost the commit: the link scan still reports what is broken. */
+async function fixMovedRefs(boxRoot: string): Promise<string | null> {
+  try {
+    const report = await repairRenamedRefs(boxRoot);
+    return report === null ? null : describeRenamedRefs(report);
+  } catch (error) {
+    return `Could not update references to the files this commit moves: ${errorMessage(error)}`;
+  }
 }
 
 /**
@@ -63,6 +79,7 @@ export interface PreCommitOutcome {
  * be noise on every single one.
  */
 export async function runPreCommitChecks(boxRoot: string): Promise<PreCommitOutcome> {
+  const movedRefs = await fixMovedRefs(boxRoot);
   // The reads below are independent, and most are git processes; started
   // together they overlap instead of queueing (the hook runs on every commit).
   const [ignore, stagedCards, stagedMarkdown, systemCardErrors, unlisted, shape, strays, reservedSegmentErrors, removals, trickHelpErrors] = await Promise.all([
@@ -147,7 +164,7 @@ export async function runPreCommitChecks(boxRoot: string): Promise<PreCommitOutc
 
   const linkWarnings = removals.length > 0 ? await boxWideLinkWarnings(boxRoot) : null;
 
-  return { report: sections.join("\n\n"), linkWarnings, errorCount };
+  return { report: sections.join("\n\n"), linkWarnings, movedRefs, errorCount };
 }
 
 /**

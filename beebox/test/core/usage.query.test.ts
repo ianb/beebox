@@ -1,6 +1,6 @@
-// # bbx usage --sql is read-only
+// # bbx engine usage --sql is read-only
 //
-// `queryUsage` runs SQL the caller writes (`bbx usage --sql`). It may read;
+// `queryUsage` runs SQL the caller writes (`bbx engine usage --sql`). It may read;
 // it must not change the usage database. A write fails, and a statement that
 // returns no rows (ATTACH, PRAGMA assignments) is refused before it runs, as
 // better-sqlite3's `.all()` refused it before the move to node:sqlite

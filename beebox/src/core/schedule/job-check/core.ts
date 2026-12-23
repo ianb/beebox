@@ -65,7 +65,7 @@ async function log(boxRoot: string, fields: Record<string, unknown>): Promise<vo
   await writeBoxLog(boxRoot, { ts: new Date().toISOString(), event: "job-check", box: boxRoot, ...fields });
 }
 
-/** A wakeup (full or scoped), `bbx reactor`, or scan's or filing's own wakeup holds one of these. */
+/** A wakeup (full or scoped), `bbx engine reactor`, or scan's or filing's own wakeup holds one of these. */
 async function wakeupRunning(boxRoot: string): Promise<boolean> {
   return (await inspectLock(wakeupCycleLockPath(boxRoot))) !== null || (await inspectLock(path.join(boxRoot, ".bbx-reactor.lock"))) !== null;
 }

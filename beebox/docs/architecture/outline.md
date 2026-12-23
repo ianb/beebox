@@ -64,7 +64,7 @@ This section needs multiple small vignettes, going back and forth between storie
 **Vignette: Adding a new connector.** Diana decides she wants the box to track Sofia's swim team announcements that come via email. She adds a Gmail filter that labels them for the box. What happens the first time a new kind of email arrives? The box has to figure out what it is and what to do with it.
 
 **Architecture — the wakeup cycle:**
-- The cycle: sync connectors → the reactor runs the jobs they created → `bbx finalize`
+- The cycle: sync connectors → the reactor runs the jobs they created → `bbx engine finalize`
 - It runs on a schedule, not just in response to user actions — the box does things on its own
 - Connectors are how the outside world gets in: Gmail, calendar sync, Google Drive, browser-extension captures, etc.
 - Each connector syncs its source into the box's filesystem as cards

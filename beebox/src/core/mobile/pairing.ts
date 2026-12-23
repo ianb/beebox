@@ -332,7 +332,7 @@ export function devicePushRegistrations(boxRoot: string): DevicePushRegistration
 
 /**
  * Pair a stand-in phone with a fake APNs token in `sandbox`, so the APNs path
- * runs with no iPhone (`bbx pairing register-fake-push`). Its device token is
+ * runs with no iPhone (`bbx engine pairing register-fake-push`). Its device token is
  * never returned: nothing can authenticate as it, and the owner revokes it
  * like any other device.
  */

@@ -141,6 +141,7 @@ async function runPreCommit(): Promise<never> {
   const boxRoot = await requireBoxRoot();
   const outcome = await runPreCommitChecks(boxRoot);
   if (outcome.report !== "") console.log(outcome.report);
+  if (outcome.movedRefs !== null) process.stderr.write(`${outcome.movedRefs}\n`);
   if (outcome.linkWarnings !== null) process.stderr.write(`${outcome.linkWarnings}\n`);
   process.exit(outcome.errorCount > 0 ? 1 : 0);
 }

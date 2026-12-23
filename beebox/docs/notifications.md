@@ -176,7 +176,7 @@ never promotes.
   presence reading, and the channels a send would try, and sends and logs
   nothing; `--presence <n>` overrides the reading. With no `--target` a dry
   run previews `chat:new`; a send requires one.
-- `bbx pairing register-fake-push <label>` pairs a stand-in phone with a fake
+- `bbx engine pairing register-fake-push <label>` pairs a stand-in phone with a fake
   APNs token (dev boxes only).
 - `BBX_JEV_FAKE=1` (yes) or `=0` (no) answers every judgment with no key;
   `bbx judge --dry-run` prints the exact request, and `--replay <file>` runs a

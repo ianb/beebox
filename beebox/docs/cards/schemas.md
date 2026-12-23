@@ -358,7 +358,7 @@ For typed reads, use `parseCardText({content, source, schemas: createCardSchemaM
 
 ## How Agent Discovery Works
 
-1. `bbx init` or `bbx wakeup` calls `generateDocs(boxRoot)`
+1. `bbx init` or `bbx engine wakeup` calls `generateDocs(boxRoot)`
 2. `generateDocs()` reads `cardSchemas` from `registry.ts` (and a box's own schemas through `loadBoxSchemas`)
 3. For each schema with an `instructions` string, it writes `card-<type>.md` — to `node_modules/beebox/box-docs/` for a built-in schema, to `_content/docs/generated/` for a box-local one
 4. The agent guide (`.beebox/agent-guide.md`) lists all card types and links to their docs

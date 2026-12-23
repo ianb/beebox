@@ -169,7 +169,7 @@ export const eventSchemas = {
     path: z.string(),
     timestamp: z.string(),
   }),
-  /** A pending question aged past its expiry window (the aging sweep, `bbx finalize`). */
+  /** A pending question aged past its expiry window (the aging sweep, `bbx engine finalize`). */
   "question-expired": z.object({
     path: z.string(),
     timestamp: z.string(),

@@ -1,6 +1,6 @@
 ---
 title: "Move system-run verbs out of the agent's bbx"
-status: draft
+status: partial
 workstream: code-accounting-survey
 issues:
   - ../../../issues/code-quality/2026-08-08-extract-bbx-serve-from-the-box-cli.md
@@ -39,7 +39,7 @@ chosen design adds two deletions.
 | `retro` | the stock retrospective procedure | move to `engine` |
 | `pairing` | a developer, from `docs/notifications.md` | move to `engine` |
 | `usage` | none; a person's report | move to `engine` |
-| `relink` | none | stay; see *Open design questions* |
+| `relink` | none | stay; Track 4 makes most of its work automatic |
 | `migrate-view-links` | none | delete |
 | `dismiss` | none; the web page has its own path | delete the CLI verb only |
 | `tick` | the agent, to run a schedule now; field and build evals | stay |
@@ -125,9 +125,10 @@ No new nouns. "Agent verb" and "engine verb" are the two `Audience` values in
   precheck (see *Failure modes*).
 - **Vocabulary lock-ins:** `bbx engine retro status`, `bbx engine retro scan`.
 - **Depends on:**
-  - *Both spellings can work at once.* UNVERIFIED: `SURFACE` holds one audience
-    per verb, so the first landing needs a second registration or a narrow alias.
-    Settle this before the first chunk.
+  - *Both spellings work at once.* `SURFACE` holds one audience per verb, so the
+    old spelling is an argv rewrite: `retro` joins the list in
+    `beebox/src/cli/entry/legacy-argv.ts`, with a notice on stderr. The second
+    landing deletes that entry.
   - *A box gets the new procedure before it can run it.* The deploy runs
     `bbx engine migrate --sweep --within-maintenance` on each box
     (`beebox/deploy/deploy.sh:937`) while the box is held. The verb always passes
@@ -169,6 +170,34 @@ hand. That is a write in a production box, so it needs its own yes.
   `migrate-view-links.ts` (searched `src` and `test` for the import path; the
   only other hit is its own test).
 - **First implementation chunk:** the whole track, one commit.
+
+### Track 4: a commit that moves files fixes the references
+
+- **What:** the boxholder, 2026-12-23: "Relink is good, we just need to make it
+  happen more automatically". The pre-commit check asks git which files the
+  commit renames, and rewrites the links and `ref:` fields that broke, with the
+  rewriters `bbx mv` uses.
+- **Why this needs to change:** `bbx mv` fixes references. A plain `mv` or
+  `git mv` does not, and the commit only warned. Of the 8 production boxes,
+  three have broken links; one has 17 that `relink` could fix (dry run,
+  2026-12-23). Six of the 8 have several commits with renames in two months.
+- **Direction:** `beebox/src/core/renamed-refs.ts`, called first in
+  `runPreCommitChecks`. The rules:
+  - Follow only a rename git recorded with the same file name, or with 90%
+    similarity. Git pairs short cards of one type by their shared text.
+  - Follow a directory only when all its moved files went to one place.
+  - Leave a reference alone when something still stands at the old path, and
+    when the file went to the trash.
+  - Stage the fix only in a file with no unstaged edits. In
+    `git commit -- <paths>` stage nothing: git restores the real index
+    afterwards, and the fix would then look reverted. The fix stays on disk and
+    the commit names the files.
+  - A failure prints a line and never blocks the commit.
+- **Left to `bbx relink`:** a target that is missing with no rename in the same
+  commit. That search goes by file name and can be wrong, so it is not automatic.
+  The commit's warning now names the command.
+- **Not covered:** a moved file's own relative links, and a path in plain text.
+- **Vocabulary lock-ins:** none.
 
 ## Could this be simpler?
 
@@ -230,13 +259,11 @@ runs `bbx engine retro status --check` → the scan runs → a report lands.
 
 ## Open design questions
 
-- **Should `relink` go?** It repairs links that are already broken, by searching
-  for where the target went. `bbx mv` only prevents new breaks. Nobody ran
-  `relink` in two months, and removing it with its engine saves about 350 lines.
-  My lean is to keep it until something else repairs broken links.
 - **Is the `usage` report worth keeping?** It is 482 lines (`core/usage.ts` and
   the verb), and the only reader of the token counts the box records. My lean is
   to move it now and delete it when the planned command-use log exists.
+
+`relink` stays (boxholder, 2026-12-23); see Track 4.
 
 ## Knowledge audits
 
@@ -254,7 +281,8 @@ child, so a renamed verb fails it.
 1. Track 1.
 2. Track 3, independent.
 3. Track 2, first landing.
-4. Track 2, second landing, after the check on all 8 boxes.
+4. Track 4, independent.
+5. Track 2, second landing, after the check on all 8 boxes.
 
 ## Rollout shape
 

@@ -31,6 +31,14 @@
  */
 const LEGACY_HANDOFF_VERBS: readonly string[] = ["migrate", "init"];
 
+/**
+ * A box's installed `process-retrospective` procedure from before 2026-12-23
+ * runs `bbx retro`, and its precheck reads any failure as "nothing to do", so
+ * an unknown command would stop the box's retrospectives without a word.
+ * Delete once every box's `_config/procedures/` copy says `bbx engine retro`.
+ */
+const INSTALLED_PROCEDURE_VERBS: readonly string[] = ["retro"];
+
 export interface LegacyRewrite {
   /** Argv to parse — unchanged unless a handoff was recognized. */
   readonly argv: readonly string[];
@@ -39,7 +47,7 @@ export interface LegacyRewrite {
 }
 
 /**
- * Insert the `engine` namespace when argv names a legacy handoff verb.
+ * Insert the `engine` namespace when argv names one of the verbs above.
  *
  * Only the FIRST argument is considered, so a moved verb's name appearing as a
  * value (`bbx create --title init`) is untouched. `bbx engine migrate` is
@@ -47,11 +55,11 @@ export interface LegacyRewrite {
  */
 export function rewriteLegacyHandoff(argv: readonly string[]): LegacyRewrite {
   const verb = argv[2];
-  if (verb === undefined || !LEGACY_HANDOFF_VERBS.includes(verb)) return { argv, rewrote: null };
+  if (verb === undefined || ![...LEGACY_HANDOFF_VERBS, ...INSTALLED_PROCEDURE_VERBS].includes(verb)) return { argv, rewrote: null };
   return { argv: [...argv.slice(0, 2), "engine", ...argv.slice(2)], rewrote: verb };
 }
 
 /** What to tell the operator when a rewrite happens. Stderr, never stdout. */
 export function legacyHandoffNotice(verb: string): string {
-  return `note: \`bbx ${verb}\` moved to \`bbx engine ${verb}\`; running it there. This spelling is accepted only for an in-flight upgrade from an older engine.`;
+  return `note: \`bbx ${verb}\` moved to \`bbx engine ${verb}\`; running it there. The old spelling is accepted only for callers from an older engine.`;
 }

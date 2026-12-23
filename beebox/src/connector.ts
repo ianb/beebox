@@ -25,7 +25,7 @@ export interface Connector {
   /**
    * How this connector was triggered. Set by the caller before sync().
    * Included as a "Triggered-By" trailer on commits.
-   * Examples: "bbx wakeup", "bbx wakeup --connector gmail", "bbx finalize"
+   * Examples: "bbx wakeup", "bbx wakeup --connector gmail", "bbx engine finalize"
    */
   triggeredBy?: string;
 

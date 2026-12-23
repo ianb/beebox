@@ -1,5 +1,5 @@
 /**
- * bbx usage — Token usage tracking and reporting.
+ * bbx engine usage — Token usage tracking and reporting.
  *
  * Syncs Claude Code session logs into a SQLite database for querying.
  * Data comes from two sources:

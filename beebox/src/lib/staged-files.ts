@@ -38,6 +38,54 @@ export async function listStagedRelPaths(
   return stdout.split("\0").filter((line) => line !== "");
 }
 
+/** One rename git found in the staged changes, paths relative to `dir`. */
+export interface StagedRename {
+  from: string;
+  to: string;
+  /** Git's similarity score, 50 to 100. */
+  similarity: number;
+}
+
+async function gitPaths(dir: string, args: readonly string[]): Promise<string[]> {
+  const { stdout } = await execFileP("git", [...args], { cwd: dir, maxBuffer: 50 * 1024 * 1024, env: gitEnvironment() });
+  return stdout.split("\0").filter((field) => field !== "");
+}
+
+/** The renames staged in `dir`'s index. */
+export async function listStagedRenames(dir: string): Promise<StagedRename[]> {
+  // Each record is three fields: `R<score>`, the old path, the new path.
+  const fields = await gitPaths(dir, ["diff", "--cached", "-M", "--name-status", "-z", "--diff-filter=R", "--relative"]);
+  const renames: StagedRename[] = [];
+  for (let i = 0; i + 2 < fields.length; i += 3) {
+    const [status, from, to] = fields.slice(i, i + 3);
+    if (status !== undefined && from !== undefined && to !== undefined) renames.push({ from, to, similarity: Number(status.slice(1)) });
+  }
+  return renames;
+}
+
+/** Every path in `dir`'s index. */
+export async function listTrackedRelPaths(dir: string): Promise<string[]> {
+  return gitPaths(dir, ["ls-files", "-z"]);
+}
+
+/** Tracked paths whose working copy differs from the index. */
+export async function listUnstagedRelPaths(dir: string): Promise<string[]> {
+  return gitPaths(dir, ["diff", "--name-only", "-z", "--relative"]);
+}
+
+export async function stageRelPaths(dir: string, paths: readonly string[]): Promise<void> {
+  await gitPaths(dir, ["add", "--", ...paths]);
+}
+
+/**
+ * True inside the pre-commit hook of `git commit -- <paths>`. Git gives that
+ * hook a temporary index and prepared the real one beforehand, so a path the
+ * hook stages would enter the commit and be staged for reversal afterwards.
+ */
+export function isPartialCommit(): boolean {
+  return path.basename(process.env.GIT_INDEX_FILE ?? "").startsWith("next-index-");
+}
+
 /**
  * The staged content of `relPath` (relative to `dir`): the blob the commit
  * will record, which can differ from the working copy.

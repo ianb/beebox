@@ -1,5 +1,5 @@
 /**
- * bbx retro - Retrospective over a box's chat sessions.
+ * bbx engine retro - Retrospective over a box's chat sessions.
  *
  * Mines what the boxholder implicitly taught the agent (corrections,
  * preferences, register, recurring asks) and feeds the integration step
@@ -21,6 +21,9 @@ import {
 import { createSdkRetroObserver } from "../../core/retro/observer.js";
 import { runRetroScan } from "../../core/retro/scan/core.js";
 import { loadRetroState } from "../../core/retro/state.js";
+
+/** `status --check` with nothing to scan. Not 1, which is every failure's exit status. */
+const NOTHING_READY_EXIT = 3;
 
 /** Default per-run cap on sessions observed; overflow waits for the next run. */
 const DEFAULT_MAX_SESSIONS = 20;
@@ -52,7 +55,7 @@ function describeSkips(result: DiscoveryResult): string[] {
 
 const statusCommand = new Command("status")
   .description("Report how many chat sessions are ready for retrospective observation")
-  .option("--check", "Exit 0 when sessions are ready, 1 when none (for procedure prechecks)")
+  .option("--check", `Exit 0 when sessions are ready, ${String(NOTHING_READY_EXIT)} when none (for procedure prechecks)`)
   .action(async (options: { check?: boolean }) => {
     const boxRoot = await requireBoxRoot();
     const result = await discover(boxRoot);
@@ -62,7 +65,7 @@ const statusCommand = new Command("status")
     console.log(`${count} chat session${plural} ready to scan`);
     for (const line of describeSkips(result)) console.log(line);
 
-    if (options.check && count === 0) process.exit(1);
+    if (options.check && count === 0) process.exit(NOTHING_READY_EXIT);
   });
 
 const scanCommand = new Command("scan")

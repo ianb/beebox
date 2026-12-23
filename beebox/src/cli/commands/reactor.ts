@@ -1,5 +1,5 @@
 /**
- * bbx reactor - Orchestrate sync and job processing.
+ * bbx engine reactor - Orchestrate sync and job processing.
  *
  * Default: process existing jobs in box/jobs/ (one-shot).
  * With --sync: run sync first, then process jobs.

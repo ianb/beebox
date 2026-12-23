@@ -557,7 +557,7 @@ rows:
     reason: PROCEDURES states it beside the list of this box's procedures.
     audits: [procedure-in-job]
   - id: commands.system-run
-    rule: "`bbx engine wakeup`, `bbx reactor`, and `bbx finalize` are run by the system, not the agent."
+    rule: "`bbx engine wakeup`, `bbx engine reactor`, and `bbx engine finalize` are run by the system, not the agent."
     handle: COMMANDS
     bin: delete
     reason: The agent recognizes them from git log trailers and bbx-commands.md; the `bbx engine` sentence and the force-wakeup line cover the boundary that matters.

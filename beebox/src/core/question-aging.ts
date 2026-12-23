@@ -1,7 +1,7 @@
 /**
  * Aging sweep for pending questions: nudge once, then expire.
  *
- * Runs from the same `bbx finalize` call site as `checkPendingQuestionsAndNotify`
+ * Runs from the same `bbx engine finalize` call site as `checkPendingQuestionsAndNotify`
  * (question-alert.ts) but is a separate function with a separate concern —
  * question-alert notifies about NEW pending questions; this sweep ages EXISTING
  * ones. A question's age is computed from its durable `asked-at` field, NEVER
@@ -60,7 +60,7 @@ export interface QuestionAgingResult {
 export interface QuestionAgingOptions {
   /** Injected services (tests / immediate delivery), forwarded to notifyBoxholder. */
   push?: PushService | undefined;
-  /** Where nudges go out from; default this process, with `push`. `bbx finalize` passes the box server's. */
+  /** Where nudges go out from; default this process, with `push`. `bbx engine finalize` passes the box server's. */
   sender?: NotifySender | undefined;
 }
 

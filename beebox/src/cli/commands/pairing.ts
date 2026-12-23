@@ -1,5 +1,5 @@
 /**
- * bbx pairing — paired-phone tools for testing notifications.
+ * bbx engine pairing — paired-phone tools for testing notifications.
  *
  * `register-fake-push <label>` pairs a stand-in phone with a fake APNs token in
  * `sandbox`, so the APNs channel has an audience and runs end to end with no

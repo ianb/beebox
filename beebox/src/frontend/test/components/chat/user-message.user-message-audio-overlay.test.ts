@@ -16,7 +16,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { UserMessage } from "../../../src/components/chat/user-message/view.js";
 import { originalDisplayText } from "../../../src/components/chat/user-message/user-entry-content.js";
 import { buildAudioBadgeSpecs } from "../../../src/components/chat/user-message/audio-overlay-badge.js";
-import { resolveEntryMessageId, resolveTranscriptionProvenance } from "../../../src/components/chat/message-parsing.js";
+import { resolveEntryMessageId } from "../../../src/components/chat/message-parsing.js";
 import { createAudioOverlayStore } from "../../../src/components/chat/audio-overlay-store.js";
 import type { SessionEntry } from "../../../src/api.js";
 
@@ -75,18 +75,16 @@ function badgeCluster(badge: { label: string; icon: string } | null): string {
 const RETRANSCRIBED = { label: "Retranscribed — deepgram-hq", icon: RETRANSCRIBED_ICON };
 const CONSULTED = { label: "This recording was analyzed", icon: CONSULTED_ICON };
 
-/** The viewer's own bubble. `hq` is the HQ marker, `status` the live-text line. */
-function ownBubble(parts: { badge: { label: string; icon: string } | null; hq: string; text: string; status: string }): string {
-  return `<div class="flex justify-end pl-12 sm:pl-24 py-1"><div class="relative min-w-0">${badgeCluster(parts.badge)}<span class="absolute top-px right-px z-10">${parts.hq}</span><div class="bbx-chat-user-paper rounded-l-2xl bg-info text-white px-3 sm:px-4 py-2 min-w-[80px] sm:min-w-[120px] break-words"><div class="text-sm whitespace-pre-wrap" data-point-block="">${parts.text}</div>${parts.status}</div></div></div>`;
+/** The viewer's own bubble. `status` is the live-text line. */
+function ownBubble(parts: { badge: { label: string; icon: string } | null; text: string; status: string }): string {
+  return `<div class="flex justify-end pl-12 sm:pl-24 py-1"><div class="relative min-w-0">${badgeCluster(parts.badge)}<div class="bbx-chat-user-paper rounded-l-2xl bg-info text-white px-3 sm:px-4 py-2 min-w-[80px] sm:min-w-[120px] break-words"><div class="text-sm whitespace-pre-wrap" data-point-block="">${parts.text}</div>${parts.status}</div></div></div>`;
 }
 
 /** Bob's bubble as Alice sees it. */
 function bobBubble(parts: { badge: { label: string; icon: string } | null; text: string }): string {
-  return `<div class="pr-12 sm:pr-24 py-1"><div class="bbx-chat-meta-material bbx-chat-sender-label w-fit max-w-full break-words rounded px-1.5 text-xs text-card-soft ml-3 sm:ml-6 mb-0.5">Bob</div><div class="relative ml-3 sm:ml-6 w-fit">${badgeCluster(parts.badge)}<span class="absolute top-px right-px z-10"></span><div class="rounded-r-2xl bg-primary text-white px-3 sm:px-4 py-2 min-w-[80px] sm:min-w-[120px] w-fit break-words"><div class="text-sm whitespace-pre-wrap" data-point-block="">${parts.text}</div></div></div></div>`;
+  return `<div class="pr-12 sm:pr-24 py-1"><div class="bbx-chat-meta-material bbx-chat-sender-label w-fit max-w-full break-words rounded px-1.5 text-xs text-card-soft ml-3 sm:ml-6 mb-0.5">Bob</div><div class="relative ml-3 sm:ml-6 w-fit">${badgeCluster(parts.badge)}<div class="rounded-r-2xl bg-primary text-white px-3 sm:px-4 py-2 min-w-[80px] sm:min-w-[120px] w-fit break-words"><div class="text-sm whitespace-pre-wrap" data-point-block="">${parts.text}</div></div></div></div>`;
 }
 
-const hqMarker = (service: string): string =>
-  `<span role="img" aria-label="HQ transcript — ${service}" title="HQ transcript — ${service}" class="text-white/40 text-[0.5625rem] font-medium leading-none tracking-wide">HQ</span>`;
 const LIVE_STATUS = '<div role="status" class="bbx-chat-user-status text-xs mt-1 italic">Live text — HQ transcript unavailable</div>';
 
 // ## Retranscription: label includes the resolved service
@@ -133,52 +131,22 @@ void test("Both present: retranscription badge first, consulted appended after",
 // ## Full render: no overlay store → no badge, original text shown
 void test("Full render: no overlay store → no badge, original text shown", async (t) => {
   const plainOut = render([voiceEntry("msg-1", "two large legs")]);
-  t.check(plainOut, ownBubble({ badge: null, hq: "", text: "two large legs", status: "" }));
+  t.check(plainOut, ownBubble({ badge: null, text: "two large legs", status: "" }));
 });
 
-// ## Durable HQ provenance renders a subtle badge from history
+// ## Only live text is marked
 //
-// The service comes from the persisted speech wrapper, which the client stamps
-// only from a successful server response. Reloading history therefore retains
-// the evidence without relying on the transient retranscription overlay store.
-void test("The service comes from the persisted speech wrapper, which the client stamps...", async (t) => {
-  const hqEntry = hqVoiceEntry("msg-hq", "server corrected words");
-  t.check(resolveTranscriptionProvenance(hqEntry), {
-    kind: "hq",
-    service: "whisper-llm",
-  });
-
-  t.check(resolveEntryMessageId(hqEntry), "msg-hq");
-
-  const hqOut = render([hqEntry]);
-  t.check(hqOut, ownBubble({ badge: null, hq: hqMarker("whisper-llm"), text: "server corrected words", status: "" }));
-
-  t.check(render([voiceEntry("msg-realtime", "fast words")]), ownBubble({ badge: null, hq: "", text: "fast words", status: "" }));
-});
-
-// Current messages mark the exception instead (plan:hq-always): HQ
-// text carries only `stt-service`, and live text carries `stt="live"`, which
-// renders the live-text status line. The legacy wrappers above still read the
-// same way.
-void test("Current messages mark the exception instead (docs/plans/hq-always.md):", async (t) => {
+// Every dictated message gets the server's transcript when it can
+// (plan:hq-always), so that text carries no marker. Text that stayed the live
+// transcript says so. Older messages wrote the same two cases differently.
+void test("A server transcript carries no marker, and live text says it is live", async (t) => {
   function wrapped(attrs: string, id: string): SessionEntry {
     return { uuid: id, type: "user", timestamp: "2026-10-09T12:00:00Z", content: [{ type: "text", text: `<speech ${attrs} message-id="${id}">words</speech>` }] };
   }
-  const currentHq = wrapped('stt-service="apple-speech-transcriber"', "msg-cur-hq");
-  const currentLive = wrapped('stt="live"', "msg-cur-live");
-  t.check([resolveTranscriptionProvenance(currentHq), resolveTranscriptionProvenance(currentLive)], [
-    {
-      kind: "hq",
-      service: "apple-speech-transcriber",
-    },
-    {
-      kind: "realtime",
-    },
-  ]);
-
-  t.check(render([currentLive]), ownBubble({ badge: null, hq: "", text: "words", status: LIVE_STATUS }));
-
-  t.check(render([currentHq]), ownBubble({ badge: null, hq: hqMarker("apple-speech-transcriber"), text: "words", status: "" }));
+  t.check(resolveEntryMessageId(hqVoiceEntry("msg-hq", "server corrected words")), "msg-hq");
+  t.check(render([hqVoiceEntry("msg-hq", "server corrected words")]), ownBubble({ badge: null, text: "server corrected words", status: "" }));
+  t.check(render([wrapped('stt-service="apple-speech-transcriber"', "msg-cur-hq")]), ownBubble({ badge: null, text: "words", status: "" }));
+  t.check(render([wrapped('stt="live"', "msg-cur-live")]), ownBubble({ badge: null, text: "words", status: LIVE_STATUS }));
 });
 
 // ## Full render: a matching retranscription swaps the displayed text and shows a badge
@@ -186,7 +154,7 @@ void test("Full render: a matching retranscription swaps the displayed text and 
   const store = createAudioOverlayStore();
   store.applyRetranscription("msg-2", { newText: "two large eggs", service: "deepgram-hq", diarized: false });
   const swappedOut = render([voiceEntry("msg-2", "two large legs")], store);
-  t.check(swappedOut, ownBubble({ badge: RETRANSCRIBED, hq: "", text: "two large eggs", status: "" }));
+  t.check(swappedOut, ownBubble({ badge: RETRANSCRIBED, text: "two large eggs", status: "" }));
 });
 
 // ## Full render: no matching overlay entry for this message → original text, no badge
@@ -197,7 +165,7 @@ void test("An overlay for a DIFFERENT message id sitting in the same store must 
   const otherStore = createAudioOverlayStore();
   otherStore.applyRetranscription("msg-other", { newText: "not this bubble", diarized: false });
   const untouchedOut = render([voiceEntry("msg-3", "two large legs")], otherStore);
-  t.check(untouchedOut, ownBubble({ badge: null, hq: "", text: "two large legs", status: "" }));
+  t.check(untouchedOut, ownBubble({ badge: null, text: "two large legs", status: "" }));
 });
 
 // ## Full render: consulted-only overlay → badge present, text unchanged
@@ -205,7 +173,7 @@ void test("Full render: consulted-only overlay → badge present, text unchanged
   const consultedStore = createAudioOverlayStore();
   consultedStore.applyConsulted("msg-4", "did I sound annoyed?");
   const consultedOut = render([voiceEntry("msg-4", "two large legs")], consultedStore);
-  t.check(consultedOut, ownBubble({ badge: CONSULTED, hq: "", text: "two large legs", status: "" }));
+  t.check(consultedOut, ownBubble({ badge: CONSULTED, text: "two large legs", status: "" }));
 });
 
 // ## Fix (cross-model review): another user's bubble ALSO overlays — not just the sender's own

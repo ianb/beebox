@@ -50,7 +50,7 @@ its `test-setup` branch ([worktree lifecycle](../../bin/docs/worktree-lifecycle.
 
 `test1` is a manual playground. Most of its schedules carry `enabled: false`
 (a schedule without the field runs); read `_config/schedules/` before relying
-on that. `bbx wakeup` runs real agents over its pending jobs and chat threads,
+on that. `bbx engine wakeup` runs real agents over its pending jobs and chat threads,
 which costs model calls and rewrites the playground, so tell the boxholder
 before running one. Which keys a test box may use: [real model
 calls](testing/real-models.md#where-the-keys-are). Frontend and iOS evidence

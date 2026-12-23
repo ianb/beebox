@@ -41,7 +41,7 @@ and must not be read as settled (boxholder, 2026-10-08).
 
 Connectors are the abstraction for touching the outside world: each pulls
 external state into the box as cards, transforms formats, and pushes outbound
-cards back out (flushed by `bbx finalize`). See [`../connectors.md`](../connectors.md);
+cards back out (flushed by `bbx engine finalize`). See [`../connectors.md`](../connectors.md);
 calendar, a prime early integration, is [`../connectors/calendar.md`](../connectors/calendar.md).
 
 The old claim that "nothing else is particularly privileged — not voice, not

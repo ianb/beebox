@@ -192,7 +192,7 @@ export async function runChecklistItem(options: RunChecklistItemOptions): Promis
   // The pre actions drive the box's reactor (inject-email processes the mail,
   // advance-days runs the day's work). Wait for that to settle before the
   // operator looks, so the activity never opens on a box mid-thought. The pre
-  // actions drain jobs themselves, but `bbx reactor` exits 0 even when a job
+  // actions drain jobs themselves, but `bbx engine reactor` exits 0 even when a job
   // chain outlives its cycle budget; without this a partial drain would open
   // the activity on a churning box and only the NEXT item's start check would
   // notice. Here it surfaces as an event on THIS item instead.
