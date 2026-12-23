@@ -117,6 +117,8 @@ export const decisionsSchema = z.array(
     title: z.string(),
     question: z.string(),
     evidence: z.string(),
+    /** What must move or be settled first, because something kept needs it. */
+    before: z.string().optional(),
     /** Features removed whole. */
     features: z.array(z.string()).optional(),
     /** Path prefixes whose `ask` rows and cuts belong here. */

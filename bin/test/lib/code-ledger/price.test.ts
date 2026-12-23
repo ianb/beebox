@@ -1,6 +1,6 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { priceLedger } from "../../../lib/code-ledger/price.js";
+import { idlePaths, priceLedger } from "../../../lib/code-ledger/price.js";
 import { usageOf, type SurfaceUsage } from "../../../lib/code-ledger/usage.js";
 import type { Decision, Facts, FileFacts, Row } from "../../../lib/code-ledger/schema.js";
 
@@ -62,6 +62,11 @@ test("a path decision takes only the open findings its words match", async (t) =
   const prices = price([decision("old", { paths: ["x/"], whyHas: ["migration"] })]);
   t.check(prices.decisions[0], { id: "old", lines: 4, testLines: 0, files: ["x/old.ts"], cuts: ["x/core.ts:4-5"], edits: [] });
   t.check(prices.other.findings, []);
+});
+
+test("a named path that selects nothing is reported", async (t) => {
+  const decisions = [decision("old", { paths: ["x/old", "x/call"] })];
+  t.check(idlePaths(decisions, price(decisions)), ["decision old: no open finding under x/call"]);
 });
 
 test("two decisions on the same lines do not add up twice", async (t) => {

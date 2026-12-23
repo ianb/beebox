@@ -88,7 +88,7 @@ const run = async () => {
   const about = new Map(decisions.map((d) => [d.id, d])), top = prices.decisions[0].lines;
   table("t-decisions", [{ t: "Lines", n: 1 }, { t: "Tests", n: 1 }, { t: "Question" }, { t: "What is known" }, { t: "Where" }], prices.decisions.map((p) => {
     const d = about.get(p.id), n = cell(num(p.lines), "n"); n.append(bar(p.lines / top));
-    return el("tr", {}, n, cell(num(p.testLines), "n"), cell(el("div", {}, el("b", {}, d.title), el("div", {}, d.question)), "text"), cell(d.evidence, "text"), cell(el("div", {}, list([...p.files, ...p.cuts]), ...(p.edits.length > 0 ? [list(p.edits, "to edit first")] : []))));
+    return el("tr", {}, n, cell(num(p.testLines), "n"), cell(el("div", {}, el("b", {}, d.title), el("div", {}, d.question)), "text"), cell(el("div", {}, d.evidence, ...(d.before ? [el("div", { className: "muted" }, `Before removing: ${d.before}`)] : [])), "text"), cell(el("div", {}, list([...p.files, ...p.cuts]), ...(p.edits.length > 0 ? [list(p.edits, "to edit first")] : []))));
   }));
   table("t-overlaps", [{ t: "Saves about", n: 1 }, { t: "Job" }, { t: "What differs" }, { t: "Which stays" }, { t: "Where" }], overlaps.toSorted((a, b) => b.saves - a.saves).map((o) =>
     el("tr", {}, cell(num(o.saves), "n"), cell(o.job, "text"), cell(o.differs, "text"), cell(o.survivor, "text"), cell(list(o.where)))));

@@ -61,6 +61,16 @@ function matches(decision: Decision, finding: { path: string; why?: string | und
 
 const cutsOf = (row: Row, verdict: Cut["verdict"]): Cut[] => (row.cuts ?? []).filter((cut) => cut.verdict === verdict);
 
+/** Paths a decision names that select nothing, so its price would be too low without a sign. */
+export function idlePaths(decisions: Decision[], prices: Prices): string[] {
+  const priced = new Map(prices.decisions.map((decision) => [decision.id, [...decision.files, ...decision.cuts]]));
+  return decisions.flatMap((decision) =>
+    (decision.paths ?? [])
+      .filter((prefix) => priced.get(decision.id)?.some((at) => at.startsWith(prefix)) !== true)
+      .map((prefix) => `decision ${decision.id}: no open finding under ${prefix}`),
+  );
+}
+
 export function priceLedger(params: { rows: Row[]; facts: Facts; decisions: Decision[]; text: Map<string, string> }): Prices {
   const { rows, facts, decisions, text } = params;
   const linesIn = (path: string, range?: [number, number]): Set<number> => numbersOf(text.get(path) ?? "", range);

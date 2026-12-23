@@ -16,7 +16,7 @@ import { checkSlice } from "./lib/code-ledger/check.js";
 import { findClones } from "./lib/code-ledger/clones.js";
 import { collectFacts } from "./lib/code-ledger/facts.js";
 import { packetFor } from "./lib/code-ledger/packet.js";
-import { priceLedger } from "./lib/code-ledger/price.js";
+import { idlePaths, priceLedger } from "./lib/code-ledger/price.js";
 import { removableFor } from "./lib/code-ledger/removable.js";
 import type { Row } from "./lib/code-ledger/schema.js";
 import { isTest } from "./lib/code-ledger/slices.js";
@@ -107,7 +107,9 @@ function remove(ids: string[]): void {
 function price(): void {
   const { text } = readSnapshot({ repoRoot, commit: loadSlices().commit });
   const rows = loadSlices().slices.flatMap((slice) => loadRows(slice.id).rows);
-  const prices = priceLedger({ rows, facts: loadFacts(), decisions: loadDecisions(), text });
+  const decisions = loadDecisions();
+  const prices = priceLedger({ rows, facts: loadFacts(), decisions, text });
+  report(idlePaths(decisions, prices));
   writeFileSync(join(dataDir, "prices.json"), `${JSON.stringify(prices, null, 1)}\n`);
 }
 

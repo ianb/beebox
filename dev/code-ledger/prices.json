@@ -49,7 +49,7 @@
   },
   {
    "id": "user-stories",
-   "lines": 2947,
+   "lines": 2927,
    "testLines": 28,
    "files": [
     "beebox/src/lib/typescript/tsc.ts",
@@ -60,7 +60,6 @@
     "beebox/src/scripts/user-stories/discover.workflow.ts",
     "beebox/src/scripts/user-stories/freeze.ts",
     "beebox/src/scripts/user-stories/groups.ts",
-    "beebox/src/scripts/user-stories/json-io.ts",
     "beebox/src/scripts/user-stories/make-batches.ts",
     "beebox/src/scripts/user-stories/panel.workflow.ts",
     "beebox/src/scripts/user-stories/recheck.workflow.ts",
@@ -138,35 +137,6 @@
    ]
   },
   {
-   "id": "triage-engine",
-   "lines": 2124,
-   "testLines": 311,
-   "files": [
-    "beebox/src/core/triage/allowance.ts",
-    "beebox/src/core/triage/auto/core.ts",
-    "beebox/src/core/triage/auto/research.ts",
-    "beebox/src/core/triage/compile.ts",
-    "beebox/src/core/triage/compiled.ts",
-    "beebox/src/core/triage/decisions/apply.ts",
-    "beebox/src/core/triage/decisions/confirm.ts",
-    "beebox/src/core/triage/decisions/replay.ts",
-    "beebox/src/core/triage/decisions/storage.ts",
-    "beebox/src/core/triage/duplicates.ts",
-    "beebox/src/core/triage/evidence/core.ts",
-    "beebox/src/core/triage/evidence/packing.ts",
-    "beebox/src/core/triage/judge.ts",
-    "beebox/src/core/triage/request.ts",
-    "beebox/src/core/triage/snapshot.ts"
-   ],
-   "cuts": [],
-   "edits": [
-    "beebox/src/cli/commands/triage/command.ts",
-    "beebox/src/cli/commands/triage/decisions.ts",
-    "beebox/src/cli/commands/triage/duplicates.ts",
-    "beebox/src/core/commands/triage.ts"
-   ]
-  },
-  {
    "id": "chat-call",
    "lines": 2105,
    "testLines": 262,
@@ -230,6 +200,34 @@
    ],
    "cuts": [],
    "edits": []
+  },
+  {
+   "id": "triage-engine",
+   "lines": 1882,
+   "testLines": 151,
+   "files": [
+    "beebox/src/core/triage/allowance.ts",
+    "beebox/src/core/triage/auto/core.ts",
+    "beebox/src/core/triage/auto/research.ts",
+    "beebox/src/core/triage/compile.ts",
+    "beebox/src/core/triage/compiled.ts",
+    "beebox/src/core/triage/decisions/apply.ts",
+    "beebox/src/core/triage/decisions/confirm.ts",
+    "beebox/src/core/triage/decisions/replay.ts",
+    "beebox/src/core/triage/decisions/storage.ts",
+    "beebox/src/core/triage/evidence/core.ts",
+    "beebox/src/core/triage/evidence/packing.ts",
+    "beebox/src/core/triage/judge.ts",
+    "beebox/src/core/triage/request.ts",
+    "beebox/src/core/triage/snapshot.ts"
+   ],
+   "cuts": [],
+   "edits": [
+    "beebox/src/cli/commands/triage/command.ts",
+    "beebox/src/cli/commands/triage/decisions.ts",
+    "beebox/src/core/commands/triage.ts",
+    "beebox/src/core/triage/duplicates.ts"
+   ]
   },
   {
    "id": "tailscale",
@@ -498,23 +496,6 @@
    "edits": []
   },
   {
-   "id": "secrets-migrate",
-   "lines": 496,
-   "testLines": 49,
-   "files": [
-    "beebox/src/core/secrets/migrate.ts",
-    "beebox/src/webapp/trpc/routers/health/checks/secrets.ts"
-   ],
-   "cuts": [
-    "beebox/src/cli/commands/secrets/migrate.ts:31-92",
-    "beebox/src/cli/commands/secrets/migrate.ts:134-142"
-   ],
-   "edits": [
-    "beebox/src/cli/commands/secrets/migrate.ts",
-    "beebox/src/webapp/trpc/routers/health/router.ts"
-   ]
-  },
-  {
    "id": "theme-studies",
    "lines": 454,
    "testLines": 0,
@@ -525,6 +506,21 @@
    "cuts": [],
    "edits": [
     "beebox/src/frontend/src/pages/dev/ThemeStudioPage.tsx"
+   ]
+  },
+  {
+   "id": "secrets-migrate",
+   "lines": 439,
+   "testLines": 0,
+   "files": [
+    "beebox/src/core/secrets/migrate.ts"
+   ],
+   "cuts": [
+    "beebox/src/cli/commands/secrets/migrate.ts:31-92",
+    "beebox/src/cli/commands/secrets/migrate.ts:134-142"
+   ],
+   "edits": [
+    "beebox/src/cli/commands/secrets/migrate.ts"
    ]
   },
   {
@@ -744,31 +740,21 @@
    ]
   },
   {
-   "id": "old-product-name",
-   "lines": 240,
-   "testLines": 56,
+   "id": "nav-cards",
+   "lines": 253,
+   "testLines": 214,
    "files": [
-    "beebox/bin/cb",
-    "beebox/src/cli/entry/legacy-argv.ts",
-    "beebox/src/lib/state-migration.ts"
+    "beebox/src/core/nav.ts",
+    "beebox/src/schemas/nav.ts",
+    "beebox/src/shared/nav-routes.ts",
+    "beebox/src/webapp/trpc/routers/nav.ts"
    ],
-   "cuts": [
-    "beebox/src/core/agent-context-mirrors.ts:219-219",
-    "beebox/src/core/install-validation-hooks.ts:167-167",
-    "beebox/src/core/install-validation-hooks.ts:180-180",
-    "beebox/src/cli/entry/run.ts:34-35",
-    "beebox/src/cli/entry/run.ts:37-40",
-    "beebox/src/lib/box-identity.ts:114-126",
-    "beebox/src/lib/box-identity.ts:205-209",
-    "beebox/src/lib/paths/core.ts:98-103"
-   ],
+   "cuts": [],
    "edits": [
-    "beebox/src/cli/entry/run.ts",
-    "beebox/src/core/box/structure/core.ts",
-    "beebox/src/lib/box-identity.ts",
-    "beebox/src/lib/box-shape.ts",
-    "beebox/src/lib/paths/core.ts",
-    "beebox/src/lib/state-dir.ts"
+    "beebox/src/core/chat/routing/quick-chat-home.ts",
+    "beebox/src/schemas.ts",
+    "beebox/src/webapp/trpc/routers.ts",
+    "beebox/src/webapp/trpc/routers/health/router.ts"
    ]
   },
   {
@@ -820,6 +806,33 @@
    ]
   },
   {
+   "id": "old-product-name",
+   "lines": 187,
+   "testLines": 0,
+   "files": [
+    "beebox/bin/cb",
+    "beebox/src/lib/state-migration.ts"
+   ],
+   "cuts": [
+    "beebox/src/core/agent-context-mirrors.ts:219-219",
+    "beebox/src/core/install-validation-hooks.ts:167-167",
+    "beebox/src/core/install-validation-hooks.ts:180-180",
+    "beebox/src/cli/entry/run.ts:34-35",
+    "beebox/src/cli/entry/run.ts:37-40",
+    "beebox/src/lib/box-identity.ts:114-126",
+    "beebox/src/lib/box-identity.ts:205-209",
+    "beebox/src/lib/paths/core.ts:98-103"
+   ],
+   "edits": [
+    "beebox/src/cli/entry/run.ts",
+    "beebox/src/core/box/structure/core.ts",
+    "beebox/src/lib/box-identity.ts",
+    "beebox/src/lib/box-shape.ts",
+    "beebox/src/lib/paths/core.ts",
+    "beebox/src/lib/state-dir.ts"
+   ]
+  },
+  {
    "id": "publishing-pinned",
    "lines": 154,
    "testLines": 0,
@@ -843,28 +856,19 @@
     "beebox/src/templates/builtins/starters.ts:19-155"
    ],
    "edits": []
-  },
-  {
-   "id": "nav-cards",
-   "lines": 114,
-   "testLines": 0,
-   "files": [
-    "beebox/src/core/nav.ts",
-    "beebox/src/webapp/trpc/routers/nav.ts"
-   ],
-   "cuts": [],
-   "edits": [
-    "beebox/src/core/chat/routing/quick-chat-home.ts",
-    "beebox/src/webapp/trpc/routers.ts",
-    "beebox/src/webapp/trpc/routers/health/router.ts"
-   ]
   }
  ],
- "decisionLines": 36556,
- "decisionTestLines": 5046,
+ "decisionLines": 36323,
+ "decisionTestLines": 4995,
  "other": {
-  "lines": 4725,
+  "lines": 5097,
   "findings": [
+   {
+    "at": "beebox/src/core/triage/duplicates.ts",
+    "lines": 242,
+    "category": "settled",
+    "why": "Part of the Jev triage engine, the non-default option of `bbx triage --engine` (default agent, the other engine being triage/run and instructions.ts). The boxholder should pick one; the code calls the agent engine legacy, so Jev may be the intended winner."
+   },
    {
     "at": "beebox/src/dev/gen-image.ts",
     "lines": 208,
@@ -992,6 +996,12 @@
     "why": "Past-format shim for browser-local drafts saved under per-chat keys before the single per-box slot; no box migration converted them, so it only matters to a browser still holding an old unsent draft."
    },
    {
+    "at": "beebox/src/webapp/trpc/routers/health/checks/secrets.ts",
+    "lines": 57,
+    "category": "dead",
+    "why": "A shim for the file-based secrets that the machine store replaced (plan:secret-custody, transition window). No migration under scripts/migrate moves them, so it goes only when the file-reading fallbacks do."
+   },
+   {
     "at": "beebox/docker/smoke-vps-install.sh:153-207",
     "lines": 55,
     "category": "hedge",
@@ -1008,6 +1018,12 @@
     "lines": 53,
     "category": "dead",
     "why": "Deprecated `scheduler add/remove/list` aliases of `bbx boxes add/remove/list`; they print a notice that they will be removed. No deploy script or source calls them; docs/scheduler.md mentions them as deprecated."
+   },
+   {
+    "at": "beebox/src/cli/entry/legacy-argv.ts",
+    "lines": 53,
+    "category": "dead",
+    "why": "No migration converted the old form; it serves only an upgrade driven by an engine older than the 2026-09 CLI split. The file says it is deletable once no such box runs."
    },
    {
     "at": "beebox/src/frontend/src/lib/box-clock.ts",
@@ -1266,6 +1282,12 @@
     "lines": 20,
     "category": "dead",
     "why": "Past-format shim for browser-local drafts saved under per-chat keys before the single per-box slot; no box migration converted them, so it only matters to a browser still holding an old unsent draft. Same shim for the dictation transcript."
+   },
+   {
+    "at": "beebox/src/scripts/user-stories/json-io.ts",
+    "lines": 20,
+    "category": "relevance",
+    "why": "Whole feature, the user-story catalog pipeline: the committed catalog is dated 2026-08-21 with only a handful of rechecks, and later changes to these files were repo-wide mechanical passes. Keep it only if the boxholder still uses the catalog."
    },
    {
     "at": "beebox/src/core/migration-repair.ts:84-102",

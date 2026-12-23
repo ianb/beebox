@@ -24,19 +24,26 @@
   ],
   "paths": [
    "beebox/src/lib/typescript/tsc.ts"
+  ],
+  "exclude": [
+   "beebox/src/scripts/user-stories/json-io.ts"
   ]
  },
  {
   "id": "triage-engine",
   "title": "Two triage engines",
-  "question": "Which engine should sort new items: the agent or Jev? The figure is for Jev, with its prepare, judge and compile tools.",
+  "question": "Which engine should sort new items: the agent or Jev? The figure is for Jev, with its tools to prepare, judge, compile, replay and confirm decisions.",
   "evidence": "Agents ran the plain command 4 times and the Jev judge tool 4 times in two months, in 1 box. Neither is clearly settled.",
   "paths": [
    "beebox/src/core/triage/"
   ],
   "whyHas": [
    "Part of the Jev"
-  ]
+  ],
+  "exclude": [
+   "beebox/src/core/triage/duplicates.ts"
+  ],
+  "before": "Keep the search for duplicates, which works with either engine."
  },
  {
   "id": "chat-call",
@@ -45,7 +52,8 @@
   "evidence": "No call request in 15 days. The join itself is a subscription, which the log cannot name.",
   "features": [
    "chat-call"
-  ]
+  ],
+  "before": "Move warnOnThrow, which presence uses, and keep showing old call entries in past chats."
  },
  {
   "id": "bulk-upload",
@@ -57,7 +65,8 @@
   ],
   "include": [
    "beebox/src/webapp/routes/bulk-upload/register.ts"
-  ]
+  ],
+  "before": "File the 8 batches, and keep showing old upload entries in past chats."
  },
  {
   "id": "layout-move",
@@ -87,7 +96,8 @@
   "evidence": "No Pi session file in any of the 10 boxes.",
   "features": [
    "engine-pi"
-  ]
+  ],
+  "before": "Pi runs only added OpenRouter models, so decide this first."
  },
  {
   "id": "added-models",
@@ -114,7 +124,8 @@
   "paths": [
    "beebox/src/core/migrations/one-root-mapping.ts",
    "beebox/src/core/chat/session/codex-transcript/v2-cwd.ts"
-  ]
+  ],
+  "before": "Keep the path check that current Codex chats also use."
  },
  {
   "id": "unused-themes",
@@ -233,7 +244,8 @@
    "beebox/src/webapp/server/memory-probe.ts",
    "beebox/src/core/agent/invoke/prompt-logger.ts",
    "beebox/src/frontend/src/components/SourceInspector.tsx"
-  ]
+  ],
+  "before": "The scroll test page counts scroll writes through this trace."
  },
  {
   "id": "card-submission",
@@ -288,8 +300,7 @@
   "evidence": "No such file is left in any production box.",
   "paths": [
    "beebox/src/core/secrets/migrate.ts",
-   "beebox/src/cli/commands/secrets/migrate.ts",
-   "beebox/src/webapp/trpc/routers/health/checks/secrets.ts"
+   "beebox/src/cli/commands/secrets/migrate.ts"
   ]
  },
  {
@@ -299,9 +310,7 @@
   "evidence": "Approval always refuses these audiences today, so nothing live uses the code.",
   "paths": [
    "beebox/pub-worker/",
-   "beebox/src/publish/",
-   "beebox/src/services/",
-   "beebox/src/webapp/trpc/routers/publications"
+   "beebox/src/publish/"
   ],
   "whyHas": [
    "Account-restricted"
@@ -437,8 +446,7 @@
   "question": "Keep the bar that lets an agent ask you something inside a browser page?",
   "evidence": "No request in 15 days.",
   "paths": [
-   "beebox/src/webapp/routes/browser/",
-   "beebox/src/cli/commands/browser"
+   "beebox/src/webapp/routes/browser/"
   ],
   "whyHas": [
    "question bar",
@@ -466,12 +474,14 @@
   "evidence": "No nav card in any box and no request in 15 days.",
   "paths": [
    "beebox/src/core/nav.ts",
-   "beebox/src/webapp/trpc/routers/nav.ts",
-   "beebox/src/schemas/nav"
+   "beebox/src/webapp/trpc/routers/nav.ts"
   ],
   "include": [
+   "beebox/src/schemas/nav.ts",
+   "beebox/src/shared/nav-routes.ts",
    "beebox/src/webapp/trpc/routers/nav.ts"
-  ]
+  ],
+  "before": "The quick chat start page also looks for a nav card."
  },
  {
   "id": "starters",
@@ -515,7 +525,7 @@
    "beebox/src/lib/state-migration.ts",
    "beebox/src/lib/box-identity.ts",
    "beebox/src/lib/paths/core.ts",
-   "beebox/src/cli/entry/",
+   "beebox/src/cli/entry/run.ts",
    "beebox/bin/",
    "beebox/src/core/install-validation-hooks.ts",
    "beebox/src/core/agent-context-mirrors.ts"
@@ -523,7 +533,6 @@
   "whyHas": [
    "old product name",
    "state-migration",
-   "pre-split",
    "product name",
    "old form"
   ]
