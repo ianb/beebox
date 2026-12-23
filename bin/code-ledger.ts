@@ -89,6 +89,7 @@ function usage(serverFile: string, localFile: string): void {
     serverBoxes: server.boxes,
     localBoxes: local.boxes,
     requestLog: [server.access?.first, server.access?.until],
+    requestLogMisses: "calls made on the server itself, such as bbx commands, and WebSocket subscriptions",
     commandLog: "agent transcripts since 2026-10-25, when boxes moved to their own users",
   };
   writeFileSync(join(dataDir, "usage.json"), `${JSON.stringify(head).slice(0, -1)},\n"surfaces":[\n${rows.join(",\n")}\n]}\n`);

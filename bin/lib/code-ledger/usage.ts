@@ -14,6 +14,7 @@ export const rawUsageSchema = z.object({
   access: z
     .object({
       calls: z.record(z.string(), z.number()),
+      /** Successful requests per route pattern, from `collect-route-usage.py`. */
       routes: z.record(z.string(), z.number()),
       first: z.string(),
       until: z.string(),
@@ -37,17 +38,6 @@ function fromBoxes(counts: (number | string | boolean)[] | undefined): SurfaceUs
   return { uses: numbers.reduce((sum, count) => sum + count, 0), boxes: numbers.length };
 }
 
-/** Requests whose logged shape (`chat/send`) is the start of the route's path. */
-function routeUses(path: string, routes: Record<string, number>): number {
-  const wanted = path.split("/").slice(2).filter((part) => !/^[$*:]/.test(part));
-  let uses = 0;
-  for (const [route, count] of Object.entries(routes)) {
-    const [, shape = ""] = route.split(" ");
-    if (shape === wanted.slice(0, shape.split("/").length).join("/")) uses += count;
-  }
-  return uses;
-}
-
 /** Null when no source here can observe the surface. */
 export function usageOf(surface: string, raw: RawUsage): SurfaceUsage | null {
   const colon = surface.indexOf(":");
@@ -64,6 +54,6 @@ export function usageOf(surface: string, raw: RawUsage): SurfaceUsage | null {
     const [router = "", procedure = ""] = name.split(".");
     return { uses: raw.access.calls[`${camel(router)}.${procedure}`] ?? 0, boxes: null };
   }
-  if (kind === "http" && name.startsWith("/api/")) return { uses: routeUses(name, raw.access.routes), boxes: null };
-  return null;
+  const uses = kind === "http" ? raw.access.routes[name] : undefined;
+  return uses === undefined ? null : { uses, boxes: null };
 }
