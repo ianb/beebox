@@ -91,6 +91,12 @@ shim whose old format no migration converted; say which in `why`.
 output `gemini` (2), the rest the default `openai`. Agent engines: Claude for
 nearly all messages, Codex in 3 boxes, Pi none. Anything else is unselected.
 
+**Either-or options.** When two implementations of one job are both selectable
+and only one should survive, mark both `ask`/`settled`, and start each `why`
+with `Alternative to <path or feature>:` so their lines are never added together.
+A question about a whole feature goes on each of its files with the same `why`.
+`callers` and `unsure` belong to the row, not to a cut.
+
 ### Evidence
 
 Machine-checked at the recorded commit. Two forms:
