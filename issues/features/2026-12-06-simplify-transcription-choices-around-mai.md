@@ -9,8 +9,8 @@ discovered-in: main session — after the switch to MAI-Transcribe 2.5 (2026-12-
 ---
 
 The box offers seven after-the-fact (HQ) transcription services
-(`beebox/src/shared/transcription-services.ts`: `whisper`, `whisper-llm`,
-`whisper-llm-mini`, `voxtral`, `voxtral-diarized`, `mai`, `mai-diarized`) and
+(`beebox/src/shared/transcription-services.ts`: `gpt-transcribe`, `gpt-diarized`,
+`whisper`, `voxtral`, `voxtral-diarized`, `mai`, `mai-diarized`, `gemini`) and
 several live-text services, besides the browser's on-device recognizer. Most
 of these choices are not ones a person can judge, and each carries code,
 settings UI, limits, and error handling.
@@ -152,3 +152,11 @@ box service and 4 from live text alone.
 **Still open:** whether MAI is good enough on real speech in the languages used;
 what a box with only an OpenAI or Gemini key gets; whether two boxes on Deepgram
 have a reason to stay.
+
+## GPT Transcribe is the default (2026-12-23)
+
+The boxholder agreed to use GPT Transcribe. It is now the default HQ service and
+replaces the two `whisper-llm` services; a stored choice of either reads as
+`gpt-transcribe`. It works with an OpenAI key or an OpenRouter key, so the "no
+OpenRouter key" tension above is gone for boxes with an OpenAI key. `whisper`
+stays for word timings.

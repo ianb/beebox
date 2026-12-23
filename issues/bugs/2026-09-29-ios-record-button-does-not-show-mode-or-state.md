@@ -35,3 +35,8 @@ Whether the paused state has a native counterpart needs checking: the native `vo
 ## Audit 2026-10-22
 
 Still true: `NativeComposerView.swift` has no narration icon, paused state, or animation (`microphoneButton` at `:648`, `trailingControl` at `:599`). One pointer is stale. `NativeComposerView` no longer has a `narrationEnabled` input, and no Swift file besides `ChatWebView.swift` mentions narration. `ChatWebView.swift:617` receives `beeboxNarrationState` and calls `onNarrationStateChange`, but no caller passes a handler that stores it. The fix must also route the value from `ChatWebView` to the composer.
+
+Note 2026-12-23: narration mode is
+[planned to be removed](../../beebox/docs/plans/retire-narration-mode.md). Do not
+build the narration icon or route its state. The recording and paused looks stay
+open.

@@ -43,3 +43,10 @@ Design needs to settle:
   `diarized` provenance must mean the same thing on both surfaces.
 
 Re-reviewed 2026-10-30: The picker now has two diarized model entries (Voxtral and MAI), which strengthens the case for a capability request.
+
+## The agent's request is a capability now (2026-12-23)
+
+`bbx chat retranscribe --diarize` picks a service the box has a key for: Mistral,
+OpenRouter or OpenAI (`beebox/src/core/transcription/diarizing-service.ts`). With
+no such key it says so and exits 1. Still open: the settings picker lists
+diarized services as models, and nothing asks for labels before recording.

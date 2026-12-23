@@ -84,3 +84,11 @@ command ("add that to the recipe") without help.
 
 Related: [listening/note mode](2026-08-29-listening-note-mode.md),
 [voice keyword for photo capture](2026-03-04-voice-keyword-photo-capture.md).
+
+## Narration mode is planned to go (2026-12-23)
+
+The boxholder: "narration mode is basically never used because it's too fiddly, I
+think it's something that the agent should just appreciate in context."
+[The plan](../../beebox/docs/plans/retire-narration-mode.md) removes the mode, so
+there is nothing to rename. The spoken command keyword never needed a mode and
+stays open here.

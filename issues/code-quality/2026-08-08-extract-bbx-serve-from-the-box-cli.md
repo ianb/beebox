@@ -93,3 +93,8 @@ transcripts from 2026-10-25 to 2026-12-23 these agent verbs had no use:
 - **Agents are told about them and did not use them:** `handle`, `intake`,
   `extfile`, `location`, `template`, `connector`, `doctor`, `upload`, `todos`.
   These depend on whether the feature stays.
+
+Planned 2026-12-23: [move system-run verbs out of the agent's bbx](../../beebox/docs/plans/bbx-system-verbs.md).
+Checking the callers changed the list above. `tick` is how an agent runs a
+schedule now, `migrate-fields` is what `bbx validate` sends an agent to, and the
+Codex start hook runs `agent-context`. Those three stay.
