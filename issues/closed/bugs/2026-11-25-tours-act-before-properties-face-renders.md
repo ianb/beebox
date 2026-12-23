@@ -6,7 +6,10 @@ labels: [tours]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-tour-check — weekly tour check run 20261125-161600
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-23):** Fixed in 4925a6508: the two tours wait for the Properties face before they act.
 
 Two tours click "Properties" and then act at once: they run an `eval` that
 opens the Appearance "Change" disclosure, or take a snapshot. On run

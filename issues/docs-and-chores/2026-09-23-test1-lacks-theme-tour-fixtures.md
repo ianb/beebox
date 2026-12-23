@@ -142,7 +142,7 @@ Same four fixtures missing (`markdown-note.md`, `Theme_Tour.landmark.card`,
 `bloom-theme`, `deck-theme`, `ribbon-theme` and `system-themes` missed for
 this reason. After running the installer on the worktree's clone, those
 misses were gone. The two misses that remained are filed in
-`issues/bugs/2026-11-25-tours-act-before-properties-face-renders.md`.
+`issues/closed/bugs/2026-11-25-tours-act-before-properties-face-renders.md`.
 The clone's `comparison.doc.card` also kept a `post-it` theme that an aborted
 `card-themes` pass saved, so the next run started from a themed card. The
 installer reports it as a conflict and does not reset it.
@@ -154,7 +154,7 @@ Same four fixtures missing from the worktree's clone
 `deck-theme`, `ribbon-theme`, `card-themes` and `system-themes` missed for
 this reason. After `install-theme-tour.ts` on the clone, those misses were
 gone. The remaining misses are in
-`issues/bugs/2026-11-25-tours-act-before-properties-face-renders.md`.
+`issues/closed/bugs/2026-11-25-tours-act-before-properties-face-renders.md`.
 
 ## 2026-12-09 (tour check run 20261209-162419)
 
@@ -162,7 +162,7 @@ Same four fixtures missing from the worktree's clone. `bloom-theme`,
 `deck-theme`, `ribbon-theme`, `card-themes` and `system-themes` missed for
 this reason. After `install-theme-tour.ts` on the clone, those misses were
 gone. The remaining misses are in
-`issues/bugs/2026-11-25-tours-act-before-properties-face-renders.md`.
+`issues/closed/bugs/2026-11-25-tours-act-before-properties-face-renders.md`.
 
 ## 2026-12-16 (tour check run 20261216-162850)
 

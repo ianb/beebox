@@ -7,7 +7,10 @@ filed-by: agent
 discovered-by: agent
 discovered-in: worktree-tour-check — weekly tour check run 20261118-161345
 priority: normal
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-23):** Not reproduced on 2026-12-16 or 2026-12-23: the phone chat checkpoint shows chat. No specific fix was identified.
 
 The `chat` checkpoint's mobile screenshot shows the Settings page (the system
 theme grid), the same view as `settings.mobile.png`; the desktop screenshot
