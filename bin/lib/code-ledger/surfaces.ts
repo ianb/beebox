@@ -54,3 +54,16 @@ export function listSurfaces(snapshot: Snapshot): string[] {
 export function surfaceMatches(pattern: string, surface: string): boolean {
   return pattern.endsWith("*") ? surface.startsWith(pattern.slice(0, -1)) : pattern === surface;
 }
+
+/** tRPC subscriptions run over one WebSocket, so a request log never names them. */
+export function listSubscriptions(snapshot: Snapshot): Set<string> {
+  const found = new Set<string>();
+  for (const [path, text] of snapshot.text) {
+    if (!path.startsWith(ROUTERS)) continue;
+    const router = (path.slice(ROUTERS.length).split("/")[0] ?? "").replace(/\.ts$/, "");
+    for (const part of text.split(/^(?= {2}\w+: \w*[Pp]rocedure\b)/m).slice(1)) {
+      if (/\.subscription\(/.test(part)) found.add(`trpc:${router}.${(/\w+/.exec(part) ?? [""])[0]}`);
+    }
+  }
+  return found;
+}

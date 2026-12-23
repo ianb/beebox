@@ -6,9 +6,11 @@
  *   node --import tsx bin/code-ledger.ts packet <slice>   what a survey worker starts from
  *   node --import tsx bin/code-ledger.ts check [<slice>]  validate one slice, or everything
  *   node --import tsx bin/code-ledger.ts remove <feature>...  what removing them would free
+ *   node --import tsx bin/code-ledger.ts usage <server.json> <local.json>  publish usage counts
  */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { z } from "zod";
 import { checkSlice } from "./lib/code-ledger/check.js";
 import { findClones } from "./lib/code-ledger/clones.js";
 import { collectFacts } from "./lib/code-ledger/facts.js";
@@ -18,7 +20,8 @@ import type { Row } from "./lib/code-ledger/schema.js";
 import { isTest } from "./lib/code-ledger/slices.js";
 import { readSnapshot, searchFiles } from "./lib/code-ledger/snapshot.js";
 import { dataDir, loadFacts, loadFeatures, loadRows, loadSlices, repoRoot } from "./lib/code-ledger/store.js";
-import { listSurfaces, surfaceMatches } from "./lib/code-ledger/surfaces.js";
+import { listSubscriptions, listSurfaces, surfaceMatches } from "./lib/code-ledger/surfaces.js";
+import { rawUsageSchema, usageOf } from "./lib/code-ledger/usage.js";
 
 function report(problems: string[]): void {
   for (const problem of problems) console.error(problem);
@@ -73,6 +76,24 @@ function check(only: string | undefined): void {
   report(problems);
 }
 
+function usage(serverFile: string, localFile: string): void {
+  const read = (file: string): z.infer<typeof rawUsageSchema> => rawUsageSchema.parse(JSON.parse(readFileSync(file, "utf8")));
+  const server = read(serverFile);
+  const local = read(localFile);
+  const snapshot = readSnapshot({ repoRoot, commit: loadSlices().commit });
+  const unlogged = listSubscriptions(snapshot);
+  const rows = listSurfaces(snapshot).map((surface) =>
+    JSON.stringify({ surface, server: unlogged.has(surface) ? null : usageOf(surface, server), local: usageOf(surface, local) }),
+  );
+  const head = {
+    serverBoxes: server.boxes,
+    localBoxes: local.boxes,
+    requestLog: [server.access?.first, server.access?.until],
+    commandLog: "agent transcripts since 2026-10-25, when boxes moved to their own users",
+  };
+  writeFileSync(join(dataDir, "usage.json"), `${JSON.stringify(head).slice(0, -1)},\n"surfaces":[\n${rows.join(",\n")}\n]}\n`);
+}
+
 function remove(ids: string[]): void {
   const rows = loadSlices().slices.flatMap((slice) => loadRows(slice.id).rows);
   const result = removableFor({ removed: new Set(ids), rows, facts: loadFacts() });
@@ -84,8 +105,9 @@ const [command, ...args] = process.argv.slice(2);
 if (command === "facts") await facts();
 else if (command === "packet" && args[0] !== undefined) packet(args[0]);
 else if (command === "check") check(args[0]);
+else if (command === "usage" && args[0] !== undefined && args[1] !== undefined) usage(args[0], args[1]);
 else if (command === "remove" && args.length > 0) remove(args);
 else {
-  console.error("usage: bin/code-ledger.ts facts | packet <slice> | check [<slice>] | remove <feature>...");
+  console.error("usage: bin/code-ledger.ts facts | packet <slice> | check [<slice>] | remove <feature>... | usage <server.json> <local.json>");
   process.exitCode = 2;
 }
