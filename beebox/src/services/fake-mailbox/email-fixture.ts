@@ -18,16 +18,12 @@
  * body: |
  *   Multi-line plain text.
  * attachments:                  # optional
- *   - filename: flyer.pdf
- *     mimeType: application/pdf
- *     path: ../assets/flyer.pdf # relative to the fixture file
  *   - filename: note.txt
  *     mimeType: text/plain
- *     data: aGVsbG8=            # standard base64, instead of `path`
+ *     data: aGVsbG8=            # standard base64
  * ```
  *
- * Exactly one of `path`/`data` per attachment, and every field is validated —
- * a fixture typo must fail at injection, not as mail that quietly never
+ * Every field is validated: a fixture typo must fail at injection, not as mail that quietly never
  * arrives.
  */
 
@@ -53,17 +49,11 @@ const ID_PATTERN = /^[\w.-]+$/;
  *  and no error. */
 const BASE64_PATTERN = /^(?:[\d+/A-Za-z]{4})*(?:[\d+/A-Za-z]{2}==|[\d+/A-Za-z]{3}=)?$/;
 
-const AttachmentSchema = z
-  .strictObject({
-    filename: z.string().min(1),
-    mimeType: z.string().min(1),
-    path: z.string().min(1).optional(),
-    data: z.string().regex(BASE64_PATTERN, "`data` must be standard base64").optional(),
-  })
-  .refine(
-    (value) => (value.path === undefined) !== (value.data === undefined),
-    "give exactly one of `path` (a file beside the fixture) or `data` (base64)",
-  );
+const AttachmentSchema = z.strictObject({
+  filename: z.string().min(1),
+  mimeType: z.string().min(1),
+  data: z.string().regex(BASE64_PATTERN, "`data` must be standard base64"),
+});
 
 const EmailFixtureSchema = z.strictObject({
   id: z.string().regex(ID_PATTERN, "letters, digits, `.`, `_` or `-` only").optional(),
@@ -95,24 +85,6 @@ export interface LoadedEmailFixture {
 function textBody(body: string): GmailBody {
   const encoded = Buffer.from(body, "utf-8");
   return { data: encoded.toString("base64url"), size: encoded.byteLength };
-}
-
-async function attachmentBytes(opts: {
-  fixturePath: string;
-  attachment: z.infer<typeof AttachmentSchema>;
-}): Promise<Buffer> {
-  const { fixturePath, attachment } = opts;
-  if (attachment.data !== undefined) return Buffer.from(attachment.data, "base64");
-  // `path` — the schema's refine guarantees one of the two is present.
-  const resolved = path.resolve(path.dirname(fixturePath), String(attachment.path));
-  try {
-    return await readFile(resolved);
-  } catch (e) {
-    throw new EmailFixtureError({
-      fixturePath,
-      detail: `cannot read attachment ${attachment.filename} at ${resolved} (${errorMessage(e)})`,
-    });
-  }
 }
 
 async function readFixtureFile(fixturePath: string): Promise<z.infer<typeof EmailFixtureSchema>> {
@@ -180,7 +152,7 @@ export async function loadEmailFixture(
   const attachmentParts: GmailPayload[] = [];
   const declared = fixture.attachments ?? [];
   for (const [index, attachment] of declared.entries()) {
-    const bytes = await attachmentBytes({ fixturePath, attachment });
+    const bytes = Buffer.from(attachment.data, "base64");
     const attachmentId = `att-${index + 1}`;
     attachments[attachmentId] = {
       data: bytes.toString("base64url"),

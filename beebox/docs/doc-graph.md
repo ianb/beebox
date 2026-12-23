@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-23T22:03:01Z
+Generated: 2026-12-23T22:10:37Z
 Total documents: 790
 
 ## Issues
@@ -4154,6 +4154,7 @@ Referenced by:
 - ../issues/closed/features/2026-08-06-agent-driven-integration-tests.md:12 (mention) — > `docs/implemented-plans/agent-field-tests.md`: the `bbx field-test run|list|report`
 
 References:
+- → docs/plans/field-tests-into-journeys.md (link)
 - → docs/engineering-principles.md (mention)
 - → src/services/AGENTS.md (mention)
 - → code-style.md (mention)
@@ -11114,6 +11115,7 @@ References:
 Title: "Field tests into journeys" | 215 lines | proposal | active
 
 Referenced by:
+- docs/implemented-plans/agent-field-tests.md:9 (link) — **Removed 2026-12-23:** journeys replaced field tests ([plan](../plans/field-tests-into-journeys.md)).
 - ../issues/closed/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md:12 (link) — **Closed (2026-12-23):** the field-test harness was removed ([plan](../../../beebox/docs/plans/field-tests-into-journeys
 
 References:

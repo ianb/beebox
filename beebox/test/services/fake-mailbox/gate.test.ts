@@ -84,6 +84,11 @@ void test("BBX_FAKE_GMAIL against a box that is not a walk box throws at sync", 
 
   await t.checkThrows(async () => (await createGmailConnector(box.root).sync()), "FakeGmailNotPermittedError");
 
+  // Only `true` marks a walk box here: any other value may be a real box's stray setting.
+
+  await box.seed("_config/box.json", JSON.stringify({ fakeNotifications: false }));
+  await t.checkThrows(async () => (await createGmailConnector(box.root).sync()), "FakeGmailNotPermittedError");
+
   // `bbx wakeup`'s connector loop absorbs sync failures so one flaky service cannot
   // stop a cycle — but this is a misconfiguration, not a failed sync, so it is a
   // `ConnectorFatalError` and the loop rethrows instead of printing a line and

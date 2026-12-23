@@ -8,7 +8,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { loadEmailFixture } from "../../../src/services/fake-mailbox/email-fixture.ts";
 import { appendMessageToState, emptyFakeGmailState, loadFakeGmailState, saveFakeGmailState } from "../../../src/services/fake-mailbox/state-file.ts";
 import { FAKE_GMAIL_ENV } from "../../../src/services/fake-mailbox/gate.ts";
@@ -21,7 +21,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Maintenance that is always queued; it says nothing about the email. */
 const BACKGROUND_JOB = /\.(contains-backfill|todo-review)\.job\.card$/u;
 
-const mailDir = (runDir: string): string => join(runDir, "mail");
+// Absolute: `bbx` runs in the box, not in the caller's directory.
+const mailDir = (runDir: string): string => resolve(runDir, "mail");
 const mailboxPath = (runDir: string): string => join(mailDir(runDir), "mailbox.json");
 const templatePath = (runDir: string): string => join(mailDir(runDir), "email.yaml");
 const deliveredPath = (runDir: string): string => join(mailDir(runDir), "delivered.json");
@@ -122,7 +123,11 @@ export async function confirmMail(opts: { box: string; runDir: string }): Promis
 /** What `collect.ts` prints about the email; null when the journey has none. */
 export async function describeMail(opts: { box: string; runDir: string }): Promise<string | null> {
   if (!existsSync(templatePath(opts.runDir))) return null;
-  if (!existsSync(deliveredPath(opts.runDir))) return "NEVER DELIVERED: do not judge whether the person noticed it";
   const [cards, jobs] = [await mailCards(opts), await pendingJobs(opts.box)];
+  if (!existsSync(deliveredPath(opts.runDir))) {
+    return cards.length === 0
+      ? "NEVER DELIVERED: do not judge whether the person noticed it"
+      : `in the box, but the wait did not finish; cards now: ${cards.join(", ")}; pending jobs: ${jobs.join(", ") || "none"}`;
+  }
   return `delivered; cards now: ${cards.join(", ") || "none"}; pending jobs: ${jobs.join(", ") || "none"}`;
 }

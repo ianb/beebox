@@ -12,12 +12,13 @@
  *   env set, any other box  → THROW. Never fall back to the real service,
  *                             never warn and continue.
  *
- * A walk fixture is a box whose `_config/box.json` has `fakeNotifications`
- * (`lib/box-fixture.ts`). Real boxes never have it.
+ * A walk fixture here is a box whose `_config/box.json` says
+ * `fakeNotifications: true`. The shared rule (`lib/box-fixture.ts`) accepts any
+ * value, which is the safe reading for notifications and the unsafe one for mail.
  */
 
 import { ConnectorFatalError } from "../../connector.js";
-import { isWalkFixture } from "../../lib/box-fixture.js";
+import { fakeNotificationsValue } from "../../lib/box-fixture.js";
 import type { GoogleGmailService } from "../google-gmail/core.js";
 import { createFakeGmailFromState, loadFakeGmailState } from "./state-file.js";
 
@@ -31,7 +32,7 @@ class FakeGmailNotPermittedError extends ConnectorFatalError {
   constructor({ boxRoot, statePath }: { boxRoot: string; statePath: string }) {
     super(
       `${FAKE_GMAIL_ENV}=${statePath} is set, but ${boxRoot} is not a journey walk box ` +
-        "(no fakeNotifications in _config/box.json). Refusing to serve fake mail to a real box: " +
+        "(no `fakeNotifications: true` in _config/box.json). Refusing to serve fake mail to a real box: " +
         `unset ${FAKE_GMAIL_ENV}, or use a box that journeys/prepare made.`,
     );
     this.name = "FakeGmailNotPermittedError";
@@ -52,7 +53,7 @@ export async function resolveFakeGmailService(
   // TODO(env-migration): harness var, still a direct read (see lib/env.ts).
   const statePath = process.env[FAKE_GMAIL_ENV];
   if (!statePath) return null;
-  if (!isWalkFixture(boxRoot)) {
+  if (fakeNotificationsValue(boxRoot) !== true) {
     throw new FakeGmailNotPermittedError({ boxRoot, statePath });
   }
   return createFakeGmailFromState(await loadFakeGmailState(statePath));

@@ -19,7 +19,7 @@ import type { RunMode } from "./test-ledger-store.js";
 
 const REPO_ROOT = resolve(import.meta.dirname, "..");
 export const PACKAGE_ROOT = join(REPO_ROOT, "beebox");
-const CAREFUL_LIST = "test/careful.txt";
+export const CAREFUL_LIST = "test/careful.txt";
 
 /** A tier list that cannot be trusted. Never silently narrows a run. */
 /** An argument shaped like a test file the package could include. */

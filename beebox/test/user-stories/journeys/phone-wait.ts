@@ -238,6 +238,9 @@ export async function runWait(box: string, opts: { record: WaitRecord; statePath
     if (withMail) await addMail(runDir, end);
     const env = mailEnv(runDir);
     const wake = bbx(box, { args: ["engine", "wakeup", "--skip-push"], at: end, env });
+    // With an email on the way, a failed wakeup may have imported it and stopped
+    // before queuing its work, so the wait stops and can be resumed.
+    if (!wake.ok && withMail) throw new WaitStepError(`waking the box failed: ${firstLine(wake.output)}`);
     if (!wake.ok) found.failed.push(`waking the box at ${end.toISOString()}: ${firstLine(wake.output)}`);
     drain(box, { at: end, failed: found.failed, env });
     const unfinished = withMail ? await confirmMail({ box, runDir }) : null;

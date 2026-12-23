@@ -7,18 +7,27 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join, relative } from "node:path";
 import { createGmailConnector } from "../../src/connectors/gmail/connector.ts";
 import { FAKE_GMAIL_ENV } from "../../src/services/fake-mailbox/gate.ts";
 import { emptyFakeGmailState, loadFakeGmailState, saveFakeGmailState } from "../../src/services/fake-mailbox/state-file.ts";
 import { makeTmpBox } from "../helpers/test-helpers.ts";
-import { addMail, confirmMail, fillMailDates, mailEnv, mailIsWaiting, writeMailConfig } from "./journeys/mail.ts";
+import { addMail, confirmMail, describeMail, fillMailDates, mailEnv, mailIsWaiting, writeMailConfig } from "./journeys/mail.ts";
 
 const at = new Date("2026-12-24T20:00:00Z");
 
 // The journey relies on the two disagreeing: the date three days on, the weekday two.
 void test("dates are filled in from the moment the email arrives", (t) => {
   t.check(fillMailDates("{{WEEKDAY:2}} {{DAY:3}}", new Date(2026, 11, 24, 12)), "Saturday 27 December");
+  t.end();
+});
+
+void test("the mailbox path is absolute, because bbx runs in the box", (t) => {
+  const runDir = mkdtempSync(join(tmpdir(), "bbx-journey-mail-"));
+  t.teardown(() => rmSync(runDir, { recursive: true, force: true }));
+  mkdirSync(join(runDir, "mail"));
+  writeFileSync(join(runDir, "mail", "mailbox.json"), "{}");
+  t.check(isAbsolute(String(mailEnv(relative(process.cwd(), runDir))[FAKE_GMAIL_ENV])), true);
   t.end();
 });
 
@@ -51,6 +60,10 @@ void test("the email is added once, and the wait ends only when the box has deal
   await box.seed("_bookkeeping/jobs/x.intake.job.card", "---\n---\n");
   t.check(await confirmMail({ box: box.root, runDir }), "the box has the email, but work is still pending: x.intake.job.card");
   t.check(mailIsWaiting(runDir), true);
+  t.check(
+    await describeMail({ box: box.root, runDir }),
+    "in the box, but the wait did not finish; cards now: _content/inbox/email/thread-On_25_December-t-hello.attach/msg-001.email-message.card, _content/inbox/email/thread-On_25_December-t-hello.email-thread.card; pending jobs: x.intake.job.card",
+  );
 
   rmSync(join(box.root, "_bookkeeping", "jobs", "x.intake.job.card"));
   t.check(await confirmMail({ box: box.root, runDir }), null);
