@@ -6,7 +6,7 @@ issues: []
 ---
 # Agent field tests — an agent-operator exercising realistic box activities end-to-end
 
-**Removed 2026-12-23:** journeys replaced field tests ([plan](../plans/field-tests-into-journeys.md)).
+**Removed 2026-12-23:** journeys replaced field tests ([plan](field-tests-into-journeys.md)).
 This implemented plan preserves design rationale and implementation history.
 
 A new top test tier: a persistent Claude "operator" with a persona works through a

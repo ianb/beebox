@@ -1,6 +1,6 @@
 ---
 title: "Retire narration mode; warn when HQ transcription is not possible"
-status: active
+status: partial
 workstream: code-accounting-survey
 issues:
   - ../../../issues/features/2026-10-11-dictation-mode-spoken-commands.md
@@ -14,6 +14,15 @@ Narration mode is a switch that tells the agent to stay quiet while a person
 dictates. Nobody turns it on. This plan removes the switch and has the agent
 judge from the message itself. It also warns when a box cannot make high-quality
 (HQ) transcripts, now that every voice message is meant to get one.
+
+**State on 2026-12-23.** The switch is gone
+([features.ts](../../src/core/chat/features.ts)), the rule is in the
+[chat prompt](../../src/core/chat/session/prompts.ts), and health has the
+[`hq-transcription` check](../../src/webapp/trpc/routers/health/checks/model-routes.ts).
+Still open: one Track 1 case. When a ramble asks for a reminder the box cannot
+set, the box says the whole filing aloud and lists a passing remark as a todo
+(audit `voice-ramble-captures-silently`, known failure in
+[knowledge-audits.yaml](../../src/dev/knowledge-audits.yaml)).
 
 **Issues addressed:** the record-button issue loses its narration half. The
 spoken-commands and listening-mode issues build on narration mode and need their

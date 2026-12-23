@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-23T23:15:50Z
+Generated: 2026-12-23T23:23:41Z
 Total documents: 790
 
 ## Issues
@@ -1499,8 +1499,8 @@ Referenced by:
 - docs/implemented-plans/remove-bbx-render.md:361 (mention) — **Regenerated, not hand-edited:** `docs/doc-graph.md` (and
 - docs/implemented-plans/remove-bbx-render.review.md:29 (mention) — 7. **Medium — the prose done-condition cannot pass as written.** The plan updates `publish-pages.md` but misses live ref
 - docs/plans/agent-docs.md:71 (mention) — `doc-graph.md` mentions `private-issues`. `box-docs/` has two benign hits
-- docs/plans/bbx-system-verbs.md:33 (mention) — - **Generated output:** none tracked, except `docs/doc-graph.md`.
-- docs/plans/retire-narration-mode.md:78 (mention) — - **Generated output:** two screenshots retired, `doc-graph.md`.
+- docs/plans/bbx-system-verbs.md:40 (mention) — - **Generated output:** none tracked, except `docs/doc-graph.md`.
+- docs/plans/retire-narration-mode.md:87 (mention) — - **Generated output:** two screenshots retired, `doc-graph.md`.
 - docs/plans/source-available-release.md:440 (mention) — - **doc-graph generator fixed at the source.** `doc-graph.md` only *quoted* the
 - docs/unimplemented-plans/dapple-tiles.md:85 (mention) — - Generated output: about **200** lines (`dapple/docs/stills.md`, the `start.md` index line, `beebox/docs/doc-graph.md`)
 - src/dev/AGENTS.md:14 (mention) — | `doc-graph.ts` | Generates `docs/doc-graph.md` (cross-reference graph + orphan/broken-ref report) | `docs/development/
@@ -1982,7 +1982,7 @@ Referenced by:
 - docs/plans/ios-input-plane-parity.md:97 (mention) — | Bridge contract | Web `Emission` supports files and selections | Native payload carries only text/origin/diarized/imag
 - docs/plans/ios-share-extension-capture.md:54 (mention) — - Swift already demonstrates direct non-batched tRPC calls. `ios-app/BeeBox/Services/LogForwarder.swift:283` posts to `t
 - docs/plans/mac-app-shell.md:213 (mention) — `beebox/docs/mobile-contract.md` §1.1.
-- docs/plans/remove-bulk-upload.md:48 (mention) — 150 lines, mostly removed from `mobile-contract.md`. Generated output:
+- docs/plans/remove-bulk-upload.md:55 (mention) — 150 lines, mostly removed from `mobile-contract.md`. Generated output:
 - docs/plans/workspace-pane-controls.md:86 (mention) — | `docs/mobile-contract.md:285-290`: attention carries “focusedRef, and visible/hidden transcript”; “ordinary route move
 - docs/triage.md:28 (link) — ([mobile contract](mobile-contract.md), quick capture; `src/core/quick-capture/filing.ts`).
 - docs/unimplemented-plans/sticky-hq-ios-parity.md:21 (mention) — The boxholder requires the setting to work on iOS. The existing mobile contract requires web/native wire changes to upda
@@ -2151,7 +2151,7 @@ Referenced by:
 - docs/implemented-plans/notifications.md:20 (mention) — > walk"](../notifications.md#verification-walk) — has not run; it is gated
 - docs/implemented-plans/remove-telegram.md:38 (mention) — so I am told. The channel rule (`docs/notifications.md`, *Channels*) has
 - docs/implemented-plans/retire-type-specific-core-tags.md:148 (mention) — The sentences at `briefing.tsx:95-97` ("write their answer into `{% purpose %}`") and `:129-130` change to match. `docs/
-- docs/plans/bbx-system-verbs.md:40 (mention) — | `pairing` | a developer, from `docs/notifications.md` | move to `engine` |
+- docs/plans/bbx-system-verbs.md:47 (mention) — | `pairing` | a developer, from `docs/notifications.md` | move to `engine` |
 - docs/plans/web-data-sources.md:1437 (mention) — (`docs/notifications.md:173`) records notices instead of sending them.
 - docs/questions.md:166 (link) — the next finalize ([notifications](notifications.md#sources)).
 - docs/server/configuration.md:71 (link) — [notifications](../notifications.md).
@@ -2273,7 +2273,7 @@ Referenced by:
 - docs/landmarks.md:74 (mention) — **`openers`** (zero or more strings) — one-line first moves, phrased from the person's side. They show as buttons on an
 - docs/mobile-contract.md:1033 (mention) — A question beside the chat travels as `openCard`, like any card (`docs/questions.md`, "Surfacing");
 - docs/plans/agent-docs.md:370 (mention) — `triage.md`, `questions.md`, `landmarks.md`, `procedure-implementation.md`,
-- docs/plans/bbx-system-verbs.md:166 (mention) — Fix `beebox/docs/questions.md:135`. `test/cli/entry/select-verb.test.ts:19` uses
+- docs/plans/bbx-system-verbs.md:173 (mention) — Fix `beebox/docs/questions.md:135`. `test/cli/entry/select-verb.test.ts:19` uses
 - docs/plans/shared-browser-ask.subplan.md:86 (mention) — - **Rejected reuse: question cards** (`docs/questions.md`). They are for durable decisions with learning, in a queue. Th
 - docs/plans/shared-browser.md:52 (mention) — - Acting in a logged-in account (send, post, buy, delete, change settings) starts as **confirmation**: box guidance tell
 - docs/reports/triage-design-2026-09-13.md:154 (mention) — The rule-update-plus-placement evolution landed: `learning:` (`docs/questions.md`, `docs/implemented-plans/questions-end
@@ -2647,6 +2647,7 @@ Referenced by:
 - docs/implemented-plans/doc-structure.md:102 (mention) — prefix line. Promoted today from the pilot cluster: `testing.md`,
 - docs/implemented-plans/docs-reorg.gap-analysis.md:59 (mention) — `docs/testing.md:80` lists the helper without the prefixing.
 - docs/implemented-plans/docs-reorg.md:91 (mention) — (`box-layout.md`, `testing.md`, `migrations.md`, `adding-schemas.md`,
+- docs/implemented-plans/field-tests-into-journeys.md:135 (mention) — `docs/testing.md`, and comments.
 - docs/implemented-plans/figure-card-type.md:87 (mention) — - **`docs/testing.md`** — tests as a design tool, on substantial codepaths.
 - docs/implemented-plans/frontend-dom-harness.md:40 (mention) — | A. DOM harness + compiler load hook | ~170 (3 helper files, `.taprc`, `package.json`) | — | ~60 (`docs/testing/doctest
 - docs/implemented-plans/hub-healthz-box-aggregation.md:430 (mention) — **Test posture.** Per `docs/testing.md`, tests come first as a design tool.
@@ -2677,7 +2678,6 @@ Referenced by:
 - docs/plans/change-based-test-selection.md:429 (mention) — implication about worth. `docs/testing.md:5-11` puts decomposition and
 - docs/plans/change-based-test-selection.review.md:251 (mention) — > The plan says a never-failed test is either load-bearing or dead weight and "there is no way to tell them apart", then
 - docs/plans/clerk-tab-arrangements.md:439 (mention) — - **Package gates.** Run Clerk test/typecheck/lint/build and the focused beebox doctests/typecheck/lint. Run the full be
-- docs/plans/field-tests-into-journeys.md:135 (mention) — `docs/testing.md`, and comments.
 - docs/plans/interface-as-cards.md:511 (link) — Use the existing tiers in [testing](../testing.md). Implemented test files include:
 - docs/plans/ios-companion-app.md:218 (mention) — - **Test posture.** Box-side (TS) gets doctests per `docs/testing.md`: a route doctest for `verifyDeviceToken` (`makeTes
 - docs/plans/ios-input-plane-parity.md:40 (mention) — - `docs/testing.md`: pure draft and protocol behavior gets doctests/XCTest;
@@ -3070,7 +3070,7 @@ Title: "Quotes and provenance" | 175 lines | current reference
 Referenced by:
 - docs/box-guidance.md:148 (link) — [provenance](box/provenance.md) holds the `{% quote %}` and `{% source %}`
 - docs/implemented-plans/doc-structure-box-guidance.md:443 (mention) — one sentence each): PROVENANCE and DIRECT_QUOTES → `box-docs/provenance.md`;
-- docs/plans/retire-narration-mode.md:300 (mention) — four site pages, `docs/box/provenance.md`, and the ledger's audit names. The
+- docs/plans/retire-narration-mode.md:309 (mention) — four site pages, `docs/box/provenance.md`, and the ledger's audit names. The
 - src/core/agent-guide/guide.md:266 (mention) — `provenance.md` for `ref`/`href` fields and what a ref can reach;
 - ../issues/features/2026-10-09-citation-conventions-and-kept-copies-of-sources.md:29 (mention) — body (`beebox/box-docs/provenance.md`); the chip jumps to the span by text
 - ../research/notebooklm/citations.md:42 (mention) — Bee Box has no retrieval step that produces citations. The agent searches (`bbx search` returns a card path plus a `#fra
@@ -3456,7 +3456,7 @@ Referenced by:
 - docs/implemented-plans/docs-reorg.gap-analysis.md:121 (mention) — 10. `docs/chat/composer.md` leads with an unshipped 5-state
 - docs/implemented-plans/live-gap-marker.md:108 (mention) — `docs/chat/composer.md`.
 - docs/plans/composer-child-actors.md:12 (link) — [current composer guide](../chat/composer.md). It is not authorized runtime work. The
-- docs/plans/retire-narration-mode.md:299 (mention) — 4. Docs: `docs/chat/composer.md` and its two screenshots, the mobile contract,
+- docs/plans/retire-narration-mode.md:308 (mention) — 4. Docs: `docs/chat/composer.md` and its two screenshots, the mobile contract,
 - docs/testing/dev-stubs.md:18 (link) — [composer states](../chat/composer.md)), `/dev/chat-scroll`. Tours walk the
 - ../issues/features/2026-09-18-hq-dictation-default-when-a-key-exists.md:81 (mention) — 3. **Cost.** Noted in the plan, `docs/chat/composer.md`, and contract §4.4a:
 
@@ -4164,7 +4164,7 @@ Referenced by:
 - ../issues/closed/features/2026-08-06-agent-driven-integration-tests.md:12 (mention) — > `docs/implemented-plans/agent-field-tests.md`: the `bbx field-test run|list|report`
 
 References:
-- → docs/plans/field-tests-into-journeys.md (link)
+- → docs/implemented-plans/field-tests-into-journeys.md (link)
 - → docs/engineering-principles.md (mention)
 - → src/services/AGENTS.md (mention)
 - → code-style.md (mention)
@@ -6790,6 +6790,19 @@ References:
 - → ../issues/closed/bugs/2026-08-12-bbx-feedback-rejects-its-own-transcript.md (frontmatter)
 - → AGENTS.md (mention)
 
+#### docs/implemented-plans/field-tests-into-journeys.md
+
+Title: "Field tests into journeys" | 215 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/agent-field-tests.md:9 (link) — **Removed 2026-12-23:** journeys replaced field tests ([plan](field-tests-into-journeys.md)).
+- ../issues/closed/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md:12 (link) — **Closed (2026-12-23):** the field-test harness was removed ([plan](../../../beebox/docs/implemented-plans/field-tests-i
+
+References:
+- → ../issues/closed/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md (frontmatter)
+- → docs/testing.md (mention)
+- → docs/server/operations.md (mention)
+
 #### docs/implemented-plans/figure-card-type.md
 
 Title: "Figure card type" | 435 lines | shipped history | implemented
@@ -7116,7 +7129,7 @@ Referenced by:
 - docs/chat/composer.md:71 (mention) — Every voice send with a recording requests the HQ pass (`docs/implemented-plans/hq-always.md`);
 - docs/implemented-plans/ios-quick-chat-hq.md:11 (link) — ([hq-always](hq-always.md)). The iOS box-screen quick chat composer is the one
 - docs/mobile-contract.md:428 (mention) — `<speech stt="live">` (`docs/implemented-plans/hq-always.md`). `hqFallback:true` is still accepted and
-- docs/plans/retire-narration-mode.md:192 (mention) — message: `docs/implemented-plans/hq-always.md` removed the setting. The
+- docs/plans/retire-narration-mode.md:201 (mention) — message: `docs/implemented-plans/hq-always.md` removed the setting. The
 - docs/unimplemented-plans/sticky-hq-ios-parity.md:4 (frontmatter) — superseded-by: ../implemented-plans/hq-always.md
 - docs/unimplemented-plans/sticky-hq-ios-parity.md:11 (link) — > **Superseded 2026-10-09** by [hq-always](../implemented-plans/hq-always.md): every
 - ../issues/bugs/2026-09-21-typed-text-lost-when-hq-lands-after-a-recording-error.md:13 (mention) — > the HQ pass (`beebox/docs/implemented-plans/hq-always.md`), so the HQ wait this bug lives
@@ -7767,7 +7780,7 @@ Title: "Narration Mode — Design" | 473 lines | shipped history | implemented
 Referenced by:
 - docs/implemented-plans/box-docs-in-package.md:27 (mention) — | `bbx-commands.md`, `connectors.md`, `views.md`, `chat-voice.md`, `narration-mode.md`, `reducing-claude-md.md`, `proced
 - docs/implemented-plans/doc-structure-box-guidance.md:778 (mention) — | narration mode | 5 | `narration-mode.md` | none |
-- docs/plans/retire-narration-mode.md:143 (mention) — Delete `NARRATION_OVERLAY` and its three users. `narration-mode.md` in the
+- docs/plans/retire-narration-mode.md:152 (mention) — Delete `NARRATION_OVERLAY` and its three users. `narration-mode.md` in the
 - docs/reports/activities-retrospective-2026-05-14.md:50 (mention) — The original design docs ([activities-design-2026-04-19.md](activities-design-2026-04-19.md), and references in `narrati
 - docs/reports/plan-directory-migration-history-2026-09-13.md:27 (mention) — to `plans/narration-mode.md` — the doc opens "Status: proposal, for
 - ../issues/features/2026-05-19-spark-mode.md:9 (link) — Conceptual inverse of narration mode (see [narration-mode.md](../../beebox/docs/implemented-plans/narration-mode.md)). N
@@ -10420,7 +10433,7 @@ References:
 
 #### docs/plans/bbx-system-verbs.md
 
-Title: "Move system-run verbs out of the agent's bbx" | 292 lines | proposal | partial
+Title: "Move system-run verbs out of the agent's bbx" | 299 lines | proposal | partial
 
 Referenced by:
 - ../issues/code-quality/2026-08-08-extract-bbx-serve-from-the-box-cli.md:97 (link) — Planned 2026-12-23: [move system-run verbs out of the agent's bbx](../../beebox/docs/plans/bbx-system-verbs.md).
@@ -10624,7 +10637,7 @@ Title: "Chat photo batch upload" | 515 lines | proposal | active
 
 Referenced by:
 - docs/mobile-contract.md:1055 (mention) — (`docs/plans/chat-photo-batch-upload.md`, the Track 3 that
-- docs/plans/remove-bulk-upload.md:78 (mention) — `BulkPhotoStaging.swift` and in `docs/plans/chat-photo-batch-upload.md`.
+- docs/plans/remove-bulk-upload.md:85 (mention) — `BulkPhotoStaging.swift` and in `docs/plans/chat-photo-batch-upload.md`.
 - ../issues/closed/bugs/2026-07-30-capture-teardown-race.md:15 (link) — [chat-photo-batch-upload](../../../beebox/docs/plans/chat-photo-batch-upload.md)):
 - ../issues/closed/bugs/2026-07-30-many-photos-to-chat-fails-ios.md:8 (frontmatter) — design: ../../../beebox/docs/plans/chat-photo-batch-upload.md
 - ../issues/closed/bugs/2026-07-30-many-photos-to-chat-fails-ios.md:23 (link) — [chat-photo-batch-upload](../../../beebox/docs/plans/chat-photo-batch-upload.md)).
@@ -11121,19 +11134,6 @@ References:
 - → docs/plans/cli-restructure.md (mention)
 - → docs/connectors.md (mention)
 - → docs/connectors/gmail.md (mention)
-
-#### docs/plans/field-tests-into-journeys.md
-
-Title: "Field tests into journeys" | 215 lines | proposal | active
-
-Referenced by:
-- docs/implemented-plans/agent-field-tests.md:9 (link) — **Removed 2026-12-23:** journeys replaced field tests ([plan](../plans/field-tests-into-journeys.md)).
-- ../issues/closed/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md:12 (link) — **Closed (2026-12-23):** the field-test harness was removed ([plan](../../../beebox/docs/plans/field-tests-into-journeys
-
-References:
-- → ../issues/closed/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md (frontmatter)
-- → docs/testing.md (mention)
-- → docs/server/operations.md (mention)
 
 #### docs/plans/figure-run-compare.md
 
@@ -11883,21 +11883,21 @@ References:
 
 #### docs/plans/remove-bulk-upload.md
 
-Title: "Remove bulk upload; the iPhone attaches photos to the message" | 224 lines | proposal | active
+Title: "Remove bulk upload; the iPhone attaches photos to the message" | 231 lines | proposal | active
 
 Referenced by:
 - docs/mobile-parity.md:28 (link) — | Bulk file-upload batch (`<upload>` message → chat-agent filing) | removed 2026-12-23 — photos past the inline limit ar
-- ../issues/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md:20 (link) — [the bulk-upload plan](../../beebox/docs/plans/remove-bulk-upload.md) and can
+- ../issues/closed/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md:23 (link) — [the bulk-upload plan](../../../beebox/docs/plans/remove-bulk-upload.md) and can
 
 References:
-- → ../issues/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md (frontmatter)
+- → ../issues/closed/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md (frontmatter)
 - → ../issues/bugs/2026-08-22-batch-cancel-loses-folded-composer-photos.md (frontmatter)
 - → docs/mobile-contract.md (mention)
 - → docs/plans/chat-photo-batch-upload.md (mention)
 
 #### docs/plans/retire-narration-mode.md
 
-Title: "Retire narration mode; warn when HQ transcription is not possible" | 310 lines | proposal | active
+Title: "Retire narration mode; warn when HQ transcription is not possible" | 319 lines | proposal | partial
 
 Referenced by:
 - docs/implemented-plans/narration-mode.md:9 (link) — > **Removed 2026-12-23.** Nobody turned the mode on. The agent now judges from the message whether to stay silent; see [
@@ -12704,7 +12704,7 @@ Referenced by:
 - docs/box-guidance.md:92 (link) — [prompt logging](prompts/logging.md)). The `.codex/hooks.json` file is JSON and
 - docs/implemented-plans/box-docs-in-package.md:100 (mention) — `docs/prompts/logging.md` says so.
 - docs/implemented-plans/doc-structure-prompts.md:60 (mention) — | `prompt-logging.md` | `prompts/logging.md`; DOCID markers become a top-level heading |
-- docs/plans/bbx-system-verbs.md:99 (mention) — the ledger, and the recipe at `beebox/docs/prompts/logging.md:16`, which the
+- docs/plans/bbx-system-verbs.md:106 (mention) — the ledger, and the recipe at `beebox/docs/prompts/logging.md:16`, which the
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:85 (mention) — - **Lives in:** `beebox/docs/prompts/review.md`, `beebox/docs/prompts/lenses.md`, `beebox/docs/prompts/logging.md`.
 
 References:
@@ -13136,10 +13136,10 @@ Referenced by:
 - docs/implemented-plans/boxes-as-packages-v2.md:502 (mention) — rewritten for the hub era; `docs/server/operations.md` and `docs/ideas.md` had stale pre-hub
 - docs/implemented-plans/doc-structure-box-guidance.md:571 (mention) — > `docs/server/operations.md` to check parks after the deploy that carries
 - docs/implemented-plans/doc-structure-install-server.md:84 (mention) — | `deploy/README.md` prod-ssh, Production app diagnostics; `server-operations.md` Connecting, Writing scripts, Nightly u
+- docs/implemented-plans/field-tests-into-journeys.md:140 (mention) — `webapp/auth.ts` and its row in `docs/server/operations.md`. The other
 - docs/implemented-plans/per-box-units.md:777 (mention) — | Hub's `/etc/beebox/box.env` stale after `/home/beebox/.env` edit without hub restart | no | same as today: env changes
 - docs/implemented-plans/scanner-ingest.md:210 (mention) — `docs/server/operations.md`.
 - docs/plans/code-ledger.md:307 (mention) — `docs/server/operations.md`: nothing is written in a box or on the server and
-- docs/plans/field-tests-into-journeys.md:140 (mention) — `webapp/auth.ts` and its row in `docs/server/operations.md`. The other
 - docs/plans/migration-reliability.md:761 (link) — [migrations](../cards/migrations.md), [server operations](../server/operations.md),
 - docs/reports/git-annex-conversion-2026-08-01.md:13 (link) — > [`../server/operations.md`](../server/operations.md) for current operations,
 - docs/server.md:18 (link) — | [Operations](server/operations.md) | Connecting, running `bbx` on the server, scripts that run there, diagnostics, the

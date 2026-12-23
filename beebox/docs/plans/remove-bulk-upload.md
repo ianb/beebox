@@ -3,7 +3,7 @@ title: "Remove bulk upload; the iPhone attaches photos to the message"
 status: active
 workstream: code-accounting-survey
 issues:
-  - ../../../issues/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md
+  - ../../../issues/closed/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md
   - ../../../issues/bugs/2026-08-22-batch-cancel-loses-folded-composer-photos.md
 ---
 # Remove bulk upload; the iPhone attaches photos to the message
@@ -13,8 +13,15 @@ its own routes, staging, worker, card type and chat message. The web stopped
 doing this in September. This plan makes the iPhone do what the web does, then
 removes the pipeline.
 
+**State on 2026-12-23.** Tracks 1 and 2 are done: the iPhone attaches a large
+pick to the message
+([NativeComposerView.swift](../../../ios-app/BeeBox/Views/NativeComposerView.swift))
+and has one send check. It has not been tried on a real phone. Track 3 is still
+to do: the server still accepts bulk uploads, on purpose, until the new build is
+on every phone in use.
+
 **Issues addressed:**
-`issues/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md`,
+`issues/closed/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md`,
 `issues/bugs/2026-08-22-batch-cancel-loses-folded-composer-photos.md` (already
 moot on the web) and the bulk half of
 `issues/docs-and-chores/2026-08-03-mobile-contract-missing-capture-bulk-rows.md`.

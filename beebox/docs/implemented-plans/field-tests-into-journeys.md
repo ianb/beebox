@@ -1,6 +1,6 @@
 ---
 title: "Field tests into journeys"
-status: active
+status: implemented
 workstream: code-accounting-survey
 issues:
   - ../../../issues/closed/code-quality/2026-08-25-field-test-models-chat-is-now-a-box-pin.md

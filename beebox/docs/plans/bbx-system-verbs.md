@@ -14,6 +14,13 @@ verbs that only our own code or a developer runs to `bbx engine`, and deletes tw
 that nothing runs. The agent's command list then
 holds what an agent uses.
 
+**State on 2026-12-23.** Tracks 1, 3 and 4 and the first landing of Track 2 are
+built ([surface-data.ts](../../src/cli/entry/surface-data.ts),
+[renamed-refs.ts](../../src/core/renamed-refs.ts)). Still to do: Track 2's second
+landing, which removes the old `bbx retro` spelling
+([legacy-argv.ts](../../src/cli/entry/legacy-argv.ts)) after every box's installed
+procedure says `bbx engine retro`. One production box has an edited copy.
+
 **Issues addressed:** the "Verbs only the system runs" section of
 [extract bbx serve](../../../issues/code-quality/2026-08-08-extract-bbx-serve-from-the-box-cli.md).
 The dependency split, that issue's main subject, stays open.
