@@ -5,7 +5,6 @@ area: beebox
 filed-by: agent
 discovered-by: agent
 discovered-in: journey K-dentist, 2026-12-23
-priority: normal
 ---
 
 With about five tabs open beside the chat, each shrinks to its minimum width

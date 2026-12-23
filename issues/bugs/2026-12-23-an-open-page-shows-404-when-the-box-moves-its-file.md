@@ -5,7 +5,6 @@ area: beebox
 filed-by: agent
 discovered-by: agent
 discovered-in: journey K-dentist, 2026-12-23
-priority: normal
 ---
 
 A person had an email open beside the chat. They asked the box to keep it, and the

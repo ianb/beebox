@@ -5,7 +5,6 @@ area: ios-app
 filed-by: agent
 discovered-by: agent
 discovered-in: cross-model review of plan:remove-bulk-upload
-priority: important
 ---
 
 The Send button is disabled while an attached file is uploading or has failed

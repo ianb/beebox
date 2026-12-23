@@ -5,7 +5,6 @@ area: beebox
 filed-by: agent
 discovered-by: agent
 discovered-in: journey K-dentist, 2026-12-23
-priority: normal
 ---
 
 An appointment email said "Saturday 27 December". The 27th was a Sunday. The box
