@@ -46,9 +46,11 @@ dispositions as what must be possible, not as who does it.
 **1. Errors that views hit in browsers, readable by the agent.** Roam maps each
 browser error to the plugin's file and line, merges repeats, limits each
 reporter, and clears the list when new code is published. Bee Box already
-forwards browser errors to a log and already compiles views with inline source
-maps (`beebox/src/webapp/views/compiler/compile.ts:271`). What is missing is the
-link to a view file and a way for the agent to ask. Copy Roam's rule that these
+forwards browser errors to a log. What is missing is a source map for the build
+that browsers load (only the `bbx view check` build has one,
+`beebox/src/webapp/views/compiler/compile.ts`), the link to a view file, and a
+way for the agent to ask. (Corrected 2026-12-23: this note first said that
+browser builds had source maps.) Copy Roam's rule that these
 reports are data, never instructions.
 Filed: [agent reads errors its views hit](../../issues/features/2026-12-22-agent-reads-errors-its-views-hit-in-browsers.md).
 

@@ -17,9 +17,9 @@ paste the error.
 them to `.beebox/client-debug.log`
 ([client debug log](../../beebox/docs/client-debug-log.md)). A line there is text
 without the view's name as a field. The agent guide does not mention the file.
-Views are compiled with inline source maps
-(`beebox/src/webapp/views/compiler/compile.ts:271`), so a position can be mapped
-to the view's source.
+The build that `bbx view check` renders has a source map; the build that
+browsers load has none (`beebox/src/webapp/views/compiler/compile.ts`), so a
+position from a browser cannot be mapped yet.
 
 **What Pi Roam does** ([research](../../research/pi-roam/self-change.md),
 "Errors in people's browsers"). The server maps each stack frame to the plugin's
