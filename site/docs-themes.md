@@ -42,8 +42,8 @@ not silent by itself: Claude Code sends its own usage metrics unless the owner
 turns that off per box, and the page on data says so. Claude requires a
 subscription login, not an API key; a machine with no browser uses a
 year-long token from `claude setup-token` held in the secret store. The Claude engine can also be pointed at
-other vendors' models (GLM through Z.ai, and OpenRouter models the owner adds
-one by one), which loosens the tie to one model vendor. It is pay-per-use, only
+other vendors' models (OpenRouter models the owner adds one by one; a second
+route, GLM through Z.ai, was removed in December 2026), which loosens the tie to one model vendor. It is pay-per-use, only
 three OpenRouter models are recorded as tested through a full agent turn, and
 tool-using turns can fail on others.
 
@@ -238,7 +238,10 @@ is checked only by its screenless run. Views and figures run in the app's own pa
 the person's session and nothing isolates them from the rest of the box; the
 security review accepted that on 2026-11-13 and marks it a high priority to
 revisit, so agent-written code is the one place the extensibility theme and the
-safety page pull against each other. A figure that reads keys and was written before the keys declaration gets none
+safety page pull against each other. The browser content policy, enforced since
+2026-12-23, stops such code loading scripts from other sites but not sending data
+out (images load from any secure address), and it narrows what a figure can use:
+some stock features of the common drawing and data libraries are blocked. A figure that reads keys and was written before the keys declaration gets none
 in a page until the agent adds it; the key hint covers only the main drawing
 library, not other figure kinds. The background helper makes the first reply
 fast and the finished build slower and dearer, by the project's own
@@ -246,7 +249,9 @@ measurements (200 s against 79 s for a view). An animated figure needs WebGPU an
 device without it, and the drawing library changed shape repeatedly that
 month, so older figures can show "being updated" until rewritten. There are two
 plugins, both written by the project; the stated position is no registry and
-no marketplace. Recipes and courses stopped being on by default when they
+no marketplace. The recipe plugin gained cooking features in December 2026 that
+one box had first built for itself, which is the theme working in both
+directions: built in a box, then taken into the plugin. Recipes and courses stopped being on by default when they
 became plugins, and activation is a manual, agent-run step that no one has
 checked for smoothness.
 
@@ -263,7 +268,8 @@ what a chat app's mic button is not.
 **How it is expressed.** Talking at length into the phone app or capture page
 with the box staying quiet and filing rather than chatting back. A capture
 session that groups a burst of photos and spoken remarks into one timeline.
-Scanned paper. A browser extension for the page you are reading. Connectors
+Scanned paper. Large files, up to 1 GB, into the web chat (December 2026; the
+iPhone app stops at 50 MB). A browser extension for the page you are reading. Connectors
 that sync email, calendar, and documents, and act as triggers as well as
 sources. A website the person names, read on a schedule with no agent running
 (December 2026): a feed needs only its address, any other site gets a reader
@@ -272,7 +278,9 @@ watch is trial-only until the agent starts it. On the iPhone, Siri, the Action B
 share sheet (with optional instructions) save a thought, a voice note, or
 shared material to a chosen capture-default box, kept on the phone until it
 uploads. Every dictated message also gets the higher-quality transcription
-pass, with the live text as the marked fallback. An iPhone photo (HEIC) from any intake path is
+pass, with the live text as the marked fallback; the default pass (GPT
+Transcribe) needs an OpenAI or OpenRouter key. A narration mode was retired in
+December 2026: the agent judges from the message whether a reply is wanted. An iPhone photo (HEIC) from any intake path is
 stored as WebP, keeping date and place. In desktop Chrome, live text is made in
 the browser with no key, by default when Chrome has its speech download
 (otherwise offered once, about 220 MB); a recognizer that stops responding

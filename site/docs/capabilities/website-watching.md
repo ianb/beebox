@@ -17,7 +17,8 @@ site on a schedule by itself.
   and keeps what it read, including what changed between reads and how long ago
   each thing was last seen. A read where nothing changed makes no model call.
 - Tells you when something you named appears, changes, disappears, or comes
-  back, through the box's usual notifications. It can instead write a card or a
+  back, through the box's usual notifications. Something counts as gone only
+  after two reads miss it. It can instead write a card or a
   calendar entry, or send one roundup instead of one message per change.
 - Reminds you ahead of a date on the page ("two days before these are due").
 - Follows a blog or news site that publishes a feed with no setup beyond the
