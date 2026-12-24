@@ -36,6 +36,7 @@ if (failed.length > 0) {
   failed = await failedChecks();
 }
 
+// The scheduler sets this for `bin/schedules run --dry-run`; a schedule script has no env module.
 if (process.env["SCHEDULE_DRY_RUN"] === "1") {
   console.log(failed.length === 0 ? "[doctor] every check passes" : `[doctor] would alert: ${failed.map((check) => check.name).join(", ")}`);
   process.exit(0);
