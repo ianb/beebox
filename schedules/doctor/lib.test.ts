@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { conditionOf, DoctorReportError, parseReport } from "./lib.js";
 
-test("only failed checks are reported, with their remedy", () => {
+test("failed checks are reported with their remedy, except the scheduler's own", () => {
   const stdout = JSON.stringify({
     ok: false,
     checks: [
       { name: "pnpm", ok: true, detail: "10.26.2", remedy: null },
       { name: "Production disk", ok: false, detail: "2.0 GiB free", remedy: "free disk space" },
+      { name: "Schedules tick", ok: false, detail: "last tick 61 min ago", remedy: "reinstall" },
     ],
   });
   assert.deepEqual(parseReport({ stdout, stderr: "" }), [{ name: "Production disk", detail: "2.0 GiB free", remedy: "free disk space" }]);

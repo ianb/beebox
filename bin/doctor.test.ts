@@ -260,7 +260,7 @@ function deployRun(changed: string, extra: Record<string, CommandResult>): RunCo
     [GIT_COMMON]: ok("/checkouts/beebox/.git\n"),
     "cat /checkouts/beebox/beebox/deploy/.last-deployed-sha": ok("aaaaaaaaaa\n"),
     "git rev-parse main": ok("bbbbbbbbbb\n"),
-    "git diff --name-only --no-renames aaaaaaaaaa..main": ok(changed),
+    "git diff -z --name-only --no-renames aaaaaaaaaa..main": ok(changed),
     "git rev-list --count aaaaaaaaaa..main": ok("2\n"),
     "/checkouts/beebox/beebox/deploy/deploy-target.sh ssh-target": ok("deploy@server\n"),
     ...extra,
@@ -269,10 +269,10 @@ function deployRun(changed: string, extra: Record<string, CommandResult>): RunCo
 
 test("checkDeployCurrency fails only for undeployed changes that ship", async () => {
   const check = (run: RunCommand) => checkDeployCurrency({ run, fileExists: () => true });
-  assert.equal((await check(deployRun("issues/bugs/a.md\nbin/land\n", {}))).ok, true);
-  assert.equal((await check(deployRun("issues/bugs/a.md\nbeebox/src/lib/csp.ts\n", {}))).ok, false);
+  assert.equal((await check(deployRun("issues/bugs/a.md\0bin/land\0", {}))).ok, true);
+  assert.equal((await check(deployRun("issues/bugs/a.md\0beebox/docs/box/Café.md\0", {}))).ok, false);
   const deploying = { "cat /checkouts/beebox/.deploy-checkout.lock/pid": ok("42\n"), "ps -p 42": ok("42\n") };
-  assert.match((await check(deployRun("beebox/src/lib/csp.ts\n", deploying))).detail, /a deploy is running/);
+  assert.match((await check(deployRun("beebox/src/lib/csp.ts\0", deploying))).detail, /a deploy is running/);
 });
 
 // ─── Aggregate runner + output shapes ──────────────────────────────────────

@@ -265,8 +265,8 @@ export async function checkDeployCurrency(deps: Pick<DoctorDeps, "run" | "fileEx
   if (deployedSha === "" || headSha === "") return pass(name, "could not resolve both shas — skipped");
   if (deployedSha === headSha) return pass(name, `main ${headSha.slice(0, 8)} is live`);
 
-  const changed = await deps.run("git", ["diff", "--name-only", "--no-renames", `${deployedSha}..main`]);
-  if (changed.code === 0 && !touchesDeployedPath(changed.stdout.split("\n"))) {
+  const changed = await deps.run("git", ["diff", "-z", "--name-only", "--no-renames", `${deployedSha}..main`]);
+  if (changed.code === 0 && !touchesDeployedPath(changed.stdout.split("\0"))) {
     return pass(name, `${deployedSha.slice(0, 8)} is live; nothing that ships has changed since`);
   }
   const pid = (await deps.run("cat", [path.join(mainRoot, ".deploy-checkout.lock", "pid")])).stdout.trim();

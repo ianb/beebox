@@ -13,6 +13,12 @@ export interface FailedCheck {
   remedy: string;
 }
 
+/**
+ * Doctor's check of the scheduler itself. This job runs only when the scheduler
+ * does, and a long job earlier in the same tick makes the heartbeat look old.
+ */
+const SCHEDULER_CHECK = "Schedules tick";
+
 export class DoctorReportError extends Error {
   constructor(readonly output: string) {
     super(`bin/doctor.ts --json did not print a report: ${output}`);
@@ -32,7 +38,7 @@ export function parseReport(output: { stdout: string; stderr: string }): FailedC
   const report = reportSchema.safeParse(json);
   if (!report.success) throw new DoctorReportError(report.error.message);
   return report.data.checks
-    .filter((check) => !check.ok)
+    .filter((check) => !check.ok && check.name !== SCHEDULER_CHECK)
     .map((check) => ({ name: check.name, detail: check.detail, remedy: check.remedy ?? "none given" }));
 }
 
