@@ -5,7 +5,7 @@
  * pipeline pasted images use — so it lands as a `[imageN]` token, downscaled by
  * the shared 1920px path, no extra resize here. It routes like any other added
  * file (`file-routing.ts`): with the composer's inline photos already at the
- * limit, the grab joins a bulk batch instead of inlining.
+ * limit, the grab is uploaded as a file instead of inlining.
  *
  * Self-contained like ShareLocationMenuItem: it feature-detects (renders
  * nothing where getDisplayMedia is unavailable, e.g. mobile) and owns its own

@@ -45,7 +45,7 @@ export async function resumeStagingSessions(deps: {
     const session = await readStagingSession({ boxRoot, id });
     if (session === null) continue;
 
-    // Exhaustive over `kind` so a future fourth kind fails to compile here
+    // Exhaustive over `kind` so a future third kind fails to compile here
     // until this decides how it resumes.
     switch (session.kind) {
       case "capture":
@@ -55,9 +55,6 @@ export async function resumeStagingSessions(deps: {
           console.error(`[capture] Resume of staged capture ${id} failed:`, err);
           void markCapturePreparationFailed({ boxRoot, id, eventBus, reason: capturePreparationReason(err) });
         });
-        continue;
-      case "bulk":
-        // Bulk-upload sessions resume through their own path (`resumeBulkSessions`).
         continue;
       case "voice":
         if (session.voice === undefined) continue;

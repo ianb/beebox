@@ -17,7 +17,6 @@ import { createFakeChatBackend } from "../../../../src/services/claude-chat/core
 import { plainTestPrompt } from "../../../helpers/chat-session-spawner-helpers.js";
 import { appendHistory, setMostActive } from "../../../../src/core/chat/session/history.js";
 import { resolveCaptureDeliveryTarget } from "../../../../src/core/capture/prepare/deliver.js";
-import { resolveBulkDeliveryTarget } from "../../../../src/core/bulk-upload/worker/deliver.js";
 
 const COINED = "33333333-4444-4555-8666-777777777777";
 const OTHER = "88888888-9999-4aaa-8bbb-cccccccccccc";
@@ -84,32 +83,4 @@ void test("The binding is captured at reserve time — nothing else carries it, 
     sessionId: "33333333-4444-4555-8666-777777777777",
     contextDir: "_content/recipes",
   });
-});
-
-// ## A bulk batch reaches a reserved chat, and still never falls back
-//
-// Bulk keeps its rule: a batch either reaches the chat it was launched from or
-// stays retryable. Reservations add a way to *be* that chat, not a fallback.
-void test("Bulk keeps its rule:", async (t) => {
-  t.teardown(async () => {
-    try {
-      registry.shutdown();
-      await box.cleanup();
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  const box = await makeTmpBox();
-  const registry = makeRegistry(box);
-  await appendHistory(box.root, { sessionId: OTHER });
-  await setMostActive(box.root, OTHER);
-  await registry.reserve({ sessionId: COINED, contextDir: null, seedFeatures: {} });
-
-  const reserved = await resolveBulkDeliveryTarget({ boxRoot: box.root, registry, targetSessionId: COINED, contextDir: "" });
-  t.check(reserved?.sessionId, "33333333-4444-4555-8666-777777777777");
-
-  // An id that is neither reserved nor known is still the broken-invariant `null`,
-  // not somebody else's chat:
-
-  t.check(await resolveBulkDeliveryTarget({ boxRoot: box.root, registry, targetSessionId: "44444444-5555-4666-8777-888888888888", contextDir: "" }), null);
 });

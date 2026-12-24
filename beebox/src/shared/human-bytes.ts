@@ -1,8 +1,7 @@
 /**
  * Compact human byte-size formatting (`112 MB`, `4.2 KB`, `936 B`).
  *
- * One definition shared by the bulk-upload batch card body, the `<upload>`
- * wrapper's `bytes` attribute, and anywhere else a terse size label is wanted.
+ * One definition for everywhere a terse size label is wanted.
  * Binary units (1024-based), one decimal below 10, rounded above.
  */
 

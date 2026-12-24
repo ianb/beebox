@@ -11,7 +11,6 @@ import { createMemoryHistory, createRootRoute, createRoute, createRouter, Router
 import { CaptureChip } from "../../../src/components/chat/CaptureChip.js";
 import { UploadChip } from "../../../src/components/chat/user-message/UploadChip.js";
 import { parseCaptureWrapper } from "../../../src/components/chat/capture-message.js";
-import { parseUploadWrapper } from "../../../src/components/chat/user-message/upload-message.js";
 
 globalThis.React = React;
 
@@ -32,7 +31,6 @@ void test("a capture chip encodes # and % in the document path", async (t) => {
 });
 
 void test("an upload chip encodes # and % in the document path", async (t) => {
-  const model = parseUploadWrapper('<upload doc="_content/50% plan.doc.card" files="2" bytes="1 MB" failed="0">\nsummary\n</upload>');
-  if (model === null) return t.fail("upload wrapper did not parse");
+  const model = { doc: "_content/50% plan.doc.card", files: 2, bytes: "1 MB", failed: 0, note: "", summary: "summary" };
   t.check(await hrefOf(React.createElement(UploadChip, { model })), "/test1/views/_content/50%25%20plan.doc.card");
 });

@@ -64,7 +64,7 @@ export function uncoveredAnnexedPaths(annexedPaths: string[]): string[] {
 }
 
 /**
- * Is this path inside a bulk-upload batch's attach scope? Mirrors
+ * Is this path inside an old bulk-upload batch's attach scope? Mirrors
  * `BULK_BATCH_ATTACH_PATTERN` (a `upload-*.attach` segment) and its legacy
  * twin (a `*.upload-batch.attach` segment).
  */

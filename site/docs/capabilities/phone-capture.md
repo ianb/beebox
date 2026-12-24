@@ -91,5 +91,4 @@ describe an Android app.
 [../reference/cards/capture-session.md](../reference/cards/capture-session.md),
 [../reference/cards/image.md](../reference/cards/image.md),
 [../reference/cards/audio.md](../reference/cards/audio.md),
-[../reference/cards/upload-batch.md](../reference/cards/upload-batch.md),
 [../contracts/mobile-contract.md](../contracts/mobile-contract.md)

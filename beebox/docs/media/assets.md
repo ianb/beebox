@@ -82,8 +82,8 @@ Two deliberate exceptions:
   references. It joins the annex when an agent files it with `bbx mv`. A
   `bbx health` warning fires if anything sits there longer than 7 days — that
   window is the one place box content has no second record.
-- **Bulk upload batches** carry a batch-local `.gitattributes` setting
-  `annex.largefiles=anything`, because a batch really does hold arbitrary
+- **Old bulk upload batches** (removed 2026-12-23; folders survive in trash) carry a batch-local `.gitattributes` setting
+  `annex.largefiles=anything`, because a batch could hold arbitrary
   types. Control files are exempted. That file needs a partner: `largefiles` is
   consulted only for paths the filter-process sees, so `.git/info/attributes`
   carries non-extension lines putting batch scopes on the filter's path:
@@ -127,7 +127,7 @@ as much a stand-in as a `SHA256E` one.
 | `annex.largefiles` | rendered from `ASSET_EXTENSIONS` | `git annex config` | **yes** |
 | `annex.thin` | `false` | `git config` | **no** |
 | `numcopies` | 1 | `git annex numcopies` | yes |
-| `.git/info/attributes` | rendered from `ASSET_EXTENSIONS` + the bulk-batch scope | repository file | **no** |
+| `.git/info/attributes` | rendered from `ASSET_EXTENSIONS` + the old bulk-batch scope | repository file | **no** |
 
 `.git/info/attributes` is which paths git hands to the git-annex
 filter-process. `git annex init` writes `* filter=annex` there — the whole

@@ -1,6 +1,6 @@
 ---
 title: "Remove bulk upload; the iPhone attaches photos to the message"
-status: active
+status: partial
 workstream: code-accounting-survey
 issues:
   - ../../../issues/closed/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md
@@ -13,12 +13,14 @@ its own routes, staging, worker, card type and chat message. The web stopped
 doing this in September. This plan makes the iPhone do what the web does, then
 removes the pipeline.
 
-**State on 2026-12-23.** Tracks 1 and 2 are done: the iPhone attaches a large
-pick to the message
+**State on 2026-12-23.** All three tracks are done and landed: the iPhone
+attaches a large pick to the message
 ([NativeComposerView.swift](../../../ios-app/BeeBox/Views/NativeComposerView.swift))
-and has one send check. It has not been tried on a real phone. Track 3 is still
-to do: the server still accepts bulk uploads, on purpose, until the new build is
-on every phone in use.
+and has one send check, and the server no longer accepts batches. It has not
+been tried on a real phone. A phone on an older build gets a 404 when it picks
+more than three photos, and keeps the text. Still to do: the phone trial, and
+the walk that picks more than three photos on the web (see "What will hold this
+after it ships").
 
 **Issues addressed:**
 `issues/closed/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md`,
@@ -30,12 +32,12 @@ moot on the web) and the bulk half of
 
 What a person sees on the iPhone when they pick, say, 20 photos:
 
-- **Today:** the photos upload at once, a status line counts them, and the box
+- **Before:** the photos upload at once, a status line counts them, and the box
   gets a message of its own. Whatever text was typed goes with it. They cannot
   pick, look, and then write.
 - **After:** 20 attachment chips appear on the message they are writing, each
   with its progress and a retry. They write, then send. It works in a new chat,
-  where today it answers "Send a message first, then add these photos."
+  where before it answered "Send a message first, then add these photos."
 
 Three or fewer still go inline, where the agent sees the pictures directly.
 
@@ -130,27 +132,24 @@ land alone.
 Of the 8 `upload-batch` cards in production, 7 were already in the box's trash. The
 agent filed the last one, with the boxholder's yes: it had asked "Should I go
 ahead?" in October and nobody answered, and the weekly reminder does not reach a
-closed chat. Three staging sessions remain (one failed, two abandoned); every
-photo in them is already in the box. Track 3's drain settles them.
+closed chat. Track 3 settled the three staging sessions that were left.
 
-### Track 3: the server stops accepting batches
+### Track 3: the server stops accepting batches (done 2026-12-23)
 
-After the new build is on every phone in use.
-
-- **Drain first:** refuse new batches, keep the reader and worker, and list every
-  bulk staging session on every box (read-only). Settle each by hand: open and
-  abandoned, delivering but never landed, and failed ones do not clear by
-  waiting. Delete the `"bulk"` kind only when none is left, because a leftover
-  becomes a file the shared store cannot read.
-- **Remove:** `routes/bulk-upload/` and its registration in
+- **Drained 2026-12-23:** the three leftover staging sessions were deleted with
+  the boxholder's yes, after checking that each photo is a live file in the box.
+  All 8 old cards are in the trash. A second check
+  right before landing found no `"bulk"` sessions.
+- **Removed:** `routes/bulk-upload/` and its registration in
   `server-box-scope.ts`, `core/bulk-upload/`, `staging-stream.ts`, the `"bulk"`
   cases in the staging store and in `capture/resume.ts`,
   `schemas/upload-batch.tsx`, the `<upload>` paragraph in the chat prompt, three
   knowledge audits, the two capture tests' use of these modules, and
   `mobile-contract.md` §5.6, rows U1 to U6 and the exception in §8.
 - **Keep, so old chats still read well:** the decoder in
-  `shared/delivered-user-message.ts` and `UploadChip.tsx`. The writer and
-  `parseUploadWrapper` go.
+  `shared/delivered-user-message.ts` and `UploadChip.tsx`. The builder and
+  `parseUploadWrapper` go; the codec keeps its serializer because its round-trip
+  test needs one per kind.
 - **Keep while old batch folders exist, trash included:** the `.gitattributes`
   patterns in `lib/asset-extensions.ts` and the matching check in
   `core/annex/info-attributes.ts`.
@@ -211,14 +210,16 @@ phone trial will show whether that is comfortable.
 
 ## Knowledge audits
 
-No new concept. Three bulk-upload audits are deleted.
+No new concept. Three bulk-upload audits were deleted and not replaced.
 
 ## What will hold this after it ships
 
-Swift tests for the send gate, the import, the queue and the routing rule, a
-walk that picks more than three photos on the web and checks that all arrived
-(B-inventory gains two photos), and
-`mobile-contract.md` §8, which then has one rule for both surfaces.
+Swift tests for the send gate, the import, the queue and the routing rule, and
+`mobile-contract.md` §8, which has one rule for both surfaces.
+
+Not yet written: a walk that picks more than three photos on the web and checks
+that all arrived. The B-inventory journey still has two photos; it needs two
+more.
 
 ## Implementation order
 

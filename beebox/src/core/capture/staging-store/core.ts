@@ -22,18 +22,18 @@ import { StagingPathError, StagingSessionGoneError, StagingSessionNotOpenError }
 import { M4ASegmentFileCountError, StagingAudioFormatMismatchError, type CaptureAudioFormat } from "../audio-format.js";
 import { readStagingSession, writeStagingSession } from "../staging-manifest-io.js";
 import {
-  stagingBaseDir, stagingSessionDir, isCaptureSession, isBulkSession, isVoiceSession,
+  stagingBaseDir, stagingSessionDir, isCaptureSession, isVoiceSession,
   type StagingSession, type StagingSessionState, type StagingSessionKind, type StagingSegment,
-  type StagingPhoto, type StagingFile, type StagingBulkItem, type StagingBulkFailedItem,
+  type StagingPhoto, type StagingFile,
   type StagingVoice, type VoiceHqState, type VoiceHandoff, type HqFailure, type VoiceHqResult,
 } from "../staging-schema.js";
 import { isWithin } from "../../../lib/box-containment.js";
 
 export {
   readStagingSession, writeStagingSession, stagingBaseDir, stagingSessionDir,
-  isCaptureSession, isBulkSession, isVoiceSession,
+  isCaptureSession, isVoiceSession,
   type StagingSession, type StagingSessionState, type StagingSessionKind, type StagingSegment,
-  type StagingPhoto, type StagingFile, type StagingBulkItem, type StagingBulkFailedItem,
+  type StagingPhoto, type StagingFile,
   type StagingVoice, type VoiceHqState, type VoiceHandoff, type HqFailure, type VoiceHqResult,
 };
 
@@ -70,16 +70,13 @@ export function resolveStagedFile(opts: { boxRoot: string; id: string; filename:
 
 /**
  * Create a staging session. `kind` defaults to `"capture"` (the recorded
- * photo/voice-memo batch); pass `kind: "bulk"` plus an initial `expectedItems`
- * registry for a bulk file-upload batch (`plan:bulk-file-upload`),
- * whose finalize path reads `files` + `expectedItems` rather than the capture
- * media arrays; pass `kind: "voice"` plus `targetSessionId` for a chat voice
+ * photo/voice-memo batch); pass `kind: "voice"` plus `targetSessionId` for a chat voice
  * recording (`plan:resilient-voice-recording`).
  *
  * `id` lets a caller supply the session id up front — the voice route's
  * idempotent client-generated id (a resumed browser must be able to name the
- * recording it already started before the box confirms it exists). Capture and
- * bulk sessions keep server-assigned ids and never pass this.
+ * recording it already started before the box confirms it exists). Capture
+ * sessions keep server-assigned ids and never pass this.
  */
 export async function createStagingSession(opts: {
   boxRoot: string;
@@ -87,9 +84,6 @@ export async function createStagingSession(opts: {
   createdBy: string | null;
   kind?: StagingSessionKind;
   id?: string;
-  expectedItems?: StagingBulkItem[];
-  /** Box-relative target-chat context dir (bulk sessions only). */
-  contextDir?: string;
 }): Promise<StagingSession> {
   const { boxRoot, targetSessionId, createdBy } = opts;
   const kind = opts.kind ?? "capture";
@@ -109,10 +103,6 @@ export async function createStagingSession(opts: {
     files: [],
     totalBytes: 0,
   };
-  if (kind === "bulk") {
-    session.expectedItems = opts.expectedItems ?? [];
-    if (opts.contextDir !== undefined) session.contextDir = opts.contextDir;
-  }
   if (kind === "voice") {
     session.voice = {
       targetSessionId,
@@ -123,36 +113,6 @@ export async function createStagingSession(opts: {
   }
   await writeStagingSession({ boxRoot, session });
   return session;
-}
-
-/**
- * Append to a bulk session's predeclared item registry (items may be registered
- * while the picker still streams). Idempotent per `id`: an item whose `id` is
- * already registered updates in place rather than duplicating.
- */
-export async function registerBulkItems(opts: {
-  boxRoot: string;
-  id: string;
-  items: StagingBulkItem[];
-}): Promise<void> {
-  const { boxRoot, id, items } = opts;
-  await mutateSession({
-    boxRoot,
-    id,
-    mutate: (session) => {
-      // Registration is a mutation of the batch; the seal freezes it. Assert
-      // `open` under the lock so a finalize racing this append can't slip an item
-      // into a sealed registry (the route pre-checks, this is the barrier).
-      if (session.state !== "open") throw new StagingSessionNotOpenError(id, session.state);
-      const registry = session.expectedItems ?? [];
-      for (const item of items) {
-        const existing = registry.findIndex((r) => r.id === item.id);
-        if (existing !== -1) registry[existing] = item;
-        else registry.push(item);
-      }
-      session.expectedItems = registry;
-    },
-  });
 }
 
 /**
@@ -297,20 +257,17 @@ export interface AddFileParams {
   uploadedAt: string;
   originalName: string;
   mimeType: string;
-  /** Predeclared bulk-registry item id this file fulfills (bulk sessions only). */
-  itemId?: string | undefined;
   buffer: Buffer;
 }
 
 export async function addFile(params: AddFileParams): Promise<void> {
-  const { boxRoot, id, filename, uploadedAt, originalName, mimeType, itemId, buffer } = params;
+  const { boxRoot, id, filename, uploadedAt, originalName, mimeType, buffer } = params;
   await mutateSession({
     boxRoot,
     id,
     media: { filename, buffer },
     mutate: (session) => {
       const file: StagingFile = { filename, uploadedAt, originalName, mimeType };
-      if (itemId !== undefined) file.itemId = itemId;
       session.files.push(file);
     },
   });
@@ -372,20 +329,14 @@ export interface SealResult {
  * (Track 5) uses it so a session that raced into `failed:*` between the sweep's
  * list and its seal is NOT auto-retried (the plan bars auto-retrying failures).
  * `partial: true` marks the session partial as part of the same atomic seal.
- * `failedItems` and `note` (bulk only) are persisted IN the same CAS write, so
- * the seal, the uploader's failed-item report, and the user's introduction are
- * one atomic mutation (no crash window in which a resume could rebuild the batch
- * without them).
  */
 export async function sealStagingSession(opts: {
   boxRoot: string;
   id: string;
   partial?: boolean;
   requireOpen?: boolean;
-  failedItems?: StagingBulkFailedItem[] | undefined;
-  note?: string | undefined;
 }): Promise<SealResult> {
-  const { boxRoot, id, partial, requireOpen, failedItems, note } = opts;
+  const { boxRoot, id, partial, requireOpen } = opts;
   return withStagingLock(id, async () => {
     const session = await readStagingSession({ boxRoot, id });
     if (!session) throw new StagingSessionGoneError(id);
@@ -394,8 +345,6 @@ export async function sealStagingSession(opts: {
     if (!fireEligible) return { sealed: false, alreadySealed: true };
     session.state = "sealed";
     if (partial === true) session.partial = true;
-    if (failedItems !== undefined) session.failedItems = failedItems;
-    if (note !== undefined) session.note = note;
     session.lastActivityAt = getBoxTimeISO(boxRoot);
     await writeStagingSession({ boxRoot, session });
     return { sealed: true, alreadySealed: false };

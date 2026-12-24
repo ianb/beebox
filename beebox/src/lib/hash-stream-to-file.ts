@@ -4,15 +4,15 @@
  *
  * This exists because Fastify's `bodyLimit` does NOT meter a passthrough
  * content-type parser: a route that hands `request.raw` straight to disk sees
- * unbounded bytes unless it counts them itself. Both upload paths that stream
- * raw bodies (bulk-upload staging and scan-upload quarantine) share this one
+ * unbounded bytes unless it counts them itself. Every upload path that streams
+ * a raw body (scan upload, quick capture, card submissions) shares this one
  * metered writer rather than each re-deriving the async-generator idiom.
  *
  * The limit is enforced mid-flight — a runaway body is aborted the moment it
  * crosses `maxBytes`, before the whole thing lands — and the partial file is
  * removed on any failure, so a caller never has to clean up after a throw.
  *
- * The written file is fsynced before this returns: both callers hand the client
+ * The written file is fsynced before this returns: callers hand the client
  * a durable-sounding answer immediately afterwards.
  */
 

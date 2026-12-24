@@ -2,10 +2,8 @@
  * Deliver a first-class user message into a chat session.
  *
  * The generic resolve→emit `chat-user-message`→busy?enqueue:send core shared by
- * capture delivery (`core/capture/deliver.ts`) and bulk-upload delivery
- * (`core/bulk-upload/deliver.ts`). Each caller keeps its own wrapper builder and
- * target resolution (capture may fall back to the most-active session; bulk
- * never does) and maps {@link UserMessageDeliveryError} to its own retryable
+ * capture, calls and triggers. Each caller keeps its own wrapper builder and
+ * target resolution (capture may fall back to the most-active session) and maps {@link UserMessageDeliveryError} to its own retryable
  * failure state; this module owns only the session plumbing they share.
  *
  * Modeled on the self-note route's resolve-target → busy? enqueue : send shape
@@ -42,7 +40,7 @@ export class UserMessageDeliveryError extends Error {
  * A resolved delivery destination — computed by the caller before cards are
  * written so placement and delivery agree, and persisted so a retry reuses it.
  * `sessionId === null` means "no existing chat resolved; create a fresh session
- * at delivery time" (capture's deep-link case; bulk never passes null).
+ * at delivery time" (capture's deep-link case).
  */
 export interface DeliveryTarget {
   sessionId: string | null;
@@ -60,8 +58,8 @@ export interface DeliverUserMessageResult {
  * target chat's transcript? Used on a mid-delivery resume to avoid re-sending a
  * message whose `send()` resolved before the `delivered` marker was persisted.
  * `marker` is any bare, unique substring of the message a caller already knows
- * is in the transcript — capture/bulk pass their card's doc path (unique per
- * batch/capture: it carries the staging id + timestamp). A bare substring match on the
+ * is in the transcript — capture passes its card's doc path (unique per
+ * capture: it carries the staging id + timestamp). A bare substring match on the
  * JSONL is a reliable landed-signal — bare, not `attr="…"`, because the
  * transcript stores the message as a JSON string where the wrapper's quotes are
  * backslash-escaped. A `null` session (a fresh session that never got an id
@@ -157,10 +155,10 @@ export async function deliverUserMessage(opts: {
   eventBus: EventBus;
   wireSession?: ((session: ChatSession) => void) | undefined;
   target: DeliveryTarget;
-  /** The wrapper message body (`<capture>`, `<upload>`, …). */
+  /** The wrapper message body (`<capture>`, `<call>`, …). */
   message: string;
   onSessionResolved?: ((sessionId: string) => void | Promise<void>) | undefined;
-  /** Console-log prefix for this delivery kind (e.g. "capture", "bulk"). */
+  /** Console-log prefix for this delivery kind (e.g. "capture"). */
   logPrefix?: string;
   /** Called once the message is admitted (queued, or past the session's readiness checks), before a cold engine start; a caller holding a lock can release it here. */
   onAdmitted?: (() => void) | undefined;
@@ -209,7 +207,7 @@ export async function deliverUserMessage(opts: {
     });
   };
 
-  // Capture and upload wrappers are composed by beebox around names and
+  // Delivered wrappers are composed by beebox around names and
   // transcripts, not typed at the composer.
   const input = { text: message, clientComposed: true as const };
   if (session.isBusy()) {

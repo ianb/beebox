@@ -14,7 +14,7 @@
  *    gives real bytes-sent.
  *
  * The body goes up as `application/octet-stream` (the `raw-body-v1` encoding
- * the capture and bulk routes advertise), not multipart — one less framing
+ * the capture routes advertise), not multipart — one less framing
  * layer, and the server buffers it directly.
  */
 

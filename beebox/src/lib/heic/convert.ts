@@ -18,7 +18,7 @@ import { errorMessage } from "../../shared/error-guards.js";
 import { withWebpMetadata } from "./webp-container.js";
 
 /** Header bytes read to classify: enough for an `ftyp` box with a long compatible-brand list. */
-export const HEIF_SNIFF_BYTES = 256;
+const HEIF_SNIFF_BYTES = 256;
 /** Brands that name AV1-coded HEIF: an AVIF, which sharp reads, is never a HEIC. */
 const AVIF_BRANDS: ReadonlySet<string> = new Set(["avif", "avis"]);
 /** Brands that name HEVC-coded HEIF. The generic `mif1`/`msf1`/`miaf` also cover AVIF. */
@@ -66,7 +66,7 @@ async function sharpModule(): Promise<typeof Sharp> {
 }
 
 /** sharp's reading of a HEIF header, or null when it cannot parse one. */
-async function heifMetadata(input: Uint8Array | string): Promise<Metadata | null> {
+async function heifMetadata(input: Uint8Array): Promise<Metadata | null> {
   const sharp = await sharpModule();
   try {
     // `unlimited` lifts libheif's security limits, among them 16 references in
@@ -81,19 +81,12 @@ async function heifMetadata(input: Uint8Array | string): Promise<Metadata | null
 
 /** Decide from the bytes alone whether `bytes` is a HEIC to convert. */
 export async function classifyHeif(bytes: Uint8Array): Promise<HeifClass> {
-  return classifyHeifSource({ head: bytes.subarray(0, HEIF_SNIFF_BYTES), source: bytes });
-}
-
-/**
- * {@link classifyHeif} for bytes not in memory: `head` is the file's first
- * bytes and `source` its path, which sharp reads only as far as the header.
- */
-export async function classifyHeifSource({ head, source }: { head: Uint8Array; source: Uint8Array | string }): Promise<HeifClass> {
+  const head = bytes.subarray(0, HEIF_SNIFF_BYTES);
   if (!hasFtypBox(head)) return "other";
   // sharp has reported an AV1 image under a generic major brand as `hevc`; the brand is unambiguous.
   const brands = ftypBrands(head);
   if (brands.some((brand) => AVIF_BRANDS.has(brand))) return "other";
-  const metadata = await heifMetadata(source);
+  const metadata = await heifMetadata(bytes);
   if (metadata === null) return isHeifHeader(head) || brands.some((brand) => HEVC_BRANDS.has(brand)) ? "heic-candidate" : "other";
   return metadata.format === "heif" && metadata.compression === "hevc" ? "heic-candidate" : "other";
 }

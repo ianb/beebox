@@ -8,7 +8,7 @@
 // bytes elsewhere — the same shape `/api/files/` uses), never a 200 serving
 // pointer text as an image.
 //
-// Like `test/core/bulk-upload/prepare.annex.test.ts` this exercises a **real** git-annex repository;
+// This exercises a **real** git-annex repository;
 // where git-annex is not installed the assertions degrade to a recorded skip.
 
 import { test } from "tap";
