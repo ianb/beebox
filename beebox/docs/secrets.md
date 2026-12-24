@@ -389,8 +389,9 @@ fallbacks it used to reach for `mistral`, `deepgram`, `openai`,
 `openai-thinking`, and `gemini`. `bbx health` still flags any surviving
 `_config/connectors/*.secret.json` as a warning (`legacy-secret-files`),
 because a file that still exists is a live credential sitting in the agent's
-own working directory even though nothing reads it anymore — store its value with
-`bbx secrets set` and grant it to the box, then delete the file.
+own working directory even though nothing reads it anymore — grant the box the
+key from the store, then delete the file. Use `bbx secrets set` only if the store
+has no entry for it: `set` replaces the value for every box that holds the grant.
 
 Tests get an isolated store automatically: `makeTmpBox()` points
 `BBX_SECRETS_FILE` at a throwaway file unless the test set one itself, so a

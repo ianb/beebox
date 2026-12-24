@@ -38,7 +38,7 @@ void test("on a unit host, the Google token is moved and an API-key file is migr
   await t.check(legacySecretFilesCheck(box.root), {
     name: "legacy-secret-files",
     ok: false,
-    message: "Legacy secret file — store each key with `bbx secrets set`, grant it to this box, then delete: _config/connectors/openai.secret.json. "
+    message: "Legacy secret file — grant this box the key from the machine store (`bbx secrets set` only if the store has none; it replaces the value for every box), then delete: _config/connectors/openai.secret.json. "
       + `Google token in the box tree — copy _config/connectors/google.secret.json to ${home}/.config/beebox/google-tokens.json (as the box's user), then delete the in-tree file`,
     severity: "warning",
   });
@@ -48,6 +48,6 @@ void test("on a unit host, the Google token is moved and an API-key file is migr
   await mkdir(path.join(home, ".config", "beebox"), { recursive: true });
   await writeFile(path.join(home, ".config", "beebox", "google-tokens.json"), "{}");
   await t.check((await legacySecretFilesCheck(box.root)).message,
-    "Legacy secret file — store each key with `bbx secrets set`, grant it to this box, then delete: _config/connectors/openai.secret.json. "
+    "Legacy secret file — grant this box the key from the machine store (`bbx secrets set` only if the store has none; it replaces the value for every box), then delete: _config/connectors/openai.secret.json. "
       + `Google token copy in the box tree — ${home}/.config/beebox/google-tokens.json already holds the grant; delete _config/connectors/google.secret.json`);
 });

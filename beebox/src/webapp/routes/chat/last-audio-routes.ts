@@ -140,7 +140,7 @@ export function registerChatLastAudioRoutes(ctx: ChatRoutesContext): void {
         return reply.status(404).send({
           error: "no-audio",
           message:
-            "No recording is cached for this message — it was typed, or its audio predates the chat tab's current load. This is about this one message, not the box: other messages in this conversation may still have audio, so try again on a later one rather than giving up.",
+            "No recording is cached for this message — it was typed, or its audio is no longer kept. This is about this one message, not the box: other messages in this conversation may still have audio, so try again on a later one rather than giving up.",
         });
       }
       return sendAudio(reply, result.fulfillment);

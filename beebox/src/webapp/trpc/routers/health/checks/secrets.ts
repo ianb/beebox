@@ -36,7 +36,7 @@ export async function legacySecretFilesCheck(boxRoot: string): Promise<HealthChe
   const keys = stray.filter((name) => name !== "google.secret.json");
   const parts: string[] = [];
   if (keys.length > 0) {
-    parts.push(`Legacy secret file${keys.length === 1 ? "" : "s"} — store each key with \`bbx secrets set\`, grant it to this box, then delete: ` +
+    parts.push(`Legacy secret file${keys.length === 1 ? "" : "s"} — grant this box the key from the machine store (\`bbx secrets set\` only if the store has none; it replaces the value for every box), then delete: ` +
       keys.map((name) => `_config/connectors/${name}`).join(", "));
   }
   if (keys.length !== stray.length) {

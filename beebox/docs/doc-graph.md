@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-24T00:57:14Z
+Generated: 2026-12-24T01:05:35Z
 Total documents: 790
 
 ## Issues
@@ -2404,7 +2404,7 @@ References:
 
 #### docs/secrets.md
 
-Title: "Secrets: the machine-level store" | 486 lines | current reference
+Title: "Secrets: the machine-level store" | 487 lines | current reference
 
 Referenced by:
 - AGENTS.md:71 (link) — Use the [topic index](docs/guides.md) to find a guide, and [docs/README.md](docs/README.md) for documentation organizati
