@@ -89,6 +89,10 @@ The \`entry\` module is authored in the runtime's own style (not React) and
 - **Return a teardown function** (or nothing). It is required for runtimes
   that hold resources: p5 needs \`instance.remove()\`, three needs animation-
   frame cancellation + disposal, D3 needs listener/DOM cleanup.
+- **The browser blocks** scripts from other sites, \`eval\` and \`new Function\`.
+  So these fail: \`d3.csv\`, \`d3.tsv\` and \`d3.csvParse\` (load the text and use
+  \`d3.csvParseRows\`), p5 shaders written in JavaScript (write GLSL), and
+  Three.js Draco, KTX2 and Meshopt decoders.
 
 \`\`\`ts
 // attach/sketch.ts  (p5js)

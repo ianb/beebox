@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-24T02:16:03Z
+Generated: 2026-12-24T02:24:58Z
 Total documents: 790
 
 ## Issues
@@ -1435,7 +1435,7 @@ References:
 
 #### docs/content-security-policy.md
 
-Title: "Content-Security-Policy" | 83 lines | current reference
+Title: "Content-Security-Policy" | 87 lines | current reference
 
 Referenced by:
 - docs/guides.md:51 (link) — | Content-Security-Policy | [content-security-policy](content-security-policy.md) |
@@ -1447,7 +1447,7 @@ Referenced by:
 - docs/security-report.md:466 (link) — | CSP | `src/lib/csp.ts`, [content-security-policy.md](content-security-policy.md) | ok | Single policy builder; Fastify
 - docs/unimplemented-plans/publish-pages-superseded.md:46 (mention) — - **CSP machinery — precedent only; the Worker sets its own.** `src/lib/csp.ts` (`buildCspPolicy`) is the single source
 - ../issues/closed/decisions/2026-07-19-boxes-share-one-origin.md:19 (mention) — > `src/webapp/auth.ts` (the trust-model comment) and `docs/content-security-policy.md`
-- ../issues/deferred/2026-11-12-trusted-types-report-only-needs-its-own-report-path.md:21 (mention) — `beebox/docs/content-security-policy.md` first.
+- ../issues/deferred/2026-11-12-trusted-types-report-only-needs-its-own-report-path.md:24 (mention) — `beebox/docs/content-security-policy.md` first.
 - ../research/embedded-browser/beebox-today.md:63 (mention) — - Auth wall: `beebox/src/webapp/server-box-scope.ts` (per-box), hub gate in `beebox/src/hub/server/core.ts`. Session coo
 - ../research/modern-web-guidance/audit/security-misc.md:28 (mention) — - Our guidance: agrees — `beebox/docs/content-security-policy.md` ("currently Report-Only"); `beebox/docs/implemented-pl
 

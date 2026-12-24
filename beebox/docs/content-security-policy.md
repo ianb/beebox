@@ -80,3 +80,7 @@ The browser console names the directive and the URL. A box view or figure cannot
 load a script or stylesheet from another site, and cannot call `eval` or
 `new Function`. Put the library's file in the box, beside the view, and import it
 with a relative path: the view compiler bundles it.
+
+Known to fail in figures (no box used one on 2026-12-23): `d3.csv` and
+`d3.csvParse`, which build a function from the header row; p5 shaders written in
+JavaScript; Three.js Draco, KTX2 and Meshopt decoders.
