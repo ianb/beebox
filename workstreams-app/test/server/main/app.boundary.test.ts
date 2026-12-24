@@ -62,12 +62,9 @@ function fakeServices(workstreams?: WorkstreamSummary[]): AppServices {
       saveIssueChanges: async () => 0,
       setIssueNextAction: unconfigured,
       readDocument: unconfigured,
-      changedFiles: unconfigured,
       recentFiles: unconfigured,
       pathIndex: unconfigured,
     },
-    comments: { forDocument: unconfigured, waiting: unconfigured, add: unconfigured, clear: unconfigured },
-    transcribe: { transcribe: unconfigured },
     quotas: { get: async () => [] },
     exhibits: {
       inventory: async () => ({ origin: "http://127.0.0.1:3230", storeProblem: null, entries: [] }),

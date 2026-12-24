@@ -303,6 +303,19 @@ export default [
             "Box-request handlers must not use host os.tmpdir(). Use ensureBoxTmpDir(boxRoot) / boxTmpDir(boxRoot) from src/lib/box-tmp.ts — the box-scoped, swept <boxRoot>/tmp/.",
         },
       ],
+      // The named-import form of the same ban. The base rule is separate from
+      // `@typescript-eslint/no-restricted-imports`, so those restrictions stay.
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: ["node:os", "os"].map((name) => ({
+            name,
+            importNames: ["tmpdir"],
+            message:
+              "Box-request handlers must not use host os.tmpdir(). Use ensureBoxTmpDir(boxRoot) / boxTmpDir(boxRoot) from src/lib/box-tmp.ts — the box-scoped, swept <boxRoot>/tmp/.",
+          })),
+        },
+      ],
     },
   },
   {

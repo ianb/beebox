@@ -105,34 +105,6 @@ function failureText(
   return { title: "run failed", message: `${name} exited ${String(result.exitCode)}.` };
 }
 
-/**
- * Why `bin/schedules run <name>` must refuse from here, or null when it may
- * proceed.
- *
- * A `worktree: false` schedule's session runs in the MAIN checkout, but its
- * `run` script executes in — and reads its evidence from — whichever checkout
- * the command was typed in. From a worktree those are two different trees, so
- * the agent would act on main from branch-local evidence (the SDK ledger, an
- * issue file, a lockfile that only exists on this branch). A dry run reads the
- * same evidence but starts nobody, so it stays allowed everywhere.
- */
-export function refuseRunHere(input: {
-  schedule: LoadedSchedule;
-  repoRoot: string;
-  mainRoot: string;
-  dryRun: boolean;
-}): string | null {
-  if (input.dryRun) return null;
-  const { workstream } = input.schedule.config;
-  if (workstream === null || workstream.worktree) return null;
-  if (input.repoRoot === input.mainRoot) return null;
-  return [
-    `${input.schedule.name} is a 'worktree: false' schedule: its session runs in the main checkout (${input.mainRoot}),`,
-    `but this command would read its inputs from ${input.repoRoot}.`,
-    "Run it from the main checkout, or use --dry-run here.",
-  ].join("\n");
-}
-
 export type RunReport =
   | { kind: "skipped"; name: string; reason: string }
   | { kind: "dry-run"; name: string; runId: string; outcome: Outcome; exitCode: number | null; timedOut: boolean; output: string }
@@ -171,7 +143,7 @@ async function accountForReclaimedRun(deps: RunnerDeps, reclaimed: { schedule: L
   }
   if (!exit.sessionLaunched) return;
   const run = { name, runId: reclaimed.runId };
-  const worktree = reclaimed.schedule.config.workstream?.worktree === true ? await scheduleWorktreePath(deps.mainRoot, name) : null;
+  const worktree = reclaimed.schedule.config.workstream === null ? null : await scheduleWorktreePath(deps.mainRoot, name);
   await alertIfBailed(deps, { ...run, logFile: logPath(deps.storeRoot, run), worktree });
 }
 

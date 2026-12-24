@@ -339,6 +339,10 @@ per-worktree `AGENTS.md` mirrors regenerate from it.
 
 ### Track 5 — The failure ledger
 
+> **2026-12-23:** the ledger no longer records `implicated` and `accounted` or
+> classifies failures. That evidence was for the selection rule, which is decided.
+> Runs, durations, failures and file sets are still recorded.
+
 **What.** Every suite run appends a record. Every failure gets classified.
 
 **Why this is the point.** Nobody can currently answer "which tests have ever

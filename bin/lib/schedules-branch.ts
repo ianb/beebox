@@ -201,7 +201,7 @@ export async function prepareScheduleWorktree(cwd: string, input: { name: string
   } };
 }
 
-/** A worktree schedule's branch holding commits `main` lacks. Runner-owned:
+/** A schedule's branch holding commits `main` lacks. Runner-owned:
  *  checked after every run of such a schedule, raised `normal` while it holds,
  *  resolved once the branch has landed (or is gone). */
 const UNLANDED_CONDITION = "unlanded-commits";
@@ -216,7 +216,7 @@ const UNLANDED_CONDITION = "unlanded-commits";
  */
 export async function accountForUnlanded(deps: RunnerDeps, input: { schedule: LoadedSchedule; runId: string }): Promise<void> {
   const { schedule } = input;
-  if (schedule.config.workstream?.worktree !== true) return;
+  if (schedule.config.workstream === null) return;
   const branch = scheduleBranch(schedule.name);
   const resolve = async (): Promise<void> => {
     await resolveConditions(deps.storeRoot, {

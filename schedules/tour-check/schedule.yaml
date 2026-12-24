@@ -26,7 +26,6 @@ workstream:
   # session may edit committed test files off the back of it. One run a week.
   model: claude-opus-5-6
   effort: high
-  worktree: true
   # Nothing carries between weeks: the edited tours, the filed issues and the
   # baseline in the store are the memory.
   session: fresh

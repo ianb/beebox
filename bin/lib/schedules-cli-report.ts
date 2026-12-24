@@ -21,7 +21,7 @@ import {
   writeHandoff,
   writeResult,
 } from "./schedules-store.js";
-import { closeAlert, migrateAlerts, resolveConditions, selectResolved } from "./schedules-alert-lifecycle.js";
+import { closeAlert, resolveConditions, selectResolved } from "./schedules-alert-lifecycle.js";
 import { fileStanding, privateIssuesCommitter, standingToFile } from "./schedules-filing.js";
 import { raiseAlert } from "./schedules-alerts.js";
 import { DRY_RUN_HANDOFF_MARKER } from "./schedules-runner.js";
@@ -236,12 +236,5 @@ export async function commandFileStanding(context: Context): Promise<number> {
   const outcome = await fileStanding(context.storeRoot, { now, commitIssue: privateIssuesCommitter(context.repoRoot) });
   for (const alert of outcome.filed) process.stdout.write(`filed ${alert.workstream}/${alert.condition ?? ""} as ${alert.issue ?? ""}\n`);
   for (const alert of outcome.failed) process.stdout.write(`could not file ${alert.workstream}/${alert.condition ?? ""}: ${alert.filingError ?? ""}\n`);
-  return 0;
-}
-
-/** `migrate-alerts` — the tick runs this itself; the verb is for the landing. */
-export async function commandMigrateAlerts(context: Context): Promise<number> {
-  const migrated = await migrateAlerts(context.storeRoot, new Date().toISOString());
-  process.stdout.write(`${String(migrated)} alert record(s) migrated.\n`);
   return 0;
 }

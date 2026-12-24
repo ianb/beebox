@@ -9,7 +9,7 @@
  * schedule can only break at runtime: a script with no shebang, a `run` that
  * ignores `SCHEDULE_DRY_RUN`, and a `prompt.md` that never tells the agent to
  * report through `bin/schedules alert`. Shell scripts go to shellcheck, and
- * TypeScript scripts to eslint under the personal-vibe-check preset.
+ * `.ts` files to eslint under the personal-vibe-check preset.
  *
  * Design: plan:scheduled-workstreams (Track E).
  */
@@ -28,10 +28,6 @@ import {
   LinterOutputNotJsonError,
   LinterOutputShapeError,
 } from "./schedules-errors.js";
-
-
-
-
 
 /** One thing wrong with one file, rendered as `schedules/<name>/<file>: <message>`. */
 export interface LintFinding {
@@ -245,23 +241,26 @@ const eslintSchema = z.array(
   }),
 );
 
-/** eslint startup in this repo costs seconds regardless of how much it lints,
- *  so a schedule's TypeScript goes through as few invocations as possible: one
- *  for every real file under `<repo>/schedules/`, plus a parallel stdin run per
- *  script eslint cannot be handed by path. */
-async function runEslint(input: { repoRoot: string; args: string[]; stdin: string | null }): Promise<Map<string, { line: number | null; ruleId: string | null; message: string }[]>> {
-  const result = await execa("pnpm", ["exec", "eslint", "--format", "json", ...input.args], {
+/**
+ * Every TypeScript file, linted under the personal-vibe-check preset the root
+ * `eslint.config.ts` scopes to `schedules/**\/*.ts`, in one eslint run: startup
+ * in this repo costs seconds regardless of how much it lints.
+ */
+async function eslintFindings(input: { repoRoot: string; scripts: ScriptFile[] }): Promise<LintFinding[]> {
+  if (input.scripts.length === 0) return [];
+  const result = await execa("pnpm", ["exec", "eslint", "--format", "json", "--", ...input.scripts.map((script) => script.absolute)], {
     cwd: input.repoRoot,
     reject: false,
-    ...(input.stdin === null ? {} : { input: input.stdin }),
   });
   if (result.exitCode !== 0 && result.exitCode !== 1) {
     throw new LinterFailedError({ tool: "eslint", exitCode: result.exitCode, output: result.stderr || result.stdout });
   }
   const parsed = eslintSchema.safeParse(parseJson({ tool: "eslint", text: result.stdout }));
   if (!parsed.success) throw new LinterOutputShapeError({ tool: "eslint", output: result.stdout });
-  const byFile = new Map<string, { line: number | null; ruleId: string | null; message: string }[]>();
+  const byPath = new Map(input.scripts.map((script) => [script.absolute, script]));
+  const findings: LintFinding[] = [];
   for (const file of parsed.data) {
+    const script = byPath.get(file.filePath);
     for (const message of file.messages) {
       // "File ignored…" is eslint reporting that the root flat config does not
       // cover schedules/ any more. Left as a warning it would read as a clean
@@ -269,55 +268,15 @@ async function runEslint(input: { repoRoot: string; args: string[]; stdin: strin
       if (message.ruleId === null && message.message.startsWith("File ignored")) {
         throw new EslintNotScopedError(file.filePath, message.message);
       }
+      if (script === undefined) continue;
+      findings.push({
+        schedule: script.schedule,
+        file: script.file,
+        message: `line ${String(message.line ?? 0)}: ${message.message}${message.ruleId === null ? "" : ` (${message.ruleId})`}`,
+      });
     }
-    byFile.set(file.filePath, file.messages);
   }
-  return byFile;
-}
-
-function eslintFinding(input: { script: ScriptFile; message: { line: number | null; ruleId: string | null; message: string } }): LintFinding {
-  const { message } = input;
-  return {
-    schedule: input.script.schedule,
-    file: input.script.file,
-    message: `line ${String(message.line ?? 0)}: ${message.message}${message.ruleId === null ? "" : ` (${message.ruleId})`}`,
-  };
-}
-
-/**
- * Every TypeScript script, linted under the personal-vibe-check preset the root
- * `eslint.config.ts` scopes to `schedules/**\/*.ts`.
- *
- * A script eslint cannot be handed by path — an executable `run` with a node
- * shebang has no `.ts` extension, and a test fixture lives outside the repo —
- * goes in on stdin under a virtual filename inside `<repo>/schedules/`, which
- * is what the config's scope matches on.
- */
-async function eslintFindings(input: { repoRoot: string; scripts: ScriptFile[] }): Promise<LintFinding[]> {
-  if (input.scripts.length === 0) return [];
-  const schedulesPrefix = `${path.join(input.repoRoot, "schedules")}${path.sep}`;
-  const byPath = input.scripts.filter((script) => script.file.endsWith(".ts") && script.absolute.startsWith(schedulesPrefix));
-  const byStdin = input.scripts.filter((script) => !byPath.includes(script));
-
-  const runs = byStdin.map(async (script) => {
-    const virtualName = script.file.endsWith(".ts") ? script.file : `${script.file}.ts`;
-    const virtualPath = path.join(input.repoRoot, "schedules", script.schedule, virtualName);
-    const messages = await runEslint({
-      repoRoot: input.repoRoot,
-      args: ["--stdin", "--stdin-filename", virtualPath],
-      stdin: script.text,
-    });
-    return (messages.get(virtualPath) ?? []).map((message) => eslintFinding({ script, message }));
-  });
-  if (byPath.length > 0) {
-    runs.push(
-      (async () => {
-        const messages = await runEslint({ repoRoot: input.repoRoot, args: ["--", ...byPath.map((script) => script.absolute)], stdin: null });
-        return byPath.flatMap((script) => (messages.get(script.absolute) ?? []).map((message) => eslintFinding({ script, message })));
-      })(),
-    );
-  }
-  return (await Promise.all(runs)).flat();
+  return findings;
 }
 
 // ─── The command ──────────────────────────────────────────────────────────
@@ -359,7 +318,7 @@ export async function lintSchedules(input: LintInput): Promise<LintFinding[]> {
   const entries = await loadSchedules(input.schedulesRoot);
   const findings: LintFinding[] = [];
   const shellScripts: ScriptFile[] = [];
-  const nodeScripts: ScriptFile[] = [];
+  const typeScripts: ScriptFile[] = [];
 
   for (const entry of entries) {
     findings.push(...loaderFindings(entry));
@@ -368,7 +327,10 @@ export async function lintSchedules(input: LintInput): Promise<LintFinding[]> {
     for (const script of scripts) {
       if (SCRIPT_NAMES.includes(script.file)) {
         if (script.kind === "none") {
-          findings.push({ schedule: entry.name, file: script.file, message: "needs a shebang (#!/usr/bin/env bash or #!/usr/bin/env -S node --import tsx)" });
+          findings.push({ schedule: entry.name, file: script.file, message: "needs a shebang (#!/usr/bin/env bash)" });
+        }
+        if (script.kind === "node") {
+          findings.push({ schedule: entry.name, file: script.file, message: `is a node script, which is not linted: make it a shell shim that execs ${script.file}.ts` });
         }
         const problem = shebangProblem(script.text);
         if (problem !== null) findings.push({ schedule: entry.name, file: script.file, message: problem });
@@ -378,7 +340,7 @@ export async function lintSchedules(input: LintInput): Promise<LintFinding[]> {
           findings.push({ schedule: entry.name, file: "check", message: "is not executable" });
         }
       }
-      if (script.file.endsWith(".ts") || script.kind === "node") nodeScripts.push(script);
+      if (script.file.endsWith(".ts")) typeScripts.push(script);
       else if (script.file.endsWith(".sh") || script.kind === "shell") shellScripts.push(script);
     }
 
@@ -400,6 +362,6 @@ export async function lintSchedules(input: LintInput): Promise<LintFinding[]> {
   }
 
   findings.push(...(await shellcheckFindings({ repoRoot: input.repoRoot, scripts: shellScripts })));
-  findings.push(...(await eslintFindings({ repoRoot: input.repoRoot, scripts: nodeScripts })));
+  findings.push(...(await eslintFindings({ repoRoot: input.repoRoot, scripts: typeScripts })));
   return orderFindings(findings);
 }

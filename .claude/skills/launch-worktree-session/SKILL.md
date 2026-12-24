@@ -37,7 +37,7 @@ window's use against the clock).
 - `--agent codex` (`gpt-6.2-sol`, or `gpt-6.3-astra` for harder work): an
   independent model family for cross-model review or a second opinion, or when
   Claude quota is tight.
-- Small models (`gpt-6-luna`, `sonnet`, `glm-*`): bounded mechanical work
+- Small models (`gpt-6-luna`, `sonnet`): bounded mechanical work
   with a clear cause or a precise specification.
 
 ## Write the briefing

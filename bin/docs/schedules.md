@@ -30,20 +30,15 @@ wrong at 03:00 with nobody watching.
 ## Directory and fields
 
 `schedules/<name>/` holds `schedule.yaml`, an executable `run`, `prompt.md`
-when `workstream:` is set, an optional executable `check`, and an optional
-gitignored `local.yaml`. `<name>` is also the workstream name. `run` is a
-three-line shim that `exec`s `node --import tsx run.ts`, so the logic is
-TypeScript. The fields are `scheduleYamlSchema` and `scheduleWorkstreamSchema`
-in `bin/lib/schedules.ts`; `manual-tests` uses most of them. `local.yaml` takes
-the same fields and overrides only what it declares; `enabled: false` there
-disables a schedule on one machine without a commit.
+when `workstream:` is set, and an optional executable `check`. `<name>` is also
+the workstream name. `run` is a shell shim that `exec`s
+`node --import tsx run.ts`, so the logic is TypeScript. The fields are
+`scheduleYamlSchema` and `scheduleWorkstreamSchema` in `bin/lib/schedules.ts`;
+`manual-tests` uses most of them.
 
-Use `worktree: true` unless there is a specific reason not to. The liveness
-guard and the merge of `main` described under
-[Worktree branch between runs](#worktree-branch-between-runs) apply only to
-worktree schedules; a `worktree: false` session runs in the main checkout and
-can commit under a live session or over uncommitted work. `sdk-update` moved
-off `worktree: false` on 2026-08-25 for this reason.
+A session always runs in the schedule's own worktree, behind the liveness guard
+and after the merge of `main` described under
+[Worktree branch between runs](#worktree-branch-between-runs).
 
 `permissionMode` has no default, so the author states the sandbox. Grant the
 narrowest `tools`/`allowedTools` that work: `manual-tests` admits `Bash` only
@@ -175,9 +170,7 @@ the digest open `/workstreams/alerts`. The `alert-filing` schedule runs
 `file-standing` daily: a non-`fyi` condition open for 7 days becomes an issue
 in `private-issues/` (alert text names real boxes), the alert keeps its path,
 and failures are recorded on the alert and retried for 7 days before the
-digest reports them as unfiled. The tick runs `migrate-alerts` first, which
-rewrites records from before conditions; any other reader fails on one and
-names that command.
+digest reports them as unfiled.
 
 The CLI is the only writer. Apps invoke `ack`; run scripts use `handoff`,
 `alert`, `resolve`, and `done`. Records are Zod-validated and atomically renamed.
@@ -222,9 +215,10 @@ Worker prompts and `alert`/`done` reporting remain required.
 
 ## Validation
 
-`bin/schedules lint [--json]` checks YAML/local schema, executable `run` and
-`check` with shebangs, `SCHEDULE_DRY_RUN`, prompt reporting instructions,
-shellcheck, and TypeScript lint. It is silent on success. Pre-commit invokes it
+`bin/schedules lint [--json]` checks the YAML schema, executable `run` and
+`check` with shell shebangs, `SCHEDULE_DRY_RUN`, prompt reporting instructions,
+shellcheck, and lint of `.ts` files. A node-shebang `run` or `check` is a
+finding. It is silent on success. Pre-commit invokes it
 for staged schedule changes; ticks keep one important `invalid-schedule`
 condition open per still-broken schedule and resolve it once it loads.
 

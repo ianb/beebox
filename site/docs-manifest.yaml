@@ -188,7 +188,7 @@
 
 - source: beebox/docs/development/workflow.md
   publish: dev/development-workflow.md
-  description: "Workstreams in their own worktrees and sessions, the issue queue, planning, recurring work, document comments, and exhibits."
+  description: "Workstreams in their own worktrees and sessions, the issue queue, planning, recurring work, and exhibits."
 
 - source: beebox/docs/development/technologies.md
   publish: dev/technologies.md

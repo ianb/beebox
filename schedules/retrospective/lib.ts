@@ -111,8 +111,7 @@ export function isPreventionPath(file: string): boolean {
     /\.(test|spec)\.[cm]?[jt]sx?$/u.test(file) ||
     /^schedules\/[^/]+\/check$/u.test(file) ||
     /^bin\/[^/]*-check\.ts$/u.test(file) ||
-    file.startsWith("personal-vibe-check/rules/") ||
-    file.startsWith("security/opengrep/")
+    file.startsWith("personal-vibe-check/rules/")
   );
 }
 

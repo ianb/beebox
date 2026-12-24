@@ -1,14 +1,16 @@
-// Tests for the test-ledger's pure logic: TAP parsing, failure classification,
-// flake derivation, and aggregation. No git, no esbuild, no test run — the
+// Tests for the test-ledger's pure logic: TAP parsing, flake derivation, and
+// aggregation, plus reading the ledger file back. No git and no test run — the
 // I/O shell lives in test-ledger.ts. Run with:
 //   node --import tsx --test bin/test-ledger.test.ts
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   isMeasuredRun,
-  classifyFailure,
   carefulCandidates,
   deriveFlakes,
   hashFileset,
@@ -18,6 +20,7 @@ import {
   summarize,
   type LedgerRecord,
 } from "./test-ledger-lib.js";
+import { readRecords } from "./test-ledger-store.js";
 import { terminateChild } from "./child-signals.js";
 
 // ── TAP parsing ─────────────────────────────────────────────────────────────
@@ -116,23 +119,6 @@ test("a path containing ' -> ' is not mistaken for a rename", () => {
   assert.deepEqual(parsePorcelainPaths(Z(["?? src/a -> b.ts"])), ["src/a -> b.ts"]);
 });
 
-// ── classification ──────────────────────────────────────────────────────────
-
-test("a failure the graph pointed at is attached", () => {
-  const implicated = new Set(["test/a.test.ts"]);
-  assert.equal(classifyFailure({ file: "test/a.test.ts", implicated }), "attached");
-});
-
-test("a failure the graph did not point at is unimplicated", () => {
-  // The number the whole instrument exists to produce.
-  const implicated = new Set(["test/a.test.ts"]);
-  assert.equal(classifyFailure({ file: "test/b.test.ts", implicated }), "unimplicated");
-});
-
-test("with no graph, a failure is unknown — never guessed either way", () => {
-  assert.equal(classifyFailure({ file: "test/a.test.ts", implicated: null }), "unknown");
-});
-
 // ── flake derivation ────────────────────────────────────────────────────────
 
 const FILESETS: Record<string, string[]> = {
@@ -148,10 +134,8 @@ function rec(over: Partial<LedgerRecord>): LedgerRecord {
     treeHash: "t1",
     mode: "full",
     exitCode: 0,
-    accounted: true,
     changed: [],
     ranFiles: "all",
-    implicated: "none",
     durations: {},
     failures: [],
     ...over,
@@ -160,7 +144,7 @@ function rec(over: Partial<LedgerRecord>): LedgerRecord {
 
 test("fail then pass at the same commit and tree is a flake", () => {
   const records = [
-    rec({ failures: [{ file: "test/a.test.ts", class: "attached" }] }),
+    rec({ failures: [{ file: "test/a.test.ts" }] }),
     rec({ failures: [] }),
   ];
   assert.deepEqual([...deriveFlakes({ records, filesets: FILESETS })], [["test/a.test.ts", 1]]);
@@ -168,7 +152,7 @@ test("fail then pass at the same commit and tree is a flake", () => {
 
 test("fail then pass at a DIFFERENT tree is not a flake — someone fixed it", () => {
   const records = [
-    rec({ failures: [{ file: "test/a.test.ts", class: "attached" }] }),
+    rec({ failures: [{ file: "test/a.test.ts" }] }),
     rec({ treeHash: "t2", failures: [] }),
   ];
   assert.deepEqual([...deriveFlakes({ records, filesets: FILESETS })], []);
@@ -176,7 +160,7 @@ test("fail then pass at a DIFFERENT tree is not a flake — someone fixed it", (
 
 test("fail then pass at a different commit is not a flake", () => {
   const records = [
-    rec({ failures: [{ file: "test/a.test.ts", class: "attached" }] }),
+    rec({ failures: [{ file: "test/a.test.ts" }] }),
     rec({ commit: "c2", failures: [] }),
   ];
   assert.deepEqual([...deriveFlakes({ records, filesets: FILESETS })], []);
@@ -184,7 +168,7 @@ test("fail then pass at a different commit is not a flake", () => {
 
 test("a later run that did not include the file proves nothing", () => {
   const records = [
-    rec({ failures: [{ file: "test/a.test.ts", class: "attached" }] }),
+    rec({ failures: [{ file: "test/a.test.ts" }] }),
     rec({ ranFiles: "none", failures: [] }),
   ];
   assert.deepEqual([...deriveFlakes({ records, filesets: FILESETS })], []);
@@ -192,9 +176,9 @@ test("a later run that did not include the file proves nothing", () => {
 
 test("repeated fail-then-pass cycles each count", () => {
   const records = [
-    rec({ failures: [{ file: "test/a.test.ts", class: "attached" }] }),
+    rec({ failures: [{ file: "test/a.test.ts" }] }),
     rec({ failures: [] }),
-    rec({ failures: [{ file: "test/a.test.ts", class: "attached" }] }),
+    rec({ failures: [{ file: "test/a.test.ts" }] }),
     rec({ failures: [] }),
   ];
   assert.deepEqual([...deriveFlakes({ records, filesets: FILESETS })], [["test/a.test.ts", 2]]);
@@ -206,7 +190,7 @@ test("repeated fail-then-pass cycles each count", () => {
 function flakeHistory(input: { pairs: number; clean: number }): LedgerRecord[] {
   const records: LedgerRecord[] = [];
   for (let i = 0; i < input.pairs; i++) {
-    records.push(rec({ treeHash: `t${i}`, failures: [{ file: "test/a.test.ts", class: "attached" }] }));
+    records.push(rec({ treeHash: `t${i}`, failures: [{ file: "test/a.test.ts" }] }));
     records.push(rec({ treeHash: `t${i}`, failures: [] }));
   }
   for (let i = 0; i < input.clean; i++) records.push(rec({ treeHash: `clean${i}`, failures: [] }));
@@ -275,13 +259,12 @@ test("the denominator counts runs that included the file, not all runs", () => {
   const filesets = { both: ["test/a.test.ts", "test/b.test.ts"], onlyA: ["test/a.test.ts"] };
   const records = [
     rec({ ranFiles: "both", failures: [] }),
-    rec({ ranFiles: "onlyA", commit: "c2", failures: [{ file: "test/a.test.ts", class: "unimplicated" }] }),
+    rec({ ranFiles: "onlyA", commit: "c2", failures: [{ file: "test/a.test.ts" }] }),
   ];
   const stats = summarize({ records, filesets });
   assert.equal(stats.get("test/a.test.ts")?.runs, 2);
   assert.equal(stats.get("test/b.test.ts")?.runs, 1, "b only ran once");
   assert.equal(stats.get("test/a.test.ts")?.failures, 1);
-  assert.equal(stats.get("test/a.test.ts")?.unimplicatedFailures, 1);
 });
 
 test("a file that never failed still appears, with zero failures", () => {
@@ -299,7 +282,7 @@ test("an incomplete run is excluded from the denominator", () => {
 
 test("a completed run with failures still counts", () => {
   const records = [
-    rec({ exitCode: 1, failures: [{ file: "test/a.test.ts", class: "attached" }] }),
+    rec({ exitCode: 1, failures: [{ file: "test/a.test.ts" }] }),
   ];
   const stats = summarize({ records, filesets: FILESETS });
   assert.equal(stats.get("test/a.test.ts")?.runs, 1);
@@ -342,6 +325,16 @@ test("a record from a run under the semaphore carries both", () => {
   const record = rec({ tier: "careful", concurrency: 0 });
   assert.equal(record.tier, "careful");
   assert.equal(record.concurrency, 0);
+});
+
+test("a line with fields the ledger no longer writes still reads back", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ledger-read-"));
+  const path = join(dir, "ledger.jsonl");
+  const old = { ...rec({}), accounted: true, implicated: "sha256:i", failures: [{ file: "test/a.test.ts", class: "attached" }] };
+  writeFileSync(path, `${JSON.stringify(old)}\n`);
+  const records = readRecords(path);
+  rmSync(dir, { recursive: true, force: true });
+  assert.equal(summarize({ records, filesets: FILESETS }).get("test/a.test.ts")?.failures, 1);
 });
 
 // ── markers ─────────────────────────────────────────────────────────────────

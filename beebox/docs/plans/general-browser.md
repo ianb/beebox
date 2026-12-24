@@ -331,8 +331,7 @@ in the browser.
 (committed, uncommitted, and untracked, matching `issue-overlay.ts`), rides the
 existing 60-second document snapshot, and reports a failed scan as *unavailable*
 rather than as "changed nothing". `documents.read` carries `changedIn` and
-`changesUnavailable`; `documents.changedFiles` answers the other direction and
-distinguishes a quiet workstream from one that does not exist. The viewer shows
+`changesUnavailable`. The viewer shows
 "changed in …" with each name linking to that workstream's version of the same
 address. Covered by `workstreams-app/test/workstream-changes.doctest.md` (moved to `workstreams-app/test/server/workstream-changes.test.ts`).
 
@@ -496,7 +495,7 @@ sidebar is the difference between consolidation and regression.
 
 `document-comments.md` is the sibling plan, not a subplan: it has its own store,
 CLI, and transcription decisions, and it is useful on its own. This plan is its
-dependency for anything beyond `bin/comments`. They ship in either order; the
+dependency. They ship in either order; the
 comment UI needs Track 2, and nothing else crosses.
 
 ## Failure modes

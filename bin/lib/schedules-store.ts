@@ -38,7 +38,7 @@ import {
   type ScheduleState,
   type StoreState,
 } from "./schedules.js";
-import { InvalidAlertRecordError, InvalidStoreRecordError, UnmarkedStoreRootError } from "./schedules-errors.js";
+import { InvalidStoreRecordError, UnmarkedStoreRootError } from "./schedules-errors.js";
 import { writeFileAtomic } from "../../beebox/src/lib/atomic-write.js";
 import { readJsonIfPresent } from "../../beebox/src/lib/json-state.js";
 
@@ -250,13 +250,7 @@ export async function readAlerts(root: string, name: string): Promise<Alert[]> {
   }
   const alerts: Alert[] = [];
   for (const entry of entries.filter((file) => file.endsWith(".json")).toSorted()) {
-    let alert: Alert | null;
-    try {
-      alert = await readJson(path.join(dir, entry), alertSchema);
-    } catch (e) {
-      if (e instanceof InvalidStoreRecordError) throw new InvalidAlertRecordError(e.filePath, e.reasons);
-      throw e;
-    }
+    const alert = await readJson(path.join(dir, entry), alertSchema);
     if (alert !== null) alerts.push(alert);
   }
   return alerts;

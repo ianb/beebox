@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Alert records as `bin/schedules alerts --json` hands them over. The store
- * itself is `bin/`'s (the CLI is its only writer, the `bin/comments` rule), so
+ * itself is `bin/`'s (the CLI is its only writer), so
  * this schema is a parse boundary over another program's stdout, not a second
  * definition of the record — `bin/lib/schedules.ts` owns that.
  *

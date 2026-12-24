@@ -2,7 +2,6 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import {
-  dashboardSchema,
   workstreamDetailSchema,
   workstreamListOutputSchema,
 } from "../../shared/workstreams.js";
@@ -29,7 +28,6 @@ import {
 } from "../../shared/actions.js";
 import { exhibitsFor, withExhibits } from "./workstream-exhibits.js";
 import { procedure, router } from "./trpc.js";
-import { commentsRouter } from "./comments-router.js";
 import { documentsRouter } from "./documents-router.js";
 
 const workstreamsRouter = router({
@@ -141,25 +139,10 @@ const actionsRouter = router({
     .query(({ input, ctx }) => ctx.services.actions.job(input.id)),
 });
 
-const dashboardRouter = router({
-  get: procedure.output(dashboardSchema).query(async ({ ctx }) => {
-    const [workstreamResult, issues, plans, quotas, testing] = await Promise.all([
-      ctx.services.workstreams.list(),
-      ctx.services.documents.listIssues(),
-      ctx.services.documents.listPlans(),
-      ctx.services.quotas.get(),
-      ctx.services.documents.testingQueue(),
-    ]);
-    return { workstreams: workstreamResult.items, workstreamWarnings: workstreamResult.warnings, issues, plans, quotas, testing };
-  }),
-});
-
 export const appRouter = router({
-  dashboard: dashboardRouter,
   workstreams: workstreamsRouter,
   schedules: schedulesRouter,
   issues: issuesRouter,
-  comments: commentsRouter,
   documents: documentsRouter,
   plans: plansRouter,
   testing: testingRouter,

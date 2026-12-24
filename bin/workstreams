@@ -30,7 +30,6 @@
 #                      JSON, from the one shared guard. For tooling that must
 #                      not act on a live session's resources.
 #   quotas --json      Claude and Codex account quota windows and reset times.
-#   unset-claude-quota Remove the retired Claude quota status-line collector.
 #   archive <name>     Keep a workstream but move it into the archived section.
 #   unarchive <name>   Return an archived workstream to the active sections.
 #   serve              Run the router in the foreground.
@@ -95,31 +94,6 @@ case "$cmd" in
   quotas)
     [ "${1:-}" = "--json" ] && [ $# -eq 1 ] || { echo "usage: workstreams quotas --json" >&2; exit 1; }
     exec node --import tsx "$REPO_DIR/bin/agent-quotas.ts"
-    ;;
-
-  unset-claude-quota)
-    [ $# -eq 0 ] || { echo "usage: workstreams unset-claude-quota" >&2; exit 1; }
-    command -v jq >/dev/null || { echo "workstreams unset-claude-quota: jq is required" >&2; exit 1; }
-    config_dir="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
-    settings="$config_dir/settings.json"
-    [ -f "$settings" ] || exit 0
-    jq -e 'type == "object"' "$settings" >/dev/null 2>&1 || {
-      echo "workstreams unset-claude-quota: refusing malformed settings file: $settings" >&2
-      exit 1
-    }
-    existing=$(jq -r '.statusLine.command // empty' "$settings")
-    if [ -z "$existing" ]; then
-      exit 0
-    fi
-    if [[ "$existing" != */bin/claude-quota-statusline ]]; then
-      echo "workstreams unset-claude-quota: refusing to remove unrelated statusLine command: $existing" >&2
-      exit 1
-    fi
-    settings_tmp=$(mktemp "$config_dir/settings.json.XXXXXX")
-    jq 'del(.statusLine)' "$settings" > "$settings_tmp"
-    chmod 600 "$settings_tmp"
-    mv "$settings_tmp" "$settings"
-    echo "Removed the retired Claude quota status-line collector."
     ;;
 
   archive|unarchive)

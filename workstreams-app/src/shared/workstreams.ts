@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { exhibitInventoryEntrySchema } from "./exhibits.js";
-import { issueSchema, planSchema, quotaSchema, testingQueueSchema } from "./documents.js";
+import { issueSchema } from "./documents.js";
 
 const removedStateSchema = z.object({
   at: z.iso.datetime(),
@@ -131,15 +131,6 @@ export const workstreamDetailSchema = z.object({
   issues: z.array(workstreamIssueSchema),
   exhibits: z.array(exhibitInventoryEntrySchema),
   exhibitsOrigin: z.string(),
-});
-
-export const dashboardSchema = z.object({
-  workstreams: z.array(workstreamSummarySchema),
-  workstreamWarnings: workstreamListResultSchema.shape.warnings,
-  issues: z.array(issueSchema),
-  plans: z.array(planSchema),
-  quotas: z.array(quotaSchema),
-  testing: testingQueueSchema,
 });
 
 export type WorkstreamSummary = z.infer<typeof workstreamSummarySchema>;

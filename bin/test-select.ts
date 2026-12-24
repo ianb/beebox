@@ -36,7 +36,6 @@ import { git, gitBranch, gitCommonDir } from "./lib/git.js";
 import { changedPaths, treeHash } from "./test-git.js";
 import { cliBundleInputs } from "./test-cli-bundle.js";
 import { buildGraph, REPO_ROOT } from "./test-graph.js";
-import { isAccounted } from "./test-graph-query.js";
 import { hashFileset, ledgerPaths, packageRelative, type LedgerRecord } from "./test-ledger-lib.js";
 import { appendLedgerRecord, readRecords } from "./test-ledger.js";
 import { reasonSummary, selectTests, spawnerEdges } from "./test-select-lib.js";
@@ -139,11 +138,7 @@ function selectionEstimate(files: string[]): string[] {
  * is the point: a selected run that ran nothing is exactly the observation the
  * ledger exists to accumulate.
  */
-function recordEmptyRun(input: {
-  changed: string[];
-  implicated: string[];
-  accounted: boolean | null;
-}): void {
+function recordEmptyRun(changed: string[]): void {
   const record: LedgerRecord = {
     ts: new Date().toISOString(),
     commit: git(["rev-parse", "HEAD"], { onError: "throw" }),
@@ -152,14 +147,12 @@ function recordEmptyRun(input: {
     mode: "selected",
     exitCode: 0,
     tier: "ordinary",
-    accounted: input.accounted,
-    changed: input.changed,
+    changed,
     ranFiles: hashFileset([]),
-    implicated: hashFileset(input.implicated),
     durations: {},
     failures: [],
   };
-  appendLedgerRecord({ record, ranFiles: [], implicatedFiles: input.implicated });
+  appendLedgerRecord({ record, ranFiles: [] });
 }
 
 /**
@@ -211,11 +204,7 @@ export async function main(argv: string[]): Promise<number> {
     console.log(message);
     if (args.mode !== "run") return 0;
     try {
-      recordEmptyRun({
-        changed,
-        implicated: selection.implicated.map(packageRelative),
-        accounted: isAccounted({ graph, changed }),
-      });
+      recordEmptyRun(changed);
     } catch (e) {
       // The ledger gates nothing, here least of all.
       console.warn(`test-select: not recorded (${String(e)})`);

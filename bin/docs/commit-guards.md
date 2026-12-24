@@ -17,9 +17,9 @@ The hook and `bin/staged-snapshot.ts` themselves run from the working tree.
 
 The snapshot lock spans the hook. On exit, `finish` fails a passing hook when
 the commit index, the snapshot index, or the snapshot files differ from the
-tree captured at the start; commit again. Gitignored local inputs, such as
-`schedules/*/local.yaml`, are absent there. Manual `pnpm typecheck`,
-`layout-check`, and `doc-check` still read the working tree. Worktree teardown
+tree captured at the start; commit again. Gitignored local inputs are absent
+there. Manual `pnpm typecheck`, `layout-check`, and `doc-check` still read the
+working tree. Worktree teardown
 trashes the snapshot. Plan: `beebox/docs/implemented-plans/staged-commit-checks.md`.
 
 ## Home paths

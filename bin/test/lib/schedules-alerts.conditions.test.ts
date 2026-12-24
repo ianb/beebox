@@ -12,14 +12,13 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import assert from "node:assert/strict";
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { any, capture, not, str } from "@ianbicking/tap-check/check";
 import { execa } from "execa";
 import { raiseAlert, type DesktopNotification, type RunnerDeps } from "../../lib/schedules-alerts.js";
-import { migrateAlerts, resolveConditions } from "../../lib/schedules-alert-lifecycle.js";
+import { resolveConditions } from "../../lib/schedules-alert-lifecycle.js";
 import { readAlerts } from "../../lib/schedules-store.js";
 import { binTsArgs } from "../../lib/bin-ts.js";
 
@@ -173,44 +172,4 @@ void test("Only important pops up", async (t) => {
 
   const refused = await execa(process.execPath, binTsArgs("bin/schedules.ts", ["alert", "--title", "t", "--message", "m", "--run", "20260918-000000", "--priority", "backlog"]), { env, reject: false });
   t.check(refused.stderr, "schedules: --priority must be important|normal|fyi, got 'backlog'");
-
-  // ## Migration rewrites legacy records and closes the open ones
-  //
-  // Records written before conditions have no `condition`, `closedBy`, and so on;
-  // the strict reader throws on them. The migration reads raw JSON, rewrites each
-  // one, and closes every open record — the boxholder chose to start clean.
-  // `backlog` becomes `fyi`. A second run changes nothing.
-
-  const legacyDir = join(storeRoot, "box-convergence", "alerts");
-  await mkdir(legacyDir, { recursive: true });
-  const legacy = ({ id, state, priority }: { id: string; state: "open" | "acknowledged"; priority: string }) => ({
-    id, workstream: "box-convergence", runId: null, title: "Box convergence needs attention", message: "m",
-    details: null, priority, createdAt: "2026-09-16T00:00:00.000Z", state,
-    acknowledgedAt: state === "open" ? null : "2026-09-17T00:00:00.000Z",
-  });
-  await writeFile(join(legacyDir, "20260916-000000-aaaa.json"), JSON.stringify(legacy({ id: "20260916-000000-aaaa", state: "open", priority: "important" })));
-  await writeFile(join(legacyDir, "20260916-000000-bbbb.json"), JSON.stringify(legacy({ id: "20260916-000000-bbbb", state: "acknowledged", priority: "backlog" })));
-  await assert.rejects(readAlerts(storeRoot, "box-convergence"));
-  const counts = [await migrateAlerts(storeRoot, "2026-09-19T09:00:00.000Z"), await migrateAlerts(storeRoot, "2026-09-19T10:00:00.000Z")];
-  const migrated = await readAlerts(storeRoot, "box-convergence");
-  t.check({ counts, rows: migrated.map((alert) => [alert.state, alert.priority, alert.acknowledgedAt, alert.closedBy]) }, {
-    counts: [
-      2,
-      0,
-    ],
-    rows: [
-      [
-        "acknowledged",
-        "important",
-        "2026-09-19T09:00:00.000Z",
-        "person",
-      ],
-      [
-        "acknowledged",
-        "fyi",
-        "2026-09-17T00:00:00.000Z",
-        "person",
-      ],
-    ],
-  });
 });

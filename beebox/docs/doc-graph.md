@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-24T03:04:18Z
+Generated: 2026-12-24T03:56:07Z
 Total documents: 790
 
 ## Issues
@@ -260,8 +260,9 @@ Referenced by:
 - docs/implemented-plans/docs-reorg.gap-analysis.md:6 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/docs-reorg.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/doctest-usability.md:10 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
+- docs/implemented-plans/document-comments.md:80 (mention) — - `AGENTS.md` (monorepo root) — "**Treat noisy command output as a bug**" and the
 - docs/implemented-plans/dup-sweep-backend-remaining.md:76 (mention) — - The root AGENTS.md rule for the sweep: no behavior change except named bug
-- docs/implemented-plans/exhibit-comments.md:77 (mention) — - `AGENTS.md` root, "Minimize invented concepts" (memory
+- docs/implemented-plans/exhibit-comments.md:80 (mention) — - `AGENTS.md` root, "Minimize invented concepts" (memory
 - docs/implemented-plans/exhibit-html-controls.md:44 (mention) — - AGENTS.md "no features beyond the task": the bar carries exactly the two
 - docs/implemented-plans/exhibits-rethink.md:90 (mention) — (about 90 lines) and gains the phrasing section (about 25); root `AGENTS.md`
 - docs/implemented-plans/extfile-card.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
@@ -360,7 +361,6 @@ Referenced by:
 - docs/plans/dapple-box-figures.subplan.md:189 (mention) — - **Production changes need the boxholder's own yes** (root `AGENTS.md`,
 - docs/plans/dapple-examples.subplan.md:50 (mention) — AGENTS.md's Examples section and TEA.md's two gallery mentions moved into
 - docs/plans/dapple-layout-text-hits.subplan.md:995 (mention) — entry), docs 75 (TEA.md 64, AGENTS.md 5, CHANGELOG 6): 124. The
-- docs/plans/document-comments.md:75 (mention) — - `AGENTS.md` (monorepo root) — "**Treat noisy command output as a bug**" and the
 - docs/plans/general-browser.md:80 (mention) — - `AGENTS.md` (monorepo root) — the dev-page casualness carve-out applies to
 - docs/plans/ios-companion-app.md:31 (mention) — - `beebox/AGENTS.md` — the tRPC-vs-raw-Fastify boundary (`AGENTS.md`: *"Raw Fastify routes … are only for … file upload/
 - docs/plans/ios-input-plane-parity.md:33 (mention) — - `AGENTS.md`: keep the change scoped to the native input plane and its bridge;
@@ -660,6 +660,7 @@ Referenced by:
 - docs/implemented-plans/delivered-user-message-codec.md:27 (mention) — - Mechanical exhaustiveness convention. `code-style.md:57-59` requires exhaustive switches and identifies `Record<Union,
 - docs/implemented-plans/doc-structure-box-guidance.md:105 (mention) — - **Nothing retries forever / fail closed** (`code-style.md`, Defensiveness):
 - docs/implemented-plans/doc-structure-development.md:27 (mention) — rule whose home is `code-style.md` or the engineering principles, it now says
+- docs/implemented-plans/document-comments.md:85 (mention) — - `beebox/code-style.md` — the mechanical rules (max 2 positional
 - docs/implemented-plans/expose-dev-router.md:35 (mention) — - `code-style.md` — no default params, max-2-positional, no `any`, blessed cast
 - docs/implemented-plans/extfile-card.md:51 (mention) — - `beebox/code-style.md` — no default parameters, max 2 positional params
 - docs/implemented-plans/figure-card-type.md:81 (mention) — - **`beebox/code-style.md`** — *"No default parameters"*, *"Max 2 positional
@@ -721,7 +722,6 @@ Referenced by:
 - docs/plans/box-commentary-surface.md:102 (mention) — - `beebox/code-style.md` — no default parameters, max 2 positional
 - docs/plans/chat-photo-batch-upload.md:57 (link) — - [`code-style.md`](../../code-style.md) — no default parameters, max 2
 - docs/plans/chat-session-delete.md:77 (mention) — - **`code-style.md`:** exceptions carry causal detail for infrastructure
-- docs/plans/document-comments.md:80 (mention) — - `beebox/code-style.md` — the mechanical rules (max 2 positional
 - docs/plans/email-tracking.md:45 (mention) — - `beebox/code-style.md` requires validated boundary data, explicit errors, typed results where callers branch, and no s
 - docs/plans/invite-links-and-password-change.md:56 (mention) — - `code-style.md:24-51`: use typed failures, minimal catches, and the shared
 - docs/plans/ios-companion-app.md:32 (mention) — - `beebox/code-style.md` — standard mechanical rules for the box-side TS.
@@ -1004,8 +1004,8 @@ Referenced by:
 - docs/plans/self-hosted-turn.md:67 (mention) — - **Planned origin firewall** — `deploy/hetzner/origin-firewall.sh:41-43` allows 22 and ICMP from everyone and 443 from
 - docs/security-report.md:496 (mention) — | Deploy drift | Provisioning (`cloud-init.yaml`, `provision.sh`) is not re-run by `deploy.sh` | gap | low | — | Infra c
 - docs/server.md:7 (link) — in `beebox/deploy/` ([map](../deploy/README.md)); nothing there runs until a
-- ../AGENTS.md:72 (link) — When the human asks to finish or land work, use [finish](.claude/skills/finish/SKILL.md). Auto-deploy runs only on `main
-- ../bin/AGENTS.md:213 (link) — [deploy README](../beebox/deploy/README.md#checking-deploy-state).
+- ../AGENTS.md:70 (link) — When the human asks to finish or land work, use [finish](.claude/skills/finish/SKILL.md). Auto-deploy runs only on `main
+- ../bin/AGENTS.md:194 (link) — [deploy README](../beebox/deploy/README.md#checking-deploy-state).
 - ../issues/bugs/2026-08-17-add-box-script-targets-a-service-that-no-longer-exists.md:40 (mention) — the box. `deploy/README.md:119-126` documents this as a known gap and says to
 - ../issues/closed/bugs/2026-07-18-dapple-figure-post-merge-followup.md:90 (mention) — succeeded via `deploy/README.md`'s health runbook).
 - ../issues/closed/bugs/2026-08-21-trpc-errors-return-a-server-stack-trace.md:43 (mention) — (`beebox/deploy/README.md:91-101`, `:243-248`). The hub copies
@@ -1457,7 +1457,7 @@ Title: "Data Source Tagging Convention" | 89 lines | current reference
 
 Referenced by:
 - docs/guides.md:50 (link) — | Data-source tagging in the UI | [data-source-tagging](data-source-tagging.md) |
-- docs/plans/document-comments.md:382 (mention) — structured identifier"* (`beebox/docs/data-source-tagging.md:28`), and
+- docs/implemented-plans/document-comments.md:387 (mention) — structured identifier"* (`beebox/docs/data-source-tagging.md:28`), and
 - docs/plans/general-browser.md:102 (mention) — | `data-bbx-source` provenance tagging | `beebox/src/frontend/src/lib/source-tag.ts:7`, `beebox/docs/data-source-tagging
 - frontend.md:27 (mention) — UI elements that display data from a known source (card, commit, session, etc.) must be tagged with `data-cb-source` att
 - ../issues/features/2026-07-08-selection-provenance-canonical-anchors.md:11 (mention) — `docs/data-source-tagging.md`) and text-selection capture (`SelectionCapture.tsx` +
@@ -1557,11 +1557,12 @@ Referenced by:
 - docs/implemented-plans/delivered-user-message-codec.md:21 (mention) — - Engineering principle 1, Types are structure. `docs/engineering-principles.md:12-18` says: *"Prefer types that make il
 - docs/implemented-plans/doc-structure-development.md:44 (mention) — touch-triggered tools). `engineering-principles.md` and `module-map.md` are
 - docs/implemented-plans/doc-structure.md:60 (mention) — (`docs/engineering-principles.md`), and 8, *one way to do each thing*: this
+- docs/implemented-plans/document-comments.md:75 (mention) — - `beebox/docs/engineering-principles.md` — principles traced below by
 - docs/implemented-plans/drive-docs-api-health.md:52 (mention) — - `engineering-principles.md` §4, *"invisible degradation is not"* allowed: this is the reason for the work.
 - docs/implemented-plans/drive-sync-time-out-of-card.md:54 (mention) — - Principle 13 (`docs/engineering-principles.md:151`, *"A control shows the
 - docs/implemented-plans/dup-sweep-backend-remaining.md:72 (mention) — - `beebox/docs/engineering-principles.md` §8 "One way to do each thing" is the
 - docs/implemented-plans/emission-model.md:102 (mention) — - `docs/engineering-principles.md` — resilient-not-silent (wedges must
-- docs/implemented-plans/exhibit-comments.md:66 (mention) — - `beebox/docs/engineering-principles.md` **8** (one way to do each thing):
+- docs/implemented-plans/exhibit-comments.md:69 (mention) — - `beebox/docs/engineering-principles.md` **8** (one way to do each thing):
 - docs/implemented-plans/expose-dev-router.md:27 (mention) — - `docs/engineering-principles.md` — **fail-closed / resilient-not-silent** is
 - docs/implemented-plans/file-layout.md:50 (mention) — (`docs/engineering-principles.md:87-93`): *"a cluster that encodes its
 - docs/implemented-plans/file-wordless-captures.md:104 (mention) — - `beebox/docs/engineering-principles.md`: reuse over new machinery. The plan adds no card type, no capture state and no
@@ -1641,7 +1642,6 @@ Referenced by:
 - docs/plans/container-first.md:54 (mention) — - `docs/engineering-principles.md` 3 (validate at boundaries), 4 (resilient
 - docs/plans/container-first.review.md:91 (mention) — "**Read before writing**" and the `docs/engineering-principles.md` 4
 - docs/plans/dapple-box-figures.subplan.md:179 (mention) — - **One way to do each thing** (`beebox/docs/engineering-principles.md` §8):
-- docs/plans/document-comments.md:70 (mention) — - `beebox/docs/engineering-principles.md` — principles traced below by
 - docs/plans/general-browser.md:73 (mention) — - `beebox/docs/engineering-principles.md` — **3** (validate at
 - docs/plans/google-owner-member-credentials.md:25 (mention) — `docs/engineering-principles.md:14` says: *"Prefer types that make illegal
 - docs/plans/installation-story.md:45 (mention) — - `docs/engineering-principles.md` #4 (validate at boundaries) and #6
@@ -1941,6 +1941,7 @@ Referenced by:
 - docs/implemented-plans/chat-upload-failures.md:101 (mention) — - **Contract:** the status and the `{error}` shape do not change. `mobile-contract.md` §5.4 and §8 gain the limit, and i
 - docs/implemented-plans/clerk-quick-send.md:471 (mention) — `docs/mobile-contract.md` §5.11, security report §3, `box-layout.md`).
 - docs/implemented-plans/doc-structure.md:237 (mention) — are cited by number (`mobile-contract.md`).
+- docs/implemented-plans/document-comments.md:277 (mention) — `lib/chat-send-diagnostics.ts:150`, and on the wire at `docs/mobile-contract.md:262`
 - docs/implemented-plans/emission-model.md:30 (mention) — verdict from elapsed time (`docs/mobile-contract.md` §4.2).
 - docs/implemented-plans/file-wordless-captures.md:243 (mention) — 4. Reference docs: `beebox/docs/mobile-contract.md` ("Material without authored input is saved without inventing an agen
 - docs/implemented-plans/front-door.md:419 (mention) — contract (`docs/mobile-contract.md:993`), where an optional field is an
@@ -1973,7 +1974,6 @@ Referenced by:
 - docs/plans/chat-photo-batch-upload.md:86 (link) — [`docs/mobile-contract.md`](../mobile-contract.md):479 §5.6, which already
 - docs/plans/chat-typing-indicators.md:200 (mention) — (`docs/mobile-contract.md`); the issue stays open for that half. iOS still
 - docs/plans/dapple-box-figures.subplan.md:940 (mention) — - **The `mobile-contract.md` index:** no HTTP, bridge or URL change; the iOS
-- docs/plans/document-comments.md:272 (mention) — `lib/chat-send-diagnostics.ts:150`, and on the wire at `docs/mobile-contract.md:262`
 - docs/plans/invite-links-and-password-change.md:128 (mention) — `mobile-contract.md` change is required.
 - docs/plans/ios-input-plane-parity.md:97 (mention) — | Bridge contract | Web `Emission` supports files and selections | Native payload carries only text/origin/diarized/imag
 - docs/plans/ios-share-extension-capture.md:54 (mention) — - Swift already demonstrates direct non-batched tRPC calls. `ios-app/BeeBox/Services/LogForwarder.swift:283` posts to `t
@@ -2088,7 +2088,7 @@ Referenced by:
 - docs/mobile-contract.md:1023 (mention) — > (`docs/model-policy.md`). Both are optional and absence means the box's
 - docs/pi-engine.md:8 (link) — [model-policy](model-policy.md).
 - docs/plans/agent-docs.md:371 (mention) — `model-policy.md`, `chat-schedules.md`.
-- docs/plans/box-glm-provider.md:81 (mention) — prevent (`docs/model-policy.md`: "the resolver … cannot produce a name the
+- docs/plans/box-glm-provider.md:82 (mention) — prevent (`docs/model-policy.md`: "the resolver … cannot produce a name the
 - ../dev/devprocess-talk/reports/sweep-unattended-multimodel.md:375 (mention) — - **Lives in:** `beebox/src/shared/agent-models.ts`, `beebox/src/shared/model-ids.ts`, `beebox/src/shared/chat-models.ts
 - ../issues/closed/bugs/2026-10-06-third-party-engine-privacy-telemetry-and-security-report.md:45 (mention) — `beebox/docs/model-policy.md:175-177`). Host choice, training, and retention
 - ../issues/closed/docs-and-chores/2026-10-08-architecture-narrative-rot.md:72 (mention) — (`docs/model-policy.md`). [medium]
@@ -2316,7 +2316,7 @@ Referenced by:
 - docs/plugins.md:45 (mention) — README.md     What it is · Setup · Conventions · Migration · Uninstall
 - src/dev/AGENTS.md:13 (mention) — | `doc-check.ts` | Enforcement twin of doc-graph: exits nonzero on broken refs, live-area orphans, duplicate `issues/` b
 - ../.claude/agents/finish.md:99 (mention) — duplicate prose line; renames follow `beebox/docs/README.md`. Move with
-- ../AGENTS.md:68 (link) — Commit verified work at good checkpoints without asking; merge to `main` only when the human asks (the finish skill is t
+- ../AGENTS.md:66 (link) — Commit verified work at good checkpoints without asking; merge to `main` only when the human asks (the finish skill is t
 - ../dev/devprocess-talk/reports/sweep-instructions.md:322 (mention) — - **Lives in:** `beebox/src/dev/doc-check/` (check.ts, file-paths.ts, frontmatter.ts, link-repair.ts, private-link.ts) +
 - ../dev/devprocess-talk/reports/sweep-quality.md:227 (mention) — - **Lives in:** `beebox/src/dev/doc-check/`, `.husky/pre-commit` ("Any commit touching markdown runs the fast doc refere
 - ../issues/closed/docs-and-chores/2026-09-27-retire-root-docs-directory.md:27 (mention) — - **`docs/README.md` is deleted.** It is a documentation map that mostly
@@ -2401,7 +2401,7 @@ References:
 
 #### docs/secrets.md
 
-Title: "Secrets: the machine-level store" | 479 lines | current reference
+Title: "Secrets: the machine-level store" | 466 lines | current reference
 
 Referenced by:
 - AGENTS.md:71 (link) — Use the [topic index](docs/guides.md) to find a guide, and [docs/README.md](docs/README.md) for documentation organizati
@@ -2418,6 +2418,7 @@ Referenced by:
 - docs/implemented-plans/doc-structure-connectors.md:86 (mention) — `secrets.md` (the store is its own subject), `src/connectors/AGENTS.md`,
 - docs/implemented-plans/doc-structure-development.md:137 (mention) — | 4 | over budget | 19 | secrets.md#Secret names, a second statement of the OpenRouter-only backend in the store's vocab
 - docs/implemented-plans/doc-structure-install-server.md:67 (mention) — | Connector credentials on the server | `deploy/README.md` "Adding connector secrets": write `config/connectors/*.secret
+- docs/implemented-plans/document-comments.md:511 (mention) — unchanged; only this dev surface reuses the name. `beebox/docs/secrets.md`
 - docs/implemented-plans/gemini-transcribe-hq.md:252 (mention) — - Docs: `docs/secrets.md:81` `gemini` row ("audio questions, scan-import
 - docs/implemented-plans/remove-telegram.md:159 (mention) — `docs/security-report.md`, `docs/secrets.md`, `docs/chat*.md`,
 - docs/implemented-plans/secret-custody.md:751 (mention) — names per `docs/secrets.md`'s table, dedupes shared values into one entry with
@@ -2425,7 +2426,6 @@ Referenced by:
 - docs/implemented-plans/secret-trick-runtime-delivery.md:172 (mention) — Update `beebox/docs/secrets.md` to retain the HTTP route only as a low-level
 - docs/implemented-plans/secrets-add-grant.md:142 (mention) — - `docs/secrets.md:41`: "Adding a secret and granting it are separate acts" —
 - docs/plans/agent-docs.md:290 (mention) — Promoted docs link each other relatively (`../plans/foo.md`, `secrets.md`).
-- docs/plans/document-comments.md:506 (mention) — unchanged; only this dev surface reuses the name. `beebox/docs/secrets.md`
 - docs/plans/publish-sites-admin.md:55 (mention) — - The machine secret store holds credentials outside box trees and applies per-box grants (`beebox/docs/secrets.md:1-16,
 - docs/plans/self-hosted-turn.md:115 (mention) — - Registry rows in `format-registry.ts`, `guide-registry.ts`, `uses.ts`; a row in `docs/secrets.md`.
 - docs/security-report.md:351 (mention) — | Google OAuth client — login surface: `GOOGLE_OAUTH_CLIENT_ID`/`GOOGLE_OAUTH_CLIENT_SECRET` env vars (`getLoginGoogleCl
@@ -2668,7 +2668,7 @@ Referenced by:
 - docs/plans/agent-docs.md:383 (mention) — - held back (dev process or internal record): `testing.md`, `tours.md`,
 - docs/plans/asset-annex.md:1028 (mention) — **Test posture.** Per `docs/testing.md`, tests come first as a design
 - docs/plans/asset-offbox-storage.md:556 (mention) — **Test posture.** Per `docs/testing.md`, tests come first as a design
-- docs/plans/change-based-test-selection.md:429 (mention) — implication about worth. `docs/testing.md:5-11` puts decomposition and
+- docs/plans/change-based-test-selection.md:433 (mention) — implication about worth. `docs/testing.md:5-11` puts decomposition and
 - docs/plans/change-based-test-selection.review.md:251 (mention) — > The plan says a never-failed test is either load-bearing or dead weight and "there is no way to tell them apart", then
 - docs/plans/clerk-tab-arrangements.md:439 (mention) — - **Package gates.** Run Clerk test/typecheck/lint/build and the focused beebox doctests/typecheck/lint. Run the full be
 - docs/plans/interface-as-cards.md:511 (link) — Use the existing tiers in [testing](../testing.md). Implemented test files include:
@@ -2891,7 +2891,7 @@ Referenced by:
 - docs/design/README.md:6 (link) — compass is [`../architecture/spirit.md`](../architecture/spirit.md) — **design
 - docs/design/identity.md:7 (mention) — not an app you open (ruling 3; the feel is `../architecture/spirit.md`'s
 - docs/design/trust.md:52 (mention) — for a person (spirit.md's "nothing should just disappear";
-- docs/development/workflow.md:89 (link) — [spirit.md](../architecture/spirit.md) it serves and risks.
+- docs/development/workflow.md:83 (link) — [spirit.md](../architecture/spirit.md) it serves and risks.
 - docs/implemented-plans/activity-detail.md:55 (mention) — Serves "see the gears" (`beebox/docs/architecture/spirit.md`) at the depth
 - docs/implemented-plans/box-backups.md:46 (mention) — - **Serves:** `docs/architecture/spirit.md`, “You should be able to see the gears”: a result names its snapshot and veri
 - docs/implemented-plans/chat-activity-stages.md:54 (mention) — - **Serves:** "You should be able to see the gears" (`spirit.md:19`): the
@@ -3308,7 +3308,7 @@ Referenced by:
 - docs/cards/validation.md:100 (link) — Migrators and their field-loss rules: [migrations](migrations.md).
 - docs/connectors/calendar.md:57 (link) — ([retired migrations](../cards/migrations.md#retired-migrations)).
 - docs/design/representation.md:89 (link) — controlled migration ([`../cards/migrations.md`](../cards/migrations.md)), not silent
-- docs/development/maintenance.md:65 (mention) — | Box data migrations | `bbx migrate` (per box) | After adding a migrator to `src/core/migrations.ts`. Author guide and
+- docs/development/maintenance.md:64 (mention) — | Box data migrations | `bbx migrate` (per box) | After adding a migrator to `src/core/migrations.ts`. Author guide and
 - docs/implemented-plans/agent-applied-migrations.md:39 (mention) — `docs/cards/migrations.md` ("Writing an agent-applied (procedure) migration").
 - docs/implemented-plans/attach-guard-bin-text.md:39 (mention) — - Precedent for converging annex config: the retired `annex-config-2026-08` / `annex-config-2026-10` migrations (`src/co
 - docs/implemented-plans/box-agents-md.md:70 (mention) — - **Migration conventions** (`docs/cards/migrations.md` "Writing a new
@@ -3917,7 +3917,7 @@ References:
 
 #### docs/development/maintenance.md
 
-Title: "Code Maintenance" | 99 lines | current reference
+Title: "Code Maintenance" | 98 lines | current reference
 
 Referenced by:
 - code-style.md:13 (mention) — pnpm lint:knip    # Dead code detector — run from the MONOREPO ROOT (see docs/development/maintenance.md)
@@ -4001,7 +4001,7 @@ References:
 
 #### docs/development/workflow.md
 
-Title: "The development workflow" | 116 lines | current reference
+Title: "The development workflow" | 110 lines | current reference
 
 Referenced by:
 - docs/development.md:23 (link) — **[The development workflow](development/workflow.md)** covers how a piece of
@@ -6568,6 +6568,34 @@ References:
 - → ../issues/closed/bugs/2026-09-29-pnpm-test-unrecognized-path-runs-full-suite.md (link)
 - → README.md (mention)
 
+#### docs/implemented-plans/document-comments.md
+
+Title: "Document comments: a communication medium in the workstreams app" | 952 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/exhibit-comments.md:58 (mention) — about (the plan's job to be done in `document-comments.md`), and it can be
+- docs/plans/general-browser.md:19 (mention) — This plan is a dependency of `document-comments.md`. Comments attach to whatever
+- ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:94 (mention) — - **Lives in:** cited in plans, e.g. `beebox/docs/plans/document-comments.md:636`, `implemented-plans/doc-structure.md:7
+- ../dev/devprocess-talk/reports/sweep-parallel-work.md:179 (mention) — - **Lives in:** `bin/comments`, `bin/comments.ts`, `workstreams-app/src/server/comments-service.ts`, `workstreams-app/sr
+- ../issues/closed/code-quality/2026-08-22-memo-source-vs-emission-origin-vocabulary.md:42 (link) — [document-comments](../../../beebox/docs/plans/document-comments.md) plan
+- ../issues/closed/features/2026-08-22-file-asks-agent-flagged-attention.md:70 (link) — - [document-comments](../../../beebox/docs/plans/document-comments.md) — the
+- ../issues/closed/features/2026-08-22-orphaned-comment-namespaces-after-a-cull.md:17 (link) — ([document-comments](../../../beebox/docs/implemented-plans/document-comments.md)) is
+- ../issues/code-quality/2026-08-22-rename-drive-comments-sidecar-to-gcomments.md:19 (link) — ([document-comments](../../beebox/docs/implemented-plans/document-comments.md)) writes
+- ../issues/features/2026-10-13-suggested-edits-tracked-changes.md:91 (link) — - [Document comments](../../beebox/docs/implemented-plans/document-comments.md) is the
+
+References:
+- → ../issues/code-quality/2026-08-22-rename-drive-comments-sidecar-to-gcomments.md (frontmatter)
+- → docs/implemented-plans/retire-doctest.md (mention)
+- → docs/engineering-principles.md (mention)
+- → AGENTS.md (mention)
+- → code-style.md (mention)
+- → docs/implemented-plans/workstream-exhibits.md (mention)
+- → docs/mobile-contract.md (mention)
+- → docs/plans/general-browser.md (mention)
+- → docs/data-source-tagging.md (mention)
+- → docs/secrets.md (mention)
+- → docs/testing/knowledge-audits.md (mention)
+
 #### docs/implemented-plans/drive-docs-api-health.md
 
 Title: "Docs API unavailable reaches the boxholder" | 192 lines | shipped history | implemented
@@ -6684,14 +6712,14 @@ Referenced by:
 
 #### docs/implemented-plans/exhibit-comments.md
 
-Title: "Comments on exhibit pages, typed or spoken" | 459 lines | shipped history | implemented
+Title: "Comments on exhibit pages, typed or spoken" | 462 lines | shipped history | implemented
 
 Referenced by:
 - docs/implemented-plans/exhibit-html-controls.md:21 (mention) — surface (same reason as `../implemented-plans/exhibit-comments.md`).
 - docs/implemented-plans/exhibits-rethink.md:31 (link) — dictation to the page: [exhibit comments](exhibit-comments.md).
 
 References:
-- → docs/plans/document-comments.md (mention)
+- → docs/implemented-plans/document-comments.md (mention)
 - → docs/engineering-principles.md (mention)
 - → AGENTS.md (mention)
 
@@ -6712,7 +6740,7 @@ Referenced by:
 
 References:
 - → docs/implemented-plans/exhibit-comments.md (link)
-- → ../issues/features/2026-08-22-orphaned-comment-namespaces-after-a-cull.md (link)
+- → ../issues/closed/features/2026-08-22-orphaned-comment-namespaces-after-a-cull.md (link)
 - → ../issues/closed/features/2026-08-22-file-asks-agent-flagged-attention.md (link)
 - → AGENTS.md (mention)
 - → docs/implemented-plans/workstream-exhibits.md (link)
@@ -6724,7 +6752,7 @@ Title: "Make the shared dev router safely exposable over Tailscale" | 566 lines 
 Referenced by:
 - docs/implemented-plans/expose-dev-router.review.md:4 (mention) — `expose-dev-router.md`, 2026-07-21. **Verdict: unsafe as written — do not
 - docs/install/docker.md:297 (mention) — router's auth model and `docs/implemented-plans/expose-dev-router.md` for the
-- ../bin/docs/router-operations.md:185 (link) — Background: [router exposure design](../../beebox/docs/implemented-plans/expose-dev-router.md).
+- ../bin/docs/router-operations.md:184 (link) — Background: [router exposure design](../../beebox/docs/implemented-plans/expose-dev-router.md).
 - ../dev/devprocess-talk/reports/sweep-parallel-work.md:59 (mention) — - **Lives in:** `bin/docs/router-operations.md` "Authentication and exposure"; `beebox/docs/implemented-plans/expose-dev
 - ../issues/closed/bugs/2026-07-20-dev-router-login-page-broken.md:11 (mention) — `expose-dev-router` plan (`beebox/docs/implemented-plans/expose-dev-router.md`),
 - ../issues/closed/features/2026-07-21-expose-dev-checkout-over-tailscale.md:13 (mention) — (`beebox/docs/implemented-plans/expose-dev-router.md`): the shared
@@ -7630,7 +7658,7 @@ References:
 Title: "Mobile parity & contract-sync discipline" | 295 lines | shipped history | implemented
 
 Referenced by:
-- docs/development/maintenance.md:66 (mention) — | Mobile parity audit | agent procedure (`docs/implemented-plans/mobile-parity-sync.md` §6) | After a burst of mobile wo
+- docs/development/maintenance.md:65 (mention) — | Mobile parity audit | agent procedure (`docs/implemented-plans/mobile-parity-sync.md` §6) | After a burst of mobile wo
 - docs/implemented-plans/ios-per-box-device-lock.md:46 (mention) — (`docs/implemented-plans/mobile-parity-sync.md:115-134`). This feature changes
 - docs/mobile-contract.md:14 (mention) — contract change — is defined in `docs/implemented-plans/mobile-parity-sync.md`.
 - docs/mobile-parity.md:4 (mention) — Maintained under the process in `docs/implemented-plans/mobile-parity-sync.md`; wire-level
@@ -8289,7 +8317,7 @@ References:
 Title: "Private issues: a shadow repo mounted at `<checkout>/private-issues/`" | 447 lines | shipped history | implemented
 
 Referenced by:
-- ../bin/AGENTS.md:196 (mention) — `beebox/docs/implemented-plans/private-issues-shadow-repo.md`.
+- ../bin/AGENTS.md:177 (mention) — `beebox/docs/implemented-plans/private-issues-shadow-repo.md`.
 - ../dev/devprocess-talk/reports/sweep-parallel-work.md:239 (mention) — - **Lives in:** `bin/private-issues`, `bin/CLAUDE.md` "Private-issues shadow repo", `issues/CLAUDE.md`, `beebox/docs/imp
 
 References:
@@ -8811,6 +8839,7 @@ References:
 Title: "Retire doctest: TypeScript tests with a typed check()" | 1286 lines | shipped history | implemented
 
 Referenced by:
+- docs/implemented-plans/document-comments.md:16 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/implemented-plans/narration-mode.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/implemented-plans/purge-agent-doctest.md:9 (mention) — The doctest format is gone (`beebox/docs/implemented-plans/retire-doctest.md`),
 - docs/plans/README.md:24 (mention) — findable without masquerading as current docs. Agent instruction files were named `CLAUDE.md` until 2026-10-09, in this
@@ -8819,7 +8848,7 @@ Referenced by:
 - docs/plans/asset-annex.md:9 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/plans/asset-offbox-storage.md:9 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/plans/box-commentary-surface.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
-- docs/plans/box-glm-provider.md:13 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
+- docs/plans/box-glm-provider.md:14 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/plans/box-screen.md:10 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/plans/capture-fast-landing.md:9 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/plans/change-based-test-selection.md:10 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
@@ -8837,7 +8866,6 @@ Referenced by:
 - docs/plans/container-first.md:10 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/plans/container-first.review.md:3 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/plans/display-path-guard.subplan.md:9 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
-- docs/plans/document-comments.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/plans/email-tracking.md:9 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/plans/general-browser.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/plans/gmail-admission-and-preparation.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
@@ -9157,7 +9185,7 @@ Title: "Scheduled workstreams: one scheduler, a run script as the head, alerts a
 
 Referenced by:
 - docs/development/maintenance.md:38 (mention) — <name> --dry-run`. Design: `docs/implemented-plans/scheduled-workstreams.md`.
-- ../bin/docs/schedules.md:234 (mention) — Background: `beebox/docs/implemented-plans/scheduled-workstreams.md`.
+- ../bin/docs/schedules.md:228 (mention) — Background: `beebox/docs/implemented-plans/scheduled-workstreams.md`.
 - ../dev/devprocess-talk/inventory.md:709 (mention) — - **Where:** `schedules/*/`, `bin/schedules.ts`, `bin/docs/schedules.md`, `beebox/docs/implemented-plans/scheduled-works
 - ../dev/devprocess-talk/reports/sweep-unattended-multimodel.md:42 (mention) — - **New bottleneck exposed:** `beebox/docs/implemented-plans/scheduled-workstreams.md`: "Recurring jobs in this repo ...
 - ../issues/closed/docs-and-chores/2026-08-08-maintenance-cadence-framework.md:5 (frontmatter) — design: ../../../beebox/docs/implemented-plans/scheduled-workstreams.md
@@ -9201,7 +9229,7 @@ Referenced by:
 - docs/implemented-plans/doc-move-references.md:41 (mention) — - `findMentionsOf`, `file-paths.ts:243`: Markdown reads only backticked spans whose first segment is a repo directory (`
 - docs/implemented-plans/plan-citations-by-name.md:10 (mention) — Code comments cite plans by path (`docs/implemented-plans/secret-custody.md`). The path changes when finish moves a plan
 - docs/implemented-plans/secret-entry-guidance.md:53 (mention) — (`docs/implemented-plans/secret-custody.md:439-444`): *"Guidance: the capture
-- docs/plans/box-glm-provider.md:86 (mention) — - `docs/implemented-plans/secret-custody.md` — the defended line is
+- docs/plans/box-glm-provider.md:87 (mention) — - `docs/implemented-plans/secret-custody.md` — the defended line is
 - docs/plans/publish-sites-admin.md:197 (mention) — A signed-in box member action and server-side connection write are the actual controls. Reuse box membership checks (`be
 - docs/secrets.md:6 (link) — rationale: [`plans/secret-custody.md`](implemented-plans/secret-custody.md). This page is
 - docs/security-report.md:368 (mention) — level down (Track 1 of `docs/implemented-plans/secret-custody.md`, 2026-08-17): a box
@@ -9269,7 +9297,7 @@ References:
 Title: "Supplying a secret grants it; the agent says which access it needs" | 504 lines | shipped history | implemented
 
 Referenced by:
-- docs/secrets.md:136 (mention) — 2026-12-18 and was removed (`implemented-plans/secrets-add-grant.md`, Track D): nothing
+- docs/secrets.md:123 (mention) — 2026-12-18 and was removed (`implemented-plans/secrets-add-grant.md`, Track D): nothing
 
 References:
 - → ../issues/closed/features/2026-12-18-adding-a-secret-does-not-grant-it.md (frontmatter)
@@ -10015,12 +10043,12 @@ References:
 Title: "Workstream exhibits: a persistent presentation medium with asks" | 759 lines | shipped history | implemented
 
 Referenced by:
+- docs/implemented-plans/document-comments.md:87 (mention) — - **Precedent: the exhibits store** — `beebox/docs/implemented-plans/workstream-exhibits.md:236`:
 - docs/implemented-plans/exhibits-rethink.md:105 (link) — - **The original design** ([workstream-exhibits](../implemented-plans/workstream-exhibits.md),
-- docs/plans/document-comments.md:82 (mention) — - **Precedent: the exhibits store** — `beebox/docs/implemented-plans/workstream-exhibits.md:236`:
 - docs/plans/general-browser.md:145 (mention) — stays one directory per workstream (`workstream-exhibits.md:231`) — that layout
 - ../dev/devprocess-talk/reports/sweep-parallel-work.md:189 (mention) — - **Lives in:** `bin/exhibits`, `workstreams-app/docs/exhibits.md` (213 lines), `workstreams-app/src/server/exhibits/`,
 - ../issues/closed/features/2026-07-24-dev-scripted-apps-separate-origin.md:13 (mention) — > `beebox/docs/plans/workstream-exhibits.md`). The separate origin this
-- ../issues/features/2026-08-22-orphaned-comment-namespaces-after-a-cull.md:31 (link) — ([workstream-exhibits](../../beebox/docs/implemented-plans/workstream-exhibits.md):265).
+- ../issues/closed/features/2026-08-22-orphaned-comment-namespaces-after-a-cull.md:34 (link) — ([workstream-exhibits](../../../beebox/docs/implemented-plans/workstream-exhibits.md):265).
 
 References:
 - → ../issues/closed/features/2026-07-24-dev-scripted-apps-separate-origin.md (frontmatter)
@@ -10448,7 +10476,7 @@ References:
 
 #### docs/plans/box-glm-provider.md
 
-Title: "Box-side GLM: Z.ai models on the claude engine" | 492 lines | proposal | partial
+Title: "Box-side GLM: Z.ai models on the claude engine" | 493 lines | proposal | partial
 
 Referenced by:
 - docs/implemented-plans/openrouter-chat-models.md:71 (mention) — the GLM precedent (`docs/plans/box-glm-provider.md`, "Stated preferences").
@@ -10518,7 +10546,7 @@ References:
 
 #### docs/plans/change-based-test-selection.md
 
-Title: "Test failure ledger, and change-based selection on the iteration loop" | 1179 lines | proposal | partial
+Title: "Test failure ledger, and change-based selection on the iteration loop" | 1183 lines | proposal | partial
 
 Referenced by:
 - docs/implemented-plans/router-transient-failure-resilience.md:51 (mention) — `beebox/docs/plans/change-based-test-selection.md`. No generated output. This is
@@ -11071,35 +11099,6 @@ Title: "Display-form path guard" | 118 lines | proposal | draft
 References:
 - → docs/implemented-plans/retire-doctest.md (mention)
 
-#### docs/plans/document-comments.md
-
-Title: "Document comments: a communication medium in the workstreams app" | 947 lines | proposal | active
-
-Referenced by:
-- docs/implemented-plans/exhibit-comments.md:55 (mention) — about (the plan's job to be done in `document-comments.md`), and it can be
-- docs/plans/general-browser.md:19 (mention) — This plan is a dependency of `document-comments.md`. Comments attach to whatever
-- ../bin/AGENTS.md:114 (link) — Background: [document comments design](../beebox/docs/plans/document-comments.md).
-- ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:94 (mention) — - **Lives in:** cited in plans, e.g. `beebox/docs/plans/document-comments.md:636`, `implemented-plans/doc-structure.md:7
-- ../dev/devprocess-talk/reports/sweep-parallel-work.md:179 (mention) — - **Lives in:** `bin/comments`, `bin/comments.ts`, `workstreams-app/src/server/comments-service.ts`, `workstreams-app/sr
-- ../issues/closed/code-quality/2026-08-22-memo-source-vs-emission-origin-vocabulary.md:42 (link) — [document-comments](../../../beebox/docs/plans/document-comments.md) plan
-- ../issues/closed/features/2026-08-22-file-asks-agent-flagged-attention.md:70 (link) — - [document-comments](../../../beebox/docs/plans/document-comments.md) — the
-- ../issues/code-quality/2026-08-22-rename-drive-comments-sidecar-to-gcomments.md:19 (link) — ([document-comments](../../beebox/docs/plans/document-comments.md)) writes
-- ../issues/features/2026-08-22-orphaned-comment-namespaces-after-a-cull.md:14 (link) — ([document-comments](../../beebox/docs/plans/document-comments.md)) is
-- ../issues/features/2026-10-13-suggested-edits-tracked-changes.md:91 (link) — - [Document comments](../../beebox/docs/plans/document-comments.md) is the
-
-References:
-- → ../issues/code-quality/2026-08-22-rename-drive-comments-sidecar-to-gcomments.md (frontmatter)
-- → docs/implemented-plans/retire-doctest.md (mention)
-- → docs/engineering-principles.md (mention)
-- → AGENTS.md (mention)
-- → code-style.md (mention)
-- → docs/implemented-plans/workstream-exhibits.md (mention)
-- → docs/mobile-contract.md (mention)
-- → docs/plans/general-browser.md (mention)
-- → docs/data-source-tagging.md (mention)
-- → docs/secrets.md (mention)
-- → docs/testing/knowledge-audits.md (mention)
-
 #### docs/plans/email-tracking.md
 
 Title: "Email tracking instead of mailbox mirroring" | 455 lines | proposal | partial
@@ -11133,10 +11132,10 @@ References:
 
 #### docs/plans/general-browser.md
 
-Title: "One browser: artifacts, docs, code, plans, and exhibits in one place" | 657 lines | proposal | active
+Title: "One browser: artifacts, docs, code, plans, and exhibits in one place" | 656 lines | proposal | active
 
 Referenced by:
-- docs/plans/document-comments.md:334 (mention) — - The document viewer route, which is **defined by `general-browser.md`**, not
+- docs/implemented-plans/document-comments.md:339 (mention) — - The document viewer route, which is **defined by `general-browser.md`**, not
 - docs/plans/shared-browser.md:107 (mention) — - **Name collision to avoid.** The box already has a `browse` card listing, and `docs/plans/general-browser.md` is the d
 - ../issues/closed/code-quality/2026-08-22-retire-doc-browser-dead-code.md:29 (link) — ([general-browser](../../../beebox/docs/plans/general-browser.md), Track 5),
 - ../issues/closed/features/2026-08-22-file-asks-agent-flagged-attention.md:73 (link) — - [general-browser](../../../beebox/docs/plans/general-browser.md) — its
@@ -11145,7 +11144,7 @@ Referenced by:
 References:
 - → ../issues/closed/docs-and-chores/2026-08-22-exhibits-doc-overstates-container-chrome.md (frontmatter)
 - → docs/implemented-plans/retire-doctest.md (mention)
-- → docs/plans/document-comments.md (mention)
+- → docs/implemented-plans/document-comments.md (mention)
 - → docs/engineering-principles.md (mention)
 - → AGENTS.md (mention)
 - → docs/data-source-tagging.md (mention)
@@ -11837,7 +11836,7 @@ Title: "docs/plans/ — proposals and in-flight plans" | 82 lines | current refe
 
 Referenced by:
 - docs/README.md:19 (link) — status line. See [plan conventions](plans/README.md) for required fields.
-- docs/development/workflow.md:98 (link) — are in [plans/README.md](../plans/README.md).
+- docs/development/workflow.md:92 (link) — are in [plans/README.md](../plans/README.md).
 - docs/guides.md:23 (link) — | Plans, implemented plans, unimplemented plans, reports | [plans](plans/README.md), `implemented-plans/`, `unimplemente
 - docs/implemented-plans/doc-lifecycle-clarity.md:51 (mention) — Make `docs/README.md` agree with `docs/plans/README.md`: YAML status is canonical;
 - docs/implemented-plans/workstreams.md:709 (mention) — status encodings would drift (§8). `docs/plans/README.md` is rewritten to
@@ -13227,10 +13226,10 @@ Referenced by:
 - docs/implemented-plans/bbx-agent-surface.md:576 (mention) — `docs/knowledge-audits.md` exists to catch. Two `knows_directly` entries in
 - docs/implemented-plans/doc-structure.md:103 (mention) — `tours.md`, `knowledge-audits.md`, `knowledge-taxonomy.md`,
 - docs/implemented-plans/docs-reorg.md:120 (mention) — policy — `.gitignore` and `knowledge-audits.md` both say reports are
+- docs/implemented-plans/document-comments.md:846 (mention) — by prompting a real box agent (`beebox/docs/knowledge-audits.md`). Every
 - docs/implemented-plans/knowledge-audit-plugins.md:39 (mention) — - Docs: a paragraph in `docs/testing/knowledge-audits.md` (Writing one).
 - docs/implemented-plans/workstreams.md:1241 (mention) — box agents, whom knowledge audits test (`docs/knowledge-audits.md`). The
-- docs/plans/document-comments.md:841 (mention) — by prompting a real box agent (`beebox/docs/knowledge-audits.md`). Every
-- docs/plans/general-browser.md:592 (mention) — what it recalls (`beebox/docs/knowledge-audits.md`). This browser is dev-repo
+- docs/plans/general-browser.md:591 (mention) — what it recalls (`beebox/docs/knowledge-audits.md`). This browser is dev-repo
 - docs/plans/public-site-story-extraction.subplan.md:185 (mention) — `beebox/docs/knowledge-audits.md` (distinctive-practice doc),
 - docs/plans/web-data-sources.md:1376 (mention) — substring and regex (`docs/testing/knowledge-audits.md:170-178`), so an
 - docs/reports/knowledge-audit-rerun-2026-10-22.md:43 (link) — [knowledge audits](../testing/knowledge-audits.md#running-it).

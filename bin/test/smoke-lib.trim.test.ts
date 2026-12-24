@@ -57,3 +57,23 @@ void test("The footer states no seconds total.", async (t) => {
     },
   );
 });
+
+// The report's first line gives the dates its runs cover, so a short history
+// reads as short.
+void test("The report's first line gives the dates its runs cover.", async (t) => {
+  const loggedAt = (ts: string) =>
+    JSON.stringify({
+      ts,
+      commit: "abc",
+      branch: "worktree-x",
+      worktree: "x",
+      box: "test1",
+      verdict: "green",
+      ms: 27_000,
+      steps: [{ id: "restart", outcome: "ok", ms: 1_000 }],
+    });
+  const report = formatSmokeReport(
+    summarizeSmokeLog([loggedAt("2026-08-26T10:00:00.000Z"), loggedAt("2026-09-02T18:10:00.000Z")]),
+  );
+  t.check(report.split("\n")[0], "smoke: 2 runs logged, 2026-08-26 → 2026-09-02, 0 red.");
+});

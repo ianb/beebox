@@ -1,6 +1,6 @@
 ---
 title: "Comments in a culled workstream's namespace outlive it, and a recreated name inherits them"
-workstream: dev-comments
+workstream: code-accounting-survey
 area: monorepo
 needs: [design]
 filed-by: agent
@@ -8,10 +8,13 @@ discovered-by: Ian
 discovered-in: worktree-dev-comments — boxholder asking whether the persistence issue was resolved
 labels: [comments, workstreams]
 priority: backlog
+resolution: wontfix
 ---
 
+**Closed (wontfix, 2026-12-23):** Document comments were removed on 2026-12-23; the boxholder did not use them and may start over with a new design.
+
 The document-comment store
-([document-comments](../../beebox/docs/plans/document-comments.md)) is
+([document-comments](../../../beebox/docs/implemented-plans/document-comments.md)) is
 deliberately outside every worktree, so a cull cannot delete a comment — nothing
 in `bin/lib/worktree-teardown.sh` or `bin/workstreams` knows the store exists.
 That was the goal. It creates two follow-on problems, neither of which is data
@@ -28,7 +31,7 @@ design.
 The exhibits store reached the same place and answered by **reporting** rather
 than deleting: `bin/workstreams sweep` *"gains a report line for store
 directories whose workstream is neither registered nor a live worktree"*
-([workstream-exhibits](../../beebox/docs/implemented-plans/workstream-exhibits.md):265).
+([workstream-exhibits](../../../beebox/docs/implemented-plans/workstream-exhibits.md):265).
 The same treatment fits here, plus a marker in `bin/comments list` so an orphan
 is visibly an orphan rather than a live remark.
 

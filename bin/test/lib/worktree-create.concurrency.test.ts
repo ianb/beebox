@@ -27,7 +27,6 @@ const observerDir = path.join(root, "lock-observers");
 await fs.mkdir(path.join(mono, "bin/lib"), { recursive: true });
 await fs.mkdir(path.join(mono, "beebox"));
 for (const file of [
-  "comments-store.sh",
   "exhibits-store.sh",
   "session-registry.sh",
   "worktree-create.sh",
@@ -56,7 +55,6 @@ const baseEnv = {
   BBX_BOX_ROOT: path.join(root, "box-worktrees"),
   BBX_BOX_SRC: path.join(root, "missing-source-box"),
   BBX_EXHIBITS_ROOT: path.join(root, "exhibits"),
-  BBX_COMMENTS_ROOT: path.join(root, "comments"),
   BBX_STATE_DIR: path.join(root, "state"),
   SETUP_MARKERS: markerDir,
   SETUP_RELEASE: release,

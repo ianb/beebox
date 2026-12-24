@@ -19,7 +19,7 @@ import { getChatRuntime } from "../chat-runtime.js";
 import { localBackupCommandActive } from "../../core/box-backup/local-runner.js";
 import { liveWakeups } from "../../core/commands/wakeup.js";
 import { verifyHubSecret } from "../auth.js";
-import { WORK_HOLD_PATH, verifyWorkProbeKey, type WorkHold } from "../../lib/work-hold-contract.js";
+import { WORK_HOLD_PATH, type WorkHold } from "../../lib/work-hold-contract.js";
 
 export interface WorkSignals {
   busyChats: number;
@@ -53,13 +53,11 @@ function boxWorkHold(boxRoots: readonly string[]): WorkHold {
 }
 
 /**
- * `GET /healthz/work` on a box server. The hub asks with its hub secret; the
- * router asks with its probe key only when it runs the box server directly
- * (`BBX_DEV_NO_HUB=1`).
+ * `GET /healthz/work` on a box server. The hub asks with its hub secret.
  */
 export function registerWorkHoldRoute(server: FastifyInstance, boxRoots: readonly string[]): void {
   server.get(WORK_HOLD_PATH, async (request, reply) => {
-    if (!verifyHubSecret(request) && !verifyWorkProbeKey(request)) {
+    if (!verifyHubSecret(request)) {
       return reply.status(401).send({ status: "unauthorized" });
     }
     return boxWorkHold(boxRoots);

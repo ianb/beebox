@@ -230,48 +230,41 @@ export async function startWorkstream(deps: RunnerDeps, request: StartRequest): 
     await raiseAlert(deps, { workstream: schedule.name, runId, ...input, message, condition: null });
   };
 
-  let cwd = deps.mainRoot;
-  if (workstream.worktree) {
-    const created = await execa(workstreamsCli(deps), ["create", schedule.name], { reject: false });
-    const worktreePath = created.stdout.trim();
-    if (created.exitCode !== 0 || worktreePath === "") {
-      await alert({
-        title: "could not create the worktree",
-        message: `${schedule.name} has work waiting but its worktree could not be created.`,
-        details: created.stderr.trim() === "" ? null : created.stderr,
-        priority: "important",
-      });
-      return { kind: "unlaunchable", ...NOT_LAUNCHED };
-    }
-    cwd = worktreePath;
-
-    const liveness = await agentState(deps, cwd);
-    if (LIVE_STATES.has(liveness.state)) {
-      // Not a failure: the work is recorded and the person (or agent) already
-      // in that worktree can pick it up. Starting a second agent there is the
-      // rug-pull the guard exists to prevent.
-      await alert({
-        title: "work waiting, session already live",
-        message: `${schedule.name} has work waiting, but its worktree already has an agent (${liveness.state}).`,
-        details: `agent-liveness: ${liveness.reason}`,
-        priority: "fyi",
-      });
-      return { kind: "refused", ...NOT_LAUNCHED };
-    }
-
-    // After the liveness guard, so nothing here writes into a tree an agent
-    // is using.
-    const prepared = await prepareScheduleWorktree(cwd, { name: schedule.name, runId });
-    if (!prepared.ok) {
-      await alert({ ...prepared.failure, priority: "important" });
-      return { kind: "unlaunchable", ...NOT_LAUNCHED };
-    }
-    inherited = prepared.inherited;
+  const created = await execa(workstreamsCli(deps), ["create", schedule.name], { reject: false });
+  const worktreePath = created.stdout.trim();
+  if (created.exitCode !== 0 || worktreePath === "") {
+    await alert({
+      title: "could not create the worktree",
+      message: `${schedule.name} has work waiting but its worktree could not be created.`,
+      details: created.stderr.trim() === "" ? null : created.stderr,
+      priority: "important",
+    });
+    return { kind: "unlaunchable", ...NOT_LAUNCHED };
   }
-  // A `worktree: false` schedule runs in the main checkout, which the boxholder
-  // also works in; the liveness guard is deliberately not applied there (it
-  // would block the schedule for as long as any session is open, and the
-  // checkout is not a tree this run can pull out from under anyone).
+  const cwd = worktreePath;
+
+  const liveness = await agentState(deps, cwd);
+  if (LIVE_STATES.has(liveness.state)) {
+    // Not a failure: the work is recorded and the person (or agent) already
+    // in that worktree can pick it up. Starting a second agent there is the
+    // rug-pull the guard exists to prevent.
+    await alert({
+      title: "work waiting, session already live",
+      message: `${schedule.name} has work waiting, but its worktree already has an agent (${liveness.state}).`,
+      details: `agent-liveness: ${liveness.reason}`,
+      priority: "fyi",
+    });
+    return { kind: "refused", ...NOT_LAUNCHED };
+  }
+
+  // After the liveness guard, so nothing here writes into a tree an agent
+  // is using.
+  const prepared = await prepareScheduleWorktree(cwd, { name: schedule.name, runId });
+  if (!prepared.ok) {
+    await alert({ ...prepared.failure, priority: "important" });
+    return { kind: "unlaunchable", ...NOT_LAUNCHED };
+  }
+  inherited = prepared.inherited;
 
   const token = randomUUID();
   const metadata = JSON.stringify({
@@ -325,10 +318,7 @@ export async function startWorkstream(deps: RunnerDeps, request: StartRequest): 
     fn: "session_registry_complete_launch",
     args: [schedule.name, token, JSON.stringify({
       kind: "scheduled",
-      // Only a worktree schedule has a branch of its own; a `worktree: false`
-      // one ran in the main checkout and claiming a branch would be a lie the
-      // browser then offers to resume.
-      ...(workstream.worktree ? { branch: `worktree-${schedule.name}` } : {}),
+      branch: `worktree-${schedule.name}`,
       agent: workstream.agent,
       model: workstream.model,
       description: schedule.config.description,
@@ -364,7 +354,7 @@ export async function startWorkstream(deps: RunnerDeps, request: StartRequest): 
   }
 
   const timedOutAfterMs = session.timedOut ? schedule.config.timeoutMs : null;
-  await alertIfBailed(deps, { name: schedule.name, runId, logFile, worktree: workstream.worktree ? cwd : null, timedOutAfterMs });
+  await alertIfBailed(deps, { name: schedule.name, runId, logFile, worktree: cwd, timedOutAfterMs });
   return { kind: "launched", sessionExit: session.exitCode, checkExit, timedOut: session.timedOut };
 }
 

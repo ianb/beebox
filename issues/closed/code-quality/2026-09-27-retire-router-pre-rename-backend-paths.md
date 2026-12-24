@@ -1,11 +1,14 @@
 ---
 title: "Retire the shared router's pre-rename backend-path fallback"
-workstream: unattached
+workstream: code-accounting-survey
 area: router
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-file-layout — fixing the shared router's hard-coded backend entry path so it does not break every other checkout after the 2026-09-27 layout moves land
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-23):** Removed 2026-12-23: the router uses the current entry paths only, and the dated reminder test went with the fallback.
 
 The shared dev router (`workstreams-app/src/router/`) serves every checkout —
 `main` and every `worktree-*` — from one process, spawning each one's

@@ -1,7 +1,7 @@
 /**
  * Read `--name value` pairs for the flags in `names`, consuming the next
  * argument UNCONDITIONALLY. These values are often a person's own words, and a
- * parser that skips a value beginning with `--` would drop a comment body of
+ * parser that skips a value beginning with `--` would drop a value such as
  * "-- actually, no". A flag given twice keeps its last value; a trailing flag
  * with no value reads as "".
  */

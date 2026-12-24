@@ -36,22 +36,5 @@ After a page command (and before `open`, `reload`, `back`, `forward`, `close`, w
 
 ```
 src/                                  CLI entry, worktree detection, screenshot enhancement
-packages/agent-browser-typed/         Typed TS interface to the upstream CLI surface
-  src/commands/                       One typed function per upstream subcommand
-  help/                               Checked-in `agent-browser <cmd> --help` snapshots
-  src/scripts/verify-help.ts          Diffs captured vs current; reports drift
-```
-
-## Adding a typed command
-
-1. Add `packages/agent-browser-typed/src/commands/<cmd>.ts` with a single exported function.
-2. Re-export from `packages/agent-browser-typed/src/exports/agent-browser-typed.ts`.
-3. Capture the help snapshot: `node_modules/agent-browser/bin/agent-browser-darwin-arm64 <cmd> --help > packages/agent-browser-typed/help/<cmd>.txt`.
-4. `pnpm verify-help` to confirm it matches.
-
-## Verifying upstream hasn't drifted
-
-```bash
-pnpm verify-help              # diff captured vs current; exits non-zero on drift
-pnpm verify-help -- --update  # rewrite snapshots (do this only after also updating types)
+packages/agent-browser-typed/         Runs the upstream binary, with timeouts and readable errors
 ```

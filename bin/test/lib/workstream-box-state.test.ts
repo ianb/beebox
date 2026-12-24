@@ -18,8 +18,8 @@ function git(cwd: string, args: string[]): void {
   execFileSync("git", args, { cwd, stdio: "ignore" });
 }
 
-// Worktree setup recognizes boxes that still carry the pre-rename engine package
-// name and migrates the dependency. The tracked dependency becomes the portable
+// Worktree setup replaces a machine-local engine link. The tracked dependency
+// becomes the portable
 // `link:.beebox/engine`, the engine override goes, and the gitignored
 // `.beebox/engine` link holds the worktree's engine path.
 void test("Worktree setup links the worktree engine and commits only the portable spec", async (t) => {
@@ -33,8 +33,8 @@ void test("Worktree setup links the worktree engine and commits only the portabl
   await fs.mkdir(box);
   const packageJson = path.join(box, "package.json");
   await fs.writeFile(packageJson, JSON.stringify({
-    dependencies: { "callback-box": "^0.1.0", react: "^18.3.1" },
-    pnpm: { overrides: { "callback-box": "link:/old/engine" } },
+    dependencies: { beebox: "link:/old/engine", react: "^18.3.1" },
+    pnpm: { overrides: { beebox: "link:/old/engine" } },
   }));
   execFileSync("bash", ["-c", [
     ". bin/lib/worktree-create.sh",
@@ -49,7 +49,7 @@ void test("Worktree setup links the worktree engine and commits only the portabl
       link: await fs.readlink(path.join(box, ".beebox/engine")),
     },
     {
-      packageJson: { dependencies: { react: "^18.3.1", beebox: "link:.beebox/engine" } },
+      packageJson: { dependencies: { beebox: "link:.beebox/engine", react: "^18.3.1" } },
       link: path.join(worktree, "beebox"),
     },
   );
@@ -89,35 +89,6 @@ void test("Worktree setup leaves a pinned engine in place and says so", async (t
     range: { stderr: warning("range", "^1.0.0"), packageJson: "unchanged", link: "absent" },
     inBox: { stderr: warning("inBox", "link:./vendor/beebox"), packageJson: "unchanged", link: "absent" },
   });
-});
-
-// An existing clone with the tracked pre-rename box marker is made recognizable
-// to the renamed engine without modifying the source box.
-void test("An existing clone with the tracked pre-rename box marker is made recognizable...", async (t) => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "box-marker-migrate-"));
-  t.teardown(async () => await fs.rm(root, { recursive: true, force: true }));
-  const oldMarker = path.join(root, "content/.cb-box");
-  const newMarker = path.join(root, "content/.beebox/box.json");
-  await fs.mkdir(path.dirname(oldMarker), { recursive: true });
-  await fs.writeFile(oldMarker, '{"shapeVersion":2}\n');
-  execFileSync("bash", ["-c", [
-    ". bin/lib/worktree-create.sh",
-    'wt_create_migrate_box_marker "$BOX_PACKAGE"',
-  ].join("; ")], {
-    cwd: repoRoot,
-    env: { ...process.env, BOX_PACKAGE: root },
-  });
-  t.check(
-    {
-      oldExists: await fs.stat(oldMarker).then(() => true, () => false),
-      marker: await fs.readFile(newMarker, "utf8"),
-    },
-    {
-    oldExists: false,
-    marker: `{"shapeVersion":2}
-`,
-  },
-  );
 });
 
 // Cull pins report the highest-priority reason until it is resolved: unmerged

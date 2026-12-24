@@ -45,7 +45,7 @@ const git = async (cwd: string, ...args: string[]) => (await execa("git", ["-C",
 async function realRig(agentExtra: string): Promise<Rig> {
   const rig = await launchRig({
     name: "knip-sweep",
-    yaml: workstreamYaml("  worktree: true"),
+    yaml: workstreamYaml(),
     run: HANDOFF_RUN,
     liveness: "none",
     agentExit: 0,
@@ -203,7 +203,7 @@ void test("This agent writes a file and ends without reporting on its first sess
 void test("The 2026-09-04 refusal said only \"(live)\", so nobody could tell afterwards wh...", async (t) => {
   const busy = await launchRig({
     name: "knip-sweep",
-    yaml: workstreamYaml("  worktree: true"),
+    yaml: workstreamYaml(),
     run: HANDOFF_RUN,
     liveness: "live",
     agentExit: 0,

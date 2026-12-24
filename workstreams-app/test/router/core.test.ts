@@ -31,8 +31,8 @@ test("an OS-default TMPDIR reaches the worktree's servers as the dev temp root",
     await h.core.ensureRunning("wt");
     const [hub, vite] = h.spawner.lifecycleCalls();
     assert.deepEqual(
-      [hub?.options.env?.TMPDIR, vite?.options.env?.TMPDIR, hub?.options.env?.BBX_OS_TMPDIR],
-      [devTempRoot(), devTempRoot(), "/tmp"],
+      [hub?.options.env?.TMPDIR, vite?.options.env?.TMPDIR],
+      [devTempRoot(), devTempRoot()],
       "plan:dev-tmpdir: the router's own temp dir is not passed on",
     );
   } finally {
@@ -84,27 +84,6 @@ test("main's test boxes (TEST_BOXES=) each get their own store; its other boxes 
     assert.match(boxes.find((b) => b.slug === "test1")?.secretsFile ?? "", /[/\\]secrets[/\\]main[/\\]test1\.json$/, "the test box has its own store file");
     assert.equal(boxes.find((b) => b.slug === "own")?.secretsFile, undefined, "an unlisted box stays on main's real store");
     assert.equal(h.spawner.lifecycleCalls()[0]?.options.env?.BBX_SECRETS_FILE, process.env.BBX_SECRETS_FILE, "main's hub itself keeps the store it inherited");
-  } finally {
-    await h.cleanup();
-  }
-});
-
-test("without the hub, TEST_BOXES refuses to start rather than share the real store", async () => {
-  const h = await makeHarness({ devNoHub: true, boxes: ["/boxes/test1"], testBoxes: ["/boxes/test1"] });
-  try {
-    await assert.rejects(() => h.core.ensureRunning("main"), /TEST_BOXES needs the hub/);
-  } finally {
-    await h.cleanup();
-  }
-});
-
-test("direct backend explicitly enables development surfaces too", async () => {
-  const h = await makeHarness({ devNoHub: true });
-  try {
-    await startReady(h, "wt");
-    const fastify = h.spawner.lifecycleCalls()[0];
-    assert.ok(fastify?.args.includes("./src/webapp/server-main.ts"));
-    assert.equal(fastify?.options.env?.BBX_DEV_SURFACES, "1");
   } finally {
     await h.cleanup();
   }

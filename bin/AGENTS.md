@@ -94,25 +94,6 @@ only store writer; alerts are durable, and a run with neither `alert` nor
 unsupported declared constraints fail closed. Read [schedules](docs/schedules.md)
 before changing cadence, locks, heartbeat, launch, lint, or records.
 
-## Document comments (`bin/comments`)
-
-At pickup use `bin/comments list --workstream <name>`; inspect with `show
-<path>`, act, then `clear <path> [--id <id>]`. Comments live outside git,
-survive culls, mount read-only in worktrees, and have one CLI writer. Comments
-on untracked files can outlive a culled workstream and reappear when its name is
-reused; report those orphans rather than deleting them.
-
-The external store has `tracked/<path>` namespaces that follow tracked files,
-`worktree/<name>/<path>` namespaces for worktree-local files, and
-`exhibit/<workstream>/<exhibit>` for remarks left on an exhibit page, addressed
-as `exhibit:<workstream>/<exhibit>` wherever a path is accepted; do not merge
-those identities. It lives beside main at `<parent>/dev-comments/` (override
-`BBX_COMMENTS_ROOT`). Nothing expires until explicitly cleared. When resolving
-a comment into prose, quote the boxholder's stored words rather than
-paraphrasing them.
-
-Background: [document comments design](../beebox/docs/plans/document-comments.md).
-
 ## Searching the issue queue (`bin/issues`)
 
 The CLI and app share parsing and ranking. Text mode is offline. Explicit
@@ -153,7 +134,7 @@ retrospective scan reads them; the boxholder does not, and nothing reaches git.
 
 ## Skill usage (`skill-usage.ts`)
 
-`node --import tsx bin/skill-usage.ts [--since 60] [--json]` counts how
+`node --import tsx bin/skill-usage.ts [--since 60]` counts how
 skills are used in local Claude transcripts and Codex rollouts for this repo:
 human and agent invocations, body loads, briefing mentions, a loaded-but-unused
 proxy, and labelled recurring instructions and failures. It prints names,

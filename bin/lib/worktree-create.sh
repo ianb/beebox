@@ -20,13 +20,10 @@
 #     worktree is a SIBLING of the monorepo root (same depth as main checkout).
 #   - clones WT_BOX_SRC to WT_BOX_ROOT/<name>/test1/
 #     (URL slug = basename = "test1" for every worktree, so links like
-#     /<wt>/test1/... swap cleanly across worktrees — true whether the clone
-#     is a legacy box or a v2 package, see box-entry.ts)
+#     /<wt>/test1/... swap cleanly across worktrees)
 #     (kept outside the monorepo so the box doesn't inherit monorepo AGENTS.md)
-#   - for a v2 (package-layout) clone, points its `.beebox/engine` link
-#     at THIS worktree's own engine checkout and installs the box's own
-#     node_modules — see Track G in
-#     docs/implemented-plans/boxes-as-packages-v2.md. Legacy clones are untouched.
+#   - points the clone's `.beebox/engine` link at THIS worktree's own engine
+#     checkout and installs the box's own node_modules.
 #   - commits a fresh clone's setup changes in the clone, so it starts clean.
 #   - runs pnpm install at the worktree root (root husky), beebox, and
 #     beebox/src/frontend. After this the worktree is ready for the
@@ -45,8 +42,6 @@
 . "$(dirname "${BASH_SOURCE[0]}")/worktree-paths.sh"
 # shellcheck source=exhibits-store.sh
 . "$(dirname "${BASH_SOURCE[0]}")/exhibits-store.sh"
-# shellcheck source=comments-store.sh
-. "$(dirname "${BASH_SOURCE[0]}")/comments-store.sh"
 # shellcheck source=worktree-git-lock.sh
 . "$(dirname "${BASH_SOURCE[0]}")/worktree-git-lock.sh"
 
@@ -55,26 +50,6 @@
 # Soft dependency: without an initialized private repo it logs one line and
 # does nothing. Never blocks worktree creation (|| true) — a broken private
 # mount means the session runs without private issues, not no session.
-# A box's config directory for its layout: one-root v3 `_config/`, v2
-# `content/config/`, legacy `config/`.
-wt_create_box_config_dir() {
-  local root="$1"
-  if [ -d "$root/_config" ]; then echo "$root/_config"
-  elif [ -d "$root/content/config" ]; then echo "$root/content/config"
-  else echo "$root/config"
-  fi
-}
-
-# A box's gitignored state directory for its layout: v3 and legacy `.beebox/`
-# at the root, v2 `content/.beebox/`.
-wt_create_box_state_dir() {
-  local root="$1"
-  if [ -d "$root/_config" ]; then echo "$root/.beebox"
-  elif [ -d "$root/content" ]; then echo "$root/content/.beebox"
-  else echo "$root/.beebox"
-  fi
-}
-
 wt_create_mount_private_issues() {
   local pi="$1/bin/private-issues"
   [ -x "$pi" ] || pi="$WT_MONO/bin/private-issues"
@@ -113,9 +88,7 @@ wt_create_restore_box_ref() {
 # `.beebox/engine` link (beebox/bin/box-engine-link) holds the worktree path,
 # and the tracked dependency is the portable `link:.beebox/engine`. A box that
 # has not run `engine-link-spec-2026-10` gets the portable spec and loses its
-# engine override here. During the Bee Box rename, existing box repositories
-# can still declare the retired `callback-box` package name; migrate that
-# dependency at the same boundary.
+# engine override here.
 wt_create_repoint_box_engine() {
   local package_json="$1" worktree_path="$2" tmp_pkg box_dir spec
   box_dir=$(cd "$(dirname "$package_json")" && pwd -P) || return 1
@@ -135,17 +108,14 @@ wt_create_repoint_box_engine() {
   "$worktree_path/beebox/bin/box-engine-link" link "$box_dir" "$worktree_path/beebox" || return 1
   tmp_pkg=$(mktemp)
   if ! jq '
-    if (.dependencies["beebox"] // .devDependencies["beebox"] //
-        .dependencies["callback-box"] // .devDependencies["callback-box"]) == null then
+    if (.dependencies["beebox"] // .devDependencies["beebox"]) == null then
       error("not a Bee Box package")
     else
       .dependencies = (.dependencies // {}) |
       .dependencies["beebox"] = "link:.beebox/engine" |
       del(.devDependencies["beebox"]) |
-      del(.dependencies["callback-box"]) |
-      del(.devDependencies["callback-box"]) |
       if .pnpm.overrides then
-        del(.pnpm.overrides["beebox"], .pnpm.overrides["callback-box"]) |
+        del(.pnpm.overrides["beebox"]) |
         if .pnpm.overrides == {} then del(.pnpm.overrides) else . end |
         if .pnpm == {} then del(.pnpm) else . end
       else . end |
@@ -161,20 +131,6 @@ wt_create_repoint_box_engine() {
     return 0
   fi
   mv "$tmp_pkg" "$package_json"
-}
-
-# The identity migration moved the v2 marker from a tracked root-level file to
-# `.beebox/box.json`. A source test box may have performed that migration in its
-# working tree before committing it; Git clones then still contain only the old
-# marker. Repair that exact compatible shape so setup does not mistake the
-# existing box package for an unrelated Node package.
-wt_create_migrate_box_marker() {
-  local old_marker="$1/content/.cb-box"
-  local new_marker="$1/content/.beebox/box.json"
-  [ -f "$old_marker" ] || return 0
-  [ ! -e "$new_marker" ] || return 0
-  mkdir -p "$(dirname "$new_marker")"
-  mv "$old_marker" "$new_marker"
 }
 
 wt_create_attach_worktree() {
@@ -218,8 +174,6 @@ wt_create_resume_ready() {
   wt_create_mount_private_issues "$worktree_path"
   wt_exhibits_mount "$worktree_path" "$name" \
     || echo "[worktree-create] WARNING: exhibit-store mount failed; session runs without exhibits/" >&2
-  wt_comments_mount "$worktree_path" \
-    || echo "[worktree-create] WARNING: comment-store mount failed; use bin/comments instead of comments/" >&2
   wt_create_generate_codex_mirrors "$worktree_path"
 }
 
@@ -307,17 +261,12 @@ wt_create_locked() {
   wt_create_mount_private_issues "$worktree_path"
   wt_exhibits_mount "$worktree_path" "$NAME" \
     || echo "[worktree-create] WARNING: exhibit-store mount failed; session runs without exhibits/" >&2
-  wt_comments_mount "$worktree_path" \
-    || echo "[worktree-create] WARNING: comment-store mount failed; use bin/comments instead of comments/" >&2
 
   # 2. Clone the test box if it doesn't already exist (idempotent).
   #
-  # BOX_DEST is either a legacy box (content lives at its root) or a v2
-  # package (content lives at BOX_DEST/content — see "The box repository" in
-  # docs/implemented-plans/boxes-as-packages-v2.md). Either way its basename stays
-  # "test1", so the URL slug matches across worktrees (workstreams-app/src/router/box-entry.ts
-  # derives the v2 slug from the PACKAGE root's basename for exactly this
-  # reason — confirmed against this clone layout).
+  # BOX_DEST is a box root (beebox/docs/box-layout.md). Its basename stays
+  # "test1", so the URL slug matches across worktrees
+  # (workstreams-app/src/router/box-entry.ts).
   mkdir -p "$(dirname "$BOX_DEST")"
   if [ ! -d "$BOX_DEST" ]; then
     if [ -d "$BOX_SRC" ]; then
@@ -326,25 +275,16 @@ wt_create_locked() {
       box_cloned=1
       wt_create_restore_box_ref "$BOX_DEST" "$box_ref"
 
-      # Where a box keeps its config and its state directory depends on its
-      # layout: one-root v3 (`_config/`, `.beebox/` at the root), v2
-      # (`content/config/`, `content/.beebox/`), legacy (`config/`, `.beebox/`).
-      local box_src_config box_dest_config box_src_state box_dest_state
-      box_src_config=$(wt_create_box_config_dir "$BOX_SRC")
-      box_dest_config=$(wt_create_box_config_dir "$BOX_DEST")
-      box_src_state=$(wt_create_box_state_dir "$BOX_SRC")
-      box_dest_state=$(wt_create_box_state_dir "$BOX_DEST")
-
       # Carry over gitignored connector secrets (deepgram, gmail, google,
       # dropbox, etc.). The source box gitignores connectors/*.secret.* so git
       # clone leaves them behind, breaking transcription and external syncs in
       # the worktree until the user manually copies them.
-      if [ -d "$box_src_config/connectors" ]; then
-        mkdir -p "$box_dest_config/connectors"
+      if [ -d "$BOX_SRC/_config/connectors" ]; then
+        mkdir -p "$BOX_DEST/_config/connectors"
         local copied=0 f
-        for f in "$box_src_config"/connectors/*.secret.*; do
+        for f in "$BOX_SRC"/_config/connectors/*.secret.*; do
           [ -e "$f" ] || continue
-          cp "$f" "$box_dest_config/connectors/"
+          cp "$f" "$BOX_DEST/_config/connectors/"
           copied=$((copied + 1))
         done
         if [ "$copied" -gt 0 ]; then
@@ -358,9 +298,9 @@ wt_create_locked() {
       # source box that has not migrated yet, whose clone would otherwise be
       # refused with MissingShapeRecordError. Removed by
       # issues/deferred/2026-10-20-drop-box-marker-fallback.md.
-      if [ -f "$box_src_state/box.json" ] && [ ! -f "$box_dest_state/box.json" ]; then
-        mkdir -p "$box_dest_state"
-        cp "$box_src_state/box.json" "$box_dest_state/box.json"
+      if [ -f "$BOX_SRC/.beebox/box.json" ] && [ ! -f "$BOX_DEST/.beebox/box.json" ]; then
+        mkdir -p "$BOX_DEST/.beebox"
+        cp "$BOX_SRC/.beebox/box.json" "$BOX_DEST/.beebox/box.json"
         echo "[worktree-create] copied the box marker from source box" >&2
       fi
 
@@ -399,18 +339,14 @@ wt_create_locked() {
         echo "[worktree-create] WARNING: git-annex not installed; worktree box has no asset content" >&2
       fi
 
-      # v2 (package-layout) box: link its engine at THIS worktree's own
-      # beebox checkout through the gitignored `.beebox/engine` (a live
-      # symlink that never installs the target's own deps). Without this the
-      # clone would resolve beebox to whatever engine the source box links —
-      # never this worktree's in-progress engine code, defeating the whole
-      # point of a worktree. Legacy clones have no package.json here and are
-      # left untouched.
+      # Link the box's engine at THIS worktree's own beebox checkout through the
+      # gitignored `.beebox/engine` (a live symlink that never installs the
+      # target's own deps). Without this the clone would resolve beebox to
+      # whatever engine the source box links, never this worktree's code.
       if [ -f "$BOX_DEST/package.json" ] && jq -e '
-        (.dependencies["beebox"] // .devDependencies["beebox"] //
-         .dependencies["callback-box"] // .devDependencies["callback-box"]) != null
+        (.dependencies["beebox"] // .devDependencies["beebox"]) != null
       ' "$BOX_DEST/package.json" >/dev/null; then
-        echo "[worktree-create] v2 box detected — pointing beebox at $worktree_path/beebox" >&2
+        echo "[worktree-create] pointing the box's beebox at $worktree_path/beebox" >&2
         wt_create_repoint_box_engine "$BOX_DEST/package.json" "$worktree_path" || return 1
         echo "[worktree-create] running pnpm install in $BOX_DEST..." >&2
         (exec 198>&-; cd "$BOX_DEST" && pnpm install >&2)
@@ -422,7 +358,6 @@ wt_create_locked() {
   else
     echo "[worktree-create] reusing existing box $BOX_DEST" >&2
   fi
-  [ ! -d "$BOX_DEST" ] || wt_create_migrate_box_marker "$BOX_DEST"
 
   # 2.5. Copy the main checkout's beebox/.env, if it has one.
   #

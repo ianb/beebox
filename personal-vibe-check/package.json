@@ -30,7 +30,6 @@
     "conventions.md",
     "install.md",
     "bin/",
-    "hooks/",
     "rules/"
   ],
   "peerDependencies": {

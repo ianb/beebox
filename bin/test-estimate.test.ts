@@ -20,10 +20,8 @@ function run(
     treeHash: "t",
     mode: "selected",
     exitCode: 0,
-    accounted: true,
     changed: [],
     ranFiles: "sha256:x",
-    implicated: "sha256:x",
     failures: [],
     ...at,
   };

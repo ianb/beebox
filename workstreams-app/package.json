@@ -34,7 +34,6 @@
     "http-proxy-3": "^1.23.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "text-fragments-polyfill": "^6.7.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {

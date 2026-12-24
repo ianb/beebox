@@ -55,8 +55,6 @@ For anything beyond a small-scope bug fix, get [cross-model review](.claude/skil
 
 ## Record and show work
 
-Human document comments live outside git. At pickup run `bin/comments list --workstream <name>`; use `bin/comments show <path>` when opening a document that may have comments. Read, act, then clear. [Comment mechanics](bin/AGENTS.md#document-comments-bincomments).
-
 Use [issues](.claude/skills/issues/SKILL.md) to retain worthwhile out-of-scope finds. Filing does not authorize implementation. Keep track of this workstream's own finds and offer to fix them at natural pauses and finish. Formats and re-encounter rules: [issues/AGENTS.md](issues/AGENTS.md).
 
 Private box content and personal/operational specifics belong in `private-issues/`, a separate gitignored repository mounted by symlink. Ask when unsure whether content is public-safe. Commit private changes from inside that repository; public files must never link into it. A missing mount means the developer has not opted in. [Privacy rules](issues/AGENTS.md#private-issues-private-issues--a-separate-repo) and [setup/mechanics](bin/AGENTS.md#private-issues-shadow-repo-private-issues).

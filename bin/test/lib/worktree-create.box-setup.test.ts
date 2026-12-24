@@ -36,7 +36,7 @@ void test("a fresh clone's setup changes are committed; a reused clone's edits a
   // A monorepo whose `beebox/bin/bbx` stands in for `bbx engine init`: it
   // rewrites the box's `.claude/settings.json`, as the real one stamps hook paths.
   await fs.mkdir(path.join(mono, "bin/lib"), { recursive: true });
-  for (const file of ["comments-store.sh", "exhibits-store.sh", "session-registry.sh", "worktree-create.sh", "worktree-git-lock.sh", "worktree-paths.sh"]) {
+  for (const file of ["exhibits-store.sh", "session-registry.sh", "worktree-create.sh", "worktree-git-lock.sh", "worktree-paths.sh"]) {
     await fs.copyFile(path.join(repoRoot, "bin/lib", file), path.join(mono, "bin/lib", file));
   }
   await writeExecutable(path.join(mono, "beebox/bin/bbx"), '#!/bin/sh\nprintf \'{"hooks":"worktree"}\\n\' > "$3/.claude/settings.json"\n');
@@ -74,7 +74,6 @@ void test("a fresh clone's setup changes are committed; a reused clone's edits a
     BBX_BOX_ROOT: path.join(root, "box-worktrees"),
     BBX_BOX_SRC: boxSrc,
     BBX_EXHIBITS_ROOT: path.join(root, "exhibits"),
-    BBX_COMMENTS_ROOT: path.join(root, "comments"),
     BBX_STATE_DIR: path.join(root, "state"),
     GIT_AUTHOR_NAME: "T", GIT_AUTHOR_EMAIL: "t@example.com",
     GIT_COMMITTER_NAME: "T", GIT_COMMITTER_EMAIL: "t@example.com",

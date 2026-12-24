@@ -8,6 +8,7 @@
  */
 
 import type { SmokeSummary } from "../../bin/smoke-lib.ts";
+import { RED_ISSUE_TITLE_PREFIX } from "../full-suite/lib.js";
 
 /** What `run.ts` persists between weeks. */
 export interface Baseline {
@@ -87,15 +88,14 @@ export interface Evidence {
  * hole. An ordinary bug report is weaker evidence — it may have been there for
  * months, and nothing says it ever passed a gate.
  *
- * Matched on the title `schedules/full-suite/lib.ts` writes. A rename there
- * moves these rows into the "other" group rather than losing them, which is
- * why both groups are shown in full.
+ * Matched on the title `schedules/full-suite/lib.ts` writes. Both groups are
+ * shown in full, so an unmatched title loses prominence, not its row.
  */
 export function partitionBugs(bugs: readonly FiledIssue[]): {
   regressions: FiledIssue[];
   others: FiledIssue[];
 } {
-  const regressions = bugs.filter((bug) => bug.title.startsWith("Full-suite red after"));
+  const regressions = bugs.filter((bug) => bug.title.startsWith(RED_ISSUE_TITLE_PREFIX));
   const regressed = new Set(regressions.map((bug) => bug.path));
   return { regressions, others: bugs.filter((bug) => !regressed.has(bug.path)) };
 }

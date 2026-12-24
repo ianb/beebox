@@ -1,12 +1,17 @@
 ---
 title: "Document comments: a communication medium in the workstreams app"
-status: active
+status: implemented
 workstream: dev-comments
 issues:
   - ../../../issues/code-quality/2026-08-22-rename-drive-comments-sidecar-to-gcomments.md
 ---
 
 # Document comments
+
+**Removed 2026-12-23.** The boxholder had not used document comments and wants
+to start over later. The command, the store code, the dashboard and exhibit
+comment controls, and spoken-comment transcription are gone. The existing store
+beside the main checkout (`dev-comments/`) was left as it is.
 
 > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory under the same base name, and `agent-doctest` is now `tap-check/` (`@ianbicking/tap-check`). See `beebox/docs/implemented-plans/retire-doctest.md`.
 

@@ -93,19 +93,9 @@ export const KILL_GRACE_MS = 2000;
 /** The longest agent work keeps a worktree up past its last request (core/idle-stop.ts). */
 export const MAX_WORK_HOLD_MS = 8 * 60 * 60 * 1000;
 
-// Boxholder directive (2026-07-04): each worktree's backend is now a
-// per-worktree `bbx hub` (lazy: true, idleMs matching IDLE_TIMEOUT_MS above)
-// instead of one `server-main.ts` Fastify process serving every box in the
-// worktree's BOXES list. This gives each BOX its own process, lazily
-// started and idle-collected — the same semantics this router already gives
-// whole worktrees — composing cleanly with the router's own lazy/idle
-// worktree layer: the router still lazy-starts/idle-stops the WORKTREE
-// (vite + hub), and the hub now separately lazy-starts/idle-stops each BOX
-// within it. One release of insurance while this beds in: BBX_DEV_NO_HUB=1
-// reverts to spawning server-main.ts directly, the old one-process-many-
-// boxes shape (Track G's prior escape hatch). Delete this flag once the
-// hub path has proven itself — tracked in plan:boxes-as-packages-v2.
-export const DEV_NO_HUB = process.env.BBX_DEV_NO_HUB === "1";
+// Each worktree's backend is a `bbx hub` (lazy: true, idleMs matching
+// IDLE_TIMEOUT_MS above): the router starts and idle-stops the worktree
+// (Vite + hub), and the hub starts and idle-stops each box within it.
 export const HUB_CONFIG_DIR = path.join(STATE_DIR, "hub-configs");
 
 export const MAIN_BOX_DEFAULTS = [

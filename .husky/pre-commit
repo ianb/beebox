@@ -54,10 +54,6 @@ staged="$(git -C "$REPO_DIR" diff --cached --name-only --diff-filter=ACMR)"
 echo "[pre-commit] .: commit-blocklist-check"
 (cd "$CHECKOUT_DIR" && node --import tsx "$REPO_DIR/bin/commit-blocklist-check.ts")
 
-# Block retired product vocabulary outside the exact historical and migration
-# allowlist. The checker is silent when the baseline is clean.
-(cd "$REPO_DIR" && pnpm --silent retired-product-name-check)
-
 # Refuse British spellings in the lines this commit adds (plan:american-spelling);
 # the word map and its kept literals are bin/lib/british-spellings.ts.
 (cd "$REPO_DIR" && pnpm --silent american-spelling check)

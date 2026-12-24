@@ -106,9 +106,6 @@ export interface RouterEffects {
   openLog(file: string): WriteStream;
   resolveWorktree(name: string): Promise<ResolvedWorktree | null>;
   resolveBoxEntries(entries: string[]): Promise<ResolvedBoxEntry[]>;
-  /** Whether a path exists on disk. Backs `resolveBackendEntryPath`'s
-   *  current-path/pre-rename-path fallback (core/backend-entry.ts). */
-  pathExists(absolutePath: string): Promise<boolean>;
   /** A token identifying the backend source in a checkout, for detecting that a
    *  running generation is executing code that has since changed on disk.
    *  Returns `null` when it cannot be computed — which disables the comparison
@@ -144,8 +141,6 @@ export interface RouterCoreConfig {
   /** `<state>/browse`; a worktree's isolated secret store lives beside it
    *  (see `isolatedSecretsFileFor`). */
   browseDir: string;
-  /** `true` reverts the backend to the legacy single server-main.ts process. */
-  devNoHub: boolean;
   /** This router process's pid, stamped into pidfile records. */
   routerPid: number;
   /** The origin a browser on this machine opens the router at

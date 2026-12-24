@@ -1,9 +1,8 @@
 // # Which workstreams changed which files (src/server/workstream-changes.ts)
 //
-// The cross-workstream lens (`plan:general-browser`, Track 3a). One scan,
-// read both ways: a file says which workstreams have touched it — so you learn it
-// from the file rather than from a merge conflict — and a workstream lists what it
-// touched, which is the `?workstream=` filter.
+// The cross-workstream lens (`plan:general-browser`, Track 3a): a file says
+// which workstreams have touched it, so you learn it from the file rather than
+// from a merge conflict.
 //
 // The property that matters most: **unavailable is not none.** A workstream whose
 // diff cannot be read is reported, never silently counted as having changed
@@ -76,8 +75,8 @@ void test("A branch's committed diff alone would miss what someone is doing righ
   const seen = {
     sharedChangedIn: workstreamsForPath(changes, "src/shared.ts"),
     quietChangedIn: workstreamsForPath(changes, "src/quiet.ts"),
-    alphaSeesInflight: changes.byWorkstream.get("alpha")?.includes("src/inflight.ts") ?? false,
-    betaSeesUntracked: changes.byWorkstream.get("beta")?.includes("notes.md") ?? false,
+    alphaSeesInflight: workstreamsForPath(changes, "src/inflight.ts").includes("alpha"),
+    betaSeesUntracked: workstreamsForPath(changes, "notes.md").includes("beta"),
     unavailable: [...changes.unavailable.keys()],
   };
   t.check(seen, {
@@ -109,8 +108,8 @@ void test("A branch's committed diff alone would miss what someone is doing righ
     hasReason: (withBroken.unavailable.get("broken")?.length ?? 0) > 0,
     // The broken one contributes nothing to byPath — and the caller can tell,
     // because it is named in `unavailable` rather than simply absent.
-    brokenInByWorkstream: withBroken.byWorkstream.has("broken"),
-    alphaStillScanned: (withBroken.byWorkstream.get("alpha")?.length ?? 0) > 0,
+    brokenInByPath: [...withBroken.byPath.values()].some((names) => names.includes("broken")),
+    alphaStillScanned: workstreamsForPath(withBroken, "src/shared.ts").includes("alpha"),
   };
   await fs.rm(brokenRoot, { recursive: true, force: true });
   t.check(reported, {
@@ -118,7 +117,7 @@ void test("A branch's committed diff alone would miss what someone is doing righ
       "broken",
     ],
     hasReason: true,
-    brokenInByWorkstream: false,
+    brokenInByPath: false,
     alphaStillScanned: true,
   });
 
@@ -128,33 +127,13 @@ void test("A branch's committed diff alone would miss what someone is doing righ
   // look like it changed when only the scan did.
 
   const twice = await collectWorkstreamChanges(new Map([["beta", betaRoot], ["alpha", alphaRoot]]));
-  const alphaNames = twice.byWorkstream.get("alpha") ?? [];
   const stable = {
     sameOrder: JSON.stringify(workstreamsForPath(twice, "src/shared.ts")) === '["alpha","beta"]',
-    noDuplicates: new Set(alphaNames).size === alphaNames.length,
+    noDuplicates: [...twice.byPath.values()].every((names) => new Set(names).size === names.length),
   };
   t.check(stable, {
     sameOrder: true,
     noDuplicates: true,
-  });
-
-  // ## Three states, not two
-  //
-  // "Scanned and changed nothing", "scan failed", and "not a live workstream" are
-  // different answers. The service layer keeps them apart; conflating the last two
-  // into an empty list would report "changed nothing" about something that does not
-  // exist.
-
-  const scanned = await collectWorkstreamChanges(new Map([["alpha", alphaRoot]]));
-  const states = {
-    scannedAndQuiet: scanned.byWorkstream.has("alpha"),
-    neverScanned: scanned.byWorkstream.has("ghost"),
-    notUnavailableEither: !scanned.unavailable.has("ghost"),
-  };
-  t.check(states, {
-    scannedAndQuiet: true,
-    neverScanned: false,
-    notUnavailableEither: true,
   });
 
   // ## No worktrees is empty, not an error
@@ -162,9 +141,8 @@ void test("A branch's committed diff alone would miss what someone is doing righ
   // The main checkout on its own is a legitimate state — nothing is in flight.
 
   const none = await collectWorkstreamChanges(new Map());
-  t.check({ paths: none.byPath.size, workstreams: none.byWorkstream.size, unavailable: none.unavailable.size }, {
+  t.check({ paths: none.byPath.size, unavailable: none.unavailable.size }, {
     paths: 0,
-    workstreams: 0,
     unavailable: 0,
   });
 });

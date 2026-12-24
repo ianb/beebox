@@ -53,11 +53,11 @@ export function renderReport(): void {
   console.log("");
 
   if (failing.length > 0) {
-    console.log("file                                                  runs  fail  flake  unimplicated");
+    console.log("file                                                  runs  fail  flake");
     for (const [file, s] of failing.slice(0, 40)) {
       console.log(
         `${file.padEnd(52).slice(0, 52)}  ${String(s.runs).padStart(4)}  ${String(s.failures).padStart(4)}  ` +
-          `${String(s.flakes).padStart(5)}  ${String(s.unimplicatedFailures).padStart(12)}`,
+          String(s.flakes).padStart(5),
       );
     }
     console.log("");
@@ -65,13 +65,6 @@ export function renderReport(): void {
 
   renderCarefulTier(records, filesets);
 
-  const unimplicated = failing.reduce((sum, [, s]) => sum + s.unimplicatedFailures, 0);
-  console.log(`unimplicated failures: ${unimplicated}`);
-  console.log(
-    unimplicated === 0
-      ? "  (no failure yet occurred in a test the graph did not point at)"
-      : "  (failures the import graph did not point at — the number that decides selection)",
-  );
 }
 
 /**

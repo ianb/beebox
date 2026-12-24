@@ -1,7 +1,7 @@
 /**
  * Prints the owner's Claude and Codex quota windows as JSON for
  * `bin/workstreams quotas --json`. Collection lives in the workstreams app's
- * `quota-*` modules. No `glmRequest` is passed, so the output is `[claude, codex]`.
+ * `quota-*` modules. The output is `[claude, codex]`.
  */
 
 import { pathToFileURL } from "node:url";
