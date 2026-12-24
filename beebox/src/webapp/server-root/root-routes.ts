@@ -92,7 +92,7 @@ export function registerChromeExtensionCors(server: FastifyInstance): void {
 }
 
 /**
- * Attach the Content-Security-Policy (Report-Only) to HTML document responses.
+ * Attach the enforced Content-Security-Policy to HTML document responses.
  * Only documents carry a CSP, so the hook keys on `text/html` and leaves
  * API/asset/script responses alone. It also yields to any route that already set
  * a CSP — notably the frozen captured-page route's strict `sandbox` policy — so
@@ -105,7 +105,7 @@ export function registerCspHeader(server: FastifyInstance): void {
   server.addHook("onSend", (_request, reply, payload, done) => {
     const contentType = String(reply.getHeader("content-type") ?? "");
     if (contentType.includes("text/html") && reply.getHeader("content-security-policy") === undefined) {
-      reply.header("Content-Security-Policy-Report-Only", policy);
+      reply.header("Content-Security-Policy", policy);
     }
     done(null, payload);
   });

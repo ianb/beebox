@@ -3,14 +3,12 @@ import type { FastifyInstance } from "fastify";
 /**
  * Headers every HTML document gets, beside the CSP:
  *
- * - `X-Frame-Options: SAMEORIGIN` and an enforced
- *   `Content-Security-Policy: frame-ancestors 'self'`. The Report-Only policy
- *   already names `frame-ancestors`, but browsers ignore that directive in
- *   Report-Only, so until now any site could frame the app (clickjacking).
- *   Same-origin frames — the theme studio, PDF and frozen pages, exhibits under
- *   the dev router — keep working. The enforced CSP carries only
- *   `frame-ancestors`; promoting the rest of the policy is a separate step
- *   (`docs/content-security-policy.md`).
+ * - `X-Frame-Options: SAMEORIGIN` and, on a document with no CSP of its own,
+ *   `Content-Security-Policy: frame-ancestors 'self'`, so no other site can
+ *   frame it (clickjacking). A box's documents already carry the full policy
+ *   (`src/lib/csp.ts`), which names the same directive; this one covers the
+ *   hub's pages. Same-origin frames — the theme studio, PDF and frozen pages, exhibits under
+ *   the dev router — keep working.
  * - `Referrer-Policy: strict-origin-when-cross-origin`, so a link out sends
  *   the origin and never a box path.
  * - `Permissions-Policy` turning off device APIs nothing here uses (USB,

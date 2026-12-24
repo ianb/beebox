@@ -1,6 +1,6 @@
 // # CSP header
 //
-// The CSP Report-Only header attaches to HTML document responses only, and yields to any route that already set its own CSP (the frozen captured-page route's `sandbox` policy must stay authoritative). These exercise the wiring directly on a bare Fastify instance.
+// The CSP header attaches to HTML document responses only, and yields to any route that already set its own CSP (the frozen captured-page route's `sandbox` policy must stay authoritative). These exercise the wiring directly on a bare Fastify instance.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
@@ -20,29 +20,27 @@ async function makeServer() {
   return app;
 }
 
-// ## HTML documents get the Report-Only policy
-void test("HTML documents get the Report-Only policy", async (t) => {
+// ## HTML documents get the enforced policy
+void test("HTML documents get the enforced policy", async (t) => {
   const app = await makeServer();
   const html = await app.inject({ method: "GET", url: "/page" });
   t.check(
-    html.headers["content-security-policy-report-only"]?.toString(),
-    "script-src 'self'; style-src 'self' 'unsafe-inline'; default-src 'self'; connect-src 'self' https://api.deepgram.com wss://api.deepgram.com https://api.openai.com wss://api.openai.com; img-src 'self' data: blob: https:; media-src 'self' blob:; worker-src 'self'; frame-src 'self' https://www.youtube-nocookie.com; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'");
+    html.headers["content-security-policy"]?.toString(),
+    "script-src 'self'; style-src 'self' 'unsafe-inline'; default-src 'self'; connect-src 'self' https://api.deepgram.com wss://api.deepgram.com https://api.openai.com wss://api.openai.com; img-src 'self' data: blob: https:; media-src 'self' blob:; worker-src 'self'; frame-src 'self' https://www.youtube-nocookie.com; font-src 'self'; object-src 'self'; base-uri 'self'; frame-ancestors 'self'");
 
   // ## Non-HTML responses get no CSP
   //
   // A JSON API response is not a document — it must not carry the policy:
 
   const data = await app.inject({ method: "GET", url: "/data" });
-  t.check(data.headers["content-security-policy-report-only"], undefined);
+  t.check(data.headers["content-security-policy"], undefined);
 
   // ## The hook yields to a route's own CSP (frozen pages)
   //
-  // When a response already set a CSP, the hook leaves it and adds no Report-Only header — so the frozen-page `sandbox` policy stays authoritative:
+  // When a response already set a CSP, the hook leaves it — so the frozen-page `sandbox` policy stays authoritative:
 
   const frozen = await app.inject({ method: "GET", url: "/frozen" });
   t.check(frozen.headers["content-security-policy"], "sandbox allow-scripts");
-
-  t.check(frozen.headers["content-security-policy-report-only"], undefined);
 });
 
 // ## The real Fastify server selects the built-frontend policy
@@ -64,10 +62,10 @@ void test("This pins createServer itself rather than rebuilding the CSP hook in 
   );
   const built = await real.server.inject({ method: "GET", url: "/__csp-built-document" });
   t.check(
-    { status: built.statusCode, policy: built.headers["content-security-policy-report-only"]?.toString() },
+    { status: built.statusCode, policy: built.headers["content-security-policy"]?.toString() },
     {
       status: 200,
-      policy: "script-src 'self'; style-src 'self' 'unsafe-inline'; default-src 'self'; connect-src 'self' https://api.deepgram.com wss://api.deepgram.com https://api.openai.com wss://api.openai.com; img-src 'self' data: blob: https:; media-src 'self' blob:; worker-src 'self'; frame-src 'self' https://www.youtube-nocookie.com; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+      policy: "script-src 'self'; style-src 'self' 'unsafe-inline'; default-src 'self'; connect-src 'self' https://api.deepgram.com wss://api.deepgram.com https://api.openai.com wss://api.openai.com; img-src 'self' data: blob: https:; media-src 'self' blob:; worker-src 'self'; frame-src 'self' https://www.youtube-nocookie.com; font-src 'self'; object-src 'self'; base-uri 'self'; frame-ancestors 'self'",
     },
   );
 });

@@ -23,7 +23,7 @@ void test("script-src is exactly 'self' — no 'unsafe-eval' (p5's lazy eval fea
     "worker-src 'self'",
     "frame-src 'self' https://www.youtube-nocookie.com",
     "font-src 'self'",
-    "object-src 'none'",
+    "object-src 'self'",
     "base-uri 'self'",
     "frame-ancestors 'self'",
   ]);
@@ -48,7 +48,7 @@ void test("Dev script-src adds 'unsafe-inline' 'unsafe-eval' for Vite's injected
     "worker-src 'self'",
     "frame-src 'self' https://www.youtube-nocookie.com",
     "font-src 'self'",
-    "object-src 'none'",
+    "object-src 'self'",
     "base-uri 'self'",
     "frame-ancestors 'self'",
   ]);
@@ -66,7 +66,7 @@ void test("The external-origin allowlist and the YouTube embed frame are shared 
     "worker-src 'self'",
     "frame-src 'self' https://www.youtube-nocookie.com",
     "font-src 'self'",
-    "object-src 'none'",
+    "object-src 'self'",
     "base-uri 'self'",
     "frame-ancestors 'self'",
   ];

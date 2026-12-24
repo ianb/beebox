@@ -6,9 +6,8 @@
  * every origin/scheme is traced to a real browser connection — don't add one
  * without a verified consumer.
  *
- * The policy is served Report-Only: a browser names a violation in its console
- * and blocks nothing. Enforcing it is a change of header name in
- * `registerCspHeader` (`src/webapp/server-root/root-routes.ts`).
+ * The policy is enforced: a browser blocks a violation and names it in its
+ * console. `registerCspHeader` (`src/webapp/server-root/root-routes.ts`) sends it.
  */
 
 export type CspMode = "dev" | "prod";
@@ -27,7 +26,8 @@ const COMMON_DIRECTIVES: ReadonlyArray<readonly [string, string]> = [
   ["worker-src", "'self'"],
   ["frame-src", "'self' https://www.youtube-nocookie.com"],
   ["font-src", "'self'"],
-  ["object-src", "'none'"],
+  // PdfFrame shows a PDF in an `<object>`.
+  ["object-src", "'self'"],
   ["base-uri", "'self'"],
   ["frame-ancestors", "'self'"],
 ];

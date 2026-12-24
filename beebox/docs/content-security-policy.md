@@ -1,8 +1,8 @@
 # Content-Security-Policy
 
 The webapp serves a Content-Security-Policy on every HTML document. It is
-currently **Report-Only**: the browser names a violation in its console and blocks
-nothing.
+**enforced** (since 2026-12-23): the browser blocks a violation and names it in its
+console. Nothing collects violations.
 
 ## Where it's defined and wired
 
@@ -10,21 +10,18 @@ nothing.
   source of truth for the directive set. Prod and dev share it so they can't
   drift; only `script-src`/`style-src` differ by mode.
 - **Built webapp** — `registerCspHeader` (`src/webapp/server-root/root-routes.ts`) adds an
-  `onSend` hook that sets `Content-Security-Policy-Report-Only` on `text/html` responses. It keys on content-type (API
+  `onSend` hook that sets `Content-Security-Policy` on `text/html` responses. It keys on content-type (API
   and asset responses get no CSP) and **yields to any route that already set a
   CSP** — notably the frozen captured-page route (`api-files.ts`), whose strict
   `sandbox` policy stays authoritative. Fastify always selects the production
   policy: it serves the built frontend, never Vite's HMR HTML.
 - **Framing and companion headers** — `registerDocumentSecurityHeaders`
   (`src/webapp/document-security-headers.ts`) runs after that hook
-  and adds `X-Frame-Options: SAMEORIGIN`, an **enforced**
-  `Content-Security-Policy: frame-ancestors 'self'`, `Referrer-Policy:
+  and adds `X-Frame-Options: SAMEORIGIN`,
+  `Content-Security-Policy: frame-ancestors 'self'` on a document with no CSP yet
+  (the hub's login and box picker), `Referrer-Policy:
   strict-origin-when-cross-origin`, and a `Permissions-Policy` that turns off
-  USB, serial, HID and payment. Browsers ignore `frame-ancestors` in a
-  Report-Only policy, so the enforced one-directive CSP is what stops
-  cross-origin framing. A route that set any of these keeps its own value.
-  Promoting the full policy below is unaffected: it would replace the
-  one-directive CSP with the whole directive set.
+  USB, serial, HID and payment. A route that set any of these keeps its own value.
 - **Dev** — Vite serves the dev HTML, so `vite.config.ts` sets the same header
   via `server.headers`, built from `buildCspPolicy({ mode: "dev" })`. Dev relaxes
   `script-src`/`style-src` to `'unsafe-inline' 'unsafe-eval'` for Vite's injected
@@ -37,8 +34,11 @@ Every non-`'self'` origin is a real, verified browser connection:
 - `connect-src` — Deepgram (`wss://api.deepgram.com`) and OpenAI realtime
   (`wss://api.openai.com`) sockets; everything else (tRPC WS, TTS, all `fetch`)
   is same-origin.
-- `frame-src` — the YouTube embed (`https://www.youtube-nocookie.com`); the PDF
-  and frozen-snapshot frames are same-origin.
+- `frame-src` — the YouTube embed (`https://www.youtube-nocookie.com`); frozen-snapshot
+  frames are same-origin.
+- `object-src 'self'` — `PdfFrame` shows a PDF in an `<object>`.
+- No `data:` for scripts or fonts: `vite.config.ts` (`assetsInlineLimit`) keeps the
+  microphone worklet and the KaTeX fonts as files instead of inlining them.
 - `img-src https:` — external markdown image hot-links **and** Google account
   avatars (`lh3.googleusercontent.com`). `data:`/`blob:` cover pasted images.
 - `media-src blob:` — audio playback / MediaSource.
@@ -71,13 +71,12 @@ people.
 If you add a browser-side call to a new external host (a new STT/TTS provider, an
 external image/asset host, a third-party iframe), you **must** add its origin to
 the matching directive in `src/lib/csp.ts` (and update `test/lib/csp.test.ts`).
-Otherwise the browser logs a violation, and enforcing the policy would block it. Server-side calls (the backend talking to an API) never need a
+Otherwise the browser blocks it. Server-side calls (the backend talking to an API) never need a
 CSP entry — only things the browser contacts directly.
 
-## Enforcing the policy
+## When the policy blocks something
 
-Change the header name in `registerCspHeader` from
-`Content-Security-Policy-Report-Only` to `Content-Security-Policy`, keeping
-`script-src 'self'`. Enforcing blocks any box view or figure that loads a script
-or stylesheet from another site, or that calls `eval` or `new Function`. Some
-boxes have such views (found 2026-12-23), so change those views first.
+The browser console names the directive and the URL. A box view or figure cannot
+load a script or stylesheet from another site, and cannot call `eval` or
+`new Function`. Put the library's file in the box, beside the view, and import it
+with a relative path: the view compiler bundles it.

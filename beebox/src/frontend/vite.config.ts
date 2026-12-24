@@ -46,12 +46,12 @@ const BASE_PREFIX = VITE_BASE.replace(/\/$/, ""); // "" when base is "/", "/main
 // (dev server and plain `pnpm build`), so the plugin never runs by default.
 const ANALYZE_BUNDLE = analyzeBundleEnv === "1";
 
-// Dev CSP (Report-Only). Vite serves the dev HTML, so the dev policy is set
+// Dev CSP, enforced as in production. Vite serves the dev HTML, so the dev policy is set
 // here rather than by Fastify. The policy is built from the same shared module
 // as prod, so the two can't drift; dev relaxes script/style for Vite's inline
 // HMR bits.
 const DEV_CSP_HEADERS = {
-  "Content-Security-Policy-Report-Only": buildCspPolicy({ mode: "dev" }),
+  "Content-Security-Policy": buildCspPolicy({ mode: "dev" }),
 };
 
 // Build proxy patterns relative to BASE_PREFIX so /main/<box>/api/... is
@@ -134,6 +134,9 @@ export default defineConfig({
   build: {
     outDir: "dist",
     sourcemap: true,
+    // Vite inlines small assets as data: URLs, which the CSP blocks for scripts
+    // and fonts: the microphone worklet and a KaTeX font must stay files.
+    assetsInlineLimit: (file) => (/\.(?:js|woff2?|ttf)$/.test(file) ? false : undefined),
   },
   server: {
     port: FRONTEND_PORT,
@@ -151,8 +154,8 @@ export default defineConfig({
     // At 1 s it adds about 1% of one core per running Vite (100 ms, chokidar's
     // default, adds about 7%).
     watch: process.platform === "darwin" ? { usePolling: true, interval: 1000, binaryInterval: 1000 } : undefined,
-    // Report-Only CSP on every dev response (incl. the HTML document), so dev
-    // exercises the policy and surfaces external-origin mistakes early.
+    // The CSP on every dev response (incl. the HTML document), so an
+    // external-origin mistake fails here before it reaches production.
     headers: DEV_CSP_HEADERS,
     proxy: {
       // Root-level API (box list, admin, etc.). Must be listed before the

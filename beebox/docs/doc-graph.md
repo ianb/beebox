@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-24T01:59:38Z
-Total documents: 789
+Generated: 2026-12-24T02:16:03Z
+Total documents: 790
 
 ## Issues
 
@@ -142,6 +142,8 @@ These documents are not referenced by any other document.
 - **docs/plans/workspace-pane-controls.review.md** — "Plan Engineering Review — workspace pane controls" (235 lines) · plan review
 - **docs/reports/2026-06-26-user-story-excerpts.md** — "User-story excerpts, 2026-06-26" (8 lines) · dated report
 - **docs/unimplemented-plans/sticky-hq-ios-parity.md** — "Sticky HQ dictation on iOS" (105 lines) · past proposal · superseded
+- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
+- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (141 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -1433,7 +1435,7 @@ References:
 
 #### docs/content-security-policy.md
 
-Title: "Content-Security-Policy" | 84 lines | current reference
+Title: "Content-Security-Policy" | 83 lines | current reference
 
 Referenced by:
 - docs/guides.md:51 (link) — | Content-Security-Policy | [content-security-policy](content-security-policy.md) |
@@ -1441,8 +1443,8 @@ Referenced by:
 - docs/implemented-plans/modern-web-guidance-adoption.md:842 (mention) — `docs/content-security-policy.md`; F1 enforces only `frame-ancestors`.
 - docs/implemented-plans/webapp-production-mode.md:77 (mention) — Report-Only, as documented in `docs/content-security-policy.md:3-6`.
 - docs/plans/agent-docs.md:380 (mention) — `content-security-policy.md`, `adding-schemas.md`, `card-validation.md`,
-- docs/plans/dapple-scene/host-boundaries.md:62 (mention) — - No `'wasm-unsafe-eval'` anywhere. `docs/content-security-policy.md:58-62`:
-- docs/security-report.md:466 (link) — | CSP | `src/lib/csp.ts`, [content-security-policy.md](content-security-policy.md) | accepted | Single policy builder; F
+- docs/plans/dapple-scene/host-boundaries.md:61 (mention) — - No `'wasm-unsafe-eval'` anywhere. `docs/content-security-policy.md:58-62`:
+- docs/security-report.md:466 (link) — | CSP | `src/lib/csp.ts`, [content-security-policy.md](content-security-policy.md) | ok | Single policy builder; Fastify
 - docs/unimplemented-plans/publish-pages-superseded.md:46 (mention) — - **CSP machinery — precedent only; the Worker sets its own.** `src/lib/csp.ts` (`buildCspPolicy`) is the single source
 - ../issues/closed/decisions/2026-07-19-boxes-share-one-origin.md:19 (mention) — > `src/webapp/auth.ts` (the trust-model comment) and `docs/content-security-policy.md`
 - ../issues/deferred/2026-11-12-trusted-types-report-only-needs-its-own-report-path.md:21 (mention) — `beebox/docs/content-security-policy.md` first.
@@ -2447,7 +2449,7 @@ References:
 
 #### docs/security-overview.md
 
-Title: "Security overview" | 357 lines | current reference
+Title: "Security overview" | 355 lines | current reference
 
 Referenced by:
 - README.md:99 (link) — what the agent can actually do — is in [the security overview](docs/security-overview.md).
@@ -12322,7 +12324,7 @@ References:
 
 #### docs/plans/dapple-scene/host-boundaries.md
 
-Title: "Stage 0: how beebox hosts dapple figures" | 89 lines | proposal
+Title: "Stage 0: how beebox hosts dapple figures" | 88 lines | proposal
 
 Referenced by:
 - docs/plans/dapple-box-figures.subplan.md:671 (mention) — - **Why:** box agents learn figures only from these (`host-boundaries.md:46-54`).
@@ -13794,14 +13796,21 @@ References:
 - → docs/README.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/public/earcons/
+### src/frontend/dist/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md
+#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
 
 Title: "Earcon sources & attribution" | 23 lines
 
-Referenced by:
-- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
+No references in or out.
+
+### src/frontend/public/earcons/
+
+#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+
+Title: "Earcon sources & attribution" | 23 lines
+
+No references in or out.
 
 ### src/frontend/src/components/chat/
 

@@ -16,6 +16,9 @@ because its reports would have crowded out `script-src` reports in one small log
 The report route and that log were removed on 2026-12-23, so nothing collects
 violations now.
 
-To do F4: decide where violations go, then add
-`require-trusted-types-for 'script'` to the Report-Only header. Read
+The app's CSP has been enforced since 2026-12-23, so it no longer sends a
+Report-Only header.
+
+To do F4: decide where violations go, then send
+`require-trusted-types-for 'script'` in a second, Report-Only header. Read
 `beebox/docs/content-security-policy.md` first.

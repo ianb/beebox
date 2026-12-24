@@ -324,8 +324,6 @@ The ones you should actually weigh:
   ([§7b](security-report.md#7b-cross-box-leakage-on-a-shared-host)).
   A per-box boundary on disk is accepted for now, not for good
   ([direction](../../issues/closed/features/2026-09-04-cross-box-filesystem-isolation.md)).
-- **CSP is report-only** so far: a violation shows in the browser console and
-  nothing is blocked.
 - **The box browser's page runs third-party script on the box's origin**:
   the Web browser item shows agent-browser's own dashboard, and its script can do
   anything the signed-in person can do in that box. A bug in it that rendered

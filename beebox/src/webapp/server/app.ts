@@ -147,13 +147,13 @@ export async function createServer(options: ServerBuildOptions, startup?: Readon
 
   registerBoxAdmission(server, boxes);
 
-  // Attach the Content-Security-Policy (Report-Only) to HTML document
+  // Attach the enforced Content-Security-Policy to HTML document
   // responses. Registered early so its onSend runs on every response; it yields
   // to routes that set their own CSP (frozen pages). Vite owns the relaxed
   // development policy for its HMR HTML.
   registerCspHeader(server);
   // After the CSP hook: that hook yields to any route that already set a CSP,
-  // and this one adds the enforced frame-ancestors CSP.
+  // and this one gives a document without a CSP the frame-ancestors one.
   registerDocumentSecurityHeaders(server);
 
   // Register cookie support (used for auth sessions)
