@@ -12,7 +12,7 @@ import type { Finding, ImportEdge, LayoutFile, ModuleFile, PackageLayout, TestFi
 import { classifyFile, listPackageFiles } from "./files.js";
 import { extractModuleFacts, parseSourceFile, type RawImportEdge } from "../imports.js";
 import { extractRegistries } from "./registries.js";
-import { type Aliases, loadAliases, resolveImport } from "../resolve.js";
+import { type Aliases, loadAliases, resolveImport } from "./resolve.js";
 import { buildEntriesFromFiles, buildEntriesOf, scanEnclosingSurfaces, scanPublicSurfaces } from "./surfaces.js";
 
 function resolveEdges(params: {

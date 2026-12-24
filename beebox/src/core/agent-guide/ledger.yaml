@@ -5,55 +5,8 @@
 # Schema: ledger-schema.ts.
 
 budget:
-  # Measured on the test1 clone (`pnpm lint:guide --box <clone> --report`)
-  # after each section is binned, so the ceilings ratchet down: `wc -w` of
-  # the rendered guide, and the `pnpm agent-context chat` total. Last:
-  # 2026-09-27, after QUESTIONS (-52). THE_LAWS before it raised them by 168
-  # words for THE_LAW_OF_CHECKING (new, by the boxholder's decision) and the
-  # sharpened THE_LAW_OF_CARDS; the clone already measured 22 words over the
-  # ceiling before that.
-  # Raised 2026-09-27 for REACHING_THE_BOXHOLDER, a section the notifications
-  # workstream landed on main; it was binned into eleven rows on merge.
-  # Raised 2026-10-06 (+89) for the box-screen arrival paragraph in the chat
-  # system prompt (source="box-screen" wrapper attribute); the prompt is
-  # always loaded.
-  # Raised 2026-10-07 (+28) for the managed `browser-task` box skill's
-  # description (skill descriptions are always loaded); the executor
-  # procedure moved from the dev repo into the box.
-  # Raised 2026-10-09 to the test1 clone's measurement. Before this change
-  # it already measured 5692 / 10785 (drift from merges since 2026-10-07);
-  # +51 / +95 for SPEAKING's invisible-plumbing passage and the chat prompt's
-  # silent machinery work (user-facing-language workstream).
-  # Raised 2026-10-20 (+48) to the post-merge measurement: the chat prompt's
-  # `google-drive:` health line (Docs-API-unavailable notice, drive-docs-api-health).
-  # Raised 2026-10-26 (+65) for the `figure-it-out` and `simplify-question`
-  # box skills' descriptions and the `question-review` procedure's
-  # description (docs/implemented-plans/questions-later-and-figure-it-out.md).
-  # Raised 2026-10-29 (+6) for the new `calendar` card type's entry in the
-  # guide's card-type list (docs/implemented-plans/calendar-cards.md); the calendar skill
-  # description was trimmed to offset the rest.
-  # Raised 2026-10-30 (+90) for the box browser: TOOLS' `tools.browser`
-  # pointer (+67) and the `browser` box skill's description
-  # (docs/plans/shared-browser.md, chunk 11).
-  # Raised 2026-11-01 for TOOLS' `tools.webpage` pointer
-  # (docs/plans/webpage-capture-tools.md).
-  # Raised 2026-11-01 (always_loaded_words +24) for TOOLS' `bbx refs` sentence
-  # (docs/plans/knowledge-base-tools.md).
-  # Raised 2026-11-01 (always_loaded_words +32) for TOOLS' `bbx pdf save` sentence
-  # (docs/plans/knowledge-base-tools.md).
-  # Raised 2026-11-01 (always_loaded_words +20) for SEARCHING's held-back-area
-  # line (docs/plans/knowledge-base-tools.md).
-  # Raised 2026-11-01 (+27 always-loaded, +26 guide_words) for DOCS' pointer to the box
-  # agent changelog; the entries stay in the doc (docs/implemented-plans/agent-changes.md).
-  # Raised 2026-11-09 to the test1 clone measurement: +62 guide words for
-  # LANDMARKS. `landmarks.intention` (docs/implemented-plans/place-intention.md, Track C);
-  # the rest is drift from merges since 2026-11-01.
-  # Raised 2026-12-07 (always_loaded_words +111) for the chat prompt's card-message
-  # section and the log-button sentence (docs/implemented-plans/card-action-buttons.md), on top
-  # of the agent-open-card prompt text merged the same day.
-  # Raised 2026-12-10 (always_loaded_words +8) for the `source` card type's
-  # entry in the card-type list and the `_config/sources/` layout line
-  # (docs/plans/web-data-sources.md, Track B).
+  # Ceilings, measured on the test1 clone (`pnpm lint:guide --box <clone> --report`):
+  # `wc -w` of the rendered guide, and the `pnpm agent-context chat` total.
   guide_words: 6025
   always_loaded_words: 11980
   uncited_words_per_section: 60

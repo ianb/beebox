@@ -26,8 +26,8 @@
  *
  * Secrets and networking vars are modeled here so they're validated at
  * startup and covered by redaction ({@link SECRET_ENV_NAMES}). The long-tail
- * feature-gate/harness vars (`BBX_STRICT_FETCH`, `BBX_NOTIFY_FAKE`,
- * `BBX_SCAN_VISION`, scenario stubs, …) keep their direct reads for now, each marked with a
+ * feature-gate/harness vars (`BBX_NOTIFY_FAKE`,
+ * `BBX_SCAN_VISION`, …) keep their direct reads for now, each marked with a
  * `// TODO(env-migration)` comment at the read site. A handful of secret
  * read sites (`webapp/auth.ts`'s session/hub/diag secrets, `core/send-push.ts`'s
  * VAPID keys) also keep their lazy reads — they carry caching / file-fallback

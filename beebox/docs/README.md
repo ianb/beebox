@@ -43,10 +43,8 @@ current truth.
 - **`docs/architecture/`** — the onboarding narrative series: longform,
   human-facing "what is this thing" writing. Not required reading, not a
   design-rationale reference (that's `docs/design/`).
-- **`docs/doc-graph.md`** / **`docs/doc-graph.html`** — generated
-  cross-reference index and narrative showcase. Regenerate with
-  `pnpm doc-graph` and `pnpm doc-graph-html` in `beebox/` after moving or
-  renaming docs; never hand-edit.
+- **`docs/doc-graph.md`** — generated cross-reference index. Regenerate with
+  `pnpm doc-graph` in `beebox/` after moving or renaming docs; never hand-edit.
 
 ## Enforcement (`pnpm doc-check`)
 

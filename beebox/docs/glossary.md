@@ -52,7 +52,7 @@ to change a user-facing word, change it here first. Decisions recorded
 
 ## System concepts
 
-**wakeup cycle** — One full sync-and-process pass. `bbx engine wakeup` preprocesses inbox items → housekeeping + on-wakeup scripts → runs connectors (creating job cards) → one reactor cycle over pending jobs → pushes to the box's git remote. Recurring wakeups are fired by `bbx tick` (`docs/scheduler.md`); outbound cards are flushed by `bbx engine finalize`, not by an "execute commands" step. See `docs/design/processing.md`.
+**wakeup cycle** — One full sync-and-process pass. `bbx engine wakeup` runs housekeeping + on-wakeup scripts → runs connectors (creating job cards) → one reactor cycle over pending jobs → pushes to the box's git remote. Recurring wakeups are fired by `bbx tick` (`docs/scheduler.md`); outbound cards are flushed by `bbx engine finalize`, not by an "execute commands" step. See `docs/design/processing.md`.
 
 **reactor** — The main processing loop (`src/core/reactor/DESIGN.md`): find job cards in `_bookkeeping/jobs/` → agent processing (batch jobs in one session; chat jobs with per-thread resumable sessions) → `bbx engine finalize`. The wakeup cycle's engine.
 

@@ -10,15 +10,14 @@ import "@ianbicking/tap-check/tap";
 import { join } from "node:path";
 import { writeFile, mkdir } from "node:fs/promises";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
-import { executeCommandStreaming } from "../../../src/webapp/routes/commands.js";
+import { runCommand } from "../../../src/core/command-runner.js";
 
 async function lsLines(boxRoot: string, args: Record<string, unknown>) {
-  const out: (string | undefined)[] = [];
-  await executeCommandStreaming({
-    command: "ls",
+  const out: string[] = [];
+  await runCommand({
+    name: "ls",
     args,
-    boxRoot,
-    emit: (line) => { if (line.type === "output") out.push(line.text); },
+    ctx: { boxRoot, write: (text) => out.push(text), writeLine: (text) => out.push(text) },
   });
   return out;
 }

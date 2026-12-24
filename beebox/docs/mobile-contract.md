@@ -433,7 +433,7 @@ the contract.
   | side | anchor |
   |---|---|
   | native payload | `ios-app/BeeBox/Models/NativeComposerContract.swift` — `NativeEmissionV3`, `NativeEmissionV2`, `NativeEmissionFile`, `NativeEmissionSelection`; `ios-app/BeeBox/Views/ChatWebView.swift` — `NativeChatEmission` |
-  | web parse | `src/frontend/src/components/chat/everywhere/InteractiveChat/native-emission.ts` — `parseNativeEmissionDetail`, `nativeEmissionFromDetail`; `src/frontend/src/components/chat/everywhere/InteractiveChat/use-native-bridge.ts` — `useNativeEmissionBridge`, `drainNativeEmissionQueue` |
+  | web parse | `src/frontend/src/components/chat/everywhere/InteractiveChat/native-emission.ts` — `parseNativeEmissionDetail`; `src/frontend/src/components/chat/everywhere/InteractiveChat/use-native-bridge.ts` — `useNativeEmissionBridge`, `drainNativeEmissionQueue` |
 - **Drift:** LOUD for V2 (a rejected receipt carries the validation reason); legacy coercion remains
   SILENT except when no usable text or image survives.
 
@@ -786,7 +786,7 @@ The relay that lets a box agent retranscribe a message dictated in the **native*
 `docs/implemented-plans/ios-audio-retranscription.md`.
 
 - **Why it exists:** `bbx chat retranscribe --message <id>` is answered by whoever holds the
-  recording. Web tabs answer from an in-memory store keyed by emission id
+  recording. The box holds web recordings itself; a web tab relayed a request answers `{"none": true}`
   (`src/frontend/src/lib/audio/last-audio.ts`). A natively-dictated recording never enters the page,
   so without this relay the phone's recordings are unreachable and every such message answers
   `no-audio`.
@@ -816,10 +816,9 @@ The relay that lets a box agent retranscribe a message dictated in the **native*
   echoed `messageId` does not match the target is ignored without settling, so a phone holding a
   different recording cannot win. A `404` back to the phone is the ordinary multi-answerer outcome
   (another answer won, or the request timed out) and is not an error.
-- **Both answer.** In a native shell the tab relays AND answers from its own store: a recording made
-  by the *web* composer inside the same webview is legitimately the page's.
+- **Both answer.** In a native shell the tab relays the request AND answers `none` itself.
 - **Retention:** native keeps the last five recordings per box on disk, keyed by emission id
-  (`Storage/VoiceAudioRetentionStore.swift`) — the same bound as the web store (§8), but durable
+  (`Storage/VoiceAudioRetentionStore.swift`, bound in §8), durable
   across app relaunch and the WKWebView content-process reload. Unpairing a box drops its
   recordings.
 - **Anchors:**
@@ -1591,16 +1590,14 @@ without the other is a contract break.
 - **Last-audio request V1** `{version,requestId,messageId,sessionId}` —
   `Models/NativeComposerContract.swift` · `NativeLastAudioRequest` ↔
   `native-last-audio-request.ts`. Its answer's multipart field names
-  (`file`,`recordedAt`,`text`,`messageId`,`sessionId`) are mirrored a THIRD time, by the web
-  answerer — `Services/ChatAPI.swift` · `multipartLastAudioBody` ↔
-  `lib/audio/last-audio.ts` · `fulfillLastAudioRequest` ↔ `routes/chat-last-audio-routes.ts`.
+  (`file`,`recordedAt`,`text`,`messageId`,`sessionId`) are read by the box —
+  `Services/ChatAPI.swift` · `multipartLastAudioBody` ↔ `routes/chat-last-audio-routes.ts`.
 - **Retained-recording record** `{emissionID,recordedAt,text,sessionID?}` — device-local, so it is
   not a wire shape, but `sessionID` and `text` both leave the device on the answer and must keep
   meaning what §4.9 says: the session dictated into, and the transcript the message committed with.
 - **Voice-recording retention bound** 5, and the answer's transcript cap 1500 characters —
   `Storage/VoiceAudioRetentionStore.swift` · `defaultCapacity` / `Services/ChatAPI.swift` ·
-  `maximumAnswerTextCharacters` ↔ `lib/audio/last-audio.ts` · `RETENTION_CAPACITY` /
-  `MAX_TEXT_CHARS` ↔ `routes/chat-last-audio-routes.ts` · `MAX_TEXT_HEADER_CHARS`.
+  `maximumAnswerTextCharacters` ↔ `routes/chat-last-audio-routes.ts` · `MAX_TEXT_HEADER_CHARS`.
 - **`debugLog.submit` wire keys** `{source?,entries:[{level,message,at?}]}`, `level` closed to
   `error|warn|log|info`, `source` slug `^[a-z][a-z0-9-]{0,15}$` (iOS always sends `"ios"`), `at` an
   offset datetime — `Services/LogForwarder.swift` ↔

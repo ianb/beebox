@@ -229,15 +229,6 @@ function applyBoxOwnedFields(
 }
 
 /**
- * Where a `relPath`'s parked mirror lives under `_config/_template-updates/`.
- * Identical to `relPath` — shapeVersion 3 has one root, so every `relPath`
- * is already inside `boxRoot` and needs no adjustment to stay there.
- */
-function mirrorRelPath(relPath: string): string {
-  return relPath;
-}
-
-/**
  * Remove the parked mirror for `relPath` (if any) and sweep now-empty parent
  * dirs under `_config/_template-updates/`. Called whenever the box's on-disk
  * copy converges to the current template (fresh / unchanged / overwritten):
@@ -246,7 +237,7 @@ function mirrorRelPath(relPath: string): string {
  * and idempotent — a missing mirror is the common case.
  */
 export async function removeParkedMirror(boxRoot: string, relPath: string): Promise<void> {
-  const mirrorAbs = path.join(boxRoot, TEMPLATE_UPDATES_DIR, mirrorRelPath(relPath));
+  const mirrorAbs = path.join(boxRoot, TEMPLATE_UPDATES_DIR, relPath);
   try {
     await fs.unlink(mirrorAbs);
   } catch (e) {
@@ -394,7 +385,7 @@ export async function installTemplateFile(opts: InstallTemplateOptions): Promise
   // `_config/_template-updates/config/foo.guide.card`) so the
   // copy-back-to-accept path is obvious. Keep the recorded stock hash until
   // an agent accepts or resolves this park; pending records the new version.
-  const updateAbs = path.join(boxRoot, TEMPLATE_UPDATES_DIR, mirrorRelPath(relPath));
+  const updateAbs = path.join(boxRoot, TEMPLATE_UPDATES_DIR, relPath);
   await fs.mkdir(path.dirname(updateAbs), { recursive: true });
   // Park the new definition carrying the box's owned state, so copying the
   // mirror into place to accept keeps that state. With no owned fields this is

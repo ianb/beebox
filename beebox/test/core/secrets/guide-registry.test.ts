@@ -2,7 +2,7 @@
 //
 // `src/core/secrets/guide-registry.ts` is the guidance layer secret custody named
 // and left to agents at capture time — server-owned, like the probe registry, and
-// keyed like every registry in `core/secrets/` (exact name or `family/` prefix).
+// keyed like every registry in `core/secrets/` (exact name).
 // "What it is used for" is deliberately not a field: that comes from `uses.ts`.
 
 import { test } from "tap";

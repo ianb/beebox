@@ -2,7 +2,7 @@
 //
 // Only the reactor step used to be serialized (`core/reactor/engine.ts`), so `bbx
 // tick`, the Sync button, and a scheduled `bbx wakeup` could interleave
-// preprocessing, connectors and push — two processes staging the same tree and
+// housekeeping, connectors and push — two processes staging the same tree and
 // each seeing half of the other's work. `runUnderWakeupCycleLock` puts the whole
 // cycle behind one per-box lock (`lib/file-lock.ts`, never `proper-lockfile`
 // directly).

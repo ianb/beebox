@@ -157,7 +157,7 @@ export const SURFACE: readonly SurfaceEntry[] = [
   },
   {
     name: "secrets",
-    subcommands: ["set", "rm", "grant", "revoke", "list", "copy-grants", "export-box", "migrate"],
+    subcommands: ["set", "rm", "grant", "revoke", "list", "copy-grants", "export-box"],
     audience: "engine",
     reason: "mutations refuse an agent session without --agent-confirmed; `list` and `copy-grants` span the machine",
   },

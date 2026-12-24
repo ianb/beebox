@@ -256,7 +256,7 @@ void test("A folded text keeps its callouts; spoken text does not fold.", async 
 // ## A no-response ack does not hide the updates
 //
 // A turn whose only text is a `no-response` ack is normally left out of the
-// list. `buildDataItems` keeps it when `hasProgressUpdate` finds an update, so
+// list. `buildSettledItems` keeps it when `hasProgressUpdate` finds an update, so
 // the update still renders. An older model's reasoning does not count.
 void test("A turn whose only text is a no-response ack is normally left out of the list.", async (t) => {
   t.teardown(async () => {

@@ -379,15 +379,11 @@ Entries were retired on 2026-10-08 (`c59001ae3`) and 2026-12-23. `one-root` is n
 
 A migrator script is runnable standalone (`npx tsx src/scripts/migrate/<name>.ts <boxRoot> --apply`). Useful for debugging a single migration or for one-off boxes. The manifest is **not** updated when scripts are run directly — that only happens via `bbx engine migrate`. If you do this and want it to count, append the entry yourself or run `bbx engine migrate --apply` afterwards.
 
-## Maintenance tools
-
-- `src/scripts/clean-broken-refs.ts` — not a migration; a one-off data-hygiene tool. Deletes orphan image cards (whose `filename.ref` target is gone), prunes dead refs from capture-sessions / records / jobs, and rewrites `../../../people/Foo.person.card` style relative refs to absolute form when the target exists. Idempotent; safe to re-run.
-
 ## See also
 
 - [Card format](format.md), the shape these migrators target; the [RFC](../implemented-plans/cards-as-markdown-rfc.md) for the design rationale.
 - [Schemas](schemas.md), when a schema change rather than a migrator is the right move.
-- [Maintenance](../development/maintenance.md), where `bbx engine migrate` and `clean-broken-refs.ts` sit among the periodic tools.
+- [Maintenance](../development/maintenance.md), where `bbx engine migrate` sits among the periodic tools.
 
 ## Recovery and reversal
 

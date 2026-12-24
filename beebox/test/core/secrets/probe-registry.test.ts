@@ -111,8 +111,8 @@ void test("The Mistral probe lists models — a read-only call that creates noth
   const adhoc = await probeSecret({ name: "weatherapi", deps: { fetch: recordingFetch(200, []) } });
   t.check(adhoc, { status: "unchecked", reason: "no verification is available for this credential", at: isoDate() });
   t.check(await storedVerified("weatherapi"), undefined);
-  t.check(describeSecretProbe({ name: "weatherapi" }), null);
-  t.check(describeSecretProbe({ name: "mistral" }), "lists Mistral models");
+  t.check(describeSecretProbe("weatherapi"), null);
+  t.check(describeSecretProbe("mistral"), "lists Mistral models");
 
   // ## A value that is not the shape the credential needs is `failed`
   //

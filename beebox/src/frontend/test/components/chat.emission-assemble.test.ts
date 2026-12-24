@@ -10,7 +10,6 @@ import "@ianbicking/tap-check/tap";
 import { any, not, str } from "@ianbicking/tap-check/check";
 import { assembleChatMessage } from "../../src/input/targets/chat-assemble.js";
 import { createTypedEmission, createVoiceEmission } from "../../src/input/emission.js";
-import { buildSpeechMessage } from "../../src/components/chat/InteractiveChat-helpers.js";
 import { markUnsureWords, resolveEmissionWords } from "../../src/input/unsure-words/mark.js";
 import { stripUserDisplayTags } from "../../src/components/chat/message-parsing.js";
 
@@ -149,8 +148,7 @@ The boxholder started this conversation by opening this notification.
 
 // ## Site 2 — keyword voice send: diarized attr leads, selections append
 //
-// Historical builder: `runKeywordSend` → `buildSpeechMessage`
-// (`InteractiveChat-voice.ts` / `InteractiveChat-helpers.ts`). The diarized
+// The diarized
 // attribute comes BEFORE local-time — pinned. Spoken text carries no
 // tokens, so selections append.
 void test("Historical builder: (line 155)", async (t) => {
@@ -160,13 +158,6 @@ void test("Historical builder: (line 155)", async (t) => {
   t.check(out.message.replace(e.id, "ID"), `<speech stt="live" diarized="1" message-id="ID" local-time="14:23">add that to the list
 <user-selection ref="/_content/recipes/Bread.recipe.card" pos="body">300g flour</user-selection></speech>`);
 
-  // Equivalence with the historical helper (same inputs → same bytes, modulo the
-  // `message-id` and `stt` stamps `buildSpeechMessage` predates and never grew —
-  // Track 1, retranscription-in-chat plan; plan:hq-always), while it
-  // still exists:
-
-  const legacy = buildSpeechMessage({ text: "add that to the list", diarized: true, selections: sel, attrs: " local-time=\"14:23\"" });
-  t.check(out.message.replace(` message-id="${e.id}"`, "").replace(' stt="live"', ""), legacy);
 });
 
 // ## Sites 3+4 — desktop/mobile stop-and-send: now fold selections (chunk 5, DECIDED)

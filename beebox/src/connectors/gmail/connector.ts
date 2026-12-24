@@ -121,7 +121,6 @@ function appendWriteResult(target: WriteThreadsResult, source: WriteThreadsResul
   target.created.push(...source.created);
   target.updated.push(...source.updated);
   target.notes.push(...source.notes);
-  target.seenMessageIds.push(...source.seenMessageIds);
 }
 
 async function refreshThreadSnapshots(opts: {
@@ -131,7 +130,7 @@ async function refreshThreadSnapshots(opts: {
   createThreadIds: ReadonlySet<string>;
   labelMap: Map<string, string>;
 }): Promise<WriteThreadsResult> {
-  const result: WriteThreadsResult = { created: [], updated: [], notes: [], seenMessageIds: [] };
+  const result: WriteThreadsResult = { created: [], updated: [], notes: [] };
   for (const threadId of new Set(opts.threadIds)) {
     // A thread deleted in Gmail keeps its card: deleting the card is how a
     // person untracks, and the box keeps what it already has.

@@ -56,19 +56,6 @@ export interface IntakeStep {
   ): Promise<IntakeStepResult>;
 }
 
-/**
- * Top-level `_content/inbox/` subdirectories the arrival router must NOT
- * pull from. Anything else at the top of `_content/inbox/` is treated as a
- * fresh arrival.
- */
-const INBOX_RESERVED_SUBDIRS = new Set([
-  "intake",
-  "staged",
-  "triaged",
-  "unhandled",
-  "feedback",
-]);
-
 /** Collision-check both paths before the existing paired move mechanics. */
 async function moveIntakeItem(source: string, target: string): Promise<boolean> {
   const targets = isCardFile(source) ? [target, attachDirFor(target)] : [target];
@@ -128,9 +115,8 @@ async function listFiles(dir: string): Promise<string[]> {
 }
 
 /**
- * Move top-level `_content/inbox/*` cards into `_content/inbox/intake/`. Reserved
- * subdirectories are skipped; dotfiles are skipped; directories are
- * never moved.
+ * Move top-level `_content/inbox/*` cards into `_content/inbox/intake/`. Dotfiles
+ * are skipped; directories are never moved.
  */
 async function routeArrivals(opts: { boxRoot: string }): Promise<string[]> {
   const inboxDir = getBoxDir(opts.boxRoot, "inbox");
@@ -141,12 +127,8 @@ async function routeArrivals(opts: { boxRoot: string }): Promise<string[]> {
   await fs.mkdir(intakeDir, { recursive: true });
   const moved: string[] = [];
   for (const entry of entries) {
-    if (entry.isDirectory()) {
-      // Reserved subdirs are part of the pipeline; non-reserved ones
-      // (legacy buckets) are left alone so existing code keeps working.
-      if (!INBOX_RESERVED_SUBDIRS.has(entry.name)) continue;
-      continue;
-    }
+    // Subdirectories are pipeline stages (or legacy buckets) and stay put.
+    if (entry.isDirectory()) continue;
     if (entry.name.startsWith(".")) continue;
     // Only route card files. Non-card top-level files (AGENTS.md, MAP.md,
     // README, etc.) are agent-facing context for `_content/inbox/` and stay put.

@@ -6,10 +6,16 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { nativeEmissionFromDetail, parseNativeEmissionDetail } from "../../../../../src/components/chat/everywhere/InteractiveChat/native-emission.js";
+import { parseNativeEmissionDetail } from "../../../../../src/components/chat/everywhere/InteractiveChat/native-emission.js";
+
+/** The converted emission, or null when the payload is rejected. */
+function emissionFrom(detail: unknown) {
+  const result = parseNativeEmissionDetail(detail);
+  return result.ok ? result.emission : null;
+}
 
 void test("line 11", async (t) => {
-  const typed = nativeEmissionFromDetail({
+  const typed = emissionFrom({
     id: "ios-typed-1",
     text: " hello ",
     origin: "typed",
@@ -33,7 +39,7 @@ void test("line 11", async (t) => {
   },
   );
 
-  const voice = nativeEmissionFromDetail({
+  const voice = emissionFrom({
     id: "ios-voice-1",
     text: " dictated ",
     origin: "voice",
@@ -55,12 +61,12 @@ void test("line 11", async (t) => {
   },
   );
 
-  t.check(nativeEmissionFromDetail({ text: "   ", images: [] }), null);
+  t.check(emissionFrom({ text: "   ", images: [] }), null);
 
   // V2 carries the complete emission. Unlike legacy payloads, every field and item
   // is strict so files or selections cannot disappear silently:
 
-  const complete = nativeEmissionFromDetail({
+  const complete = emissionFrom({
     version: 2,
     id: "ios-v2-1",
     origin: "typed",
@@ -95,7 +101,7 @@ void test("line 11", async (t) => {
   // HQ provenance from native survives the bridge so chat history can render the
   // same persistent marker as a web-composer HQ send:
 
-  const hqVoice = nativeEmissionFromDetail({
+  const hqVoice = emissionFrom({
     version: 2,
     id: "ios-hq-1",
     origin: "voice",
@@ -128,7 +134,7 @@ void test("line 11", async (t) => {
 // sends it — but when present it must be a string; anything else is a
 // malformed image and rejects the payload like any other V2 shape error.
 void test("The native composer uploads each inline image's original and sends its box pa...", async (t) => {
-  const withPath = nativeEmissionFromDetail({
+  const withPath = emissionFrom({
     version: 2, id: "ios-img-path", origin: "typed", text: "receipt [image#1]", diarized: false,
     images: [{ id: 1, mimeType: "image/jpeg", dataBase64: "abc", path: "_tmp/2026-09-16T10-00-00.000Z_IMG_0001.jpg" }],
     files: [], selections: [],

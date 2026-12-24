@@ -242,7 +242,7 @@ is 56). Authored docs: about 60 lines (`whats-new.md` seed, `about-bee-box.md`,
   - CLI paths: `resolveCliTargetPath` stays a normalizer (it also serves
     `ls`, `refs`, `validate`). Its leading-slash recognition (l.31, `kind ===
     "area"`) learns `host`. Mutating commands (create, move both ends, trash,
-    upload) and `actions.create` (`routes/actions.ts:103`) call a new
+    upload) call a new
     `assertWritableTarget(boxRoot, relativePath)` that refuses a host area by
     name.
   - Writes that reach the package directory by another name
@@ -441,7 +441,7 @@ modes; the named paths add a clear message.
 |---|---|---|---|
 | Box link repointed at `.git` or elsewhere; a read follows it | Track 1 test | Server maps to `PACKAGE_ROOT/bbxdocs`, ignores the link | Clear (reads the real docs) |
 | Read escapes the package directory with `..` or a nested symlink | Track 1 test | realpath containment | Clear (refused) |
-| Write via `commands.executeSync` / `move` / `trash` / `actions.create` into `_bbxdocs/` | Track 1 test | `assertWritableTarget` | Clear |
+| Write via `move` / `trash` into `_bbxdocs/` | Track 1 test | `assertWritableTarget` | Clear |
 | Write via an alias (`node_modules/beebox/bbxdocs/`, a symlink under `_content/`, the share inbox) | Track 2 test (alias create fails) | File modes `0444`/`0555` | Clear (EACCES) |
 | Write via the files API | Track 1 test | `reason: "read-only"` | Clear, with message |
 | Agent Edit/Write tool on `_bbxdocs/x.md` | Track 3 test | `PreToolUse` exit 2 | Clear |

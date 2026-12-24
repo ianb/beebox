@@ -9,7 +9,6 @@ import { secretsStoreIsIsolated } from "../core/secrets/store.js";
 import type { FastifyInstance } from "fastify";
 import type { CreateFastifyContextOptions } from "@trpc/server/adapters/fastify";
 import { registerApiRoutes } from "./routes/api/register/core.js";
-import { registerActionRoutes } from "./routes/actions.js";
 import { registerHistoryRoutes } from "./routes/history.js";
 import { registerChatRoutes } from "./routes/chat/register.js";
 import { registerViewRoutes } from "./routes/views.js";
@@ -352,7 +351,6 @@ async function registerBoxRoutes(instance: FastifyInstance, deps: BoxScopeDeps):
   // Raw routes that can't move to tRPC (byte streaming, file uploads, WebSocket)
   const devSurfaces = options.devSurfaces === true;
   await registerApiRoutes(instance, { boxRoot: box.boxRoot, eventBus, devSurfaces });
-  await registerActionRoutes({ server: instance, boxRoot: box.boxRoot, eventBus });
   await registerHistoryRoutes(instance, box.boxRoot);
   await registerChatRoutes({ server: instance, boxRoot: box.boxRoot, eventBus, openaiAudio: options.services?.openaiAudio, prewarmChat: options.prewarmChat, chatBackend: options.chatBackend, chatBootstrap: options.chatBootstrap, devSurfaces });
   registerPairingRoutes(instance, { boxRoot: box.boxRoot, boxSlug: box.slug });

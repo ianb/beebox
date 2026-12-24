@@ -1,13 +1,16 @@
 ---
 title: "The strict-fetch and fetch-stub machinery in `cli/lib/fetch.ts` has no caller left"
-workstream: knip-sweep
+workstream: code-accounting-survey
 area: beebox
 priority: backlog
 filed-by: agent
 discovered-by: agent
 discovered-in: knip-sweep run 20260923-075405
 labels: [dead-code]
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-23):** Removed the strict-fetch and stub code, its environment variables, and the stubs.yaml clock lookup.
 
 `bbx scenario` and its runner were deleted in 741dca4cb. That commit left the
 fetch-stub code in `beebox/src/cli/lib/fetch.ts` for its own issue. This is

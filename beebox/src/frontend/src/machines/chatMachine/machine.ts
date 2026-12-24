@@ -36,7 +36,6 @@ import {
   prependOlderMessages,
   promoteLastToPending,
   applyStreamError,
-  untrackLastSend,
   clearInterrupt, markTurnRefresh, sendInterrupt,
   reconcilePendingWithDiagnostics, adoptSession, applyRefreshedHistory,
 } from "./chat-actions";
@@ -294,13 +293,6 @@ export const chatMachine = setup({
             streamTools: [...context.streamTools, { ...event.tool, streamTextOffset: context.streamText.length }],
             streamNeedsSeparator: context.streamText.length > 0,
           })),
-        },
-        STREAM_BUSY: {
-          target: "idle",
-          actions: [
-            assign(untrackLastSend),
-            assign({ error: "Agent is busy with another request" }),
-          ],
         },
         STREAM_QUEUED: {
           target: "idle",

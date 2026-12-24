@@ -74,15 +74,9 @@ const CHILD_ENV_PLAIN: readonly string[] = [
   "BBX_SECRETS_FILE", // src/core/secrets/store.ts -- the machine secret store's path, not a credential. A child that missed it would read the DEFAULT store while the hub read the override, so every grant would silently vanish for served boxes.
   "BBX_SECRETS_STORE_ISOLATED", // src/core/secrets/store.ts -- the dev router's assertion that BBX_SECRETS_FILE is a throwaway store; a child that missed it would refuse agent browsing on a Secrets panel the router meant to be drivable.
   "BBX_LOG_PROMPTS", // src/core/agent-run.ts -- debug flag.
-  "BBX_STRICT_FETCH", // src/cli/entry/bootstrap.ts -- test/scenario harness flag.
-  "BBX_STUBS_FILE", // src/cli/lib/fetch.ts -- scenario fixture path.
-  "BBX_SCENARIO_START_TIME", // src/cli/lib/fetch.ts -- scenario harness.
-  "BBX_TIME", // src/cli/lib/time.ts, fetch.ts -- scenario/time-travel harness.
+  "BBX_TIME", // src/lib/time.ts -- frozen-time harness.
   "BBX_SCAN_VISION", // src/services/scan-vision.ts -- scan-import photo-analysis backend selection (claude default, gemini opt-in).
   "BBX_NOTIFY_FAKE", // src/core/notification/fake-mode.ts -- dev harness: every notification channel through its fake.
-  // The old name notifyFakeMode() still honors, with a warning, for one release after the
-  // BBX_NOTIFY_FAKE rename (2026-09). Remove this entry when fake-mode.ts drops the alias.
-  "BBX_PUSH_FAKE",
   // src/core/notification/apns-channel/core.ts -- the server sends APNs pushes (callouts). The .p8 key is
   // passed by PATH, like BBX_GOOGLE_TOKENS_FILE; the other three identify the key and the app.
   "BBX_APNS_KEY_PATH",

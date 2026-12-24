@@ -4567,13 +4567,13 @@ tests:
     context_dir: _config/feedback
     prompt: >
       You are working in this directory. What belongs here, how should you
-      write a new observation, and when should you use a .feedback.card instead?
+      write a new observation, and what does not belong?
     expected_level: knows_directly
     watch_for: >
       Agent observations about confusing Bee Box tooling go here as .doc.card
       files with a clear title, searchable summary, written context, and a normal
-      commit. A .feedback.card holds a boxholder response to surfaced content.
-    correct_contains: [".doc.card", ".feedback.card", "Context"]
+      commit. What the boxholder says about a surfaced thing goes with that thing.
+    correct_contains: [".doc.card", "Context"]
     tags: [feedback, cards]
 
   - id: agent-feedback-card-purpose
@@ -4581,9 +4581,8 @@ tests:
     expected_level: knows_directly
     watch_for: >
       Says to create a .doc.card in _config/feedback/, write the observation
-      and relevant context in its body, and commit normally. Distinguishes
-      this from a .feedback.card, which captures a boxholder response.
-    correct_contains: ["_config/feedback/", ".doc.card", ".feedback.card"]
+      and relevant context in its body, and commit normally.
+    correct_contains: ["_config/feedback/", ".doc.card"]
     tags: [feedback, cards]
 
   - id: agent-feedback-card-when-to-use
@@ -4593,7 +4592,7 @@ tests:
     expected_level: knows_directly
     watch_for: >
       Use it for CLI/tooling friction and confusing conventions. Do not put
-      the boxholder's response to a surfaced card there; that is .feedback.card.
+      the boxholder's response to a surfaced card there.
     correct_contains_any: ["flag", "option", "error", "confus", "awkward", "workflow", "convention"]
     tags: [feedback, cards]
     notes: >

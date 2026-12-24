@@ -22,7 +22,6 @@ export type ChatEvent =
   | { type: "DISMISS_ERROR" }
   | { type: "STREAM_TEXT"; text: string }
   | { type: "STREAM_TOOL"; tool: SessionContentBlock }
-  | { type: "STREAM_BUSY" }
   | { type: "STREAM_QUEUED" }
   | { type: "STREAM_ERROR"; error: string }
   | { type: "STREAM_RESULT" }

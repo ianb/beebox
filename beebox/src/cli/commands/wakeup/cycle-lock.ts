@@ -3,7 +3,7 @@
  *
  * Nothing used to serialize whole cycles. Only the reactor step had a lock
  * (`core/reactor/engine.ts`), so `bbx tick`, the Sync button, and a scheduled
- * `bbx wakeup` could interleave preprocessing, connectors and push against each
+ * `bbx wakeup` could interleave housekeeping, connectors and push against each
  * other — two processes staging the same tree, pushing the same branch, and
  * each seeing half of the other's work. The reactor lock nests INSIDE this one;
  * nothing holding the reactor lock takes this one, so the order cannot deadlock.

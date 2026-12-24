@@ -205,14 +205,3 @@ void test("A completed drag arms a suppression window.", async (t) => {
   const late = reduceGesture(settled.state, { type: "click", detail: 1, time: 700 });
   await t.checkText([JSON.stringify(late.actions), JSON.stringify(late.state.suppressClickUntil)].join(" "), "[] null");
 });
-
-// ## Reset on image change
-//
-// `reset` wipes everything back to the initial state (and cancels any spring), so
-// transforms never leak from one image to the next:
-void test("reset wipes everything back to the initial state (and cancels any spring), so...", async (t) => {
-  let p = reduceGesture(initialGestureState, { type: "pointerdown", pointerId: 1, point: { x: 0, y: 0 }, time: 0 });
-  p = reduceGesture(p.state, { type: "pointermove", pointerId: 1, point: { x: 20, y: 0 }, time: 16, atFit: false, canSwipe: false });
-  const reset = reduceGesture(p.state, { type: "reset" });
-  await t.checkText([JSON.stringify(reset.state), JSON.stringify(reset.actions)].join(" "), "{\"mode\":\"idle\",\"pointers\":{},\"pinchIds\":null,\"lastTap\":null,\"suppressClickUntil\":null} [{\"type\":\"cancelSpring\"}]");
-});

@@ -183,16 +183,6 @@ function settleLostReply(
   return busy || context.refreshAgain ? {} : { replyLost: false, error: NO_REPLY_ERROR };
 }
 
-/** A legacy STREAM_BUSY rejects the active send before it can be persisted. */
-export function untrackLastSend(
-  { context }: { context: ChatContext },
-): Pick<ChatContext, "messages" | "pendingMessages"> {
-  return {
-    messages: context.messages.filter((entry) => entry.uuid !== context.liveTurnId),
-    pendingMessages: context.pendingMessages.filter((entry) => entry.uuid !== context.liveTurnId),
-  };
-}
-
 /**
  * STREAM_ERROR / STREAM_FAILED when the user interrupted: the turn-ending
  * error is a user-initiated abort, not a failure — drop it and clear the

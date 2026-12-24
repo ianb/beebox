@@ -22,7 +22,7 @@ import { cardFields, parseCardText, serializeCardText } from "../../card-io.js";
 import { createCardSchemaMap } from "../../../schemas.js";
 import { type AudioFields, AudioSchema } from "../../../schemas/audio.js";
 import { transcribeAudio } from "../../transcription/dispatch/core.js";
-import { transcriptionErrorFields } from "../../preactions/transcribe.js";
+import { transcriptionErrorFields } from "../../transcription/error-fields.js";
 import { getBoxTimeISO } from "../../../lib/time.js";
 import { attachDirFor, resolveAttachRef } from "../../../shared/attach-path.js";
 

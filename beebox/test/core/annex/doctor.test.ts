@@ -23,7 +23,7 @@ import {
 import { assetAnnexAttributes, assetLargefilesExpression } from "../../../src/lib/asset-extensions.js";
 import { writeAnnexInfoAttributes } from "../../../src/core/annex/info-attributes.js";
 import { UNIGNORE_BLOCK } from "../../../src/core/attachments-gitignore.js";
-import { assetGitignorePatterns } from "../../../src/lib/asset-extensions.js";
+import { assetGitignorePatterns } from "../../helpers/legacy-ignore-block.js";
 
 /**
  * The RETIRED manifest-scheme asset block. Nothing writes it any more — a box

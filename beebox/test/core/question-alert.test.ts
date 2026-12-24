@@ -121,7 +121,7 @@ void test("Nobody to reach is latched; missing keys are not", async (t) => {
     await box.cleanup();
     await fs.rm(storeDir, { recursive: true, force: true });
   });
-  for (const name of ["BBX_VAPID_PUBLIC_KEY", "BBX_VAPID_PRIVATE_KEY", "BBX_NOTIFY_FAKE", "BBX_PUSH_FAKE"]) delete process.env[name];
+  for (const name of ["BBX_VAPID_PUBLIC_KEY", "BBX_VAPID_PRIVATE_KEY", "BBX_NOTIFY_FAKE"]) delete process.env[name];
   await box.seed("_bookkeeping/questions/Color.question.card", question("What color?"));
   box.commitAll("seed");
 

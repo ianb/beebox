@@ -98,7 +98,7 @@ async function assertReachableBox(boxRoot: string, box: string): Promise<void> {
 function machineRow(listing: SecretListing): SecretListing & { probe: string | null } {
   return {
     ...listing,
-    probe: describeSecretProbe({ name: listing.name, owningBox: listing.owningBox, shareable: listing.shareable }),
+    probe: describeSecretProbe(listing.name),
   };
 }
 
@@ -126,7 +126,7 @@ export const secretsRouter = router({
           lastUsed: listing?.lastUsed?.[slug] ?? undefined,
           shareable: listing?.shareable ?? undefined,
           owningBox: listing?.owningBox ?? undefined,
-          probe: describeSecretProbe({ name: grant.name, owningBox: listing?.owningBox, shareable: listing?.shareable }),
+          probe: describeSecretProbe(grant.name),
         };
       }),
       emptySlots: status.emptySlots,

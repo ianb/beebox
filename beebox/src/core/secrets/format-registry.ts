@@ -14,7 +14,6 @@
  * never add a rule here and can never affect whether a save succeeds.
  */
 
-import { lookupByName } from "./name-match.js";
 
 /** One provider's shape, all parts optional — a hint may be prose alone. */
 interface SecretFormat {
@@ -43,8 +42,7 @@ export interface SecretFormatEntry {
 }
 
 /**
- * Keyed by store name, or by a `family/` prefix for per-box instances. Values
- * that hold several fields are stored as a JSON string the consumer parses
+ * Keyed by store name. Values that hold several fields are stored as a JSON string the consumer parses
  * (`json-secret.ts`), so their hint describes the JSON, not a bare key.
  */
 const secretFormats: Record<string, SecretFormat> = {
@@ -106,12 +104,12 @@ export function listSecretFormats(): SecretFormatEntry[] {
     .toSorted((a, b) => a.key.localeCompare(b.key));
 }
 
-function formatFor(opts: { name: string; formatHint: string | undefined }): { key: string; entry: SecretFormat } | null {
+function formatFor(opts: { name: string; formatHint: string | undefined }): SecretFormat | null {
   if (opts.formatHint !== undefined) {
     const hinted = secretFormats[opts.formatHint];
-    if (hinted !== undefined) return { key: opts.formatHint, entry: hinted };
+    if (hinted !== undefined) return hinted;
   }
-  return lookupByName(secretFormats, opts.name);
+  return secretFormats[opts.name] ?? null;
 }
 
 /**
@@ -120,9 +118,8 @@ function formatFor(opts: { name: string; formatHint: string | undefined }): { ke
  * one still saves if the boxholder proceeds.
  */
 export function secretFormatWarnings(opts: { name: string; value: string; formatHint?: string | undefined }): string[] {
-  const found = formatFor({ name: opts.name, formatHint: opts.formatHint });
-  if (found === null) return [];
-  const format = found.entry;
+  const format = formatFor({ name: opts.name, formatHint: opts.formatHint });
+  if (format === null) return [];
   const warnings: string[] = [];
   if (opts.value !== opts.value.trim()) {
     warnings.push("The value has leading or trailing whitespace — usually an artifact of copy-paste.");

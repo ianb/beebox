@@ -16,11 +16,9 @@
  * description they will trust. An agent may declare an ad-hoc secret; it may
  * never author the page that tells a person where to paste their key from.
  *
- * Keyed like its siblings — exact name, or a `family/` prefix — through
- * `name-match.ts`.
+ * Keyed by exact store name, like its siblings.
  */
 
-import { lookupByName } from "./name-match.js";
 import { builtinSecretNames } from "./uses.js";
 
 export interface SecretGuide {
@@ -215,15 +213,11 @@ const guides: Record<string, SecretGuide> = {
 
 /** The guide for one store name, or null when the engine has none for it. */
 export function secretGuideFor(name: string): { key: string; guide: SecretGuide } | null {
-  const hit = lookupByName(guides, name);
-  return hit === null ? null : { key: hit.key, guide: hit.entry };
+  const guide = guides[name];
+  return guide === undefined ? null : { key: name, guide };
 }
 
-/**
- * Every guide, for the add form's list of things a box can connect. Family
- * prefixes are included so a caller can explain them; the form filters on the
- * trailing slash because they are provisioned by their own flows, not pasted.
- */
+/** Every guide, for the add form's list of things a box can connect. */
 export function listSecretGuides(): Array<{ key: string; guide: SecretGuide }> {
   return Object.entries(guides).map(([key, guide]) => ({ key, guide }));
 }

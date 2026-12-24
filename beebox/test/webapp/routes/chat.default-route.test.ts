@@ -1,8 +1,7 @@
 // # Raw chat default route
 //
 // The iOS companion still needs a raw HTTP endpoint for resolving the current
-// chat session before native-only audio transcription calls. It mirrors
-// `trpc.chat.defaultSession`.
+// chat session before native-only audio transcription calls.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";

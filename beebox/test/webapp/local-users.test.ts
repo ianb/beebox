@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   createFirstUser,
-  addInvitedMember,
+  addInvitedMemberWithPasswordHash,
   addUser,
   verifyPassword,
   setPassword,
@@ -239,7 +239,7 @@ void test("Google-authenticated owners do not need a local password.", async (t)
   process.env.BBX_AUTH_SCRYPT_N = String(2 ** 14);
   process.env.BBX_OWNER_EMAIL = "owner@example.com";
 
-  await addInvitedMember({ email: "member@example.com", name: "Member", password: "member-password" });
+  await addInvitedMemberWithPasswordHash({ email: "member@example.com", name: "Member", scrypt: await hashPassword("member-password") });
   t.check({ owner: getLocalOwnerEmail(), users: listUsers().map((user) => `${user.email}:${user.role}`) }, {
     owner: null,
     users: [
@@ -265,7 +265,7 @@ void test("Google-authenticated owners do not need a local password.", async (t)
 
   // The CLI owner-creation path can add the configured owner after members exist.
 
-  await addInvitedMember({ email: "member@example.com", name: "Member", password: "member-password" });
+  await addInvitedMemberWithPasswordHash({ email: "member@example.com", name: "Member", scrypt: await hashPassword("member-password") });
   const laterOwner = await createFirstUser({ email: "owner@example.com", name: "Owner", password: "owner-password" });
   t.check(laterOwner, publicUser({ email: "owner@example.com", name: "Owner", role: "owner", gen: 1 }));
 
@@ -294,7 +294,7 @@ void test("Both initialization paths share the credential-file lock.", async (t)
 
   const raceResults = await Promise.allSettled([
     createFirstUser({ email: "owner@example.com", name: "Owner", password: "owner-password" }),
-    addInvitedMember({ email: "member@example.com", name: "Member", password: "member-password" }),
+    addInvitedMemberWithPasswordHash({ email: "member@example.com", name: "Member", scrypt: await hashPassword("member-password") }),
   ]);
   t.check({ results: raceResults.map((result) => result.status), users: listUsers().map((user) => user.role).toSorted() }, {
     results: [

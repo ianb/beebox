@@ -36,14 +36,6 @@ import { BOX_DIRS } from "../../../lib/paths/core.js";
 
 export interface SessionLayout {
   sessionId: string;
-  /** Basename of the session card (e.g. `scan-20260310T1924-abc12345`). */
-  sessionBasename: string;
-  /** Inbox-relative dir holding the session card. */
-  inboxRelDir: string;
-  /** Absolute path to the directory that holds the session card. */
-  inboxAbsDir: string;
-  /** Filename of the session card itself. */
-  sessionCardFilename: string;
   /** Absolute path to the session card. */
   sessionCardAbsPath: string;
   /** Inbox-relative path to the session card. */
@@ -219,10 +211,6 @@ export async function createSessionLayout(ctx: CommandContext): Promise<SessionL
   await fs.mkdir(sessionAttachAbsDir, { recursive: true });
   return {
     sessionId,
-    sessionBasename,
-    inboxRelDir,
-    inboxAbsDir,
-    sessionCardFilename,
     sessionCardAbsPath: path.join(inboxAbsDir, sessionCardFilename),
     sessionCardRelPath: `${inboxRelDir}/${sessionCardFilename}`,
     sessionAttachRelDir,

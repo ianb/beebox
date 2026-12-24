@@ -228,14 +228,6 @@ SSH_TARGET="$BBX_DEPLOY_SSH_TARGET"
 
 SSH_OPTS=(-A -o StrictHostKeyChecking=no)
 
-# The per-box layout is the only server shape this script provisions.
-if ! ssh "${SSH_OPTS[@]}" "$SSH_TARGET" "id beebox-sched >/dev/null 2>&1 && test -d /var/lib/beebox && getent group beebox-boxes >/dev/null"; then
-  echo "Error: This host predates the per-box layout (one user and unit per box)."
-  echo "       Provision a new host from deploy/hetzner/cloud-init.yaml; the one-time migration script was removed after the last host migrated (2026-10-25)."
-  exit 1
-fi
-echo "Server layout: one user and unit per box ($BOX_PATH as $BOX_OWNER)."
-
 # ── Preflight (read-only on the server) ─────────────────────────────
 # `bbx engine hub add-box --dry-run` validates the slug against the LIVE hub.json:
 # reserved names, slug already taken by another box, and a config the hub

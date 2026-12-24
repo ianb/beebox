@@ -45,12 +45,6 @@ export const GOOGLE_SCOPES = [
   "https://www.googleapis.com/auth/documents.readonly",
 ];
 
-/** The known Google service categories that can be toggled per box. */
-export type GoogleServiceName = "calendar" | "gmail" | "drive";
-
-/** Per-box policy: which Google services this box is allowed to use. */
-export type GoogleServicesPolicy = Partial<Record<GoogleServiceName, boolean>>;
-
 /** The store names the OAuth app's client credentials live under. */
 export const GOOGLE_CLIENT_ID_SECRET_NAME = "google-oauth-client-id";
 export const GOOGLE_CLIENT_SECRET_SECRET_NAME = "google-oauth-client-secret";

@@ -2,8 +2,8 @@
  * Command registry.
  *
  * Every command the CLI, the webapp, and the reactor can run through
- * `runCommand`. `command-runner.ts` (the lookups: `getCommand`, `runCommand`,
- * `listCommands`) imports this module at its own load, so importing any
+ * `runCommand`. `command-runner.ts` (the lookups: `getCommand`, `runCommand`)
+ * imports this module at its own load, so importing any
  * lookup is what loads every command below — no consumer needs a bare
  * side-effect `import "./commands.js"`.
  */
@@ -40,10 +40,7 @@ export const commands = defineRegistry<CommandDefinition>({
   directory: "./commands",
   entry: "command",
   key: (command) => command.name,
-  // Order is semantics: `listCommands()` returns this list and the webapp's
-  // commands router serves it as-is. It is the order the commands registered
-  // in (the old barrel's import order) before this registry existed.
-  ordered: true,
+  ordered: false,
   members: [
     createCommand,
     connectorSyncCommand,

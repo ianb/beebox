@@ -6,7 +6,7 @@
 import { existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
-import { dirOf } from "./graph.js";
+import { dirOf } from "../../graph.js";
 
 function git(params: { repoRoot: string; args: string[] }): string[] {
   const out = execFileSync("git", params.args, { cwd: params.repoRoot, encoding: "utf8" });

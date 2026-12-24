@@ -93,7 +93,7 @@ can't emulate.
 The live (still-streaming) assistant turn and its finalized form render through
 **one component (`AssistantMessage`) under one stable key** — the streamed turn
 is a *provisional* assistant group (built by `buildStreamEntry`, appended in
-`buildDataItems`) keyed by `liveTurnId` (chat-machine context, set on send), and
+`buildTailItems`) keyed by `liveTurnId` (chat-machine context, set on send), and
 `MessageList` keys the newest assistant group by that same `liveTurnId`. So
 finalize is an in-place props update, not a remount.
 

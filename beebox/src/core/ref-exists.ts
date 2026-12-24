@@ -10,9 +10,8 @@
  * Ref semantics (the 3-form rule) live in `src/shared/ref-path/core.ts` — this
  * module only turns its box-relative answer into an absolute path and asks the
  * filesystem. A ref's `?query`/`#fragment` is split off BEFORE the existence
- * check: `feedback.target.ref` is documented as `path#fragment`
- * (`src/schemas/feedback.tsx`), and handing the fragment to the filesystem
- * false-flagged those refs as broken.
+ * check: a ref may be written `path#fragment`, and handing
+ * the fragment to the filesystem would flag it as broken.
  */
 
 import { access } from "node:fs/promises";

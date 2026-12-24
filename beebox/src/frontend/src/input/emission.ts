@@ -11,8 +11,7 @@
  *
  * Serializable-boundary rule (the native-embodiment constraint from the
  * design doc): nothing in this module may reference React or DOM types;
- * binary content crosses as base64 or by reference (file paths, retention
- * keys), never as live objects.
+ * binary content crosses as base64 or by reference (file paths), never as live objects.
  */
 
 import type { ChatImageAttachment } from "../api-chat";
@@ -38,7 +37,7 @@ export interface EmissionFile {
 /**
  * The message being composed, as an immutable value. `id` is minted at
  * creation and becomes the wire `messageId` — the backend's dedup key and
- * (from chunk 5) the audio-retention key.
+ * what a last-audio request names.
  */
 export interface Emission {
   readonly id: string;

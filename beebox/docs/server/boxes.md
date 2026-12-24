@@ -140,9 +140,8 @@ from. The one exception is Google OAuth tokens, which the box rewrites as it
 refreshes them, so they stay out of the store. On the server each box keeps its
 token in its own home, `/var/lib/beebox/<box>/.config/beebox/google-tokens.json`;
 a per-box `google.secret.json` is still read when that file is absent.
-`bbx health` flags any stray file it finds. Don't create new ones — move
-a machine's existing files into the store once with `bbx secrets migrate`
-(`--dry-run` prints the plan first), then delete the originals.
+`bbx health` flags any stray file it finds. Don't create new ones — store
+the key with `bbx secrets set`, grant it to the box, then delete the file.
 
 ## One command: `add-box.sh`
 

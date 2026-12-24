@@ -42,7 +42,6 @@ export function registerBuiltinFileTypes(): void {
   registerFileType({ type: "question-followup-job" }, { listUI: { icon: JobIcon } });
   registerFileType({ type: "briefing" }, { listUI: { icon: DocumentIcon } });
   registerFileType({ type: "person" }, { listUI: { icon: CardIcon } });
-  registerFileType({ type: "feedback" }, { listUI: { icon: DocumentIcon } });
   registerFileType({ type: "guide" }, { listUI: { icon: DocumentIcon } });
   registerFileType({ type: "file" }, { listUI: { icon: DocumentIcon } });
   registerFileType({ type: EXTRACTED_CARD_TYPE }, { listUI: { icon: DocumentIcon } });

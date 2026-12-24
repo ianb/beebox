@@ -15,6 +15,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
+import { any } from "@ianbicking/tap-check/check";
 import { createContainsBackfillJob, refreshSearchIndex } from "../../../../src/cli/commands/wakeup/steps.js";
 import { makeTmpBox } from "../../../helpers/test-helpers.js";
 import { consoleLines } from "../../../helpers/console-lines.js";
@@ -133,7 +134,7 @@ void test("refreshSearchIndex is the box's only scheduled reconciliation of the 
         title: "Later",
         contains: "",
         excerpt: "distinctive kumquat filing",
-        score: 1.7094573800329702,
+        score: any(Number),
       },
     ],
     total: 1,

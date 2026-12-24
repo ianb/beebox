@@ -103,12 +103,8 @@ const SCRIPT_ENV_PLAIN: readonly string[] = [
   "BBX_SCHEDULE_NAME", // the schedule card's stem; `bbx notify`'s source is `schedule:<name>`.
   "BBX_SUMMARY_FILE", // a temp file path `bbx run-summary` writes the run's summary to.
 
-  // --- Test/scenario harness (src/scenario/runner.ts sets these on process.env
-  //     precisely so its spawned `bbx wakeup`/`bbx engine finalize` children inherit them) ---
-  "BBX_TIME", // src/cli/lib/time.ts, fetch.ts -- scenario/time-travel harness.
-  "BBX_SCENARIO_START_TIME", // src/cli/lib/fetch.ts -- scenario harness.
-  "BBX_STUBS_FILE", // src/cli/lib/fetch.ts -- scenario fixture path.
-  "BBX_STRICT_FETCH", // src/cli/entry/bootstrap.ts -- scenario harness: fail on unstubbed fetch.
+  // --- Test harness ---
+  "BBX_TIME", // src/lib/time.ts -- frozen-time harness.
   "BBX_AUTH_SCRYPT_N", // src/webapp/local-users-scrypt.ts -- test-only work-factor override.
   "BBX_SOURCE_LATEST", // src/cli/commands/source/trial.ts -- a watch's command is told the source's latest result.
   "BBX_SOURCE_AS_OF", // and when the source last read successfully.
@@ -117,14 +113,13 @@ const SCRIPT_ENV_PLAIN: readonly string[] = [
   "BBX_TRIAGE_RUN_ID", // Triage research CLI calls share the parent run allowance.
   "BBX_TRIAGE_RESEARCH", // Inherited research calls also debit the 12-call sub-limit.
   "BBX_JEV_FAKE", // src/core/judgment/service.ts -- `bbx judge` answers through a fixed fake (1 yes, 0 no).
-  "BBX_PUSH_FAKE", // src/core/notification/fake-mode.ts -- the old name of BBX_NOTIFY_FAKE, read for one release.
   "BBX_PUSH_STORE_DIR", // src/core/push-subscriptions.ts -- push-store path override for tests.
 ];
 
 /**
  * Credential-store PATHS, allowlisted ONLY for the `bbx`-tooling spawn profile
  * (`buildToolingScriptEnv`) — never for an agent. A spawned `bbx wakeup` runs
- * the connectors themselves (gmail/calendar/drive sync, preprocessing), and
+ * the connectors themselves (gmail/calendar/drive sync), and
  * they resolve their credentials from the machine secret store, so what a
  * tooling child needs is the way to FIND the store, not the credentials.
  *

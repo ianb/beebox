@@ -25,11 +25,9 @@
  * description. A separate list of declared reasons existed until 2026-12-18
  * and was removed (`plan:secrets-add-grant`, Track D): nothing read it.
  *
- * Keyed like the probe and format registries — exact name, or a `family/`
- * prefix for per-box instances — through the shared `name-match.ts` lookup.
+ * Keyed by exact store name, like the probe and format registries.
  */
 
-import { lookupByName } from "./name-match.js";
 
 /**
  * What the engine's readers spend each secret on. Every entry is checkable
@@ -103,9 +101,7 @@ export interface SecretUses {
 
 /**
  * Every name the engine has a built-in reason for — the closed list the guide
- * registry must cover, and the one the add form offers. Family prefixes
- * (a name ending in `/`) are included; callers that want typeable names filter on
- * the trailing slash.
+ * registry must cover, and the one the add form offers.
  */
 export function builtinSecretNames(): string[] {
   return Object.keys(builtinUses);
@@ -113,7 +109,7 @@ export function builtinSecretNames(): string[] {
 
 /** The built-in reasons for a name, or an empty list. */
 export function builtinSecretUses(name: string): string[] {
-  return lookupByName(builtinUses, name)?.entry ?? [];
+  return builtinUses[name] ?? [];
 }
 
 /** Everything known about what one secret is spent on. */

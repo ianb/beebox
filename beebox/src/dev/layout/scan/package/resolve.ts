@@ -7,8 +7,8 @@ import { join } from "node:path";
 import * as posixPath from "node:path/posix";
 // json5 publishes one default export, named `lib` in its ESM build.
 import lib from "json5";
-import { isRecord } from "../../../shared/is-record.js";
-import { dirOf } from "../graph.js";
+import { isRecord } from "../../../../shared/is-record.js";
+import { dirOf } from "../../graph.js";
 
 const { parse: parseJson5 } = lib;
 

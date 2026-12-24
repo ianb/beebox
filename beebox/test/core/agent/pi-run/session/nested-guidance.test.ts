@@ -47,7 +47,6 @@ interface Call { name: string; args: Parameters<typeof fauxToolCall>[1] }
 /** Run one prompt whose model makes `calls` in turn (an array is one message's parallel calls); return each tool result's text blocks. */
 async function toolResults(boxRoot: string, calls: Array<Call | Call[]>): Promise<string[][]> {
   const opened = await openPiSession({ boxRoot, model: MODEL, purpose: "test" }, { createRuntime });
-  if (opened.kind !== "session") throw new Error("expected a session");
   const message = (batch: Call | Call[]) => fauxAssistantMessage([batch].flat().map((call) => fauxToolCall(call.name, call.args)));
   faux.setResponses([...calls.map(message), fauxAssistantMessage("done")]);
   await opened.session.prompt("go");

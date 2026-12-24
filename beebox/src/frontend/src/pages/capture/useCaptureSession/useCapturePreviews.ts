@@ -13,7 +13,6 @@ export interface CapturePreviews {
   photoPreviews: (string | null)[];
   /** Give photo `index` a thumbnail, unless it has one. */
   notePreview: (opts: { index: number; blob: Blob }) => void;
-  resetPreviews: () => void;
 }
 
 export function useCapturePreviews(): CapturePreviews {
@@ -32,17 +31,12 @@ export function useCapturePreviews(): CapturePreviews {
     });
   }, []);
 
-  const resetPreviews = useCallback(() => {
-    revokeAll(urls.current);
-    setPhotoPreviews([]);
-  }, []);
-
   useEffect(() => {
     const held = urls.current;
     return () => { revokeAll(held); };
   }, []);
 
-  return { photoPreviews, notePreview, resetPreviews };
+  return { photoPreviews, notePreview };
 }
 
 function revokeAll(urls: Map<number, string>): void {

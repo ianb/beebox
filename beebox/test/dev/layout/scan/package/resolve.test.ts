@@ -9,7 +9,7 @@ import "@ianbicking/tap-check/tap";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadAliases, resolveImport, resolveRepoRelative } from "../../../../src/dev/layout/scan/resolve.js";
+import { loadAliases, resolveImport, resolveRepoRelative } from "../../../../../src/dev/layout/scan/package/resolve.js";
 
 const repoRoot = await mkdtemp(join(tmpdir(), "layout-resolve-"));
 async function write(rel: string, content: string) {

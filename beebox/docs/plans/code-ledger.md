@@ -85,7 +85,7 @@ changes.
   every tRPC router; `src/schemas.ts` registers card types;
   `src/connectors.ts`, `src/plugins.ts`, `templates/procedures/` and
   `package.json` scripts list the rest.
-- **slopo** (`beebox/tools/slopo/`) finds near-duplicates by embedding. It sends
+- **slopo** (its config was removed 2026-12-23) finds near-duplicates by embedding. It sends
   source to an external service and is opt-in, so this run does not use it.
 - **Past sweeps** (`docs/implemented-plans/dup-sweep-backend-final.md`,
   `dup-sweep-backend-remaining.md`, `ui-primitives-dedup.md`,

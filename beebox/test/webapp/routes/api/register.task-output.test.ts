@@ -12,9 +12,9 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { createTwoBoxTestServer } from "../../helpers/test-server.js";
-import { encodeProjectDir } from "../../../src/core/chat/session/transcript-paths.js";
-import { appendHistory } from "../../../src/core/chat/session/history.js";
+import { createTwoBoxTestServer } from "../../../helpers/test-server.js";
+import { encodeProjectDir } from "../../../../src/core/chat/session/transcript-paths.js";
+import { appendHistory } from "../../../../src/core/chat/session/history.js";
 
 /** A fresh `/tmp/claude-<something>-XXXXXX` tmp-task root — a real directory
  *  directly under `/tmp` (not `os.tmpdir()`, which on macOS is a per-process

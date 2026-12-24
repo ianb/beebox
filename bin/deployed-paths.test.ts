@@ -99,7 +99,6 @@ test("operator tools, the container image, and root docs do not ship; server fil
     "beebox/deploy/launchd/README.md",
     "beebox/deploy/README.md",
     "beebox/docker/Dockerfile",
-    "beebox/tools/slopo/slopo.conf.yaml",
     "beebox/README.md",
     "beebox/frontend.md",
   ]) {

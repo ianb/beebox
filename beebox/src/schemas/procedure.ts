@@ -124,8 +124,6 @@ Optional \`run-expiry\` / \`failed-run-expiry\` override how long this procedure
 const ProcedureObject = z.object(procedureFields);
 export type ProcedureFields = z.infer<typeof ProcedureObject>;
 export type ProcedureStepDef = z.infer<typeof ProcedureStep>;
-/** Back-compat alias for the procedure-definition fields type. */
-export type Procedure = ProcedureFields;
 
 /**
  * Parse a procedure card's raw text into typed fields, or say why it is not a

@@ -3,8 +3,7 @@
 # PATH (the supported install is docs/install/docker.md). create-server.sh
 # passes this to `hcloud server create --user-data-from-file`; the Hetzner
 # console accepts it as well (32 KiB limit). It is the versioned record of
-# what a fresh host gets before the first deploy, replacing the parts of
-# setup-server.sh that never re-ran.
+# what a fresh host gets before the first deploy.
 #
 # This file does what cloud-config expresses natively: packages, groups and
 # users, a few files, the toolchain installers. Everything that needs the
@@ -21,7 +20,7 @@
 package_update: true
 package_upgrade: false
 packages:
-  # deploy/hetzner/setup-server.sh's list. qpdf validates scan uploads; without
+  # qpdf validates scan uploads; without
   # it the scan routes refuse PDFs (src/core/scan/validate.ts).
   - git
   - git-lfs

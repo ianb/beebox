@@ -1,9 +1,8 @@
 // # chat.bootstrap
 //
-// Opening `/chat` used to take three serial round trips: `chat.defaultSession` to
-// learn the session id, a client navigation, then `chat.history` + `chat.status`
-// (both need a concrete id server-side, so they can't go out sooner).
-// `chat.bootstrap` resolves the session and answers all three at once. It also
+// `chat.history` and `chat.status` need a concrete session id, so a bare
+// `/chat` would otherwise wait for one before asking for them. `chat.bootstrap`
+// resolves the session and answers everything at once. It also
 // carries the session's editorial `label` (the husk card's `title`, or null
 // when the session has no real name yet) — the chat page's session chip needs
 // it, and no other chat-page query has one. A resumable session also carries
@@ -190,15 +189,13 @@ void test("history is null exactly when sessionId is null — there is nothing t
 
   // ## It matches the procedures it replaces
   //
-  // With no `session`, bootstrap resolves the default session the way
-  // `chat.defaultSession` does, so the client no longer has to ask, navigate, and
-  // ask again.
+  // With no `session`, bootstrap resolves the default session itself, so the
+  // client does not have to ask, navigate, and ask again.
 
   await setDefaultSession(server, "sess-explicit");
 
   const c = caller(server);
-  const [viaDefault, viaHistory, viaStatus, viaDirectory] = await Promise.all([
-    c.chat.defaultSession(),
+  const [viaHistory, viaStatus, viaDirectory] = await Promise.all([
     c.chat.history({ session: "sess-explicit", slice: TAIL }),
     c.chat.status({ session: "sess-explicit" }),
     c.chat.directoryFor({ sessionId: "sess-explicit" }),
@@ -209,11 +206,10 @@ void test("history is null exactly when sessionId is null — there is nothing t
   // replaces have no equivalent (`pending` reads the acceptance record on the
   // event bus, not the transcript) — so they sit out the comparison.
   assert.equal(atomic.kind, "resumable");
-  assert.ok(viaDefault.sessionId);
   const { label: _label, pending: _pending, ...composed } = atomic;
   t.check(composed, {
     kind: "resumable",
-    sessionId: viaDefault.sessionId,
+    sessionId: "sess-explicit",
     history: viaHistory,
     contextDir: viaDirectory.contextDir,
     status: viaStatus,

@@ -149,12 +149,6 @@ export const chatSessionProcedures = {
       return { label, done };
     }),
 
-  // Resolve the "most-active" session id (for bare /chat).
-  defaultSession: publicProcedure.query(async ({ ctx }) => {
-    const sessionId = await getMostActive(ctx.boxRoot);
-    return { sessionId };
-  }),
-
   // Read a session's resolved feature map (defaults filled in). A reserved
   // chat has no history row yet: its inherited defaults and pre-start toggles
   // live on the reservation until the first run records them. Prefer that

@@ -27,10 +27,3 @@ control; the live view may clear or narrow them. Live query and filter state
 is view state, not card content. The card searches the box's current cards and
 markdown through the host search index.`,
 });
-
-export interface SearchFields {
-  paths?: string[];
-  types?: string[];
-  query?: string;
-  limit?: number;
-}

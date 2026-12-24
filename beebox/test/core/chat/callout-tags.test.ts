@@ -23,7 +23,7 @@ import { writePresence } from "../../../src/core/notification/presence.js";
 
 const storeDir = path.join(os.tmpdir(), `bbx-callouts-${process.pid}-${Date.now()}`);
 process.env.BBX_PUSH_STORE_DIR = storeDir;
-for (const name of ["BBX_NOTIFY_FAKE", "BBX_PUSH_FAKE"]) delete process.env[name];
+for (const name of ["BBX_NOTIFY_FAKE"]) delete process.env[name];
 
 const SESSION = "5f0c2a9e-1111-4c1d-9e2b-000000000001";
 const SUB = { endpoint: "https://push.example/callouts", keys: { p256dh: "p", auth: "a" } };

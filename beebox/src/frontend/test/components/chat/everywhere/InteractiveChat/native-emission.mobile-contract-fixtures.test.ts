@@ -17,7 +17,7 @@
 // Fixtures test the two wire directions differently (contract §2 of the plan):
 // canonical **encoders** are shape-exact, while **decoders** are asserted per the
 // documented compatibility policy — lenient exactly where the contract says so
-// (e.g. `nativeEmissionFromDetail`, contract §4.1). This test runs the families
+// (e.g. `parseNativeEmissionDetail`, contract §4.1). This test runs the families
 // that have real web-side code (`emission`, `receipt`, `speech-keywords`) through
 // that code, and structurally validates the families that are consumed only by the
 // native clients (`location`, `pairing-url`, `redeem`) against their documented
@@ -31,7 +31,7 @@ import "@ianbicking/tap-check/tap";
 import { composerBindingPublicationSchema } from "../../../../../../shared/chat-composer-binding.js";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { nativeEmissionFromDetail, parseNativeEmissionDetail } from "../../../../../src/components/chat/everywhere/InteractiveChat/native-emission.js";
+import { parseNativeEmissionDetail } from "../../../../../src/components/chat/everywhere/InteractiveChat/native-emission.js";
 import { nativeCommandResultFromDetail, nativeComposerCommandAcknowledgementFromDetail, nativeComposerCommandFromDetail } from "../../../../../src/components/chat/native-composer-command.js";
 import { nativeLastAudioRequestFromDetail } from "../../../../../src/components/chat/native-last-audio-request.js";
 import { nativeSpeechCommandFromDetail } from "../../../../../src/components/chat/everywhere/InteractiveChat/native-speech-command.js";
@@ -41,6 +41,12 @@ import { buildApnsRequest } from "../../../../../../core/notification/apns-chann
 import { parseTarget } from "../../../../../../core/notification/target.js";
 import { LOUDNESS } from "../../../../../../core/notification/intent.js";
 import { z } from "zod";
+
+/** The converted emission, or null when the payload is rejected. */
+function emissionFrom(detail: unknown) {
+  const result = parseNativeEmissionDetail(detail);
+  return result.ok ? result.emission : null;
+}
 
 // Shared cross-platform golden fixtures (also loaded by
 // test/core/notification/apns-channel/payload.test.ts and
@@ -132,7 +138,7 @@ function validateEmission(fx: Fixture): Verdict {
       return { ok: false, detail: `expected reason ${JSON.stringify(fx.expectedReason)}, got ${JSON.stringify(parsed.reason)}` };
     }
   }
-  const out = nativeEmissionFromDetail(fx.input);
+  const out = emissionFrom(fx.input);
   if (fx.expected === null) {
     return out === null ? { ok: true } : { ok: false, detail: `expected null, got ${JSON.stringify(out)}` };
   }

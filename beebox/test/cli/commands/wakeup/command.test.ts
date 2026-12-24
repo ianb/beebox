@@ -139,7 +139,7 @@ void test("Items in content/inbox/feedback/ have their own pipeline and are not 
   await initBox(box.root);
   box.commitAll("init box");
 
-  await box.seed("_content/inbox/feedback/fb1.feedback.card", "<feedback>Good</feedback>");
+  await box.seed("_content/inbox/feedback/fb1.doc.card", "---\ntitle: Feedback\n---\n");
   // One real inbox item
   await box.seed("_content/inbox/real.doc.card", "---\ntitle: Real item\n---\n");
   box.commitAll("add items");

@@ -90,13 +90,10 @@ void test("`buildChildEnv` allowlists, never spreads", async (t) => {
   });
 
   // The notification settings a box server sends with pass through: its APNs and
-  // VAPID keys (box servers are the sending side), fake mode, and fake mode's old
-  // name, `BBX_PUSH_FAKE`, which `notifyFakeMode()` still honors for one release.
-  // A child that lost the alias would send for real while the hub was faking.
+  // VAPID keys (box servers are the sending side) and fake mode.
 
   const notifyEnv = {
     BBX_NOTIFY_FAKE: "1",
-    BBX_PUSH_FAKE: "1",
     BBX_APNS_KEY_PATH: "/home/beebox/apns.p8",
     BBX_APNS_KEY_ID: "KEYID",
     BBX_APNS_TEAM_ID: "TEAMID",
@@ -111,7 +108,6 @@ void test("`buildChildEnv` allowlists, never spreads", async (t) => {
     "BBX_APNS_KEY_PATH",
     "BBX_APNS_TEAM_ID",
     "BBX_NOTIFY_FAKE",
-    "BBX_PUSH_FAKE",
     "BBX_VAPID_PRIVATE_KEY",
     "BBX_VAPID_PUBLIC_KEY",
     "BBX_VAPID_SUBJECT",

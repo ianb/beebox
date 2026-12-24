@@ -100,8 +100,6 @@ const CaptureSessionObject = z.object({
   "transcription-failed": z.boolean().optional(),
 });
 export type CaptureSessionFrontmatter = z.infer<typeof CaptureSessionObject>;
-/** Back-compat alias. */
-export type CaptureSession = CaptureSessionFrontmatter;
 
 /**
  * A capture session's parsed frontmatter plus its raw transcript body, or

@@ -61,7 +61,7 @@ export function compileLines(stream: TokenStream): Matcher {
     const nextMatcher = compileForWord(stream);
     currentSequence.push(nextMatcher);
   }
-  return new OrMatcher({ tags: {}, matchers, separator: "\n" });
+  return new OrMatcher({ tags: {}, matchers });
 }
 
 function compileForWord(stream: TokenStream): Matcher {
@@ -131,7 +131,7 @@ function compileGroup(stream: TokenStream): Matcher {
       currentSequence.push(compileForWord(stream));
     }
   }
-  const orMatch = new OrMatcher({ tags: {}, matchers, separator: "|" });
+  const orMatch = new OrMatcher({ tags: {}, matchers });
   if (isOptional) {
     return new OptionalMatcher({}, orMatch);
   }

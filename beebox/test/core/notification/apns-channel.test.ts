@@ -34,7 +34,7 @@ import { readRecent } from "../../../src/core/notification/log.js";
 
 const PUSH_STORE_DIR = path.join(os.tmpdir(), `bbx-apns-channel-${process.pid}-${Date.now()}`);
 process.env.BBX_PUSH_STORE_DIR = PUSH_STORE_DIR;
-const ENV = ["BBX_NOTIFY_FAKE", "BBX_PUSH_FAKE", "BBX_APNS_KEY_PATH", "BBX_APNS_KEY_ID", "BBX_APNS_TEAM_ID", "BBX_APNS_BUNDLE_ID", "BBX_VAPID_PUBLIC_KEY", "BBX_VAPID_PRIVATE_KEY"];
+const ENV = ["BBX_NOTIFY_FAKE", "BBX_APNS_KEY_PATH", "BBX_APNS_KEY_ID", "BBX_APNS_TEAM_ID", "BBX_APNS_BUNDLE_ID", "BBX_VAPID_PUBLIC_KEY", "BBX_VAPID_PRIVATE_KEY"];
 for (const name of ENV) delete process.env[name];
 
 const NOW = new Date("2026-09-26T12:00:00Z");

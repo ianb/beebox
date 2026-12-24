@@ -9,20 +9,19 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { unordered } from "@ianbicking/tap-check/check";
-import { runCommand, createCollectorContext, getCommand, listCommands } from "../../src/core/command-runner.js";
+import { runCommand, createCollectorContext, getCommand } from "../../src/core/command-runner.js";
 import { makeTmpBox } from "../helpers/test-helpers.js";
 
 // ## A lookup loads every command with no other import
 //
-// `getCommand`/`listCommands` read `commands.ts`'s registry directly, and
+// `getCommand` reads `commands.ts`'s registry directly, and
 // `command-runner.ts` imports that registry at its own load — so importing a
 // lookup above (with no side-effect `import "../../src/core/commands.js"`
 // alongside it) is sufficient to have every command registered:
-void test("getCommand/listCommands read commands.ts's registry directly, and command-run...", async (t) => {
+void test("getCommand reads commands.ts's registry directly, and command-run...", async (t) => {
   t.check(getCommand("search")?.name, "search");
 
-  t.check(listCommands().map((c) => c.name), unordered([
+  const names = [
     "create",
     "connector-sync",
     "answer",
@@ -46,7 +45,8 @@ void test("getCommand/listCommands read commands.ts's registry directly, and com
     "intake",
     "triage",
     "handle",
-  ]));
+  ];
+  t.check(names.map((name) => getCommand(name)?.name), names);
 });
 
 // ## Wrong-typed fields fail loudly, naming the field

@@ -155,8 +155,8 @@ void test("getBoxShapeIfPresent tolerates a marker-less path but not a broken on
 
 // A directory with no `.beebox/box.json` is "not a box" (`found: false`), never
 // a fabricated shape. `resolveBoxRoot` returns the path unchanged (the tolerant
-// contract the dev-tool callers — csp-digest.ts, csp-report.ts, audit-box.ts,
-// secrets/migrate.ts — rely on); `requireBoxRoot` throws, for callers (the hub,
+// contract the dev-tool callers — csp-digest.ts, csp-report.ts and
+// audit-box.ts — rely on); `requireBoxRoot` throws, for callers (the hub,
 // `bbx serve`) where a configured box path resolving to "not a box" must fail
 // loudly:
 void test("A directory with no .beebox/box.json is \"not a box\" (found:", async (t) => {

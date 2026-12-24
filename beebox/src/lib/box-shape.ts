@@ -84,7 +84,7 @@ export async function getBoxShapeIfPresent(boxRoot: string): Promise<BoxShapeLoo
  * when it is a box; throws the `BoxShapeError` for a box this build cannot
  * open; returns the resolved input unchanged when nothing box-like is there —
  * the tolerant contract the dev-tool callers (`csp-digest.ts`,
- * `csp-report.ts`, `audit-box.ts`, `secrets/migrate.ts`) rely on.
+ * `csp-report.ts`, `audit-box.ts`) rely on.
  */
 export async function resolveBoxRoot(inputPath: string): Promise<string> {
   const resolved = path.resolve(inputPath);

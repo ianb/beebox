@@ -13,11 +13,6 @@ export class CameraCapture {
   facingMode: FacingMode = "environment";
   private currentDeviceId: string | null = null;
 
-  static async getVideoDevices(): Promise<MediaDeviceInfo[]> {
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    return devices.filter((d) => d.kind === "videoinput");
-  }
-
   async start(videoEl: HTMLVideoElement, facing?: FacingMode): Promise<void> {
     if (facing) this.facingMode = facing;
     this.videoEl = videoEl;

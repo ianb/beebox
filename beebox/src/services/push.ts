@@ -3,7 +3,7 @@
  *
  * Real implementation wraps the `web-push` library (VAPID + encryption).
  * Fake implementation records every send and can be told which endpoints
- * are "gone" (expired/unsubscribed), so tests and the BBX_PUSH_FAKE dev mode
+ * are "gone" (expired/unsubscribed), so tests and the BBX_NOTIFY_FAKE dev mode
  * exercise the prune path without a real push service.
  *
  * A send resolves to a discriminated result rather than throwing for the

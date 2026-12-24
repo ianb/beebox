@@ -29,7 +29,6 @@ const GENERATED = new Set([
   "dev/dapple-examples.html",
   "dev/devprocess-talk/chunks/preview.html",
   "beebox/docs/doc-graph.md",
-  "beebox/docs/doc-graph.html",
 ]);
 
 const LOCKFILES = new Set(["pnpm-lock.yaml", "package-lock.json", "yarn.lock", "skills-lock.json"]);

@@ -36,7 +36,6 @@ import { z } from "zod";
 import { errnoCode, toError } from "../../shared/error-guards.js";
 import { getBoxTimeISO } from "../../lib/time.js";
 import { parseJsonSecret } from "./json-secret.js";
-import { lookupByName } from "./name-match.js";
 import { loadSecretStore, mutateSecretStore, type SecretEntry } from "./store.js";
 
 /** The subset of `fetch` a probe calls — injectable so tests never leave the machine. */
@@ -81,7 +80,7 @@ function bearer(url: string): (value: string) => ProbeRequest {
   return (value) => ({ url, headers: { Authorization: `Bearer ${value}` } });
 }
 
-/** Keyed by exact store name, or by a `family/` prefix for per-box instances. */
+/** Keyed by exact store name. */
 const probes: Record<string, ProbeEntry> = {
   mistral: { describe: "lists Mistral models", request: bearer("https://api.mistral.ai/v1/models") },
   glm: {
@@ -127,33 +126,9 @@ export type SecretVerified = NonNullable<SecretEntry["verified"]>;
 /** In-process probes by `<name>@<updated>`, so one write means one request. */
 const inFlight = new Map<string, Promise<SecretVerified>>();
 
-/** The provenance fields a per-box family probe requires. See {@link probeEntryFor}. */
-export interface SecretProvenance {
-  owningBox?: string | undefined;
-  shareable?: boolean | undefined;
-}
-
-/**
- * The probe for one entry, or `null`.
- *
- * A `family/` prefix entry additionally requires that the entry was created
- * by the flow that owns that family — it carries `owningBox` +
- * `shareable: false`. Without that check, an agent could DECLARE a slot named
- * `<family>/anything`, and whatever value the boxholder then pasted in would
- * be sent to the family's provider by a probe the agent effectively chose. Exact names are safe by construction: an agent cannot make `mistral`
- * mean something else.
- */
-function probeEntryFor(opts: { name: string } & SecretProvenance): { key: string; entry: ProbeEntry } | null {
-  const found = lookupByName(probes, opts.name);
-  if (found === null) return null;
-  if (!found.key.endsWith("/")) return found;
-  if (opts.shareable === false && opts.owningBox !== undefined) return found;
-  return null;
-}
-
 /** What the probe registry offers for an entry, for the admin UI to explain. */
-export function describeSecretProbe(opts: { name: string } & SecretProvenance): string | null {
-  return probeEntryFor(opts)?.entry.describe ?? null;
+export function describeSecretProbe(name: string): string | null {
+  return probes[name]?.describe ?? null;
 }
 
 /**
@@ -241,8 +216,8 @@ export async function probeSecret(opts: { name: string; deps?: { fetch?: FetchLi
   const loaded = await loadSecretStore();
   if (!loaded.ok) return { status: "unchecked", at, reason: `the secret store could not be read (${loaded.error})` };
   const entry = loaded.value.secrets[opts.name];
-  const found = probeEntryFor({ name: opts.name, owningBox: entry?.owningBox, shareable: entry?.shareable });
-  if (found === null) {
+  const probeEntry = probes[opts.name];
+  if (probeEntry === undefined) {
     return { status: "unchecked", at, reason: "no verification is available for this credential" };
   }
   const value = entry?.value;
@@ -257,7 +232,7 @@ export async function probeSecret(opts: { name: string; deps?: { fetch?: FetchLi
   const key = `${opts.name}@${probedUpdated}`;
   const running = inFlight.get(key);
   if (running !== undefined) return running;
-  const probe = runProbe({ entry: found.entry, value, at, doFetch: doFetch ?? fetch })
+  const probe = runProbe({ entry: probeEntry, value, at, doFetch: doFetch ?? fetch })
     .then(async (verified) => {
       await storeVerified({ name: opts.name, probedUpdated, verified });
       return verified;

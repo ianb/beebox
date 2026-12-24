@@ -68,9 +68,7 @@ function rateIntervalIsUsable(input: {
     intervalMs >= BOX_GROWTH_THRESHOLDS.minimumRateIntervalMs &&
     intervalMs <= BOX_GROWTH_THRESHOLDS.maximumRateIntervalMs &&
     previous.complete !== false &&
-    current.complete !== false &&
-    previous.skippedDirectories === 0 &&
-    current.skippedDirectories === 0
+    current.complete !== false
   );
 }
 
