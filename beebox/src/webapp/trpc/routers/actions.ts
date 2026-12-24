@@ -130,43 +130,4 @@ export const actionsRouter = router({
         });
       }
     }),
-
-  create: publicProcedure
-    .input(
-      z.object({
-        path: z.string().min(1),
-        template: z.string().min(1),
-        args: z.record(z.string(), z.unknown()).optional(),
-      })
-    )
-    .mutation(async ({ input, ctx }) => {
-      const cmdCtx: CommandContext = {
-        boxRoot: ctx.boxRoot,
-        write: () => {},
-        writeLine: () => {},
-      };
-
-      const result = await runCommand({
-        name: "create",
-        args: {
-          path: input.path,
-          template: input.template,
-          args: input.args,
-          commit: true,
-        },
-        ctx: cmdCtx,
-      });
-
-      if (!result.success) {
-        throw new TRPCError({ code: "BAD_REQUEST", message: result.error ?? "Failed to create card" });
-      }
-
-      ctx.eventBus.emit("card-created", {
-        path: input.path,
-        template: input.template,
-        timestamp: new Date().toISOString(),
-      });
-
-      return { success: true, path: input.path };
-    }),
 });

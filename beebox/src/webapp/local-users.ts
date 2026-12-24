@@ -248,13 +248,10 @@ export async function addUser(opts: {
   return insertUserWithPasswordHash({ ...opts, scrypt });
 }
 
-/** Add a member through an owner-issued invite, including the first local user. */
-export async function addInvitedMember(opts: { email: string; name: string; password: string }): Promise<LocalUser> {
-  const scrypt = await hashPassword(opts.password);
-  return addInvitedMemberWithPasswordHash({ email: opts.email, name: opts.name, scrypt });
-}
-
-/** Insert an invited member after hashing outside the store lock. */
+/**
+ * Add a member through an owner-issued invite, including the first local user.
+ * The caller hashes the password outside the store lock.
+ */
 export async function addInvitedMemberWithPasswordHash(opts: {
   email: string;
   name: string;

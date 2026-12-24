@@ -53,37 +53,23 @@ async function exists(p: string): Promise<boolean> {
   }
 }
 
-// The router is deliberately not allowed to import the engine's state
-// migration: it serves worktrees that can run a different engine generation.
-// These are compatibility inputs for *discovery only*.  The selected engine
-// owns the one-shot migration when it starts, so launching an older worktree
-// never has its persisted state rewritten by the shared router.
 const CANONICAL_MARKER = path.join(".beebox", "box.json");
-const LEGACY_MARKER = ".cb-box";
-const LEGACY_STATE_DIR = ".callback-box";
 
 async function findMarkerPath(boxRoot: string): Promise<string | null> {
-  for (const marker of [CANONICAL_MARKER, LEGACY_MARKER]) {
-    const candidate = path.join(boxRoot, marker);
-    if (await exists(candidate)) return candidate;
-  }
-  return null;
-}
-
-async function hasLegacyState(boxRoot: string): Promise<boolean> {
-  return exists(path.join(boxRoot, LEGACY_STATE_DIR));
+  const candidate = path.join(boxRoot, CANONICAL_MARKER);
+  return (await exists(candidate)) ? candidate : null;
 }
 
 /**
  * Resolve one BOXES entry to `{ contentDir, slug }`.
  *
- * - `<entry>/.beebox/box.json` or the legacy marker exists → `entry` IS a box root already.
+ * - `<entry>/.beebox/box.json` exists → `entry` IS a box root already.
  *   - A v2 marker there means `entry` is a v2 `content/` dir passed
  *     directly: slug comes from the PACKAGE root (entry's parent), since
  *     `content/`'s own basename is always the literal string "content".
  *   - Otherwise (legacy, or the marker doesn't parse as v2): slug is
  *     `entry`'s own basename, same as always.
- * - Else `<entry>/content/.beebox/box.json` or legacy state exists → `entry` is a v2 PACKAGE root:
+ * - Else `<entry>/content/.beebox/box.json` exists → `entry` is a v2 PACKAGE root:
  *   contentDir is `entry/content`, slug is `entry`'s own basename.
  * - Else (no marker found anywhere, e.g. a nonexistent path or a fixture
  *   dir in a test) → tolerate it the same way the engine's
@@ -107,10 +93,8 @@ export async function resolveBoxEntry(entry: string): Promise<ResolvedBoxEntry> 
     // overwrote each other in the generated hub config.
     return { contentDir: resolved, slug: path.basename(resolved) };
   }
-  if (await hasLegacyState(resolved)) return { contentDir: resolved, slug: path.basename(resolved) };
-
   const nestedContent = path.join(resolved, "content");
-  if ((await findMarkerPath(nestedContent)) || await hasLegacyState(nestedContent)) {
+  if (await findMarkerPath(nestedContent)) {
     return { contentDir: nestedContent, slug: path.basename(resolved) };
   }
 

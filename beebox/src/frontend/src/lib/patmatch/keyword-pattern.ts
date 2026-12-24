@@ -71,16 +71,8 @@ export class InputMatch {
     return InputMatch.joinInput(this.captured).trim();
   }
 
-  replace(replacement: string) {
-    return (
-      InputMatch.joinInput(this.leading) +
-      replacement +
-      InputMatch.joinInput(this.remaining)
-    );
-  }
-
   replaceTrimmed(replacement: string) {
-    // Like .replace(), but it leaves leading and trailing whitespace in place
+    // Replaces the captured words, leaving their leading and trailing whitespace in place
     const original = this.capturedText;
     const leadingWhitespace = original.match(/^\s*/)?.[0] ?? "";
     const trailingWhitespace = original.match(/\s*$/)?.[0] ?? "";

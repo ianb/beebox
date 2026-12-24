@@ -26,7 +26,6 @@ import { InventorySchema } from "./schemas/inventory.js";
 import { AdminSchema } from "./schemas/admin.js";
 import { SearchSchema } from "./schemas/search.js";
 import { QuestionSchema } from "./schemas/question.js";
-import { FeedbackSchema } from "./schemas/feedback.js";
 import { ProcedureSchema } from "./schemas/procedure.js";
 import { ProcedureRunSchema } from "./schemas/procedure-run.js";
 import { ImageSchema } from "./schemas/image/schema.js";
@@ -62,7 +61,6 @@ import { GfolderSchema } from "./schemas/gfolder.js";
 import { GlinkSchema } from "./schemas/glink.js";
 import { CommentarySchema } from "./schemas/commentary.js";
 import { WebpageSchema } from "./schemas/webpage.js";
-import { ExtfileSchema } from "./schemas/extfile.js";
 import { LandmarkSchema } from "./schemas/landmark.js";
 import { NavSchema } from "./schemas/nav.js";
 import { ViewSchema } from "./schemas/view.js";
@@ -124,7 +122,6 @@ export const cardSchemas = defineRegistry<CardSchema>({
     GfolderSchema,
     GlinkSchema,
     WebpageSchema,
-    ExtfileSchema,
     TabArrangementSchema,
     CaptureSessionSchema,
     ImageSchema,
@@ -139,7 +136,6 @@ export const cardSchemas = defineRegistry<CardSchema>({
     ProcedureRunSchema,
     ChatSchema,
     ChatThreadSchema,
-    FeedbackSchema,
   ],
 });
 
@@ -397,13 +393,6 @@ export async function getSearchableTypes(boxRoot?: string): Promise<string[]> {
   const boxCardSchemas = boxRoot ? (await loadBoxSchemas(boxRoot)).cardSchemas : [];
   const allCardSchemas = [...cardSchemas.list, ...boxCardSchemas];
   return allCardSchemas.filter(s => s.searchable).map(s => s.type);
-}
-
-/**
- * Check if a card type is known.
- */
-export function isKnownCardType(type: string): boolean {
-  return cardSchemas.list.some(s => s.type === type);
 }
 
 /**

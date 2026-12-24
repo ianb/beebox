@@ -61,9 +61,8 @@ and can read every value granted to it.
 ## Secret names
 
 A name is a flat identifier; per-box instances use `name/<box-slug>`. The
-mapping below was the migration's contract — the migration script deduped
-existing `_config/connectors/*.secret.json` files into exactly these names, so
-**the store name matches the legacy file's basename wherever a file existed**.
+store name matches the basename of the old `_config/connectors/*.secret.json`
+file wherever a file existed.
 The "legacy file" and "env fallback" columns are historical: both fallback
 paths have been removed from every reader below, so the store is now the only
 source. Google's OAuth client credentials are the one row with a real,
@@ -78,11 +77,11 @@ one in this table; see "Google client credentials" below.
 | `cloudflare-turn` | `core/cloudflare-turn-key.ts` (`{keyId, apiToken}`; relay credentials for calls, `trpc/routers/chat-call.ts`) | — | — (store-only) |
 | `openai` | `core/search/embeddings-key.ts`, `/api/adapters/openai` | `openai.secret.json` | `BBX_OPENAI_API_KEY` |
 | `openai-thinking` | chat TTS, OpenAI transcription, the realtime mint | — | `THINKING_OPENAI_API_KEY` |
-| `gemini` | `core/gemini-key.ts` (audio questions, scan-import vision, Gemini TTS, the `gemini` HQ transcription service) | — | `GEMINI_KEY`, then `SKE_GEMINI_API_KEY` |
+| `gemini` | `core/gemini-key.ts` (audio questions, Gemini TTS, the `gemini` HQ transcription service) | — | `GEMINI_KEY`, then `SKE_GEMINI_API_KEY` |
 | `google-oauth-client-id` / `google-oauth-client-secret` | `connectors/google-auth.ts` `getBoxGoogleClientCreds` | — | — |
 | `anthropic`, `replicate` | `/api/adapters/<name>` | `<name>.secret.json` | — |
 | `claude-oauth-token` | `core/claude-oauth-token.ts` (the Claude agent's sign-in on first-party runs, and the `claude auth status` probes; from `claude setup-token`) | — | `CLAUDE_CODE_OAUTH_TOKEN`, set by the server in the agent's env, never inherited |
-| `openrouter` | `core/openrouter.ts` (the fallback route for embeddings, audio questions, OpenAI HQ transcription, and the opt-in Gemini scan backend; the *only* route for the `mai` HQ services and the `gemini` TTS backend), `/api/adapters/openrouter` | — | — (new since custody; store-only from the start) |
+| `openrouter` | `core/openrouter.ts` (the fallback route for embeddings, audio questions, and OpenAI HQ transcription; the *only* route for the `mai` HQ services and the `gemini` TTS backend), `/api/adapters/openrouter` | — | — (new since custody; store-only from the start) |
 
 **One deliberate reuse outside this table.** The dev repo's document-comment
 surface transcribes spoken comments with `BBX_OPENAI_API_KEY` — the
@@ -127,7 +126,7 @@ are different claims:
 
 | Source | Where | Who writes it |
 |---|---|---|
-| **built-in** | `src/core/secrets/uses.ts` | The server. One list per name (or `family/` prefix), each line derived from an actual `resolveSecret` call site in the engine. An agent cannot add one — the probe-registry rule. |
+| **built-in** | `src/core/secrets/uses.ts` | The server. One list per name, each line derived from an actual `resolveSecret` call site in the engine. An agent cannot add one — the probe-registry rule. |
 | **observed** | `entry.purposes` | Nobody — it accumulates from real resolves: the distinct `purpose` labels that were actually passed, including a trick's `secrets.json` `reason`. |
 
 What a key is, where it came from, and why someone wanted it is the entry's
@@ -165,10 +164,8 @@ two records then part company, deliberately:
 
 The per-key readers (`core/mistral-key.ts` and its siblings) take the flag as an
 argument rather than defaulting it, so each call site says which it is. Gemini's
-reader takes its `purpose` the same way — that key has two genuinely different
-spends (`gemini-vision` for scan import, `gemini-audio-question` for
-`bbx chat ask-about-audio`), and one hardcoded label had the log claiming every
-audio question was vision work.
+reader takes its `purpose` the same way, so the access log names what each
+spend was for (`gemini-audio-question` for `bbx chat ask-about-audio`).
 
 ## Multi-field credentials
 
@@ -297,11 +294,7 @@ are **advisory toward the value and authoritative about who decides**:
 
 **Probe targets are server-owned and nothing else can name one.** An
 agent-supplied probe URL would send the freshly-saved secret wherever the agent
-pointed it — agents supply format hints, never probe targets. A `family/` probe
-additionally requires the entry to carry `owningBox` + `shareable: false`, which
-only the connector flow that owns the family sets: without that, an agent could
-declare a name in the family and choose where a value the boxholder pasted
-gets sent.
+pointed it — agents supply format hints, never probe targets.
 
 Only an auth rejection (401/403; 400 as well for Google, which answers a bad key
 that way) records `failed`; a 500, a timeout, or DNS failure records `unchecked`
@@ -358,7 +351,7 @@ from a box you sign in to, or with `bbx secrets`.
 
 ## `bbx secrets`
 
-Plumbing for deploy scripts, the migration, agents, and emergencies — the
+Plumbing for deploy scripts, agents, and emergencies — the
 boxholder's surface is the admin page (a later chunk). Values are never printed
 and never taken from argv.
 
@@ -372,11 +365,9 @@ and never taken from argv.
 | `bbx secrets revoke <box> <name>` | Withdraw a grant. |
 | `bbx secrets status <box>` | One box's grants, empty slots, and dangling grants. In an agent session, only the box the command runs in. |
 | `bbx secrets copy-grants <from> <to>` | Give one box the same grants another holds — what `deploy/add-box.sh --secrets-from` runs. Access levels carry over; `shareable: false` entries are skipped and named. |
-| `bbx secrets migrate [--root <dir>] [--dry-run]` | The one-time move of every box's legacy `_config/connectors/*.secret.json` into the store. |
 
-`<box>` is a slug or a box root path. `set`/`rm`/`grant`/`revoke`/`copy-grants`,
-`list`, and a non-dry-run `migrate` refuse in an
-agent session without `--agent-confirmed` (the `bbx auth` pattern) — a speed bump
+`<box>` is a slug or a box root path. `set`/`rm`/`grant`/`revoke`/`copy-grants` and
+`list` refuse in an agent session without `--agent-confirmed` (the `bbx auth` pattern) — a speed bump
 and an audit signal, not an authorization boundary. `declare` is exempt: an
 agent naming a slot it needs can neither disclose nor empower anything.
 
@@ -384,49 +375,6 @@ An agent's view of the store is its OWN box: `list` is the machine's whole
 inventory of names and grants, and `status` refuses in an agent session for any
 box other than the one the command is standing in. Neither discloses a value —
 what is withheld is the map of which credentials exist and who holds them.
-
-## Migrating a machine: `bbx secrets migrate`
-
-One command per machine moves every box's legacy files into the store
-(`src/core/secrets/migrate.ts`). It maps each filename to the store name its
-**reader** asks for — the table above is the contract — dedupes identical values
-across boxes into one entry with a grant per box, and writes every grant at
-`server` access (raising one to `agent` is a boxholder decision, never a
-migration's).
-
-```bash
-bbx secrets migrate --root ~/boxes --dry-run   # print the plan, write nothing
-bbx secrets migrate --root ~/boxes --agent-confirmed
-```
-
-With no `--root` it migrates the machine's registered boxes
-(`~/.config/beebox/boxes.json`). Four properties worth knowing before running it:
-
-- **The original files stay.** `migrate` never deletes them — deleting a
-  migrated box's stray files is a separate pass, and `bbx health` flags any it
-  finds (see below). Readers no longer fall back to them at all: since the
-  legacy-fallback removal, a box with no grant for a migrated name is a
-  *refusal* regardless of whether a stray legacy file still sits on disk.
-- **Existing store entries are never overwritten** — re-running is a no-op, and
-  a key rotated in the store is not reverted to what a stale file holds.
-- **A value already in the store wins its name**, and boxes that disagree with
-  it are never granted it — a grant to a box holding a different key would
-  silently switch that box onto another box's credential. Each other distinct
-  value is parked as `<name>/<first-holder-slug>` (one entry per distinct value,
-  so boxes that agree with each other still share one) with a printed CONFLICT
-  line. With nothing stored yet, the alphabetically-first slug's value wins, so
-  the choice is stable across runs. A parked entry is *not* what its reader
-  looks up, and the contested name now EXISTS in the store — so a parked box
-  gets `not-granted` and reads as not configured. Reconcile those boxes
-  promptly: pick the key each should use and grant it.
-- **Unrecognized files are reported, not imported.** `google.secret.json` and
-  `gmail.secret.json` hold OAuth *tokens* (`google-token-store.ts` keeps them);
-  a guessed store name would create an entry no reader asks for.
-
-Nothing it prints is ever a value — names, slugs, and counts only.
-
-Prod runs operator-side over `deploy/prod-ssh`, with the boxholder present; no
-unattended prod mutation.
 
 ## Migrating a connector
 
@@ -439,8 +387,9 @@ fallbacks it used to reach for `mistral`, `deepgram`, `openai`,
 `openai-thinking`, and `gemini`. `bbx health` still flags any surviving
 `_config/connectors/*.secret.json` as a warning (`legacy-secret-files`),
 because a file that still exists is a live credential sitting in the agent's
-own working directory even though nothing reads it anymore — delete it once
-`bbx secrets migrate` has moved its value into the store.
+own working directory even though nothing reads it anymore — grant the box the
+key from the store, then delete the file. Use `bbx secrets set` only if the store
+has no entry for it: `set` replaces the value for every box that holds the grant.
 
 Tests get an isolated store automatically: `makeTmpBox()` points
 `BBX_SECRETS_FILE` at a throwaway file unless the test set one itself, so a
@@ -505,12 +454,6 @@ behind it — `mai` and `mai-diarized`, Microsoft's MAI-Transcribe 2.5, which th
 box can reach no other way and which is its only speaker-labelling option that
 does not need a Mistral key, and granting it changes nothing about a service that already has
 its own key.
-
-Scan-import is the one that still needs a second thing set. Its default vision
-backend is Claude on the agent's own subscription auth, which needs no key at
-all and is the better backend; an OpenRouter key must not quietly move scan
-import off it. So `BBX_SCAN_VISION=gemini` still selects the Gemini backend, and
-the OpenRouter key only decides how that backend is reached once selected.
 
 It does not cover everything. Chat text-to-speech and the three realtime
 dictation paths stay on their own providers — OpenRouter carries no OpenAI TTS

@@ -3,10 +3,10 @@
  *
  * A session's provider must not change mid-life: re-invocations that omit a
  * model (the commit-nudge retry is the shipped case — `core/agent/commit.ts`)
- * resume the SAME session, and a GLM transcript resumed without its model
- * would run against a different provider. So the model of the first
+ * resume the SAME session, and an OpenRouter transcript resumed without
+ * its model would run against a different provider. So the model of the first
  * invocation is the model of every following one until a caller names another
- * explicitly (`plan:box-glm-provider`, Track 3).
+ * explicitly.
  *
  * The system prompt rides the same way. A resumed run passes it again rather
  * than relying on the SDK to have recorded the first run's append, a default

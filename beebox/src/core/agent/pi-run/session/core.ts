@@ -56,7 +56,6 @@ export interface PiSessionOptions {
   customTools?: ToolDefinition[] | undefined;
   /** Refuse a model whose input or output price is unknown, for a run with a budget. */
   requireKnownPrices?: boolean | undefined;
-  dryRun?: boolean | undefined;
 }
 
 export interface PiSessionDeps {
@@ -67,9 +66,11 @@ export interface PiSessionDeps {
   createRuntime?: ((options: CreateModelRuntimeOptions) => Promise<ModelRuntime>) | undefined;
 }
 
-export type OpenedPiSession =
-  | { kind: "dry-run"; model: string; tools: string[] }
-  | { kind: "session"; session: AgentSession; sessionId: string; tools: string[] };
+export interface OpenedPiSession {
+  session: AgentSession;
+  sessionId: string;
+  tools: string[];
+}
 
 /**
  * pi's runtime reads no box file. A box agent can write under `.beebox/`:
@@ -106,14 +107,10 @@ function sessionManagerFor(
   return SessionManager.open(path, dir);
 }
 
-/**
- * Open a pi session ready to prompt, or, for a dry run, say what would run
- * without reading the key, writing state, or calling a model.
- */
+/** Open a pi session ready to prompt. */
 export async function openPiSession(options: PiSessionOptions, deps?: PiSessionDeps): Promise<OpenedPiSession> {
   const customTools = options.customTools ?? [];
   const tools = piToolAllowlist(options.tools, customTools.map((tool) => tool.name));
-  if (options.dryRun === true) return { kind: "dry-run", model: options.model, tools };
 
   const { boxRoot } = options;
   const cwd = options.cwd ?? boxRoot;
@@ -147,5 +144,5 @@ export async function openPiSession(options: PiSessionOptions, deps?: PiSessionD
     customTools: [bash, ...fileTools, ...customTools],
     tools,
   });
-  return { kind: "session", session, sessionId: session.sessionId, tools };
+  return { session, sessionId: session.sessionId, tools };
 }

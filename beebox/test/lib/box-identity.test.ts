@@ -14,7 +14,6 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import * as os from "node:os";
 import { isBoxRoot, probeBoxLevel, readShapeRecord, refuseV2 } from "../../src/lib/box-identity.js";
-import { LEGACY_BOX_MARKER, LEGACY_BOX_STATE_DIR } from "../../src/lib/state-migration.js";
 import { getBoxShape } from "../../src/lib/box-shape.js";
 import { writeBoxFiles } from "../helpers/test-helpers.js";
 
@@ -166,16 +165,12 @@ void test("refuseV2 recognizes both v2 forms and leaves v3 alone", async (t) => 
 // A valid `.beebox/box.json` alone does not make a box: identity is the
 // dependency plus the sibling. A marker that predates v3 is still diagnosed
 // there (a v1 box had no package.json).
-void test("probeBoxLevel: identity, marker, retired-name marker, and nothing", async (t) => {
+void test("probeBoxLevel: identity, marker, and nothing", async (t) => {
   const identity = await tmpDir(t);
   await writeBoxFiles(identity);
   const markerOnly = await tmpDir(t);
   await fs.mkdir(path.join(markerOnly, ".beebox"));
   await fs.writeFile(path.join(markerOnly, ".beebox/box.json"), JSON.stringify({ shapeVersion: 3 }));
-  const legacyMarker = await tmpDir(t);
-  await fs.writeFile(path.join(legacyMarker, LEGACY_BOX_MARKER), JSON.stringify({ shapeVersion: 3 }));
-  const legacyStateOnly = await tmpDir(t);
-  await fs.mkdir(path.join(legacyStateOnly, LEGACY_BOX_STATE_DIR));
   const unrecorded = await tmpDir(t);
   await writeBoxFiles(unrecorded, { shapeVersion: null });
   const unrelatedWithMarker = await tmpDir(t);
@@ -188,8 +183,6 @@ void test("probeBoxLevel: identity, marker, retired-name marker, and nothing", a
   t.check({
     identity: await probeBoxLevel(identity),
     markerOnly: await probeBoxLevel(markerOnly),
-    legacyMarker: await probeBoxLevel(legacyMarker),
-    legacyStateOnly: await probeBoxLevel(legacyStateOnly),
     nothing: await probeBoxLevel(await tmpDir(t)),
     unrecorded: await outcome(probeBoxLevel(unrecorded)),
     unrelatedWithMarker: await probeBoxLevel(unrelatedWithMarker),
@@ -198,8 +191,6 @@ void test("probeBoxLevel: identity, marker, retired-name marker, and nothing", a
   }, {
     identity: true,
     markerOnly: false,
-    legacyMarker: true,
-    legacyStateOnly: false,
     nothing: false,
     unrecorded: "MissingShapeRecordError",
     unrelatedWithMarker: false,

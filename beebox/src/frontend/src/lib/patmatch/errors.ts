@@ -16,13 +16,6 @@ export class BadWordError extends Error {
   }
 }
 
-export class UnknownSeparatorError extends Error {
-  constructor(separator: string) {
-    super(`Unknown separator: ${separator}`);
-    this.name = "UnknownSeparatorError";
-  }
-}
-
 export class TagsWithNoWordsError extends Error {
   constructor() {
     super("Pattern has tags with no words");

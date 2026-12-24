@@ -11,7 +11,6 @@ export interface DefaultSchedule {
   onWakeup?: boolean;
   runs: string;
   reason: string;
-  createAfterSuccess?: Array<{ path: string; args: Record<string, string> }>;
   lockGroup?: string;
   timeout?: string;
   /** Every seeded schedule declares its initial state; true is omitted from cards. */

@@ -10,7 +10,7 @@ import { errnoCode } from "../../../shared/error-guards.js";
 import { stripLeadingMapInclude } from "../../maps/include-line.js";
 import { installTemplateFile } from "../../install-template-file.js";
 import { TEMPLATE_STOCK_HASHES } from "../../template-stock-hashes.js";
-import { generateRules } from "../../init-rules.js";
+import { generateRules } from "./init-rules.js";
 import { invariant, assertNever } from "../../../shared/invariant.js";
 import { instructionFilePath, instructionSiblingPath } from "../../agent-instruction-files.js";
 import { generateSkills } from "./skills/core.js";

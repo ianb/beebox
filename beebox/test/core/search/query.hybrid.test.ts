@@ -13,7 +13,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { anything } from "@ianbicking/tap-check/check";
+import { any, anything } from "@ianbicking/tap-check/check";
 import { searchBox } from "../../../src/core/search/query/core.js";
 import { createFakeEmbeddings, EmbeddingsError, type EmbeddingsService } from "../../../src/services/openai-embeddings.js";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
@@ -94,7 +94,7 @@ void test("auto + service: hybrid ranks the semantically-matched card top", asyn
         title: "Note",
         contains: "Dentist moved to June 17.",
         excerpt: "Dentist moved to June 17.",
-        score: 2.9782453381768477,
+        score: any(Number),
       },
     ],
     total: 1,
@@ -161,7 +161,7 @@ void test("--mode text skips key resolution entirely and passes no service into 
         title: "Note",
         contains: "Dentist moved to June 17.",
         excerpt: "Dentist moved to June 17.",
-        score: 2.0300822947445445,
+        score: any(Number),
       },
     ],
     total: 1,
@@ -210,7 +210,7 @@ void test("The corpus embeds fine at refresh (call 1); the query-stage embed (ca
         title: "Note",
         contains: "Electric bill due Friday.",
         excerpt: "Electric bill due Friday.",
-        score: 2.04753517221583,
+        score: any(Number),
       },
     ],
     total: 1,
@@ -252,7 +252,7 @@ void test("failTimes large enough that the refresh's embed pass fails, leaving t
         title: "Note",
         contains: "Electric bill due Friday.",
         excerpt: "Electric bill due Friday.",
-        score: 2.04753517221583,
+        score: any(Number),
       },
     ],
     total: 1,

@@ -6,22 +6,9 @@
  * every origin/scheme is traced to a real browser connection — don't add one
  * without a verified consumer.
  *
- * The policy is shipped Report-Only first (the wiring sets
- * `Content-Security-Policy-Report-Only`); promotion to the enforcing header is a
- * separate, gated step driven by the violation digest.
+ * The policy is enforced: a browser blocks a violation and names it in its
+ * console. `registerCspHeader` (`src/webapp/server-root/root-routes.ts`) sends it.
  */
-
-/**
- * Where violation reports are sent. Differs by deployment: prod serves the app
- * at the domain root so the root-level route `/api/csp-report` is reachable as a
- * root-absolute path; under the dev router the document lives at
- * `/<worktree>/<box>/…`, and only `/<worktree>/api/csp-report` proxies back to
- * the backend — hence the path is passed in rather than hardcoded.
- */
-export const PROD_CSP_REPORT_PATH = "/api/csp-report";
-
-/** Reporting-API endpoint name tying `report-to` to the `Reporting-Endpoints` header. */
-const CSP_REPORT_ENDPOINT = "csp-endpoint";
 
 export type CspMode = "dev" | "prod";
 
@@ -39,7 +26,8 @@ const COMMON_DIRECTIVES: ReadonlyArray<readonly [string, string]> = [
   ["worker-src", "'self'"],
   ["frame-src", "'self' https://www.youtube-nocookie.com"],
   ["font-src", "'self'"],
-  ["object-src", "'none'"],
+  // PdfFrame shows a PDF in an `<object>`.
+  ["object-src", "'self'"],
   ["base-uri", "'self'"],
   ["frame-ancestors", "'self'"],
 ];
@@ -63,25 +51,7 @@ function modeDirectives(mode: CspMode): ReadonlyArray<readonly [string, string]>
   ];
 }
 
-/**
- * Serialize the CSP header value for the given mode, pointing the report
- * directives at `reportPath` (see `PROD_CSP_REPORT_PATH` for why it varies).
- */
-export function buildCspPolicy({ mode, reportPath }: { mode: CspMode; reportPath: string }): string {
-  const directives: ReadonlyArray<readonly [string, string]> = [
-    ...modeDirectives(mode),
-    ...COMMON_DIRECTIVES,
-    ["report-uri", reportPath],
-    ["report-to", CSP_REPORT_ENDPOINT],
-  ];
-  return directives.map(([name, value]) => `${name} ${value}`).join("; ");
-}
-
-/**
- * Value for the companion `Reporting-Endpoints` response header that the
- * `report-to` directive requires; must accompany the CSP header and point at the
- * same `reportPath`.
- */
-export function reportingEndpointsHeader({ reportPath }: { reportPath: string }): string {
-  return `${CSP_REPORT_ENDPOINT}="${reportPath}"`;
+/** Serialize the CSP header value for the given mode. */
+export function buildCspPolicy({ mode }: { mode: CspMode }): string {
+  return [...modeDirectives(mode), ...COMMON_DIRECTIVES].map(([name, value]) => `${name} ${value}`).join("; ");
 }

@@ -28,8 +28,6 @@ import { isThirdPartyModel, type AgentEngine } from "../../shared/agent-models.j
 import { ProviderSetupError } from "../provider-setup-error.js";
 import { invariant } from "../../shared/invariant.js";
 
-export { redactCodexCliDetail as redactCodexAuthDetail } from "../../services/codex-cli/core.js";
-
 /** The single actionable message shown when Claude Code has no active login. */
 const CLAUDE_NOT_LOGGED_IN_MESSAGE =
   "Claude Code is not logged in — run `claude auth login` on this machine, or grant the `claude-oauth-token` secret to this box";
@@ -238,7 +236,7 @@ export async function preflightChatBackend(params: {
       throw error;
     }
   }
-  // A third-party-model turn (GLM, an added OpenRouter model) is gated on its
+  // A third-party-model turn (an added OpenRouter model) is gated on its
   // provider setup, not on a Claude login: `claude auth status` reports token
   // presence and says nothing about whether that endpoint will accept it.
   if (isThirdPartyModel(params.model)) {

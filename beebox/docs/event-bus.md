@@ -18,10 +18,7 @@ The system also had two separate `broadcastEvent` instances per box (one for the
 | `schedule-fired` | ChatScheduleManager timer | `routes/chat.ts` |
 | `chat-history` | Agent done responding to schedule | `routes/chat.ts` |
 | `chat-complete` | User-initiated chat turn done | `routes/chat.ts` |
-| `wakeup-start/complete/error` | Wakeup cycle | `routes/actions.ts`, `trpc/routers/actions.ts` |
-| `question-answered` | User answers a question | `routes/actions.ts`, `trpc/routers/actions.ts` |
-| `card-created` | Card creation (capture, action, voice memo) | `routes/actions.ts`, `routes/capture.ts`, `trpc/routers/actions.ts` |
-| `command-complete` | CLI command execution | `routes/commands.ts`, `trpc/routers/commands.ts` |
+| `question-answered` | User answers a question | `trpc/routers/actions.ts` |
 
 ### Consumers (listen via the `events.subscribe` tRPC subscription)
 

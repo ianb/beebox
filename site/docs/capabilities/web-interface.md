@@ -32,9 +32,8 @@ desktop and phone.
   browser per box in its own tab. The agent drives it for pages that need a
   login or a human check; you open the same browser to log in, click through the
   check, or correct a form while it works, and tell the agent in chat to
-  continue. The agent can also ask a question in the browser tab, and your
-  Done or Not done answer returns to the chat that asked. The agent does not
-  type your passwords. The agent also opens your box's own pages in this
+  continue. When a step needs you, the agent asks in the chat with a link to
+  the browser. The agent does not type your passwords. The agent also opens your box's own pages in this
   browser to check its work: it loads a card or view it just built, clicks
   through it, and takes a picture of the whole card, which also says whether
   the card fit. It acts as the agent, not as you, through a credential that

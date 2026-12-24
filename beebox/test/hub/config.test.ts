@@ -63,7 +63,6 @@ void test("A minimal valid config loads, with the box path resolved to absolute"
     configPath,
     lazy: false,
     idleMs: 300_000,
-    keepRecent: 0,
   });
 
   // ## An unknown top-level key is rejected (fail-closed, `z.strictObject`)
@@ -149,30 +148,6 @@ void test("A minimal valid config loads, with the box path resolved to absolute"
   - ${test1Path} is claimed by slugs: test1 (${test1Path}), test1-symlink (${path.join(box.root, "boxes/test1-link")})`,
   );
 
-  // ## Legacy box state resolves, but config loading does not migrate it
-  //
-  // The router and hub need to locate a box before `getBoxShape()` can run the
-  // engine-owned migration. A legacy `content/.callback-box` therefore identifies
-  // the operational root, but discovery itself must leave it in place so an older
-  // worktree can still be served without the router rewriting its state.
-
-  const legacyState = path.join(box.root, "boxes/legacy/content/.callback-box");
-  await fs.mkdir(legacyState, { recursive: true });
-  await fs.writeFile(path.join(legacyState, "state.json"), "old\n");
-  const legacyConfigPath = await writeConfig(box.root, { boxes: { legacy: { path: "./boxes/legacy" } } });
-  const legacyConfig = await loadHubConfig(legacyConfigPath);
-  t.check(legacyConfig, {
-    port: undefined,
-    host: undefined,
-    boxes: { legacy: { path: path.join(box.root, "boxes/legacy") } },
-    configPath: legacyConfigPath,
-    lazy: false,
-    idleMs: 300_000,
-    keepRecent: 0,
-  });
-
-  t.check(await fs.readdir(path.join(box.root, "boxes/legacy/content")), [path.basename(legacyState)]);
-
   // A box path that doesn't resolve at all (no `.beebox/box.json` anywhere) still loads
   // successfully -- canonicalization failures don't block config load, only the
   // supervisor reports that box "unhealthy" once it actually tries to launch it
@@ -186,7 +161,6 @@ void test("A minimal valid config loads, with the box path resolved to absolute"
     configPath: unresolvableConfig,
     lazy: false,
     idleMs: 300_000,
-    keepRecent: 0,
   });
 });
 
@@ -246,68 +220,21 @@ void test("Boxholder directive (2026-07-04):", async (t) => {
     idleMs: 60000,
   });
 
-  // ## `keepRecent` parses with `lazy` and requires `lazy: true`
-  //
-  // Boxholder directive (2026-07-11): `keepRecent` keeps the N most-recently-used
-  // boxes alive in an otherwise idle-stopping lazy hub (and pre-starts them on a
-  // hub restart). It defaults to 0 (pure idle-stop) and is only meaningful with
-  // `lazy: true` — a positive value on a resident hub is a fail-closed config
-  // error, since every box there already stays up.
+  // ## `keepRecent` is not a setting: a file that still has it is refused by name
 
-  const keepConfigPath = await writeConfig(box3.root, {
+  const staleKeyPath = await writeConfig(box3.root, {
     boxes: { test1: { path: "./boxes/test1" } },
     lazy: true,
-    keepRecent: 2,
-  });
-  t.check((await loadHubConfig(keepConfigPath)).keepRecent, 2);
-
-  // `keepRecent > 0` without `lazy: true` is rejected, and the message names the
-  // constraint:
-
-  const keepNoLazyPath = await writeConfig(box3.root, {
-    boxes: { test1: { path: "./boxes/test1" } },
     keepRecent: 1,
   });
-  const keepErr = await loadRejected(keepNoLazyPath);
-  t.check(keepErr, instanceOf(HubConfigError));
-  t.check(
-    keepErr.message,
-    `Hub config at ${keepNoLazyPath}: keepRecent (1) requires lazy: true. It keeps the most-recently-used boxes alive in an otherwise idle-stopping lazy hub, which is meaningless for a resident (non-lazy) hub where every box already stays up. Set lazy: true, or remove keepRecent.`,
-  );
-
-  // `keepRecent: 0` without `lazy` is fine (it's the default — nothing to keep):
-
-  const keepZeroPath = await writeConfig(box3.root, {
-    boxes: { test1: { path: "./boxes/test1" } },
-    keepRecent: 0,
-  });
-  t.check(await loadOk(keepZeroPath), {
-    port: undefined,
-    host: undefined,
-    boxes: { test1: { path: path.join(box3.root, "boxes/test1") } },
-    configPath: keepZeroPath,
-    lazy: false,
-    idleMs: 300_000,
-    keepRecent: 0,
-  });
-
-  // A negative or non-integer `keepRecent` is a schema error:
-
-  const keepNegPath = await writeConfig(box3.root, {
-    boxes: { test1: { path: "./boxes/test1" } },
-    lazy: true,
-    keepRecent: -1,
-  });
-  const keepNegPathErr = await loadRejected(keepNegPath);
-  t.check(keepNegPathErr, instanceOf(HubConfigError));
-  t.check(keepNegPathErr.message, str`Hub config at ${keepNegPath} is invalid:\n  - keepRecent: ${any(String)}`);
+  t.check((await loadRejected(staleKeyPath)).message, str`Hub config at ${staleKeyPath} is invalid:\n  - (root): ${any(String)}keepRecent${any(String)}`);
 });
 
 // ## Socket entries (a unit host) are all or nothing, and own the idle rules
 //
 // plan:per-box-units, Track D: a hub routes either to systemd socket
 // units or to children it spawns; a half-migrated file must not load, and
-// `lazy`/`idleMs`/`keepRecent` have no process to act on when systemd owns them.
+// `lazy`/`idleMs` have no process to act on when systemd owns them.
 void test("Socket entries are all or nothing, and refuse the hub's own idle rules", async (t) => {
   t.teardown(() => box.cleanup());
   const box = await makeTmpBox();

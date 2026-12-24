@@ -9,7 +9,7 @@
 import { getStatus, stageAll, commit, withBoxGitLock, type GitStatus } from "../../../lib/git/core/operations.js";
 import type { Agent } from "../types.js";
 
-export const COMMIT_NUDGE_PROMPT = `IMPORTANT: You have uncommitted changes in the working directory. Please:
+const COMMIT_NUDGE_PROMPT = `IMPORTANT: You have uncommitted changes in the working directory. Please:
 
 1. Review the current state of your work (git status, check files)
 2. Commit everything with a descriptive message following the format in your original instructions

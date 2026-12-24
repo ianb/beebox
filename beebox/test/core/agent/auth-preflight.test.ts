@@ -17,10 +17,9 @@ import {
   resetClaudeAuthCache,
   resetCodexAuthCache,
   CodexAuthError,
-  redactCodexAuthDetail,
 } from "../../../src/core/agent/auth-preflight.js";
 import { createFakeClaudeCli, AUTH_PROBE_INCONCLUSIVE, type ClaudeCliService } from "../../../src/services/claude-cli.js";
-import { createFakeCodexCli } from "../../../src/services/codex-cli/core.js";
+import { createFakeCodexCli, redactCodexCliDetail } from "../../../src/services/codex-cli/core.js";
 import { createChatBackend } from "../../../src/services/claude-chat/core.js";
 import { consoleLines } from "../../helpers/console-lines.js";
 
@@ -187,7 +186,7 @@ void test("The production composite backend carries both provider requirements."
 // Status diagnostics preserve useful CLI context but redact credential-shaped
 // content before it becomes an error cause or log value.
 void test("Status diagnostics preserve useful CLI context but redact credential-shaped c...", async (t) => {
-  t.check(redactCodexAuthDetail("warning for API key - sk-secret_123 and access token - abc123"), "warning for API key - <redacted> and access token - <redacted>");
+  t.check(redactCodexCliDetail("warning for API key - sk-secret_123 and access token - abc123"), "warning for API key - <redacted> and access token - <redacted>");
 });
 
 // ## A probe that returns no answer is not a logout

@@ -11,8 +11,8 @@
  * they live under `bbx engine`, and this table is the list that extraction
  * takes.
  *
- * Rare use is still a reason: an agent runs `tick` to start a schedule now, and
- * `validate` sends it to `migrate-fields`. Both stay.
+ * Rare use is still a reason: an agent runs `tick` to start a schedule now, so
+ * it stays.
  *
  * No `Command` objects here. `surface-build.ts` is the only module that maps a
  * name to a registration, so a test can import this table without loading the
@@ -63,11 +63,9 @@ export const SURFACE: readonly SurfaceEntry[] = [
   { name: "query", audience: "agent", smoke: { run: ["query", "todos"] } },
   { name: "validate", audience: "agent", smoke: { run: ["validate"] } },
   { name: "refresh-maps", audience: "agent", smoke: MUTATES },
-  { name: "extfile", audience: "agent", smoke: MUTATES },
   { name: "attachments", audience: "agent", smoke: { run: ["attachments", "verify"] } },
   { name: "pdf", audience: "agent", smoke: { skip: "needs an existing pdf card to re-extract" } },
   { name: "relink", audience: "agent", smoke: MUTATES },
-  { name: "migrate-fields", audience: "agent", smoke: MUTATES },
 
   // ---- Questions and jobs ----------------------------------------------
   { name: "answer", audience: "agent", smoke: MUTATES },
@@ -157,7 +155,7 @@ export const SURFACE: readonly SurfaceEntry[] = [
   },
   {
     name: "secrets",
-    subcommands: ["set", "rm", "grant", "revoke", "list", "copy-grants", "export-box", "migrate"],
+    subcommands: ["set", "rm", "grant", "revoke", "list", "copy-grants", "export-box"],
     audience: "engine",
     reason: "mutations refuse an agent session without --agent-confirmed; `list` and `copy-grants` span the machine",
   },

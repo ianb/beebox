@@ -40,7 +40,6 @@ export class TTSClient {
   private playing = false;
   private currentStop: (() => void) | null = null;
   private currentAbort: (() => void) | null = null;
-  private onPlayingChange?: (playing: boolean) => void;
   private readonly cache = getAudioCache();
   // Extra request-body fields merged into every /chat/tts call. Empty in
   // normal use; the dev test harness sets mock/delay fields here so the
@@ -105,14 +104,6 @@ export class TTSClient {
     }
   }
 
-  getVoiceConfig(): VoiceConfig {
-    return { ...this.voiceConfig };
-  }
-
-  setOnPlayingChange(callback: (playing: boolean) => void): void {
-    this.onPlayingChange = callback;
-  }
-
   async speak(text: string, options?: SpeechOptions): Promise<void> {
     return new Promise((resolve, reject) => {
       this.queue.push({ text, options, resolve, reject });
@@ -175,13 +166,8 @@ export class TTSClient {
     }
   }
 
-  getIsPlaying(): boolean {
-    return this.playing;
-  }
-
   private setPlaying(value: boolean): void {
     this.playing = value;
-    this.onPlayingChange?.(value);
   }
 
   private label(text: string): string {

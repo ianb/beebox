@@ -15,7 +15,7 @@ import { dropUndefined } from "../../lib/drop-undefined.js";
 import { errorMessage } from "../../shared/error-guards.js";
 import { isRecord } from "../../shared/is-record.js";
 import type { ScanVisionImageInput } from "../../core/describe-images/image-input.js";
-import type { BatchUsage } from "../../core/describe-images/gemini.js";
+import type { BatchUsage } from "../../core/describe-images/analysis.js";
 import { ScanVisionBatchError } from "../scan-vision.js";
 
 const MAX_TURNS = 8;

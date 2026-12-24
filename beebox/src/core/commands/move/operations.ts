@@ -174,25 +174,6 @@ export async function moveDir(params: MoveDirParams): Promise<MoveDirResult> {
 }
 
 /**
- * Perform the actual file relocation for a single card: rename the `.card`
- * file and its sibling `<basename>.attach/` directory. Every card is
- * frontmatter, so the substring ref-rewrite pass (rewriteOtherReferrers) handles
- * all referrer updates — there's nothing to re-serialize.
- */
-async function relocateCardFiles({
-  sourcePath,
-  destPath,
-}: {
-  sourcePath: string;
-  destPath: string;
-}): Promise<{
-  movedFiles: Array<{ from: string; to: string }>;
-  updatedCards: Array<{ path: string; refsUpdated: number }>;
-}> {
-  return { movedFiles: await movePhase2CardFiles(sourcePath, destPath), updatedCards: [] };
-}
-
-/**
  * Rewrite refs in every *other* referrer — card or plain `.md` dossier — that
  * points at the moved card or into its attach directory. Resolution-based (see
  * rewrite-card-refs.ts), so refs written relative to the referring file are
@@ -302,14 +283,12 @@ function reportMove({
   relDestPath,
   sourcePath,
   movedFiles,
-  updatedCards,
 }: {
   ctx: CommandContext;
   relSourcePath: string;
   relDestPath: string;
   sourcePath: string;
   movedFiles: Array<{ from: string; to: string }>;
-  updatedCards: Array<{ path: string; refsUpdated: number }>;
 }): void {
   ctx.writeLine(`Moved: ${relSourcePath} → ${relDestPath}`);
 
@@ -318,13 +297,6 @@ function reportMove({
       const relFrom = path.relative(ctx.boxRoot, file.from);
       const relTo = path.relative(ctx.boxRoot, file.to);
       ctx.writeLine(`  Also moved: ${relFrom} → ${relTo}`);
-    }
-  }
-
-  if (updatedCards.length > 0) {
-    ctx.writeLine(`Updated references in ${updatedCards.length} card(s):`);
-    for (const update of updatedCards) {
-      ctx.writeLine(`  ${update.path} (${update.refsUpdated} ref${update.refsUpdated > 1 ? "s" : ""})`);
     }
   }
 }
@@ -343,12 +315,11 @@ export async function moveOne(params: MoveOneParams): Promise<MoveOneResult> {
   const oldAttachAbsDir = attachDirFor(sourcePath);
   const newAttachAbsDir = attachDirFor(destPath);
 
-  const { movedFiles, updatedCards } = await relocateCardFiles({
-    sourcePath,
-    destPath,
-  });
+  // Every card is frontmatter, so moving is a rename of the file and its attach
+  // directory; `rewriteOtherReferrers` handles all referrer updates.
+  const movedFiles = await movePhase2CardFiles(sourcePath, destPath);
 
-  reportMove({ ctx, relSourcePath, relDestPath, sourcePath, movedFiles, updatedCards });
+  reportMove({ ctx, relSourcePath, relDestPath, sourcePath, movedFiles });
 
   const remap: Remap = (abs) => {
     if (abs === sourcePath) return destPath;
@@ -377,9 +348,6 @@ export async function moveOne(params: MoveOneParams): Promise<MoveOneResult> {
     filesToStage.push(path.relative(ctx.boxRoot, file.from));
     filesToStage.push(path.relative(ctx.boxRoot, file.to));
   }
-  for (const update of updatedCards) {
-    filesToStage.push(update.path);
-  }
   filesToStage.push(...extraStaged);
 
   return {
@@ -389,7 +357,7 @@ export async function moveOne(params: MoveOneParams): Promise<MoveOneResult> {
       from: path.relative(ctx.boxRoot, f.from),
       to: path.relative(ctx.boxRoot, f.to),
     })),
-    updatedCards: [...updatedCards, ...extraUpdated],
+    updatedCards: extraUpdated,
     filesToStage,
   };
 }

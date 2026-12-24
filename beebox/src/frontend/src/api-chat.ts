@@ -162,8 +162,6 @@ export interface ChatStatus {
   /** Engines this box may start a new chat on, and the one it defaults to. */
   enabledEngines: ChatAgentEngine[];
   boxEngine: ChatAgentEngine;
-  /** A usable `glm` key exists for this box — gates the picker's GLM rows. */
-  glmAvailable: boolean;
   /** Owner-added OpenRouter models; empty when the box has no usable key. */
   addedModels: AddedModel[];
 }

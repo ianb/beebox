@@ -158,8 +158,7 @@ export function assembleChatMessage(
       ? ` stt-service="${emission.hqService}"`
       : "";
     // `message-id` (retranscription-in-chat plan, Vocabulary lock-ins) is the
-    // emission id — the same value returned as `messageId` below and the key
-    // the audio retention store uses — stamped on every voice send so the
+    // emission id — the same value returned as `messageId` below — stamped on every voice send so the
     // message stays addressable after the pending→authoritative uuid swap.
     // Typed sends carry no recording to point back at, so they don't get it.
     const messageIdAttr = ` message-id="${emission.id}"`;

@@ -20,7 +20,7 @@ import type { LayoutFile, PublicSurface } from "../../model.js";
 import { isRecord } from "../../../../shared/is-record.js";
 import { dirOf } from "../../graph.js";
 import { parseSourceFile } from "../imports.js";
-import { isRepoFile, resolveRepoRelative } from "../resolve.js";
+import { isRepoFile, resolveRepoRelative } from "./resolve.js";
 
 function literalPathFromJoinOrString(expression: ts.Expression): string | null {
   if (ts.isStringLiteral(expression)) return expression.text;

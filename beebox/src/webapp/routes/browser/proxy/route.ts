@@ -37,7 +37,6 @@ import { checkDashboardPost, DASHBOARD_POST_CAP_BYTES, isCheckedDashboardPost, r
 import { browserPrefix } from "./prefix.js";
 import { checkPerson, sendRefusal } from "./person-gate.js";
 import { BROWSER_PAGE_CSP, decodeBody, messagePage, responseHeaders, withNotice } from "./response.js";
-import { reopenAskedPage, registerBrowserQuestionRoutes, withQuestionBar } from "./question-routes.js";
 import { bridgeStream } from "./stream-bridge.js";
 
 export interface BrowserProxyContext {
@@ -192,8 +191,6 @@ export async function registerBrowserProxyRoutes(ctx: BrowserProxyContext): Prom
       bridgeStream(socket, { relaySocket: ensureHost({ boxRoot }).then((host) => host.paths.relaySocket), port });
     });
 
-    registerBrowserQuestionRoutes(scope, { boxRoot, ensureHost });
-
     scope.all("/browser/*", async (request, reply) => {
       if (!request.url.startsWith(`${marker}/`)) return reply.status(404).send({ error: "Not found" });
       const path = request.url.slice(marker.length);
@@ -216,10 +213,7 @@ export async function registerBrowserProxyRoutes(ctx: BrowserProxyContext): Prom
       }
       const isPage = request.method === "GET" && isTopPage(path);
       let notice: string | null = null;
-      if (isPage) {
-        notice = await sessionNotice(host);
-        notice ??= await reopenAskedPage(host);
-      }
+      if (isPage) notice = await sessionNotice(host);
       let upstream: IncomingMessage;
       try {
         upstream = await forward(request, { reply, relaySocket: host.paths.relaySocket, path, body: requestBody, createProxy });
@@ -238,7 +232,6 @@ export async function registerBrowserProxyRoutes(ctx: BrowserProxyContext): Prom
       reply.header("cache-control", "no-store").header("vary", "X-Forwarded-Prefix");
       if (isHtml) {
         if (notice !== null) body = withNotice(body, notice);
-        if (isPage) body = withQuestionBar(body);
         reply.header("content-security-policy", BROWSER_PAGE_CSP).header("referrer-policy", "same-origin");
       }
       return reply.send(body);

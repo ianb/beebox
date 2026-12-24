@@ -22,7 +22,7 @@ key alone will not work, by design. The documentation does not describe
 running Bee Box against a local model. On a server or other machine with no
 browser to sign in from, a long-lived token created with `claude setup-token`
 (good for about a year) takes the place of the interactive sign-in. A box can optionally run other vendors'
-models on the Claude side instead: GLM models through a Z.ai key, or models the
+models on the Claude side instead: models the
 owner adds through an OpenRouter key (billed per use). Only three OpenRouter
 models are recorded as tested through a full agent turn, and the documentation
 warns that others may fail turns that need tools. A third engine, called pi, is

@@ -27,16 +27,13 @@ import { resolveBoxes, killPreviousServer } from "./lifecycle.js";
 import { registerBox } from "../server-box-scope.js";
 import {
   registerChromeExtensionCors,
-  registerCspReportingHeaders,
+  registerCspHeader,
   registerRootInfoRoutes,
   registerSpaFallback,
   registerUnbuiltFrontendRoot,
 } from "../server-root/root-routes.js";
-import { registerCspReportRoute } from "../routes/api-csp-report.js";
 import { registerDocumentSecurityHeaders } from "../document-security-headers.js";
 import { HASHED_ASSET_STATIC_OPTIONS } from "../static-cache.js";
-import { invariant } from "../../shared/invariant.js";
-import { PROD_CSP_REPORT_PATH } from "../../lib/csp.js";
 import { DEV_BUNDLE_RELOAD_EXIT_CODE, abandonDevBundleDrain, devBundleWasReplaced, DEV_BUNDLE_RELOAD_REQUEST, DEV_BUNDLE_RELOAD_NOW, DEV_BUNDLE_RELOAD_ABORTED } from "../../lib/dev-bundle-reload.js";
 import { getChatRuntime } from "../chat-runtime.js";
 import { acquireBoxStartup, withoutBoxWork, type BoxWork } from "../../lib/box-maintenance/admission.js";
@@ -150,18 +147,13 @@ export async function createServer(options: ServerBuildOptions, startup?: Readon
 
   registerBoxAdmission(server, boxes);
 
-  // Attach the Content-Security-Policy (Report-Only) + Reporting-Endpoints
-  // headers to HTML document responses. Registered early so its onSend runs on
-  // every response; it yields to routes that set their own CSP (frozen pages).
-  // Fastify serves the built frontend, so it always uses the production
-  // policy. Vite owns the relaxed development policy for its HMR HTML. The
-  // report route is root-level (PROD_CSP_REPORT_PATH).
-  registerCspReportingHeaders(server, {
-    mode: "prod",
-    reportPath: PROD_CSP_REPORT_PATH,
-  });
+  // Attach the enforced Content-Security-Policy to HTML document
+  // responses. Registered early so its onSend runs on every response; it yields
+  // to routes that set their own CSP (frozen pages). Vite owns the relaxed
+  // development policy for its HMR HTML.
+  registerCspHeader(server);
   // After the CSP hook: that hook yields to any route that already set a CSP,
-  // and this one adds the enforced frame-ancestors CSP.
+  // and this one gives a document without a CSP the frame-ancestors one.
   registerDocumentSecurityHeaders(server);
 
   // Register cookie support (used for auth sessions)
@@ -206,15 +198,6 @@ export async function createServer(options: ServerBuildOptions, startup?: Readon
 
   registerRootInfoRoutes(server, boxes);
   registerWorkHoldRoute(server, boxes.map((box) => box.boxRoot));
-
-  // CSP violation report sink. The report-uri/report-to directives point here.
-  // Root-level (a report has no box context); stored under the primary box for
-  // lack of a server-level state dir. No-op if no boxes are mounted.
-  if (boxes.length > 0) {
-    const firstBox = boxes[0];
-    invariant(firstBox !== undefined, "boxes.length > 0 was just checked");
-    registerCspReportRoute({ server, logDir: firstBox.boxRoot });
-  }
 
   // Resolve from the package root (bundle-safe) rather than a fixed depth off
   // import.meta.dirname: the prod bundle lives at dist/cli.mjs (one level down)

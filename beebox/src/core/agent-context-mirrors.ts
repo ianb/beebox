@@ -216,7 +216,7 @@ async function mirrorRules(boxRoot: string): Promise<string[]> {
   const changed: string[] = [];
   const expected = new Set(files.map((file) => `beebox-rule-${file.slice(0, -3)}`));
   for (const entry of await readdir(skillsDir, { withFileTypes: true })) {
-    const managed = entry.name.startsWith("beebox-rule-") || entry.name.startsWith("callback-box-rule-");
+    const managed = entry.name.startsWith("beebox-rule-");
     if (entry.isDirectory() && managed && !expected.has(entry.name)) {
       await rm(join(skillsDir, entry.name), { recursive: true });
       changed.push(join(skillsDir, entry.name));

@@ -235,7 +235,7 @@ async function run(url: string | undefined, options: WebpageOptions): Promise<vo
   if (isRefusal(result)) {
     console.log(`Refused ${response.url}: ${result.refuse}. Nothing was saved${card === null ? "" : `, and ${card.rel} is unchanged`}.`);
     if (response.via === "http") console.log("If it is a block, try the box browser: bbx browser open <url>, then bbx webpage save --browser.");
-    if (response.via === "browser") console.log("If a person can get past it: bbx browser ask.");
+    if (response.via === "browser") console.log("If a person can get past it, ask them in the chat: the browser skill says how.");
     process.exitCode = EXIT_REFUSED;
     return;
   }

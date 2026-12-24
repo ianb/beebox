@@ -142,7 +142,7 @@ interface InteractiveChatProps {
    * fresh chat (and until bootstrap settles); the chip then reads "New chat".
    */
   sessionLabel: string | null;
-  /** Announce a backend-assigned id before the fresh-chat URL is rewritten. */
+  /** Announce a backend-assigned id to the box shell, which adopts it. */
   onSessionAssignment?: (sessionId: string, assignment?: { clientConversationId: string; contextDir: string }) => void;
 }
 
@@ -302,14 +302,13 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
   });
 
   const { connected: socketConnected } = useChatWs({
-    sessionId, sessionInput, boxSlug, currentUser, isStreaming, send,
+    sessionId, currentUser, isStreaming, send,
     fetchSchedules: schedules.fetchSchedules, setChatFeatures: model.setChatFeatures,
     onTaskEvent: backgroundTasks.onTaskEvent,
     onTaskLevel: backgroundTasks.onTaskLevel,
     resyncTasks: backgroundTasks.resync,
     onCaptureStatus: applyCaptureStatus,
     onScreenshotRequest: screenshots.onScreenshotRequest, onOpenCardRequest: useOpenCardRequests(sessionId, tabs),
-    shellManaged: true,
     audioOverlayStore,
   });
   const catchingUp = useChatCatchUp({ snapshot, send, connected: socketConnected });

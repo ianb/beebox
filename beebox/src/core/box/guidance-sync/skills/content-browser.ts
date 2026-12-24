@@ -8,8 +8,8 @@
 
 /**
  * The `browser` skill: when to use the box browser instead of WebFetch, the
- * snapshot-and-ref loop, and asking the person to do a step with `bbx browser
- * ask`, which shows the question above the same live browser.
+ * snapshot-and-ref loop, and asking the person in chat to do a step in the
+ * same live browser.
  */
 export const BROWSER_SKILL = `---
 name: browser
@@ -81,24 +81,25 @@ read a page once, keep no card.
 ## When the person must act
 
 Stop and ask the person when the page shows a login, a captcha, "verify you
-are human", a payment, terms to accept, or account creation. Show that page in
-the browser, then run:
+are human", a payment, terms to accept, or account creation. Leave that page
+open in the browser. Ask in the chat: say what the page needs, on which site,
+and give the page's address. Include this link, written exactly so:
 
-\`\`\`sh
-bbx browser ask "Solve the check on shop.example, then press Done."
+\`\`\`markdown
+[Open the web browser](box-browser:)
 \`\`\`
 
-Say what the page needs and on which site. The person sees this question over
-the live page. The command prints a link: put it in your reply, then end your
+It opens the live browser. Ask them to reply when they are done, then end your
 turn. Do not click while the person works.
 
-The answer arrives as a chat message: "Done" or "Not done", maybe with their
-words. The person may also just answer in chat; that counts. After "Done", run
-\`snapshot -i\` again: your old refs are stale. After "Not done", read their
-words and change your approach.
+When they reply, run \`bbx browser get url\`. The browser may have restarted
+while you waited: if it shows a blank page, open the page again. Run
+\`snapshot -i\`, because your old refs are stale, and check that the step
+worked before you continue. If they could not do it, read their words and
+change your approach.
 
-A run with no chat cannot use \`ask\`: the command refuses, and there is nobody
-to wait for. Leave the step undone and say so in your result.
+A run with no chat has nobody to ask. Leave the step undone and say so in your
+result.
 
 Never ask for the person's password and never type it. The person logs in
 in the web browser tab.

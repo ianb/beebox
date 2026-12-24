@@ -4,7 +4,7 @@
  */
 import * as ts from "../../../../lib/typescript/syntax.js";
 import type { Finding, ImportEdge, RegistryDecl, RegistryMember } from "../../model.js";
-import { resolveRepoRelative } from "../resolve.js";
+import { resolveRepoRelative } from "./resolve.js";
 
 /** Local identifiers bound to the registry module's `defineRegistry` export. */
 interface RegistryBindings {

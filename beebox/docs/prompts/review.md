@@ -18,7 +18,7 @@ pnpm agent-context reactor --box ~/src/boxes/test1 --card-type recipe
 pnpm agent-context chat --box ~/src/boxes/test1 --skill calendar --output scratch/ctx.md
 ```
 
-Each report shows every layer with its loading class and word count, plus the always-loaded total. `pnpm prompt-report` is the complementary flat *inventory* of every prompt in the system; `agent-context` is the per-situation *composition*.
+Each report shows every layer with its loading class and word count, plus the always-loaded total.
 
 **Boxes go stale.** The box-side layers (AGENTS.md, agent guide, skills, rules) are what `bbx init` last wrote — re-run `bbx init` on the box after changing generator code, or the report shows the old world. That staleness being visible is a feature, not a bug.
 

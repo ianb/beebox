@@ -4,7 +4,7 @@
  *
  *  - the live message list renders a *provisional* assistant group from this
  *    while a turn streams, so the streamed and finalized turn are one component
- *    (see InteractiveChat-message-items `buildDataItems`), and
+ *    (see InteractiveChat-message-items `buildTailItems`), and
  *  - the chat machine rolls the buffers into a synthetic entry on the "new"
  *    session finalize path (`rollupStreamToEntry`).
  *

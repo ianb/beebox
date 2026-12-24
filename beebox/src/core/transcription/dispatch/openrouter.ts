@@ -23,7 +23,7 @@
  * returns duration, language, and word timings identical to the direct call.
  *
  * **Only the HQ pass routes here.** `transcribeAudio` — the capture and
- * transcribe-preaction path — can carry a `prompt` that biases the model toward
+ * quick-capture path — can carry a `prompt` that biases the model toward
  * a card's existing content (Whisper's `prompt`, Voxtral's `context_bias`), and
  * this route does not pass it on (OpenRouter lists a `prompt` parameter as of
  * 2026-12-23; untested here). A dropped bias is a quality regression nobody

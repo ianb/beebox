@@ -8,14 +8,11 @@
  * browser host is in. So this command passes its arguments, untouched, to
  * the box's own server (`POST /<slug>/api/browser/exec`), which checks them
  * and runs agent-browser inside the host, and prints what agent-browser
- * printed, with its exit code. `bbx browser ask` is this command's own verb: it
- * saves a question for the person (plan:shared-browser-ask.subplan).
+ * printed, with its exit code.
  */
 
 import { Command } from "commander";
-import { z } from "zod";
 import { EXEC_REPLY, type ExecReply } from "../../../core/browser/command-socket.js";
-import { resolveChatSessionId } from "../../../core/chat/session/id-file.js";
 import { postToBox } from "../../lib/browser-post.js";
 
 /** What `bbx browser` with no arguments prints. */
@@ -33,7 +30,6 @@ Commands you will use:
   bbx browser screenshot          save a screenshot and print its path
   bbx browser wait --load networkidle
   bbx browser tab list            list the open tabs
-  bbx browser ask "<question>"    ask the person to do a step in the browser
 
 This box's own pages (as the agent, not the person):
   bbx browser open /views/<card path>   a path starting with / is a page of this box
@@ -59,29 +55,6 @@ export async function browserExec(args: readonly string[]): Promise<BrowserExecO
   return { ok: true, reply: reply.data };
 }
 
-const ASK_REPLY = z.object({ replaced: z.boolean(), pageUrl: z.string().nullable() });
-
-/** `bbx browser ask`: what to print, or why it failed. */
-async function browserAsk(args: readonly string[]): Promise<{ ok: true; output: string } | { ok: false; message: string }> {
-  const question = args[0];
-  if (question === undefined || args.length > 1) return { ok: false, message: 'bbx browser ask: give one quoted question: bbx browser ask "Solve the check on this page, then press Done."' };
-  const sessionId = await resolveChatSessionId();
-  if (sessionId === null) return { ok: false, message: "bbx browser ask needs a chat to send the answer to; this run has none" };
-  const posted = await postToBox("ask", { question, sessionId });
-  if (!posted.ok) return posted;
-  const reply = ASK_REPLY.safeParse(posted.json);
-  if (!reply.success) return { ok: false, message: `bbx browser ask: the box server's reply has the wrong shape: ${posted.text.slice(0, 200)}` };
-  return {
-    ok: true,
-    output: `${reply.data.replaced ? "Saved, replacing this chat's earlier question." : "Saved."} Put this link in your reply, then end your turn:
-
-[Open the web browser](box-browser:)
-
-The person's answer arrives as a chat message: "Done" or "Not done", maybe with their words.
-${reply.data.pageUrl === null ? "\nThe browser is on no web page now (it may have restarted). If the question is about a page, open it with bbx browser open and ask again.\n" : ""}`,
-  };
-}
-
 export const browserCommand = new Command("browser")
   .description("Drive the box's shared browser (agent-browser commands)")
   .argument("[args...]", "Arguments in agent-browser's vocabulary")
@@ -89,16 +62,6 @@ export const browserCommand = new Command("browser")
   .action(async (args: string[]) => {
     if (args.length === 0) {
       process.stdout.write(BROWSER_USAGE);
-      return;
-    }
-    if (args[0] === "ask") {
-      const asked = await browserAsk(args.slice(1));
-      if (asked.ok) {
-        process.stdout.write(asked.output);
-      } else {
-        process.stderr.write(`${asked.message}\n`);
-        process.exitCode = 1;
-      }
       return;
     }
     const outcome = await browserExec(args);

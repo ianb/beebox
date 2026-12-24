@@ -22,7 +22,6 @@ export interface WriteThreadsResult {
   created: string[];
   updated: string[];
   notes: ThreadNote[];
-  seenMessageIds: string[];
 }
 
 interface ExistingMessages {
@@ -224,7 +223,6 @@ async function writeOneThread(opts: {
     const refs = [...existing.refs];
     let newMessageCount = 0;
     for (const message of opts.messages) {
-      opts.result.seenMessageIds.push(message.messageId);
       if (existing.ids.has(message.messageId)) continue;
       newMessageCount += 1;
       const written = await writeMessage({
@@ -268,7 +266,7 @@ export async function writeThreadCards(opts: {
   // by name, so an ignored asset makes `git add` fail with the message already
   // on disk.
   await assertAnnexBox(opts.boxRoot, "Gmail thread sync");
-  const result: WriteThreadsResult = { created: [], updated: [], notes: [], seenMessageIds: [] };
+  const result: WriteThreadsResult = { created: [], updated: [], notes: [] };
   const tracked = await findTrackedGmailThreads(opts.boxRoot);
   for (const [threadId, messages] of groupByThread(opts.messages)) {
     const existing = tracked.get(threadId);

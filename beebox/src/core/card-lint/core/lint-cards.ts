@@ -15,7 +15,7 @@
  * warnings (not errors) so legitimate moves don't block commits.
  *
  * Type-specific, self-contained validation (rules Zod can't express, e.g.
- * commentary's Markdoc check or extfile's `file:`-URL refinement) is NOT here:
+ * commentary's Markdoc check) is NOT here:
  * it lives on each schema as a `validate` hook, invoked generically below. The
  * one rule that cannot be self-contained — a chat husk's `session` must be
  * unique across `_content/chat/**` — is dispatched from here against a per-run
@@ -309,8 +309,8 @@ async function lintFrontmatterCard(input: {
   warnings.push(...(await pluginLintIssues({ path, type, fields: parsed.fields, boxRoot: options.boxRoot })));
   warnings.push(...lintFilenameAttachRef({ path, type, fields: parsed.fields }));
   // Type-specific, self-contained validation (rules Zod can't express) lives on
-  // the schema as its `validate` hook — see the commentary/extfile schema
-  // modules. The generic ref-existence walk above stays here because it needs
+  // the schema as its `validate` hook — see the commentary schema
+  // module. The generic ref-existence walk above stays here because it needs
   // the loader (box-aware), which the self-contained hook deliberately lacks.
   // An issue it marks "warning" is reported and does not block a commit.
   const schemaIssues = parsed.schema.validate ? parsed.schema.validate({ fields: parsed.fields }) : [];
@@ -339,7 +339,7 @@ async function lintFrontmatterCard(input: {
   // a real developer home directory embedded in card content is a leak, not
   // a legitimate ref — error, unlike the ref/canonical checks above, which
   // stay warnings because broken/relative refs are routine data drift.
-  for (const leaked of findAbsoluteMachinePaths(scannedForLeaks({ content, type, fields: parsed.fields }))) {
+  for (const leaked of findAbsoluteMachinePaths(content)) {
     errors.push({
       type: "absolute-path",
       severity: "error",
@@ -347,23 +347,6 @@ async function lintFrontmatterCard(input: {
     });
   }
   return { path, errors, warnings };
-}
-
-/**
- * The card text the absolute-path guard reads.
- *
- * An extfile card's `href` MUST be a `file:` URL (`src/schemas/extfile.tsx`
- * rejects anything else), so it names a real path on this machine by
- * construction — that is what an extfile card IS. Scanning it made every
- * extfile card permanently invalid: the schema demands the value the leak
- * guard forbids. Only that one value is withheld; the rest of the card —
- * body, every other field — is scanned as normal.
- */
-function scannedForLeaks(input: { content: string; type: string; fields: Record<string, unknown> }): string {
-  if (input.type !== "extfile") return input.content;
-  const href = input.fields["href"];
-  if (typeof href !== "string" || href === "") return input.content;
-  return input.content.replaceAll(href, "");
 }
 
 /**

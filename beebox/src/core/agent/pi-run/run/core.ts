@@ -11,7 +11,6 @@
 import type { AgentSession } from "@earendil-works/pi-coding-agent";
 import type { z } from "zod";
 import { errorMessage } from "../../../../shared/error-guards.js";
-import { invariant } from "../../../../shared/invariant.js";
 import { loadAddedModels, loadBoxModel } from "../../../box/config.js";
 import { resolveBoxModelForEngine } from "../../../model-policy.js";
 import { piModelMissing } from "../../../provider-env/openrouter-chat.js";
@@ -58,7 +57,7 @@ async function runModel(options: PiRunOptions): Promise<string> {
 }
 
 async function openForRun(options: PiRunOptions & { resultTool: PiResultTool | undefined }, deps: PiSessionDeps | undefined) {
-  const opened = await openPiSession({
+  return openPiSession({
     boxRoot: options.boxRoot,
     model: await runModel(options),
     purpose: "agent-run",
@@ -72,8 +71,6 @@ async function openForRun(options: PiRunOptions & { resultTool: PiResultTool | u
     customTools: options.resultTool === undefined ? undefined : [options.resultTool.tool],
     requireKnownPrices: options.maxBudgetUsd !== undefined,
   }, deps);
-  invariant(opened.kind === "session", "a pi run that is not a dry run opens a session");
-  return opened;
 }
 
 async function promptOnce(session: AgentSession, { watch, text }: { watch: PiRunWatch; text: string }): Promise<void> {

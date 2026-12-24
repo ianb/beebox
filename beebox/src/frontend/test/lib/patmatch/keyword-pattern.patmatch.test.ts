@@ -100,7 +100,7 @@ void test("Matches can appear anywhere in the input.", async (t) => {
   const m = p.match("well hello there");
   t.check(m?.capturedTextTrimmed, "hello");
 
-  t.check(m?.replace("[GREETING]"), "well [GREETING]there");
+  t.check(m?.replaceTrimmed("[GREETING]"), "well [GREETING] there");
 });
 
 // ## Punctuation handling

@@ -179,7 +179,7 @@ async function executeWakeup(
 
 export const wakeupCommand: CommandDefinition = {
   name: "wakeup",
-  description: "Run the full wakeup cycle (preprocess, triage, connectors, jobs, reactor)",
+  description: "Run the full wakeup cycle (housekeeping, connectors, jobs, reactor)",
   args: [],
   execute: executeWakeup,
 };

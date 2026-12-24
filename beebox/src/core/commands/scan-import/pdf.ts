@@ -2,7 +2,7 @@
  * Pdf flow for the scan-import command: a single PDF that already has an
  * embedded text layer is run through Docling and filed as a `pdf.card`
  * (+ the original PDF, the gzipped extraction JSON, and page/figure images)
- * inside the session's attach scope. No Gemini analysis — the text is already
+ * inside the session's attach scope. No vision analysis — the text is already
  * there; Docling contributes layout, reading order, and tables.
  *
  * When extraction fails for any reason, the card is still written — with an

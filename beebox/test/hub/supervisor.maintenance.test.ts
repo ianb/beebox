@@ -41,7 +41,7 @@ void test("line 26", async (t) => {
   const children: ChildProc[] = [];
   const readiness: Array<{ phase: string | null; code: number | null }> = [];
   const supervisor = new Supervisor({
-    config: { boxes: { fixture: { path: box.root } }, configPath: box.path("hub.json"), port: undefined, host: undefined, lazy: false, idleMs: 300_000, keepRecent: 0 },
+    config: { boxes: { fixture: { path: box.root } }, configPath: box.path("hub.json"), port: undefined, host: undefined, lazy: false, idleMs: 300_000 },
     hubSecret: "disposable-fixture-hub-secret",
     async checkReady(params) {
       await waitForHttp({ port: params.port, reqPath: "/api/build-info", timeoutMs: 120_000, label: params.label });

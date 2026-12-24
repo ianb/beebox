@@ -133,23 +133,6 @@ it had no id yet — which every chat on a Codex box did, since coined ids are
 Claude-only. The `chat-model-to-box-config` migration folds it into `agentModel`
 and removes it.
 
-## GLM (Z.ai) models
-
-The claude engine can also run GLM models — `glm-5.3` and `glm-5.3-flash` —
-through Z.ai's Anthropic-compatible endpoint. A box opts in by pinning one
-(`agentModel`, `smallModel`, or a chat's model dial). Every run on a GLM model
-resolves the machine secret store's `glm` key and injects it into the
-subprocess environment; a missing or ungranted key fails the run with the
-setup commands (`bbx secrets set glm`, `bbx secrets grant <box> glm`) and
-never falls back to first-party.
-
-Z.ai's coding-plan policy inspects request content and flags assistant-style
-use — choosing GLM for a box accepts that posture for its content. Sessions
-may move between providers freely: transcripts are local, so a conversation
-that starts on GLM can continue on Claude and the reverse. The SDK prices GLM
-runs with first-party tables, so their chat results carry no `total_cost_usd`;
-read spend from Z.ai's own usage dashboard.
-
 ## OpenRouter models
 
 The claude engine can also run models OpenRouter carries (DeepSeek, Kimi,
@@ -167,7 +150,7 @@ public catalog: the id must exist and support tool calling.
   `strong` and `strongest` run on the default. An unset `smallModel` means the
   default. The box then needs no Claude login for background work. What still
   uses Claude: a chat set to a Claude model, a `smallModel` set to a Claude
-  model, and scan import's photo reading unless `BBX_SCAN_VISION=gemini`. The
+  model, and scan import's photo reading. The
   admin's Default model shows this when the default is an OpenRouter model.
   Before 2026-10-15, tiered steps and the cheap passes stayed on first-party
   Claude (`docs/implemented-plans/openrouter-chat-models.md`).
@@ -183,7 +166,7 @@ public catalog: the id must exist and support tool calling.
   the key's own usage figure. That figure covers every use of the key, and
   OpenRouter updates it a minute or more late. The SDK's `total_cost_usd`
   prices these runs as Claude and overstated them roughly 5–20×, so chat
-  results on third-party models (OpenRouter and GLM) carry no cost figure.
+  results on third-party models (OpenRouter) carry no cost figure.
   The same figure drives each background run's `maxBudgetUsd` cap, so a cap
   trips early on these models. Chat title and review passes on
   `deepseek/deepseek-v3.2` stayed under their $0.25 cap at the 40,000-character
@@ -191,7 +174,7 @@ public catalog: the id must exist and support tool calling.
 - **Data:** Claude Code sends the requests, so the per-request host pin that
   the optional OpenRouter services use cannot apply. Host choice and data
   retention follow the OpenRouter account's privacy settings. Every
-  third-party run, GLM included, sets `DISABLE_TELEMETRY`,
+  third-party run sets `DISABLE_TELEMETRY`,
   `DISABLE_ERROR_REPORTING`, and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`
   to turn off Claude Code's own telemetry and other nonessential traffic to
   Anthropic (`src/core/provider-env/core.ts`). WebFetch's domain check is not

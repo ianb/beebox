@@ -86,7 +86,6 @@ interface RegisterChatRoutesOptions {
 /**
  * Register chat routes on the Fastify server.
  */
-export { resolveMobileSender } from "./helpers.js";
 
 /**
  * Each session's options. Partial-message streaming is on so the per-turn SSE

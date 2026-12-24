@@ -11,9 +11,6 @@ import {
   hasCommits, getHead, clean, isNothingToCommitError,
   stageAndCommitPaths,
 } from "../../src/lib/git/core/operations.js";
-import {
-  getCurrentBranch, createBranch, checkoutBranch, createTag, deleteTag,
-} from "../../src/lib/git-refs.js";
 import { makeTmpBox } from "../helpers/test-helpers.js";
 import { rename } from "node:fs/promises";
 import { writeFile as writeFileFs, rm as rmFs } from "node:fs/promises";
@@ -68,8 +65,6 @@ void test("A freshly initialized repo has no commits and a clean status:", async
   });
   const box = await makeTmpBox({ git: true });
   t.check(await hasCommits(box.root), true);
-
-  t.check(await getCurrentBranch(box.root), "main");
 
   t.check(await getStatus(box.root), { staged: [], modified: [], untracked: [], clean: true });
 });
@@ -267,44 +262,6 @@ void test("getHead", async (t) => {
   });
   const box = await makeTmpBox({ git: true });
   t.check(await getHead(box.root), sha);
-});
-
-// ## Branches
-void test("Branches", async (t) => {
-  t.teardown(async () => {
-    try {
-      await box.cleanup();
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  const box = await makeTmpBox({ git: true });
-  t.check(await getCurrentBranch(box.root), "main");
-
-  await createBranch(box.root, "feature");
-  t.check(await getCurrentBranch(box.root), "feature");
-
-  await checkoutBranch(box.root, "main");
-  t.check(await getCurrentBranch(box.root), "main");
-});
-
-// ## Tags
-void test("Tags", async (t) => {
-  t.teardown(async () => {
-    try {
-      await box.cleanup();
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  const box = await makeTmpBox({ git: true });
-  await createTag(box.root, "v1.0");
-  // Tag exists — getHead should still work
-  t.check(await getHead(box.root), sha);
-
-  // Delete the tag (no error)
-  await deleteTag(box.root, "v1.0");
-  t.check("deleted", "deleted");
 });
 
 // ## Clean removes untracked files

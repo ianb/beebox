@@ -235,8 +235,6 @@ export async function bundleView(
   // slot would let one target's compile poison the other's. Externals and the
   // outfile (it sets the source map's paths) go in the key as well, so the same
   // file compiled with and without them never collides.
-  // The viewPath is always the final `:`-delimited segment — invalidateView
-  // relies on that to sweep every key referencing a path.
   const images = opts?.images === true;
   const cacheKey = `${target}:${extraExternal.join(",")}:${opts?.outfile ?? ""}:${String(images)}:${viewPath}`;
   if (useCache) {
@@ -481,19 +479,4 @@ export async function listViews(boxRoot: string): Promise<ViewMeta[]> {
     metas.push(await getViewMeta(viewPath, { viewHost }));
   }
   return metas;
-}
-
-/**
- * Invalidate cache for a specific view file (every compile target AND every
- * externals combination — the figure route keys on `browser:p5,three,d3:<path>`,
- * which a fixed `browser::`/`node::` pair would miss) plus its metadata. The
- * viewPath is always the final `:`-delimited segment of a compile key, so sweep
- * every key ending in `:<viewPath>` rather than enumerating known prefixes.
- */
-export function invalidateView(viewPath: string): void {
-  const suffix = `:${viewPath}`;
-  for (const key of cache.keys()) {
-    if (key.endsWith(suffix)) cache.delete(key);
-  }
-  metaCache.delete(viewPath);
 }

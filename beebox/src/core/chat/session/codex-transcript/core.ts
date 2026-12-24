@@ -10,9 +10,8 @@ import { userIdentity } from "../../../../cli/lib/session-entry.js";
 import * as path from "node:path";
 import * as fs from "node:fs";
 import { errnoCode } from "../../../../shared/error-guards.js";
-import { realpathThreadCwd, retiredV2ContentCwds } from "./v2-cwd.js";
 import { writeFileAtomic } from "../../../../lib/atomic-write.js";
-import { isWithin } from "../../../../lib/box-containment.js";
+import { assertCodexThreadCwd, CodexSessionCwdMissingError } from "./thread-cwd.js";
 
 const threadReadSchema = z.object({
   thread: z.looseObject({
@@ -133,20 +132,6 @@ async function readThread(boxRoot: string, sessionId: string): Promise<unknown> 
   return raw;
 }
 
-class CodexSessionOutsideBoxError extends Error {
-  constructor() {
-    super("Codex session belongs to a working directory outside this box");
-    this.name = "CodexSessionOutsideBoxError";
-  }
-}
-
-/** `thread/read` accepts any known ID, so enforce the box boundary ourselves. */
-export function assertCodexThreadCwd(boxRoot: string, threadCwd: string): void {
-  const realBoxRoot = fs.realpathSync(boxRoot);
-  if (isWithin(realBoxRoot, realpathThreadCwd(boxRoot, threadCwd))) return;
-  throw new CodexSessionOutsideBoxError();
-}
-
 function timestamp(seconds: number | null): string {
   return seconds === null ? "" : new Date(seconds * 1000).toISOString();
 }
@@ -252,12 +237,13 @@ export async function readCodexSessionHistoryIfPresent(options: {
   return unlessCodexNotFound(readCodexSessionHistory(options));
 }
 
-/** `null` for the one RPC failure that means Codex does not know the id. */
+/** `null` when Codex does not know the id, or the thread's directory is gone. */
 async function unlessCodexNotFound<T>(read: Promise<T>): Promise<T | null> {
   try {
     return await read;
   } catch (error) {
     if (error instanceof CodexHistoryRpcError && error.isNotFound) return null;
+    if (error instanceof CodexSessionCwdMissingError) return null;
     throw error;
   }
 }
@@ -305,8 +291,7 @@ async function saveRepairAttempted(boxRoot: string, ids: Iterable<string>): Prom
 /**
  * List native metadata from Codex's thread index for chat-picker rendering.
  *
- * `cwds` are the directories the caller's chats are bound to; the listing
- * also asks for their retired v2 aliases. `expectedIds` are the threads the
+ * `cwds` are the directories the caller's chats are bound to. `expectedIds` are the threads the
  * caller has husks for. With `repair`, when the index lacks one that no
  * earlier repair already looked for, the listing runs once more with the
  * rollout repair scan, and the two answers are merged. Without it, a thread
@@ -317,7 +302,7 @@ export async function listCodexThreadMetadata(
   options: { cwds: string[]; expectedIds: string[]; repair: boolean },
 ): Promise<Map<string, CodexThreadMetadata>> {
   const { expectedIds, repair } = options;
-  const cwds = [...new Set(options.cwds.flatMap((cwd) => [cwd, ...retiredV2ContentCwds(boxRoot, cwd)]))];
+  const cwds = [...new Set(options.cwds)];
   const indexed = await listThreadPages(boxRoot, { cwds, repair: false });
   if (!repair) return indexed;
   const attempted = await loadRepairAttempted(boxRoot);

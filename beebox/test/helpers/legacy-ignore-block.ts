@@ -16,7 +16,12 @@
 
 import { appendFile } from "node:fs/promises";
 import { join } from "node:path";
-import { assetGitignorePatterns } from "../../src/lib/asset-extensions.js";
+import { ASSET_EXTENSIONS } from "../../src/lib/asset-extensions.js";
+
+/** The `.gitignore` lines the retired block held. */
+export function assetGitignorePatterns(): string {
+  return ASSET_EXTENSIONS.map((ext) => `**/*.attach/**/*.${ext}`).join("\n");
+}
 
 /** Append the retired asset ignore block, so assets are hidden from git again. */
 export async function hideAssetsAgain(boxRoot: string): Promise<void> {

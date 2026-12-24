@@ -1,6 +1,6 @@
 /**
  * Implementation of the heavier `bbx wakeup` steps that the command's
- * action handler orchestrates: preprocessing inbox items, cleaning up
+ * action handler orchestrates: cleaning up
  * stale jobs whose refs all point at deleted files, and creating intake
  * jobs for unjobbed inbox items.
  *
@@ -11,10 +11,8 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { type Connector } from "../../../connectors.js";
-import { runPreActions } from "../../../core/preactions.js";
-import { getSystemState } from "../../../core/state.js";
 import { errorMessage } from "../../../shared/error-guards.js";
-import { stageAll, commit, getStatus, stageAndCommitPaths } from "../../../lib/git/core/operations.js";
+import { stageAndCommitPaths } from "../../../lib/git/core/operations.js";
 import { createOrAppendIntakeJob, INTAKE_JOB_MAX_ITEMS, splitOversizedIntakeJobs } from "../../../job-cards/intake-utils.js";
 import { restoreJobsToHead } from "../../../job-cards/restore-to-head.js";
 import { collectExistingJobRefs, releaseTakenItems } from "./job-refs.js";
@@ -28,63 +26,6 @@ import { loadSearchConfig } from "../../../core/box/config.js";
 import { loadContainsState, listMissing } from "../../../core/search/contains-state.js";
 import { getBoxTimeISO } from "../../../lib/time.js";
 import { getBoxDir } from "../../../lib/paths/core.js";
-
-/**
- * Run preprocessors on all inbox items (transcription, etc.).
- * Returns the number of items that were preprocessed.
- */
-export async function runPreprocessors(boxRoot: string): Promise<number> {
-  const state = await getSystemState(boxRoot);
-  if (state.inbox.length === 0) return 0;
-
-  const actionNotes: string[] = [];
-
-  for (const item of state.inbox) {
-    try {
-      const results = await runPreActions({
-        boxRoot,
-        cardPath: item.path,
-      });
-
-      for (const r of results) {
-        if (r.result.modified && r.result.message) {
-          actionNotes.push(`${item.name}: ${r.result.message}`);
-        } else if (r.result.error) {
-          actionNotes.push(`${item.name}: ${r.name} failed`);
-        }
-      }
-    } catch (error) {
-      console.error(`  Error processing ${item.relativePath}: ${errorMessage(error)}`);
-    }
-  }
-
-  if (actionNotes.length === 0) return 0;
-
-  // Commit pre-action changes
-  const status = await getStatus(boxRoot);
-  if (!status.clean) {
-    await stageAll(boxRoot);
-    const lines = [
-      `Pre-actions: ${actionNotes.length} item${actionNotes.length === 1 ? "" : "s"}`,
-      "",
-    ];
-    for (const note of actionNotes.slice(0, 5)) {
-      lines.push(`- ${note}`);
-    }
-    if (actionNotes.length > 5) {
-      lines.push(`  + ${actionNotes.length - 5} more`);
-    }
-    await commit(boxRoot, {
-      message: lines.join("\n"),
-      trailers: {
-        "Triggered-By": "bbx wakeup",
-        Phase: "pre-actions",
-      },
-    });
-  }
-
-  return actionNotes.length;
-}
 
 /**
  * Clean up stale job cards whose referenced files no longer exist.

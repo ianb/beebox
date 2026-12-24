@@ -74,7 +74,7 @@ void test("the child probe over HTTP", async (t) => {
 function makeLazySupervisor({ boxRoot, configPath, probe }: { boxRoot: string; configPath: string; probe: () => Promise<ChildWorkAnswer> }) {
   let pid = 960000;
   return new Supervisor({
-    config: { port: undefined, host: undefined, boxes: { a: { path: boxRoot } }, configPath, lazy: true, idleMs: 100000, keepRecent: 0 },
+    config: { port: undefined, host: undefined, boxes: { a: { path: boxRoot } }, configPath, lazy: true, idleMs: 100000 },
     hubSecret: "test-hub-secret",
     spawnChild: () => makeFakeChild(pid++),
     checkReady: () => Promise.resolve(),

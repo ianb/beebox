@@ -90,13 +90,10 @@ void test("`buildChildEnv` allowlists, never spreads", async (t) => {
   });
 
   // The notification settings a box server sends with pass through: its APNs and
-  // VAPID keys (box servers are the sending side), fake mode, and fake mode's old
-  // name, `BBX_PUSH_FAKE`, which `notifyFakeMode()` still honors for one release.
-  // A child that lost the alias would send for real while the hub was faking.
+  // VAPID keys (box servers are the sending side) and fake mode.
 
   const notifyEnv = {
     BBX_NOTIFY_FAKE: "1",
-    BBX_PUSH_FAKE: "1",
     BBX_APNS_KEY_PATH: "/home/beebox/apns.p8",
     BBX_APNS_KEY_ID: "KEYID",
     BBX_APNS_TEAM_ID: "TEAMID",
@@ -111,7 +108,6 @@ void test("`buildChildEnv` allowlists, never spreads", async (t) => {
     "BBX_APNS_KEY_PATH",
     "BBX_APNS_TEAM_ID",
     "BBX_NOTIFY_FAKE",
-    "BBX_PUSH_FAKE",
     "BBX_VAPID_PRIVATE_KEY",
     "BBX_VAPID_PUBLIC_KEY",
     "BBX_VAPID_SUBJECT",
@@ -147,7 +143,6 @@ void test("A readiness-timeout kill's own exit event doesn't double-schedule a r
     configPath: fixture.path("hub.json"),
     lazy: false,
     idleMs: 300_000,
-    keepRecent: 0,
   };
   // A long backoff, because this section is about what the readiness-timeout
   // path RECORDS, not about the retry itself. At the production 1s base, the
@@ -206,7 +201,6 @@ void test("A development reload exit restarts cleanly without consuming crash bu
     configPath: reloadFixture.path("hub.json"),
     lazy: false,
     idleMs: 300_000,
-    keepRecent: 0,
   };
   let rejectReloadReady = false;
   const reloadSupervisor = new Supervisor({
@@ -301,7 +295,6 @@ void test("Stopping after the reload acknowledgment leaves a stopped box open", 
       configPath: stopReloadFixture.path("hub.json"),
       lazy: false,
       idleMs: 300_000,
-      keepRecent: 0,
     },
     hubSecret: "test-hub-secret",
     spawnChild: () => {
@@ -371,7 +364,6 @@ void test("Lazy mode: `startAll` spawns nothing, `ensureRunning` cold-starts on 
     configPath: lazyFixture.path("hub.json"),
     lazy: true,
     idleMs: 30,
-    keepRecent: 0,
   };
   const lazySupervisor = new Supervisor({
     config: lazyConfig,
@@ -422,176 +414,6 @@ void test("Lazy mode: `startAll` spawns nothing, `ensureRunning` cold-starts on 
   t.check(lazyChildren.map((child) => child.pid), [910000, 910001]);
 });
 
-// ## `keepRecent`: the most-recently-used running box is exempt from idle-stop, and is displaced when another box becomes more recent
-//
-// Boxholder directive (2026-07-11): with `keepRecent: 1` a lazy hub keeps the
-// single most-recently-used box alive instead of idle-stopping it, so a burst of
-// use leaves one box warm ("basically free"). The idle-fire decision is exposed
-// as `evaluateIdle(slug)` (the real `setTimeout` just calls it) so the test
-// drives it deterministically via an injected clock, with a large `idleMs` so no
-// real timer fires mid-test.
-void test("`keepRecent`: the most-recently-used running box is exempt from idle-stop, and is displaced when another box becomes more recent", async (t) => {
-  t.teardown(async () => {
-    try {
-      await keepSupervisor.stopAll();
-      await keepFixture.cleanup();
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  const keepFixture = await makeTmpBox({ git: true });
-  const keepChildren: FakeChild[] = [];
-  function keepSpawnChild() {
-    const child = makeFakeChild(920000 + keepChildren.length);
-    keepChildren.push(child);
-    return child;
-  }
-  function keepCheckReady() {
-    return Promise.resolve();
-  }
-
-  let clock = 1000;
-  const keepConfig = {
-    port: undefined,
-    host: undefined,
-    boxes: { a: { path: keepFixture.root }, b: { path: keepFixture.root } },
-    configPath: keepFixture.path("hub.json"),
-    lazy: true,
-    idleMs: 100000,
-    keepRecent: 1,
-  };
-  const keepSupervisor = new Supervisor({
-    config: keepConfig,
-    hubSecret: "test-hub-secret",
-    spawnChild: keepSpawnChild,
-    checkReady: keepCheckReady,
-    now: () => clock,
-  });
-  await keepSupervisor.startAll();
-
-  // Use box `a` (at t=1000), then box `b` (at t=2000): `b` is now the more-recent
-  // box, so the keep-set is `[b]`.
-
-  clock = 1000;
-  await keepSupervisor.ensureRunning("a");
-  clock = 2000;
-  await keepSupervisor.ensureRunning("b");
-  t.check(keepSupervisor.keepSetSlugs(), [
-    "b",
-  ]);
-
-  // `a`'s idle timer firing stops it (not in the keep-set); `b`'s firing keeps it
-  // alive (most-recently-used) and re-arms:
-
-  t.check(await keepSupervisor.evaluateIdle("a"), "stopped");
-
-  t.check(await keepSupervisor.evaluateIdle("b"), "kept");
-
-  t.check(keepSupervisor.getStatuses().map((s) => ({ slug: s.slug, status: s.status })), [
-    {
-      slug: "a",
-      status: "stopped",
-    },
-    {
-      slug: "b",
-      status: "running",
-    },
-  ]);
-
-  // Now use `a` again (at t=3000): it becomes the most-recent box, displacing `b`
-  // from the keep-set. `b`'s next idle evaluation therefore stops it:
-
-  clock = 3000;
-  await keepSupervisor.ensureRunning("a");
-  t.check(keepSupervisor.keepSetSlugs(), [
-    "a",
-  ]);
-
-  t.check(await keepSupervisor.evaluateIdle("b"), "stopped");
-
-  t.check(await keepSupervisor.evaluateIdle("a"), "kept");
-});
-
-// ## `keepRecent`: recency persists across a hub restart — `startAll` pre-starts the top-`keepRecent` slugs
-//
-// Activity recorded in one Supervisor is flushed to `hub-state.json` (a sibling
-// of the config file) on `stopAll()`; a fresh Supervisor over the same config
-// reads it back and its lazy `startAll` pre-starts the top-`keepRecent` boxes by
-// persisted recency instead of leaving everything stopped.
-void test("`keepRecent`: recency persists across a hub restart — `startAll` pre-starts the top-`keepRecent` slugs", async (t) => {
-  t.teardown(async () => {
-    try {
-      await second.supervisor.stopAll();
-      await rtFixture.cleanup();
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  const rtFixture = await makeTmpBox({ git: true });
-  function makeRtSupervisor() {
-    const children: FakeChild[] = [];
-    const config = {
-      port: undefined,
-      host: undefined,
-      boxes: { a: { path: rtFixture.root }, b: { path: rtFixture.root } },
-      configPath: rtFixture.path("hub.json"),
-      lazy: true,
-      idleMs: 100000,
-      keepRecent: 1,
-    };
-    let tick = 5000;
-    const supervisor = new Supervisor({
-      config,
-      hubSecret: "test-hub-secret",
-      spawnChild() {
-        const child = makeFakeChild(930000 + children.length);
-        children.push(child);
-        return child;
-      },
-      checkReady() {
-        return Promise.resolve();
-      },
-      now: () => (tick += 1000),
-    });
-    return { supervisor, children };
-  }
-
-  const first = makeRtSupervisor();
-  await first.supervisor.startAll();
-
-  // First boot: no persisted state yet, so `startAll` pre-starts nothing:
-
-  t.check(first.supervisor.getStatuses().map((s) => s.status), [
-    "stopped",
-    "stopped",
-  ]);
-
-  // Use `a` then `b` (so `b` is most-recent), then shut down — `stopAll` flushes
-  // recency to disk:
-
-  await first.supervisor.ensureRunning("a");
-  await first.supervisor.ensureRunning("b");
-  await first.supervisor.stopAll();
-
-  // A fresh Supervisor over the same config pre-starts the single most-recent box
-  // (`b`) on `startAll`, leaving `a` stopped:
-
-  const second = makeRtSupervisor();
-  await second.supervisor.startAll();
-  t.check(second.supervisor.getStatuses().map((s) => ({ slug: s.slug, status: s.status })), [
-    {
-      slug: "a",
-      status: "stopped",
-    },
-    {
-      slug: "b",
-      status: "running",
-    },
-  ]);
-
-  t.check(second.children.map((child) => child.pid), [930000]);
-});
-
 // ## Chat schedules keep a lazy box running, and pre-start it at boot
 //
 // Boxholder directive (2026-07-11): a lazy hub must NEVER idle-stop or fail to
@@ -599,7 +421,7 @@ void test("`keepRecent`: recency persists across a hub restart — `startAll` pr
 // box's `bbx serve` process and a missed alarm is unacceptable. `evaluateIdle`
 // therefore checks the box's on-disk `chat-schedules.json` (via the same loader
 // `bbx serve` re-arms from) and keeps the box alive if it holds any entry, even
-// when it's outside the keep-set (`keepRecent: 0`). Once the file empties (the
+// with no other reason to stay. Once the file empties (the
 // last schedule fired), the next idle evaluation stops it normally.
 void test("Chat schedules keep a lazy box running, and pre-start it at boot", async (t) => {
   t.teardown(async () => {
@@ -622,7 +444,6 @@ void test("Chat schedules keep a lazy box running, and pre-start it at boot", as
       configPath: schedFixture.path("hub.json"),
       lazy: true,
       idleMs: 100000,
-      keepRecent: 0,
     },
     hubSecret: "test-hub-secret",
     spawnChild() {
@@ -636,14 +457,11 @@ void test("Chat schedules keep a lazy box running, and pre-start it at boot", as
   });
   await schedSupervisor.startAll();
 
-  // With `keepRecent: 0` the box is never in the keep-set, so an idle evaluation
-  // would normally stop it. But its `chat-schedules.json` holds an entry, so
+  // An idle evaluation would normally stop the box. But its `chat-schedules.json` holds an entry, so
   // `evaluateIdle` keeps it alive instead — a distinct `kept-schedule` result:
 
   await schedSupervisor.ensureRunning("rice");
   t.check(schedSupervisor.getStatuses()[0]?.status, "running");
-
-  t.check(schedSupervisor.keepSetSlugs(), []);
 
   t.check(await schedSupervisor.evaluateIdle("rice"), "kept-schedule");
 
@@ -658,8 +476,7 @@ void test("Chat schedules keep a lazy box running, and pre-start it at boot", as
   t.check(schedSupervisor.getStatuses()[0]?.status, "stopped");
 });
 
-// A lazy `startAll` also PRE-STARTS a schedule-holding box at boot — independent
-// of `keepRecent` and of any persisted recency — so an overdue or soon-to-fire
+// A lazy `startAll` also PRE-STARTS a schedule-holding box at boot — so an overdue or soon-to-fire
 // schedule fires on time after a hub restart, without waiting for a request:
 void test("chat schedules pre-start a lazy box at boot", async (t) => {
   t.teardown(async () => {
@@ -690,7 +507,6 @@ void test("chat schedules pre-start a lazy box at boot", async (t) => {
       configPath: bootFixture.path("hub.json"),
       lazy: true,
       idleMs: 100000,
-      keepRecent: 0,
     },
     hubSecret: "test-hub-secret",
     spawnChild() {
@@ -721,7 +537,6 @@ void test("chat schedules pre-start a lazy box at boot", async (t) => {
       configPath: idleFixture.path("hub.json"),
       lazy: true,
       idleMs: 100000,
-      keepRecent: 0,
     },
     hubSecret: "test-hub-secret",
     spawnChild() {

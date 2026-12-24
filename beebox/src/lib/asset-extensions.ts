@@ -4,11 +4,11 @@
  *
  * One list, several renderings. It previously lived in
  * `core/commands/attachments-gitignore.ts`, which made it look like a
- * gitignore detail; it is really the definition of asset identity, and it now
- * feeds both the `.gitignore` patterns and the git-annex `annex.largefiles`
- * expression. Keeping the renderers together is the point: a split between
- * "what git skips" and "what gets annexed" is exactly the drift that let 41 MB
- * `page.frozen` snapshots into box history before 2026-07-19.
+ * gitignore detail; it is really the definition of asset identity, and it feeds
+ * the git-annex `annex.largefiles` expression and attributes. Keeping the
+ * renderers together is the point: a split between lists of asset extensions is
+ * the drift that let 41 MB `page.frozen` snapshots into box history before
+ * 2026-07-19.
  */
 
 /**
@@ -70,11 +70,6 @@ export const ASSET_EXTENSIONS = [
   "odp",
   "epub",
 ];
-
-/** The `.gitignore` lines for {@link ASSET_EXTENSIONS}. */
-export function assetGitignorePatterns(): string {
-  return ASSET_EXTENSIONS.map((ext) => `**/*.attach/**/*.${ext}`).join("\n");
-}
 
 /**
  * {@link ASSET_EXTENSIONS} as a git-annex `annex.largefiles` expression — which

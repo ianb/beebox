@@ -14,7 +14,7 @@ import * as path from "node:path";
 import { execa } from "execa";
 
 import { errnoCode } from "../../beebox/src/shared/error-guards.js";
-import { asciiSlug } from "../../beebox/src/shared/ascii-slug.js";
+import { asciiSlug } from "../../beebox/src/shared/markdoc-config/heading-ids.js";
 import type { Alert } from "./schedules.js";
 import { readAllAlerts, writeAlert } from "./schedules-store.js";
 import { FILE_AFTER_MS, FILING_RETRY_MS } from "./schedules-alert-lifecycle.js";

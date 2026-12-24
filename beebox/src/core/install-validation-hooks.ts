@@ -163,7 +163,7 @@ function postCommitBlock(bbxBin: string): string {
  */
 function upsertPostCommitBlock(existing: string | null, block: string): string {
   if (existing === null) return `#!/usr/bin/env bash\n\n${block}\n`;
-  const beginIdx = (existing = existing.replace(/# >>> callback-box url-check \(managed\) >>>[\S\s]*?# <<< callback-box url-check \(managed\) <<<\n?/g, "")).indexOf(URLCHECK_BEGIN);
+  const beginIdx = existing.indexOf(URLCHECK_BEGIN);
   const endIdx = existing.indexOf(URLCHECK_END);
   if (beginIdx !== -1 && endIdx !== -1) {
     return existing.slice(0, beginIdx) + block + existing.slice(endIdx + URLCHECK_END.length);
@@ -176,7 +176,7 @@ function upsertPostCommitBlock(existing: string | null, block: string): string {
  * Marker comment so we recognize a hook we wrote vs one a user installed.
  * If a foreign pre-commit hook exists we leave it alone.
  */
-const PRE_COMMIT_MARKER = "# beebox validation hook (managed)", LEGACY_PRE_COMMIT_MARKER = "# callback-box validation hook (managed)";
+const PRE_COMMIT_MARKER = "# beebox validation hook (managed)";
 
 // `git annex init` installs this hook when the pre-commit slot is empty. It is
 // safe for us to adopt because `preCommitBody()` preserves its only behavior
@@ -415,7 +415,7 @@ export async function installValidationHooks(boxRoot: string): Promise<string[]>
       if (errnoCode(e) !== "ENOENT") throw e;
     }
 
-    const isManaged = existing !== null && [PRE_COMMIT_MARKER, LEGACY_PRE_COMMIT_MARKER].some((marker) => existing.includes(marker));
+    const isManaged = existing !== null && existing.includes(PRE_COMMIT_MARKER);
     const isGitAnnexGenerated = existing !== null && existing.replaceAll("\r\n", "\n").trimEnd() === GIT_ANNEX_PRE_COMMIT_BODY;
     const foreignHook = existing !== null && !isManaged && !isGitAnnexGenerated;
     if (foreignHook) {

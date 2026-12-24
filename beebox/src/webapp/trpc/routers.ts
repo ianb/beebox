@@ -22,7 +22,6 @@ import { cardRouter } from "./routers/card.js";
 import { schedulerRouter } from "./routers/scheduler/router.js";
 import { calendarRouter } from "./routers/calendar.js";
 import { actionsRouter } from "./routers/actions.js";
-import { commandsRouter } from "./routers/commands.js";
 import { debugLogRouter } from "./routers/debug-log.js";
 import { adminRouter } from "./routers/admin/router.js";
 import { agentsRouter } from "./routers/agents.js";
@@ -34,7 +33,6 @@ import { transcriptionRouter } from "./routers/transcription.js";
 import { ttsRouter } from "./routers/tts.js";
 import { voiceRouter } from "./routers/voice.js";
 import { landmarksRouter } from "./routers/landmarks/router.js";
-import { navRouter } from "./routers/nav.js";
 import { chatRouter } from "./routers/chat/router.js";
 import { eventsRouter } from "./routers/events.js";
 import { locationRouter } from "./routers/location.js";
@@ -75,7 +73,6 @@ const routerMembers = {
   scheduler: schedulerRouter,
   calendar: calendarRouter,
   actions: actionsRouter,
-  commands: commandsRouter,
   debugLog: debugLogRouter,
   admin: adminRouter,
   agents: agentsRouter,
@@ -87,7 +84,6 @@ const routerMembers = {
   tts: ttsRouter,
   voice: voiceRouter,
   landmarks: landmarksRouter,
-  nav: navRouter,
   chat: chatRouter,
   events: eventsRouter,
   build: buildRouter,

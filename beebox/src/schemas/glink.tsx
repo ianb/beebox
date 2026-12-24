@@ -1,8 +1,7 @@
 /**
  * Glink card schema — a pointer to a Google Drive item the box does not copy.
  *
- * The Drive sibling of `extfile`: frontmatter says what the item is and where
- * it lives; nothing is mirrored. Two ways one appears — emitted by a
+ * Frontmatter says what the item is and where it lives; nothing is mirrored. Two ways one appears — emitted by a
  * `.gfolder.card` mirror for a child with no sync handler (`origin: mirror`),
  * or created deliberately with `bbx drive link` (`origin: manual`).
  *

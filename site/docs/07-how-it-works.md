@@ -38,7 +38,7 @@ repository; that is what lets it build things and act rather than only
 answer. What this means for your data is on
 [your data and safety](10-your-data-and-safety.md).
 
-**The wakeup cycle.** A **wakeup** is one pass: preprocess inbox items, run
+**The wakeup cycle.** A **wakeup** is one pass: run
 housekeeping and any scheduled tasks, sync connected services, create a job
 for each new item, have the agent work through those jobs, then save the
 changes to your remote copy of the git history if you set one up. Between

@@ -154,7 +154,7 @@ commit trailers behind its HISTORY section.
 Review the week's changes against these rules before landing docs work: list
 the guidance sources touched since the last review
 (`git log --since=1.week --name-only -- src/core/box src/core/agent-guide
-src/core/docs-gen docs/box src/core/init-rules.ts`) and, for each, check
+src/core/docs-gen docs/box src/core/box/guidance-sync/init-rules.ts`) and, for each, check
 that the surface is a registry row of the right class and that any fact it
 adds has one home. For each row added to the agent guide's ledger
 (`src/core/agent-guide/ledger.yaml`), check that its reason still holds. A

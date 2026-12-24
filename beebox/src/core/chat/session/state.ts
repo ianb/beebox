@@ -18,9 +18,7 @@ import type { ChatImage, ChatMessage, ChatSendInput } from "./messages.js";
 import type { ChatChannel } from "../../../shared/chat-channel.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 import { isRecord } from "../../card-io.js";
-import { chatModelForEngine } from "../../../shared/chat-models.js";
 import { normalizeModelId } from "../../../shared/model-ids.js";
-import type { AgentEngine } from "../../box/config.js";
 import { composerToken } from "../../../shared/composer-tokens.js";
 
 const log = makeLog("ChatSession");
@@ -75,14 +73,6 @@ export function loadCurrentModel(boxRoot: string, modelFile: string): string | n
     log("model", `Failed to load model file: ${e}`);
   }
   return null;
-}
-
-/** Read a model override only when it belongs to the session's engine. */
-export function loadCurrentModelForEngine(
-  boxRoot: string,
-  { modelFile, engine }: { modelFile: string; engine: AgentEngine },
-): string | null {
-  return chatModelForEngine(engine, loadCurrentModel(boxRoot, modelFile));
 }
 
 /**

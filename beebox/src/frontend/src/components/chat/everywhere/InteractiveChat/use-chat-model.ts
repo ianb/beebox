@@ -79,7 +79,7 @@ export function useChatModelFeatures(opts: {
     setAgentEngine(status.engine);
     setEnabledEngines(status.enabledEngines);
     setBoxEngine(status.boxEngine);
-    setModelAvailability({ glmAvailable: status.glmAvailable, addedModels: status.addedModels });
+    setModelAvailability({ addedModels: status.addedModels });
   }, []);
 
   /**

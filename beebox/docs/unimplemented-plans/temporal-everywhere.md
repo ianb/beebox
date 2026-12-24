@@ -154,7 +154,7 @@ class would come back.
   "DOM.Iterable"]`* (the base is exported to boxes, `package.json:23`
   *`"./tsconfig.base.json": "./tsconfig.base.json"`*). Add to both.
 - **Box clock.** `src/lib/time.ts:54` *`export function getBoxTime(boxRoot?:
-  string): Date {`*, resolving `BBX_TIME`, then `../stubs.yaml`, then
+  string): Date {`*, resolving `BBX_TIME`, then
   `Date.now() + offsetMs` (`:56-71`), plus `getBoxTimeISO` (`:134-136`) and
   `boxClockShiftMs` (`:124-129`). Rebuild to return `Temporal.Instant`.
 - **Frontend box clock.** `src/frontend/src/lib/box-clock.ts:42-44`
@@ -251,7 +251,7 @@ Existing nouns keep their names. New names are marked **new**.
 - **Box-local day** — the calendar day an instant falls on in the box zone.
   Exists today as `localDay`/`boxLocalDay`; becomes `dayIn` (**new**) and
   `boxLocalDay` returning `Temporal.PlainDate`.
-- **Box clock** — the box's "now", honoring `BBX_TIME`, `stubs.yaml` and the
+- **Box clock** — the box's "now", honoring `BBX_TIME` and the
   walk clock offset (`src/lib/time.ts:4-9`). Read with `getBoxInstant`
   (**new**, replaces `getBoxTime`) and `getBoxTimeISO` (exists, same output).
 - **Wall clock** — the machine's real "now" in epoch milliseconds, for
@@ -386,8 +386,8 @@ fixture string. While the sweep runs, the remaining work for a directory is
     `getBoxTime`, do not keep it alongside. During Tracks 2–4 `getBoxTime`
     is a two-line wrapper over `getBoxInstant` so each commit typechecks;
     Track 4 migrates its last callers and deletes it.
-  - `BBX_TIME` and `stubs.yaml` `time` parse with `Temporal.Instant.from` and
-    throw `Error("BBX_TIME is not an ISO timestamp with an offset: \"…\"")`
+  - `BBX_TIME` parses with `Temporal.Instant.from` and
+    throws `Error("BBX_TIME is not an ISO timestamp with an offset: \"…\"")`
     on bad input. Today `new Date(envTime)` (`:58`) yields an Invalid Date
     that propagates silently. Every current value has `Z` (surveyed: all
     `BBX_TIME` literals in tests and scripts, and field-test `startTime`,
@@ -746,7 +746,7 @@ none
 |---|---|---|---|
 | A Node entry or spawned child misses the installer | Track 1 child tests for migration runner, box function, CLI | `ReferenceError: Temporal is not defined` on first use | Clear |
 | `isoTimestamp` drops the fraction or emits nanoseconds, so stored strings change | Track 2 round-trip test against `toISOString` output | `fractionalSecondDigits: 3` | Clear (fixture diffs) |
-| A malformed `BBX_TIME` or `stubs.yaml` time | `test/lib/time.test.ts` new case | Throws naming the variable | Clear (today: silent Invalid Date) |
+| A malformed `BBX_TIME` | `test/lib/time.test.ts` new case | Throws naming the variable | Clear (today: silent Invalid Date) |
 | `parseInstant` rejects a zone-less timestamp that `Date.parse` accepted (git, tool output, hand-edited state) | Per-site tests in Track 4 | Caller reports `null` | Clear where the caller reports; each Track 4 site decides own-written (throw) vs untrusted (`null`) |
 | `Temporal` value reaches `JSON`, tRPC, XState or `structuredClone` | Typecheck: wire types are `string`/`number`; no `z.date` | Convert at edges | Clear (`structuredClone` throws on a Temporal object) |
 | Comparing instants with `<` | n/a | `valueOf` throws `TypeError` | Clear |

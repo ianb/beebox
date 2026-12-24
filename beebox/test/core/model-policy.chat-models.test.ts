@@ -10,7 +10,7 @@ import { boxDefaultModel, liveModelState, resolveBoxModelForEngine, resolveEffec
 import { loadBoxModel, loadEnabledEngines, clearBoxConfigCache } from "../../src/core/box/config.js";
 import { writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { chatModelFileForSession, loadCurrentModel, loadCurrentModelForEngine, saveCurrentModel } from "../../src/core/chat/session/state.js";
+import { chatModelFileForSession, loadCurrentModel, saveCurrentModel } from "../../src/core/chat/session/state.js";
 import { makeTmpBox } from "../helpers/test-helpers.js";
 import { consoleLines } from "../helpers/console-lines.js";
 import type { AgentEngine } from "../../src/shared/agent-models.js";
@@ -92,9 +92,9 @@ void test("Web chats persist overrides independently by native session id.", asy
   saveCurrentModel(box.root, { modelFile: secondFile, model: "claude-opus-5" });
   t.check(
     [
-      label(loadCurrentModelForEngine(box.root, { modelFile: firstFile, engine: "codex" })),
-      label(loadCurrentModelForEngine(box.root, { modelFile: secondFile, engine: "codex" })),
-      label(loadCurrentModelForEngine(box.root, { modelFile: secondFile, engine: "claude" })),
+      label(chatModelForEngine("codex", loadCurrentModel(box.root, firstFile))),
+      label(chatModelForEngine("codex", loadCurrentModel(box.root, secondFile))),
+      label(chatModelForEngine("claude", loadCurrentModel(box.root, secondFile))),
     ],
     [
     "codex strong",

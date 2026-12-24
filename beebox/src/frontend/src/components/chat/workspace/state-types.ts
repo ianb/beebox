@@ -47,8 +47,7 @@ export type WorkspaceAction =
   | { type: "backToSplit"; pane: PaneId }
   | { type: "showChat"; pane: PaneId; viewport: Viewport }
   | { type: "restoreCards"; viewport: Viewport; pane?: PaneId }
-  | { type: "setViewport"; viewport: Viewport }
-  | { type: "restoreSnapshot"; state: WorkspaceState; viewport: Viewport };
+  | { type: "setViewport"; viewport: Viewport };
 
 export interface WorkspaceTransition {
   state: WorkspaceState;

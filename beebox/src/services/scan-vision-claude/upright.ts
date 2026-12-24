@@ -5,7 +5,7 @@
 
 import { z } from "zod";
 import { MODEL_ID } from "../../shared/model-ids.js";
-import type { BatchUsage, RawScanAnalysis } from "../../core/describe-images/gemini.js";
+import type { BatchUsage, RawScanAnalysis } from "../../core/describe-images/analysis.js";
 import type { ScanVisionResult } from "../scan-vision.js";
 import {
   runClaudeQuery,

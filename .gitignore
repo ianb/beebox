@@ -63,9 +63,6 @@ ios-app/build/
 scratch/*
 !scratch/README.md
 
-# Prompt viewer generated data (regenerate with `pnpm prompt-viewer` in
-# beebox). The size ledger (size-ledger.jsonl) and index.html are tracked.
-dev/prompts/data.json
 
 # Story-eval triage process is NOT tracked (boxholder, 2026-07-22): extraction
 # runs and triage verdicts are local working files — only OUTCOMES are

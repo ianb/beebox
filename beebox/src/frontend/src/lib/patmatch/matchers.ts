@@ -1,4 +1,3 @@
-import { UnknownSeparatorError } from "./errors";
 import { type InputWord, normalizeWord, wordsEqual } from "./tokenize";
 
 interface MatchResult {
@@ -10,7 +9,6 @@ interface MatchResult {
 export abstract class Matcher {
   constructor(public tags: Record<string, string>) {}
   abstract match(input: InputWord[]): MatchResult[];
-  abstract repr(): string;
 }
 
 export class WordMatcher extends Matcher {
@@ -32,9 +30,6 @@ export class WordMatcher extends Matcher {
       ];
     }
     return [];
-  }
-  repr() {
-    return this.word;
   }
 }
 
@@ -60,9 +55,6 @@ export class OptionalMatcher extends Matcher {
         tags: this.tags,
       },
     ];
-  }
-  repr() {
-    return `${this.matcher.repr()}?`;
   }
 }
 
@@ -93,23 +85,17 @@ export class SequenceMatcher extends Matcher {
     }
     return result;
   }
-  repr() {
-    return this.matchers.map((m) => m.repr()).join(" ");
-  }
 }
 
 interface OrMatcherOptions {
   tags: Record<string, string>;
   matchers: Matcher[];
-  separator: string;
 }
 
 export class OrMatcher extends Matcher {
   private matchers: Matcher[];
-  private separator: string;
   constructor(options: OrMatcherOptions) {
     super(options.tags);
-    this.separator = options.separator;
     this.matchers = options.matchers;
   }
   match(input: InputWord[]) {
@@ -120,14 +106,5 @@ export class OrMatcher extends Matcher {
         tags: Object.assign({}, this.tags, r.tags),
       }));
     });
-  }
-  repr() {
-    if (this.separator === "|") {
-      return `(${this.matchers.map((m) => m.repr()).join(" | ")})`;
-    } else if (this.separator === "\n") {
-      return this.matchers.map((m) => m.repr()).join("\n");
-    } else {
-      throw new UnknownSeparatorError(this.separator);
-    }
   }
 }

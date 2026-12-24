@@ -39,8 +39,7 @@
     }
   },
   "bin": {
-    "bbx": "./bin/bbx",
-    "cb": "./bin/cb"
+    "bbx": "./bin/bbx"
   },
   "files": [
     "dist",
@@ -102,21 +101,13 @@
     "perf:test-floor": "tsx src/dev/perf/test-floor/cli.ts",
     "perf:cli-start": "tsx src/dev/perf/cli-start/cli.ts",
     "perf:yaml-read": "tsx src/dev/perf/yaml-read/cli.ts",
-    "csp-digest": "tsx src/dev/csp-report/digest.ts",
-    "csp-report": "tsx src/dev/csp-report/report.ts",
     "pi-smoke": "tsx src/dev/pi-smoke.ts",
-    "gdoc-tabs-live": "tsx src/dev/gdoc-tabs-live.ts",
-    "prompt-report": "tsx src/dev/prompt-report.ts",
-    "prompt-viewer": "tsx src/dev/prompt-viewer.ts",
     "agent-context": "tsx src/dev/agent-context.ts",
-    "generate:doc-images": "tsx src/dev/generate-doc-images/generate.ts",
     "doc-graph": "tsx src/dev/doc-graph.ts > docs/doc-graph.md",
     "doc-check": "tsx src/dev/doc-check/check.ts",
     "codex-protocol": "tsx src/dev/codex-protocol.ts",
     "layout-check": "tsx src/dev/layout/check/cli/main.ts",
     "ui-check": "tsx src/dev/ui-check/check.ts",
-    "layout-move": "tsx src/dev/layout/move/cli.ts",
-    "doc-graph-html": "tsx src/dev/doc-graph-html/html.ts",
     "test:watch": "tap --watch",
     "lint:oxlint": "oxlint -f default -A no-unused-vars",
     "lint:circular": "oxlint -f default -c .oxlint-cycles.json src/"

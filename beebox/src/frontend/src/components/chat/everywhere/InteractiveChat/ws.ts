@@ -2,8 +2,7 @@
  * Realtime + session-lifecycle effects for InteractiveChat: subscribes to the
  * global event stream over the shared WebSocket (schedule-fired, chat-history,
  * chat-complete, chat-user-message, chat-features-changed, and the secondary
- * events in `handleSecondaryEvent`), syncs the URL once the chat machine
- * learns its session id, and loads the voice config on mount.
+ * events in `handleSecondaryEvent`), and loads the voice config on mount.
  * Bundled into one hook so the component body isn't dominated by the event
  * dispatcher.
  */
@@ -11,7 +10,6 @@
 import { errorMessage } from "@shared/error-guards";
 import { useEffect, useCallback, useRef } from "react";
 import { z } from "zod";
-import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useBusSubscription, type RealtimeEvent } from "../../../../hooks/useBusSubscription";
 import { useBoxConversation } from "../conversation-context/context";
 import { useDeferredResync } from "../../../../hooks/useDeferredResync";
@@ -22,7 +20,6 @@ import { getTTSClient } from "../../../../lib/audio/tts-client/client";
 import { chatMute } from "../../../../lib/audio/chat-mute";
 import { alarm } from "../../../../lib/audio/earcons";
 import { isTTSVoice } from "../../../../lib/audio/speech-parsing/parse";
-import { href, toSearch } from "../../../../lib/routing";
 import { applyFeaturesChange } from "../../InteractiveChat-helpers";
 import { fulfillLastAudioRequest } from "../../../../lib/audio/last-audio";
 import { fulfillUiScanRequest } from "./ui-scan-request-handler";
@@ -96,7 +93,6 @@ export function matchesOwnSession(sessionId: string | null, eventSessionId: stri
 
 interface SecondaryEventDeps {
   sessionId: string | null;
-  sessionInput: string;
   /** True when this tab has its own turn in flight — gates broadcast adoption. */
   isStreaming: boolean;
   send: (event: ChatEvent) => void;
@@ -146,10 +142,8 @@ function handleSecondaryEvent(event: RealtimeEvent, deps: SecondaryEventDeps): v
   }
   const lastAudio = busEventData(event, "chat-last-audio-request");
   if (lastAudio) {
-    // The box agent ran `bbx chat get-last-audio --message <id>` — answer
-    // only if this tab holds the exact recording requested (or "none"; the
-    // server waits out other tabs), tagged with this tab's own session id
-    // (null before assignment).
+    // The box agent ran `bbx chat get-last-audio --message <id>`: relay to a
+    // native shell if there is one and answer "none" for the tab itself.
     void fulfillLastAudioRequest(lastAudio.requestId, { messageId: lastAudio.messageId, sessionId });
     return;
   }
@@ -206,10 +200,7 @@ function handleSecondaryEvent(event: RealtimeEvent, deps: SecondaryEventDeps): v
 }
 
 export function useChatWs(opts: {
-  shellManaged?: boolean;
   sessionId: string | null;
-  sessionInput: string;
-  boxSlug: string | undefined;
   currentUser: { email: string } | null | undefined;
   /** This tab has a turn streaming/refreshing — gates broadcast session adoption. */
   isStreaming: boolean;
@@ -223,15 +214,11 @@ export function useChatWs(opts: {
   onCaptureStatus: (data: { stagingId: string; status: CaptureLiveStatus }) => void;
   onScreenshotRequest: (request: ScreenshotRequest) => void;
   onOpenCardRequest: (request: OpenCardRequest) => void;
-  /** Called immediately before assignment rewrites the fresh-chat URL. */
-  onSessionAssignment?: (sessionId: string) => void;
   /** Written by the two audio-review events; read by `UserMessage`'s badges. */
   audioOverlayStore: AudioOverlayStore;
 }): { connected: boolean } {
-  const { sessionId, sessionInput, boxSlug, currentUser, isStreaming, send, fetchSchedules, setChatFeatures, onTaskEvent, onTaskLevel, resyncTasks, onCaptureStatus, onScreenshotRequest, onOpenCardRequest, onSessionAssignment, audioOverlayStore } = opts;
+  const { sessionId, currentUser, isStreaming, send, fetchSchedules, setChatFeatures, onTaskEvent, onTaskLevel, resyncTasks, onCaptureStatus, onScreenshotRequest, onOpenCardRequest, audioOverlayStore } = opts;
   const ensureReservation = useBoxConversation()?.ensureReservation;
-  const navigate = useNavigate();
-  const search = useSearch({ strict: false });
   // Rate-gates reconnect-driven REFRESHes: a connect within PROMPT_SUBSCRIPTION_MS
   // of the last one (or of mount, before the first) is redundant — either this
   // mount's own bootstrap just loaded history, or the socket is flapping and
@@ -349,34 +336,10 @@ export function useChatWs(opts: {
         if (!forSession(discarded.sessionId, sessionId)) return;
         send({ type: "MESSAGE_DISCARDED", messageId: discarded.messageId });
       } else {
-        handleSecondaryEvent(event, { sessionId, sessionInput, isStreaming, send, setChatFeatures, onTaskEvent, onTaskLevel, onCaptureStatus, onScreenshotRequest, onOpenCardRequest, audioOverlayStore });
+        handleSecondaryEvent(event, { sessionId, isStreaming, send, setChatFeatures, onTaskEvent, onTaskLevel, onCaptureStatus, onScreenshotRequest, onOpenCardRequest, audioOverlayStore });
       }
-    }, [fetchSchedules, send, currentUser, sessionId, sessionInput, isStreaming, setChatFeatures, onTaskEvent, onTaskLevel, onCaptureStatus, onScreenshotRequest, onOpenCardRequest, audioOverlayStore]),
+    }, [fetchSchedules, send, currentUser, sessionId, isStreaming, setChatFeatures, onTaskEvent, onTaskLevel, onCaptureStatus, onScreenshotRequest, onOpenCardRequest, audioOverlayStore]),
   });
-
-  // Update the URL when the machine learns the assigned session id. It learns
-  // it two ways: the in-stream `system/init` (first frame of every turn,
-  // dispatched from chatMachine's streamActor as SESSION_ASSIGNED), or, when
-  // the live view dropped before that frame, a refresh that looks the accepted
-  // turn up (`events.turnSession`). The `chat-session-assigned` bus event does
-  // not reach the machine. `replace: true` so reload lands on the right
-  // session.
-  useEffect(() => {
-    if (opts.shellManaged === true) return;
-    if (sessionInput !== "new") return;
-    if (!sessionId) return;
-    onSessionAssignment?.(sessionId);
-    // Spread the previous search so a live `?card=` (and any other param)
-    // survives the id assignment — a fresh `{ session }` object would drop it.
-    // toSearch() is the sanctioned router-boundary escape hatch (see routing.ts).
-    // navigate()'s promise only rejects on a superseded/redirected
-    // navigation (not a user-facing failure) -- fire-and-forget.
-    void navigate({
-      to: href(`/${boxSlug}/chat`),
-      search: toSearch({ ...search, session: sessionId }),
-      replace: true,
-    });
-  }, [sessionInput, sessionId, navigate, boxSlug, search, onSessionAssignment, opts.shellManaged]);
 
   // Load voice config from personality on mount
   useEffect(() => {

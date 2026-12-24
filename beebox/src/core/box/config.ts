@@ -77,14 +77,6 @@ export interface BoxConfig {
    */
   googleServices?: Partial<Record<"calendar" | "gmail" | "drive", boolean>>;
   /**
-   * Extra filesystem roots this box's commentary cards may resolve `file:`
-   * hrefs under (the dev-only `/api/external` route — see
-   * `core/external-ref.ts`). The box's own root is always allowed implicitly;
-   * these are additional roots, e.g. a package source tree the box reviews.
-   * Absolute paths, with leading `~` expanded to the home directory.
-   */
-  externalRoots?: string[];
-  /**
    * Agent browsing acts as the box owner. Set on boxes BUILT for agent-driven
    * testing (test1 and its clones); absent, the browse key clears the wall and
    * is nobody. A box a person actually uses must not set this.

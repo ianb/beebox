@@ -2,7 +2,7 @@
 //
 // `src/core/secrets/guide-registry.ts` is the guidance layer secret custody named
 // and left to agents at capture time — server-owned, like the probe registry, and
-// keyed like every registry in `core/secrets/` (exact name or `family/` prefix).
+// keyed like every registry in `core/secrets/` (exact name).
 // "What it is used for" is deliberately not a field: that comes from `uses.ts`.
 
 import { test } from "tap";
@@ -45,7 +45,6 @@ void test("A guide says what the credential is and where it comes from", async (
 void test("The last step of a pasteable key's guide is always the paste itself, because...", async (t) => {
   const pasteable = listSecretGuides().filter(({ key }) => !key.endsWith("/"));
   t.check(pasteable.map(({ guide }) => guide.obtainSteps.at(-1)), [
-    "Paste it below",
     "Paste it below",
     "Paste it below",
     "Paste it below",

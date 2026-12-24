@@ -36,8 +36,7 @@
  * `scan-import-pdf.ts` (the PDF/pdf flow), `scan-import-cards.ts`
  * (photo/back/orphan/unsure card emission), and `scan-import-helpers.ts`
  * (vision batching + reconciliation). The analysis backend itself is the
- * ScanVision service (`src/services/scan-vision.ts` — Claude default,
- * Gemini opt-in).
+ * ScanVision service (`src/services/scan-vision.ts`, run on Claude).
  */
 
 import * as fs from "node:fs/promises";

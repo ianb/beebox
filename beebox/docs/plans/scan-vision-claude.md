@@ -6,6 +6,9 @@ issues: []
 ---
 # Scan vision: Claude Sonnet default, Gemini opt-in
 
+> **2026-12-23:** the Gemini backend and `BBX_SCAN_VISION` were removed. Claude
+> is the only reader of scanned pages; the text below is design history.
+
 > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory under the same base name, and `agent-doctest` is now `tap-check/` (`@ianbicking/tap-check`). See `beebox/docs/implemented-plans/retire-doctest.md`.
 
 Switch `bbx scan-import`'s photo-analysis backend from Gemini Flash (required

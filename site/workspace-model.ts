@@ -1,7 +1,7 @@
 // The static card graph: identities, canonical attachment parents and authored routes.
 import { classifyHref, resolveInternalHref } from "./links.js";
 import type { PageFrontmatter } from "./render.js";
-import { asciiSlug } from "../beebox/src/shared/ascii-slug.js";
+import { asciiSlug } from "../beebox/src/shared/markdoc-config/heading-ids.js";
 
 export interface SitePage {
   id: string;

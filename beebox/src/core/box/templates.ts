@@ -108,8 +108,8 @@ Include a session ID only when you know which session it identifies. Use
 box-relative paths such as \`/_config/box.json\` instead of machine paths.
 Commit the card with your normal work.
 
-These observations go from the agent to Bee Box developers.
-\`.feedback.card\` is the boxholder's response to something the box surfaced.
+These observations go from the agent to Bee Box developers. What the boxholder
+says about something the box surfaced belongs with that thing, not here.
 `;
 
 /** Write `content` to `filePath` only if nothing is there yet (ENOENT is the

@@ -29,14 +29,9 @@ import { GrantChoice, initialAccess } from "./access";
 
 type FormatHints = RouterOutput["secrets"]["formatHints"];
 
-/** The registry entry for a name: exact match, else the `family/` prefix. */
+/** The registry entry for a name. */
 function formatHintFor(hints: FormatHints | undefined, name: string): FormatHints[number] | null {
-  if (hints === undefined) return null;
-  return (
-    hints.find((entry) => entry.key === name) ??
-    hints.find((entry) => entry.key.endsWith("/") && name.startsWith(entry.key)) ??
-    null
-  );
+  return hints?.find((entry) => entry.key === name) ?? null;
 }
 
 /**

@@ -38,7 +38,6 @@ async function makeFixture() {
         host: "127.0.0.1",
         lazy: true,
         idleMs: 1_800_000,
-        keepRecent: 1,
         boxes: { hearth: { path: "./boxes/hearth" } },
       },
       null,
@@ -89,9 +88,9 @@ async function planRejected(args: PlanArgs): Promise<Error> {
 
 // ## Adding a new box produces a plan, and applying it writes a config the hub loads
 //
-// The unrelated top-level settings (`port`, `lazy`, `keepRecent`) survive the
+// The unrelated top-level settings (`port`, `lazy`) survive the
 // edit — the whole reason the command refuses to invent a config from scratch.
-void test("The unrelated top-level settings (port, lazy, keepRecent) survive the edit —...", async (t) => {
+void test("The unrelated top-level settings (port, lazy) survive the edit —...", async (t) => {
   const { tmp, configPath } = await makeFixture();
   const lighthouse = path.join(tmp.root, "boxes/lighthouse");
   const plan = await planOk({ configPath: configPath, slug: "lighthouse", boxPath: path.join(tmp.root, "boxes/lighthouse") });
@@ -104,8 +103,8 @@ void test("The unrelated top-level settings (port, lazy, keepRecent) survive the
   t.check(config.boxes.lighthouse?.path, path.join(tmp.root, "boxes/lighthouse"));
 
   t.check(
-    { port: config.port, host: config.host, lazy: config.lazy, idleMs: config.idleMs, keepRecent: config.keepRecent },
-    { port: 4310, host: "127.0.0.1", lazy: true, idleMs: 1_800_000, keepRecent: 1 },
+    { port: config.port, host: config.host, lazy: config.lazy, idleMs: config.idleMs },
+    { port: 4310, host: "127.0.0.1", lazy: true, idleMs: 1_800_000 },
   );
 
   // ## Re-running is a no-op, not a conflict

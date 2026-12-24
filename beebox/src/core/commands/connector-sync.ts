@@ -2,7 +2,7 @@
  * Connector sync command - Sync data with connectors.
  *
  * This is a lightweight command that only runs connector sync.
- * The full wakeup flow (preprocessing, feedback-triage, reactor inbox jobs, etc.)
+ * The full wakeup flow (housekeeping, wakeup scripts, reactor inbox jobs, etc.)
  * lives in src/cli/commands/wakeup.ts. Distinct from `bbx triage` (the
  * triage-pipeline stage; see docs/triage.md).
  */

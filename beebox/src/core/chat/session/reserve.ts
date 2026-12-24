@@ -164,13 +164,6 @@ export class ChatReservationStore {
     }
     return newest === null ? null : newest.sessionId;
   }
-
-  /** Reserved ids, newest first — the per-chat prewarm's candidate list. */
-  ids(): string[] {
-    return [...this.records.values()]
-      .toSorted((a, b) => b.createdAt - a.createdAt)
-      .map((record) => record.sessionId);
-  }
 }
 
 /**

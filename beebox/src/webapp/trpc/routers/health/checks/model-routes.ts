@@ -76,8 +76,6 @@ export async function modelRoutesCheck(boxRoot: string): Promise<HealthCheck[]> 
   } else {
     lines.push(`HQ transcription (${hqService}) → Mistral only; OpenRouter cannot serve Voxtral`);
   }
-  // TODO(env-migration): long-tail feature-gate var, direct read per src/lib/env.ts.
-  if (process.env["BBX_SCAN_VISION"] === "gemini") routes.push(["scan vision", hasGemini]);
   // Speech is a chosen backend, not a fallback: neither backend routes
   // through OpenRouter, so this states the fact rather than which key won.
   const ttsBackend = (await loadTtsConfig(boxRoot)).backend;
@@ -95,20 +93,18 @@ export async function modelRoutesCheck(boxRoot: string): Promise<HealthCheck[]> 
 }
 
 /**
- * Gemini reachability — the model behind audio questions (ask-about-audio),
- * Gemini speech when the box's TTS backend is set to it, and scan-import's
- * opt-in Gemini backend (`BBX_SCAN_VISION=gemini`; scan-import defaults to the
- * Claude backend, which needs no extra key).
+ * Gemini reachability — the model behind audio questions (ask-about-audio) and
+ * Gemini speech when the box's TTS backend is set to it.
  *
  * This asks whether the model is REACHABLE, not whether one particular
  * credential exists, because the callers do the same: with no `gemini` key
- * audio questions and scan vision fall through to OpenRouter
- * (`core/openrouter.ts`). Reporting "audio questions will not work" on a box
- * that answers them perfectly well would be a check that lies. Speech is the
- * exception: it takes the `gemini` key or nothing (`core/tts/resolve.ts`), so
- * a box set to speak with Gemini and holding no `gemini` key fails here. (HQ
- * transcription with Gemini needs it too; `hqTranscriptionCheck` covers that.)
- * `model-routes` says which way the rest is reached.
+ * audio questions fall through to OpenRouter (`core/openrouter.ts`). Reporting
+ * "audio questions will not work" on a box that answers them perfectly well
+ * would be a check that lies. Speech is the exception: it takes the `gemini`
+ * key or nothing (`core/tts/resolve.ts`), so a box set to speak with Gemini and
+ * holding no `gemini` key fails here. (HQ transcription with Gemini needs it
+ * too; `hqTranscriptionCheck` covers that.) `model-routes` says which way the
+ * rest is reached.
  */
 export async function geminiKeyCheck(boxRoot: string): Promise<HealthCheck> {
   const direct = await hasServerKey(boxRoot, GEMINI_SECRET_NAME);
@@ -123,19 +119,15 @@ export async function geminiKeyCheck(boxRoot: string): Promise<HealthCheck> {
   }
   // The same preference as `routeVia`: the direct key, else OpenRouter.
   const route = direct ? "direct" : (await hasServerKey(boxRoot, OPENROUTER_SECRET_NAME)) ? "openrouter" : null;
-  // TODO(env-migration): long-tail feature-gate var, direct read per src/lib/env.ts.
-  const geminiSelected = process.env["BBX_SCAN_VISION"] === "gemini";
   const message =
     route !== null
       ? route === "direct"
         ? "Gemini API key configured"
-        : "No Gemini key — audio questions and the Gemini scan backend go through OpenRouter"
-      : geminiSelected
-        ? 'BBX_SCAN_VISION=gemini but no key reaches the model — scan-import will fail. Grant the "gemini" or "openrouter" secret to this box'
-        : 'No key reaches Gemini (optional) — audio questions will not work; scan-import uses the Claude backend by default. Grant the "gemini" or "openrouter" secret to change that';
+        : "No Gemini key — audio questions go through OpenRouter"
+      : 'No key reaches Gemini (optional) — audio questions will not work. Grant the "gemini" or "openrouter" secret to change that';
   return {
     name: "gemini-api-key",
-    ok: route !== null || !geminiSelected,
+    ok: true,
     message,
     severity: "warning",
   };

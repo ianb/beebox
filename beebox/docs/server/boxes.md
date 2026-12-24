@@ -22,8 +22,8 @@ deployment (`box.example.com`) rather than something every hub needs.
   and the hub only routes (`src/hub/AGENTS.md`, "A unit host");
   `bbx engine hub add-box --socket` writes such an entry. Without a socket
   the hub spawns and idle-stops each box's `bbx serve` child itself
-  (`lazy`/`idleMs`/`keepRecent`), which is how the dev router
-  (`workstreams-app/src/router/lifecycle.ts`) serves worktrees; those three
+  (`lazy`/`idleMs`), which is how the dev router
+  (`workstreams-app/src/router/lifecycle.ts`) serves worktrees; those two
   settings are refused on a socket entry.
   See `src/hub/config.ts` for the schema. The hub does **not** hot-reload
   this file — adding or removing a box entry needs a hub restart (SIGHUP
@@ -140,9 +140,8 @@ from. The one exception is Google OAuth tokens, which the box rewrites as it
 refreshes them, so they stay out of the store. On the server each box keeps its
 token in its own home, `/var/lib/beebox/<box>/.config/beebox/google-tokens.json`;
 a per-box `google.secret.json` is still read when that file is absent.
-`bbx health` flags any stray file it finds. Don't create new ones — move
-a machine's existing files into the store once with `bbx secrets migrate`
-(`--dry-run` prints the plan first), then delete the originals.
+`bbx health` flags any stray file it finds. Don't create new ones — store
+the key with `bbx secrets set`, grant it to the box, then delete the file.
 
 ## One command: `add-box.sh`
 
@@ -252,8 +251,8 @@ access"**, without which the box fetches but never pushes.
 
 That last part matters more than it looks: a box with no usable push credential
 works in every visible way — it serves, agents run, commits land locally — and
-simply never reaches its remote, with nothing saying so. Admin → Backup reports
-the symptom per box (see `src/core/box/backup-status.ts`).
+simply never reaches its remote, with nothing saying so. To check a box, run
+`git -C <box> status -sb` on the server and read the ahead count.
 
 On `--create`, where `gh` is already authenticated and already making the repo,
 the key is registered automatically with write access. It is **sticky**: the

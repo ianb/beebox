@@ -31,15 +31,6 @@ class GitignoreReadError extends Error {
   }
 }
 
-/**
- * Marker that scopes the auto-appended asset block in `.gitignore`.
- * Lets us detect "already present" idempotently and (in the future) update
- * the block if we change the extension list.
- */
-
-
-
-
 const UNIGNORE_BLOCK_MARKER = "# bbx-assets (managed by bbx attachments unignore)";
 
 /**
@@ -262,10 +253,5 @@ async function runUnignore(ctx: CommandContext): Promise<CommandResult> {
   }
   return { success: true, data: { changed: outcome.changed } };
 }
-
-/** Tracked-but-now-ignored files, partitioned by whether they're assets. */
-
-
-
 
 export { runUnignore };

@@ -24,7 +24,7 @@ import { notificationHealthChecks } from "../../../src/core/notification/health.
 
 const PUSH_STORE_DIR = path.join(os.tmpdir(), `bbx-notify-fake-${process.pid}-${Date.now()}`);
 process.env.BBX_PUSH_STORE_DIR = PUSH_STORE_DIR;
-const ENV = ["BBX_NOTIFY_FAKE", "BBX_PUSH_FAKE", "BBX_APNS_KEY_PATH", "BBX_APNS_KEY_ID", "BBX_APNS_TEAM_ID", "BBX_APNS_BUNDLE_ID", "BBX_VAPID_PUBLIC_KEY", "BBX_VAPID_PRIVATE_KEY"];
+const ENV = ["BBX_NOTIFY_FAKE", "BBX_APNS_KEY_PATH", "BBX_APNS_KEY_ID", "BBX_APNS_TEAM_ID", "BBX_APNS_BUNDLE_ID", "BBX_VAPID_PUBLIC_KEY", "BBX_VAPID_PRIVATE_KEY"];
 for (const name of ENV) delete process.env[name];
 
 const NOW = new Date("2026-09-26T12:00:00Z");
@@ -154,29 +154,4 @@ web-push sent: fake`);
     },
     { name: "notifications-fake", ok: true, message: "Notifications on this box send for real", severity: "warning" },
   ]);
-});
-
-// ## `BBX_PUSH_FAKE` still works for one release
-//
-// The old web-push-only switch is read as an alias, with a warning to rename it.
-void test("The old web-push-only switch is read as an alias, with a warning to rename it.", async (t) => {
-  t.teardown(async () => {
-    try {
-      await box.cleanup();
-      await fs.rm(PUSH_STORE_DIR, { recursive: true, force: true });
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  const box = await makeTmpBox({ git: true });
-  process.env.BBX_PUSH_FAKE = "1";
-  const warnings: string[] = [];
-  const origWarn = console.warn;
-  console.warn = (...args) => { warnings.push(args.join(" ")); };
-  await notifyBoxholder(box.root, { intent: intent("loud"), now: NOW });
-  console.warn = origWarn;
-  delete process.env.BBX_PUSH_FAKE;
-  await t.checkText([await logged(box), warnings.filter((w) => w.includes("BBX_PUSH_FAKE")).length].join("\n"), `apns sent: fake
-web-push sent: fake
-1`);
 });

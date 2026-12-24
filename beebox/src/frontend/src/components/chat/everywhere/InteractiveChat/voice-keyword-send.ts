@@ -2,7 +2,6 @@ import { captureVoiceSend } from "../../conversation/capture-voice-send";
 import { SendCanceledError, SPOKEN_WAIT_LIMIT_MS, toastRefusedSend, UploadsOutlastSendError, type WaitForUploads } from "../../conversation/send-wait";
 import type { EmissionDispatch } from "../../conversation/use-bound-emission/hook";
 import type { ComposerEvent } from "../../../../machines/composerMachine";
-import { markVoiceAudioAbsent } from "../../../../lib/audio/last-audio";
 import { sendSound, tick } from "../../../../lib/audio/earcons";
 import { awaitHq } from "../../../../lib/audio/await-hq";
 import { HQ_WAIT_BUDGET_MS, hqStatusLine, type HqWaitOutcome } from "../../../../lib/audio/hq-wait";
@@ -168,10 +167,6 @@ function dispatchVoice(dispatch: EmissionDispatch, emission: Emission): void {
     dispatch.release();
     toastError("Voice message kept for recovery", { cause: error });
   });
-  // The recording lives on the box now, not in this tab. Until
-  // `get-last-audio` reads staged recordings (Track 5), answer "none" for
-  // this message rather than an older message's audio.
-  markVoiceAudioAbsent(emission.id);
 }
 
 /** After the send: a permanent HQ failure shows its persistent notice. */

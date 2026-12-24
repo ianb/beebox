@@ -4,7 +4,6 @@
  *
  * Walks the project's .md files, extracts cross-references, and emits a
  * report highlighting issues (orphans, broken links) plus a full inventory.
- * The HTML showcase variant lives in doc-graph-html.ts.
  *
  * Usage: pnpm doc-graph
  */

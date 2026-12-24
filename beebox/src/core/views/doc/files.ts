@@ -231,7 +231,9 @@ import { atomColor } from "@/src/lib/chem";
 import elements from "@/src/lib/elements.json";
 \`\`\`
 
-Each import is bundled into the view, and the view picks up an edit to an imported file. \`@/\` works in views and figures, which the engine bundles; not in schemas or tricks.`;
+Each import is bundled into the view, and the view picks up an edit to an imported file. \`@/\` works in views and figures, which the engine bundles; not in schemas or tricks.
+
+**Libraries.** The browser blocks a view that loads a script or stylesheet from another site (a CDN) or calls \`eval\` or \`new Function\`. Save the library's file as \`src/lib/<name>.cjs\` (\`.js\` if it is an ES module) and import it. Import one that needs \`window\` inside an effect: \`const { default: L } = await import("@/src/lib/leaflet.cjs")\`. Images from other sites do load.`;
 
 export const datesSection = `### Dates
 

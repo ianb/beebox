@@ -355,7 +355,6 @@ export async function installSchedules(boxRoot: string): Promise<string[]> {
       ...(sched.cron && { cron: sched.cron }),
       ...(sched.notBefore && { notBefore: sched.notBefore }),
       ...(sched.onWakeup && { onWakeup: sched.onWakeup }),
-      ...(sched.createAfterSuccess && { createAfterSuccess: sched.createAfterSuccess }),
       ...(sched.lockGroup && { lockGroup: sched.lockGroup }),
       ...(sched.timeout && { timeout: sched.timeout }),
       ...(sched.enabled === false && { enabled: false }),

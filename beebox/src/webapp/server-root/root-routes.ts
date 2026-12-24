@@ -24,7 +24,7 @@ import { hubMetaReadsEnabled, readHubMeta } from "../../core/hub-meta.js";
 import { stampBoxIdentity, documentBoxSlug } from "./index-html.js";
 import { loginRedirect } from "../base-prefix.js";
 import type { BoxSpec } from "../server-types.js";
-import { buildCspPolicy, reportingEndpointsHeader, type CspMode } from "../../lib/csp.js";
+import { buildCspPolicy } from "../../lib/csp.js";
 import { verifyMobileRequest } from "../../core/mobile/request-auth.js";
 import { verifyBrowseKey } from "../../core/browse-key.js";
 import type { CardSymbolData } from "../../shared/card-symbol.js";
@@ -92,32 +92,20 @@ export function registerChromeExtensionCors(server: FastifyInstance): void {
 }
 
 /**
- * Attach the Content-Security-Policy (Report-Only) and its companion
- * `Reporting-Endpoints` header to HTML document responses. Only documents carry
- * a CSP, so the hook keys on `text/html` and leaves API/asset/script responses
- * alone. It also yields to any route that already set a CSP — notably the frozen
- * captured-page route's strict `sandbox` policy — so that stays authoritative.
- *
- * `mode` selects the strict (prod) or relaxed (dev) script/style directives; in
- * practice prod is the only place Fastify serves HTML, but the param keeps the
- * choice explicit and testable. Report-Only never blocks a resource — promotion
- * to the enforcing header is a separate, gated step.
+ * Attach the enforced Content-Security-Policy to HTML document responses.
+ * Only documents carry a CSP, so the hook keys on `text/html` and leaves
+ * API/asset/script responses alone. It also yields to any route that already set
+ * a CSP — notably the frozen captured-page route's strict `sandbox` policy — so
+ * that stays authoritative. Fastify serves the built frontend, so it always uses
+ * the production policy.
  */
-export function registerCspReportingHeaders(
-  server: FastifyInstance,
-  { mode, reportPath }: { mode: CspMode; reportPath: string },
-): void {
-  const policy = buildCspPolicy({ mode, reportPath });
-  const reportingEndpoints = reportingEndpointsHeader({ reportPath });
+export function registerCspHeader(server: FastifyInstance): void {
+  const policy = buildCspPolicy({ mode: "prod" });
   // eslint-disable-next-line max-params -- Fastify onSend hook requires 4 params
   server.addHook("onSend", (_request, reply, payload, done) => {
     const contentType = String(reply.getHeader("content-type") ?? "");
-    const alreadyHasCsp =
-      reply.getHeader("content-security-policy") !== undefined ||
-      reply.getHeader("content-security-policy-report-only") !== undefined;
-    if (contentType.includes("text/html") && !alreadyHasCsp) {
-      reply.header("Content-Security-Policy-Report-Only", policy);
-      reply.header("Reporting-Endpoints", reportingEndpoints);
+    if (contentType.includes("text/html") && reply.getHeader("content-security-policy") === undefined) {
+      reply.header("Content-Security-Policy", policy);
     }
     done(null, payload);
   });
