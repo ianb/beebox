@@ -38,7 +38,8 @@ server, so the outer boundary is the same as for the other engines
 **Accounts, per connector, all optional.** A Google account, plus signing in
 with it and a one-time setup, for Gmail, Calendar, and Drive; the
 documentation calls that setup the hardest part of installing today. A transcription vendor key (Mistral, OpenAI, or Deepgram) for
-voice. A Cloudflare account for publishing. A git remote if you want the box
+voice; the default for the transcript made after you finish speaking needs an
+OpenAI or OpenRouter key, and other vendors are a setting. A Cloudflare account for publishing. A git remote if you want the box
 pushed off the machine. A place to keep encrypted backups (an SFTP server, an
 S3-compatible bucket, Backblaze B2, or a local directory) if you want them; the
 box makes none until you set one up ([backups](install/backups.md)). Photos and typing need none of

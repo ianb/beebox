@@ -8,7 +8,9 @@ version control with git. There is no cloud service holding it. If you
 configure a remote copy of that history, each wakeup pass pushes the box's
 full history there. Encrypted backups, if you set them up, go to a destination
 you pick (see "What leaves the machine"). Credentials are kept in a machine-level store outside
-every box, and a box holds a grant to the ones you allow it to use.
+every box, and a box holds a grant to the ones you allow it to use. Saving a key
+in the web app grants it to that box at once, and you choose whether only the
+box's built-in features may use it or the agent's own code may too.
 
 **What the agent may do.** The agent that runs a box (Claude Code, Codex, or pi)
 has full permissions: nothing restricts it to a fixed list of allowed
@@ -96,7 +98,11 @@ through the card interface, cards themselves. Because the agent can be
 steered by outside text (see prompt injection above), a poisoned input could
 lead it to write a hostile view that acts with your abilities when you open it.
 The project's security review accepted this on 2026-11-13, with no block and no
-iframes yet, and lists it as a high priority to revisit.
+iframes yet, and lists it as a high priority to revisit. Since 23 December 2026
+the browser also enforces a content policy on the app's pages: it refuses
+scripts from other websites and limits which addresses a page can connect to.
+It still lets a page load an image from any secure address, so it is not a
+barrier that keeps a hostile view from sending data out.
 
 **Calls.** A voice or video call in a shared chat sends audio and video
 directly between the members' browsers, through a relay when no direct path

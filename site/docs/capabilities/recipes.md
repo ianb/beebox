@@ -10,8 +10,15 @@ box. A recipe is a card with a structured body the recipe view understands.
 
 **What it does for you**
 
-- Scales every ingredient amount to a batch size you choose, from a single
-  serving count marked in the card.
+- Scales ingredient amounts by a fixed step, or from how much of a main
+  ingredient you have on hand, rounded to what a kitchen can measure. An amount
+  it cannot scale stays as written and is marked so.
+- Keeps your place while you cook. Tapping a step or operation marks it done and
+  highlights what comes next; every open copy of the card shows the same marks,
+  which are gone the next day and are not saved in the box's history.
+- Offers a table layout for a recipe that has its operations marked: a row for
+  each ingredient and a box for each thing done to them. It also shows a "before
+  you start" line, such as the oven temperature and the pan.
 - Numbers steps automatically and keeps substitutions attached to the
   ingredient or step they apply to, instead of buried in prose.
 - Links to a sub-recipe (a sauce inside a larger dish) so it can be reused
@@ -29,7 +36,7 @@ it capture from a web page or photo. Recipes are an optional add-on (a **plugin*
 **How it works, briefly**
 
 A recipe card's body uses a small set of markup tags (a serving-size yield,
-per-ingredient amounts, steps, substitutions, sub-recipe links) that the
+per-ingredient amounts, steps, operations, substitutions, sub-recipe links) that the
 recipe view reads to display and scale the recipe. Those tags are valid only
 in recipe cards. Recipes are stored in the
 box (under `_content/recipes/`, for the curious); the agent files and
