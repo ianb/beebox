@@ -48,9 +48,8 @@ async function assertMainCheckout(): Promise<void> {
   const mainRoot = path.dirname(common);
   if (path.resolve(mainRoot) === path.resolve(REPO_ROOT)) return;
   if (DRY_RUN) {
-    // The same exemption `refuseRunHere` gives a dry run: it reads the same
-    // evidence, writes nothing, and rehearsing from a worktree is how this
-    // schedule was written in the first place.
+    // A dry run reads the same evidence and writes nothing, and rehearsing from
+    // a worktree is how this schedule was written in the first place.
     process.stdout.write(`[full-suite] dry run from a worktree; a real run would refuse (main checkout: ${mainRoot}).\n`);
     return;
   }
@@ -126,7 +125,6 @@ async function markComplete(input: { batch: Batch; runs: SuiteRun[] }): Promise<
       emptyFileset: hashFileset([]),
     }),
     ranFiles: [],
-    implicatedFiles: [],
     paths: ledgerPaths(gitCommonDir(REPO_ROOT)),
   });
 }

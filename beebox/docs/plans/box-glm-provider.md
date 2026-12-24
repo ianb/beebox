@@ -8,7 +8,8 @@ issues:
 # Box-side GLM: Z.ai models on the claude engine
 
 > **2026-12-23:** GLM support was removed from beebox (the `glm` secret, the
-> model ids and the picker rows). The text below is design history.
+> model ids and the picker rows), and from the session launcher in `bin/`
+> (`glm-provider.sh`). The text below is design history.
 
 > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory under the same base name, and `agent-doctest` is now `tap-check/` (`@ianbicking/tap-check`). See `beebox/docs/implemented-plans/retire-doctest.md`.
 

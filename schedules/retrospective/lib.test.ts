@@ -55,7 +55,7 @@ test("isEscapedBug: production provenance or a bug label; the bugs category alon
 
 test("isPreventionPath: tests, checks, lint rules", () => {
   for (const file of ["beebox/test/a.ts", "bin/test/x.test.ts", "schedules/foo/lib.test.ts", "schedules/manual-tests/check",
-    "bin/path-leak-check.ts", "personal-vibe-check/rules/no-x.ts", "security/opengrep/rules/a.yaml"]) {
+    "bin/path-leak-check.ts", "personal-vibe-check/rules/no-x.ts"]) {
     assert.equal(isPreventionPath(file), true, file);
   }
   for (const file of ["beebox/src/a.ts", "issues/bugs/a.md", "beebox/docs/testing.md", "bin/contest.ts"]) {

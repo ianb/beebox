@@ -79,7 +79,6 @@ function handleUserMessage(ctx: ScanContext, ev: { r: Rollout; text: string; id:
   if (first) recordBriefing(ctx, { text: text.replaceAll(/(?:^|\s)\$[a-z][\w:-]*/gi, " "), source: "codex", session: r.session, ts, via: launched ? "launch" : "human-first" });
   if (launched) return;
   if (text.length > 1500) return;
-  ctx.stats.humanTurns.codex.add(r.session);
   ctx.stats.labelled({ table: "human", labels: matchingLabels(text, HUMAN_PATTERNS), source: "codex", session: r.session });
 }
 
@@ -105,7 +104,6 @@ function handleToolCall(ctx: ScanContext, ev: { r: Rollout; p: Json; ts: string 
 function handleOutput(ctx: ScanContext, ev: { r: Rollout; p: Json }): void {
   const out = typeof ev.p.output === "string" ? ev.p.output : textOf(ev.p.output);
   if (!FAILED_OUTPUT.test(out) || !ctx.stats.firstSighting(`cout:${str(ev.p.call_id)}`)) return;
-  ctx.stats.failedResults.codex.add(ev.r.session);
   ctx.stats.labelled({ table: "failure", labels: matchingLabels(out.slice(0, 4000), FAILURE_PATTERNS), source: "codex", session: ev.r.session });
 }
 

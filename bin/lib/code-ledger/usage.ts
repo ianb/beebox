@@ -1,5 +1,5 @@
 /**
- * Reduce the raw counts from `collect-box-usage.py` to what may be public:
+ * Reduce the raw box usage counts to what may be public:
  * only surfaces that exist in this repository, as totals and box counts. Names
  * a box invented (its own tricks, views, card types) never pass.
  */
@@ -14,7 +14,7 @@ export const rawUsageSchema = z.object({
   access: z
     .object({
       calls: z.record(z.string(), z.number()),
-      /** Successful requests per route pattern, from `collect-route-usage.py`. */
+      /** Successful requests per route pattern. */
       routes: z.record(z.string(), z.number()),
       first: z.string(),
       until: z.string(),

@@ -85,11 +85,10 @@ void test("A manifest without prose shows the title and the page only.", async (
   );
 });
 
-// A store exhibit carries the "Reply in the session" button and the Comment
-// control; a committed app carries neither, because it belongs to no workstream:
-// no session to bring forward, nobody to send a comment to. The composer renders
-// only once commenting is on and text is selected.
-void test("A store exhibit carries the \"Reply in the session\" button and the Comment con...", async (t) => {
+// A store exhibit carries the "Reply in the session" button; a committed app
+// does not, because it belongs to no workstream and has no session to bring
+// forward.
+void test("A store exhibit carries the \"Reply in the session\" button", async (t) => {
   const store = render(boot({}));
   const committed = render(boot({
     scope: "apps/threshold-tuner",
@@ -101,20 +100,13 @@ void test("A store exhibit carries the \"Reply in the session\" button and the C
       appButton: committed.includes("Reply in the session"),
       // The refusal (and its link to the dashboard) renders only after a click.
       idleRefusal: store.includes("Open the workstream list"),
-      storeComment: store.includes(">Comment</button>"),
-      appComment: committed.includes(">Comment</button>"),
-      idleComposer: store.includes("What about it?"),
-      // The title sits inside the commentable content, below the controls.
-      controlsBeforeTitle: store.indexOf(">Comment</button>") < store.indexOf("Threshold tuner"),
+      buttonBeforeTitle: store.indexOf("Reply in the session") < store.indexOf("Threshold tuner"),
     },
     {
     storeButton: true,
     appButton: false,
     idleRefusal: false,
-    storeComment: true,
-    appComment: false,
-    idleComposer: false,
-    controlsBeforeTitle: true,
+    buttonBeforeTitle: true,
   },
   );
 });
@@ -162,26 +154,20 @@ void test("The default renderer wraps each image figure in a button that opens t
 
 // ## The control bar for a raw page
 //
-// A raw `index.html` page that references `/controls.ts` gets the same two
-// controls the container shows, in one strip: Reply in the session first, then
-// Comment. Nothing else of the container comes with it.
-void test("A raw index.html page that references /controls.ts gets the same two controls...", async (t) => {
+// A raw `index.html` page that references `/controls.ts` gets the same Reply in
+// the session button the container shows. Nothing else of the container comes
+// with it.
+void test("A raw index.html page that references /controls.ts gets the Reply in the session button", async (t) => {
   const { ControlBar } = await import("../../../src/frontend/exhibits/controls/ControlBar.js");
 
-  const bar = renderToStaticMarkup(
-    createElement(ControlBar, { scope: "logo-bakeoff/round-3", contentRef: { current: null } }),
-  );
+  const bar = renderToStaticMarkup(createElement(ControlBar, { scope: "logo-bakeoff/round-3" }));
   t.check(
     {
       reply: bar.includes("Reply in the session"),
-      comment: bar.includes(">Comment</button>"),
-      replyFirst: bar.indexOf("Reply in the session") < bar.indexOf(">Comment</button>"),
       noBreadcrumb: !bar.includes("←"),
     },
     {
     reply: true,
-    comment: true,
-    replyFirst: true,
     noBreadcrumb: true,
   },
   );

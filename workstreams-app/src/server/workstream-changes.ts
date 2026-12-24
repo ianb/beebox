@@ -1,16 +1,8 @@
 // Which workstreams have touched which files — the cross-workstream lens
 // (plan:general-browser, Track 3a).
 //
-// One piece of data, read in both directions:
-//
-//   file      -> workstreams   "changed in: scanner-ingest, dev-comments",
-//                              so you learn it from the FILE rather than from
-//                              a merge conflict.
-//   workstream -> files        the `?workstream=` filter, without the browser
-//                              becoming a per-workstream browser.
-//
-// It also feeds the comment routing ladder (document-comments.md, Track 4a):
-// exactly one modifying workstream is inferred, several take the most recent.
+// Read from the file: "changed in: scanner-ingest, mac-app", so you learn it
+// from the FILE rather than from a merge conflict.
 //
 // THREE SOURCES, matching issue-overlay.ts, because "changed" has to include
 // work in progress — a branch's committed diff alone would miss what someone is
@@ -23,18 +15,16 @@
 
 import { execa } from "execa";
 
-/** What a scan found, in both directions plus what it could not answer. */
+/** What a scan found, plus what it could not answer. */
 export interface WorkstreamChanges {
   /** Repository-relative path -> the workstreams that changed it. */
   byPath: Map<string, string[]>;
-  /** Workstream -> the paths it changed. */
-  byWorkstream: Map<string, string[]>;
   /** Workstreams whose diff could not be read, with the reason. */
   unavailable: Map<string, string>;
 }
 
 export function emptyChanges(): WorkstreamChanges {
-  return { byPath: new Map(), byWorkstream: new Map(), unavailable: new Map() };
+  return { byPath: new Map(), unavailable: new Map() };
 }
 
 function splitZ(stdout: string): string[] {
@@ -89,7 +79,6 @@ export async function collectWorkstreamChanges(
       continue;
     }
     const unique = [...new Set(scan.paths)].toSorted();
-    result.byWorkstream.set(scan.name, unique);
     for (const relPath of unique) {
       result.byPath.set(relPath, [...(result.byPath.get(relPath) ?? []), scan.name]);
     }

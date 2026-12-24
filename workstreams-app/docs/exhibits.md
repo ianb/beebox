@@ -112,24 +112,21 @@ interaction writes through the client below.
 
 ### Controls on a raw page
 
-A raw `index.html` page gets the same Reply and Comment controls as the
+A raw `index.html` page gets the same Reply in the session button as the
 container by referencing one module:
 
 ```html
 <script type="module" src="/controls.ts"></script>
 ```
 
-The bar is fixed to the bottom of the window, 48px tall when idle, and grows
-upward when the composer opens. Leave `padding-bottom: 48px` on the page's
+The bar is fixed to the bottom of the window and is 48px tall. A refusal
+message can make it taller. Leave `padding-bottom: 48px` on the page's
 scrolling element so the bar never covers the last line, and keep the page's
 own fixed elements out of the bottom 48px: the bar sits above everything. The
 bar renders in a shadow root with its own stylesheet, so the page's styles and
-the bar's do not touch; the page itself is not edited. Commenting reads
-selections in ordinary text in the page's body (not inside an iframe or a
-shadow root), and the heading above a selection is the nearest `h1`–`h6`
-before it in document order. A committed app under `apps/` gets no bar (it has
-no workstream to route a comment to); a page without the line is served
-exactly as before.
+the bar's do not touch; the page itself is not edited. A committed app under
+`apps/` gets no bar (it has no workstream session); a page without the line is
+served exactly as before.
 
 Page *source* is never served as content: `.ts`/`.tsx`/`.jsx` requests are
 refused, and paths cannot leave the exhibit directory.
@@ -185,8 +182,8 @@ app list.
 
 The exhibits surface is a second origin on `http://127.0.0.1:<EXHIBITS_PORT>/`
 (default 3230), loopback only, and the router does not proxy it. It is not the
-workstreams origin: pages here script freely and hold two narrow authorities,
-the focus route and the comment routes ([Comments](#comments)).
+workstreams origin: pages here script freely and hold one narrow authority,
+the focus route.
 
 A request needs the machine-scoped token, once, as `?token=<t>`; the origin
 exchanges it for a session cookie and redirects to the clean URL. The token is
@@ -205,44 +202,11 @@ this origin need do nothing: their own `fetch` carries the right `Origin`.
 The focus route is `POST /api/<ws>/<exhibit>/focus`, with no body. It runs
 `bin/workstreams focus <ws>` and brings that workstream's live terminal tab
 forward. It answers 204, or 409 `{ message, detail }` when there is no live
-session (`detail` is the CLI's last stderr line). Granted 2026-10-10, with the
-comment routes. It cannot resume, close, or archive a workstream and takes no
+session (`detail` is the CLI's last stderr line). It cannot resume, close, or archive a workstream and takes no
 text. The `Origin` check keeps other origins out but
 cannot tell a click from a page's own script, so an agent-written page can
 trigger it. The container button and the raw page's control bar use it; a raw
 page may also call the route itself.
-
-## Comments
-
-A person reading an exhibit can leave a remark on it, typed or spoken, from
-the page: the **Comment** control above the title turns commenting on; a
-selection anywhere in the title, prose, or page opens a composer carrying the
-selected text and the nearest heading above it, and "comment on the whole
-exhibit" opens one with no selection. **Speak** records a short dictation and
-transcribes it into the box (it needs `BBX_OPENAI_API_KEY` in the app's
-environment; without it the page says so and the remark can still be typed).
-
-The remark goes to the same store as document comments, addressed to the
-exhibit's workstream (`main` for a main-checkout exhibit). Read it as you read
-any comment at pickup:
-
-```bash
-bin/comments list --workstream <workstream>
-bin/comments show exhibit:<workstream>/<exhibit>
-bin/comments clear exhibit:<workstream>/<exhibit> [--id <id>]
-```
-
-`exhibit:<workstream>/<exhibit>` is the address `bin/comments` prints and
-accepts for an exhibit wherever it takes a path. Nothing is read back on the
-page: a comment is a message, and the agent clears it.
-
-The control appears on the default and `index.tsx` tiers, which the container
-renders, and on a raw `index.html` page that opts into the control bar
-("Controls on a raw page" above). A raw page may also call the routes directly: `POST /api/<ws>/<exhibit>/comments` with
-`{ body, origin?, quoted?, section?, fragment? }` answers 201 `{ id, workstream }`,
-and `POST /api/transcribe` with `{ audio: <base64>, mimeType? }` answers
-`{ text }`. Committed apps have no workstream and are refused with 409.
-Design: [exhibit comments](../../beebox/docs/implemented-plans/exhibit-comments.md).
 
 ## Writing pages the checks will not see
 

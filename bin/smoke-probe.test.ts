@@ -10,7 +10,6 @@ import {
   probeFailure,
   readHealthProbe,
   readProbe,
-  worktreeState,
   type ProbeVerdict,
 } from "./smoke-probe.js";
 import { SmokeFailureError } from "./smoke-errors.js";
@@ -70,15 +69,6 @@ test("probeFailure: ok passes; every other verdict names what to do", () => {
   assert.ok(failed instanceof SmokeFailureError);
   assert.match(failed.message, /failed to start \(router phase: spawn\)/);
   assert.equal(failed.detail, "boom\n\ntrace");
-});
-
-test("worktreeState: known states pass through, anything else is unknown", () => {
-  const status = { worktrees: { a: { state: "ready" }, b: { state: "failed" }, c: {} } };
-  assert.equal(worktreeState(status, "a"), "ready");
-  assert.equal(worktreeState(status, "b"), "failed");
-  assert.equal(worktreeState(status, "c"), "unknown");
-  assert.equal(worktreeState(status, "nope"), "unknown");
-  assert.equal(worktreeState(null, "a"), "unknown");
 });
 
 test("generationStartedAt / isFreshGeneration: freshness is identity, not clock order", () => {

@@ -3,9 +3,9 @@
  * that mattered" becomes answerable. Nothing branches on it — it is an
  * instrument, not a gate.
  *
- * Pure logic only — parsing, classification, aggregation. The I/O shell (git,
- * esbuild, spawning the run) is bin/test-ledger.ts, so everything here is
- * testable without any of that.
+ * Pure logic only — parsing and aggregation. The I/O shell (git, spawning the
+ * run) is bin/test-ledger.ts, so everything here is testable without any of
+ * that.
  *
  * The ledger lives INSIDE `.git/` (via `git rev-parse --git-common-dir`): never
  * committed, in no diff, and the one directory every worktree on this machine
@@ -18,9 +18,6 @@
 
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-
-/** How a failing file relates to what the graph pointed at. */
-export type FailureClass = "attached" | "unimplicated" | "unknown";
 
 export interface LedgerRecord {
   ts: string;
@@ -70,14 +67,11 @@ export interface LedgerRecord {
    * the plan's table had to estimate. Absent on pre-semaphore records.
    */
   concurrency?: number;
-  /** Whether the graph accounted for every changed path; null if uncomputable. */
-  accounted: boolean | null;
   changed: string[];
-  /** Fileset hashes into the sidecar manifest. */
+  /** Fileset hash into the sidecar manifest. */
   ranFiles: string;
-  implicated: string;
   durations: Record<string, number>;
-  failures: Array<{ file: string; class: FailureClass }>;
+  failures: Array<{ file: string }>;
 }
 
 export interface TapFileResult {
@@ -86,7 +80,7 @@ export interface TapFileResult {
   ms: number;
 }
 
-// ── pure parsing and classification ─────────────────────────────────────────
+// ── pure parsing ─────────────────────────────────────────
 
 /**
  * Path prefixes (relative to `beebox/`, where tap runs) of the test files tap
@@ -198,21 +192,6 @@ export function parsePorcelainPaths(raw: string): string[] {
 }
 
 /**
- * Classify a failing file against what the graph pointed at.
- *
- * Two classes, not three. An earlier draft of the plan had `missed` ("not in
- * the selection") alongside `covered-only-by-policy` ("not implicated but
- * selected anyway"), which overlap: on a full run every unimplicated failure
- * satisfies both. The honest primitive is whether the GRAPH pointed at it;
- * what any given policy would have done with that is a question `report`
- * answers, because policies change and recorded facts should not.
- */
-export function classifyFailure(input: { file: string; implicated: Set<string> | null }): FailureClass {
-  if (input.implicated === null) return "unknown";
-  return input.implicated.has(input.file) ? "attached" : "unimplicated";
-}
-
-/**
  * Files that failed and then passed again at the identical commit AND working
  * tree — flaky by definition, since nothing changed between the two runs.
  *
@@ -294,7 +273,6 @@ export function isMeasuredRun(record: LedgerRecord): boolean {
 export interface FileStats {
   runs: number;
   failures: number;
-  unimplicatedFailures: number;
   flakes: number;
   medianMs: number;
 }
@@ -308,7 +286,6 @@ export function summarize(input: {
   const flakes = deriveFlakes({ records, filesets });
   const runs = new Map<string, number>();
   const failures = new Map<string, number>();
-  const unimplicated = new Map<string, number>();
   const times = new Map<string, number[]>();
 
   for (const record of records) {
@@ -322,9 +299,6 @@ export function summarize(input: {
     }
     for (const failure of record.failures) {
       failures.set(failure.file, (failures.get(failure.file) ?? 0) + 1);
-      if (failure.class === "unimplicated") {
-        unimplicated.set(failure.file, (unimplicated.get(failure.file) ?? 0) + 1);
-      }
     }
   }
 
@@ -334,7 +308,6 @@ export function summarize(input: {
     stats.set(file, {
       runs: count,
       failures: failures.get(file) ?? 0,
-      unimplicatedFailures: unimplicated.get(file) ?? 0,
       flakes: flakes.get(file) ?? 0,
       medianMs: list[Math.floor(list.length / 2)] ?? 0,
     });

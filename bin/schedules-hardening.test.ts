@@ -26,7 +26,6 @@ import {
 } from "./lib/schedules-store.js";
 import {
   INTERRUPTED_HANDOFF_ALERT_TITLE,
-  refuseRunHere,
   runSchedule,
 } from "./lib/schedules-runner.js";
 import { tick } from "./lib/schedules-tick.js";
@@ -81,7 +80,7 @@ async function readWhenPresent(file: string, timeoutMs: number): Promise<string 
 test("a first persistent run keeps its lastRunAt when the session id is stored", async () => {
   const rig = await launchRig({
     name: "sdk-update",
-    yaml: workstreamYaml("  worktree: false").replace("session: fresh", "session: persistent"),
+    yaml: workstreamYaml().replace("session: fresh", "session: persistent"),
     run: HANDOFF_RUN,
     liveness: "none",
     agentExit: 0,
@@ -203,7 +202,7 @@ test("a liveness guard that exits 0 with unparseable output reads as unknown", a
 test("a registry completion the shell refuses is an important alert", async () => {
   const rig = await launchRig({
     name: "knip-sweep",
-    yaml: workstreamYaml("  worktree: true"),
+    yaml: workstreamYaml(),
     run: HANDOFF_RUN,
     liveness: "none",
     agentExit: 0,
@@ -220,26 +219,6 @@ test("a registry completion the shell refuses is an important alert", async () =
   const completion = alerts.find((alert) => alert.title === REGISTRY_COMPLETION_ALERT_TITLE);
   assert.ok(completion !== undefined, `expected a completion alert, got ${JSON.stringify(alerts.map((a) => a.title))}`);
   assert.equal(completion.priority, "important");
-});
-
-test("running a worktree:false schedule from a worktree is refused; --dry-run is not", async () => {
-  const { schedulesRoot } = await makeSchedule("sdk-update", {
-    yaml: workstreamYaml("  worktree: false"),
-    run: "#!/bin/sh\n",
-    prompt: "bin/schedules alert\n",
-  });
-  const schedule = await onlySchedule(schedulesRoot);
-  const elsewhere = { schedule, repoRoot: "/checkouts/worktrees/x", mainRoot: "/checkouts/main", dryRun: false };
-  assert.match(refuseRunHere(elsewhere) ?? "", /worktree: false/u);
-  assert.equal(refuseRunHere({ ...elsewhere, dryRun: true }), null);
-  assert.equal(refuseRunHere({ ...elsewhere, repoRoot: "/checkouts/main" }), null);
-
-  const { schedulesRoot: wtRoot } = await makeSchedule("knip-sweep", {
-    yaml: workstreamYaml("  worktree: true"),
-    run: "#!/bin/sh\n",
-    prompt: "bin/schedules alert\n",
-  });
-  assert.equal(refuseRunHere({ ...elsewhere, schedule: await onlySchedule(wtRoot) }), null);
 });
 
 test("a timeout kills the whole process group, not just the run script", async () => {

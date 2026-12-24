@@ -3,9 +3,8 @@
  * asked of it.
  *
  * Separate from the esbuild pass that produces it (test-graph.ts) because
- * these are the parts every consumer reasons about — the ledger's `implicated`
- * counterfactual, and later the selector's accounted/unaccounted rule — and
- * they should be testable without building anything.
+ * these are the parts the selector reasons about, and they should be testable
+ * without building anything.
  */
 
 export interface TestGraph {
@@ -26,17 +25,15 @@ export interface TestGraph {
  * The changed paths that could conceivably affect the beebox suite.
  *
  * Everything else — `issues/`, `bin/`, `ios-app/`, `research/`, root docs — is
- * outside this suite's concern entirely and must not make a change look
- * unaccounted; `/finish` already routes those to their own verification
- * (`.claude/agents/finish.md:184-196`).
+ * outside this suite's concern entirely; `/finish` already routes those to
+ * their own verification (`.claude/agents/finish.md:184-196`).
  *
  * `bin/` is out of THIS function's scope but not out of selection: scripts
  * there are matched by unit through spawn edges (see `refMatchesChange` in
  * test-select-lib.ts), not through import scoping.
  *
  * Prose markdown inside the package is also out, and that one is load-bearing
- * rather than obvious: counting it drops the per-commit accounted rate from
- * 63% to 27%. It is safe because no test in the suite reads the
+ * rather than obvious. It is safe because no test in the suite reads the
  * repository's own prose — real-doc validation is `doc-check`, a pre-commit
  * hook outside tap.
  */
@@ -58,11 +55,8 @@ export function scopedChanges(changed: string[]): string[] {
  * imports one of them, plus any changed path that is itself a test.
  *
  * This is *only* the graph's opinion. It deliberately knows nothing about
- * policy: no `alwaysRun`, no unresolved fail-open, no escape to the full suite
- * when a changed path is unaccounted. Those belong to the selector. Keeping
- * the graph's answer separate is what lets the ledger record what the graph
- * alone would have caught, which is the counterfactual the whole instrument
- * exists to measure.
+ * policy: no `alwaysRun` and no unresolved fail-open. Those belong to the
+ * selector.
  */
 export function implicatedTests(input: { graph: TestGraph; changed: string[] }): Set<string> {
   const { graph } = input;
@@ -82,16 +76,4 @@ export function implicatedTests(input: { graph: TestGraph; changed: string[] }):
     }
   }
   return implicated;
-}
-
-/**
- * Whether the graph can account for every changed path in scope — each is
- * either a test entrypoint or a file some test imports. A path it has never
- * seen (a config file, a template, an untested component) makes the whole
- * change unaccounted, and the selector's answer for an unaccounted change is
- * "run everything".
- */
-export function isAccounted(input: { graph: TestGraph; changed: string[] }): boolean {
-  const { graph, changed } = input;
-  return scopedChanges(changed).every((path) => graph.tests.has(path) || graph.universe.has(path));
 }

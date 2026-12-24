@@ -13,9 +13,8 @@
  * collect now and impossible to reconstruct later.
  *
  * This is the process shell — the semaphore, the tap child, the CLI. Building
- * and appending a record lives in test-ledger-store.ts; the parsing,
- * classification and aggregation both call are pure and live in
- * test-ledger-lib.ts.
+ * and appending a record lives in test-ledger-store.ts; the parsing and
+ * aggregation both call are pure and live in test-ledger-lib.ts.
  *
  * See plan:change-based-test-selection, Track 5.
  */
@@ -27,7 +26,7 @@ import { currentHostBlockers, pressureDecision, readMemoryPressure } from "./hos
 import { gitBranch, gitCommonDir } from "./lib/git.js";
 import { renderReport } from "./test-ledger-report.js";
 import {
-  recordRunWithin,
+  recordRun,
   type RunContext,
   type RunMode,
 } from "./test-ledger-store.js";
@@ -214,25 +213,19 @@ async function runUnderSlot(input: {
   const exitCode = signal !== null ? 128 + signalNumber(signal) : (code ?? 1);
 
   try {
-    await recordRunWithin(LEDGER_BUDGET_MS, {
+    recordRun({
       tapOutput: output,
       exitCode,
       context: input.context,
       concurrency: input.concurrency,
     });
   } catch (e) {
-    // The ledger gates nothing, and that has to include liveness: the graph
-    // build and the git calls run AFTER the suite has already finished, so a
-    // hang here would stall a merge over bookkeeping. Budgeted and swallowed.
+    // The ledger gates nothing: a record that cannot be written is a warning.
     console.warn(`test-ledger: not recorded (${String(e)})`);
   }
   for (const line of failureRecapLines(output, exitCode)) console.error(line);
   return exitCode;
 }
-
-
-/** Ledger bookkeeping runs after the suite; it may never become the long pole. */
-const LEDGER_BUDGET_MS = 60_000;
 
 interface StreamResult {
   code: number | null;

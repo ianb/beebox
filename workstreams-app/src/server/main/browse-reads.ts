@@ -1,8 +1,8 @@
 // The browser's read methods, split out of documents-service.ts.
 //
-// They belong together and apart: together because all four answer questions
-// about ONE address space (a document, its neighbors, and the two directions
-// of the workstream lens), and apart because documents-service owns the issue
+// They belong together and apart: together because all of them answer questions
+// about ONE address space (a document, its neighbors, and what changed), and
+// apart because documents-service owns the issue
 // transaction and had grown past its line ceiling carrying both.
 //
 // Every method reads through the SAME 60-second snapshot the issue views use,
@@ -12,7 +12,7 @@
 import { readDocument, rootForWorkstream } from "../document-read.js";
 import { listBrowsablePaths } from "./file-index.js";
 import { collectRecentFiles } from "./recency.js";
-import type { BrowsedDocument, PathIndex, RecentFeed, WorkstreamChangedFiles } from "../../shared/documents.js";
+import type { BrowsedDocument, PathIndex, RecentFeed } from "../../shared/documents.js";
 import type { WorkstreamChanges } from "../workstream-changes.js";
 import type { OverlayResult } from "./issue-overlay.js";
 
@@ -26,7 +26,6 @@ export interface BrowseReads {
   readDocument(request: { relPath: string; workstream: string | null }): Promise<BrowsedDocument>;
   recentFiles(): Promise<RecentFeed>;
   pathIndex(workstream: string | null): Promise<PathIndex>;
-  changedFiles(workstream: string): Promise<WorkstreamChangedFiles>;
 }
 
 export function createBrowseReads(options: {
@@ -62,20 +61,6 @@ export function createBrowseReads(options: {
       const state = await snapshot();
       const root = rootForWorkstream(rootsFrom(state), workstream);
       return { workstream, paths: await listBrowsablePaths(root) };
-    },
-    async changedFiles(workstream): Promise<WorkstreamChangedFiles> {
-      const state = await snapshot();
-      const unavailable = state.changes.unavailable.get(workstream);
-      if (unavailable !== undefined) return { workstream, paths: [], problem: unavailable };
-      const paths = state.changes.byWorkstream.get(workstream);
-      // THREE states, not two. A workstream that was scanned and changed
-      // nothing, one whose scan failed, and one that is not a live workstream
-      // at all are different answers — returning an empty list for the third
-      // would report "changed nothing" about something that does not exist.
-      if (paths === undefined) {
-        return { workstream, paths: [], problem: `${workstream} is not a live workstream` };
-      }
-      return { workstream, paths, problem: null };
     },
   };
 }

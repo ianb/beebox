@@ -26,9 +26,9 @@ export interface RunnerDeps {
   schedulesRoot: string;
   /** The checkout `run` scripts execute in. */
   repoRoot: string;
-  /** The MAIN checkout: where `bin/workstreams` lives and where a
-   *  `worktree: false` session runs. Separate from `repoRoot` so a test can
-   *  substitute a cheap stand-in for real worktree creation. */
+  /** The MAIN checkout: where `bin/workstreams` lives. Separate from
+   *  `repoRoot` so a test can substitute a cheap stand-in for real worktree
+   *  creation. */
   mainRoot: string;
   now: () => Date;
   pid: number;

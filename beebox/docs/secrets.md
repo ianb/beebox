@@ -83,19 +83,6 @@ one in this table; see "Google client credentials" below.
 | `claude-oauth-token` | `core/claude-oauth-token.ts` (the Claude agent's sign-in on first-party runs, and the `claude auth status` probes; from `claude setup-token`) | — | `CLAUDE_CODE_OAUTH_TOKEN`, set by the server in the agent's env, never inherited |
 | `openrouter` | `core/openrouter.ts` (the fallback route for embeddings, audio questions, and OpenAI HQ transcription; the *only* route for the `mai` HQ services and the `gemini` TTS backend), `/api/adapters/openrouter` | — | — (new since custody; store-only from the start) |
 
-**One deliberate reuse outside this table.** The dev repo's document-comment
-surface transcribes spoken comments with `BBX_OPENAI_API_KEY` — the
-`openai` (embeddings) variable above — rather than minting a third name
-(`workstreams-app/src/server/main/transcribe-openai.ts`). That is a **boxholder
-decision, 2026-08-22**, on the grounds that a dev-surface key on the developer's
-own machine did not earn its own name.
-
-It does **not** relax the box-side rule. `openai` and `openai-thinking` stay
-distinct for boxes, for the reason `core/openai-thinking-key.ts` records: *"a
-transcription key is not consent to pay for embeddings, and boxes may hold
-different keys for each."* Nothing in a box reads `BBX_OPENAI_API_KEY` for
-transcription; only the dev tooling does.
-
 `openai` and `openai-thinking` are two names for two keys on purpose: a
 transcription key is not consent to pay for embeddings, and the split predates
 the store. Google's *tokens* are NOT here — `google-token-store.ts` /

@@ -4,14 +4,14 @@
  * rollouts (`~/.codex/sessions/`) whose cwd is this repo or one of its
  * worktrees.
  *
- *   node --import tsx bin/skill-usage.ts [--since 60] [--json] [--skills-dir .claude/skills]
+ *   node --import tsx bin/skill-usage.ts [--since 60] [--skills-dir .claude/skills]
  *
  * Per skill and source it counts human invocations, agent invocations, body
  * loads, and briefing mentions (first user message, Agent/spawn_agent
  * prompts), with distinct sessions; plus a loaded-but-unused proxy, mention
  * forms, a monthly trend, and catalog-labelled recurring human instructions
  * and tool failures. It never prints transcript text: output is names,
- * labels, dates, and counts. Marker shapes are documented in
+ * labels, dates, and counts, as one JSON object. Marker shapes are documented in
  * `lib/skill-usage-claude.ts` and `lib/skill-usage-codex.ts`.
  */
 
@@ -22,7 +22,7 @@ import { parseArgs } from "node:util";
 import { loadCatalog, mentionNames } from "./lib/skill-usage-catalog.ts";
 import { scanClaude } from "./lib/skill-usage-claude.ts";
 import { scanCodex } from "./lib/skill-usage-codex.ts";
-import { renderJson, renderMarkdown } from "./lib/skill-usage-report.ts";
+import { renderJson } from "./lib/skill-usage-report.ts";
 import type { ScanContext } from "./lib/skill-usage-scan.ts";
 import { UsageStats } from "./lib/skill-usage-stats.ts";
 
@@ -37,6 +37,7 @@ async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
       since: { type: "string", default: "60" },
+      // The output is always JSON; the retrospective schedule passes the flag.
       json: { type: "boolean", default: false },
       "skills-dir": { type: "string", default: path.join(repoRoot, ".claude", "skills") },
       "repo-root": { type: "string", multiple: true },
@@ -46,7 +47,7 @@ async function main(): Promise<void> {
     },
   });
   if (values.help) {
-    process.stdout.write("usage: bin/skill-usage.ts [--since <days>] [--json] [--skills-dir <dir>] [--repo-root <dir>]... [--claude-dir <dir>] [--codex-dir <dir>]\n");
+    process.stdout.write("usage: bin/skill-usage.ts [--since <days>] [--skills-dir <dir>] [--repo-root <dir>]... [--claude-dir <dir>] [--codex-dir <dir>]\n");
     return;
   }
   const sinceDays = Number(values.since);
@@ -64,8 +65,7 @@ async function main(): Promise<void> {
   };
   await scanClaude(ctx, values["claude-dir"]);
   await scanCodex(ctx, values["codex-dir"]);
-  if (values.json) process.stdout.write(`${JSON.stringify(renderJson(ctx.stats, { catalog, sinceDays }), null, 2)}\n`);
-  else process.stdout.write(renderMarkdown(ctx.stats, { catalog, sinceDays, shortTurns: SHORT_TURNS }));
+  process.stdout.write(`${JSON.stringify(renderJson(ctx.stats, { catalog, sinceDays }), null, 2)}\n`);
 }
 
 try {

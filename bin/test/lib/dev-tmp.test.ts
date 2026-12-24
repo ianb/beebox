@@ -19,7 +19,7 @@ const SH = resolve(import.meta.dirname, "../../lib/dev-tmp.sh");
 function shell(root: string, { tmpdir: tmpdirValue, extra }: { tmpdir?: string | undefined; extra?: Record<string, string> }): Record<string, string> {
   const env: Record<string, string> = { PATH: process.env["PATH"] ?? "", LANG: "en_US.UTF-8", ...extra };
   if (tmpdirValue !== undefined) env["TMPDIR"] = tmpdirValue;
-  const script = `. ${JSON.stringify(SH)}; dev_tmp_export ${JSON.stringify(root)} || exit 1; printf '%s\\n' "TMPDIR=$TMPDIR" "TMP=$TMP" "TEMP=$TEMP" "BBX_OS_TMPDIR=\${BBX_OS_TMPDIR:-}"`;
+  const script = `. ${JSON.stringify(SH)}; dev_tmp_export ${JSON.stringify(root)} || exit 1; printf '%s\\n' "TMPDIR=$TMPDIR" "TMP=$TMP" "TEMP=$TEMP"`;
   const result = spawnSync("bash", ["-c", script], { env, encoding: "utf8" });
   if (result.status !== 0) return { error: result.stderr.trim() };
   return Object.fromEntries(result.stdout.trim().split("\n").map((line) => {
@@ -41,7 +41,6 @@ function typescript(root: string, { tmpdir: tmpdirValue, extra }: { tmpdir?: str
     TMPDIR: moved["TMPDIR"] ?? kept,
     TMP: moved["TMP"] ?? "",
     TEMP: moved["TEMP"] ?? "",
-    BBX_OS_TMPDIR: moved["BBX_OS_TMPDIR"] ?? "",
   };
 }
 
@@ -63,11 +62,11 @@ function scratchHome(t: Test): string {
 // copy then exports nothing, so TMP/TEMP stay as they were.
 void test("An OS-default TMPDIR moves to the root; a deliberate one stays", async (t) => {
   const root = devTempRoot(scratchHome(t));
-  const moved = (from: string) => ({ TMPDIR: root, TMP: root, TEMP: root, BBX_OS_TMPDIR: from });
+  const moved = { TMPDIR: root, TMP: root, TEMP: root };
   const cases: { name: string; tmpdir: string | undefined; expected: Record<string, string> }[] = [
-    { name: "unset", tmpdir: undefined, expected: moved("/tmp") },
-    { name: "macOS default", tmpdir: "/var/folders/r2/abc/T/", expected: moved("/var/folders/r2/abc/T/") },
-    { name: "macOS default via /private", tmpdir: "/private/var/folders/r2/abc/T", expected: moved("/private/var/folders/r2/abc/T") },
+    { name: "unset", tmpdir: undefined, expected: moved },
+    { name: "macOS default", tmpdir: "/var/folders/r2/abc/T/", expected: moved },
+    { name: "macOS default via /private", tmpdir: "/private/var/folders/r2/abc/T", expected: moved },
   ];
   t.check(
     Object.fromEntries(cases.map((c) => [c.name, { ts: typescript(root, { tmpdir: c.tmpdir }), sh: shell(root, { tmpdir: c.tmpdir }) }])),
@@ -77,7 +76,7 @@ void test("An OS-default TMPDIR moves to the root; a deliberate one stays", asyn
   const deliberates = ["/x/bbx-publish-prepare-abc123/tmp", "/var/folders/r2/abc/T/bbx-test-tmp"];
   t.check(
     Object.fromEntries(deliberates.map((d) => [d, { ts: typescript(root, { tmpdir: d }), sh: shell(root, { tmpdir: d })["TMPDIR"] }])),
-    Object.fromEntries(deliberates.map((d) => [d, { ts: { TMPDIR: d, TMP: "", TEMP: "", BBX_OS_TMPDIR: "" }, sh: d }])),
+    Object.fromEntries(deliberates.map((d) => [d, { ts: { TMPDIR: d, TMP: "", TEMP: "" }, sh: d }])),
   );
   t.check(statSync(root).mode & 0o777, 0o700);
   // Node falls back to TMP when TMPDIR is unset, so a set TMP is a choice too.
@@ -162,8 +161,8 @@ void test("Scheduled runs use the root", async (t) => {
   process.env["TMPDIR"] = "/x/chosen";
   const kept = scheduleEnv(input);
   t.check(
-    { moved: [moved["TMPDIR"], moved["BBX_OS_TMPDIR"]], kept: kept["TMPDIR"] },
-    { moved: [devTempRoot(), "/var/folders/r2/abc/T/"], kept: "/x/chosen" },
+    { moved: moved["TMPDIR"], kept: kept["TMPDIR"] },
+    { moved: devTempRoot(), kept: "/x/chosen" },
   );
 });
 

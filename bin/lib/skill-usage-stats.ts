@@ -61,12 +61,6 @@ export class UsageStats {
   readonly failures = new Map<string, Record<Source, Counter>>();
   /** Slash commands typed by the human that are not skills (`/compact`, `/model`). */
   readonly otherCommands = new Map<string, Counter>();
-  readonly humanTurns: Record<Source, Counter> = { claude: new Counter(), codex: new Counter() };
-  readonly failedResults: Record<Source, Counter> = { claude: new Counter(), codex: new Counter() };
-  /** Sessions with a sigil in an agent-written briefing. */
-  readonly sigilBriefings: Record<Source, Counter> = { claude: new Counter(), codex: new Counter() };
-  /** `source:session` → distinct skills the agent invoked there; a bulk read of many skills is not a focused use. */
-  readonly agentSkillsBySession = new Map<string, Set<string>>();
   private readonly seen = new Set<string>();
 
   /** True the first time an id is seen; resumed and forked transcripts replay lines. */
@@ -88,12 +82,6 @@ export class UsageStats {
   record(ev: { source: Source; skill: string; kind: EventKind; session: string; ts: string; sessionKind?: string }): void {
     const s = this.skill(ev.skill, ev.source);
     s.kinds[ev.kind].add(ev.session);
-    if (ev.kind === "agent") {
-      const key = `${ev.source}:${ev.session}`;
-      const set = this.agentSkillsBySession.get(key) ?? new Set<string>();
-      set.add(ev.skill);
-      this.agentSkillsBySession.set(key, set);
-    }
     if (ev.kind === "agent" && ev.sessionKind) {
       const c = s.agentByKind.get(ev.sessionKind) ?? new Counter();
       c.add(ev.session);

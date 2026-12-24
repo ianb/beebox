@@ -1,10 +1,9 @@
 /**
  * British spellings the monorepo writes in American, and the one matcher the
- * sweep, the inventory and the commit check share
- * (plan:american-spelling).
+ * inventory and the commit check share (plan:american-spelling).
  *
  * The map lists observed forms, compounds included (`watercolour`,
- * `recolours`, `parameterised`); a form not listed is never touched, so an
+ * `recolours`, `parameterised`); a form not listed is never reported, so an
  * American word that merely contains a stem (`compromise`, `analyses`,
  * `programmer`) is safe. Doubled-L forms (`cancelled`, `labelled`),
  * `catalogue`, `analogue`, `dialogue`, `acknowledgement` and `judgement` are
@@ -12,8 +11,8 @@
  *
  * A form matches one whole subword: a run of letters bounded by a non-letter,
  * a lower-to-upper camelCase step, or an acronym-to-word step (`CSSColour` is
- * `CSS` + `Colour`). Case is kept: `colour`/`Colour`/`COLOUR` become
- * `color`/`Color`/`COLOR`. Any other mixed case is reported, not rewritten.
+ * `CSS` + `Colour`). The American form keeps the case: `colour`/`Colour`/`COLOUR`
+ * give `color`/`Color`/`COLOR`. Any other mixed case is reported without one.
  */
 
 /** British form → American form, lowercase. */
@@ -143,7 +142,7 @@ const EXEMPT_FILES: ReadonlySet<string> = new Set([
  */
 const EXEMPT_DIRS: readonly string[] = ["dapple/history/", "beebox/test/plugins/recipe/corpus/"];
 
-/** Whether the spelling check and sweep leave this tracked path alone. */
+/** Whether the spelling check leaves this tracked path alone. */
 export function isExemptPath(path: string): boolean {
   return EXEMPT_FILES.has(path) || EXEMPT_DIRS.some((dir) => path.startsWith(dir));
 }
@@ -211,18 +210,4 @@ export function findBritish(line: string): SpellingHit[] {
     }
   }
   return hits;
-}
-
-/** The line with every case-clean British form replaced; mixed-case hits are left and returned. */
-export function americanize(line: string): { text: string; changed: number; mixedCase: SpellingHit[] } {
-  const hits = findBritish(line);
-  let text = line;
-  let changed = 0;
-  // Right to left, so earlier columns stay valid.
-  for (const hit of hits.toReversed()) {
-    if (hit.replacement === null) continue;
-    text = text.slice(0, hit.column) + hit.replacement + text.slice(hit.column + hit.found.length);
-    changed += 1;
-  }
-  return { text, changed, mixedCase: hits.filter((h) => h.replacement === null) };
 }

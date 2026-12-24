@@ -63,15 +63,13 @@ function isOsDefaultTemp(tmpdir: string | undefined): boolean {
 /**
  * Pure: the variables that move a process with an OS-default TMPDIR to the dev
  * temp root; `{}` when its TMPDIR was chosen deliberately (publication's private
- * build dir, an already-moved process). `BBX_OS_TMPDIR` records the replaced
- * value.
+ * build dir, an already-moved process).
  */
 export function devTempEnv(env: Readonly<Record<string, string | undefined>>, root?: string): Record<string, string> {
   const current = effectiveTemp(env);
   const dir = root ?? devTempRoot();
   if (!isOsDefaultTemp(current)) return {};
   return {
-    BBX_OS_TMPDIR: current ?? "/tmp",
     TMPDIR: dir,
     TMP: dir,
     TEMP: dir,

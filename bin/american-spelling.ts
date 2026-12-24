@@ -8,28 +8,16 @@
  *               and exits 1 at PATTERN_HITS or more: the check is there to
  *               stop British spelling as a habit, not a stray word or a name.
  *               Lines a commit keeps or removes are not its concern.
- *   inventory   Every writable tracked file (see `writableFiles`). Same output;
- *               exits 1 on any hit. The sweep's final verification.
- *   apply [<path-prefix>...]
- *               Rewrites writable tracked files under the prefixes (default:
- *               all), generated artifacts excepted. Prints the files it
- *               changed and any mixed-case hit it left for a person.
+ *   inventory   Every tracked text file (see `checkedFiles`). Same output;
+ *               exits 1 on any hit.
  */
 
 import { execFileSync } from "node:child_process";
-import { lstatSync, readFileSync, writeFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { git, gitTopLevel } from "./lib/git.js";
 import { type AddedLine, newAgainstEveryParent, parseAddedLines } from "./lib/added-lines.js";
-import { americanize, findBritish, isExemptPath } from "./lib/british-spellings.js";
-
-/** Produced by a build from other tracked files; regenerate them, never rewrite. */
-const GENERATED = new Set([
-  "dev/dapple.html",
-  "dev/dapple-examples.html",
-  "dev/devprocess-talk/chunks/preview.html",
-  "beebox/docs/doc-graph.md",
-]);
+import { findBritish, isExemptPath } from "./lib/british-spellings.js";
 
 const LOCKFILES = new Set(["pnpm-lock.yaml", "package-lock.json", "yarn.lock", "skills-lock.json"]);
 
@@ -38,7 +26,7 @@ const PATTERN_HITS = 3;
 
 const utf8 = new TextDecoder("utf-8", { fatal: true });
 
-/** The file's text, or null when it is not a regular UTF-8 text file the sweep may read. */
+/** The file's text, or null when it is not a regular UTF-8 text file to check. */
 function readText(path: string): string | null {
   let bytes: Buffer;
   try {
@@ -73,7 +61,7 @@ function attributeExcluded(root: string, paths: string[]): Set<string> {
 }
 
 /** Tracked regular UTF-8 files, minus lockfiles, LFS and binary attributes, and exempt paths. */
-function writableFiles(root: string): string[] {
+function checkedFiles(root: string): string[] {
   const tracked = git(["ls-files", "-z"], { cwd: root, onError: "throw" }).split("\0").filter((p) => p !== "");
   const excluded = attributeExcluded(root, tracked);
   return tracked.filter((p) => !excluded.has(p) && !isExemptPath(p) && !LOCKFILES.has(p.split("/").at(-1) ?? ""));
@@ -89,7 +77,7 @@ function report(at: { path: string; line: number }, text: string): number {
 
 function inventory(root: string): number {
   let total = 0;
-  for (const path of writableFiles(root)) {
+  for (const path of checkedFiles(root)) {
     const text = readText(join(root, path));
     if (text === null) continue;
     for (const [index, line] of text.split("\n").entries()) total += report({ path, line: index + 1 }, line);
@@ -135,31 +123,6 @@ function check(root: string): number {
   return total;
 }
 
-function apply(root: string, prefixes: string[]): void {
-  let files = 0;
-  let edits = 0;
-  for (const path of writableFiles(root)) {
-    if (GENERATED.has(path)) continue;
-    if (prefixes.length > 0 && !prefixes.some((p) => path === p || path.startsWith(p.endsWith("/") ? p : `${p}/`))) continue;
-    const full = join(root, path);
-    const text = readText(full);
-    if (text === null) continue;
-    let changed = 0;
-    const lines = text.split("\n").map((line, index) => {
-      const result = americanize(line);
-      changed += result.changed;
-      for (const hit of result.mixedCase) process.stdout.write(`${path}:${String(index + 1)}: ${hit.found} (mixed case: fix by hand)\n`);
-      return result.text;
-    });
-    if (changed === 0) continue;
-    writeFileSync(full, lines.join("\n"));
-    files += 1;
-    edits += changed;
-    process.stdout.write(`${path}: ${String(changed)}\n`);
-  }
-  process.stdout.write(`${String(edits)} edit(s) in ${String(files)} file(s)\n`);
-}
-
 function main(): void {
   const [mode, ...rest] = process.argv.slice(2);
   const root = gitTopLevel();
@@ -169,11 +132,7 @@ function main(): void {
     process.stdout.write(`${String(total)} British spelling(s)\n`);
     process.exit(total > 0 ? 1 : 0);
   }
-  if (mode === "apply") {
-    apply(root, rest.map((p) => relative(root, join(process.cwd(), p))));
-    return;
-  }
-  process.stderr.write("usage: american-spelling check | inventory | apply [<path-prefix>...]\n");
+  process.stderr.write("usage: american-spelling check | inventory\n");
   process.exit(2);
 }
 

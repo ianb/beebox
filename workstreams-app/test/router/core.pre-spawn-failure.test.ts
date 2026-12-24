@@ -39,17 +39,6 @@ test("a TEST_BOXES entry that BOXES does not serve refuses to start, naming the 
   assert.equal(h.spawner.lifecycleCalls().length, 0, "the real boxes were not started without it");
 });
 
-test("TEST_BOXES under the no-hub mode parks instead of retrying every request", async (t) => {
-  const h = await makeHarness({ devNoHub: true, boxes: ["/boxes/test1"], testBoxes: ["/boxes/test1"] });
-  t.after(() => h.cleanup());
-
-  await assert.rejects(h.core.ensureRunning("main"), /TEST_BOXES needs the hub/u);
-  await assert.rejects(h.core.ensureRunning("main"), /TEST_BOXES needs the hub/u);
-  assert.ok(failedLifecycle(h.core.getHandle("main")!), "parked");
-  assert.equal(h.logStreams.length, 1, "the start ran once");
-  assert.ok(h.logStreams.every((s) => s.writableEnded), "the log stream it opened was ended");
-});
-
 test("a retry from the failed page starts again after the box list is fixed", async (t) => {
   const h = await makeHarness({ boxes: ["/boxes/test1"] });
   t.after(() => h.cleanup());

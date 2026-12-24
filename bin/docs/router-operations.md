@@ -16,7 +16,6 @@ edits. Its generation and concurrency invariants are authoritative.
 
 One router on port 3210 fronts every checkout. Each worktree gets Vite plus
 `bbx hub`; the hub starts one `bbx serve` child per active box.
-`BBX_DEV_NO_HUB=1` selects the legacy single-server path.
 
 ## Startup failures and automatic retry
 

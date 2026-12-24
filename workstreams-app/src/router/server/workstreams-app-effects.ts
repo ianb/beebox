@@ -210,8 +210,7 @@ function killProcessGroup(pid: number | undefined, signal: NodeJS.Signals): void
 /**
  * The main checkout's `beebox/.env`, for the resident app the same way
  * `router-core.ts` hands each worktree child its own copy: dev config such as
- * `BBX_OPENAI_API_KEY` (comment transcription, the issue browser's
- * Related section) lives there, and a real exported variable still wins.
+ * `BBX_OPENAI_API_KEY` (the issue browser's Related section) lives there, and a real exported variable still wins.
  * Missing or unparseable means no file config, never a failed start — the
  * app has explicit no-key states for exactly this.
  */

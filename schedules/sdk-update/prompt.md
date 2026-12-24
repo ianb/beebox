@@ -15,9 +15,9 @@ approval.
 
 `schedules/sdk-update/agent-sdk-notes.md` — a cumulative, newest-first,
 **beebox-specific** filtering of upstream releases. It is not a generic
-changelog summary. Entries stay after their versions are applied: they are
-durable evidence for regressions, behavior changes, and opportunities
-elsewhere in beebox.
+changelog summary. It holds about a month of entries: recent ones are evidence
+for regressions, behavior changes, and opportunities elsewhere in beebox, and
+git history holds the rest.
 
 Keep the header's **Latest reviewed upstream version** line accurate for all
 three channels (SDK, Claude Code, Codex). It is the baseline the schedule's `run` script measures from, so a
@@ -75,8 +75,9 @@ all.
      shape, or a login/device-auth change lands on boxes only when the pin
      moves. Cross-model review (`bin/cross-model-run`) also runs this binary
      locally and owns the `codex exec` and `claude -p` flags it passes. Two-day settling applies as for the SDK.
-6. **Prepend one ledger entry per newly reviewed version.** Never delete older
-   entries merely because their versions were applied. A Claude Code version
+6. **Prepend one ledger entry per newly reviewed version**, and delete applied
+   entries older than about a month. Keep any older entry that is still open,
+   pending or not applied, and any that an open issue points to. A Claude Code version
    that moved harness behavior gets its own entry, labeled as a Claude Code
    release — it has no pin to apply, so record what changed, what it affects
    here, and whether anything needs adjusting. An entry whose real content is

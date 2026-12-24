@@ -1,12 +1,6 @@
 // Path matching for quick-open. PURE — no filesystem, no git — so it runs in
 // the browser over a corpus fetched once, rather than a round trip per
 // keystroke.
-//
-// Duplicated from the server's file-index.ts rather than imported: the frontend
-// and server tsconfigs are separate graphs, and the resident-app precedent is to
-// share patterns, not source (src/server/exhibits/store.ts:9-12). The behavior
-// is pinned by a test on the server copy; if the two ever disagree, that test
-// is what says so.
 
 import type { DocumentKind } from "../../shared/documents.js";
 import type { DocumentLifecycle } from "../../../../beebox/src/dev/doc-graph-data/document-lifecycle.js";
@@ -19,8 +13,8 @@ export interface IndexedPath {
 
 /**
  * Subsequence match with a bias toward the basename — the behavior every
- * quick-open has, and the reason typing `comstore` finds
- * `bin/lib/comments-store.ts`.
+ * quick-open has, and the reason typing `wtpaths` finds
+ * `bin/lib/worktree-paths.sh`.
  *
  * Returns null when the query does not match at all, so a caller can filter and
  * rank in one pass.

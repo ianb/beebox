@@ -1,7 +1,7 @@
 ---
 name: browse
 description: Drive a real browser to navigate, inspect accessibility state, interact, capture screenshots, or verify responsive behavior in the local dev app or another site.
-allowed-tools: Bash(bin/browse:*), Bash(pnpm verify-help:*), Bash(pnpm --filter browse verify-help:*)
+allowed-tools: Bash(bin/browse:*)
 ---
 
 # browse
@@ -70,5 +70,4 @@ and sidecar format: [command reference](references/commands.md#screenshots--what
 Read the [command reference](references/commands.md) for navigation, selectors,
 forms, viewports, waits, screenshot options, sessions, and upstream help.
 For stale refs, slow captures, daemon failures, or cleanup, read
-[timing and recovery](references/timing-and-recovery.md). When maintaining the
-wrapper, the command reference also covers typed wrappers and help-drift checks.
+[timing and recovery](references/timing-and-recovery.md).

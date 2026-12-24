@@ -11,6 +11,7 @@
 import * as path from "node:path";
 import { isRecord } from "../beebox/src/shared/is-record.js";
 import { diskHealthFromBytes } from "../beebox/src/hub/disk-health.js";
+import { touchesDeployedPath } from "./deployed-paths.js";
 import { schedulesStoreRoot, storeStateSchema } from "./lib/schedules.js";
 import { fail, pass, satisfiesRange, type CheckResult, type DoctorDeps } from "./doctor-lib.js";
 
@@ -234,7 +235,8 @@ async function deployTarget(
  * `repoRoot`, which is whatever tree doctor was invoked from.
  *
  * Reports only on drift from `main`. A checkout sitting on a feature branch is
- * the normal case and says nothing about what's deployed.
+ * the normal case and says nothing about what's deployed. Commits that touch no
+ * shipped path never deploy, so they are not drift; nor is a deploy still running.
  */
 export async function checkDeployCurrency(deps: Pick<DoctorDeps, "run" | "fileExists">): Promise<CheckResult> {
   const name = "Deploy currency";
@@ -262,6 +264,15 @@ export async function checkDeployCurrency(deps: Pick<DoctorDeps, "run" | "fileEx
   const headSha = head.stdout.trim();
   if (deployedSha === "" || headSha === "") return pass(name, "could not resolve both shas — skipped");
   if (deployedSha === headSha) return pass(name, `main ${headSha.slice(0, 8)} is live`);
+
+  const changed = await deps.run("git", ["diff", "-z", "--name-only", "--no-renames", `${deployedSha}..main`]);
+  if (changed.code === 0 && !touchesDeployedPath(changed.stdout.split("\0"))) {
+    return pass(name, `${deployedSha.slice(0, 8)} is live; nothing that ships has changed since`);
+  }
+  const pid = (await deps.run("cat", [path.join(mainRoot, ".deploy-checkout.lock", "pid")])).stdout.trim();
+  if (/^\d+$/u.test(pid) && (await deps.run("ps", ["-p", pid])).code === 0) {
+    return pass(name, `a deploy is running (pid ${pid})`);
+  }
 
   const behind = await deps.run("git", ["rev-list", "--count", `${deployedSha}..main`]);
   const count = behind.stdout.trim();
@@ -319,6 +330,16 @@ export async function checkProductionDisk(
   return fail(name, { detail, remedy: "free production disk space before the next deploy" });
 }
 
+/** The parsed text, or null when it is empty or not JSON. */
+function jsonOrNull(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch (_e) {
+    // Empty or half-written: the caller reports the file as unreadable.
+    return null;
+  }
+}
+
 /**
  * Is the scheduler actually ticking, and is its launchd job loaded?
  *
@@ -343,10 +364,8 @@ export async function checkSchedulesTick(
   }
 
   const state = await deps.run("cat", [path.join(storeRoot, "state.json")]);
-  const parsed = state.stdout.trim() === ""
-    ? null
-    : storeStateSchema.safeParse(JSON.parse(state.stdout));
-  if (parsed === null || !parsed.success) {
+  const parsed = storeStateSchema.safeParse(jsonOrNull(state.stdout));
+  if (!parsed.success) {
     return fail(name, {
       detail: `${storeRoot}/state.json is missing or unreadable — the scheduler has never ticked`,
       remedy: "run `bin/schedules install` from the main checkout, then `bin/schedules tick`",

@@ -1,7 +1,6 @@
-import { Component, useRef, useState, type ErrorInfo, type ReactNode } from "react";
+import { Component, useState, type ErrorInfo, type ReactNode } from "react";
 
-import { CommentPanel } from "./CommentPanel.js";
-import { responseProblem } from "./comment-requests.js";
+import { responseProblem } from "../lib/response-problem.js";
 import { Markdown } from "../components/Markdown.js";
 import type { ExhibitBoot } from "../../shared/exhibits.js";
 
@@ -101,14 +100,11 @@ export function ReplyInSessionButton({ scope }: { scope: string }): ReactNode {
 /**
  * The shell every exhibit gets: breadcrumb back to its list, title, and the
  * manifest's prose rendered as Markdown, and — for store exhibits — the Reply
- * in the session button and the comment panel. A page that overrides the
- * default renderer still renders inside this. The title, prose, and page share
- * one element, so a selection anywhere in them can be commented on and the
- * title counts as the heading above anything without a nearer one.
+ * in the session button. A page that overrides the default renderer still
+ * renders inside this.
  */
 export function ExhibitContainer({ boot, children }: { boot: ExhibitBoot; children: ReactNode }): ReactNode {
   const { prose } = boot.manifest;
-  const contentRef = useRef<HTMLDivElement | null>(null);
   const storeExhibit = !boot.scope.startsWith("apps/");
   return (
     <div className="mx-auto flex min-h-dvh max-w-4xl flex-col gap-6 px-6 py-8">
@@ -117,23 +113,14 @@ export function ExhibitContainer({ boot, children }: { boot: ExhibitBoot; childr
           ← {boot.listLabel}
         </a>
       </nav>
-      {storeExhibit
-        ? (
-          <div className="flex flex-col gap-3">
-            <ReplyInSessionButton scope={boot.scope} />
-            <CommentPanel scope={boot.scope} contentRef={contentRef} />
-          </div>
-        )
-        : null}
-      <div className="flex min-w-0 flex-col gap-6" ref={contentRef}>
-        <header className="flex flex-col gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">{boot.manifest.title}</h1>
-          {prose ? <Markdown source={prose} /> : null}
-        </header>
-        <main className="flex min-w-0 flex-col gap-6">
-          <ExhibitErrorBoundary>{children}</ExhibitErrorBoundary>
-        </main>
-      </div>
+      {storeExhibit ? <ReplyInSessionButton scope={boot.scope} /> : null}
+      <header className="flex flex-col gap-3">
+        <h1 className="text-2xl font-bold tracking-tight">{boot.manifest.title}</h1>
+        {prose ? <Markdown source={prose} /> : null}
+      </header>
+      <main className="flex min-w-0 flex-col gap-6">
+        <ExhibitErrorBoundary>{children}</ExhibitErrorBoundary>
+      </main>
     </div>
   );
 }

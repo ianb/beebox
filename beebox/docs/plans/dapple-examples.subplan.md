@@ -7,6 +7,11 @@ issues:
 ---
 # dapple: one set of minimal, instructional examples
 
+> **2026-12-23:** `dev/dapple.html` and `dev/dapple-examples.html` are no longer
+> committed. They are ignored build output; run `build:dev-demo` or
+> `build:playground` in `dapple/` to view them. Where the text below says to
+> commit them, do not.
+
 A subplan of [canvas-brushes.md](canvas-brushes.md). dapple has two
 collections of sketches: `src/gallery/` (48 agent-exercise records) and
 `src/examples/` (14 small sketches). This plan replaces both with one set of

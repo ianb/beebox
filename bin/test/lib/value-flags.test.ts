@@ -1,6 +1,6 @@
 // # valueFlags
 //
-// `bin/comments` and `bin/schedules` read `--name value` pairs with one rule:
+// `bin/schedules` reads `--name value` pairs with one rule:
 // the value is always the next argument, even when it starts with `--`,
 // because it is often a person's own words. See `bin/lib/value-flags.ts`.
 

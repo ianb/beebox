@@ -326,7 +326,7 @@ on a commit with the same tree as the merged tip).
     files). The branch's last run is 2026-12-07T05:39Z; `e4b356233` merged
     2026-12-09T17:23Z. This is the third window with this pattern on this
     branch. `e4b356233` is the merge that turned the hourly full suite red
-    (`issues/bugs/2026-12-09-full-suite-red-canvas-brushes-e4b35623.md`),
+    (`issues/closed/bugs/2026-12-09-full-suite-red-canvas-brushes-e4b35623.md`),
     but that failure is in `bin/test/doc-lifecycle-check.test.ts`, which a
     walk cannot see.
   - `worktree-mirrors-cleanup` second merge (`6b418ddc7`, `lazy-component.tsx`,

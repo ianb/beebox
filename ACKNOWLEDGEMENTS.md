@@ -189,10 +189,9 @@ Add an entry in the same commit that lands the idea. Name the source as its proj
 
 - **Source:** https://github.com/openclaw/openclaw (MIT)
 - **What we took:**
-  - A rulepack of security-regression rules, one for each of our own past security bugs, modeled on OpenClaw's `security/opengrep/`. We key the rules to our own issues and wrote the rules ourselves.
   - Cheap security checks at commit time (private keys, merge-conflict markers, shellcheck), taken from OpenClaw's pre-commit configuration and run through husky.
   - From OpenClaw's commitments feature: todos that the agent owns, and a provenance field that marks agent-authored todos so that triage can weigh them differently.
-- **Where it landed:** `security/opengrep/README.md`, `security/opengrep/precise.yml`, `bin/precommit-security.ts`, `.husky/pre-commit`, `beebox/src/shared/todo-model.ts`, `beebox/src/core/triage/todo.ts`
+- **Where it landed:** `bin/precommit-security.ts`, `.husky/pre-commit`, `beebox/src/shared/todo-model.ts`, `beebox/src/core/triage/todo.ts`
 
 ### OpenCode, by Anomaly (anomalyco)
 

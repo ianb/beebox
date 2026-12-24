@@ -1,4 +1,4 @@
-// # The browsable-path index and quick-open matching (src/server/main/file-index.ts)
+// # The browsable-path index (src/server/main/file-index.ts) and quick-open matching (src/frontend/lib/path-search.ts)
 //
 // Quick-open is the affordance that has to survive the consolidation
 // (`plan:general-browser`, Track 3). Replacing several reading surfaces
@@ -16,7 +16,8 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { execa } from "execa";
-import { listBrowsablePaths, scorePath, searchPaths } from "../../../../workstreams-app/src/server/main/file-index.js";
+import { listBrowsablePaths } from "../../../../workstreams-app/src/server/main/file-index.js";
+import { scorePath, searchPaths } from "../../../../workstreams-app/src/frontend/lib/path-search.js";
 import { documentLifecycle } from "../../../src/dev/doc-graph-data/document-lifecycle.js";
 
 async function git(cwd: string, args: string[]) {
@@ -35,7 +36,7 @@ await fs.mkdir(path.join(root, "dist"), { recursive: true });
 await fs.mkdir(path.join(root, "beebox/docs/plans"), { recursive: true });
 
 await fs.writeFile(path.join(root, ".gitignore"), "node_modules/\ndist/\nscratch/\n");
-await fs.writeFile(path.join(root, "bin/lib/comments-store.ts"), "export const a = 1;\n");
+await fs.writeFile(path.join(root, "bin/lib/exhibits-store.ts"), "export const a = 1;\n");
 await fs.writeFile(path.join(root, "README.md"), "# readme\n");
 await fs.writeFile(path.join(root, "node_modules/junk/index.js"), "module.exports = 1;\n");
 await fs.writeFile(path.join(root, "dist/bundle.js"), "console.log(1);\n");
@@ -54,7 +55,7 @@ await git(root, ["commit", "-qm", "base"]);
 void test("The exception is scoped twice over — to scratch/ and to markdown — so a build...", async (t) => {
   const listed = (await listBrowsablePaths(root)).map((entry) => entry.relPath);
   const shape = {
-    tracked: listed.includes("bin/lib/comments-store.ts"),
+    tracked: listed.includes("bin/lib/exhibits-store.ts"),
     untrackedButNotIgnored: listed.includes("untracked-but-visible.ts"),
     nodeModules: listed.some((p) => p.startsWith("node_modules/")),
     dist: listed.some((p) => p.startsWith("dist/")),
@@ -74,12 +75,12 @@ void test("The exception is scoped twice over — to scratch/ and to markdown �
   // second read.
 
   const kinds = (await listBrowsablePaths(root))
-    .filter((entry) => entry.relPath === "README.md" || entry.relPath === "bin/lib/comments-store.ts")
+    .filter((entry) => entry.relPath === "README.md" || entry.relPath === "bin/lib/exhibits-store.ts")
     .map((entry) => `${entry.relPath}:${entry.kind}`)
     .toSorted();
   t.check(kinds, [
     "README.md:markdown",
-    "bin/lib/comments-store.ts:code",
+    "bin/lib/exhibits-store.ts:code",
   ]);
 
   // Plan role and status travel with the index entry; they do not participate in
@@ -130,21 +131,21 @@ void test("Typing part of a filename should find that file, not every directory 
     }
   });
   const corpus = [
-    { relPath: "bin/lib/comments-store.ts", kind: "code" as const, lifecycle: null },
-    { relPath: "docs/comments/overview.md", kind: "markdown" as const, lifecycle: null },
+    { relPath: "bin/lib/exhibits-store.ts", kind: "code" as const, lifecycle: null },
+    { relPath: "docs/exhibits/overview.md", kind: "markdown" as const, lifecycle: null },
     { relPath: "src/store.ts", kind: "code" as const, lifecycle: null },
   ];
-  const hits = searchPaths(corpus, { text: "comments-store", limit: 5 }).map((e) => e.relPath);
+  const hits = searchPaths(corpus, { text: "exhibits-store", limit: 5 }).map((e) => e.relPath);
   t.check(hits, [
-    "bin/lib/comments-store.ts",
+    "bin/lib/exhibits-store.ts",
   ]);
 
-  // A subsequence still matches when nothing contiguous does — the reason `cstore`
+  // A subsequence still matches when nothing contiguous does — the reason `estore`
   // finds the file — but scores below a real substring hit.
 
-  const scattered = scorePath("bin/lib/comments-store.ts", "cstore");
-  const contiguous = scorePath("bin/lib/comments-store.ts", "store");
-  const missing = scorePath("bin/lib/comments-store.ts", "zzz");
+  const scattered = scorePath("bin/lib/exhibits-store.ts", "estore");
+  const contiguous = scorePath("bin/lib/exhibits-store.ts", "store");
+  const missing = scorePath("bin/lib/exhibits-store.ts", "zzz");
   t.check({ scatteredMatches: scattered !== null, contiguousWins: (contiguous ?? 0) > (scattered ?? 0), missing }, {
     scatteredMatches: true,
     contiguousWins: true,

@@ -82,18 +82,6 @@ test("grace defaults to 25% of cadence and timeout to 2h; enabled defaults true"
   assert.equal(resolved.workstream, null);
 });
 
-test("local.yaml overrides only the keys it declares", async () => {
-  const { schedulesRoot } = await makeSchedule("overridden", {
-    yaml: 'description: "base"\ncadence: 7d\nenabled: true\n',
-    local: "enabled: false\n",
-    run: "#!/bin/sh\n",
-  });
-  const entry = await onlySchedule(schedulesRoot);
-  assert.equal(entry.config.enabled, false);
-  assert.equal(entry.config.cadenceMs, 7 * DAY);
-  assert.equal(entry.config.description, "base");
-});
-
 test("a missing or non-executable run is invalid", async () => {
   const missing = await makeSchedule("norun", { yaml: BASE_YAML });
   const missingEntry = await loadSchedule(path.join(missing.schedulesRoot, "norun"));
@@ -109,7 +97,6 @@ cadence: 7d
 workstream:
   agent: claude
   model: opus
-  worktree: true
   session: fresh
   permissionMode: bypassPermissions
 `;
