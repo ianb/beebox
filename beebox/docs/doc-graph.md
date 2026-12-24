@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-23T23:58:53Z
+Generated: 2026-12-24T00:34:46Z
 Total documents: 790
 
 ## Issues
@@ -1981,7 +1981,7 @@ Referenced by:
 - docs/plans/ios-input-plane-parity.md:97 (mention) — | Bridge contract | Web `Emission` supports files and selections | Native payload carries only text/origin/diarized/imag
 - docs/plans/ios-share-extension-capture.md:54 (mention) — - Swift already demonstrates direct non-batched tRPC calls. `ios-app/BeeBox/Services/LogForwarder.swift:283` posts to `t
 - docs/plans/mac-app-shell.md:213 (mention) — `beebox/docs/mobile-contract.md` §1.1.
-- docs/plans/remove-bulk-upload.md:55 (mention) — 150 lines, mostly removed from `mobile-contract.md`. Generated output:
+- docs/plans/remove-bulk-upload.md:57 (mention) — 150 lines, mostly removed from `mobile-contract.md`. Generated output:
 - docs/plans/workspace-pane-controls.md:86 (mention) — | `docs/mobile-contract.md:285-290`: attention carries “focusedRef, and visible/hidden transcript”; “ordinary route move
 - docs/triage.md:28 (link) — ([mobile contract](mobile-contract.md), quick capture; `src/core/quick-capture/filing.ts`).
 - docs/unimplemented-plans/sticky-hq-ios-parity.md:21 (mention) — The boxholder requires the setting to work on iOS. The existing mobile contract requires web/native wire changes to upda
@@ -10630,7 +10630,7 @@ Referenced by:
 Title: "Chat photo batch upload" | 515 lines | proposal | active
 
 Referenced by:
-- docs/plans/remove-bulk-upload.md:85 (mention) — `BulkPhotoStaging.swift` and in `docs/plans/chat-photo-batch-upload.md`.
+- docs/plans/remove-bulk-upload.md:87 (mention) — `BulkPhotoStaging.swift` and in `docs/plans/chat-photo-batch-upload.md`.
 - ../issues/closed/bugs/2026-07-30-capture-teardown-race.md:15 (link) — [chat-photo-batch-upload](../../../beebox/docs/plans/chat-photo-batch-upload.md)):
 - ../issues/closed/bugs/2026-07-30-many-photos-to-chat-fails-ios.md:8 (frontmatter) — design: ../../../beebox/docs/plans/chat-photo-batch-upload.md
 - ../issues/closed/bugs/2026-07-30-many-photos-to-chat-fails-ios.md:23 (link) — [chat-photo-batch-upload](../../../beebox/docs/plans/chat-photo-batch-upload.md)).
@@ -11876,7 +11876,7 @@ References:
 
 #### docs/plans/remove-bulk-upload.md
 
-Title: "Remove bulk upload; the iPhone attaches photos to the message" | 228 lines | proposal | active
+Title: "Remove bulk upload; the iPhone attaches photos to the message" | 232 lines | proposal | partial
 
 Referenced by:
 - ../issues/closed/bugs/2026-12-23-ios-spoken-send-ignores-unfinished-files.md:23 (link) — [the bulk-upload plan](../../../beebox/docs/plans/remove-bulk-upload.md) and can
