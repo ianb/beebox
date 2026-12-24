@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BlocklistError, findBlocked, parseAddedLines, parseBlocklist } from "./commit-blocklist-check.js";
+import { BlocklistError, findBlocked, stagedAdditions, parseBlocklist } from "./commit-blocklist-check.js";
 
 test("parseBlocklist classifies block / allow / ignore, skips blanks + comments, keeps line numbers", () => {
   const entries = parseBlocklist("# header\n\nfoo\n!bar\nfile:*.md\n");
@@ -77,7 +77,7 @@ test("findBlocked reports file:line + entry line, never a value, one hit per lin
   assert.equal("value" in hits[0]!, false);
 });
 
-test("parseAddedLines returns only + lines with correct new-file line numbers", () => {
+test("stagedAdditions returns only + lines with correct new-file line numbers", () => {
   const diff = [
     "diff --git a/docs/a.md b/docs/a.md",
     "index 111..222 100644",
@@ -90,16 +90,44 @@ test("parseAddedLines returns only + lines with correct new-file line numbers", 
     "-a removed line",
     "+a replacement line",
   ].join("\n");
-  assert.deepEqual(parseAddedLines(diff), [
+  assert.deepEqual(stagedAdditions(diff), [
     { file: "docs/a.md", lineno: 5, text: "first added line" },
     { file: "docs/a.md", lineno: 6, text: "second added line" },
     { file: "docs/a.md", lineno: 12, text: "a replacement line" },
   ]);
 });
 
-test("parseAddedLines ignores deletions and /dev/null (deleted files)", () => {
-  const diff = ["--- a/gone.txt", "+++ /dev/null", "@@ -1 +0,0 @@", "-was here"].join("\n");
-  assert.deepEqual(parseAddedLines(diff), []);
+test("stagedAdditions ignores deletions and /dev/null (deleted files)", () => {
+  const diff = ["diff --git a/gone.txt b/gone.txt", "--- a/gone.txt", "+++ /dev/null", "@@ -1 +0,0 @@", "-was here"].join("\n");
+  assert.deepEqual(stagedAdditions(diff), []);
+});
+
+test("an added line that starts with ++ is scanned, and the next hit keeps its file name", () => {
+  const diff = [
+    "diff --git a/docs/a.md b/docs/a.md",
+    "--- a/docs/a.md",
+    "+++ b/docs/a.md",
+    "@@ -0,0 +1,2 @@",
+    "+++ zzsecret one",
+    "+zzsecret two",
+  ].join("\n");
+  assert.deepEqual(findBlocked(stagedAdditions(diff), parseBlocklist("zzsecret")), [
+    { file: "docs/a.md", lineno: 1, entry: 1 },
+    { file: "docs/a.md", lineno: 2, entry: 1 },
+  ]);
+});
+
+test("a symlink's target is scanned", () => {
+  const diff = [
+    "diff --git a/link b/link",
+    "new file mode 120000",
+    "--- /dev/null",
+    "+++ b/link",
+    "@@ -0,0 +1 @@",
+    "+../zzsecret/notes",
+    "\\ No newline at end of file",
+  ].join("\n");
+  assert.deepEqual(stagedAdditions(diff), [{ file: "link", lineno: 1, text: "../zzsecret/notes" }]);
 });
 
 // `--check-text` runs ONE string through the same matcher, for a durable name

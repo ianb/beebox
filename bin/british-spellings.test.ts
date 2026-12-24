@@ -95,6 +95,11 @@ test("added lines: quoted paths decode; deleted files and symlinks add nothing",
   assert.deepEqual(parseAddedLines(p), [{ path: "sp\u00E9c.md", line: 1, text: "colour" }]);
 });
 
+test("added lines: the tab git puts after a path with a space is not part of the path", () => {
+  const p = patch(["diff --git a/a b.md b/a b.md", "--- a/a b.md\t", "+++ b/a b.md\t", "@@ -0,0 +1 @@", "+text"]);
+  assert.deepEqual(parseAddedLines(p), [{ path: "a b.md", line: 1, text: "text" }]);
+});
+
 test("in a merge, only lines new against every parent count", () => {
   const head = [{ path: "a.md", line: 1, text: "inherited colour" }, { path: "a.md", line: 2, text: "resolution colour" }];
   const theirs = [{ path: "a.md", line: 2, text: "resolution colour" }];

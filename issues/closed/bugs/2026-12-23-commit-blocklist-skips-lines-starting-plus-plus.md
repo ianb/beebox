@@ -1,7 +1,10 @@
 ---
 title: "The commit blocklist check never scans an added line that starts with `++ `"
 workstream: code-accounting-survey
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-24):** The check now uses the shared parser in bin/lib/added-lines.ts, with an option that keeps symlink and submodule content scanned.
 
 `parseAddedLines` in `bin/commit-blocklist-check.ts` treats every diff line that
 starts with `+++ ` as a file header. An added line whose own text starts with
