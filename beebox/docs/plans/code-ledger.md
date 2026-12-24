@@ -321,6 +321,15 @@ boxholder decides what goes.
 the event that would answer it, where it would be emitted, its cost, and how
 long to keep it. This workstream adds no logging.
 
+### Track 9: Dev tools
+
+Done 2026-12-23. `dev/code-ledger/dev-tools.jsonl` covers `bin/`,
+`workstreams-app/`, `schedules/`, `browse/`, `tap-check/`, `personal-vibe-check/`,
+`dev/`, the hooks and the small packages beside them. One row per tool (a command,
+hook, job, lint rule or page) with its files, lines, callers, 60-day use by agents,
+verdict and evidence; every file is in one row. `saves` figures are estimates. It
+has no checker: the driver tested the deletion claims by hand.
+
 ### Track 8: Viewer
 
 `dev/code-ledger/index.html` reads the files above. It leads with the decisions

@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-24T02:24:58Z
+Generated: 2026-12-24T03:04:18Z
 Total documents: 790
 
 ## Issues
@@ -114,7 +114,7 @@ These documents are not referenced by any other document.
 - **docs/plans/admin-encrypted-backups.md** — "Configure encrypted backups in Admin" (263 lines) · proposal · partial
 - **docs/plans/chat-routing.review.md** — "Plan Engineering Review — chat routing" (104 lines) · plan review
 - **docs/plans/chat-session-delete.review.md** — "Plan Engineering Review — Chat Session Delete" (156 lines) · plan review
-- **docs/plans/code-ledger.md** — "Code ledger: what every module does, what every feature costs" (430 lines) · proposal · active
+- **docs/plans/code-ledger.md** — "Code ledger: what every module does, what every feature costs" (439 lines) · proposal · active
 - **docs/plans/codex-session-startup-auth.md** — "Production Codex session startup and authentication" (161 lines) · proposal · partial
 - **docs/plans/container-first-pass2.review.md** — "Plan Engineering Review 2 — container-first" (536 lines) · plan review
 - **docs/plans/container-first.review.md** — "Plan Engineering Review — container-first" (804 lines) · plan review
@@ -3242,7 +3242,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 80 lines | current reference
+Title: "What's new in Bee Box" | 81 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -10768,7 +10768,7 @@ References:
 
 #### docs/plans/code-ledger.md **[ORPHAN]**
 
-Title: "Code ledger: what every module does, what every feature costs" | 430 lines | proposal | active
+Title: "Code ledger: what every module does, what every feature costs" | 439 lines | proposal | active
 
 References:
 - → ../issues/code-quality/2026-09-14-what-can-we-remove-sweep.md (frontmatter)
