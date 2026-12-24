@@ -163,9 +163,9 @@ export class ChatSession extends EventEmitter {
     // session id it has already written (see reserve.ts).
     await this.coined.refresh({ boxRoot: this.boxRoot, sessionId: this.sessionId, contextDir: this.options.contextDir ?? null });
 
-    // Resolve the model first: the preflight is provider-aware (a GLM model
-    // checks the store key, not the Claude login), and openChatRun injects
-    // the GLM provider env from it. Fakes skip the preflight.
+    // Resolve the model first: the preflight is provider-aware (an OpenRouter
+    // model checks the store key, not the Claude login), and openChatRun injects
+    // the provider env from it. Fakes skip the preflight.
     const preview = await this.buildBackendStartOptions();
     // Cold start is the only place the box default is read.
     this.resolvedModel = (await resolveSessionModel(this.boxRoot, { engine: preview.engine ?? "claude", explicit: this.explicitModel })).model;

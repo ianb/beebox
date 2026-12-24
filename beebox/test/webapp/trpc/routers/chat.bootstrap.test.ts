@@ -72,7 +72,6 @@ function idleStatus(sessionId: string | null) {
     engine: "claude" as const,
     enabledEngines: ["claude" as const],
     boxEngine: "claude" as const,
-    glmAvailable: false,
     addedModels: [],
   };
 }

@@ -17,7 +17,6 @@ import { makeTestServer, TEST_SLUG } from "../../../helpers/test-route-server.js
 import { getOrCreateAgentToken } from "../../../../src/core/agent/token.js";
 import { signSession } from "../../../../src/webapp/auth.js";
 import { PAGE_READ_ARGS } from "../../../../src/core/browser/page-read.js";
-import { readBrowserQuestions } from "../../../../src/core/browser/question.js";
 import { BrowserPathTooLongError, browserPaths, type BrowserPaths } from "../../../../src/core/browser/paths.js";
 import { BrowserNotInstalledError, type BrowserHostHandle, type EnsureBrowserHostInput } from "../../../../src/core/browser/host/start.js";
 
@@ -132,23 +131,6 @@ void test("A box with no browser installed answers 503 with the reason", async (
     body: { error: "This box has no browser installed: the server has no browser installed (/opt/beebox-browser/chrome is missing; the deploy installs it)" },
   });
   t.check(socket.requests, []);
-});
-
-// `bbx browser ask` is the agent's, like exec: a person's cookie is refused. A
-// browser that cannot say what page it is on saves nothing, because the person
-// would be asked about a page nobody can name.
-void test("The ask route is the agent's, and a failed page read saves nothing", async (t) => {
-  const { ctx, agent, socket, browserRoot } = await setup(t);
-  const ask = (headers: Record<string, string>, payload: Record<string, string>) => ctx.response({ method: "POST", url: "/api/browser/ask", payload, headers });
-  const body = { question: "Solve the check", sessionId: "chat-a" };
-  t.check((await ask({ cookie: `bbx_session=${signSession({ email: "owner@example.com", name: "Owner" })}` }, body)).status, 403);
-  t.check((await ask(agent, { question: " ", sessionId: "chat-a" })).status, 400);
-  socket.reply = { exitCode: 1, stdout: "", stderr: "no page\n" };
-  t.check((await ask(agent, body)).status, 502);
-  t.check(readBrowserQuestions(browserRoot), []);
-  socket.reply = { exitCode: 0, stdout: "https://shop.example/check\n", stderr: "" };
-  t.check((await ask(agent, body)).status, 200);
-  t.check(readBrowserQuestions(browserRoot).map((q) => [q.sessionId, q.question, q.pageUrl]), [["chat-a", "Solve the check", "https://shop.example/check"]]);
 });
 
 // `bbx webpage save --browser`: the agent's only, and output that was cut off is never a page.

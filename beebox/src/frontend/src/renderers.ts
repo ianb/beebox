@@ -12,7 +12,6 @@ import { sourceRenderer } from "./renderers/builtins.js";
 import { markdownCardRenderer } from "./renderers/markdown-card.js";
 import { commentaryRenderer } from "./renderers/commentary.js";
 import { webpageRenderer } from "./renderers/webpage.js";
-import { extfileRenderer } from "./renderers/extfile.js";
 import { imageCardRenderer, rawImageRenderer } from "./renderers/image.js";
 import { pdfRenderer } from "./renderers/pdf.js";
 import { personRenderer } from "./renderers/person.js";
@@ -59,7 +58,6 @@ const rendererRegistrations = defineRegistry<RendererEntry>({
     markdownCardRenderer,
     commentaryRenderer,
     webpageRenderer,
-    extfileRenderer,
     imageCardRenderer,
     rawImageRenderer,
     pdfRenderer,

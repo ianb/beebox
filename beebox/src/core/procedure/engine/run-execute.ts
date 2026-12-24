@@ -80,8 +80,8 @@ function failedAgentOutcome(
 }
 
 /**
- * The model one run agent uses. A tier resolves through the box policy, so a
- * GLM- or OpenRouter-defaulted box keeps the step on its own provider. A step
+ * The model one run agent uses. A tier resolves through the box policy, so an
+ * OpenRouter-defaulted box keeps the step on its own provider. A step
  * that names no model takes the box default, as the admin's Default model
  * says; only an unpinned box leaves it to the harness.
  */

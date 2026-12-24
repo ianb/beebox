@@ -14,7 +14,7 @@
 
 import { homedir } from "node:os";
 import { parseTapFiles, type LedgerRecord } from "../../bin/test-ledger-lib.js";
-import { asciiSlug } from "../../beebox/src/shared/ascii-slug.js";
+import { asciiSlug } from "../../beebox/src/shared/markdoc-config/heading-ids.js";
 
 /** The `--source` value this schedule stamps on every record it produces. */
 /**

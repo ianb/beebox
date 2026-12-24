@@ -39,17 +39,8 @@ const LEGACY_TIER: Record<ProcedureModelName, ProcedureModelTier> = {
   fable: "strongest",
 };
 
-/** The provider a concrete model id runs on — GLM and OpenRouter ids ride the claude engine. */
-export type ModelProvider = "anthropic" | "glm" | "openai" | "openrouter";
-
-/** The column {@link resolveProcedureModel} uses when a call site has no
- * better answer — each engine's own first-party provider. */
-const ENGINE_DEFAULT_PROVIDER: Record<AgentEngine, ModelProvider> = {
-  claude: "anthropic",
-  codex: "openai",
-  // pi runs only owner-added OpenRouter models and has no tier table.
-  pi: "openrouter",
-};
+/** The provider a concrete model id runs on — OpenRouter ids ride the claude engine. */
+export type ModelProvider = "anthropic" | "openai" | "openrouter";
 
 /**
  * Which provider a concrete model id runs on. Prefix rules match
@@ -57,63 +48,48 @@ const ENGINE_DEFAULT_PROVIDER: Record<AgentEngine, ModelProvider> = {
  * shape, which no other family uses. Unknown ids read as the claude engine's
  * default, whose resolver call sites are engine-scoped.
  *
- * `openrouter` has no {@link PROCEDURE_MODELS} column on purpose: an added
+ * `openrouter` has no {@link PROCEDURE_MODELS} table on purpose: an added
  * model has no tier, so the box's own two slots stand in for one
  * (`resolveTierModel` in `core/model-policy.ts`).
  */
 export function providerOf(model: string): ModelProvider {
   if (model.includes("/")) return "openrouter";
-  if (model.startsWith("glm-")) return "glm";
   if (model.startsWith("gpt-")) return "openai";
   return "anthropic";
 }
 
 /**
  * True when a run on this model leaves first-party Anthropic while riding the
- * claude engine — GLM or an owner-added OpenRouter model. Those runs carry
+ * claude engine — an owner-added OpenRouter model. Those runs carry
  * their own endpoint and key, and the SDK's Claude-priced cost figure is wrong
  * for them.
  */
 export function isThirdPartyModel(model: string | null | undefined): model is string {
   if (model === null || model === undefined) return false;
   const provider = providerOf(model);
-  return provider === "glm" || provider === "openrouter";
+  return provider === "openrouter";
 }
 
 /**
  * Provider-relative policy, not a claim that models on the same row have equal
- * capability. Each engine has one column per provider it can run: claude runs
- * first-party Anthropic or GLM (Z.ai's Anthropic-compatible endpoint), codex
- * runs OpenAI. GLM's two ids cover all four tiers — flash takes the two lower
- * tiers, glm the two higher (boxholder, 2026-09-15: overlap is the intended
- * design; there is no third GLM model to buy tiers with).
+ * capability. Claude runs first-party Anthropic, codex runs OpenAI.
  */
-const PROCEDURE_MODELS: Record<AgentEngine, Partial<Record<ModelProvider, Record<ProcedureModelTier, string>>>> = {
+const PROCEDURE_MODELS: Record<AgentEngine, Record<ProcedureModelTier, string> | null> = {
   claude: {
-    anthropic: {
-      efficient: MODEL_ID.haiku,
-      balanced: MODEL_ID.sonnet,
-      strong: MODEL_ID.opus,
-      strongest: MODEL_ID.fable,
-    },
-    glm: {
-      efficient: MODEL_ID.glmFlash,
-      balanced: MODEL_ID.glmFlash,
-      strong: MODEL_ID.glm,
-      strongest: MODEL_ID.glm,
-    },
+    efficient: MODEL_ID.haiku,
+    balanced: MODEL_ID.sonnet,
+    strong: MODEL_ID.opus,
+    strongest: MODEL_ID.fable,
   },
   codex: {
-    openai: {
-      efficient: MODEL_ID.luna,
-      balanced: MODEL_ID.terra,
-      strong: MODEL_ID.sol,
-      strongest: MODEL_ID.astra,
-    },
+    efficient: MODEL_ID.luna,
+    balanced: MODEL_ID.terra,
+    strong: MODEL_ID.sol,
+    strongest: MODEL_ID.astra,
   },
-  // Empty on purpose: any built-in pi default would spend without the owner
+  // None on purpose: any built-in pi default would spend without the owner
   // adding the model (plan:pi-box-engine, Track 2).
-  pi: {},
+  pi: null,
 };
 
 /**
@@ -139,31 +115,16 @@ export function isProcedureModelName(value: string): value is ProcedureModelName
   return names.includes(value);
 }
 
-/**
- * Resolve a portable procedure tier (or legacy alias) for one native engine.
- *
- * `provider` picks the engine's tier column — first-party vs GLM on claude.
- * It defaults to the engine's own provider, and an engine that cannot run the
- * requested provider falls back to that same default: a glm pin on a codex box
- * degrades to the codex tier table rather than vanishing.
- */
 /** The tier a procedure model name means — a legacy alias reads as its tier. */
 export function procedureTier(name: ProcedureModelName): ProcedureModelTier {
   return LEGACY_TIER[name];
 }
 
-export function resolveProcedureModel(params: {
-  engine: AgentEngine;
-  model: ProcedureModelName;
-  /** Tier column — first-party vs GLM on claude. Missing means the engine's own provider. */
-  provider?: ModelProvider;
-}): string {
-  invariant(hasProcedureTiers(params.engine), `${params.engine} has no procedure tiers; its models come from the box's added OpenRouter list`);
-  const columns = PROCEDURE_MODELS[params.engine];
-  const own = ENGINE_DEFAULT_PROVIDER[params.engine];
-  const fallback = columns[own];
-  invariant(fallback !== undefined, `no default tier table for engine ${params.engine}`);
-  return (columns[params.provider ?? own] ?? fallback)[LEGACY_TIER[params.model]];
+/** Resolve a portable procedure tier (or legacy alias) for one native engine. */
+export function resolveProcedureModel(params: { engine: AgentEngine; model: ProcedureModelName }): string {
+  const table = PROCEDURE_MODELS[params.engine];
+  invariant(table !== null, `${params.engine} has no procedure tiers; its models come from the box's added OpenRouter list`);
+  return table[LEGACY_TIER[params.model]];
 }
 
 /**
@@ -172,7 +133,7 @@ export function resolveProcedureModel(params: {
  * one model against another (smarter/dumber).
  *
  * The forward table is one-to-one per engine, so the reverse is exact: each
- * id maps to one tier even where two ids of different providers share a tier.
+ * id maps to one tier.
  */
 const MODEL_TIERS: Record<string, ProcedureModelTier> = {
   [MODEL_ID.haiku]: "efficient",
@@ -183,8 +144,6 @@ const MODEL_TIERS: Record<string, ProcedureModelTier> = {
   [MODEL_ID.terra]: "balanced",
   [MODEL_ID.sol]: "strong",
   [MODEL_ID.astra]: "strongest",
-  [MODEL_ID.glm]: "strong",
-  [MODEL_ID.glmFlash]: "balanced",
 };
 
 /** Capability order over tiers. Only the relative order is meaningful. */

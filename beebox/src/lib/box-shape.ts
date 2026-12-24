@@ -16,7 +16,6 @@
 
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { migrateBoxState } from "./state-migration.js";
 import { NotABoxError } from "./box-shape-errors.js";
 import { diagnoseStrayMarker, isBoxRoot, readShapeRecord, refuseV2 } from "./box-identity.js";
 
@@ -45,7 +44,6 @@ export interface BoxShape {
  */
 export async function getBoxShape(boxRoot: string): Promise<BoxShape> {
   const resolvedRoot = path.resolve(boxRoot);
-  await migrateBoxState(resolvedRoot);
   await refuseV2(resolvedRoot);
   if (!(await isBoxRoot(resolvedRoot))) {
     await diagnoseStrayMarker(resolvedRoot);
@@ -83,8 +81,7 @@ export async function getBoxShapeIfPresent(boxRoot: string): Promise<BoxShapeLoo
  * Resolve a path that should be a v3 box root. Returns the resolved root
  * when it is a box; throws the `BoxShapeError` for a box this build cannot
  * open; returns the resolved input unchanged when nothing box-like is there —
- * the tolerant contract the dev-tool callers (`csp-digest.ts`,
- * `csp-report.ts`, `audit-box.ts`) rely on.
+ * the tolerant contract `src/dev/lib/audit-box.ts` relies on.
  */
 export async function resolveBoxRoot(inputPath: string): Promise<string> {
   const resolved = path.resolve(inputPath);

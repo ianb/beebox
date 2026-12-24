@@ -10,7 +10,6 @@ import { makeTmpBox } from "../helpers/test-helpers.js";
 import { lintCardsDispatch } from "../../src/core/card-lint/core/lint-cards.js";
 import type { LoadCardContext } from "../../src/core/card-io.js";
 import { CommentarySchema } from "../../src/schemas/commentary.js";
-import { ExtfileSchema } from "../../src/schemas/extfile.js";
 import { LandmarkSchema } from "../../src/schemas/landmark.js";
 import { FigureSchema } from "../../src/schemas/figure.js";
 import { ChatSchema } from "../../src/schemas/chat.js";
@@ -53,7 +52,6 @@ const ctx: LoadCardContext = {
     ["email-thread", threadSchema],
     ["doc", docSchema],
     ["commentary", CommentarySchema],
-    ["extfile", ExtfileSchema],
     ["gadget", gadgetSchema],
     ["landmark", LandmarkSchema],
     ["figure", FigureSchema],
@@ -395,90 +393,6 @@ void test("Commentary no longer has defaultHref/defaultRef/targets.", async (t) 
     filesWithErrors: 0,
     totalErrors: 0,
     totalWarnings: 1,
-  });
-
-});
-
-// ## Extfile cards validate their href and stamped version
-//
-// An extfile card's `href` must be a `file:` URL, and a present `version` must
-// carry a `sha256:<hex>` marker (it is compared against the live file's hash). A
-// well-formed card lints clean; a non-`file:` href or a malformed `version` is an
-// error. Whether the href resolves on this machine is *not* checked here.
-void test("An extfile card's href must be a file: URL, and a present version must carry...", async (t) => {
-  const box = await makeTmpBox();
-  await box.write(
-    "_content/store/review/Good.extfile.card",
-    "---\ntype: extfile\nhref: file:/Users/me/src/project/src/foo.ts\nversion: \"sha256:9f3a1c2b git:7ffeae4\"\n---\n",
-  );
-  const result = await lintCardsDispatch(
-    [box.path("_content/store/review/Good.extfile.card")],
-    { boxRoot: box.root, ctx },
-  );
-  t.check(result, {
-    results: [{
-      path: box.path("_content/store/review/Good.extfile.card"),
-      errors: [],
-      warnings: [],
-    }],
-    filesChecked: 1,
-    filesWithErrors: 0,
-    totalErrors: 0,
-    totalWarnings: 0,
-  });
-
-});
-
-// A non-`file:` href is an error:
-void test("A non-file: href is an error:", async (t) => {
-  const box = await makeTmpBox();
-  await box.write(
-    "_content/store/review/BadHref.extfile.card",
-    "---\ntype: extfile\nhref: https://example.com/foo.ts\n---\n",
-  );
-  const result = await lintCardsDispatch(
-    [box.path("_content/store/review/BadHref.extfile.card")],
-    { boxRoot: box.root, ctx },
-  );
-  t.check(result, {
-    results: [{
-      path: box.path("_content/store/review/BadHref.extfile.card"),
-      errors: [
-        { type: "validation", severity: "error", message: "extfile href must be a file: URL (got \"https://example.com/foo.ts\")" },
-      ],
-      warnings: [],
-    }],
-    filesChecked: 1,
-    filesWithErrors: 1,
-    totalErrors: 1,
-    totalWarnings: 0,
-  });
-
-});
-
-// A malformed `version` (no `sha256:` marker) is an error:
-void test("A malformed version (no sha256: marker) is an error:", async (t) => {
-  const box = await makeTmpBox();
-  await box.write(
-    "_content/store/review/BadVer.extfile.card",
-    "---\ntype: extfile\nhref: file:/Users/me/src/project/src/foo.ts\nversion: not-a-hash\n---\n",
-  );
-  const result = await lintCardsDispatch(
-    [box.path("_content/store/review/BadVer.extfile.card")],
-    { boxRoot: box.root, ctx },
-  );
-  t.check(result, {
-    results: [{
-      path: box.path("_content/store/review/BadVer.extfile.card"),
-      errors: [
-        { type: "validation", severity: "error", message: "extfile version must contain a sha256:<hex> marker (got \"not-a-hash\")" },
-      ],
-      warnings: [],
-    }],
-    filesChecked: 1,
-    filesWithErrors: 1,
-    totalErrors: 1,
-    totalWarnings: 0,
   });
 
 });

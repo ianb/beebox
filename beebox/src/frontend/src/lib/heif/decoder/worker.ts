@@ -14,7 +14,7 @@
  * `libheifNodeBuiltinsStub` in `vite.config.ts`.
  *
  * A worker script is served as JavaScript, and the server sets the
- * Content-Security-Policy only on HTML documents (`registerCspReportingHeaders`
+ * Content-Security-Policy only on HTML documents (`registerCspHeader`
  * in `webapp/server-root/root-routes.ts`), so compiling WebAssembly here needs
  * no `'wasm-unsafe-eval'` in the page policy.
  */

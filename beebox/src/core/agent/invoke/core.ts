@@ -35,7 +35,6 @@ export type {
 } from "../types.js";
 
 export {
-  COMMIT_NUDGE_PROMPT,
   captureBaseline,
   ensureAgentCommitted,
   type EnsureCommittedOptions,

@@ -15,8 +15,6 @@ import { installBoxAdmission } from "../lib/box-admission.js";
 import { blockingOutput } from "../lib/exit-after-output.js";
 import { BoxMaintenanceError } from "../../lib/box-maintenance-error.js";
 import { loadEnv, cliEnvSchema } from "../../lib/env.js";
-import { migrateUserState } from "../../lib/state-migration.js";
-import { LEGACY_CONFIG_DIR, LEGACY_STATE_DIR, BBX_CONFIG_DIR, BBX_STATE_DIR } from "../../lib/state-dir.js";
 import { buildProgram } from "./program.js";
 import { rewriteLegacyHandoff, legacyHandoffNotice } from "./legacy-argv.js";
 import { loadCommands } from "./load-commands.js";
@@ -31,8 +29,6 @@ blockingOutput();
 // malformed value (e.g. a non-numeric PORT), never absence, so test
 // invocations that set only harness vars pass through untouched.
 loadEnv(cliEnvSchema);
-await migrateUserState(LEGACY_STATE_DIR, BBX_STATE_DIR);
-await migrateUserState(LEGACY_CONFIG_DIR, BBX_CONFIG_DIR);
 
 // An older engine's `bbx upgrade` spawns this binary with the pre-split verb
 // names; accept them so a box can actually cross the split (legacy-argv.ts).

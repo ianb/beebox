@@ -48,9 +48,8 @@ Periodic tasks that still wait for someone to remember them. Each needs its own
 | Knowledge audits | `pnpm knowledge-audit` | After prompt/schema/AGENTS.md changes; monthly otherwise. Guide: `docs/testing/knowledge-audits.md` |
 | Session critiques | `@session-critique <id>` | After a session that seemed slow or worked around the CLI; periodically otherwise. Guide: `docs/testing/session-critiques.md` |
 | Security overview regeneration | `/security-report` (skill) | At release boundaries, and when the staleness diff over the surface map is non-empty |
-| Doc / prompt refresh | `pnpm prompt-report`, `pnpm prompt-viewer`, `pnpm doc-graph` | The standing tension in `issues/docs-and-chores/2026-07-04-doc-refresh-cadence.md` |
+| Doc refresh | `pnpm doc-graph` | The standing tension in `issues/docs-and-chores/2026-07-04-doc-refresh-cadence.md` |
 | Feedback collection | `feedback-review/collect.ts` | `issues/docs-and-chores/2026-07-14-feedback-collection-cadence.md` — items rot before review |
-| CSP violation review | runbook: `docs/scheduled/csp-violation-review.md` | An agent analyzes new violations and *proposes* the harden flip; a human flips it |
 
 ## Run when you touch the thing
 

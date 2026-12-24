@@ -162,11 +162,10 @@ The summary:
   images. Auth is your Claude subscription login; the system actively
   strips `ANTHROPIC_API_KEY` so a stray key can't take over billing.
   There is no opt-out — this is the product.
-- **OpenRouter or Z.ai, when a chat or run uses a non-Claude model** — the
-  owner can add OpenRouter models in admin, and a granted `glm` key enables
-  GLM models. A turn on one of these models sends the same full context to
+- **OpenRouter, when a chat or run uses a non-Claude model** — the
+  owner can add OpenRouter models in admin. A turn on one of these models sends the same full context to
   OpenRouter, which passes it to an upstream host that can change per
-  request, or to Z.ai. Claude Code builds these requests, so the box cannot
+  request. Claude Code builds these requests, so the box cannot
   pin the host or request no data collection per request. The OpenRouter
   account's privacy settings decide which hosts are allowed and whether they
   may train on or retain the data; the admin section links to them. These
@@ -250,7 +249,7 @@ Box access fails closed: a box with no explicit member list is
 owner-only. A corrupt credential store answers 503, never "logged out."
 
 The deliberately unauthenticated surface is small enough to list: the
-CSP violation report sink (spec-required, tightly capped), a build-info
+build-info
 probe (a hash and a flag), the login/static assets needed to reach the
 login page, and — for its 15-minute first-run window — the setup route,
 gated by a token printed only to the server console. Everything else
@@ -325,7 +324,8 @@ The ones you should actually weigh:
   ([§7b](security-report.md#7b-cross-box-leakage-on-a-shared-host)).
   A per-box boundary on disk is accepted for now, not for good
   ([direction](../../issues/closed/features/2026-09-04-cross-box-filesystem-isolation.md)).
-- **CSP is report-only** so far; enforcement is a staged flip.
+- **CSP is report-only** so far: a violation shows in the browser console and
+  nothing is blocked.
 - **The box browser's page runs third-party script on the box's origin**:
   the Web browser item shows agent-browser's own dashboard, and its script can do
   anything the signed-in person can do in that box. A bug in it that rendered

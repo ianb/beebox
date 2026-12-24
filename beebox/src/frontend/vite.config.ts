@@ -1,7 +1,7 @@
 import { resolve as resolvePath } from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { buildCspPolicy, reportingEndpointsHeader } from "../lib/csp.js";
+import { buildCspPolicy } from "../lib/csp.js";
 import { perBoxIdentityAssetPattern } from "../shared/box-identity-asset-routes.js";
 import { bundleAnalysisPlugin } from "./src/dev/bundle-analysis-plugin/plugin";
 import { bootPreloadPlugin } from "./src/dev/boot-preload-plugin/plugin";
@@ -47,14 +47,11 @@ const BASE_PREFIX = VITE_BASE.replace(/\/$/, ""); // "" when base is "/", "/main
 const ANALYZE_BUNDLE = analyzeBundleEnv === "1";
 
 // Dev CSP (Report-Only). Vite serves the dev HTML, so the dev policy is set
-// here rather than by Fastify. The report path must carry the base prefix so the
-// router→Vite proxy (`^<base>/api`) forwards it to the backend's root-level
-// /api/csp-report. The policy is built from the same shared module as prod, so
-// the two can't drift; dev relaxes script/style for Vite's inline HMR bits.
-const DEV_CSP_REPORT_PATH = `${BASE_PREFIX}/api/csp-report`;
+// here rather than by Fastify. The policy is built from the same shared module
+// as prod, so the two can't drift; dev relaxes script/style for Vite's inline
+// HMR bits.
 const DEV_CSP_HEADERS = {
-  "Content-Security-Policy-Report-Only": buildCspPolicy({ mode: "dev", reportPath: DEV_CSP_REPORT_PATH }),
-  "Reporting-Endpoints": reportingEndpointsHeader({ reportPath: DEV_CSP_REPORT_PATH }),
+  "Content-Security-Policy-Report-Only": buildCspPolicy({ mode: "dev" }),
 };
 
 // Build proxy patterns relative to BASE_PREFIX so /main/<box>/api/... is

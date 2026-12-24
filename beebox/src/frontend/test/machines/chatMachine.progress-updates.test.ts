@@ -122,7 +122,7 @@ function liveOf(model: string, blocks: ChatMessageContent[]): SessionEntry[] {
 // Claude 5 and later do. Claude 4 and earlier return summarized reasoning in the
 // same field. Other providers' models and a missing model get no updates.
 void test("Claude 5 and later do.", async (t) => {
-  const models = ["claude-fable-5-1", "claude-opus-5", "claude-opus-5-5", "claude-sonnet-5-6", "claude-sonnet-4-6", "claude-haiku-4-5-20251001", "glm-5.3", undefined];
+  const models = ["claude-fable-5-1", "claude-opus-5", "claude-opus-5-5", "claude-sonnet-5-6", "claude-sonnet-4-6", "claude-haiku-4-5-20251001", "deepseek/deepseek-v3.2", undefined];
   t.check(models.map((model) => ({ model, writes: writesProgressUpdates(model) })), [
     { model: "claude-fable-5-1", writes: true },
     { model: "claude-opus-5", writes: true },
@@ -130,7 +130,7 @@ void test("Claude 5 and later do.", async (t) => {
     { model: "claude-sonnet-5-6", writes: true },
     { model: "claude-sonnet-4-6", writes: false },
     { model: "claude-haiku-4-5-20251001", writes: false },
-    { model: "glm-5.3", writes: false },
+    { model: "deepseek/deepseek-v3.2", writes: false },
     { model: undefined, writes: false },
   ]);
 });

@@ -67,7 +67,7 @@ export function resolveBoxModelForEngine(
   if (!hasProcedureTiers(engine)) return null;
   const tier = modelTier(model);
   if (tier === null) return null;
-  return resolveProcedureModel({ engine, model: tier, provider: providerOf(model) });
+  return resolveProcedureModel({ engine, model: tier });
 }
 
 /**
@@ -173,28 +173,21 @@ export function resolveSmallModelForEngine(params: {
   engine: AgentEngine;
   pinned: string | null;
   added: readonly AddedModel[];
-  /** The box's effective default model — picks the efficient tier's provider when `pinned` is null. */
+  /** The box's effective default model — the answer when the engine has no efficient tier. */
   boxDefault: string | null;
 }): string | null {
   const chosen = resolveBoxModelForEngine(params.engine, { pinned: params.pinned, added: params.added });
   if (chosen !== null) return chosen;
   if (!hasProcedureTiers(params.engine)) return params.boxDefault;
   if (params.boxDefault !== null && providerOf(params.boxDefault) === "openrouter") return params.boxDefault;
-  // No pinned small model: take the engine's efficient tier on the provider
-  // the box's own default runs, so a GLM-defaulted box's cheap passes stay GLM
-  // instead of silently billing first-party Haiku.
-  return resolveProcedureModel({
-    engine: params.engine,
-    model: "efficient",
-    ...(params.boxDefault === null ? {} : { provider: providerOf(params.boxDefault) }),
-  });
+  // No pinned small model: take the engine's efficient tier.
+  return resolveProcedureModel({ engine: params.engine, model: "efficient" });
 }
 
 /**
  * The concrete model a procedure tier runs on this box.
  *
- * A first-party, GLM, or Codex box reads the tier table on its default's
- * provider. An OpenRouter default has no tier column, so the box's two slots
+ * A first-party or Codex box reads its engine's tier table. An OpenRouter default has no tier column, so the box's two slots
  * stand in: `efficient` and `balanced` take the small model, `strong` and
  * `strongest` the default (boxholder, 2026-10-15). `small` is the resolved
  * small model, which is itself the default when the slot is unpinned.
@@ -208,14 +201,13 @@ export function resolveTierModel(params: {
   boxDefault: string | null;
   small: string | null;
 }): string | null {
-  const provider = providerOf(params.boxDefault ?? "");
   const slots = !hasProcedureTiers(params.engine)
-    || (params.engine === "claude" && params.boxDefault !== null && provider === "openrouter");
+    || (params.engine === "claude" && params.boxDefault !== null && providerOf(params.boxDefault) === "openrouter");
   if (slots) {
     const tier = procedureTier(params.name);
     return tier === "efficient" || tier === "balanced" ? params.small : params.boxDefault;
   }
-  return resolveProcedureModel({ engine: params.engine, model: params.name, provider });
+  return resolveProcedureModel({ engine: params.engine, model: params.name });
 }
 
 async function loadSmallSlot(boxRoot: string): Promise<string | null> {

@@ -10,8 +10,6 @@
 
 import * as os from "node:os";
 import * as path from "node:path";
-import { LEGACY_CONFIG_DIR, LEGACY_STATE_DIR } from "./state-migration.js";
 
 export const BBX_STATE_DIR = path.join(os.homedir(), ".local/share/beebox");
 export const BBX_CONFIG_DIR = path.join(os.homedir(), ".config/beebox");
-export { LEGACY_CONFIG_DIR, LEGACY_STATE_DIR };

@@ -22,7 +22,6 @@ import { UNIGNORE_BLOCK } from "../../attachments-gitignore.js";
 import { installTricksPackageJson } from "../templates.js";
 import { syncBoxGuidance } from "../guidance-sync/core.js";
 import { errnoCode } from "../../../shared/error-guards.js";
-import { migrateBoxState } from "../../../lib/state-migration.js";
 
 /**
  * Header of the "Migrated local rules" section a v2→v3 conversion could leave
@@ -93,7 +92,6 @@ export async function initBox(boxRoot: string, options?: InitOptions): Promise<I
 
   // Create root directory if needed
   await fs.mkdir(resolvedRoot, { recursive: true });
-  await migrateBoxState(resolvedRoot);
 
   // Already initialized when the box records its shape. A committed repo with
   // no record was initialized before and lost it — a clone of a box that has

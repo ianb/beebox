@@ -7,7 +7,7 @@
  */
 
 import { assertNever, invariant } from "../../../shared/invariant.js";
-import type { ScanPageAnalysis } from "../../describe-images/gemini.js";
+import type { ScanPageAnalysis } from "../../describe-images/analysis.js";
 
 export interface ResolvedPage {
   index: number;

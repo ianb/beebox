@@ -56,12 +56,12 @@ function back(index: number, claim?: { paired?: number | null; text?: string }):
   };
 }
 
-// ## Every backend receives the same bounded JPEG
+// ## The backend receives a bounded JPEG
 //
 // The archive may contain a TIFF, WebP, AVIF, or a very large phone original. The shared
 // runner applies the former Claude recipe once—EXIF rotation, 2000px long edge,
-// JPEG quality 88—before either backend sees a path. Thus Gemini never inlines
-// the raw TIFF, while Claude receives the same bytes it did before the hoist.
+// JPEG quality 88—before the backend sees a path, so Claude never receives the
+// raw TIFF.
 void test("The archive may contain a TIFF, WebP, AVIF, or a very large phone original.", async (t) => {
   t.teardown(async () => {
     try {
@@ -81,8 +81,8 @@ void test("The archive may contain a TIFF, WebP, AVIF, or a very large phone ori
     .resize({ width: 2000, height: 2000, fit: "inside", withoutEnlargement: true })
     .jpeg({ quality: 88 })
     .toBuffer();
-  const observations: Array<{ backend: "claude" | "gemini"; imagePath: string; bytes: Buffer; metadata: Awaited<ReturnType<ReturnType<typeof Sharp>["metadata"]>> }> = [];
-  function recordingVision(backend: "claude" | "gemini"): ScanVisionService {
+  const observations: Array<{ backend: "claude"; imagePath: string; bytes: Buffer; metadata: Awaited<ReturnType<ReturnType<typeof Sharp>["metadata"]>> }> = [];
+  function recordingVision(backend: "claude"): ScanVisionService {
     return {
       backend,
       batchSize: 8,
@@ -98,7 +98,6 @@ void test("The archive may contain a TIFF, WebP, AVIF, or a very large phone ori
   }
 
   await runScanBatches({ vision: recordingVision("claude"), imagePaths: [originalPath] });
-  await runScanBatches({ vision: recordingVision("gemini"), imagePaths: [originalPath] });
   const originalBytes = (await stat(originalPath)).size;
   t.check(
     {
@@ -113,12 +112,12 @@ void test("The archive may contain a TIFF, WebP, AVIF, or a very large phone ori
     },
     {
       originalBytes: any(Number).above(8 * 1024 * 1024),
-      backends: ["claude", "gemini"],
-      extensions: [".jpg", ".jpg"],
-      formats: ["jpeg", "jpeg"],
-      dimensions: [[2000, 750], [2000, 750]],
-      bytesEqualRecipe: [true, true],
-      sizes: [any(Number).below(originalBytes), any(Number).below(originalBytes)],
+      backends: ["claude"],
+      extensions: [".jpg"],
+      formats: ["jpeg"],
+      dimensions: [[2000, 750]],
+      bytesEqualRecipe: [true],
+      sizes: [any(Number).below(originalBytes)],
     },
   );
 });

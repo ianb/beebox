@@ -61,7 +61,6 @@ import { GfolderSchema } from "./schemas/gfolder.js";
 import { GlinkSchema } from "./schemas/glink.js";
 import { CommentarySchema } from "./schemas/commentary.js";
 import { WebpageSchema } from "./schemas/webpage.js";
-import { ExtfileSchema } from "./schemas/extfile.js";
 import { LandmarkSchema } from "./schemas/landmark.js";
 import { NavSchema } from "./schemas/nav.js";
 import { ViewSchema } from "./schemas/view.js";
@@ -123,7 +122,6 @@ export const cardSchemas = defineRegistry<CardSchema>({
     GfolderSchema,
     GlinkSchema,
     WebpageSchema,
-    ExtfileSchema,
     TabArrangementSchema,
     CaptureSessionSchema,
     ImageSchema,

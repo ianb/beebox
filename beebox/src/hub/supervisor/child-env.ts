@@ -52,9 +52,6 @@ const CHILD_ENV_PLAIN: readonly string[] = [
   "TMPDIR",
   "TEMP",
   "TMP",
-  // The temp dir a dev process had before the dev temp root replaced it
-  // (bin/lib/dev-tmp.ts); the state-migration lock keys on it.
-  "BBX_OS_TMPDIR",
   "BBX_DEV_SURFACES", // Explicit local-only route/test-facility opt-in.
   "BBX_RUNTIME_LINT", // Keep frontend runtime-lint records in client-debug.log (webapp/trpc/routers/debug-log.ts).
   "TZ",
@@ -75,7 +72,6 @@ const CHILD_ENV_PLAIN: readonly string[] = [
   "BBX_SECRETS_STORE_ISOLATED", // src/core/secrets/store.ts -- the dev router's assertion that BBX_SECRETS_FILE is a throwaway store; a child that missed it would refuse agent browsing on a Secrets panel the router meant to be drivable.
   "BBX_LOG_PROMPTS", // src/core/agent-run.ts -- debug flag.
   "BBX_TIME", // src/lib/time.ts -- frozen-time harness.
-  "BBX_SCAN_VISION", // src/services/scan-vision.ts -- scan-import photo-analysis backend selection (claude default, gemini opt-in).
   "BBX_NOTIFY_FAKE", // src/core/notification/fake-mode.ts -- dev harness: every notification channel through its fake.
   // src/core/notification/apns-channel/core.ts -- the server sends APNs pushes (callouts). The .p8 key is
   // passed by PATH, like BBX_GOOGLE_TOKENS_FILE; the other three identify the key and the app.

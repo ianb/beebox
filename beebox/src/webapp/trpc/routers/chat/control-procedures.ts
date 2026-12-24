@@ -14,7 +14,6 @@ import { chatModelFileForSession, loadCurrentModel } from "../../../../core/chat
 import { boxDefaultModel, liveModelState, resolveEffectiveModel, type ModelSource } from "../../../../core/model-policy.js";
 import { PiDefaultModelRequiredError, updateBoxConfigFields } from "../../../box-config-write.js";
 import { resolveChatEngine, resolveRecordedChatEngine } from "../../../../core/chat/session/engine.js";
-import { glmKeyUsable } from "../../../../core/glm-key.js";
 import { loadAddedModels, loadAgentEngine, loadBoxModel, loadEnabledEngines, type AgentEngine } from "../../../../core/box/config.js";
 import { AGENT_ENGINES } from "../../../../shared/agent-models.js";
 import { isChatModelAllowed, type AddedModel } from "../../../../shared/chat-models.js";
@@ -95,12 +94,10 @@ export interface ChatSessionStatus {
   /** Engines this box may offer a NEW chat, and which of them it defaults to. */
   enabledEngines: AgentEngine[];
   boxEngine: AgentEngine;
-  /** A usable `glm` key exists for this box — gates the picker's GLM rows. */
-  glmAvailable: boolean;
   /**
    * The OpenRouter models the owner added in admin, or none when the box has
    * no usable `openrouter` key — rows whose every run would refuse are noise.
-   * A courtesy like `glmAvailable`; the spawn is the gate.
+   * The filtering is a courtesy; the spawn is the gate.
    */
   addedModels: AddedModel[];
 }
@@ -147,7 +144,6 @@ export async function readSessionStatus(boxRoot: string, sessionId: string | nul
     engine,
     enabledEngines: await loadEnabledEngines(boxRoot),
     boxEngine: await loadAgentEngine(boxRoot),
-    glmAvailable: await glmKeyUsable(boxRoot),
     addedModels: added.length > 0 && (await openRouterKeyUsable(boxRoot)) ? added : [],
   };
 }

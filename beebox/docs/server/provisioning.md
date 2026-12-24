@@ -337,7 +337,7 @@ Verify with `systemctl show beebox-hub -p KillMode -p TimeoutStopUSec`.
 
 Security-sensitive webapp behavior fails closed when configuration is absent:
 tRPC never sends server stacks, Fastify always serves the built-frontend CSP,
-and `/api/external` plus mock TTS are disabled unless a development launcher
+and mock TTS is disabled unless a development launcher
 sets the strict opt-in `BBX_DEV_SURFACES=1`. The production systemd units and
 shared `.env` must not set that flag.
 

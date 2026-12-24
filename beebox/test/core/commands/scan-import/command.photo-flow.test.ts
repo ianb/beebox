@@ -1,7 +1,7 @@
 // # Photo flow end-to-end — `runPhotoMode` over a fake ScanVision backend
 //
 // The first test that drives `runPhotoMode` itself (older scan tests stop below
-// the model call): a fake `ScanVision` service stands in for Claude/Gemini, and
+// the model call): a fake `ScanVision` service stands in for Claude, and
 // we assert on the cards, questions, and failure semantics the flow produces.
 // Design: `plan:scan-vision-claude`.
 
@@ -18,7 +18,7 @@ import assert from "node:assert/strict";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import Sharp from "sharp";
-import type { ScanPageAnalysis } from "../../../../src/core/describe-images/gemini.js";
+import type { ScanPageAnalysis } from "../../../../src/core/describe-images/analysis.js";
 import type { TmpBox } from "../../../helpers/test-helpers.js";
 import type { FakeScanVisionService } from "../../../../src/services/scan-vision.js";
 import { isRecord } from "../../../../src/shared/is-record.js";

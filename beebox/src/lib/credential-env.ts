@@ -87,11 +87,11 @@ export const CREDENTIAL_ENV: Readonly<Record<string, CredentialRule>> = {
   },
   ANTHROPIC_AUTH_TOKEN: {
     visibility: { ...DENY_ALL, claudeEngine: "inject" },
-    why: "The GLM or OpenRouter key, injected from the box's grant for a run on that provider only.",
+    why: "The OpenRouter key, injected from the box's grant for a run on that provider only.",
   },
   ANTHROPIC_BASE_URL: {
     visibility: { ...DENY_ALL, claudeEngine: "inject" },
-    why: "Decides where the CLI sends its credential: injected for GLM and OpenRouter runs and by the prompt logger; an inherited value could redirect a run's token.",
+    why: "Decides where the CLI sends its credential: injected for OpenRouter runs and by the prompt logger; an inherited value could redirect a run's token.",
   },
   BBX_SESSION_SECRET: {
     visibility: DENY_ALL,

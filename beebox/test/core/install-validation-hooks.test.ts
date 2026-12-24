@@ -119,51 +119,6 @@ void test("Idempotent — second run changes nothing", async (t) => {
   t.check(second, []);
 });
 
-// ## Rename migration — replaces the retired managed hook
-void test("Rename migration — replaces the retired managed hook", async (t) => {
-  const box = await makeBox();
-  const hookPath = path.join(box.root, ".git/hooks/pre-commit");
-  await fs.writeFile(hookPath, "#!/bin/sh\n# callback-box validation hook (managed)\nexit 0\n");
-  await installValidationHooks(box.root);
-  const migrated = await fs.readFile(hookPath, "utf8");
-  const fresh = await makeBox();
-  await installValidationHooks(fresh.root);
-  t.check(migrated, await fs.readFile(path.join(fresh.root, ".git/hooks/pre-commit"), "utf8"));
-});
-
-// The post-commit migration removes the retired URL-check block instead of
-// leaving it ahead of the new block:
-void test("The post-commit migration removes the retired URL-check block instead of leav...", async (t) => {
-  const box = await makeBox();
-  const postPath = path.join(box.root, ".git/hooks/post-commit");
-  await fs.writeFile(
-    postPath,
-    `#!/bin/sh
-echo foreign-hook
-
-# >>> callback-box url-check (managed) >>>
-echo old-block-one
-# <<< callback-box url-check (managed) <<<
-
-# >>> callback-box url-check (managed) >>>
-echo old-block-two
-# <<< callback-box url-check (managed) <<<
-
-# >>> beebox url-check (managed) >>>
-BBX_URLCHECK="/stale/bin/bbx"
-# <<< beebox url-check (managed) <<<
-`,
-  );
-  await installValidationHooks(box.root);
-  const migrated = await fs.readFile(postPath, "utf8");
-  // The foreign hook stays, both retired blocks are gone, and the stale block is replaced by a
-  // current one: the text after the foreign hook is the block a fresh install writes.
-  const fresh = await makeBox();
-  await installValidationHooks(fresh.root);
-  const freshPost = await fs.readFile(path.join(fresh.root, ".git/hooks/post-commit"), "utf8");
-  t.check(migrated, `#!/bin/sh\necho foreign-hook\n\n\n\n${freshPost.slice(freshPost.indexOf("# >>> beebox url-check (managed) >>>"))}`);
-});
-
 // ## Merge — preserves unrelated settings keys
 //
 // Existing user settings under unrelated top-level keys are preserved verbatim:

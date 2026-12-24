@@ -26,7 +26,7 @@ test("allows deploy service accounts and placeholders", () => {
   const lines = [
     `deploy/README.md:5:cd ${H}beebox/app`,
     `docs/box.md:9:${H}bbx-test1/content`,
-    `schemas/extfile.tsx:74:file:${U}me/src/x.ts`,
+    `schemas/example.tsx:74:file:${U}me/src/x.ts`,
     `test/x.test.ts:3:${U}x/tmp`,
     `test/y.test.ts:4:${H}user/box`,
   ].join("\n");

@@ -4,14 +4,10 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import {
-  buildCspPolicy,
-  reportingEndpointsHeader,
-  PROD_CSP_REPORT_PATH,
-} from "../../src/lib/csp.js";
+import { buildCspPolicy } from "../../src/lib/csp.js";
 
-const prod = buildCspPolicy({ mode: "prod", reportPath: PROD_CSP_REPORT_PATH });
-const dev = buildCspPolicy({ mode: "dev", reportPath: "/wt/api/csp-report" });
+const prod = buildCspPolicy({ mode: "prod" });
+const dev = buildCspPolicy({ mode: "dev" });
 
 // ## Prod is strict
 //
@@ -30,8 +26,6 @@ void test("script-src is exactly 'self' — no 'unsafe-eval' (p5's lazy eval fea
     "object-src 'none'",
     "base-uri 'self'",
     "frame-ancestors 'self'",
-    "report-uri /api/csp-report",
-    "report-to csp-endpoint",
   ]);
 });
 
@@ -57,15 +51,13 @@ void test("Dev script-src adds 'unsafe-inline' 'unsafe-eval' for Vite's injected
     "object-src 'none'",
     "base-uri 'self'",
     "frame-ancestors 'self'",
-    "report-uri /wt/api/csp-report",
-    "report-to csp-endpoint",
   ]);
 });
 
 // ## Shared directives (both modes)
 //
-// The external-origin allowlist, the YouTube embed frame, and the report directives are identical across modes — only the report path differs:
-void test("The external-origin allowlist, the YouTube embed frame, and the report direct...", async (t) => {
+// The external-origin allowlist and the YouTube embed frame are identical across modes:
+void test("The external-origin allowlist and the YouTube embed frame are shared by both modes", async (t) => {
   const shared = [
     "default-src 'self'",
     "connect-src 'self' https://api.deepgram.com wss://api.deepgram.com https://api.openai.com wss://api.openai.com",
@@ -78,28 +70,6 @@ void test("The external-origin allowlist, the YouTube embed frame, and the repor
     "base-uri 'self'",
     "frame-ancestors 'self'",
   ];
-  t.check(prod.split("; ").slice(2, -2), shared);
-  t.check(dev.split("; ").slice(2, -2), shared);
-});
-
-// The report directives must be present (without them Report-Only has no server-side sink), pointing at the given path:
-void test("The report directives must be present (without them Report-Only has no server...", async (t) => {
-  t.check(prod.split("; ").slice(-2), [
-    "report-uri /api/csp-report",
-    "report-to csp-endpoint",
-  ]);
-  t.check(dev.split("; ").slice(-2), [
-    "report-uri /wt/api/csp-report",
-    "report-to csp-endpoint",
-  ]);
-});
-
-// ## Reporting-Endpoints companion header
-//
-// `report-to` only works if the response also carries a `Reporting-Endpoints` header naming the same endpoint and path:
-void test("report-to only works if the response also carries a Reporting-Endpoints heade...", async (t) => {
-  t.check(
-    reportingEndpointsHeader({ reportPath: PROD_CSP_REPORT_PATH }),
-    'csp-endpoint="/api/csp-report"',
-  );
+  t.check(prod.split("; ").slice(2), shared);
+  t.check(dev.split("; ").slice(2), shared);
 });

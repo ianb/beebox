@@ -77,11 +77,11 @@ one in this table; see "Google client credentials" below.
 | `cloudflare-turn` | `core/cloudflare-turn-key.ts` (`{keyId, apiToken}`; relay credentials for calls, `trpc/routers/chat-call.ts`) | — | — (store-only) |
 | `openai` | `core/search/embeddings-key.ts`, `/api/adapters/openai` | `openai.secret.json` | `BBX_OPENAI_API_KEY` |
 | `openai-thinking` | chat TTS, OpenAI transcription, the realtime mint | — | `THINKING_OPENAI_API_KEY` |
-| `gemini` | `core/gemini-key.ts` (audio questions, scan-import vision, Gemini TTS, the `gemini` HQ transcription service) | — | `GEMINI_KEY`, then `SKE_GEMINI_API_KEY` |
+| `gemini` | `core/gemini-key.ts` (audio questions, Gemini TTS, the `gemini` HQ transcription service) | — | `GEMINI_KEY`, then `SKE_GEMINI_API_KEY` |
 | `google-oauth-client-id` / `google-oauth-client-secret` | `connectors/google-auth.ts` `getBoxGoogleClientCreds` | — | — |
 | `anthropic`, `replicate` | `/api/adapters/<name>` | `<name>.secret.json` | — |
 | `claude-oauth-token` | `core/claude-oauth-token.ts` (the Claude agent's sign-in on first-party runs, and the `claude auth status` probes; from `claude setup-token`) | — | `CLAUDE_CODE_OAUTH_TOKEN`, set by the server in the agent's env, never inherited |
-| `openrouter` | `core/openrouter.ts` (the fallback route for embeddings, audio questions, OpenAI HQ transcription, and the opt-in Gemini scan backend; the *only* route for the `mai` HQ services and the `gemini` TTS backend), `/api/adapters/openrouter` | — | — (new since custody; store-only from the start) |
+| `openrouter` | `core/openrouter.ts` (the fallback route for embeddings, audio questions, and OpenAI HQ transcription; the *only* route for the `mai` HQ services and the `gemini` TTS backend), `/api/adapters/openrouter` | — | — (new since custody; store-only from the start) |
 
 **One deliberate reuse outside this table.** The dev repo's document-comment
 surface transcribes spoken comments with `BBX_OPENAI_API_KEY` — the
@@ -164,10 +164,8 @@ two records then part company, deliberately:
 
 The per-key readers (`core/mistral-key.ts` and its siblings) take the flag as an
 argument rather than defaulting it, so each call site says which it is. Gemini's
-reader takes its `purpose` the same way — that key has two genuinely different
-spends (`gemini-vision` for scan import, `gemini-audio-question` for
-`bbx chat ask-about-audio`), and one hardcoded label had the log claiming every
-audio question was vision work.
+reader takes its `purpose` the same way, so the access log names what each
+spend was for (`gemini-audio-question` for `bbx chat ask-about-audio`).
 
 ## Multi-field credentials
 
@@ -456,12 +454,6 @@ behind it — `mai` and `mai-diarized`, Microsoft's MAI-Transcribe 2.5, which th
 box can reach no other way and which is its only speaker-labelling option that
 does not need a Mistral key, and granting it changes nothing about a service that already has
 its own key.
-
-Scan-import is the one that still needs a second thing set. Its default vision
-backend is Claude on the agent's own subscription auth, which needs no key at
-all and is the better backend; an OpenRouter key must not quietly move scan
-import off it. So `BBX_SCAN_VISION=gemini` still selects the Gemini backend, and
-the OpenRouter key only decides how that backend is reached once selected.
 
 It does not cover everything. Chat text-to-speech and the three realtime
 dictation paths stay on their own providers — OpenRouter carries no OpenAI TTS

@@ -6,7 +6,7 @@
 // under `claude-oauth-token` and granted to the box, it reaches a first-party
 // run's environment as `CLAUDE_CODE_OAUTH_TOKEN` and the `claude auth status`
 // probe behind the preflight, readiness and health checks. Without the grant
-// nothing changes. A GLM run authenticates with its own key and never gets it.
+// nothing changes. An OpenRouter run authenticates with its own key and never gets it.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
@@ -17,11 +17,10 @@ import { providerEnvAdditions } from "../../src/core/provider-env/core.js";
 import { claudeOauthTokenEnv } from "../../src/core/claude-oauth-token.js";
 import { grantSecret, setSecret } from "../../src/core/secrets/lifecycle.js";
 import { createClaudeCliService } from "../../src/services/claude-cli.js";
-import { resolveProcedureModel } from "../../src/shared/agent-models.js";
 import { boxSlug } from "../../src/lib/box-slug.js";
 import { makeTmpBox } from "../helpers/test-helpers.js";
 
-const glm = resolveProcedureModel({ engine: "claude", model: "strong", provider: "glm" });
+const kimi = { id: "moonshotai/kimi-k2-0905:exacto", label: "Kimi K2" };
 
 async function boxWith(config: Record<string, unknown>) {
   process.env.BBX_SECRETS_FILE = join(await mkdtemp(join(tmpdir(), "bbx-secrets-")), "secrets.json");
@@ -47,11 +46,11 @@ void test("Without the grant, a first-party run is unchanged", async (t) => {
 
 // ## With the grant, the token joins the first-party env, with the box's telemetry choice
 void test("With the grant, the token joins the first-party env", async (t) => {
-  const box = await boxWith({ claudeCodeTelemetry: "off" });
+  const box = await boxWith({ claudeCodeTelemetry: "off", openrouterModels: [kimi] });
   t.teardown(() => box.cleanup());
   await grantToken(box.root);
-  await setSecret({ name: "glm", value: "placeholder-glm-key-of-sufficient-length" });
-  await grantSecret({ slug: await boxSlug(box.root), name: "glm", access: "server" });
+  await setSecret({ name: "openrouter", value: "placeholder-openrouter-key" });
+  await grantSecret({ slug: await boxSlug(box.root), name: "openrouter", access: "server" });
 
   t.check(await providerEnvAdditions({ boxRoot: box.root, model: null, purpose: "test" }), {
     CLAUDE_CODE_OAUTH_TOKEN: "sk-ant-oat01-fixture-token-of-sufficient-length-00",
@@ -62,12 +61,19 @@ void test("With the grant, the token joins the first-party env", async (t) => {
   // The Codex engine is not the Claude CLI: no additions at all, so the token never reaches a Codex subprocess.
   t.check(await providerEnvAdditions({ boxRoot: box.root, model: null, engine: "codex", purpose: "test" }), null);
 
-  // A GLM run authenticates with its own key against Z.ai; the Claude token stays out.
-  t.check(Object.keys((await providerEnvAdditions({ boxRoot: box.root, model: glm, purpose: "test" })) ?? {}).toSorted(), [
+  // An OpenRouter run authenticates with its own key; the Claude token stays out.
+  t.check(Object.keys((await providerEnvAdditions({ boxRoot: box.root, model: kimi.id, purpose: "test" })) ?? {}).toSorted(), [
+    "ANTHROPIC_API_KEY",
     "ANTHROPIC_AUTH_TOKEN",
     "ANTHROPIC_BASE_URL",
+    "ANTHROPIC_DEFAULT_FABLE_MODEL",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL",
+    "ANTHROPIC_SMALL_FAST_MODEL",
     "API_TIMEOUT_MS",
     "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
+    "CLAUDE_CODE_SUBAGENT_MODEL",
     "DISABLE_ERROR_REPORTING",
     "DISABLE_TELEMETRY",
   ]);

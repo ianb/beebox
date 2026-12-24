@@ -125,7 +125,7 @@ export async function getOpenRouterKey(
 /**
  * Does this box have a usable OpenRouter key right now? A non-spending
  * presence check (no value read, no access-log line, store metadata unmoved) backing the
- * chat picker's added-model rows, the `glmKeyUsable` precedent. The spawn
+ * chat picker's added-model rows. The spawn
  * re-checks and refuses — the picker is a courtesy, the refusal is the gate.
  */
 export async function openRouterKeyUsable(boxRoot: string): Promise<boolean> {

@@ -2,12 +2,9 @@
  * Path utilities for finding and working with Bee Box directories.
  */
 
-import { withBoxWork } from "../box-maintenance/admission.js";
 import * as path from "node:path";
 import { BOX_LAYOUT, type BoxDirs, type BoxDirsEntry, type BoxLayoutEntry } from "./box-layout-spec/core.js";
-import { LEGACY_BOX_MARKER, LEGACY_BOX_STATE_DIR, migrateBoxState } from "../state-migration.js";
 import { probeBoxLevel } from "../box-identity.js";
-import { fileExists } from "../file-exists.js";
 import { isWithin } from "../box-containment.js";
 import { parseCardFileName } from "../../shared/card-name.js";
 import { cardBasename } from "../../shared/attach-path.js";
@@ -94,12 +91,6 @@ export async function requireBoxRoot(startPath?: string): Promise<string> {
   const root = await findBoxRoot(startPath ?? process.cwd());
   if (!root) {
     throw new NotInBoxError();
-  }
-  // State directory names are persisted identity. Migrate before callers
-  // construct any per-box path so a first `bbx` invocation cannot split state
-  // between the retired and canonical directories.
-  if (await fileExists(path.join(root, LEGACY_BOX_STATE_DIR)) || await fileExists(path.join(root, LEGACY_BOX_MARKER))) {
-    await withBoxWork({ boxRoot: root, reason: "state migration" }, () => migrateBoxState(root));
   }
   return root;
 }

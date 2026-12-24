@@ -12,7 +12,7 @@ import { SITE_DOCS_PREFIX } from "./site-reference-links.js";
 const FROZEN_SCAN_PREFIXES = ["beebox/docs/reports/"];
 
 // Generated emitter outputs quote other files' links verbatim (regenerate with
-// pnpm doc-graph / prompt-report); --fix must not touch them.
+// pnpm doc-graph); --fix must not touch them.
 export const GENERATED_NO_SCAN = new Set(["beebox/docs/doc-graph.md", "beebox/docs/prompts.md"]);
 
 // `site/docs/` is the public agent-docs corpus: its links are relative to the

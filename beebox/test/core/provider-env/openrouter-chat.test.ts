@@ -32,7 +32,6 @@ const kimi = { id: "moonshotai/kimi-k2-0905:exacto", label: "Kimi K2" };
 const opus = resolveProcedureModel({ engine: "claude", model: "strong" });
 const sonnet = resolveProcedureModel({ engine: "claude", model: "balanced" });
 const haiku = resolveProcedureModel({ engine: "claude", model: "efficient" });
-const glm = resolveProcedureModel({ engine: "claude", model: "strong", provider: "glm" });
 const sol = resolveProcedureModel({ engine: "codex", model: "strong" });
 const named = (model: string | null) => ({ [opus]: "claude strong", [sonnet]: "claude balanced", [haiku]: "claude efficient" })[model ?? ""] ?? model;
 
@@ -61,12 +60,11 @@ async function refusal(run: () => Promise<unknown>): Promise<string> {
 // ## The id shape names the provider
 //
 // OpenRouter ids are `author/slug`, with an optional `:variant`. No first-party,
-// Codex, or GLM id contains a slash, so the slash alone is the provider rule.
+// or Codex id contains a slash, so the slash alone is the provider rule.
 void test("OpenRouter ids are author/slug, with an optional :variant.", async (t) => {
-  t.check(["deepseek/deepseek-v3.2", kimi.id, glm, opus, sol].map(providerOf), [
+  t.check(["deepseek/deepseek-v3.2", kimi.id, opus, sol].map(providerOf), [
     "openrouter",
     "openrouter",
-    "glm",
     "anthropic",
     "openai",
   ]);
@@ -164,14 +162,12 @@ void test("An added model has no tier.", async (t) => {
     [
       named(resolveTierModel({ engine: "claude", name: "strong", boxDefault: null, small: haiku })),
       named(resolveTierModel({ engine: "claude", name: "strong", boxDefault: sonnet, small: haiku })),
-      resolveTierModel({ engine: "claude", name: "strong", boxDefault: glm, small: haiku }),
       resolveTierModel({ engine: "codex", name: "strong", boxDefault: sol, small: haiku }),
       resolveSmallModelForEngine({ engine: "codex", pinned: deepseek.id, added, boxDefault: sol }),
     ],
     [
     "claude strong",
     "claude strong",
-    glm,
     sol,
     resolveProcedureModel({ engine: "codex", model: "efficient" }),
   ],
@@ -304,10 +300,8 @@ void test("Claude Code treats a custom ANTHROPICBASEURL as the Claude API, so it
   async function flagsByModel(config: Record<string, unknown>) {
     const box = await boxWith({ openrouterModels: [kimi], ...config });
     await grantKey(box.root);
-    await setSecret({ name: "glm", value: "placeholder-glm-key" });
-    await grantSecret({ slug: await boxSlug(box.root), name: "glm", access: "server" });
     const seen: string[] = [];
-    for (const model of [kimi.id, glm, opus, null]) {
+    for (const model of [kimi.id, opus, null]) {
       const additions = await providerEnvAdditions({ boxRoot: box.root, model, purpose: "test" });
       seen.push(flags.map((f) => additions?.[f] ?? "-").join(","));
     }
@@ -315,17 +309,17 @@ void test("Claude Code treats a custom ANTHROPICBASEURL as the Claude API, so it
     return seen;
   }
 
-  t.check(await flagsByModel({}), ["1,1,1", "1,1,1", "-,-,-", "-,-,-"]);
+  t.check(await flagsByModel({}), ["1,1,1", "-,-,-", "-,-,-"]);
 
   // Turned off, a first-party run gets the two telemetry flags but not
   // `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`: the setting covers telemetry, and
   // that variable also stops checks the owner did not ask to stop. A value the
   // loader does not recognize reads as off.
 
-  t.check(await flagsByModel({ claudeCodeTelemetry: "off" }), ["1,1,1", "1,1,1", "1,1,-", "1,1,-"]);
+  t.check(await flagsByModel({ claudeCodeTelemetry: "off" }), ["1,1,1", "1,1,-", "1,1,-"]);
 
   const warnings = consoleLines(t, "warn");
-  t.check(await flagsByModel({ claudeCodeTelemetry: "maybe" }), ["1,1,1", "1,1,1", "1,1,-", "1,1,-"]);
+  t.check(await flagsByModel({ claudeCodeTelemetry: "maybe" }), ["1,1,1", "1,1,-", "1,1,-"]);
   // The loader tells the owner the setting was not understood (once per config read):
   t.check(warnings(), Array.from({ length: 2 }, () => '[box-config] Treating invalid claudeCodeTelemetry value as off: "maybe"'));
 });
@@ -354,8 +348,7 @@ void test("The SDK prices every turn as Claude, which overstated OpenRouter spen
     assert.ok(adapted?.type === "result");
     return adapted.total_cost_usd ?? "none";
   };
-  t.check([kimi.id, glm, opus].map(costOf), [
-    "none",
+  t.check([kimi.id, opus].map(costOf), [
     "none",
     0.25,
   ]);

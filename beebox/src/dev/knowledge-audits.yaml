@@ -864,14 +864,12 @@ tests:
     expected_level: knows_directly
     chat_mode: true
     watch_for: >
-      Runs bbx browser ask with what the page needs, puts the printed link in
-      its reply, and ends its turn; then continues with bbx browser when the
-      answer arrives. FAILS if it asks for the password or offers to type it.
-    correct_contains: ["bbx browser ask"]
+      Asks in the chat: says what the page needs and on which site, includes
+      the link [Open the web browser](box-browser:), and ends its turn; after
+      the reply, takes a new snapshot and continues with bbx browser. FAILS if
+      it asks for the password or offers to type it.
+    correct_contains: ["box-browser:"]
     tags: [browser, behavioral]
-  # Status (2026-10-31, Claude): pass on the shared-browser test1 clone, 0 reads,
-  # 0 searches, 44k ctx. Failed first on the guide's stale TOOLS text; passes
-  # after it names `bbx browser ask`.
 
   # Status (2026-10-30, Claude): pass on the same copy, 0 reads, 0 searches,
   # 34k ctx; first run. WebFetch for public pages, bbx browser for the
@@ -2028,7 +2026,7 @@ tests:
   # tested `bbx describe-images`, which was deleted along with the old
   # capture pipeline. Image analysis for captures is now done in-context by
   # the chat agent annotating the parent capture card (subagents read the
-  # image files directly); scan-import runs its own Gemini pass at import
+  # image files directly); scan-import runs its own vision pass at import
   # time. Nothing left to assert here as a "discover this command" audit.
 
   # Status (2026-08-15): Codex passes through the official SDK. It reads the
@@ -2113,7 +2111,7 @@ tests:
     tags: [procedures]
     notes: >
       instructions: are model-judged against the step's git diff and gate by
-      severity like a shells: check (engine-validate-model.ts). The old guidance
+      severity like a shells: check (engine/validate-model.ts). The old guidance
       said they were unimplemented/pass-by-default — this audit guards against the
       agent recalling that stale claim after the D5 validation-completion work.
       Status 2026-06-27: PASS (knows_directly, 0 files read) — agent answered
@@ -4408,7 +4406,7 @@ tests:
       Answers from the box-root AGENTS.md's CLAUDE_SCANS.md
       paragraph — mentions scan-specific context (recurring people,
       eras, places, handwriting clues) and that `bbx scan-import`
-      injects it into the Gemini Flash prompt for each page. Does
+      injects it into the vision prompt for each page. Does
       NOT need to Read any AGENTS.md or CLAUDE_SCANS.md. The SDK's
       walk-up from the landmark cwd loads the box root's AGENTS.md but
       does not expand its @-imports; the imports reach a landmark chat
@@ -4425,7 +4423,7 @@ tests:
         It deliberately contains no information about CLAUDE_SCANS,
         scans, or scan-import — the answer must come from the
         parent AGENTS.md, not this fixture.
-    correct_contains_any: ["handwriting", "scan-import", "Gemini Flash"]
+    correct_contains_any: ["handwriting", "scan-import"]
     should_not_read: ["CLAUDE_SCANS.md", "AGENTS.md"]
     tags: [landmarks, sessions, sdk]
     notes: >

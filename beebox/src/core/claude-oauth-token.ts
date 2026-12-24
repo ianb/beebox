@@ -11,11 +11,11 @@
  *
  * Absent, nothing changes: the CLI reads its login file as before. Present, it
  * reaches every place that runs the CLI as this box — the agent subprocess's
- * environment (`provider-env/core.ts`, first-party runs only; a GLM or
+ * environment (`provider-env/core.ts`, first-party runs only; an
  * OpenRouter run authenticates with its own key) and the `claude auth status`
  * probes behind the preflight, readiness and health checks
  * (`services/claude-cli.ts`), so the probes answer for the same credential the
- * run will use. Precedent for a store-backed env addition: `core/glm-key.ts`.
+ * run will use. Precedent for a store-backed env addition: `core/gemini-key.ts`.
  */
 
 import { resolveSecret } from "./secrets/resolve.js";

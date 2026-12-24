@@ -136,7 +136,7 @@ export async function openChatRun(opts: {
       resumeSessionId: opts.resumeSessionId,
       model: opts.model,
     };
-    // Third-party-provider runs (GLM, added OpenRouter models) carry their
+    // Third-party-provider runs (added OpenRouter models) carry their
     // endpoint and key in the child env; a refusal happens here, before the
     // subprocess exists.
     const additions = await providerEnvAdditions({ boxRoot: opts.boxRoot, model: opts.model, engine: startOptions.engine, purpose: "chat-start" });

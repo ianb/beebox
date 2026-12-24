@@ -211,10 +211,10 @@ async function setupRunEnv(
   const shouldLog = process.env.BBX_LOG_PROMPTS === "1";
   let logger = shouldLog ? await startPromptLogger(boxRoot, filenameHint) : null;
 
-  // A third-party run (GLM, an added OpenRouter model) bypasses the logging
+  // A third-party run (an added OpenRouter model) bypasses the logging
   // proxy: the proxy forwards to first-party, and the two features claim the
   // same ANTHROPIC_BASE_URL slot. Warn and disable rather than teach the proxy
-  // other upstreams (plan:box-glm-provider, Track 3).
+  // other upstreams.
   const thirdParty = isThirdPartyModel(options.model);
   if (thirdParty && logger) {
     stopPromptLogger(logger);

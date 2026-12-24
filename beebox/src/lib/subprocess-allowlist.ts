@@ -52,9 +52,6 @@ const SCRIPT_ENV_PLAIN: readonly string[] = [
   "TMPDIR",
   "TEMP",
   "TMP",
-  // The temp dir a dev process had before the dev temp root replaced it
-  // (bin/lib/dev-tmp.ts); the state-migration lock keys on it.
-  "BBX_OS_TMPDIR",
   "USER", // git's author fallback in box commits, and ordinary tool expectations.
   "LOGNAME", // same, on systems that prefer it over USER.
   "TZ",
@@ -85,7 +82,6 @@ const SCRIPT_ENV_PLAIN: readonly string[] = [
   "BBX_BOX_ROOT", // src/core/box/templates.ts -- the trick template's own box-root handle.
   "BBX_HOOK_BIN", // src/core/install-validation-hooks.ts -- explicit hook-binary path override.
   "BBX_INIT_BEEBOX_SPEC", // src/core/box/package.ts -- which Bee Box spec `bbx init` installs.
-  "BBX_SCAN_VISION", // src/services/scan-vision.ts -- photo-analysis backend selection.
   "BBX_LOG_PROMPTS", // src/core/agent/invoke/run.ts -- prompt-logging debug flag.
   "BBX_NO_URLCHECK", // src/core/install-validation-hooks.ts -- the post-commit hook skips its background URL check when set; the test suite sets it.
   "TSX_TSCONFIG_PATH", // set by src/cli/entry/bootstrap.ts; tricks spawn tsx directly (cli/commands/trick.ts) and need the same tsconfig.

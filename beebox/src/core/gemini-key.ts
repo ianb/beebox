@@ -1,7 +1,6 @@
 /**
  * Resolve the box's Gemini API key — the one behind audio questions
- * (`bbx chat ask-about-audio`) and scan-import's opt-in Gemini vision backend:
- * the machine store's `gemini` entry at `server` access
+ * (`bbx chat ask-about-audio`): the machine store's `gemini` entry at `server` access
  * (`plan:secret-custody`).
  *
  * This module exists to CONSOLIDATE what used to be the same two-env-var read

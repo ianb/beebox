@@ -217,7 +217,7 @@ async function run({ source, options, deps }: { source: string; options: PdfSave
       : await fileSource({ boxRoot, file: source, url: options.url ?? "" });
     if (got === null) return;
     if ("refusal" in got) {
-      console.log(`Refused: ${got.refusal}. Nothing was saved. If it is a sign-in page, use the box browser: bbx browser open <url>, or bbx browser ask.`);
+      console.log(`Refused: ${got.refusal}. Nothing was saved. If it is a sign-in page, use the box browser: bbx browser open <url>. If the person must sign in, ask them in the chat: the browser skill says how.`);
       process.exitCode = EXIT_REFUSED;
       return;
     }

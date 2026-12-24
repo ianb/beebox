@@ -7,10 +7,9 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import {
   adaptCodexThreadHistory,
-  assertCodexThreadCwd,
   codexHistoryListParams,
 } from "../../../../../src/core/chat/session/codex-transcript/core.js";
-import { retiredV2ContentCwds } from "../../../../../src/core/chat/session/codex-transcript/v2-cwd.js";
+import { assertCodexThreadCwd } from "../../../../../src/core/chat/session/codex-transcript/thread-cwd.js";
 import { codexDisplayCommand, normalizeCodexSdkToolItem, normalizeCodexToolItem } from "../../../../../src/services/codex-tool-activity.js";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -320,66 +319,12 @@ void test("thread/read accepts any known ID, so the adapter rejects a thread who
   await t.checkThrows(async () => (assertCodexThreadCwd(boxRoot, path.join(boxRoot, "outside-link"))), "CodexSessionOutsideBoxError: Codex session belongs to a working directory outside this box");
 });
 
-// ## Finding 4 (round 5 hardening): a retired v2 `content/` cwd still resolves post-migration
+// ## A thread whose directory is gone is refused
 //
-// A Codex thread recorded before a box ran the one-root migration carries a
-// `cwd` under the retired v2 operational root — Codex's own session storage is
-// external to the box, so that `cwd` is frozen exactly as recorded. Once
-// `content/` is gone, a plain `realpathSync` would throw ENOENT and strand the
-// thread. `assertCodexThreadCwd` translates a missing `<boxRoot>/content[/…]`
-// cwd through the same v2 → v3 mapping the migration itself used before
-// re-checking: the content root itself maps to the box root, and a nested
-// `content/<sub>` maps to wherever `<sub>` actually landed.
-void test("A Codex thread recorded before a box ran the one-root migration carries a cwd...", async (t) => {
-  t.teardown(async () => {
-    try {
-      fs.rmSync(root, { recursive: true, force: true });
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "codex-v2-cwd-"));
-  const boxRoot = path.join(root, "box");
-  // The v3 area `store/recipes` (v2) maps to — no `content/` directory at all,
-  // since it was removed by the migration.
-  fs.mkdirSync(path.join(boxRoot, "_content", "recipes"), { recursive: true });
-
-  t.check(assertCodexThreadCwd(boxRoot, path.join(boxRoot, "content")), undefined);
-
-  t.check(assertCodexThreadCwd(boxRoot, path.join(boxRoot, "content", "store", "recipes")), undefined);
-
-  // A `content/`-shaped path `mapV2Path` doesn't recognize still fails closed —
-  // this fallback only covers what the migration itself knew how to move, so it's
-  // left to fail on the original ENOENT rather than being waved through:
-
-  const err = (() => { try { assertCodexThreadCwd(boxRoot, path.join(boxRoot, "content", "nonexistent-nonsense")); return null; } catch (e) { return e; } })();
-  const missing = path.join(fs.realpathSync(root), "box", "_content", "nonexistent-nonsense");
-  t.check(err, {
-    name: "Error",
-    message: `ENOENT: no such file or directory, lstat '${missing}'`,
-    errno: -2,
-    code: "ENOENT",
-    syscall: "lstat",
-    path: missing,
-  });
+// Nothing shows such a thread belongs to this box, so it is refused by name.
+void test("a thread whose working directory no longer exists is refused", async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "codex-gone-cwd-"));
+  t.teardown(() => fs.rmSync(root, { recursive: true, force: true }));
+  await t.checkThrows(async () => (assertCodexThreadCwd(root, path.join(root, "content"))), "CodexSessionCwdMissingError: Codex session's working directory no longer exists");
 });
 
-// ## Listing asks for the retired v2 cwds too
-//
-// Reading one thread translates its old cwd forward (above). Listing has the
-// opposite problem: Codex filters `thread/list` on the exact cwd it recorded,
-// so a chat started before the migration lists only under its v2 path, and
-// its husk used to read as dead although its rollout was intact. The listing
-// therefore asks for each v3 cwd's v2 aliases as well. The box root's alias is
-// the v2 `content/` root, and a cwd outside the box has none.
-void test("Reading one thread translates its old cwd forward (above).", async (t) => {
-  t.check({
-    root: retiredV2ContentCwds("/boxes/b", "/boxes/b"),
-    recipes: retiredV2ContentCwds("/boxes/b", "/boxes/b/_content/recipes"),
-    outside: retiredV2ContentCwds("/boxes/b", "/boxes/other/_content/recipes"),
-  }, {
-    root: ["/boxes/b/content"],
-    recipes: ["/boxes/b/content/recipes", "/boxes/b/content/store/recipes"],
-    outside: [],
-  });
-});

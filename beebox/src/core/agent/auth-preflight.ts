@@ -236,7 +236,7 @@ export async function preflightChatBackend(params: {
       throw error;
     }
   }
-  // A third-party-model turn (GLM, an added OpenRouter model) is gated on its
+  // A third-party-model turn (an added OpenRouter model) is gated on its
   // provider setup, not on a Claude login: `claude auth status` reports token
   // presence and says nothing about whether that endpoint will accept it.
   if (isThirdPartyModel(params.model)) {

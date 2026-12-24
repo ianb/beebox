@@ -41,13 +41,11 @@ import { createClaudeCliService } from "../../src/services/claude-cli.js";
 import { runClaudeQuery, type ClaudeQueryFunction } from "../../src/services/scan-vision-claude/query.js";
 import { grantSecret, setSecret } from "../../src/core/secrets/lifecycle.js";
 import { clearBoxConfigCache } from "../../src/core/box/config.js";
-import { resolveProcedureModel } from "../../src/shared/agent-models.js";
 import { boxSlug } from "../../src/lib/box-slug.js";
 import type { ConsumeStreamOptions } from "../../src/core/agent/invoke/stream.js";
 import * as auth from "../../src/core/agent/auth-preflight.js";
 import { runShell } from "../../src/core/procedure/shell.js";
 import { getOrCreateAgentToken } from "../../src/core/agent/token.js";
-import { glmEnvAdditions } from "../../src/core/glm-key.js";
 import { openRouterChatEnv } from "../../src/core/provider-env/openrouter-chat.js";
 import { CREDENTIAL_ENV, type CredentialConsumer, type CredentialVisibility } from "../../src/lib/credential-env.js";
 import { compileView } from "../../src/webapp/views/compiler/compile.js";
@@ -115,7 +113,7 @@ const COLUMNS = [
   // Box subprocess profiles.
   "agent", "tooling",
   // What `providerEnvAdditions` adds, per provider and engine.
-  "addFirst", "addGlm", "addOR", "addCodex", "addPi",
+  "addFirst", "addOR", "addCodex", "addPi",
   // Whole environments at the spawn sites: a first-party Claude agent run, scan
   // vision's SDK call, a real Codex CLI with and without explicit additions.
   "runClaude", "scan", "codexNoEnv", "codexEnv",
@@ -146,17 +144,14 @@ function render(columns: Record<Column, (name: string) => string>): string[] {
 
 /**
  * The values beebox is expected to inject, by name: the fixtures set up below,
- * and the provider's key and endpoint. `provider` narrows the provider entries
- * to one, so a GLM run carrying the OpenRouter key reads `?`.
+ * and the provider's key and endpoint.
  */
-function expectedInjections(boxRoot: string, provider?: "glm" | "openrouter"): ReadonlyMap<string, readonly string[]> {
-  const glm = { key: "placeholder-glm-key-of-sufficient-length", url: glmEnvAdditions("k").ANTHROPIC_BASE_URL };
+function expectedInjections(boxRoot: string): ReadonlyMap<string, readonly string[]> {
   const openRouter = { key: "placeholder-openrouter-key", url: openRouterChatEnv({ key: "k", model: "m" }).ANTHROPIC_BASE_URL ?? "" };
-  const providers = provider === "glm" ? [glm] : provider === "openrouter" ? [openRouter] : [glm, openRouter];
   return new Map<string, readonly string[]>([
     ["CLAUDE_CODE_OAUTH_TOKEN", ["sk-ant-oat01-fixture-token-of-sufficient-length-00"]],
-    ["ANTHROPIC_AUTH_TOKEN", providers.map((p) => p.key)],
-    ["ANTHROPIC_BASE_URL", providers.map((p) => p.url)],
+    ["ANTHROPIC_AUTH_TOKEN", [openRouter.key]],
+    ["ANTHROPIC_BASE_URL", [openRouter.url]],
     ["BBX_HUB_SECRET", ["minted-hub-secret"]],
     ["BBX_AGENT_TOKEN", [getOrCreateAgentToken(boxRoot)]],
     ["GOOGLE_WORKSPACE_CLI_TOKEN", ["minted-google-token"]],
@@ -267,7 +262,7 @@ async function hookEnvironment(t: Test, bin: string): Promise<Env> {
 }
 
 void test("Which process sees which credential variable", async (t) => {
-  // --- Setup: a box with its own store, the long-lived token, GLM and OpenRouter keys. ---
+  // --- Setup: a box with its own store, the long-lived token, OpenRouter keys. ---
   const saved: Env = {};
   for (const name of [...NAMES, "BBX_SECRETS_FILE", "PATH", "BBX_CODEX_BINARY"]) saved[name] = process.env[name];
   t.teardown(() => {
@@ -286,7 +281,6 @@ void test("Which process sees which credential variable", async (t) => {
   const slug = await boxSlug(box.root);
   for (const [name, value] of [
     ["claude-oauth-token", "sk-ant-oat01-fixture-token-of-sufficient-length-00"],
-    ["glm", "placeholder-glm-key-of-sufficient-length"],
     ["openrouter", "placeholder-openrouter-key"],
   ] as const) {
     await setSecret({ name, value });
@@ -314,9 +308,7 @@ void test("Which process sees which credential variable", async (t) => {
   const tooling = await buildToolingScriptEnv(box.root);
 
   // --- Provider additions ---
-  const glm = resolveProcedureModel({ engine: "claude", model: "strong", provider: "glm" });
   const addFirst = await providerEnvAdditions({ boxRoot: box.root, model: null, purpose: "test" });
-  const addGlm = await providerEnvAdditions({ boxRoot: box.root, model: glm, purpose: "test" });
   const addOR = await providerEnvAdditions({ boxRoot: box.root, model: kimi.id, purpose: "test" });
   const addCodex = await providerEnvAdditions({ boxRoot: box.root, model: null, engine: "codex", purpose: "test" });
   const addPi = await providerEnvAdditions({ boxRoot: box.root, model: null, engine: "pi", purpose: "test" });
@@ -394,16 +386,12 @@ if (process.argv[3] === "login") { process.stdout.write("https://claude.ai/oauth
 
   const injected = expectedInjections(box.root);
   const of = (env: Env | null | undefined) => (name: string) => cell(env, { name, injected });
-  const ofProvider = (env: Env | null | undefined, provider: "glm" | "openrouter") => {
-    const narrowed = expectedInjections(box.root, provider);
-    return (name: string) => cell(env, { name, injected: narrowed });
-  };
   const viewInjected = expectedInjections(viewBox.root);
   const ofViewBox = (env: Env) => (name: string) => cell(env, { name, injected: viewInjected });
   t.check(render({
     hubAllow: of(hubAllow), hubChild: of(hubChild), boxEnv: of(boxEnv),
     agent: of(agent), tooling: of(tooling),
-    addFirst: of(addFirst), addGlm: ofProvider(addGlm, "glm"), addOR: ofProvider(addOR, "openrouter"), addCodex: of(addCodex), addPi: of(addPi),
+    addFirst: of(addFirst), addOR: of(addOR), addCodex: of(addCodex), addPi: of(addPi),
     runClaude: of(runClaude), scan: of(scan), codexNoEnv: of(codexNoEnv), codexEnv: of(codexEnv), procShell: of(procShell),
     viewMeta: of(viewMeta), viewRender: ofViewBox(viewRender),
     status: of(status), statusNoBox: of(statusNoBox), login: of(login), logout: of(logout),
@@ -411,38 +399,38 @@ if (process.argv[3] === "login") { process.stdout.write("https://claude.ai/oauth
     hook: of(hook), codexCli: of(codexCli), pkgMgr: of(pkgMgr), engine: of(engine), browserHost: of(browserHost),
     warm,
   }), [
-    // hubAllow hubChild boxEnv | agent tooling | addFirst addGlm addOR addCodex addPi | runClaude scan codexNoEnv codexEnv procShell | viewMeta viewRender | status statusNoBox login logout | gws | hook | codexCli | pkgMgr engine | browserHost | warm
-    "CLAUDE_CODE_OAUTH_TOKEN          - - - - - J - - - - J J - - - - - J - - - - - - - - - c",
-    "ANTHROPIC_API_KEY                - - - - - - - B - - - - - - - - - - - - - - - - - - - -",
-    "ANTHROPIC_AUTH_TOKEN             - - - - - - J J - - - - - - - - - - - - - - - - - - - c",
-    "ANTHROPIC_BASE_URL               - - - - - - J J - - - - - - - - - - - - - - - - - - - c",
-    "BBX_SESSION_SECRET               - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "BBX_HUB_SECRET                   - J - - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "BBX_DIAG_API_KEY                 I I I - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "BBX_BROWSE_API_KEY               - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "BBX_WORK_PROBE_KEY               - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "BBX_AGENT_TOKEN                  - - - J J - - - - - J J J J J - J - - - - - - - - - - -",
-    "BBX_VAPID_PRIVATE_KEY            I I I - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "BBX_VAPID_PUBLIC_KEY             I I I - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "GOOGLE_OAUTH_CLIENT_ID           - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "GOOGLE_OAUTH_CLIENT_SECRET       - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "GOOGLE_WORKSPACE_CLI_TOKEN       - - - - - - - - - - - - - - - - - - - - - J - - - - - -",
-    "BBX_MISTRAL_API_KEY              - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "BBX_DEEPGRAM_API_KEY             - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "BBX_DEEPGRAM_PROJECT             - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "BBX_OPENAI_API_KEY               - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "THINKING_OPENAI_API_KEY          - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "GEMINI_KEY                       - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "SKE_GEMINI_API_KEY               - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "BBX_OPENROUTER_API_KEY           - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "OPENAI_API_KEY                   - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "CODEX_API_KEY                    - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
-    "BBX_UNLISTED_CREDENTIAL_SENTINEL - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+    // hubAllow hubChild boxEnv | agent tooling | addFirst addOR addCodex addPi | runClaude scan codexNoEnv codexEnv procShell | viewMeta viewRender | status statusNoBox login logout | gws | hook | codexCli | pkgMgr engine | browserHost | warm
+    "CLAUDE_CODE_OAUTH_TOKEN          - - - - - J - - - J J - - - - - J - - - - - - - - - c",
+    "ANTHROPIC_API_KEY                - - - - - - B - - - - - - - - - - - - - - - - - - - -",
+    "ANTHROPIC_AUTH_TOKEN             - - - - - - J - - - - - - - - - - - - - - - - - - - c",
+    "ANTHROPIC_BASE_URL               - - - - - - J - - - - - - - - - - - - - - - - - - - c",
+    "BBX_SESSION_SECRET               - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+    "BBX_HUB_SECRET                   - J - - - - - - - - - - - - - - - - - - - - - - - - -",
+    "BBX_DIAG_API_KEY                 I I I - - - - - - - - - - - - - - - - - - - - - - - -",
+    "BBX_BROWSE_API_KEY               - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+    "BBX_WORK_PROBE_KEY               - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+    "BBX_AGENT_TOKEN                  - - - J J - - - - J J J J J - J - - - - - - - - - - -",
+    "BBX_VAPID_PRIVATE_KEY            I I I - - - - - - - - - - - - - - - - - - - - - - - -",
+    "BBX_VAPID_PUBLIC_KEY             I I I - - - - - - - - - - - - - - - - - - - - - - - -",
+    "GOOGLE_OAUTH_CLIENT_ID           - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+    "GOOGLE_OAUTH_CLIENT_SECRET       - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+    "GOOGLE_WORKSPACE_CLI_TOKEN       - - - - - - - - - - - - - - - - - - - - J - - - - - -",
+    "BBX_MISTRAL_API_KEY              - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+    "BBX_DEEPGRAM_API_KEY             - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+    "BBX_DEEPGRAM_PROJECT             - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+    "BBX_OPENAI_API_KEY               - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+    "THINKING_OPENAI_API_KEY          - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+    "GEMINI_KEY                       - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+    "SKE_GEMINI_API_KEY               - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+    "BBX_OPENROUTER_API_KEY           - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+    "OPENAI_API_KEY                   - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+    "CODEX_API_KEY                    - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+    "BBX_UNLISTED_CREDENTIAL_SENTINEL - - - - - - - - - - - - - - - - - - - - - - - - - - -",
   ]);
 
   // The table in `lib/credential-env.ts` says what these processes do.
   t.check(tableCells(), observedTable({
-    of, hubChild, agent, tooling, additions: [addFirst, addGlm, addOR],
+    of, hubChild, agent, tooling, additions: [addFirst, addOR],
     claudeAuth: status, gws, git: hook, packageManager: pkgMgr, engineChild: engine,
   }));
 });

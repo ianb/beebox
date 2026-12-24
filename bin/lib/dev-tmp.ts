@@ -64,8 +64,7 @@ function isOsDefaultTemp(tmpdir: string | undefined): boolean {
  * Pure: the variables that move a process with an OS-default TMPDIR to the dev
  * temp root; `{}` when its TMPDIR was chosen deliberately (publication's private
  * build dir, an already-moved process). `BBX_OS_TMPDIR` records the replaced
- * value: the state-migration lock keys on it, so an updated checkout and an
- * older one still under `/var/folders` share one lock.
+ * value.
  */
 export function devTempEnv(env: Readonly<Record<string, string | undefined>>, root?: string): Record<string, string> {
   const current = effectiveTemp(env);

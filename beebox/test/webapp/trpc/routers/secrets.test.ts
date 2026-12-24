@@ -75,7 +75,7 @@ const OPENROUTER_GRANTED = {
       "chat and agent turns on OpenRouter models the owner added in admin (never without that step) — the full conversation, sent to hosts your OpenRouter privacy settings allow",
       "choosing a conversation for Quick chat with TypeSafe Jev",
       "embeddings for semantic and hybrid card search, when the box has no OpenAI key",
-      "answering questions about recordings, and describing scanned images when the Gemini scan backend is selected, when the box has no Gemini key",
+      "answering questions about recordings, when the box has no Gemini key",
       "the Whisper high-quality transcription pass, when the box has no OpenAI key",
       "the MAI-Transcribe high-quality transcription pass, which is reachable no other way",
       "OpenRouter API calls from box views, through the server-side adapter",

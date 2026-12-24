@@ -6,9 +6,8 @@ import { createManagedBackupPasswordFile } from "../../../../core/box-backup/adm
 import { MissingBackupConfigError, readBackupConfig, updateBackupSchedule } from "../../../../core/box-backup/config.js";
 import { configureBackup } from "../../../../core/box-backup/run/backup.js";
 import { serverBackupTimerStatus } from "../../../../core/box-backup/server-timer-status.js";
-import { getBackupStatus, NotAGitBoxError } from "../../../../core/box/backup-status.js";
 import { onUnitHost } from "../../../../lib/unit-host.js";
-import { authenticatedOwnerProcedure, ownerProcedure } from "../../procedures.js";
+import { authenticatedOwnerProcedure } from "../../procedures.js";
 import { localBackupRunnerActive } from "../../../../core/box-backup/local-runner.js";
 
 const retentionSchema = z.object({
@@ -24,16 +23,6 @@ const recoveryPasswordSchema = z.string().min(1).max(4096).refine(
 );
 
 export const backupAdminProcedures = {
-  /** Git/annex backup posture for the existing Admin Backup section. */
-  backupStatus: ownerProcedure.query(async ({ ctx }) => {
-    try {
-      return { repo: await getBackupStatus(ctx.boxRoot) };
-    } catch (error) {
-      if (error instanceof NotAGitBoxError) return { repo: null };
-      throw error;
-    }
-  }),
-
   /** Reads machine-owned state only; never contacts the Restic repository. */
   encryptedBackupStatus: authenticatedOwnerProcedure.query(async ({ ctx }) => {
     let config;

@@ -6,6 +6,8 @@ issues: []
 ---
 # Shared browser: asking the person in the Browser tab
 
+> **Removed 2026-12-23: `bbx browser ask`, the question bar, and their routes are gone. The agent asks in the chat with a `box-browser:` link. Do not implement anything from this plan.**
+
 The agent often needs the person to do a step in the box browser, such as a captcha. Today the person finds the menu item, does the step, returns to chat, and types "done". This plan puts the question and the answer in the Browser tab. The answer arrives in the chat as a message from the person.
 
 **Parent plan:** [shared-browser.md](shared-browser.md). That plan's NOT-in-scope line "A beebox viewer, input arbitration, a handoff command: ruled out by the boxholder" changes here: the boxholder asked for this flow on 2026-10-31 ("a URL, a question, a response (optional text, 'done', maybe 'not done' or something), and it gets routed back to the chat"). A beebox viewer and input arbitration stay out.

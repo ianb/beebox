@@ -734,7 +734,7 @@ void test("/healthz/canary cold-starts one box and reports whether it serves", a
       port: undefined, host: undefined,
       boxes: { crashbox: { path: crashFixture.root } },
       configPath: crashFixture.path("hub.json"),
-      lazy: true, idleMs: 30, keepRecent: 0,
+      lazy: true, idleMs: 30,
     },
     hubSecret: HUB_SECRET,
     spawnChild: crashSpawn,

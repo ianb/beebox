@@ -82,8 +82,8 @@ runs on Anthropic's API — every agent turn sends its working context
 (your prompts, and whatever cards or emails the agent reads during the
 turn) to Anthropic, billed against your Claude subscription. Voice goes
 to a transcription vendor (Mistral by default; configurable). If you pick a
-non-Claude model (an OpenRouter model you added, or GLM), those turns go to
-OpenRouter or Z.ai instead, and your OpenRouter account's privacy settings
+non-Claude model (an OpenRouter model you added), those turns go to
+OpenRouter instead, and your OpenRouter account's privacy settings
 decide which hosts see them. Connect
 Google and it syncs in both directions. Quick chat sends your
 message and bounded conversation context to TypeSafe through OpenRouter to

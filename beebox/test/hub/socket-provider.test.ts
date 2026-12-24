@@ -16,7 +16,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 
 function configFor(boxes: Record<string, string>, configPath: string): HubConfig {
   const entries = Object.fromEntries(Object.entries(boxes).map(([slug, path]) => [slug, { path, socket: `/run/beebox/${slug}.sock` }]));
-  return { port: undefined, host: undefined, boxes: entries, configPath, lazy: false, idleMs: 300_000, keepRecent: 0 };
+  return { port: undefined, host: undefined, boxes: entries, configPath, lazy: false, idleMs: 300_000 };
 }
 
 /** A fake systemd: `list-units` answers from `states` (`active` or `active/sub`); `journalctl` from `journal`; every call is recorded. */

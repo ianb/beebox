@@ -1,7 +1,7 @@
 // # Health: a box set to speak with Gemini needs the `gemini` key
 //
 // `geminiKeyCheck` (`src/webapp/trpc/routers/health/checks/model-routes.ts`)
-// reports whether Gemini is reachable. For audio questions and scan vision an
+// reports whether Gemini is reachable. For audio questions an
 // OpenRouter key is a working fallback, so its absence is not a failure. Speech
 // is different: it takes the `gemini` key or nothing (`src/core/tts/resolve.ts`),
 // so a box whose voice backend is Gemini fails this check without one — even
@@ -67,6 +67,6 @@ void test("There the OpenRouter key is a working route for audio questions, and 
   const check = await geminiKeyCheck(box.root);
   t.check(({ ok: check.ok, message: check.message }), {
     ok: true,
-    message: "No Gemini key — audio questions and the Gemini scan backend go through OpenRouter",
+    message: "No Gemini key — audio questions go through OpenRouter",
   });
 });

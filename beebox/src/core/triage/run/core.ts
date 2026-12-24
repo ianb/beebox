@@ -86,7 +86,7 @@ const TriageResponseSchema = z.object({
 
 type TriageResponse = z.infer<typeof TriageResponseSchema>;
 
-export function buildTriageSystemPrompt(instructions: CompiledTriageInstructions): string {
+function buildTriageSystemPrompt(instructions: CompiledTriageInstructions): string {
   return [
     "You are the triage agent for a Bee Box.",
     "",

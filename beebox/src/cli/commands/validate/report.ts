@@ -51,7 +51,7 @@ export function printTextResults(results: ValidationResults): void {
     console.log(`\n${formatProminenceLintWarnings(results.prominenceWarnings)}`);
   }
   if (results.boxSchemaFields !== undefined && results.boxSchemaFields.length > 0) {
-    console.log(`\nBox-local schemas declare reserved field names (rename them with a field map and \`bbx migrate-fields\`; see the box schema doc):\n${results.boxSchemaFields.map((w) => `  ${w}`).join("\n")}`);
+    console.log(`\nBox-local schemas declare reserved field names (rename the field in the schema and in each card; see the box schema doc):\n${results.boxSchemaFields.map((w) => `  ${w}`).join("\n")}`);
   }
   if (instructionFileWarnings.length > 0) {
     console.log(`\n${instructionFileWarnings.join("\n")}`);

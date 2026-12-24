@@ -1,11 +1,10 @@
 /**
  * Commentary card schema — review-and-comment on a host card from inside a box.
- * See `plan:box-commentary-surface` and `plan:extfile-card`.
+ * See `plan:box-commentary-surface`.
  *
  * **Attach-only:** a commentary card lives in a host card's `.attach/` scope and
- * its bare `{% source %}` anchors target the containing card — an `extfile`
- * (live external file), a `webpage` (captured page), or an in-box `doc`. It
- * carries no target of its own (no `defaultHref`/`defaultRef`/`targets`).
+ * its bare `{% source %}` anchors target the containing card — a `webpage`
+ * (captured page) or an in-box `doc`. It carries no target of its own (no `defaultHref`/`defaultRef`/`targets`).
  *
  * Body-bearing (like `doc`/`briefing`): the body is markdown commentary whose
  * `{% source %}` anchors hold (in their body) the spans being commented on —
@@ -63,7 +62,7 @@ function validateMarkdocBody(bodyText: string): string[] {
 
 export const CommentarySchema: CardSchema = cardSchema("commentary", {
   brief: "Anchored remarks on a card",
-  description: "Anchored remarks on a host card (extfile, webpage, or doc) — attach-only, anchor-then-remark body",
+  description: "Anchored remarks on a host card (webpage or doc) — attach-only, anchor-then-remark body",
   category: "authored",
   // The generic body-Markdoc pass in card-lint.ts skips a card whose schema
   // sets this, so `{% source %}` ref-xor-href violations aren't reported
@@ -91,9 +90,6 @@ It is **attach-only**: it lives in the host's \`.attach/\` scope
 (\`<host-basename>.attach/<name>.commentary.card\`) and the host's view surfaces
 the remarks inline. The host is whatever the commentary annotates:
 
-- an **\`extfile\`** card — to comment on a live external file (repo docs/source,
-  across worktrees). This is the way to review an out-of-box file: make an
-  \`extfile\` pointer, then attach the commentary to it.
 - a **\`webpage\`** card — to comment on a captured page.
 - an in-box **\`doc\`** — to comment on a box document.
 
@@ -129,7 +125,7 @@ append a \`{% source %}\` block:
   contains markup neither breaks the tag nor renders wrong. This is faithful
   rendering of what was shown, not paraphrase.
 - Target: leave the anchor **ref-free** — a bare \`{% source %}\` points at the
-  containing host card (the \`extfile\`/\`webpage\`/\`doc\` this commentary is
+  containing host card (the \`webpage\`/\`doc\` this commentary is
   attached to). Add an explicit \`ref\`/\`href\` only in the rare case the
   selection was against a *different* card. Always write \`version\` markers
   measured from the file (\`sha256:\` content hash, plus \`git:\` when tracked).

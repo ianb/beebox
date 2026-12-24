@@ -1,21 +1,9 @@
 [
   {
-    "path": "beebox/bin/cb",
-    "occurrenceClass": "path-cli-segment",
-    "expectedCount": 1,
-    "reason": "The tombstone must be installed under the retired command's own name to intercept stale calls."
-  },
-  {
-    "path": "beebox/bin/cb",
-    "occurrenceClass": "standalone-cli-token",
-    "expectedCount": 3,
-    "reason": "The tombstone's own comment explains which retired command it answers and why it refuses to forward."
-  },
-  {
     "path": "beebox/deploy/deploy.sh",
     "occurrenceClass": "standalone-cli-token",
     "expectedCount": 1,
-    "reason": "The deploy refreshes the retired command's symlink so servers provisioned before the tombstone still answer stale calls."
+    "reason": "The deploy removes the retired command's symlink from servers that still have it."
   },
   {
     "path": "beebox/docs/name-history.md",
@@ -56,62 +44,8 @@
   {
     "path": "beebox/docs/name-history.md",
     "occurrenceClass": "standalone-cli-token",
-    "expectedCount": 2,
-    "reason": "The sole historical record maps the former command and explains the tombstone that answers it."
-  },
-  {
-    "path": "beebox/package.json",
-    "occurrenceClass": "standalone-cli-token",
-    "expectedCount": 2,
-    "reason": "The package bin map ships the tombstone under the retired command's name for installed dependencies."
-  },
-  {
-    "path": "beebox/src/core/agent-context-mirrors.ts",
-    "occurrenceClass": "kebab-name",
     "expectedCount": 1,
-    "reason": "Agent context convergence removes mirrors generated with the retired prefix."
-  },
-  {
-    "path": "beebox/src/core/install-validation-hooks.ts",
-    "occurrenceClass": "kebab-name",
-    "expectedCount": 3,
-    "reason": "Hook convergence recognizes and replaces the retired managed markers."
-  },
-  {
-    "path": "beebox/src/lib/state-migration.ts",
-    "occurrenceClass": "config-cli-directory",
-    "expectedCount": 2,
-    "reason": "The persisted-state migration recognizes the former machine config and state directories."
-  },
-  {
-    "path": "beebox/src/lib/state-migration.ts",
-    "occurrenceClass": "dot-state-directory",
-    "expectedCount": 2,
-    "reason": "The persisted-state migration recognizes the former marker and box state directory."
-  },
-  {
-    "path": "beebox/src/lib/state-migration.ts",
-    "occurrenceClass": "kebab-name",
-    "expectedCount": 1,
-    "reason": "The persisted-state migration recognizes the former package dependency."
-  },
-  {
-    "path": "beebox/test/bin/cb-tombstone.test.ts",
-    "occurrenceClass": "standalone-cli-token",
-    "expectedCount": 8,
-    "reason": "The regression fixture proves stale invocations of the retired command get the migration message and never perform work."
-  },
-  {
-    "path": "beebox/test/core/agent-context-mirrors.test.ts",
-    "occurrenceClass": "kebab-name",
-    "expectedCount": 3,
-    "reason": "The regression fixture proves retired agent mirrors are removed."
-  },
-  {
-    "path": "beebox/test/core/install-validation-hooks.test.ts",
-    "occurrenceClass": "kebab-name",
-    "expectedCount": 5,
-    "reason": "The regression fixture proves repeated retired managed hooks are replaced."
+    "reason": "The sole historical record maps the former command."
   },
   {
     "path": "bin/test/lib/workstream-box-state.test.ts",
@@ -124,18 +58,6 @@
     "occurrenceClass": "kebab-name",
     "expectedCount": 2,
     "reason": "The regression fixture proves worktree setup migrates the retired engine dependency in existing box packages."
-  },
-  {
-    "path": "beebox/test/hub/config.test.ts",
-    "occurrenceClass": "dot-state-directory",
-    "expectedCount": 2,
-    "reason": "Hub discovery fixtures prove legacy state is recognized without router-side mutation."
-  },
-  {
-    "path": "beebox/test/lib/state-migration.test.ts",
-    "occurrenceClass": "dot-state-directory",
-    "expectedCount": 11,
-    "reason": "Migration fixtures prove former box state and marker paths move, conflict, or converge safely."
   },
   {
     "path": "bin/lib/worktree-create.sh",
@@ -256,18 +178,6 @@
     "occurrenceClass": "kebab-name",
     "expectedCount": 1,
     "reason": "The nugget loader recognizes the former source root during the transition."
-  },
-  {
-    "path": "workstreams-app/src/router/box-entry.ts",
-    "occurrenceClass": "dot-state-directory",
-    "expectedCount": 2,
-    "reason": "The shared router recognizes legacy box identity without performing an engine migration."
-  },
-  {
-    "path": "workstreams-app/test/router/box-entry.test.ts",
-    "occurrenceClass": "dot-state-directory",
-    "expectedCount": 3,
-    "reason": "Router fixtures cover legacy marker and state discovery without mutation."
   },
   {
     "path": "workstreams-app/test/router/server/config.test.ts",

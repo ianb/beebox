@@ -3,7 +3,7 @@
  *
  * Three cohesive jobs live here:
  *   - `emitPhotoBundle` — write a photo's image card (renaming the photo and
- *     any back JPEG into the card's attach scope), apply the Gemini analysis,
+ *     any back JPEG into the card's attach scope), apply the vision analysis,
  *     and emit a review question when the bundle is flagged.
  *   - `emitOrphanBackQuestion` / `emitUnsureQuestion` — file a loose JPEG and
  *     a text question prompting the human to place or discard it.

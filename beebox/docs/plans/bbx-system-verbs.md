@@ -50,7 +50,7 @@ chosen design adds two deletions.
 | `migrate-view-links` | none | delete |
 | `dismiss` | none; the web page has its own path | delete the CLI verb only |
 | `tick` | the agent, to run a schedule now; field and build evals | stay |
-| `migrate-fields` | the agent, sent there by `bbx validate` | stay |
+| `migrate-fields` | the agent, sent there by `bbx validate` | removed 2026-12-23, after this plan |
 | `agent-context` | the Codex session-start hook | stay for now |
 
 ## Stated preferences this plan trades against
@@ -254,12 +254,10 @@ runs `bbx engine retro status --check` → the scan runs → a report lands.
   (`beebox/src/core/schedule/scheduler/pass.ts:15`). The verb is how an agent
   runs a schedule when the person asks, so it is an agent verb that had no call
   in this period.
-- **`migrate-fields`.** `bbx validate` tells the agent to run it
-  (`beebox/src/cli/commands/validate/report.ts:54`).
 - **`agent-context`.** Only the Codex hook runs it, so it fits the rule. But its
   spelling is written into `.codex/hooks.json` in every box, and a miss breaks
   the start of each Codex session. Move it when that hook next changes.
-- **Verbs that depend on a feature's future:** `handle`, `intake`, `extfile`,
+- **Verbs that depend on a feature's future:** `handle`, `intake`,
   `location`, `template`, `connector`, `doctor`, `upload`, `todos`. Agents are
   told about them. Decide those feature by feature.
 - **Taking `engine` out of the `bbx` binary.** That is the parent issue.

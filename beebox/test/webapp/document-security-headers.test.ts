@@ -10,12 +10,12 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import Fastify from "fastify";
-import { registerCspReportingHeaders } from "../../src/webapp/server-root/root-routes.js";
+import { registerCspHeader } from "../../src/webapp/server-root/root-routes.js";
 import { registerDocumentSecurityHeaders } from "../../src/webapp/document-security-headers.js";
 
 async function makeServer() {
   const app = Fastify();
-  registerCspReportingHeaders(app, { mode: "prod", reportPath: "/api/csp-report" });
+  registerCspHeader(app);
   registerDocumentSecurityHeaders(app);
   app.get("/page", async (_req, reply) => reply.type("text/html").send("<!doctype html><p>hi"));
   app.get("/data", async () => ({ ok: true }));

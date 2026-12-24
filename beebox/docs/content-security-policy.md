@@ -1,18 +1,16 @@
 # Content-Security-Policy
 
 The webapp serves a Content-Security-Policy on every HTML document. It is
-currently **Report-Only** — it reports violations but blocks nothing — so it is
-safe by construction; promotion to the enforcing header is a gated, reviewed
-step (below).
+currently **Report-Only**: the browser names a violation in its console and blocks
+nothing.
 
 ## Where it's defined and wired
 
-- **`src/lib/csp.ts`** — `buildCspPolicy({ mode, reportPath })` is the single
+- **`src/lib/csp.ts`** — `buildCspPolicy({ mode })` is the single
   source of truth for the directive set. Prod and dev share it so they can't
-  drift; only `script-src`/`style-src` and the report path differ by mode.
-- **Built webapp** — `registerCspReportingHeaders` (`src/webapp/server-root/root-routes.ts`) adds an
-  `onSend` hook that sets `Content-Security-Policy-Report-Only` +
-  `Reporting-Endpoints` on `text/html` responses. It keys on content-type (API
+  drift; only `script-src`/`style-src` differ by mode.
+- **Built webapp** — `registerCspHeader` (`src/webapp/server-root/root-routes.ts`) adds an
+  `onSend` hook that sets `Content-Security-Policy-Report-Only` on `text/html` responses. It keys on content-type (API
   and asset responses get no CSP) and **yields to any route that already set a
   CSP** — notably the frozen captured-page route (`api-files.ts`), whose strict
   `sandbox` policy stays authoritative. Fastify always selects the production
@@ -27,22 +25,11 @@ step (below).
   cross-origin framing. A route that set any of these keeps its own value.
   Promoting the full policy below is unaffected: it would replace the
   one-directive CSP with the whole directive set.
-- **Dev** — Vite serves the dev HTML, so `vite.config.ts` sets the same headers
+- **Dev** — Vite serves the dev HTML, so `vite.config.ts` sets the same header
   via `server.headers`, built from `buildCspPolicy({ mode: "dev" })`. Dev relaxes
   `script-src`/`style-src` to `'unsafe-inline' 'unsafe-eval'` for Vite's injected
   react-refresh + HMR; the built webapp is strict (`script-src 'self'`). Neither
   choice depends on `NODE_ENV`.
-- **Report sink** — `POST /api/csp-report`
-  (`src/webapp/routes/api-csp-report.ts`), a root-level, unauthenticated route
-  (browsers send reports without credentials). It accepts both
-  `application/csp-report` and `application/reports+json`, normalizes them, and
-  appends them as **JSONL** (one `{ts, directive, blocked, doc}` object per line)
-  to `<primary-box>/.beebox/csp-reports.log` (there is no server-level state
-  dir, so reports — which are app-global — land under the primary box). The log
-  rolling-truncates on a newline boundary so JSONL stays valid. The report path
-  carries the worktree base prefix in dev so the router→Vite→backend proxy
-  resolves it.
-
 ## The directive set (why each entry is here)
 
 Every non-`'self'` origin is a real, verified browser connection:
@@ -58,7 +45,7 @@ Every non-`'self'` origin is a real, verified browser connection:
 - `script-src 'self'` (prod) — box views and figures run as same-origin compiled
   ES modules. **Exception:** p5.js's opt-in features (Strands shaders, JS filter
   shaders, HarfBuzz 3D-text) use `eval`/WASM; a figure using them would be
-  blocked. Most figures don't; the digest surfaces any that do, and the fix is to
+  blocked. Most figures don't; the fix is to
   iframe-isolate that figure, not to loosen the app-wide policy.
 - `style-src 'unsafe-inline'` — React inline `style={{…}}` props compile to
   governed `style=""` attributes.
@@ -84,24 +71,13 @@ people.
 If you add a browser-side call to a new external host (a new STT/TTS provider, an
 external image/asset host, a third-party iframe), you **must** add its origin to
 the matching directive in `src/lib/csp.ts` (and update `test/lib/csp.test.ts`).
-Otherwise it works in no-CSP environments but is reported (and, once enforced,
-blocked) in prod. Server-side calls (the backend talking to an API) never need a
+Otherwise the browser logs a violation, and enforcing the policy would block it. Server-side calls (the backend talking to an API) never need a
 CSP entry — only things the browser contacts directly.
 
-## Reviewing violations + hardening
+## Enforcing the policy
 
-`pnpm csp-digest` (`src/dev/csp-report/digest.ts`) dedupes the log and prints a digest:
-each directive+origin that fired, with counts and a first/last-seen window, or
-"safe to harden" when clean. By default it runs **incrementally** against the
-local primary box (`~/src/boxes/test1`): it reports only entries newer than the
-last run — tracked by a timestamp cursor written beside the log in the git-ignored
-`.beebox/csp-digest-cursor.json` — and advances the cursor. `--all` ignores
-the cursor and digests the whole log (use it to judge a harden); `--json` emits
-the digest for an agent to analyze; a positional `<logPath>` digests an explicit
-file. A local scheduled routine runs the incremental digest on a cadence,
-analyzes whatever is new, and reports; it **proposes** the Report-Only →
-enforcing flip when clean but never flips the policy itself — a human confirms.
-The routine is a runbook: see `docs/scheduled/csp-violation-review.md`. To harden
-manually: once `--all` is clean across real traffic, change the prod header name
-from `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in
-`registerCspReportingHeaders`, keeping `script-src 'self'`.
+Change the header name in `registerCspHeader` from
+`Content-Security-Policy-Report-Only` to `Content-Security-Policy`, keeping
+`script-src 'self'`. Enforcing blocks any box view or figure that loads a script
+or stylesheet from another site, or that calls `eval` or `new Function`. Some
+boxes have such views (found 2026-12-23), so change those views first.
