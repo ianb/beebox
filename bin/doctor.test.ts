@@ -9,6 +9,7 @@ import { test } from "node:test";
 import { formatJson, formatTable, runChecks } from "./doctor.js";
 import {
   checkClaudeAuth,
+  checkDeployCurrency,
   checkFrontendBuild,
   checkGitLfs,
   checkNodeVersion,
@@ -246,6 +247,32 @@ test("checkSchedulesTick fails when the store exists but was never ticked", asyn
   const result = await checkSchedulesTick({ run, fileExists: () => true, nowMs: NOW_MS });
   assert.equal(result.ok, false);
   assert.match(result.detail, /never ticked/);
+});
+
+test("checkSchedulesTick fails on a corrupt state file instead of crashing", async () => {
+  const result = await checkSchedulesTick({ run: schedulesRun("{half", 0), fileExists: () => true, nowMs: NOW_MS });
+  assert.equal(result.ok, false);
+});
+
+// main is at bbbb and the last completed deploy at aaaa.
+function deployRun(changed: string, extra: Record<string, CommandResult>): RunCommand {
+  return fakeRun({
+    [GIT_COMMON]: ok("/checkouts/beebox/.git\n"),
+    "cat /checkouts/beebox/beebox/deploy/.last-deployed-sha": ok("aaaaaaaaaa\n"),
+    "git rev-parse main": ok("bbbbbbbbbb\n"),
+    "git diff --name-only --no-renames aaaaaaaaaa..main": ok(changed),
+    "git rev-list --count aaaaaaaaaa..main": ok("2\n"),
+    "/checkouts/beebox/beebox/deploy/deploy-target.sh ssh-target": ok("deploy@server\n"),
+    ...extra,
+  });
+}
+
+test("checkDeployCurrency fails only for undeployed changes that ship", async () => {
+  const check = (run: RunCommand) => checkDeployCurrency({ run, fileExists: () => true });
+  assert.equal((await check(deployRun("issues/bugs/a.md\nbin/land\n", {}))).ok, true);
+  assert.equal((await check(deployRun("issues/bugs/a.md\nbeebox/src/lib/csp.ts\n", {}))).ok, false);
+  const deploying = { "cat /checkouts/beebox/.deploy-checkout.lock/pid": ok("42\n"), "ps -p 42": ok("42\n") };
+  assert.match((await check(deployRun("beebox/src/lib/csp.ts\n", deploying))).detail, /a deploy is running/);
 });
 
 // ─── Aggregate runner + output shapes ──────────────────────────────────────

@@ -1,0 +1,4 @@
+description: "Doctor: alert when a setup, deploy or server-disk check fails"
+cadence: 1d
+# No `workstream:`: each failed check carries its own remedy, and most of them
+# need a person at this machine.

@@ -1,12 +1,15 @@
 ---
 title: "Full-suite red: ../bin/test/doc-lifecycle-check.test.ts"
-workstream: canvas-brushes
+workstream: code-accounting-survey
 area: beebox
 priority: important
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-canvas-brushes — the hourly full-suite run on main
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-23):** Fixed 2026-12-23: bin/land runs the dapple pin check from its own checkout and passes the target with --repo, as the lifecycle check beside it does.
 
 The hourly batched full-suite run (`schedules/full-suite/`) went red on `main` at
 `e4b35623`. Bisecting the landings since the last tested

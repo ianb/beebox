@@ -10,7 +10,7 @@
 // deleting the pin is refused.
 //
 //   node --import tsx bin/dapple-pin-check.ts                           # the staged index, base HEAD
-//   node --import tsx bin/dapple-pin-check.ts --rev <branch> --base main # bin/land, before merging
+//   node --import tsx bin/dapple-pin-check.ts --repo <checkout> --rev <branch> --base main # bin/land, before merging
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 
@@ -85,8 +85,8 @@ export function pinVerdictAt(cwd: string, at: { rev: string | undefined; base: s
 }
 
 function main(argv: string[]): number {
-  const { values } = parseArgs({ args: argv, strict: true, options: { rev: { type: "string" }, base: { type: "string" } } });
-  const verdict = pinVerdictAt(process.cwd(), { rev: values.rev, base: values.base ?? "HEAD" });
+  const { values } = parseArgs({ args: argv, strict: true, options: { repo: { type: "string" }, rev: { type: "string" }, base: { type: "string" } } });
+  const verdict = pinVerdictAt(values.repo ?? process.cwd(), { rev: values.rev, base: values.base ?? "HEAD" });
   if (verdict.ok) return 0;
   console.error(`dapple-pin-check: ${verdict.message}`);
   return 1;
