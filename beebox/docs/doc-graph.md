@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-24T03:56:07Z
+Generated: 2026-12-24T04:04:38Z
 Total documents: 790
 
 ## Issues
@@ -114,7 +114,7 @@ These documents are not referenced by any other document.
 - **docs/plans/admin-encrypted-backups.md** — "Configure encrypted backups in Admin" (263 lines) · proposal · partial
 - **docs/plans/chat-routing.review.md** — "Plan Engineering Review — chat routing" (104 lines) · plan review
 - **docs/plans/chat-session-delete.review.md** — "Plan Engineering Review — Chat Session Delete" (156 lines) · plan review
-- **docs/plans/code-ledger.md** — "Code ledger: what every module does, what every feature costs" (439 lines) · proposal · active
+- **docs/plans/code-ledger.md** — "Code ledger: what every module does, what every feature costs" (450 lines) · proposal · active
 - **docs/plans/codex-session-startup-auth.md** — "Production Codex session startup and authentication" (161 lines) · proposal · partial
 - **docs/plans/container-first-pass2.review.md** — "Plan Engineering Review 2 — container-first" (536 lines) · plan review
 - **docs/plans/container-first.review.md** — "Plan Engineering Review — container-first" (804 lines) · plan review
@@ -359,7 +359,7 @@ Referenced by:
 - docs/plans/container-first.md:81 (mention) — - `AGENTS.md`, Time discipline: *"Long-running timeouts must count only awake
 - docs/plans/container-first.review.md:713 (mention) — **Issue:** The monorepo root `AGENTS.md` enumerates the projects that live in
 - docs/plans/dapple-box-figures.subplan.md:189 (mention) — - **Production changes need the boxholder's own yes** (root `AGENTS.md`,
-- docs/plans/dapple-examples.subplan.md:50 (mention) — AGENTS.md's Examples section and TEA.md's two gallery mentions moved into
+- docs/plans/dapple-examples.subplan.md:55 (mention) — AGENTS.md's Examples section and TEA.md's two gallery mentions moved into
 - docs/plans/dapple-layout-text-hits.subplan.md:995 (mention) — entry), docs 75 (TEA.md 64, AGENTS.md 5, CHANGELOG 6): 124. The
 - docs/plans/general-browser.md:80 (mention) — - `AGENTS.md` (monorepo root) — the dev-page casualness carve-out applies to
 - docs/plans/ios-companion-app.md:31 (mention) — - `beebox/AGENTS.md` — the tRPC-vs-raw-Fastify boundary (`AGENTS.md`: *"Raw Fastify routes … are only for … file upload/
@@ -10523,7 +10523,7 @@ Referenced by:
 - docs/implemented-plans/canvas-sound-library.subplan.md:9 (link) — Subplan of [canvas-brushes.md](../plans/canvas-brushes.md). Figures written by box
 - docs/implemented-plans/dapple-harness-and-doc-check.subplan.md:11 (link) — A subplan of [canvas-brushes.md](../plans/canvas-brushes.md). On 2026-11-17 a worktree
 - docs/implemented-plans/dapple-scene.md:45 (mention) — candidate, `canvas-brushes.md` Track D).
-- docs/plans/dapple-examples.subplan.md:10 (link) — A subplan of [canvas-brushes.md](canvas-brushes.md). dapple has two
+- docs/plans/dapple-examples.subplan.md:15 (link) — A subplan of [canvas-brushes.md](canvas-brushes.md). dapple has two
 - docs/plans/dapple-layout-text-hits.subplan.md:9 (link) — A subplan of [canvas-brushes.md](canvas-brushes.md). It adds three things to
 
 References:
@@ -10796,7 +10796,7 @@ References:
 
 #### docs/plans/code-ledger.md **[ORPHAN]**
 
-Title: "Code ledger: what every module does, what every feature costs" | 439 lines | proposal | active
+Title: "Code ledger: what every module does, what every feature costs" | 450 lines | proposal | active
 
 References:
 - → ../issues/code-quality/2026-09-14-what-can-we-remove-sweep.md (frontmatter)
@@ -10966,7 +10966,7 @@ References:
 
 #### docs/plans/dapple-examples.subplan.md
 
-Title: "dapple: one set of minimal, instructional examples" | 723 lines | proposal | active
+Title: "dapple: one set of minimal, instructional examples" | 728 lines | proposal | active
 
 Referenced by:
 - docs/plans/canvas-brushes.md:415 (link) — - [dapple-examples.subplan.md](dapple-examples.subplan.md):
@@ -11846,7 +11846,7 @@ Referenced by:
 - docs/plans/canvas-brushes.md:311 (mention) — wire `makeLayer` in each runtime. Document in README.md, TEA.md, a new
 - docs/plans/container-first.md:324 (mention) — `tailscale.env.example`, `.gitignore`, `README.md`),
 - docs/plans/dapple-examples.review.md:19 (mention) — | 8 | The link-test scope differs between Track F and Failure modes | Accepted. TEA.md, BRUSHES.md and README.md in both
-- docs/plans/dapple-examples.subplan.md:229 (mention) — - **Events file** (existing, README.md "Events file"): the script the
+- docs/plans/dapple-examples.subplan.md:234 (mention) — - **Events file** (existing, README.md "Events file"): the script the
 - docs/plans/public-site.md:325 (mention) — `research/`, root `README.md` — enforced by the generator), `span` (a
 - docs/plans/scan-guide-card.md:94 (mention) — `README.md` install table. Reshaped in place to guide-card form.
 - docs/plans/source-available-release.md:78 (mention) — (`README.md:24`: *"npm publish is planned but not live yet"*). The

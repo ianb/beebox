@@ -330,6 +330,17 @@ hook, job, lint rule or page) with its files, lines, callers, 60-day use by agen
 verdict and evidence; every file is in one row. `saves` figures are estimates. It
 has no checker: the driver tested the deletion claims by hand.
 
+The boxholder chose the removals the same day. Removed: the unused code, the
+document comments with their Speak button, and the old-name commit check. Kept by
+their choice: `pnpm run doctor`, the Related issues panel, priority editing, React
+exhibits (agents should use them more), the smoke review, the test graph cache and
+careful tier, the project size report, and the talk and design pages in `dev/`.
+Left out of the batch because they need more than deletion: the duplicated deploy
+block in the git hooks, the lint preset's import mode and `vibe-check` full check,
+the old exhibit manifest format, Codex support in schedules, `bin/land --list`,
+merging the two weekly lint schedules, and `bin/dev-apps-typecheck` (React exhibits
+stay). The rows are a snapshot from before the removal.
+
 ### Track 8: Viewer
 
 `dev/code-ledger/index.html` reads the files above. It leads with the decisions
