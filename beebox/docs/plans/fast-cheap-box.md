@@ -307,6 +307,18 @@ probes, not results. Dollars are list prices.
   show no loss without. A warm read of the prefix costs $0.006 on Opus, a cold
   write $0.25, so the gain is in first turns and background jobs.
 
+### Track 8: Bee Box commits what a chat turn leaves
+
+- **What:** after a chat turn, Bee Box validates and commits the cards that turn
+  changed, if the agent did not.
+- **Why:** in the first bench pass (2026-12-25, one run per case) the small model
+  made the right edit in all six of its saving runs and left three uncommitted.
+  Reactor batches are already covered by `ensureAgentCommitted`; chat is not. It
+  may also save every model a call, and the answer need not wait for the commit.
+- **To settle in its design:** which changed files belong to this turn when two
+  chats or a person edit at once; what the person sees when validation fails
+  after the answer; whether the prompt then stops asking the agent to commit.
+
 ## Could this be simpler?
 
 Yes: change the prompt line and name cheaper models, with no bench. That fails the
@@ -382,7 +394,7 @@ a send. The bench is run by hand; it costs money and its answers vary.
 
 1. The price table and the bench's shared types. 2. Tracks 1 and 2 together, on
 separate files, and the page. 3. The held-out sets are cut. 4. Track 4, then
-Track 5, then Track 3. 5. Tracks 6 and 7. Each change is measured before and after.
+Track 5, then Track 3. 5. Track 8, then 6 and 7. Each change is measured before and after.
 
 ## Rollout shape
 
