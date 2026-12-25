@@ -26,3 +26,13 @@ Not confirmed: that a real box session lists such a tool. To check, start a
 Codex chat on the test box with an account that has a service connected, and ask
 which tools it has. The likely fix is `apps = false` in the arguments every box
 Codex process gets, including the one-shot runs in `src/core/agent/codex-run/`.
+
+## Boxholder's view, 2026-12-25
+
+This should be a setting, not fixed on or off. The connected services may be useful:
+they could take over some of the integration work that Bee Box does itself. Find
+out whether a box can use them well before choosing what the setting offers.
+
+To find out first: which services a box session really lists, whether a sign-in
+lasts on the server, and whether an agent can limit itself to reading. One account
+serves every box on a host, so the setting is needed for each box.
