@@ -148,6 +148,7 @@ export async function runChatJob(boxRoot: string, { benchCase, arm }: { benchCas
         result = nextResult(session);
         await result;
       }
+      await session.whenLeftoversSettled();
       turns.push({ message, sentAt, settledMs: Date.now() - sentAt, events: recorder.events() });
     }
     return turns;
