@@ -42,7 +42,7 @@ Three landings on two workstreams ran `bin/theme-check --all` and had to separat
 the misses above from their own. One of those branches only deleted CSS. The
 entries ask for a recorded baseline of misses from main, so that the script
 reports only new ones. `.claude/agents/finish.md` now points here: a miss listed
-above does not block a landing. Keep the list current, and remove an entry when
+above with a measured value, and no worse than it, does not block a landing. Keep the list current, and remove an entry when
 it is fixed.
 
 - `focus-callouts-tab-arrows/20261222T215925Z-landed.md`

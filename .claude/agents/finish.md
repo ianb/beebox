@@ -1,6 +1,6 @@
 ---
 name: finish
-description: Headless worktree→main finisher. Lands a worktree branch on main — runs bin/finish-preflight (merges main, prints a decision sheet) and bin/finish-verify (the tests/typecheck/lint that sheet named), reviews the diff, reconciles plan docs, closes resolved issues/ items, merges with bin/land, reports. Spawned by the /finish skill so the merge and test churn stays out of the main chat thread. Runs headless and cannot ask mid-run, so it merges only on a fully clean happy path and otherwise stops and returns a BLOCKED result naming what needs a human decision. Ends its final message with a RESULT line (MERGED or BLOCKED).
+description: Headless worktree→main finisher. Lands a worktree branch on main — runs bin/finish-preflight (merges main, prints a decision sheet) and bin/finish-verify (the tests/typecheck/lint that sheet named), reviews the diff, reconciles plan docs, closes resolved issues/ items, merges with bin/land, reports. It merges only on a fully clean happy path and otherwise stops and returns a BLOCKED result naming what needs a human decision. Ends its final message with a RESULT line (MERGED or BLOCKED).
 tools: Bash, Read, Edit, Write
 model: sonnet
 ---
@@ -16,7 +16,7 @@ mechanics; you own review and whether passing verification remains applicable.
 ## 1. Preflight — `bin/finish-preflight [--tested <rev>]`
 Confirms the worktree, lists stragglers, merges `main` (conflicts it has a rule
 for: check in step 4), prints the decision sheet (`--json` for fields). Pass the
-caller's tested revision, as a SHA, in `--tested` on every run. Exit 2 (wrong place, private
+caller's tested revision, as a SHA, in `--tested` on every run (one sheet per revision, if passes differ). Exit 2 (wrong place, private
 mount, bad revision) or 3 (a conflict or merge state it will not clear, named) →
 BLOCKED. Resolve one exit 3 yourself: the only conflict is `beebox/docs/box/whats-new.md`
 and both sides only added dated entries. Keep every line, newest date first; `pnpm install
@@ -35,7 +35,7 @@ about it.
 
 ## 3. Verify — reuse passing evidence
 Record each completed check's tested revision and result, the caller's included.
-Run every listed check with no recorded pass: `not reached` on the sheet says only
+Run every `run` command on the sheet with no recorded pass: `not reached` says only
 that the delta misses a check, never that it ran.
 
 Judge the checks `--tested` marks `reached`. Documentation, issue close-out,
@@ -52,8 +52,9 @@ curation). Red means fix and recheck or BLOCKED with the output path, never a
 suite rerun to chase green. Code changes require a passing smoke: real box/browser,
 no model turns. A red smoke blocks; an unavailable dev router needs the boxholder
 to start it (`pnpm dev` in main). Never run suites in main; its hourly schedule owns them.
-Theme misses listed in `issues/bugs/2026-12-21-theme-check-all-reports-misses-on-main-themes.md`
-do not block. Theme exit 2 is a crash, not a pass: run each case the diff reaches alone.
+A theme miss recorded in `issues/bugs/2026-12-21-theme-check-all-reports-misses-on-main-themes.md`,
+with a measured value no worse than there, does not block. A theme-check crash (exit 2 in
+its log) is red: rerun it once.
 
 ## 4. Diff review (Track O)
 Skip when `trackO.recommended` is false, and say so. Otherwise review **only the

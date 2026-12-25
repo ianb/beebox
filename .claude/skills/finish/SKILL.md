@@ -34,8 +34,8 @@ fresh ask, and a docs-only workstream may land each verified change.
      what's done and leaves punch-lists open, but it can only judge issues it
      knows about;
    - whether **uncommitted changes** are intentional;
-   - each check that passed, by command (tests, typecheck, lint, smoke, site, theme),
-     its commit (`--tested`), and any known red; it runs every check you do not name;
+   - each check that passed, by exact command, the commit it passed at, and any
+     known red; the agent runs every check you do not name;
    - anything unusual about **scope or verification** its final report should be
      honest about (e.g. "tests pass but I never exercised it in the app").
 

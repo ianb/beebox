@@ -12,17 +12,18 @@ Three faults made file removals and moves take extra rounds.
 
 - **An unstaged deletion crashes it.** `gitListFiles`
   (`beebox/src/dev/layout/scan/package/files.ts:44`) lists `--cached` paths, so
-  a file deleted but not staged is still listed. The scan then opens it and
+  a source or test file deleted but not staged is still listed. The scan then opens it and
   exits with `ENOENT` and a stack trace. Two workers in one checkout could not
   both run the check.
 - **Importers in another package do not count.** Each package root is scanned
-  alone, and `moduleImportersOf` (`beebox/src/dev/layout/check/rules/units.ts:42`)
+  alone, and `moduleImportersOf` (`beebox/src/dev/layout/check/rules/units.ts:44`)
   reads that scan only. `beebox/src/shared/human-bytes.ts` was reported as a
   helper of its one backend importer while frontend files also import it. A
   shared helper was moved on this advice while files in `schedules/` and
   `site/` imported it; other checks found those one at a time.
-- **It names one move at a time.** After several deletions, each move exposed
-  the next finding, for three rounds.
+- **Moves came in rounds.** It reports every current finding, but after several
+  deletions each move created the next one, for three rounds. One entry asks it
+  to print a file's final destination.
 
 Possible direction: drop listed paths that do not exist on disk; count importers
 across every root, plus `bin/`, `schedules/` and `site/`. Until then, the "move

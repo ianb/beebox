@@ -8,9 +8,9 @@ discovered-by: agent
 discovered-in: worktree-retrospective — retrospective run-20261225-035154
 ---
 
-`planDocs` (`bin/finish-preflight.ts:155`) returns every file in
-`beebox/docs/plans/` whose frontmatter names the workstream. It does not compare
-them with the diff. A workstream that lands several times gets its earlier
+`planDocs` (`bin/finish-preflight.ts:155`) returns every
+tracked Markdown file in `beebox/docs/plans/` with a `workstream:` line for this
+workstream in its first 2,000 characters. It does not compare them with the diff. A workstream that lands several times gets its earlier
 plans on each sheet; one sheet listed three plans that `git diff main...HEAD`
 did not touch. The finish agent reconciles only plans the branch introduced or
 modified, so it must work out that subset by hand.
