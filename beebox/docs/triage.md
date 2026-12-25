@@ -40,7 +40,8 @@ and each `bbx wakeup` puts what waits in an intake job for the reactor's agent.
 | `"small"` | the box's small model, on the box's own login |
 | `"jev"` | Jev, with the box's OpenRouter key; with no key the wakeup log says so and the agent takes all mail |
 
-The step runs before the intake jobs are made. One call without tools reads one
+The small model gets no tools on Claude; on Codex it can read files and change none.
+The step runs before the intake jobs are made. One call reads one
 mail, the triage destinations and the guides for intake jobs. When the mail clearly
 belongs to one destination, needs nothing more and is not personal, Bee Box moves it
 into that landmark's folder itself, in a commit with the trailer

@@ -28,13 +28,18 @@ void test("The checks follow a mail by its thread, and see who filed it", async 
   const box = await makeTmpBox({ git: true });
   t.teardown(() => box.cleanup());
   const { files } = mailCase({ id: "x", title: "x", mails: [MAIL], checks: [] });
-  for (const [path, text] of Object.entries(files)) await box.write(path.replace("_content/inbox/email", "_content/bills"), text);
-  const outcome = { boxRoot: box.root, baseCommit: "HEAD~1", replies: [] };
-  execFileSync("git", ["add", "-A"], { cwd: box.root });
+  for (const [path, text] of Object.entries(files)) await box.write(path, text);
+  box.commitAll("Mail waits");
+  execFileSync("git", ["mv", "_content/inbox/email", "_content/bills"], { cwd: box.root });
+  const outcome = { boxRoot: box.root, baseCommit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: box.root, encoding: "utf8" }).trim(), replies: [] };
   execFileSync("git", ["commit", "-q", "-m", "File mail", "-m", "Phase: routine-mail"], { cwd: box.root });
 
   const inFolder = async (folder: string) => (await filedIn({ name: "", critical: true, mails: [{ id: MAIL.id, folder }] }).run(outcome)).pass;
   t.check([await inFolder("_content/bills"), await inFolder("_content/school")], [true, false]);
   t.check((await leftForTheAgent([MAIL.id]).run(outcome)).pass, false);
   t.check((await leftForTheAgent(["another"]).run(outcome)).pass, true);
+
+  const [body = ""] = execFileSync("git", ["ls-files", "_content/bills/*.txt"], { cwd: box.root, encoding: "utf8" }).split("\n");
+  await box.write(body, "");
+  t.check(await inFolder("_content/bills"), false);
 });

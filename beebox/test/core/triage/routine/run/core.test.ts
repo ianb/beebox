@@ -10,6 +10,7 @@ import { execFileSync } from "node:child_process";
 import { chmodSync } from "node:fs";
 import { toJSONSchema } from "zod";
 import { fileRoutineMail } from "../../../../../src/cli/commands/wakeup/routine-mail.js";
+import { createGmailConnector } from "../../../../../src/connectors/gmail/connector.js";
 import { writeThreadCards } from "../../../../../src/connectors/gmail/threads.js";
 import type { FetchedMessage } from "../../../../../src/connectors/gmail/mime.js";
 import { runRoutineMail } from "../../../../../src/core/triage/routine/run/core.js";
@@ -120,6 +121,23 @@ void test("The wakeup step runs only when the box asks, and leaves mail that a j
   await fileRoutineMail(box.root, { judge: filesIn("bills") });
   const threads = async (dir: string) => (await mailIn(box, dir)).filter((path) => path.endsWith(".email-thread.card")).map((path) => path.split("/").at(-1));
   t.check([await threads("_content/bills"), await threads("_content/inbox/email")], [["thread-Mail_aaaa1111-aaaa1111.email-thread.card"], ["thread-Mail_bbbb2222-bbbb2222.email-thread.card"]]);
+});
+
+void test("A scoped wakeup leaves mail that another connector's job names", async (t) => {
+  const { box, cards } = await mailBox(t, [message("aaaa1111")]);
+  await box.write("_bookkeeping/jobs/2026-11-17T07-00-00-inbox.intake.job.card", `---\ndescription: Triage 1 inbox item\nitems:\n  - ref: ${cards[0] ?? ""}\n---\n`);
+  await box.write("_config/box.json", JSON.stringify({ routineMail: "small" }));
+  const gmail = createGmailConnector(box.root);
+  await fileRoutineMail(box.root, { connector: gmail, judge: filesIn("bills") });
+  t.check([gmail.name, await mailIn(box, "_content/bills")], ["gmail", []]);
+});
+
+void test("The judge reads an intake action that no rule names", async (t) => {
+  const { box, cards } = await mailBox(t, [message("aaaa1111")]);
+  await box.write("_config/intake.guide.card", "---\ntype: guide\napplies-to: Mail\nactions:\n  - name: Ask\n    when: Mail comes from the school\n    instructions: Ask Priya before it is filed\n---\n");
+  let policy = "";
+  await runRoutineMail(box.root, { cards, judge: async (_mail, instructions) => { ({ policy } = instructions); return { kind: "leave", reason: "" }; } });
+  t.check(policy.split("\n").filter((line) => /school|Priya/.test(line)), ["**When:** Mail comes from the school", "Ask Priya before it is filed"]);
 });
 
 void test("Jev files only on a clear answer to all three questions", async (t) => {

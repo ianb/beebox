@@ -68,9 +68,10 @@ async function fileUnderLock(boxRoot: string, { mail, verdict }: Filing): Promis
       trailers: { "Triggered-By": "bbx wakeup", Phase: "routine-mail", Destination: destination.ref, "Judged-By": model },
     });
   } catch (error) {
-    await unstageFiles(boxRoot, filesToStage);
+    // The mail first: a busy index can refuse the unstaging too.
     await moveOne({ ctx, sourcePath: destPath, destPath: sourcePath });
     await writeFileAtomic(sourcePath, { content: before });
+    await unstageFiles(boxRoot, filesToStage);
     throw error;
   }
   return target;

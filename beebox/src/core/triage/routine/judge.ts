@@ -80,6 +80,11 @@ function oneLine(text: string, limit: number): string {
   return line.length <= limit ? line : `${line.slice(0, limit - 1)}…`;
 }
 
+/** The mail's sender wrote what this repeats, and Bee Box looks up a link that a card gains. */
+function containsLine(text: string): string | null {
+  return /:\/\/|www\./i.test(text) ? null : oneLine(text, 240);
+}
+
 export function smallModelJudge(boxRoot: string): MailJudge {
   return async (mail, instructions) => {
     const { destinations } = instructions;
@@ -98,7 +103,7 @@ export function smallModelJudge(boxRoot: string): MailJudge {
     const destination = destinations.find(({ name }) => name === answer.destination);
     const reason = oneLine(answer.reason, 160);
     if (answer.needsMore || answer.personal || destination === undefined) return { kind: "leave", reason };
-    return { kind: "file", destination, reason, contains: oneLine(answer.contains, 240), model };
+    return { kind: "file", destination, reason, contains: containsLine(answer.contains), model };
   };
 }
 

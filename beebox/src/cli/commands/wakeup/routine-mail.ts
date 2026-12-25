@@ -16,9 +16,13 @@ async function chooseJudge(boxRoot: string, choice: "small" | "jev"): Promise<Ma
   return service.kind === "ready" ? jevJudge(boxRoot, service.jev) : null;
 }
 
-/** The waiting threads. One with a message in a job already belongs to that job's agent. */
-function waitingThreads({ items, held }: { items: string[]; held: Set<string> }): string[] {
-  return items.filter((item) => item.endsWith(".email-thread.card") && ![...held].some((ref) => ref.startsWith(`${attachDirFor(item)}/`)));
+/**
+ * The waiting threads. One that a job names, by its card or by a message, is that
+ * job's, also when a scoped wakeup could take it over (`takeable`).
+ */
+function waitingThreads({ items, held, takeable }: Awaited<ReturnType<typeof listUnjobbedInboxItems>>): string[] {
+  const jobbed = [...held, ...takeable.keys()];
+  return items.filter((item) => item.endsWith(".email-thread.card") && !jobbed.some((ref) => ref === item || ref.startsWith(`${attachDirFor(item)}/`)));
 }
 
 /** Whatever goes wrong here, the mail still waits in the inbox and the intake job takes it. */

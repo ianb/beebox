@@ -71,13 +71,14 @@ async function settle(boxRoot: string, judged: Judged): Promise<{ to: string } |
 }
 
 /**
- * The rules as written, since compiled ones need an agent whenever a landmark
- * changes, plus every other guide that the intake agent is told to read.
+ * The landmarks' rules as written, since compiled ones need an agent whenever a
+ * landmark changes, with the guides exactly as the intake agent reads them: the
+ * snapshot's own policy leaves out an action that no rule names.
  */
 async function loadInstructions(boxRoot: string): Promise<InstructionSnapshot> {
   const snapshot = await compileInstructionSnapshot(boxRoot, { raw: true });
-  const others = (await readConfigGuides(boxRoot)).filter(({ summary }) => summary.name !== "intake" && summary.jobTypes.includes("intake-job"));
-  return { ...snapshot, policy: [snapshot.policy, ...others.map(({ compiled }) => compiled)].join("\n\n") };
+  const guides = (await readConfigGuides(boxRoot)).filter(({ summary }) => summary.name === "intake" || summary.jobTypes.includes("intake-job"));
+  return { ...snapshot, policy: [snapshot.policy, ...guides.map(({ compiled }) => compiled)].join("\n\n") };
 }
 
 export async function runRoutineMail(boxRoot: string, { cards, judge }: { cards: string[]; judge: MailJudge }): Promise<RoutineMailResult> {

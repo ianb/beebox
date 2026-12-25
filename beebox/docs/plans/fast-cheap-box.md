@@ -339,14 +339,14 @@ path), `"small"` (the box's small model on its own login) or `"jev"`.
 
 1. For each waiting mail that no job holds, Bee Box reads the thread card and every
    message body.
-2. One structured call per mail, with no tools and no box context, gets the intake
+2. One structured call per mail, with no box context and no tools (read-only ones on Codex), gets the intake
    guide and any other guide for intake jobs, the rules of each landmark with
    `for: [triage]`, and the mail, fenced as data. Four calls run at once. It says which destination fits, whether anything needs doing, and whether
    a person wrote it to this household.
 3. Bee Box moves the mail itself into that landmark's folder, one commit for each
    mail. The commit says which model chose and why. The move holds the Gmail
-   tracking lock and first reads the mail again: one that changed since the call
-   stays. The small model also writes the card's `contains` line; Jev cannot write.
+   tracking lock and first reads the mail again: one whose text changed since
+   the call stays. The small model also writes the card's `contains` line; Jev cannot write.
 4. Everything else goes to the intake job as today: no clear destination, something
    to do or to pay, a personal letter, a guide rule that asks for more than filing,
    a mail over 24,000 characters, any attachment, a destination with its own procedure, and any mail whose call failed.
@@ -379,6 +379,16 @@ a job, not ten; a bench case for "ask me first". Accepted as a known limit: a cr
 between the two renames of a move leaves a mail in two places, the same as `bbx mv`;
 a refused commit is undone. Rejected: keeping the model's reason out of the commit.
 It is one bounded line, and the subject and the mail are already in the history.
+
+**Diff review** (cross-model, 2026-12-25). Fixed: the call reads the guides as the
+agent reads them, every action included; mail that another connector's job names is
+left; an undo moves the mail back before it touches the git index; a `contains` line
+with a link in it is dropped; the bench checks compare the mail's words, look for
+`contains`, and want each mail that needs a person to reach one. Known limits: a
+failed rename of the attachments after the card has moved is not undone; when a
+document links to a waiting mail and the owner has edits in it, those edits go into
+the mail's commit; Jev's cutoffs were set on the batch-of-twenty case, so its score
+there is not independent.
 
 ### Track 7: a smaller prefix
 

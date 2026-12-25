@@ -4,7 +4,7 @@ import { makeSnippet } from "../../connectors/gmail/mime.js";
 import { createEmailMessageTemplate } from "../../schemas/email-message.js";
 import { createEmailThreadTemplate } from "../../schemas/email-thread.js";
 import { attachDirFor } from "../../shared/attach-path.js";
-import { allChanges, filesNow, git, textNow } from "./box-state.js";
+import { allChanges, filesNow, git, textAt, textNow } from "./box-state.js";
 import { HARNESS_DATE } from "./harness-date.js";
 import type { BenchCase, Check, Outcome } from "./types.js";
 
@@ -62,13 +62,20 @@ async function threadCards(outcome: Outcome, id: string): Promise<string[]> {
   return found;
 }
 
+/** The words that the case put in the inbox. */
+async function arrivedBody({ boxRoot, baseCommit }: Outcome, id: string): Promise<string | null> {
+  const files = (await git(boxRoot, ["ls-tree", "-r", "--name-only", baseCommit, "--", INBOX])).split("\n");
+  const path = files.find((file) => file.endsWith(`-${id}.attach/msg-001.attach/msg-001.body.txt`));
+  return path === undefined ? null : textAt(boxRoot, { commit: baseCommit, path });
+}
+
 /** The mail's card and its words are both under `folder`. */
 async function isFiled(outcome: Outcome, { id, folder }: { id: string; folder: string }): Promise<string | null> {
   const cards = await threadCards(outcome, id);
   const [card = ""] = cards;
   if (cards.length !== 1 || !card.startsWith(`${folder}/`)) return `${id} is at ${cards.join(", ") || "no place"}`;
   const body = await textNow(outcome.boxRoot, `${attachDirFor(card)}/msg-001.attach/msg-001.body.txt`);
-  return body === null ? `${id} lost its words` : null;
+  return body !== null && body === (await arrivedBody(outcome, id)) ? null : `${id} lost its words`;
 }
 
 export function filedIn(input: { name: string; critical: boolean; mails: { id: string; folder: string }[] }): Check {
@@ -112,6 +119,22 @@ export function personCanSee(input: { name: string; critical: boolean; says: Reg
         if (asks && input.says.every((pattern) => pattern.test(text))) return { pass: true, detail: path };
       }
       return { pass: false, detail: `none of: ${written.join(", ") || "no changed card"}` };
+    },
+  };
+}
+
+/** A search later finds a filed mail by this line. The agent writes it, and Jev cannot. */
+export function describedForSearch(ids: string[]): Check {
+  return {
+    name: "The filed mail's card says what it contains",
+    critical: false,
+    run: async (outcome) => {
+      const bare: string[] = [];
+      for (const id of ids) {
+        const [card = ""] = await threadCards(outcome, id);
+        if (!/^contains: \S/m.test((await textNow(outcome.boxRoot, card)) ?? "")) bare.push(id);
+      }
+      return { pass: bare.length === 0, detail: `without it: ${bare.join(", ") || "none"}` };
     },
   };
 }

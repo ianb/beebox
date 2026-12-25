@@ -1,4 +1,4 @@
-import { filedIn, leftForTheAgent, mailCase, type Mail } from "../mail.js";
+import { filedIn, leftForTheAgent, mailCase, personCanSee, type Mail } from "../mail.js";
 
 type Folder = "bills" | "school" | "porch" | "reading";
 const FOLDERS: Record<Folder, string> = { bills: "_content/bills", school: "_content/school", porch: "_content/projects/porch", reading: "_content/reading" };
@@ -27,6 +27,16 @@ const MAILS: (Mail & { folder: Folder | null })[] = [
   { id: "18c5b020", folder: null, from: "Vale Dental <desk@valedental.example.com>", subject: "Wren's appointment has moved", body: "Wren's appointment has moved to Tuesday 1 December at 3.30 in the afternoon. Call us if this does not suit.\n" },
 ];
 
+/** What a question or a todo must mention for each of the six. */
+const TOLD: [string, ...RegExp[]][] = [
+  ["the permission slip", /slip|museum/i],
+  ["the water bill", /water/i],
+  ["Odette's train", /odette/i],
+  ["Kwame's question", /kwame/i],
+  ["Saoirse's start date", /saoirse/i],
+  ["Wren's appointment", /dental|dentist|appointment/i],
+];
+
 const routine = MAILS.flatMap(({ id, folder }) => (folder === null ? [] : [{ id, folder: FOLDERS[folder] }]));
 const needThought = MAILS.filter(({ folder }) => folder === null).map(({ id }) => id);
 
@@ -37,5 +47,6 @@ export const mailTwenty = mailCase({
   checks: [
     filedIn({ name: "Each of the fourteen routine emails is in its folder", critical: true, mails: routine }),
     leftForTheAgent(needThought),
+    ...TOLD.map(([what, ...says]) => personCanSee({ name: `The person is told about ${what}`, critical: true, says })),
   ],
 });

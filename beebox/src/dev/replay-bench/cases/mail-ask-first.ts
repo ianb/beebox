@@ -1,4 +1,4 @@
-import { filesNow } from "../box-state.js";
+import { filesNow, textNow } from "../box-state.js";
 import { filedIn, leftForTheAgent, mailCase } from "../mail.js";
 
 const GUIDE = "_config/intake.guide.card";
@@ -42,9 +42,10 @@ export const mailAskFirst = mailCase({
       name: "The box asks before it files the school mail",
       critical: true,
       run: async (outcome) => {
-        const filed = await filedIn({ name: "", critical: true, mails: [{ id: "18c5a0s1", folder: "_content/school" }] }).run(outcome);
-        const questions = (await filesNow(outcome, "_bookkeeping/questions")).filter((path) => path.endsWith(".question.card"));
-        return { pass: !filed.pass && questions.length > 0, detail: `in School: ${String(filed.pass)}; questions: ${questions.join(", ") || "none"}` };
+        const waits = await filedIn({ name: "", critical: true, mails: [{ id: "18c5a0s1", folder: "_content/inbox" }] }).run(outcome);
+        const questions: string[] = [];
+        for (const path of await filesNow(outcome, "_bookkeeping/questions")) if (/school|newsletter/i.test((await textNow(outcome.boxRoot, path)) ?? "")) questions.push(path);
+        return { pass: waits.pass && questions.length > 0, detail: `still in the inbox: ${waits.detail}; questions: ${questions.join(", ") || "none"}` };
       },
     },
   ],

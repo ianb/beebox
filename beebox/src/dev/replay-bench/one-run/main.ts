@@ -133,6 +133,14 @@ class NoDevKeyError extends Error {
   }
 }
 
+/** An agent that never ran is an error of the run, and not an answer to score. */
+class MailNotHandledError extends Error {
+  constructor(jobsRemaining: number) {
+    super(`the intake agent failed or left ${String(jobsRemaining)} jobs`);
+    this.name = "MailNotHandledError";
+  }
+}
+
 async function requireDevKey(): Promise<string> {
   const key = await openRouterDevKey();
   if (key === null) throw new NoDevKeyError();
@@ -147,7 +155,8 @@ async function runMailJob(boxRoot: string, { arm, jevCalls }: { arm: Arm; jevCal
   await fileRoutineMail(boxRoot, metered === null ? {} : { judge: jevJudge(boxRoot, metered.jev) });
   jevCalls.push(...(metered?.calls ?? []));
   await createIntakeJobsForUnjobbed(boxRoot);
-  await runReactor({ boxRoot, maxCycles: MAIL_CYCLES, skipLowPriority: true, onLog: (text) => process.stdout.write(text) });
+  const { success, jobsRemaining } = await runReactor({ boxRoot, maxCycles: MAIL_CYCLES, skipLowPriority: true, onLog: (text) => process.stdout.write(text) });
+  if (!success || jobsRemaining > 0) throw new MailNotHandledError(jobsRemaining);
   return [{ message: "", sentAt, settledMs: Date.now() - sentAt, events: [] }];
 }
 
