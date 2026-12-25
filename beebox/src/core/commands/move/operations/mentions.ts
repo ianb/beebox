@@ -17,7 +17,7 @@
  */
 
 import * as path from "node:path";
-import { transformForReferrer, type Remap } from "../../rewrite-card-refs/core.js";
+import { transformForReferrer, type Remap } from "../../../rewrite-card-refs/core.js";
 
 // A maximal run of characters that can appear in a ref path. Quotes, brackets,
 // parentheses, `=` and whitespace end a token. `:` stays inside, so a value

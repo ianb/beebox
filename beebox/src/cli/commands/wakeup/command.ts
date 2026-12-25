@@ -7,6 +7,7 @@
  * 3. Run connectors (pull external data, create jobs)
  *    3a. Clean up stale jobs whose refs all point at deleted files, and split
  *        intake jobs over the item cap
+ *        and, when the box sets `routineMail`, file routine mail
  *    3b. Create intake jobs for unjobbed inbox items (captured notes, etc.)
  * 4. Process pending jobs via reactor (one cycle unless --max-cycles; skip low-priority)
  * 5. Push committed changes to the box's git remote (non-fatal if it fails)
@@ -30,6 +31,7 @@ import { getBoxTime } from "../../../lib/time.js";
 import { runOnWakeupScripts } from "../../tick-utils.js";
 import { runHousekeeping } from "./housekeeping.js";
 import { reportWakeupOutcome } from "../../wakeup-outcome.js";
+import { fileRoutineMail } from "./routine-mail.js";
 import { runUnderWakeupCycleLock } from "./cycle-lock.js";
 import { runReactor } from "../../../core/reactor/engine/core.js";
 import { findJobCards } from "../../../core/reactor/job-discovery.js";
@@ -44,7 +46,7 @@ import {
   createIntakeJobsForUnjobbed,
   createContainsBackfillJob,
   refreshSearchIndex,
-} from "./steps.js";
+} from "./steps/core.js";
 
 // Re-exported so existing importers keep their `wakeup.js` import paths.
 export { cleanupStaleJobs, createIntakeJobsForUnjobbed };
@@ -210,6 +212,10 @@ async function runWakeupCycle(boxRoot: string, options: WakeupOptions): Promise<
   const split = await splitOversizedJobs(boxRoot);
   if (split.committed === 0 && split.refused === 0) console.log("  None over the cap");
   console.log("");
+
+  // Before 3b, so an intake job holds only the mail that this step leaves.
+  // An unmatched `--connector` scopes it to nothing, as it does 3b.
+  if (!activeConnectorName || activeConnector) await fileRoutineMail(boxRoot, { connector: activeConnector });
 
   // Step 3b: Create intake jobs for unjobbed inbox items.
   //

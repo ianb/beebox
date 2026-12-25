@@ -30,6 +30,7 @@ Two sorting mechanisms process items that land in \`_content/inbox/\`. Don't con
 
 - **Jobs → reactor** — the primary routing path: the wakeup cycle and the connectors create job cards in \`_bookkeeping/jobs/\`, and the reactor processes them one cycle per wakeup.
   An intake job can also hold phone captures that arrived with no words (refs under \`_content/captures/\`). They are filed by the landmark \`destinations\` directly; they never enter the intake → triage → handle buckets.
+  When \`routineMail\` in \`_config/box.json\` is \`"small"\` (the box's small model) or \`"jev"\` (needs the OpenRouter key), the wakeup first files mail that only needs a place into its landmark's folder, one commit each with \`Phase: routine-mail\` and the reason. An intake job then holds the rest. When the person says such a mail is in the wrong place, move it with \`bbx mv\` and add their rule to the intake guide.
 - **The intake → triage → handle pipeline** — runs when invoked directly (\`bbx intake\` / \`bbx triage\` / \`bbx handle\`), moving items through \`_content/inbox/intake/\` → \`staged/\` → \`triaged/<category>/\`.
 
 ## Confidence levels

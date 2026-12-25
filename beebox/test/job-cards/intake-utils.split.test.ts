@@ -18,7 +18,7 @@ import { execa } from "execa";
 import { join } from "node:path";
 import { makeTmpBox, type TmpBox } from "../helpers/test-helpers.js";
 import { splitOversizedIntakeJobs } from "../../src/job-cards/intake-utils.js";
-import { splitOversizedJobs } from "../../src/cli/commands/wakeup/steps.js";
+import { splitOversizedJobs } from "../../src/cli/commands/wakeup/steps/core.js";
 import { processPendingJobs } from "../../src/cli/commands/wakeup/command.js";
 import { findJobCards } from "../../src/core/reactor/job-discovery.js";
 import { createIntakeJobTemplate } from "../../src/schemas/intake-job.js";

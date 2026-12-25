@@ -27,6 +27,34 @@ in `_content/captures/` and join the box's intake job, where the reactor's
 agent files them by the same landmark `destinations`
 ([mobile contract](mobile-contract.md), quick capture; `src/core/quick-capture/filing.ts`).
 
+## Routine mail
+
+Mail from Gmail does not use this pipeline. It waits in `_content/inbox/email/`,
+and each `bbx wakeup` puts what waits in an intake job for the reactor's agent.
+
+`routineMail` in `_config/box.json` lets a small judge take the easy mail first:
+
+| Value | Judge |
+|---|---|
+| absent | none; the intake agent takes all mail |
+| `"small"` | the box's small model, on the box's own login |
+| `"jev"` | Jev, with the box's OpenRouter key; with no key the wakeup log says so and the agent takes all mail |
+
+The step runs before the intake jobs are made. One call without tools reads one
+mail, the triage destinations and the guides for intake jobs. When the mail clearly
+belongs to one destination, needs nothing more and is not personal, Bee Box moves it
+into that landmark's folder itself, in a commit with the trailer
+`Phase: routine-mail` and the reason. A destination's `todo-question` counts as
+"needs more" when its answer is yes.
+
+All other mail stays for the intake agent: also mail with an attachment, mail over
+24,000 characters, a destination with a `procedure`, a thread that a job already
+holds, and any mail whose call, move or commit failed. The step asks no question and
+deletes nothing.
+
+To undo a filing, move the mail with `bbx mv` or revert its commit, and put a rule in
+the intake guide so that the next one goes right.
+
 ## Define a category
 
 A triage category is a landmark card whose `destinations` frontmatter contains
@@ -95,6 +123,7 @@ The command reports its worst bucket outcome:
 - `src/core/commands/intake/run.ts` — intake paths and advancement
 - `src/core/triage/run/core.ts` and `src/core/triage/run/routing.ts` — category
   discovery, classification, routing, markers, and guess questions
+- `src/core/triage/routine/` and `src/cli/commands/wakeup/routine-mail.ts` — routine mail
 - `src/core/handle.ts` — handler invocation and exit semantics
 - `src/core/docs-gen/package-docs/triage.ts` — the corresponding guide shipped to box agents
 

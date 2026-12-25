@@ -6,9 +6,9 @@
 
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { readCardFrontmatter, collectRefs } from "../../../core/card-io.js";
-import { removeItemsFromIntakeJob } from "../../../job-cards/intake-utils.js";
-import { getBoxDir } from "../../../lib/paths/core.js";
+import { readCardFrontmatter, collectRefs } from "../../../../core/card-io.js";
+import { removeItemsFromIntakeJob } from "../../../../job-cards/intake-utils.js";
+import { getBoxDir } from "../../../../lib/paths/core.js";
 
 /**
  * Collect item refs from existing job cards, so the inbox scan can skip items

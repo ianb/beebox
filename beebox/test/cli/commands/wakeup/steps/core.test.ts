@@ -16,12 +16,12 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { any } from "@ianbicking/tap-check/check";
-import { createContainsBackfillJob, refreshSearchIndex } from "../../../../src/cli/commands/wakeup/steps.js";
-import { makeTmpBox } from "../../../helpers/test-helpers.js";
-import { consoleLines } from "../../../helpers/console-lines.js";
-import { searchBox } from "../../../../src/core/search/query/core.js";
-import { acquireLock, releaseLock } from "../../../../src/lib/file-lock.js";
-import { searchLockPath } from "../../../../src/core/search/store/core.js";
+import { createContainsBackfillJob, refreshSearchIndex } from "../../../../../src/cli/commands/wakeup/steps/core.js";
+import { makeTmpBox } from "../../../../helpers/test-helpers.js";
+import { consoleLines } from "../../../../helpers/console-lines.js";
+import { searchBox } from "../../../../../src/core/search/query/core.js";
+import { acquireLock, releaseLock } from "../../../../../src/lib/file-lock.js";
+import { searchLockPath } from "../../../../../src/core/search/store/core.js";
 
 const DOC = (title: string, text: string) =>
   "---\ntitle: " + title + "\n---\n" + text + "\n";

@@ -11,7 +11,7 @@ effect.
 | Field | What it decides |
 |---|---|
 | `agentModel` | The box default model — what chat and the reactor use when nothing more specific applies. |
-| `smallModel` | The model for the cheap structured passes (chat review, retro observation, triage). Missing means the `efficient` tier for whichever engine runs the pass, or the box default when that is an OpenRouter model. There is no admin control; set it in the file or ask the box agent. |
+| `smallModel` | The model for the cheap structured passes (chat review, retro observation, triage, routine mail). Missing means the `efficient` tier for whichever engine runs the pass, or the box default when that is an OpenRouter model. There is no admin control; set it in the file or ask the box agent. |
 | `engines` | Which harnesses a new chat may be started on. Missing means only `agentEngine`; the default engine can never be disabled. |
 
 A pi box has no tier table. It runs only added OpenRouter models and must
@@ -41,7 +41,7 @@ default changes what every unopinionated chat starts on.
 | The reactor | `agentModel` | Once per run, before its agents are created. |
 | A procedure step with no `model:`, triage research, migration repair | `agentModel` | Per agent run. An unpinned box leaves these to the harness default. |
 | A procedure step with a tier, the procedure review judge | the tier table, or both slots on an OpenRouter box (below) | Per agent run. |
-| Chat review, retro observation, triage | `smallModel` | Per run. |
+| Chat review, retro observation, triage, routine mail | `smallModel` | Per run. |
 
 A caller that names a concrete model still gets that model. The policy is read
 at the call sites above, not inside `createAgent`. (Why:

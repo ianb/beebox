@@ -10,22 +10,22 @@
 
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { type Connector } from "../../../connectors.js";
-import { errorMessage } from "../../../shared/error-guards.js";
-import { stageAndCommitPaths } from "../../../lib/git/core/operations.js";
-import { createOrAppendIntakeJob, INTAKE_JOB_MAX_ITEMS, splitOversizedIntakeJobs } from "../../../job-cards/intake-utils.js";
-import { restoreJobsToHead } from "../../../job-cards/restore-to-head.js";
+import { type Connector } from "../../../../connectors.js";
+import { errorMessage } from "../../../../shared/error-guards.js";
+import { stageAndCommitPaths } from "../../../../lib/git/core/operations.js";
+import { createOrAppendIntakeJob, INTAKE_JOB_MAX_ITEMS, splitOversizedIntakeJobs } from "../../../../job-cards/intake-utils.js";
+import { restoreJobsToHead } from "../../../../job-cards/restore-to-head.js";
 import { collectExistingJobRefs, releaseTakenItems } from "./job-refs.js";
-import { createContainsBackfillJobTemplate } from "../../../schemas/contains-backfill-job.js";
-import { readCardFrontmatter, collectRefs } from "../../../core/card-io.js";
-import { resolveBoxRelativeRef, realpathContained } from "../../../lib/box-containment.js";
-import { findJobCards } from "../../../core/reactor/job-discovery.js";
-import { openSearchIndex } from "../../../core/search/refresh/core.js";
-import { areaPrefixes } from "../../../core/search/areas.js";
-import { loadSearchConfig } from "../../../core/box/config.js";
-import { loadContainsState, listMissing } from "../../../core/search/contains-state.js";
-import { getBoxTimeISO } from "../../../lib/time.js";
-import { getBoxDir } from "../../../lib/paths/core.js";
+import { createContainsBackfillJobTemplate } from "../../../../schemas/contains-backfill-job.js";
+import { readCardFrontmatter, collectRefs } from "../../../../core/card-io.js";
+import { resolveBoxRelativeRef, realpathContained } from "../../../../lib/box-containment.js";
+import { findJobCards } from "../../../../core/reactor/job-discovery.js";
+import { openSearchIndex } from "../../../../core/search/refresh/core.js";
+import { areaPrefixes } from "../../../../core/search/areas.js";
+import { loadSearchConfig } from "../../../../core/box/config.js";
+import { loadContainsState, listMissing } from "../../../../core/search/contains-state.js";
+import { getBoxTimeISO } from "../../../../lib/time.js";
+import { getBoxDir } from "../../../../lib/paths/core.js";
 
 /**
  * Clean up stale job cards whose referenced files no longer exist.
@@ -157,6 +157,19 @@ export async function splitOversizedJobs(boxRoot: string): Promise<{ committed: 
   return { committed, refused: splits.length - committed };
 }
 
+/** Subdirectories with their own pipelines — skip these on a full scan. */
+const EXCLUDED_SUBDIRS = ["feedback"];
+
+/** The inbox items no pending job holds, in the scope of this wakeup. */
+export async function listUnjobbedInboxItems(
+  boxRoot: string,
+  connector: Connector | undefined,
+): Promise<{ items: string[] } & Awaited<ReturnType<typeof collectExistingJobRefs>>> {
+  const { held, takeable } = await collectExistingJobRefs(boxRoot, connector?.name);
+  const items = await findUnjobbedInboxItems(boxRoot, { connector, existingRefs: held, excludedSubdirs: EXCLUDED_SUBDIRS });
+  return { items, held, takeable };
+}
+
 /**
  * Scan inbox for items not referenced by any pending job and create
  * intake jobs for them. Returns the number of items covered.
@@ -177,15 +190,7 @@ export async function createIntakeJobsForUnjobbed(
   options = options ?? {};
   const { connector } = options;
 
-  // Subdirectories with their own pipelines — skip these on a full scan.
-  const EXCLUDED_SUBDIRS = ["feedback"];
-
-  const { held, takeable } = await collectExistingJobRefs(boxRoot, connector?.name);
-  const unjobbedItems = await findUnjobbedInboxItems(boxRoot, {
-    connector,
-    existingRefs: held,
-    excludedSubdirs: EXCLUDED_SUBDIRS,
-  });
+  const { items: unjobbedItems, takeable } = await listUnjobbedInboxItems(boxRoot, connector);
   if (unjobbedItems.length === 0) return 0;
 
   // Group by type for priority assignment

@@ -16,6 +16,10 @@ export interface Arm {
   model: string;
   /** Text appended to the chat system prompt, to try a wording before it ships. */
   promptAppend?: string;
+  /** Mail cases only: the box's `routineMail` setting. Absent is the path without it. */
+  routineMail?: "small" | "jev";
+  /** The box's small model. Absent means `model` does the small passes too. */
+  smallModel?: string;
 }
 
 /** What a check sees: the box after the job, and what the person was shown. */
@@ -53,6 +57,8 @@ export interface BenchCase {
   history: { from: "person" | "box"; text: string }[];
   /** The messages sent, in order, as the chat page would wrap them. Empty for `intake`. */
   messages: string[];
+  /** Intake only: `bbx triage` over staged files, or the mail steps of `bbx wakeup`. */
+  intakePath?: "triage" | "wakeup";
   /** Files laid over the base box before the job, by box-relative path. */
   files: Record<string, string>;
   /** What the person's page sent beside the words, and the box directory the chat works in ("" for the whole box). */

@@ -163,6 +163,8 @@ async function liveDecide(
     // Its instructions are compiled into the system prompt above; nothing it
     // classifies comes from the box's own agent context.
     loadBoxContext: false,
+    // Everything it needs is in the prompt, and the items are untrusted.
+    tools: [],
   });
   if (!result.success) {
     throw new TriageAgentFailedError(result.error);
