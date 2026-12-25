@@ -49,3 +49,15 @@ void test("a turn that ends with a chip is answered by it, and silence is not", 
   ]).answerMs;
   t.check([ending('<ack kind="todo-added" ref="/a.card"/>'), ending('<ack kind="no-response"/>')], [1500, null]);
 });
+
+void test("the engine's own steps say where a wait went and are not seen", async (t) => {
+  t.check(
+    readTurn([
+      { at: 300, kind: "step", step: "handed-over" },
+      { at: 1200, kind: "step", step: "call" },
+      { at: 1200, kind: "step", step: "thinking" },
+      { at: 1900, kind: "text", block: 0, text: "Yes." },
+    ]),
+    { firstVisibleMs: 1900, answerMs: 1900, reply: "Yes.", tools: [] },
+  );
+});

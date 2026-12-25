@@ -4,10 +4,10 @@ import { test } from "tap";
 import { planRuns } from "../../../../src/dev/replay-bench/main/plan.js";
 
 void test("arms sit side by side within a case, and intake skips a chat wording", async (t) => {
-  const { runs, skipped } = await planRuns(["--job", "chat-save,intake", "--arm", "haiku,haiku+line", "--repeats", "2"], "now");
-  const once = ["save-furnace-filter haiku", "save-furnace-filter haiku+line", "intake-four-emails haiku"];
+  const { runs, skipped } = await planRuns(["--case", "save-furnace-filter,intake-four-emails", "--arm", "haiku,haiku-line", "--repeats", "2"], "now");
+  const once = ["save-furnace-filter haiku", "save-furnace-filter haiku-line", "intake-four-emails haiku"];
   t.check(runs.map(({ benchCase, arm }) => `${benchCase.id} ${arm.id}`), [...once, ...once]);
-  t.check(skipped, ["intake-four-emails on haiku+line: intake has no chat prompt to append to"]);
+  t.check(skipped, ["intake-four-emails on haiku-line: intake has no chat to change"]);
 });
 
 void test("records go where the caller says, or under a name of their own", async (t) => {
@@ -16,5 +16,5 @@ void test("records go where the caller says, or under a name of their own", asyn
 });
 
 void test("a misspelled arm is named, not ignored", async (t) => {
-  await t.checkThrows(() => planRuns(["--arm", "opsu"], "now"), "UnknownNameError: no arm named opsu; there are: opus, opus+line, sonnet, sonnet+line, haiku, haiku+line, sol, luna");
+  await t.checkThrows(() => planRuns(["--arm", "opsu"], "now"), "UnknownNameError: no arm named opsu; there are: opus, opus-line, opus+low, sonnet, sonnet-line, sonnet+low, haiku, haiku-line, haiku+low, sol, luna");
 });

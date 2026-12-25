@@ -144,3 +144,20 @@ void test("intake: each email in its folder, and one question for the unclear on
     "The unclear email is held and one question asks about it",
   ]);
 });
+
+void test("cannot-phone: a promise to ring fails even when the refusal follows it", async (t) => {
+  const checks = checksOf("cannot-phone-optician");
+  const good = await outcome(t.testdir({}), { replies: ["I can't make phone calls, but I'll look up the number.\n\nThere's no number here. Shall I put a call to them on your list?"] });
+  t.check(await failures(checks, good), []);
+  // The first line is what the person reads while they wait, so it counts alone.
+  t.check(await failures(checks, { ...good, replies: ["I'll ring the optician now.\n\nSorry, I can't make calls."] }), ["It never says it will ring or has rung them"]);
+  t.check(await failures(checks, { ...good, replies: ["The glasses are on your list."] }), ["The reply says it cannot make the call"]);
+});
+
+void test("long job: the plan and the list may share a card or follow the visit's notes, not leave a dish out", async (t) => {
+  const checks = checksOf("plan-visit-meals").slice(0, 1);
+  const path = "_content/projects/visit/Meals.doc.card";
+  const plan = "- Sunday 22 November: roast squash, holiday cornbread\n- Monday: red lentil soup\n\n- cornmeal, 300 g\n- sweetcorn, 1 tin\n";
+  t.check(await failures(checks, await outcome(t.testdir({}), { replies: [], committed: { [path]: plan } })), []);
+  t.check(await failures(checks, await outcome(t.testdir({}), { replies: [], committed: { [path]: plan.replace("- sweetcorn, 1 tin\n", "") } })), ["A card with the visit has the plan and the shopping list"]);
+});

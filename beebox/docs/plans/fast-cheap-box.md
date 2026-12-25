@@ -102,7 +102,7 @@ until it gets there.
   `includePartialMessages: true`. `src/frontend/src/machines/chatMachine/chat-actors.ts:164`
   shows `text_delta`. Late first text comes from the agent working before it
   writes, not from a server that holds text back. No streaming work is needed.
-- **The opening line exists for speech only.** `src/core/chat/session/prompts.ts`:
+- **The opening line existed for speech only** before Track 4. `src/core/chat/session/prompts.ts`:
   "When the user is speaking and wants an answer, **say something before a slow step**".
 - **Intake without an agent exists**, off by default: `bbx triage --engine jev`
   (`src/core/triage/auto/core.ts`). It is not free of agents: stale instructions
@@ -276,6 +276,41 @@ probes, not results. Dollars are list prices.
 - **Direction:** replace the spoken-only bullet in `prompts.ts` with one rule for
   both, at no more words than now. Keep the ramble exception. Trim equal words.
 - **Depends on:** bench `chat-*` and `voice` cases, including a ramble that must stay silent.
+- **As built (2026-12-25):** one rule, "Speak before your first tool call", for
+  typed, spoken, memo and shared-page messages. The bullet on small jobs also asks the
+  agent to search and read in one command, and to edit and commit in one. The section
+  went from 622 words to 620.
+- **Result on Opus 5.6:** the bench's 10 chat cases that should not stay silent, 3 runs
+  each, median load 7 on 12 cores. One of the ten needs no tool. The old prompt is the
+  "Working in chat" section as of commit 9ff4e259a, run side by side with the new one.
+  The bench's `-line` arms only take the new bullet out, so they are not that old prompt.
+
+  | | Old prompt | New prompt |
+  |---|---|---|
+  | First words, median | 7.6 s | 1.1 s |
+  | First words under 2 s | 11 of 30 | 30 of 30 |
+  | Slowest first words | 45.8 s | 1.7 s |
+  | Answer starts, median | 8.8 s | 8.4 s |
+  | Model calls per turn, mean | 3.03 | 2.70 |
+
+  The new prompt failed no check on Opus. The box stayed silent in all 45 runs that call
+  for it: a checkpoint, 10 runs, and a ramble, 5 runs, on each of Opus, Sonnet and Haiku.
+  **The answer itself comes hardly sooner.** The gain is in the first words.
+- **Slow starts remain possible.** In every Opus run the opening line came before any
+  tool call. Earlier batches still had first words at 3 to 12 s in some runs. In those,
+  Claude Code's own record shows the first token itself came late.
+- **Smaller models follow the rule less.** It came first in 19 of 20 runs on Sonnet 5.6
+  and 15 of 20 on Haiku 5.5.
+- **What the wording needed.** On Opus, six wordings and placements did the same. On
+  Sonnet the short forms failed most of the time, and one worked example helped most. On
+  Haiku the rule made the box talk over a checkpoint, 10 runs of 14 against 2 of 8 before.
+  "The silence rule above wins" did not stop that; saying when silence is right did.
+- **The login check** (`claude auth status`) ran while the person waited for the first
+  message of a chat. It now runs when the chat is warmed, and a confirmed login counts for
+  ten minutes. A message sent before warming ends, or a later cold start, still waits.
+- **Tried and dropped:** search results that print whole short cards saved no call beyond
+  what the guidance saved. Low effort changed neither the first words nor the answer
+  time by more than the runs vary (4 cases, 3 runs each, per effort).
 
 ### Track 5: each job on the cheapest model that passes
 

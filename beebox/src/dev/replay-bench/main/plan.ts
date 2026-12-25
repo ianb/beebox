@@ -132,7 +132,7 @@ export async function planRuns(args: string[], stamp: string): Promise<RunPlan> 
     for (const armId of armIds) {
       const arm = ARMS.find((candidate) => candidate.id === armId);
       if (arm === undefined) continue;
-      if (benchCase.jobType === "intake" && arm.promptAppend !== undefined) skipped.push(`${benchCase.id} on ${arm.id}: intake has no chat prompt to append to`);
+      if (benchCase.jobType === "intake" && (arm.editPrompt !== undefined || arm.effort !== undefined)) skipped.push(`${benchCase.id} on ${arm.id}: intake has no chat to change`);
       else once.push({ benchCase, arm });
     }
   }

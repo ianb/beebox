@@ -5,10 +5,12 @@
 
 import { ChatSession } from "../../../core/chat/session/run/core.js";
 import { CHAT_CHANNELS } from "../../../shared/chat-channel.js";
+import { prewarmBackend } from "../../../core/chat/session/registry/core.js";
+import type { ChatSessionOptions } from "../../../core/chat/session/options.js";
 import type { ChatMessage } from "../../../core/chat/message-types.js";
 import { chatSystemPrompt } from "../../../core/chat/session/prompts.js";
 import { buildTimezoneContext } from "../../../core/box/config.js";
-import { createChatBackend } from "../../../services/claude-chat/core.js";
+import { createChatBackend, type ChatBackend, type ChatBackendStartOptions } from "../../../services/claude-chat/core.js";
 import { isRecord } from "../../../shared/is-record.js";
 import { writesProgressUpdates } from "../../../shared/model-ids.js";
 import type { Arm, BenchCase } from "../types.js";
@@ -40,8 +42,41 @@ class TurnFailedError extends Error {
   }
 }
 
+const BLOCK_STEPS: Record<string, "thinking" | "text" | "tool-input"> = { thinking: "thinking", text: "text", tool_use: "tool-input" };
+
+/** What the model starts to do at this stream event, or null when it only continues. */
+function startOfStep(event: Record<string, unknown>): Extract<TurnEvent, { kind: "step" }>["step"] | null {
+  if (event["type"] === "message_start") return "call";
+  const block = event["content_block"];
+  if (event["type"] !== "content_block_start" || !isRecord(block)) return null;
+  return BLOCK_STEPS[String(block["type"])] ?? null;
+}
+
+/** The arm's effort reaches Claude Code the way a person's own setting would. */
+function withEffort(backend: ChatBackend, effort: Arm["effort"]): ChatBackend {
+  if (effort === undefined) return backend;
+  const add = (options: ChatBackendStartOptions): ChatBackendStartOptions => ({ ...options, env: { ...options.env, CLAUDE_CODE_EFFORT_LEVEL: effort } });
+  return { ...backend, start: (options) => backend.start(add(options)), prewarm: async (options) => { await backend.prewarm?.(add(options)); } };
+}
+
+/** Reports each message as it leaves Bee Box for the engine: the wait before that is ours. */
+function watchSends(backend: ChatBackend, handedOver: () => void): ChatBackend {
+  return {
+    ...backend,
+    start: (options) => {
+      const run = backend.start(options);
+      const send = run.send.bind(run);
+      run.send = (content, sendOptions) => {
+        handedOver();
+        send(content, sendOptions);
+      };
+      return run;
+    },
+  };
+}
+
 /** Turns a chat session's messages into timed events, the way the chat page reads them. */
-function createRecorder(): { start: () => number; observe: (message: ChatMessage) => void; events: () => TurnEvent[] } {
+function createRecorder(): { start: () => number; handedOver: () => void; observe: (message: ChatMessage) => void; events: () => TurnEvent[] } {
   let sentAt = 0;
   let events: TurnEvent[] = [];
   let block = 0;
@@ -50,7 +85,10 @@ function createRecorder(): { start: () => number; observe: (message: ChatMessage
     const at = Date.now() - sentAt;
     if (message.type === "stream_event") {
       const { event } = message;
-      if (!isRecord(event) || event["type"] !== "content_block_delta" || !isRecord(event["delta"])) return;
+      if (!isRecord(event)) return;
+      const step = startOfStep(event);
+      if (step !== null) events.push({ at, kind: "step", step });
+      if (event["type"] !== "content_block_delta" || !isRecord(event["delta"])) return;
       const { type, text } = event["delta"];
       if (type !== "text_delta" || typeof text !== "string") return;
       streamed = true;
@@ -71,6 +109,7 @@ function createRecorder(): { start: () => number; observe: (message: ChatMessage
       events = [];
       return sentAt;
     },
+    handedOver: () => { events.push({ at: Date.now() - sentAt, kind: "step", step: "handed-over" }); },
     observe,
     events: () => events,
   };
@@ -107,26 +146,27 @@ function withHistory(message: string, history: BenchCase["history"]): string {
 }
 
 export async function runChatJob(boxRoot: string, { benchCase, arm }: { benchCase: BenchCase; arm: Arm }): Promise<SentTurn[]> {
-  const backend = createChatBackend();
-  const { promptAppend } = arm;
+  const recorder = createRecorder();
+  const backend = watchSends(withEffort(createChatBackend(), arm.effort), recorder.handedOver);
+  const { editPrompt } = arm;
   const { send } = benchCase;
   const channel = CHAT_CHANNELS.find((name) => name === send?.channel);
-  const session = new ChatSession(boxRoot, {
+  const sessionOptions: ChatSessionOptions = {
     backend,
     engine: arm.engine,
     includePartialMessages: true,
     sessionFile: null,
     modelFile: ".beebox/chat-model.json",
     ...(send === undefined || send.contextDir === "" ? {} : { contextDir: send.contextDir }),
-    ...(promptAppend === undefined ? {} : { systemPrompt: async (root) => chatSystemPrompt() + (await buildTimezoneContext(root)) + promptAppend }),
-  });
+    ...(editPrompt === undefined ? {} : { systemPrompt: async (root) => editPrompt(chatSystemPrompt()) + (await buildTimezoneContext(root)) }),
+  };
+  const session = new ChatSession(boxRoot, sessionOptions);
   session.setModel(arm.model);
   if (typeof send?.prose === "string") await session.setFeature("prose", send.prose);
-  const recorder = createRecorder();
   session.on("message", recorder.observe);
   try {
     await backend.load?.(arm.engine);
-    await backend.prewarm?.({ ...(await session.buildBackendStartOptions()), model: arm.model });
+    await prewarmBackend({ boxRoot, backend, baseOptions: sessionOptions, engine: arm.engine, model: arm.model, signal: new AbortController().signal });
     const turns: SentTurn[] = [];
     for (const [index, message] of benchCase.messages.entries()) {
       const sentAt = recorder.start();
