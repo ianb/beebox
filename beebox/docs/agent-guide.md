@@ -9,7 +9,8 @@ where an instruction belongs among all the files a box agent reads, see
 
 The guide is the only text every box agent reads before its task arrives:
 chat, reactor jobs, and procedure runs load it through the box's root
-`AGENTS.md`. Every word in it is paid on every turn, so each rule in it must
+`AGENTS.md`. On Claude it is part of the system prompt, which later sessions of
+the box read from the prompt cache ([model policy](model-policy.md#how-much-context-a-run-gets)). Every word in it is paid on every turn, so each rule in it must
 earn that place.
 
 Two files hold it, both under `src/core/agent-guide/`:

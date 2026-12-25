@@ -347,7 +347,7 @@ export class ChatSession extends EventEmitter {
       // "First message of this conversation", not "no id yet": a coined chat
       // has its id from mount, and its first turn still deserves the
       // first-message-only context (last activity, calendar, health).
-      sessionStart: this.sessionId === null || this.coined.pending,
+      sessionStart: this.sessionId === null || this.coined.pending, landmarkDir: this.resolvedContextDir ?? null,
       healthGate: this.healthGate,
       chatId: this.sessionId, sessionId: this.liveTasks.ending() ? null : this.sessionId, // a run still closing has not finished its note
     });

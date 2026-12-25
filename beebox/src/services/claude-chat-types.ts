@@ -61,6 +61,12 @@ export interface ChatBackendStartOptions {
   boxRoot?: string | undefined;
   /** Appended to the `claude_code` system-prompt preset. */
   systemPrompt: string;
+  /**
+   * The box's root instructions (`core/agent/box-instructions.ts`), put before
+   * `systemPrompt`. Claude only; absent, Claude Code loads the file itself. The
+   * other backends expand it on their own.
+   */
+  boxInstructions?: string | undefined;
   /** If set, resumes the given SDK session; otherwise a fresh session. */
   resumeSessionId?: string | undefined;
   /**
@@ -82,7 +88,7 @@ export interface ChatBackendStartOptions {
   model?: string | undefined;
   /**
    * The built-in tools available to the session (the SDK's `tools` option).
-   * Omit for the SDK default (all of them). This is availability, not
+   * Omit for a box's usual set (`core/agent/box-session-settings.ts`). This is availability, not
    * permission: `allowedTools` only pre-approves permission prompts, which
    * `bypassPermissions` never raises, so it would not restrict anything. Box
    * chat sessions leave this unset; the chat reviewer passes none.

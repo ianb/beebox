@@ -80,8 +80,9 @@ export async function assembleContext(
   const layers: ContextLayer[] = [];
   const notRendered: string[] = [];
 
-  layers.push(...(await systemPromptLayers(situation, { ...options, boxRoot })));
+  // Claude has the box's instructions first, in its system prompt (core/agent/box-instructions.ts).
   layers.push(await claudeMdLayer(boxRoot));
+  layers.push(...(await systemPromptLayers(situation, { ...options, boxRoot })));
   const memory = await memoryLayer(boxRoot);
   if (memory !== null) layers.push(memory);
   layers.push(await skillDescriptionsLayer(boxRoot));
@@ -138,23 +139,18 @@ async function systemPromptLayers(
   // unchanged in that case — matching the runtime.
   const tzContext = await buildTimezoneContext(options.boxRoot);
   if (situation === "chat") {
-    // Composed exactly as start.ts does: prompt + tz, then the
-    // landmark session note (when scoped to a landmark directory) appended last.
-    let text = chatSystemPrompt() + tzContext;
+    const source = "src/core/chat/session/prompts.ts";
+    const layers: ContextLayer[] = [{ name: "Chat system prompt", source, loading: "always", text: chatSystemPrompt() + tzContext }];
     if (options.landmarkDir !== undefined) {
-      text += buildLandmarkSessionNote(options.landmarkDir);
+      layers.push({ name: "Landmark note (in each message)", source, loading: "situational", text: buildLandmarkSessionNote(options.landmarkDir).trim() });
     }
-    return [{
-      name: "Chat system prompt",
-      source: "src/core/chat/session/prompts.ts",
-      loading: "always",
-      text,
-    }];
+    return layers;
   }
-  // reactor — runAgent appends the tz context after the system prompt.
+  // reactor: a Claude run has only the box's instructions and the timezone in its
+  // system prompt, and this text first in its message (core/agent/invoke/run-text.ts).
   return [
     {
-      name: "Reactor system prompt",
+      name: "Reactor instructions (first in the message on Claude; system prompt on Codex and pi)",
       source: "src/core/reactor/prompts.ts",
       loading: "always",
       text: buildReactorSystemPrompt() + tzContext,

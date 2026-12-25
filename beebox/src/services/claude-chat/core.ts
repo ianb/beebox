@@ -34,7 +34,7 @@ import {
 import { buildRunFromQuery } from "./claude-run.js";
 import { startCompaction } from "./compact.js";
 import { resolveHarnessPluginPath } from "../../core/agent/plugin-paths.js";
-import { boxSessionSettings } from "../../core/agent/box-session-settings.js";
+import { BOX_SESSION_ENV, boxSessionSettings, FRESH_INSTRUCTIONS } from "../../core/agent/box-session-settings.js";
 import { createCodexAppChatBackend } from "../codex-app-server/chat/backend.js";
 import { createPiChatBackend } from "./pi-chat.js";
 import type { AgentEngine } from "../../shared/agent-models.js";
@@ -98,7 +98,7 @@ async function loadAgentSdk(): Promise<AgentSdk> {
 export function buildQueryOptions(
   opts: ChatBackendStartOptions,
 ): { queryOptions: Options; sessionIdFilePath: string | null } {
-  const env = dropUndefined(opts.env);
+  const env = { ...dropUndefined(opts.env), ...BOX_SESSION_ENV };
   let sessionIdFilePath: string | null = null;
   // A coined id is known before the spawn, so it rides `BBX_CHAT_SESSION_ID`
   // like a resume does (`core/chat/session/start.ts` sets it) and needs no
@@ -115,11 +115,12 @@ export function buildQueryOptions(
     systemPrompt: {
       type: "preset" as const,
       preset: "claude_code" as const,
-      append: opts.systemPrompt,
+      append: opts.boxInstructions === undefined ? opts.systemPrompt : `${opts.boxInstructions}\n\n${opts.systemPrompt}`,
+      ...(opts.boxInstructions !== undefined && FRESH_INSTRUCTIONS),
     },
     // The box's project settings (AGENTS.md, rules, skills, hooks); never the
     // host user's ~/.claude settings or the host account's claude.ai connectors.
-    ...boxSessionSettings({ boxRoot: opts.boxRoot ?? opts.cwd, loadBoxContext: true }),
+    ...boxSessionSettings({ boxRoot: opts.boxRoot ?? opts.cwd, loadBoxContext: true, instructions: opts.boxInstructions, tools: opts.tools }),
   };
   if (opts.additionalDirectories && opts.additionalDirectories.length > 0) {
     queryOptions.additionalDirectories = opts.additionalDirectories;
@@ -137,7 +138,6 @@ export function buildQueryOptions(
   if (opts.model !== undefined) {
     queryOptions.model = opts.model;
   }
-  if (opts.tools !== undefined) queryOptions.tools = opts.tools;
   queryOptions.hooks = { PreToolUse: [gitMvNudgeHook()] };
   queryOptions.plugins = [{
     type: "local",
@@ -193,7 +193,7 @@ export function warmCompatible(
   if ((warm.coinedSessionId ?? null) !== (next.coinedSessionId ?? null)) return false;
   if (warm.cwd !== next.cwd) return false;
   if ((warm.boxRoot ?? null) !== (next.boxRoot ?? null)) return false;
-  if (warm.systemPrompt !== next.systemPrompt) return false;
+  if (warm.systemPrompt !== next.systemPrompt || warm.boxInstructions !== next.boxInstructions) return false;
   if ((warm.model ?? null) !== (next.model ?? null)) return false;
   if (warm.includePartialMessages !== next.includePartialMessages) return false;
   // The tool set is baked into the warm subprocess, so a slot warmed with a

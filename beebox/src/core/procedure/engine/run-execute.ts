@@ -163,7 +163,7 @@ export async function runRunAgents(params: RunPhaseParams): Promise<RunAgentOutc
     const result = await agent.invoke({
       boxRoot,
       systemPrompt: await runAgentSystemPrompt(params, agentDef.prompt),
-      prompt: `Execute the ${step.id} step of the ${procedure.name} procedure. Follow the instructions in your system prompt.`,
+      prompt: `Execute the ${step.id} step of the ${procedure.name} procedure. Follow the instructions you were given for it.`,
       maxTurns,
       ...(modelId !== undefined && { model: modelId }),
     });

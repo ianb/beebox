@@ -270,6 +270,9 @@ probes, not results. Dollars are list prices.
 - **The server must stay up.** A production box exits after 30 idle minutes, so
   `idle-exit.ts` waits while a large chat may still be condensed. That is up to
   25 more minutes of an idle process, and only after a large chat.
+- **With Track 7 merged** (one Opus chat of 39,000 tokens, 2026-12-25): the
+  condense read its whole context from the cache, and the next turn wrote 3,971
+  tokens and read 35,781. Coming back soon after a condense now costs little.
 - **Not recorded:** the cost of a condense that was stopped. Claude Code logs
   that call's usage only when the answer comes.
 - **Depends on:** `/compact` works through the SDK input queue, on a live run and
@@ -320,6 +323,10 @@ probes, not results. Dollars are list prices.
 - **What:** drop built-in tools a box cannot use and guide text that bench cases
   show no loss without. A warm read of the prefix costs $0.006 on Opus, a cold
   write $0.25, so the gain is in first turns and background jobs.
+- **Built (2026-12-25):** the box's instructions moved into the system prompt, so a
+  second chat or job reads them; tools, bundled skills and subagents a box has no
+  use for are off; passes without tools send only their own text. The rule and the
+  code are in [model policy](../model-policy.md#how-much-context-a-run-gets).
 
 ### Track 8: Bee Box commits what a chat turn leaves
 
