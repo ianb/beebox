@@ -165,7 +165,7 @@ probes, not results. Dollars are list prices.
   messages or items, the checks, and a list of evidence that could not be
   recovered. It names no engine session, so each arm starts its own. Its **job
   type** is `chat-lookup`, `chat-save`, `chat-reason`, `chat-resume`,
-  `voice-chat`, `voice-memo`, or `intake`. It is `synthetic` or `recorded`.
+  `voice-chat`, `voice-memo`, `intake`, or `background`. It is `synthetic` or `recorded`.
 - **Arm** (new, bench): engine, model and named variant. One arm is the reference.
 - **Run** (new, bench): one case on one arm, once.
 - **Check** (new, bench): a pure function of the run's box and replies.
@@ -275,8 +275,15 @@ probes, not results. Dollars are list prices.
 
 - **What:** a job policy: a table from job type to tier, produced from bench
   results and read by `model-policy.ts`. An owner's explicit choice always wins.
-- **Why:** background agent work that names no model runs on the harness default,
-  which can be the most expensive one.
+- **Why:** on a box with no pinned model, a procedure step or reactor batch that
+  names no model passes none (`src/core/procedure/engine/run-execute.ts:89`,
+  `src/core/reactor/engine/batch-jobs.ts:147`), so Claude Code picks. That can be
+  the most expensive model, and it differs between machines. Chat stopped doing
+  this on 2026-09-14 by the boxholder's decision (`boxDefaultModel`).
+- **First step:** the job policy answers for these callers too, so no agent run
+  leaves the choice to the harness. A pinned model still wins.
+- **Which tier background work gets** needs a `background` job type on the bench:
+  one procedure step that changes cards and one that should change nothing.
 - **The rule for a move down**, fixed before results are read: at least 5 paired
   repeats per case; no critical check that the reference passes may fail; the
   other checks pass no less often in pairs; the judge, once proven, finds no more
