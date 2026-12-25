@@ -104,6 +104,8 @@ export async function openChatRun(opts: {
   boxRoot: string;
   /** The docs step before the run, from the server; absent skips it. */
   bootstrap: ChatBootstrap | undefined;
+  /** `ChatSessionOptions.releaseSession`. */
+  releaseSession: ((sessionId: string) => Promise<void>) | undefined;
   startOptions: ChatBackendStartOptions;
   resumeSessionId: string | undefined;
   model: string | undefined;
@@ -112,6 +114,8 @@ export async function openChatRun(opts: {
   onFailed: () => void;
 }): Promise<ChatBackendRun> {
   try {
+    // Asked for first, since the other process needs a moment to exit; awaited after the docs step.
+    const released = opts.resumeSessionId === undefined ? undefined : opts.releaseSession?.(opts.resumeSessionId);
     // Best-effort: a regen/commit failure here (e.g. a git-permission hiccup in
     // the template-sync commit) must not 500 the chat — log and proceed on-disk.
     if (opts.bootstrap !== undefined) {
@@ -124,6 +128,7 @@ export async function openChatRun(opts: {
       }
     }
 
+    await released;
     log("start", "Starting SDK chat run");
 
     // Hold a chat-active lock for the duration of the SDK run so that

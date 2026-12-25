@@ -19,7 +19,7 @@ const HUNG_CAUSE = END_CAUSES.hung;
 
 /** Whether anything still needs this entry's subprocess: a listener, a turn in flight or opening, or background work.
  *  A turn counts on its own because not every send pins (a self-note does not). */
-function isHeld(entry: RegistryEntry): boolean {
+export function isHeld(entry: RegistryEntry): boolean {
   return entry.refCount > 0 || entry.session.isBusy() || entry.session.isOpeningTurn() || entry.session.isWorkingInBackground();
 }
 

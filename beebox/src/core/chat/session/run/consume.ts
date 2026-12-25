@@ -9,6 +9,8 @@
 import type { ChatBackendRun } from "../../../../services/claude-chat/core.js";
 import { adaptBackendMessage, type ChatMessage } from "../messages.js";
 import type { TurnRecorder } from "./turn-record.js";
+import type { ChatSessionOptions } from "../options.js";
+import { contextAfter } from "../context-size.js";
 import type { ChatBackendMessage } from "../../../../services/claude-chat-types.js";
 
 export interface PumpChatRunOptions {
@@ -55,6 +57,8 @@ export interface ChatRunPumpHost {
   getSessionId: () => string | null;
   /** Records each turn from the raw messages (`./turn-record.ts`). */
   turns: Pick<TurnRecorder, "observe" | "closed">;
+  /** `ChatSessionOptions.onContext`. */
+  onContext: ChatSessionOptions["onContext"];
   /** The run produced a message, including one the adapter drops. */
   noteRunMessage: () => void;
   /** Record the "since my last reply" marker before the queue drains. */
@@ -72,11 +76,17 @@ export interface ChatRunPumpHost {
   log: (label: string, msg: string) => void;
 }
 
+function reportContext(msg: ChatBackendMessage, host: ChatRunPumpHost): void {
+  const sessionId = host.getSessionId();
+  const size = contextAfter(msg);
+  if (sessionId !== null && size !== null) host.onContext?.(sessionId, { size, model: host.model });
+}
+
 /** Wire one `ChatSession` run's message stream through its host. */
 export function pumpSessionRun(run: ChatBackendRun, host: ChatRunPumpHost): Promise<void> {
   return pumpChatRun({
     run,
-    adapt: (msg) => { host.noteRunMessage(); host.turns.observe(msg); return adaptBackendMessage(msg, { model: host.model }); },
+    adapt: (msg) => { host.noteRunMessage(); host.turns.observe(msg); reportContext(msg, host); return adaptBackendMessage(msg, { model: host.model }); },
     onMessage: async (msg) => {
       host.durability.observe(msg);
       // Hold `result` until the transcript is flushed: consumers refetch history

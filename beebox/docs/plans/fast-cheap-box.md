@@ -261,9 +261,14 @@ probes, not results. Dollars are list prices.
   process to exit; the person's message is never behind the full 14 seconds.
 - **The run lock is not enough.** `src/core/chat/session/state.ts:26` takes a
   random id and carries on when it fails. The registry's own record is the guard.
-- **To prove first:** what a condense stopped halfway leaves on disk, and that
-  the next message still works. Then: a send while the condense opens, and one
-  while it closes, are each delivered once and in order.
+- **Proved, 2026-12-25** (Haiku at 143,000 tokens, Opus at 71,000): a condense
+  stopped at any point leaves the chat as it was or fully condensed. Claude Code
+  writes the marker and summary in one append at the end. Every next message
+  worked and knew a detail from the first one. SIGTERM ends the process in half a
+  second. The run must use the model the chat last ran on; its cache is cold for
+  another. Tests cover a send while the condense opens and while it closes.
+- **Not recorded:** the cost of a condense that was stopped. Claude Code logs
+  that call's usage only when the answer comes.
 - **Depends on:** `/compact` works through the SDK input queue, on a live run and
   on a resumed one. Probe, 2026-12-25: a resumed 37,485-token chat condensed in
   13 s for $0.049, the price of a warm read, and the next turn still knew a
@@ -343,7 +348,7 @@ None. The held-out sets are described under Open design questions.
 |---|---|---|---|
 | A new model has no price | planned | null cost, "unpriced" in reports | clear |
 | A send arrives while condensing | planned | condense ended, then the send runs | clear: the turn starts late |
-| Condensing stops halfway | to prove first | unknown until proven | gate on the track |
+| Condensing stops halfway | real runs, 2026-12-25 | chat as it was, or fully condensed | one log line |
 | Condensing runs after the cache expired | planned | skipped past 55 minutes | clear in the log |
 | Chat has live background work | planned | `isHeld` refuses | clear |
 | The opening line claims a result that then fails | bench check | prompt forbids it | silent; the bench counts it |

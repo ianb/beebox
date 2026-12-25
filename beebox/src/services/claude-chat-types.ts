@@ -123,6 +123,19 @@ export interface ChatBackendRun {
   closed: boolean;
 }
 
+/** `detail` says why, for the log. */
+export type CompactionOutcome =
+  | { kind: "compacted"; beforeTokens: number; afterTokens: number | null }
+  | { kind: "not-compacted"; detail: string };
+
+/** One compaction of a resumed session, in a process of its own. */
+export interface ChatCompaction {
+  /** Settles only once the process has exited, so the session is free again. Never rejects. */
+  finished: Promise<CompactionOutcome>;
+  /** End it early. The session is left as it was, or compacted. Idempotent. */
+  stop(): void;
+}
+
 export interface ChatBackend {
   /**
    * True only for the real SDK-backed implementation, whose `start()` spawns a
@@ -151,6 +164,11 @@ export interface ChatBackend {
    * that engine. Optional — fakes have nothing to load.
    */
   load?(engine: AgentEngine | undefined): Promise<void>;
+  /**
+   * Shorten what the model holds of a session no run has open; its transcript
+   * keeps every message. Claude only. Optional — absent means it cannot.
+   */
+  compact?(opts: ChatBackendStartOptions, sessionId: string): ChatCompaction;
   /**
    * Close the held warm slot, if any, and abandon any in-flight warm-up: if a
    * `startup()` is still resolving, its eventual `WarmQuery` must NOT be

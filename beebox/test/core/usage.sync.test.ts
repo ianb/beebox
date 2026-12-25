@@ -156,15 +156,18 @@ void test("a database from an older schema is rebuilt", async (t) => {
 });
 
 // Claude Code records the call that compacts a chat in a file of its own, not
-// in a transcript. Haiku: 1,000 output tokens at 0.50 per million is 0.0005.
+// in a transcript. One line names the model when the call is sent, another has
+// the usage when the answer comes; a stopped call has only the first. These are
+// the lines Claude Code 2.1.357 wrote, cut to the fields the sync reads.
+// Haiku: 1,000 output tokens at 0.50 per million is 0.0005.
 void test("the call that compacts a chat is counted", async (t) => {
   const { root, subagent } = await boxWithSession(t, [{ id: "m1", usage: { input_tokens: 0 } }]);
   const calls = join(dirname(subagent), "model-calls", "calls.jsonl.record");
   await mkdir(dirname(calls), { recursive: true });
-  await writeFile(calls, `${JSON.stringify({
-    type: "attachment", timestamp: "2026-12-25T12:00:00.000Z",
-    attachment: { type: "model_call", source: "compact", sent: { model: "claude-haiku-5-5" }, came: { usage: { output_tokens: 1000 } } },
-  })}\n`);
+  const sent = { sent: { model: "claude-haiku-5-5" } };
+  await writeFile(calls, [sent, sent, { came: { usage: { output_tokens: 1000 } } }].map((part) => `${JSON.stringify({
+    type: "attachment", timestamp: "2026-12-25T12:00:00.000Z", attachment: { type: "model_call", source: "compact", ...part },
+  })}\n`).join(""));
   await syncUsage(root);
   t.check(queryUsage(root, COSTS), [{ model: "claude-haiku-5-5", cost_usd: 0.0005 }]);
 });

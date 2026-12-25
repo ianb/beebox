@@ -8,6 +8,8 @@ interface RegistryDeletionHost {
   find: (sessionId: string) => ChatSession | null;
   findPending: (sessionId: string) => ChatSession | null;
   remove: (sessionId: string, session: ChatSession) => void;
+  /** Stop work on this chat that has no session here, and wait for it to end. */
+  endCondense: (sessionId: string) => Promise<void>;
 }
 
 /** Tombstone state plus destructive shutdown operations for a registry. */
@@ -61,6 +63,7 @@ export class RegistryDeletionCoordinator extends SessionDeletionState {
   }
 
   async stopAndRemove(sessionId: string): Promise<void> {
+    await this.host.endCondense(sessionId);
     const session = this.host.find(sessionId) ?? this.host.findPending(sessionId);
     if (session === null) return;
     await awaitDeletionStop({

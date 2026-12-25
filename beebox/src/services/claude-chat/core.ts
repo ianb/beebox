@@ -32,6 +32,7 @@ import {
   allocateSessionIdFilePath,
 } from "../../core/chat/session/id-file.js";
 import { buildRunFromQuery } from "./claude-run.js";
+import { startCompaction } from "./compact.js";
 import { resolveHarnessPluginPath } from "../../core/agent/plugin-paths.js";
 import { boxSessionSettings } from "../../core/agent/box-session-settings.js";
 import { createCodexAppChatBackend } from "../codex-app-server/chat/backend.js";
@@ -281,6 +282,11 @@ function createClaudeChatBackend(): ChatBackend {
       await startWarming(opts);
     },
     async load(): Promise<void> { await loadAgentSdk(); },
+    compact(opts, sessionId) {
+      invariant(agentSdk !== undefined, "the chat backend's load() must finish before compact()");
+      invariant((opts.engine ?? "claude") === "claude", "only a Claude session can be compacted");
+      return startCompaction({ query: agentSdk.query, options: buildQueryOptions({ ...opts, resumeSessionId: sessionId }).queryOptions });
+    },
     closeWarmFor(sessionId: string): void {
       const slot = warmSlots.get(sessionId);
       if (slot === undefined) return;
@@ -362,6 +368,7 @@ export function createChatBackend(): ChatBackend {
     // Only the Claude backend keeps warm processes; the others have nothing to prewarm or load.
     prewarm: async (opts) => { if ((opts.engine ?? "claude") === "claude") await claude.prewarm?.(opts); },
     load: async (engine) => { if ((engine ?? "claude") === "claude") await claude.load?.(engine); },
+    ...(claude.compact === undefined ? {} : { compact: claude.compact }),
     closeWarm: async () => { await claude.closeWarm?.(); },
     closeWarmFor: (sessionId) => claude.closeWarmFor?.(sessionId),
     hasWarm: () => claude.hasWarm?.() ?? false,

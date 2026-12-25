@@ -178,7 +178,7 @@ export class ChatSession extends EventEmitter {
     const run = await openChatRun({
       backend: this.backend,
       boxRoot: this.boxRoot,
-      bootstrap: this.options.bootstrap,
+      bootstrap: this.options.bootstrap, releaseSession: this.options.releaseSession,
       startOptions: preview,
       // A coined id names a conversation with nothing to resume; the run
       // creates it under that id via `startOptions.coinedSessionId` instead.
@@ -228,7 +228,7 @@ export class ChatSession extends EventEmitter {
   private consumeMessages(run: ChatBackendRun): Promise<void> {
     return pumpSessionRun(run, {
       durability: this.durability,
-      boxRoot: this.boxRoot, model: this.resolvedModel, turns: this.turns,
+      boxRoot: this.boxRoot, model: this.resolvedModel, turns: this.turns, onContext: this.options.onContext,
       getSessionId: () => this.sessionId,
       noteRunMessage: () => { this.liveTasks.noteRunMessage(); },
       recordTurnMarker: (sessionId) => recordTurnMarkerForSession(this.boxRoot, sessionId),

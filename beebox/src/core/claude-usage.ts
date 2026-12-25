@@ -61,20 +61,22 @@ const assistantLineSchema = z.object({
   }),
 });
 
-/** The call that compacts a chat. Claude Code records it only here, with no message id; its model is the one it asked for. */
+/**
+ * The call that compacts a chat, which Claude Code records only here, with no
+ * message id. It writes a line when it sends the call, which names the model,
+ * and another when the answer comes, which has the usage. A call that was
+ * stopped has only the first, so what it cost is not known.
+ */
 const compactCallSchema = z.object({
   type: z.literal("attachment"),
   timestamp: z.string().optional(),
   attachment: z.object({
     type: z.literal("model_call"),
     source: z.literal("compact"),
-    sent: z.object({ model: z.string() }),
-    came: z.object({ usage: claudeUsageSchema }),
+    sent: z.object({ model: z.string() }).optional(),
+    came: z.object({ usage: claudeUsageSchema }).optional(),
   }),
-}).transform(({ timestamp, attachment }) => ({
-  timestamp,
-  message: { id: undefined, model: attachment.sent.model, usage: attachment.came.usage },
-}));
+});
 
 const usageLineSchema = z.union([assistantLineSchema, compactCallSchema]);
 
@@ -114,16 +116,22 @@ export async function readClaudeCalls(files: string[]): Promise<UsageCall[]> {
   const byId = new Map<string, UsageCall>();
   const withoutId: UsageCall[] = [];
   for (const file of files) {
+    let compactModel: string | undefined;
     for await (const line of jsonlLines(fs.createReadStream(file, { encoding: "utf-8" }))) {
       const entry = parseUsageLine(line);
-      if (entry === null || entry.message.model === SYNTHETIC_MODEL) continue;
-      const call: UsageCall = {
-        date: (entry.timestamp ?? "").slice(0, 10) || "unknown",
-        model: entry.message.model ?? "unknown",
-        tokens: claudeCallTokens(entry.message.usage),
-      };
-      if (entry.message.id === undefined) withoutId.push(call);
-      else byId.set(entry.message.id, call);
+      if (entry === null) continue;
+      const date = (entry.timestamp ?? "").slice(0, 10) || "unknown";
+      if (entry.type === "attachment") {
+        const { sent, came } = entry.attachment;
+        compactModel = sent?.model ?? compactModel;
+        if (came !== undefined) withoutId.push({ date, model: compactModel ?? "unknown", tokens: claudeCallTokens(came.usage) });
+        continue;
+      }
+      const { id, model, usage } = entry.message;
+      if (model === SYNTHETIC_MODEL) continue;
+      const call: UsageCall = { date, model: model ?? "unknown", tokens: claudeCallTokens(usage) };
+      if (id === undefined) withoutId.push(call);
+      else byId.set(id, call);
     }
   }
   return [...byId.values(), ...withoutId];
