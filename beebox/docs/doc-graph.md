@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-24T05:04:35Z
-Total documents: 790
+Generated: 2026-12-25T09:55:49Z
+Total documents: 789
 
 ## Issues
 
@@ -142,8 +142,6 @@ These documents are not referenced by any other document.
 - **docs/plans/workspace-pane-controls.review.md** — "Plan Engineering Review — workspace pane controls" (235 lines) · plan review
 - **docs/reports/2026-06-26-user-story-excerpts.md** — "User-story excerpts, 2026-06-26" (8 lines) · dated report
 - **docs/unimplemented-plans/sticky-hq-ios-parity.md** — "Sticky HQ dictation on iOS" (105 lines) · past proposal · superseded
-- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
-- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (141 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -2316,7 +2314,7 @@ Referenced by:
 - docs/plans/agent-docs.md:285 (mention) — `docs/README.md`'s own taxonomy. The manifest line is where a human judged
 - docs/plugins.md:45 (mention) — README.md     What it is · Setup · Conventions · Migration · Uninstall
 - src/dev/AGENTS.md:13 (mention) — | `doc-check.ts` | Enforcement twin of doc-graph: exits nonzero on broken refs, live-area orphans, duplicate `issues/` b
-- ../.claude/agents/finish.md:99 (mention) — duplicate prose line; renames follow `beebox/docs/README.md`. Move with
+- ../.claude/agents/finish.md:98 (mention) — duplicate prose line; renames follow `beebox/docs/README.md`. Move with
 - ../AGENTS.md:68 (link) — Commit verified work at good checkpoints without asking; merge to `main` only when the human asks (the finish skill is t
 - ../dev/devprocess-talk/reports/sweep-instructions.md:322 (mention) — - **Lives in:** `beebox/src/dev/doc-check/` (check.ts, file-paths.ts, frontmatter.ts, link-repair.ts, private-link.ts) +
 - ../dev/devprocess-talk/reports/sweep-quality.md:227 (mention) — - **Lives in:** `beebox/src/dev/doc-check/`, `.husky/pre-commit` ("Any commit touching markdown runs the fast doc refere
@@ -4230,7 +4228,7 @@ Referenced by:
 Title: "American spelling across the monorepo" | 389 lines | shipped history | implemented
 
 Referenced by:
-- ../bin/docs/commit-guards.md:56 (mention) — whole tree. Plan: `beebox/docs/implemented-plans/american-spelling.md`.
+- ../bin/docs/commit-guards.md:60 (mention) — whole tree. Plan: `beebox/docs/implemented-plans/american-spelling.md`.
 
 References:
 - → AGENTS.md (mention)
@@ -5472,7 +5470,7 @@ References:
 Title: "Commit provenance trailers: Workstream / Plan / Issue" | 364 lines | shipped history | implemented
 
 Referenced by:
-- ../bin/docs/commit-guards.md:81 (mention) — Background: `beebox/docs/implemented-plans/commit-provenance-trailers.md`.
+- ../bin/docs/commit-guards.md:85 (mention) — Background: `beebox/docs/implemented-plans/commit-provenance-trailers.md`.
 - ../dev/devprocess-talk/reports/sweep-parallel-work.md:219 (mention) — - **Lives in:** `bin/commit-provenance.ts`, `bin/commit-provenance.test.ts`, `.husky/prepare-commit-msg`, `.husky/commit
 - ../issues/closed/features/2026-08-20-no-way-to-know-what-a-workstream-covers.md:19 (mention) — `beebox/docs/implemented-plans/commit-provenance-trailers.md`).
 
@@ -13301,7 +13299,7 @@ Referenced by:
 
 #### docs/testing/tap-tests.md
 
-Title: "The tap runner" | 45 lines | current reference
+Title: "The tap runner" | 50 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/doc-structure.md:299 (mention) — tap-tests.md           what a doctest cannot test without circularity
@@ -13796,21 +13794,14 @@ References:
 - → docs/README.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/dist/earcons/
-
-#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
-
-Title: "Earcon sources & attribution" | 23 lines
-
-No references in or out.
-
 ### src/frontend/public/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+#### src/frontend/public/earcons/SOURCES.md
 
 Title: "Earcon sources & attribution" | 23 lines
 
-No references in or out.
+Referenced by:
+- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
 
 ### src/frontend/src/components/chat/
 

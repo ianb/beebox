@@ -34,19 +34,17 @@ cannot see it). Not active → skip every private step below, and report nothing
 about it.
 
 ## 3. Verify — reuse passing evidence
-Record each completed check's tested revision and result, including evidence
-from the caller. Run `bin/finish-verify` for missing checks; do not repeat a
-passing check just because main advanced, a merge commit exists, or the sheet
-still lists it.
+Record each completed check's tested revision and result, the caller's included.
+Run every listed check with no recorded pass: `not reached` on the sheet says only
+that the delta misses a check, never that it ran.
 
-With `--tested`, the sheet lists every path since that revision under the checks
-it reaches; judge the reached ones. Documentation, issue
-close-out, audit/history records, and independent merged work preserve prior passes.
+Judge the checks `--tested` marks `reached`. Documentation, issue close-out,
+audit/history records, and independent merged work preserve prior passes.
 Rerun only for a concrete interaction: conflict resolution, overlapping behavior, or a
 shared dependency, schema, build configuration, or test fixture this work uses.
 
 Run only affected checks: save a `bin/finish-preflight --json --no-merge [--tested <sha>]` sheet (re-save after any edit), pass it to each `bin/finish-verify --sheet <file> --only
-tests|typecheck|lint|smoke|site` one at a time (parallel preflights contend), or named tests (`pnpm --dir beebox test <files>`). In Claude Code a call past 180 s moves to the background: wait for its completion notice; never `sleep`, poll its log, or loop on `pgrep`.
+tests|typecheck|lint|smoke|site|apple|theme` one at a time (parallel preflights contend), or named tests (`pnpm --dir beebox test <files>`). In Claude Code a call past 180 s moves to the background: wait for its completion notice; never `sleep`, poll its log, or loop on `pgrep`.
 
 The verifier reruns failing test files once in isolation. Green proceeds; a named flake (passes alone at the same
 content hash) is green: report it, no flake issue (`beebox/test/careful.txt` owns
@@ -54,6 +52,8 @@ curation). Red means fix and recheck or BLOCKED with the output path, never a
 suite rerun to chase green. Code changes require a passing smoke: real box/browser,
 no model turns. A red smoke blocks; an unavailable dev router needs the boxholder
 to start it (`pnpm dev` in main). Never run suites in main; its hourly schedule owns them.
+Theme misses listed in `issues/bugs/2026-12-21-theme-check-all-reports-misses-on-main-themes.md`
+do not block. Theme exit 2 is a crash, not a pass: run each case the diff reaches alone.
 
 ## 4. Diff review (Track O)
 Skip when `trackO.recommended` is false, and say so. Otherwise review **only the
@@ -75,8 +75,7 @@ where tRPC would do; (5) `process.env` outside `src/lib/env.ts`; (6) ref
 resolution not via `resolveContainedRef`, or card read-modify-write without
 `withCardLock`; (7) interface parallel to a zod schema instead of `z.infer`; (8)
 type with 3+ co-varying optional fields → discriminated union?; (9) changed docs:
-prose-embedded file references still resolve. Exhaustiveness and floating promises
-are lint's.
+prose-embedded file references still resolve.
 
 ## 5. Scope, then the plan doc
 Only when `plan.attached` or `issues` is non-empty; else say "no plan or cited
@@ -157,7 +156,6 @@ FAILED — run: git -C <priv> push <remote> main` | `MERGE FAILED — branch
 worktree-<name> preserved; run: git -C <priv> merge worktree-<name>`. `RESULT:
 MERGED` still stands when the public merge landed.
 
-Issues this WORKSTREAM filed (added
-under `issues/` in `git diff main...HEAD`, excluding `closed/`) get a `NEW ISSUES:`
-block as the LAST thing in the report, one `issues/<category>/<file>.md — <title>`
+Issues this WORKSTREAM filed (added under `issues/` in `git diff main...HEAD`, not
+`closed/`) get a `NEW ISSUES:` block LAST, one `issues/<category>/<file>.md — <title>`
 per line; omit if none.

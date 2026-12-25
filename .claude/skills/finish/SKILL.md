@@ -29,13 +29,13 @@ fresh ask, and a docs-only workstream may land each verified change.
    run it on the session's own model. It lives in `.claude/agents/finish.md`
    (Codex gets a generated `.codex/agents/finish.toml`): `bin/finish-preflight` merges main and
    prints a decision sheet; the agent runs missing verification and Track O review.
-   Passing checks remain valid unless later changes plausibly affect them: a new
-   main commit alone is not a reason to retest. Give the agent:
+   Give the agent:
    - any **`issues/` item** this work resolves (or partly resolves) — it closes
      what's done and leaves punch-lists open, but it can only judge issues it
      knows about;
    - whether **uncommitted changes** are intentional;
-   - completed checks and the commit they passed at (its `--tested` revision);
+   - each check that passed, by command (tests, typecheck, lint, smoke, site, theme),
+     its commit (`--tested`), and any known red; it runs every check you do not name;
    - anything unusual about **scope or verification** its final report should be
      honest about (e.g. "tests pass but I never exercised it in the app").
 
@@ -69,6 +69,5 @@ fresh ask, and a docs-only workstream may land each verified change.
      **re-dispatch** the subagent (or, if faster and the human agrees, finish the
      remaining step yourself). Nothing merged if it blocked before the merge step.
 
-**Do not execute the merge/test steps yourself in this thread.** That's the
-subagent's job; doing it here defeats the point (keeping this thread clean). Your
-job is: hand off, adjudicate the report, and relay only what matters.
+**Do not execute the merge/test steps yourself in this thread.** Hand off,
+adjudicate the report, and relay only what matters.

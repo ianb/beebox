@@ -40,3 +40,9 @@ sessions also used the machine, so the cause is not isolated:
 typecheck and test runs share (`bin/with-slot.ts`). Test whether a cap on
 simulator clones helps these checks too; holding a slot during `--ios` is a
 second option.
+
+## 2026-12-25: a serial option was asked for
+
+`code-accounting-survey/20261223T223402Z-implemented.md`: simulator runs were
+slow and flaky under parallel load, and the timeouts looked like regressions. It
+asks for a `--serial` flag on `bin/apple-test`.

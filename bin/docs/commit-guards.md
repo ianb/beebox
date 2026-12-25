@@ -43,6 +43,10 @@ Diagnostics give `file:line` and rule number, never the matched value. The hook
 covers additions only and `--no-verify` bypasses it; server-side protection is
 needed for enforcement.
 
+An ordinary word or a quoted source line can match a rule: reword it, or
+shorten the quote. A refused file stays staged and fails the next commit too,
+until it is fixed or unstaged.
+
 ## American spelling
 
 `pnpm american-spelling check` looks for British forms (the word map in

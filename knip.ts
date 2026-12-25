@@ -19,7 +19,13 @@ const config: KnipConfig = {
   workspaces: {
     // Monorepo tooling: bin/ (the dev router, hooks, generators) and dev/.
     ".": {
-      entry: ["bin/*.ts", "bin/**/*.test.ts", "bin/lib/code-ledger/knip.production.ts"],
+      entry: [
+        "bin/*.ts",
+        "bin/**/*.test.ts",
+        "bin/lib/code-ledger/knip.production.ts",
+        // Run by path from .husky/post-commit and .husky/post-merge.
+        "bin/lib/detach.ts",
+      ],
       project: ["bin/**/*.ts"],
     },
     "beebox": {
