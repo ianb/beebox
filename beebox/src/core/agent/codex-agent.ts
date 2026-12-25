@@ -32,7 +32,8 @@ export function createCodexAgent(options: CreateCodexAgentOptions): Agent {
     : null;
   let invocationCount = options.resume === true ? 1 : 0;
   let manifestWritten = false;
-  // See model-carry.ts: a resumed run resends the last explicit prompt.
+  // See model-carry.ts: a resumed run keeps its model and system prompt.
+  const modelCarrier = createCarrier();
   const systemPromptCarrier = createCarrier();
 
   const runOptions = (invoke: AgentInvokeOptions): CodexRunOptions => {
@@ -47,7 +48,7 @@ export function createCodexAgent(options: CreateCodexAgentOptions): Agent {
       prompt: invoke.prompt,
       onOutput: options.onOutput,
       onActivity: options.onActivity,
-      model: invoke.model,
+      model: modelCarrier.resolve(invoke.model),
       maxTurns: invoke.maxTurns,
       maxBudgetUsd: invoke.maxBudgetUsd,
       dryRun: invoke.dryRun,

@@ -4,14 +4,14 @@ import { spawn } from "node:child_process";
 import { copyFile, mkdir, open, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { PACKAGE_ROOT } from "../../../lib/package-root.js";
-import type { RunJob } from "../one-run/main.js";
+import type { RunJob } from "../one-run/main/core.js";
 import { RECORDED_DATA } from "./plan.js";
 import { checkoutRecordedBox } from "../recorded/checkout.js";
 import { caseFileSchema } from "../recorded/case-file.js";
 import { openSandbox } from "../recorded/sandbox/core.js";
 import type { BenchCase } from "../types.js";
 
-const ONE_RUN = join(PACKAGE_ROOT, "src", "dev", "replay-bench", "one-run", "main.ts");
+const ONE_RUN = join(PACKAGE_ROOT, "src", "dev", "replay-bench", "one-run", "main", "core.ts");
 const RUN_LIMIT_MS = 8 * 60_000;
 
 interface Launch {

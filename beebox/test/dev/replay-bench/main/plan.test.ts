@@ -10,6 +10,12 @@ void test("arms sit side by side within a case, and intake skips a chat wording"
   t.check(skipped, ["intake-four-emails on haiku+line: intake has no chat prompt to append to"]);
 });
 
+void test("a background case skips a chat wording too", async (t) => {
+  const { runs, skipped } = await planRuns(["--case", "intentions-hold", "--arm", "haiku,haiku+line"], "now");
+  t.check(runs.map(({ arm }) => arm.id), ["haiku"]);
+  t.check(skipped, ["intentions-hold on haiku+line: background has no chat prompt to append to"]);
+});
+
 void test("records go where the caller says, or under a name of their own", async (t) => {
   t.check((await planRuns(["--arm", "haiku", "--out", "/work/out"], "now")).out, "/work/out");
   t.checkText((await planRuns(["--arm", "haiku"], "now")).out, "«»/src/dev/reports/replay-bench/now");

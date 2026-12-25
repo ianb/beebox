@@ -104,7 +104,8 @@ procedure name, and step ID.
 
 Attributes:
 - `model` — portable `efficient`, `balanced`, `strong`, or `strongest` tier;
-  omitted uses the engine default. Legacy `haiku`, `sonnet`, `opus`, and
+  omitted uses the box's default model, or a tier for its engine when the box has none
+  ([model policy](model-policy.md#background-jobs-with-no-model)). Legacy `haiku`, `sonnet`, `opus`, and
   `fable` values remain aliases.
 - `max-turns` — maximum agent turns (default: 20). An agent entry takes only
   `prompt`, `model`, and `max-turns`; any other key (such as `maxTurns`) fails

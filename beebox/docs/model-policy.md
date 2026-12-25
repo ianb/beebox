@@ -10,7 +10,7 @@ effect.
 
 | Field | What it decides |
 |---|---|
-| `agentModel` | The box default model — what chat and the reactor use when nothing more specific applies. |
+| `agentModel` | The box default model — what chat and background jobs use when nothing more specific applies. |
 | `smallModel` | The model for the cheap structured passes (chat review, retro observation, triage). Missing means the `efficient` tier for whichever engine runs the pass, or the box default when that is an OpenRouter model. There is no admin control; set it in the file or ask the box agent. |
 | `engines` | Which harnesses a new chat may be started on. Missing means only `agentEngine`; the default engine can never be disabled. |
 
@@ -21,7 +21,7 @@ pin one as its default; see [the pi engine](pi-engine.md).
 
 **The box default** is `agentModel` in `_config/box.json`, beside `agentEngine`.
 It holds a concrete model id (`claude-sonnet-5-6`, `gpt-5.6-terra`, …). Missing
-means the **`strong` tier for the box's engine** — Opus on Claude, Sol on Codex
+means, for a chat, the **`strong` tier for the box's engine** — Opus on Claude, Sol on Codex
 — not "whatever the harness picks". A box always has a default it can name, so
 the chat UI can say what a follower will run and the model dial has something to
 compare against; deferring to the harness left both blank on every unpinned box
@@ -38,8 +38,8 @@ default changes what every unopinionated chat starts on.
 | Reader | Which setting | When it resolves |
 |---|---|---|
 | A chat | `agentModel` | When its subprocess starts (cold start or restart). |
-| The reactor | `agentModel` | Once per run, before its agents are created. |
-| A procedure step with no `model:`, triage research, migration repair | `agentModel` | Per agent run. An unpinned box leaves these to the harness default. |
+| A reactor batch | `agentModel`, else the job's tier (below) | Once per batch. |
+| A procedure step with no `model:`, triage compile, triage research, migration repair | `agentModel`, else the job's tier (below) | Per agent run. |
 | A procedure step with a tier, the procedure review judge | the tier table, or both slots on an OpenRouter box (below) | Per agent run. |
 | Chat review, retro observation, triage | `smallModel` | Per run. |
 
@@ -51,6 +51,21 @@ The small passes used to name `"haiku"`, a Claude nickname the Codex harness
 forwarded to the Codex SDK verbatim. Nothing names a model as a bare string any
 more: every value passes through the resolver, which cannot produce a name the
 running engine does not know.
+
+## Background jobs with no model
+
+When a box pins no default and a job names no tier, `loadJobModel` in
+`src/core/model-policy.ts` answers with a tier for that kind of job, so no
+background run is left to the harness's own default. The table there,
+`UNPINNED_JOB_TIERS`, is the current list; each row says what it rests on.
+Procedure steps run on `efficient` on Claude and `balanced` on Codex, which has
+not been measured. Reactor batches run on `balanced`. Triage compile, triage
+research and migration repair run on `strong`. A pinned default or a tier named
+in a procedure always wins. A pi box has no tiers, so with no default its runs
+refuse, as before.
+
+`pnpm replay-bench run --job background` measures procedure steps and
+reactor batches on each model.
 
 ## Resolution
 

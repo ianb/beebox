@@ -25,7 +25,7 @@ import { buildReactorSystemPrompt, buildReactorUserPrompt } from "../prompts.js"
 import { computeTodoAmbientLine } from "../../todo/ambient-summary.js";
 import type { ProcessJobsOptions, JobWithContent } from "../types.js";
 import { errnoCode } from "../../../shared/error-guards.js";
-import { loadEffectiveBoxModel } from "../../model-policy.js";
+import { loadJobModel } from "../../model-policy.js";
 import { isIntakeJob } from "../../../job-cards/intake-utils.js";
 
 /** A hard limit on the UTF-8 bytes of the assembled batch prompt (about 40,000 to 55,000 tokens). */
@@ -144,8 +144,8 @@ export async function processBatchJobs(opts: ProcessJobsOptions): Promise<BatchO
   }
   // Resolved once for the whole run: a pin that lands mid-run does not switch
   // the model out from under the agent (plan:model-engine-policy).
-  const boxModel = await loadEffectiveBoxModel(boxRoot);
-  if (boxModel !== null) onLog?.(`  Model: ${boxModel}\n`);
+  const jobModel = await loadJobModel(boxRoot, "reactor-batch");
+  if (jobModel !== null) onLog?.(`  Model: ${jobModel}\n`);
 
   onLog?.("\n");
   const maxTurns = typeFilter ? 10 : 30;
@@ -161,7 +161,7 @@ export async function processBatchJobs(opts: ProcessJobsOptions): Promise<BatchO
     prompt: userPrompt,
     maxTurns,
     maxBudgetUsd: 10,
-    ...(boxModel !== null && { model: boxModel }),
+    ...(jobModel !== null && { model: jobModel }),
   });
 
   await ensureAgentCommitted({

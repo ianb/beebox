@@ -3,8 +3,8 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { z } from "zod";
 import { loadAgentEngine } from "../../box/config.js";
-import { createAgent } from "../../agent/invoke/core.js";
-import { loadEffectiveBoxModel } from "../../model-policy.js";
+import { createAgent as realCreateAgent } from "../../agent/invoke/core.js";
+import { loadJobModel } from "../../model-policy.js";
 import { fenceForPrompt } from "../../../lib/prompt-fence.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 import { resolveRefPath } from "../../../shared/ref-path/core.js";
@@ -13,7 +13,7 @@ import type { InstructionSnapshot } from "../snapshot.js";
 
 const researchSchema = z.object({ reason: z.string().min(1), evidenceRefs: z.array(z.string()).min(1) });
 export type ResearchResult = z.infer<typeof researchSchema>;
-export interface ResearchOptions { boxRoot: string; evidence: Evidence; instructions: InstructionSnapshot; env: Record<string, string> }
+export interface ResearchOptions { boxRoot: string; evidence: Evidence; instructions: InstructionSnapshot; env: Record<string, string>; /** Agent factory; tests pass a fake. */ createAgent?: typeof realCreateAgent }
 
 export async function researchItem(options: ResearchOptions): Promise<ResearchResult | null> {
   const temporary = await fs.mkdtemp(path.join(options.boxRoot, ".beebox", "triage-research-"));
@@ -25,8 +25,8 @@ export async function researchItem(options: ResearchOptions): Promise<ResearchRe
     if (await loadAgentEngine(options.boxRoot) === "codex") {
       console.warn("[triage] Codex research enforces the tool-turn limit, but its harness cannot enforce a USD ceiling.");
     }
-    const model = await loadEffectiveBoxModel(options.boxRoot);
-    const result = await createAgent({ name: "triage-research" }).invokeStructured(researchSchema, {
+    const model = await loadJobModel(options.boxRoot, "triage-research");
+    const result = await (options.createAgent ?? realCreateAgent)({ name: "triage-research" }).invokeStructured(researchSchema, {
       boxRoot: options.boxRoot, env: options.env, maxTurns: 12, maxBudgetUsd: 1, loadBoxContext: true,
       ...(model !== null && { model }),
       systemPrompt: [

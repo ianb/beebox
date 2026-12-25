@@ -5,8 +5,13 @@
 
 import type { CallTokens } from "../../shared/model-prices.js";
 
-export const JOB_TYPES = ["chat-lookup", "chat-save", "chat-reason", "chat-resume", "voice-chat", "voice-memo", "intake"] as const;
+export const JOB_TYPES = ["chat-lookup", "chat-save", "chat-reason", "chat-resume", "voice-chat", "voice-memo", "intake", "background"] as const;
 export type JobType = (typeof JOB_TYPES)[number];
+
+/** Jobs that run with nobody in a chat: no words to wait for, and no chat prompt. */
+export function isUnattended(jobType: JobType): boolean {
+  return jobType === "intake" || jobType === "background";
+}
 
 /** One engine, model and named variant a case runs on. */
 export interface Arm {
@@ -51,10 +56,19 @@ export interface BenchCase {
   at: string;
   /** The conversation before the job, replayed as text. */
   history: { from: "person" | "box"; text: string }[];
-  /** The messages sent, in order, as the chat page would wrap them. Empty for `intake`. */
+  /** The messages sent, in order, as the chat page would wrap them. Empty for an unattended job. */
   messages: string[];
   /** Files laid over the base box before the job, by box-relative path. */
   files: Record<string, string>;
+  /** Set for every `background` case and for no other. */
+  background?: {
+    /** The shipped procedure to run; null runs the box's waiting jobs through the reactor. */
+    procedure: string | null;
+    /** What the procedure's last run saw, laid over the base box and committed before `files`. */
+    filesAtLastRun?: Record<string, string>;
+    /** Records that last run in the procedure's own state. */
+    settle?: (boxRoot: string) => Promise<void>;
+  };
   /** What the person's page sent beside the words, and the box directory the chat works in ("" for the whole box). */
   send?: { channel: string | null; openCard: string | null; prose: string | null; contextDir: string };
   /** True when the right answer is silence; its times are left out of the summary. */

@@ -42,17 +42,17 @@ async function pin(boxRoot: string, config: Record<string, unknown>): Promise<vo
   clearBoxConfigCache(boxRoot);
 }
 
-// An unpinned box keeps today's behavior — no model, so the harness picks.
-void test("An unpinned box keeps today's behavior — no model, so the harness picks.", async (t) => {
+// The policy's own tier for a batch, so the harness never picks.
+void test("An unpinned box runs a batch on the balanced tier, and a pin wins", async (t) => {
   const box = await makeTmpBox({ git: true });
-  t.check(await modelUsedBy(box.root), undefined);
+  t.check(tierOf(await modelUsedBy(box.root)), { engine: "claude", tier: "balanced" });
 
   // A pinned model reaches the invocation.
 
-  await pin(box.root, { agentModel: tierId("claude", "balanced") });
+  await pin(box.root, { agentModel: tierId("claude", "strong") });
   t.check(tierOf(await modelUsedBy(box.root)), {
     engine: "claude",
-    tier: "balanced",
+    tier: "strong",
   });
 
   // A pin the box's engine cannot run resolves to that engine's model at the same
@@ -75,7 +75,7 @@ void test("An unpinned box keeps today's behavior — no model, so the harness p
 
   await pin(box.root, { agentModel: "not-a-model" });
   const warnings = consoleLines(t, "warn");
-  t.check(await modelUsedBy(box.root), undefined);
+  t.check(tierOf(await modelUsedBy(box.root)), { engine: "claude", tier: "balanced" });
   // The server log says the pin was ignored:
   t.check(warnings(), ['Box config agentModel "not-a-model" is not a model any engine offers — ignoring it.']);
 

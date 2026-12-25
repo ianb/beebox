@@ -137,7 +137,10 @@ const TARGET_SHARE = 0.1;
 const JOBS = {
   "chat-lookup": "Look something up", "chat-save": "Save or change something", "chat-reason": "Think something through",
   "chat-resume": "Pick up an earlier chat", "voice-chat": "Talk by voice", "voice-memo": "Dictate a long note", "intake": "File incoming mail",
+  "background": "Do background work",
 };
+// Nobody waits for words in these, so only the finish time counts.
+const UNATTENDED = ["intake", "background"];
 const $ = (id) => document.getElementById(id);
 
 // Every value from a data file is set as text, never as HTML.
@@ -245,7 +248,7 @@ function showTargets(data) {
 }
 
 function axisFor(rows) {
-  const longest = Math.max(TARGET_MS, ...rows.flatMap((row) => [row.firstVisible, row.answer, row.jobType === "intake" ? row.settled : null]).filter(Boolean).map((value) => value.median)) / 1000;
+  const longest = Math.max(TARGET_MS, ...rows.flatMap((row) => [row.firstVisible, row.answer, UNATTENDED.includes(row.jobType) ? row.settled : null]).filter(Boolean).map((value) => value.median)) / 1000;
   const step = [1, 2, 5, 10, 20, 30, 60, 120, 300, 600].find((size) => longest / size <= 5) || Math.ceil(longest / 5);
   const top = Math.ceil((longest * 1.02) / step) * step;
   return { top, ticks: Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step) };
@@ -261,18 +264,18 @@ function showTip(target, title, lines) {
 }
 const hideTip = () => { $("tip").hidden = true; };
 
-function plot(rows, intake) {
+function plot(rows, unattended) {
   const { top, ticks } = axisFor(rows);
   const at = (ms) => `${(ms / 1000 / top) * 100}%`;
   const lines = rows.map((row) => {
-    const marks = (intake ? [["done", "filing finished", row.settled]] : [["answer", "full answer", row.answer], ["first", "first words", row.firstVisible]]).filter(([, , value]) => value);
+    const marks = (unattended ? [["done", "work finished", row.settled]] : [["answer", "full answer", row.answer], ["first", "first words", row.firstVisible]]).filter(([, , value]) => value);
     const name = setupName(row);
     if (!marks.length) return h("div", { class: "row" }, h("div", { class: "name" }, name), h("div", { class: "muted" }, "No times"));
     const label = `${name}: ${marks.map(([, text, value]) => `${text} ${seconds(value.median)}`).reverse().join(", ")}`;
     const track = h("div", { class: "track", tabindex: "0", role: "img", "aria-label": label },
       ticks.slice(1).map((tick) => h("i", { class: "grid", style: { left: at(tick * 1000) } })),
-      intake ? null : h("i", { class: "target-line", style: { left: at(TARGET_MS) } }),
-      row.firstVisible && row.answer && !intake ? h("i", { class: "line", style: { left: at(Math.min(row.firstVisible.median, row.answer.median)), width: at(Math.abs(row.answer.median - row.firstVisible.median)) } }) : null,
+      unattended ? null : h("i", { class: "target-line", style: { left: at(TARGET_MS) } }),
+      row.firstVisible && row.answer && !unattended ? h("i", { class: "line", style: { left: at(Math.min(row.firstVisible.median, row.answer.median)), width: at(Math.abs(row.answer.median - row.firstVisible.median)) } }) : null,
       marks.map(([color, , value]) => h("i", { class: `dot ${color}`, style: { left: at(value.median) } })));
     const show = () => showTip(track, name, marks.toReversed());
     track.addEventListener("pointerenter", show);
@@ -300,13 +303,13 @@ function showJobs(data) {
   for (const [jobType, title] of Object.entries(JOBS)) {
     const rows = data.summaries.filter((row) => row.jobType === jobType);
     if (!rows.length) continue;
-    const intake = jobType === "intake";
+    const unattended = UNATTENDED.includes(jobType);
     const timed = rows.some((row) => row.timedRuns > 0);
     const quiet = data.runs.filter((run) => run.jobType === jobType).every((run) => run.silenceExpected);
     const headings = ["Setup", "Runs", "First words", "Full answer", "All finished", "Cost per run", "Checks passed", "Problems"];
     $("jobs").append(h("section", { class: "card" }, h("h3", {}, title),
       quiet ? h("p", { class: "muted" }, "The box should stay silent here, so there are no waiting times to compare.") : null,
-      timed ? plot(rows, intake) : null,
+      timed ? plot(rows, unattended) : null,
       table(headings, rows.map((row) => h("tr", {},
         h("th", { scope: "row" }, setupName(row)),
         runsCell(row, data.enoughRuns),
@@ -338,7 +341,7 @@ function asSent(message) {
 }
 function turnView(run, turn, index) {
   const part = (name, ms) => [h("dt", {}, name), h("dd", {}, ms === null ? "never" : seconds(ms))];
-  const quiet = run.silenceExpected || run.jobType === "intake";
+  const quiet = run.silenceExpected || UNATTENDED.includes(run.jobType);
   return [
     h("h4", {}, run.turns.length > 1 ? `Reply ${index + 1}` : "What the box replied"),
     turn.reply.trim() ? h("div", { class: "said" }, turn.reply) : turn.answerMs !== null && !quiet ? h("p", {}, "No words, only a small label saying what it changed.") : h("p", { class: quiet ? "" : "bad" }, run.silenceExpected ? "Nothing, as it should." : quiet ? "Nothing. Nobody was waiting for a reply." : "✕ Nothing. An answer was expected."),
