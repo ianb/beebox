@@ -2,7 +2,7 @@
 
 import type { Spread, Summary } from "./summary.js";
 
-const HEADINGS = ["job", "setup", "runs", "first words", "full answer", "all done", "cost per run", "checks", "problems"];
+const HEADINGS = ["job", "setup", "runs", "first words", "answer starts", "all done", "cost per run", "checks", "problems"];
 
 function range(value: Spread | null, format: (n: number) => string): string {
   if (value === null) return "-";

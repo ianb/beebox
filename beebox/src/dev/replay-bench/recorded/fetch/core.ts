@@ -12,7 +12,7 @@ import { createGunzip } from "node:zlib";
 import { build } from "esbuild";
 import { jsonlLines } from "../../../../lib/jsonl-lines.js";
 import { PACKAGE_ROOT } from "../../../../lib/package-root.js";
-import { SEALED_FROM, type SessionVerdict } from "./eligibility.js";
+import { SEALED_FROM, SessionDates, type SessionVerdict } from "./eligibility.js";
 import type { Frame } from "./server-export.js";
 
 class ServerScriptError extends Error {
@@ -115,4 +115,11 @@ export async function fetchBox(box: string, { dataDir }: { dataDir: string }): P
   await Promise.all([pipeline(git.stdout, fs.createWriteStream(bundle, { mode: 0o600 })), git.done]);
   summary.bundleBytes = fs.statSync(bundle).size;
   return summary;
+}
+
+/** Whether a transcript already on this machine holds an entry from the sealed period. */
+export function holdsSealedEntry(transcript: string): boolean {
+  const dates = new SessionDates(SEALED_FROM);
+  for (const line of transcript.split("\n")) dates.observe(line);
+  return dates.verdict() === "dated-after-cutoff";
 }

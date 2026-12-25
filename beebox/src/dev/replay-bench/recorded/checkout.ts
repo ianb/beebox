@@ -19,11 +19,22 @@ import { WEB_TOOLS } from "./sandbox/core.js";
 const execFileAsync = promisify(execFile);
 const HISTORY_SINCE = "2026-08-01T00:00:00Z";
 
+class LinkedSettingsError extends Error {
+  constructor(name: string) {
+    super(`The recorded box's ${name} is a link; writing through it could change a file outside the copy`);
+    this.name = "LinkedSettingsError";
+  }
+}
+
 const settingsSchema = z.looseObject({ permissions: z.looseObject({ deny: z.array(z.string()).optional() }).optional() });
 
 /** Claude's web tools run on its provider's servers, out of the proxy's sight, so the box's settings refuse them. */
 export async function denyWebTools(boxRoot: string): Promise<void> {
   const file = path.join(boxRoot, ".claude/settings.json");
+  for (const name of [".claude", ".claude/settings.json"]) {
+    const linked = await fs.lstat(path.join(boxRoot, name)).then((stat) => stat.isSymbolicLink(), (_e: unknown) => false /* ignore: a box may have neither */);
+    if (linked) throw new LinkedSettingsError(name);
+  }
   const text = await fs.readFile(file, "utf8").catch((error: unknown) => {
     if (errnoCode(error) === "ENOENT") return "{}";
     throw error;

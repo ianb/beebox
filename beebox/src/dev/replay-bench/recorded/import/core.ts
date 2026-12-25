@@ -8,6 +8,7 @@ import { z } from "zod";
 import { caseFileSchema, type CaseFile } from "../case-file.js";
 import { changedCardsAmong } from "../checks.js";
 import { annexedFiles, commitsMadeBy, mainLineCommits, parseReflog, reachableRevisions, revisionAt, type RevisionEvidence } from "./box-history.js";
+import { holdsSealedEntry } from "../fetch/core.js";
 import { jobTypeOf } from "./job-type.js";
 import { missingEvidenceOf } from "./missing-evidence.js";
 import { historyBefore, splitTurns, type RecordedTurn } from "./transcript.js";
@@ -55,11 +56,20 @@ async function openRepo(root: string): Promise<string> {
   return repo;
 }
 
+class SealedSessionError extends Error {
+  constructor() {
+    super("A fetched transcript holds an entry from the sealed period; fetch the box again into an empty directory");
+    this.name = "SealedSessionError";
+  }
+}
+
 async function readSessions(root: string): Promise<Session[]> {
   const projects = path.join(root, "projects");
   const files = (await fs.readdir(projects, { recursive: true })).filter((name) => /^[^/]+\/[^/]+\.jsonl$/.test(name)).toSorted();
   return Promise.all(files.map(async (name) => {
     const text = await fs.readFile(path.join(projects, name), "utf8");
+    // The exporter refused these too, but a copy from an older export can outlive a later refusal.
+    if (holdsSealedEntry(text)) throw new SealedSessionError();
     const cwd = /"cwd":"([^"]*)"/.exec(text)?.[1] ?? "";
     return { id: path.basename(name, ".jsonl"), contextDir: /\/box\/(.+)$/.exec(cwd)?.[1] ?? "", turns: splitTurns(text.split("\n")) };
   }));

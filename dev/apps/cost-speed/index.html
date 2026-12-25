@@ -104,10 +104,10 @@
     <h2>Compared with the targets</h2>
     <div id="targets"></div>
     <h2>Each kind of job</h2>
-    <p>"First words" is the wait until any text appears. "Full answer" is the wait until the reply that answers the request starts. A short opening line improves only the first, so read them together. Each figure is the median, the middle value; ranges are in the tables.</p>
+    <p>"First words" is the wait until any text appears. "Answer starts" is the wait until the reply that answers the request begins. A short opening line improves only the first, so read them together. Each figure is the median, the middle value; ranges are in the tables.</p>
     <div class="legend">
       <span><i class="key first"></i>First words</span>
-      <span><i class="key answer"></i>Full answer</span>
+      <span><i class="key answer"></i>Answer starts</span>
       <span><i class="key done"></i>Filing finished (mail only)</span>
       <span><i class="key target"></i>2-second target for first words</span>
     </div>
@@ -232,11 +232,11 @@ function showTargets(data) {
   const small = data.comparisons.some((row) => row.fewestRuns < data.enoughRuns);
   if (small) box.append(h("p", {}, `△ Some jobs ran fewer than ${data.enoughRuns} times on a setup. That is too few to conclude from.`));
   box.append(h("div", { class: "card" }, table(
-    ["Setup", "First words", "Full answer", "Under 2 s?", "Cost", "A tenth?", "Checks passed", "Problems"],
+    ["Setup", "First words", "Answer starts", "Under 2 s?", "Cost", "A tenth?", "Checks passed", "Problems"],
     data.comparisons.map((row) => h("tr", {},
       h("th", { scope: "row" }, setupName(row), row === today ? " (today)" : ""),
       cell("First words", middle(row.firstVisible, seconds)),
-      cell("Full answer", middle(row.answer, seconds)),
+      cell("Answer starts", middle(row.answer, seconds)),
       cell("Under 2 s?", row.firstVisible ? verdict(fast(row)) : "not timed"),
       cell("Cost", row === today ? "the baseline" : costShareText(row.costShare)),
       cell("A tenth?", row === today ? "-" : row.costShare === null ? "not known" : verdict(cheap(row))),
@@ -268,7 +268,7 @@ function plot(rows, unattended) {
   const { top, ticks } = axisFor(rows);
   const at = (ms) => `${(ms / 1000 / top) * 100}%`;
   const lines = rows.map((row) => {
-    const marks = (unattended ? [["done", "work finished", row.settled]] : [["answer", "full answer", row.answer], ["first", "first words", row.firstVisible]]).filter(([, , value]) => value);
+    const marks = (unattended ? [["done", "work finished", row.settled]] : [["answer", "answer starts", row.answer], ["first", "first words", row.firstVisible]]).filter(([, , value]) => value);
     const name = setupName(row);
     if (!marks.length) return h("div", { class: "row" }, h("div", { class: "name" }, name), h("div", { class: "muted" }, "No times"));
     const label = `${name}: ${marks.map(([, text, value]) => `${text} ${seconds(value.median)}`).reverse().join(", ")}`;
@@ -306,7 +306,7 @@ function showJobs(data) {
     const unattended = UNATTENDED.includes(jobType);
     const timed = rows.some((row) => row.timedRuns > 0);
     const quiet = data.runs.filter((run) => run.jobType === jobType).every((run) => run.silenceExpected);
-    const headings = ["Setup", "Runs", "First words", "Full answer", "All finished", "Cost per run", "Checks passed", "Problems"];
+    const headings = ["Setup", "Runs", "First words", "Answer starts", "All finished", "Cost per run", "Checks passed", "Problems"];
     $("jobs").append(h("section", { class: "card" }, h("h3", {}, title),
       quiet ? h("p", { class: "muted" }, "The box should stay silent here, so there are no waiting times to compare.") : null,
       timed ? plot(rows, unattended) : null,
@@ -314,7 +314,7 @@ function showJobs(data) {
         h("th", { scope: "row" }, setupName(row)),
         runsCell(row, data.enoughRuns),
         spreadCell("First words", row.firstVisible, seconds),
-        spreadCell("Full answer", row.answer, seconds),
+        spreadCell("Answer starts", row.answer, seconds),
         spreadCell("All finished", row.settled, seconds),
         costCell(row),
         cell("Checks passed", `${row.checksPassed} of ${row.checksTotal}`),
@@ -345,7 +345,7 @@ function turnView(run, turn, index) {
   return [
     h("h4", {}, run.turns.length > 1 ? `Reply ${index + 1}` : "What the box replied"),
     turn.reply.trim() ? h("div", { class: "said" }, turn.reply) : turn.answerMs !== null && !quiet ? h("p", {}, "No words, only a small label saying what it changed.") : h("p", { class: quiet ? "" : "bad" }, run.silenceExpected ? "Nothing, as it should." : quiet ? "Nothing. Nobody was waiting for a reply." : "✕ Nothing. An answer was expected."),
-    h("dl", { class: "small" }, quiet ? [] : [part("First words", turn.firstVisibleMs), part("Full answer", turn.answerMs)], part("All finished", turn.settledMs)),
+    h("dl", { class: "small" }, quiet ? [] : [part("First words", turn.firstVisibleMs), part("Answer starts", turn.answerMs)], part("All finished", turn.settledMs)),
   ];
 }
 function runView(run) {

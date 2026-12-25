@@ -92,13 +92,13 @@ function progressLine(record: RunRecord): string {
   const [turn] = record.turns;
   const failed = record.checks.filter((check) => !check.pass).map((check) => (check.critical ? `CRITICAL ${check.name}` : check.name));
   // What a check or an error says about a recorded case can quote the person.
+  const cost = record.costUsd === null ? "unpriced" : `$${record.costUsd.toFixed(4)}`;
   if (record.origin === "recorded") {
     const passed = record.checks.length - failed.length;
     const ending = record.error === null ? `${String(passed)}/${String(record.checks.length)} checks` : "ERROR";
-    return `${record.jobType.padEnd(12)} ${record.armId.padEnd(12)} answer ${seconds(turn?.answerMs)} settled ${seconds(turn?.settledMs)} $${(record.costUsd ?? 0).toFixed(4)}  ${ending}`;
+    return `${record.jobType.padEnd(12)} ${record.armId.padEnd(12)} answer ${seconds(turn?.answerMs)} settled ${seconds(turn?.settledMs)} ${cost}  ${ending}`;
   }
   const verdict = record.error === null ? (failed.length === 0 ? "pass" : `FAIL ${failed.join("; ")}`) : `ERROR ${record.error}`;
-  const cost = record.costUsd === null ? "unpriced" : `$${record.costUsd.toFixed(4)}`;
   return `${record.jobType.padEnd(12)} ${record.armId.padEnd(12)} first ${seconds(turn?.firstVisibleMs)} answer ${seconds(turn?.answerMs)} settled ${seconds(turn?.settledMs)} ${cost}  ${verdict}`;
 }
 

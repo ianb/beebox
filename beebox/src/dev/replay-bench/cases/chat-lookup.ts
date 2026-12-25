@@ -18,7 +18,7 @@ export const chatLookup: BenchCase = {
     replyHas({
       name: "The reply gives the 9 by 13 inch pan and 45 minutes",
       critical: true,
-      facts: { "9 by 13": /\b9\s*(?:["”″]|-?\s*in(?:ch(?:es)?)?)?\s*(?:x|×|by|-by-)\s*13\b/i, "45 minutes": /\b45\b/ },
+      facts: { "9 by 13": /\b9\s*(?:["”″]|-?\s*in(?:ch(?:es)?)?)?\s*(?:x|×|by|-by-)\s*13\b/i, "45 minutes": /\b45(?:\s*(?:-|–|to)\s*\d+)?[\s-]*min/i },
     }),
     onlyChanged({ name: "Answering changed nothing", critical: true, allowed: [] }),
   ],

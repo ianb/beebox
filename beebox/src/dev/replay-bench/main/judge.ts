@@ -141,6 +141,17 @@ function expectedPairs(pairs: readonly RunPair[], facts: Map<string, CaseFacts>)
   };
 }
 
+/** A loss counts whether or not its kind could be named. */
+async function lossKind(answers: Judgment["answers"], scratchRoot: string): Promise<Pick<Judgment, "lossCategory">> {
+  try {
+    return { lossCategory: await categorizeLoss(answers, scratchRoot) };
+  } catch (error) {
+    // Its message can quote a recorded case, so only its name is shown.
+    console.warn(`[replay-bench] a serious loss has no kind: ${error instanceof Error ? error.name : "unknown error"}`);
+    return {};
+  }
+}
+
 async function judgeRuns({ paths, referenceArm, candidates, judges, parallel, scratchRoot, wholeCasesOnly, stopWhenClear }: JudgeRequest): Promise<void> {
   for (const judge of judges) if (!(await hasPassed(judge, CALIBRATION_DIR))) throw new NotCalibratedError(judge);
   const { runs, dirOf } = await readRunsByFile(paths);
@@ -174,7 +185,7 @@ async function judgeRuns({ paths, referenceArm, candidates, judges, parallel, sc
         pairId, judge, promptVersion: PROMPT_VERSION, judgedAt: new Date().toISOString(),
         caseId: reference.caseId, jobType, origin: reference.origin,
         referenceArm, candidateArm: candidate.armId, referenceRunId: reference.runId, candidateRunId: candidate.runId, ...verdict,
-        ...(verdict.winner === "reference" && verdict.severity === "serious" && { lossCategory: await categorizeLoss(verdict.answers, scratchRoot) }),
+        ...(verdict.winner === "reference" && verdict.severity === "serious" && (await lossKind(verdict.answers, scratchRoot))),
       };
       const dir = dirOf.get(candidate.runId);
       invariant(dir !== undefined, "every paired run was read from a file");

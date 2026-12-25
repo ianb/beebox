@@ -8,7 +8,7 @@ import type { SentTurn } from "./chat-job.js";
 import { addUp, type ModelCall } from "./model-calls.js";
 import { readTurn } from "./turn-events.js";
 
-const DIFF_LIMIT = 8000;
+const DIFF_LIMIT = 24_000;
 
 export type RunMeasures = Pick<RunRecord, "turns" | "tokens" | "costUsd" | "diff" | "checks">;
 
@@ -20,6 +20,8 @@ function withoutLocalPaths<T>(value: T, boxRoot: string): T {
 }
 
 async function readableDiff(outcome: Outcome): Promise<string> {
+  // Without this a new file nobody committed shows as a bare path, and the judges never see its text.
+  await git(outcome.boxRoot, ["add", "--intent-to-add", "."]);
   const diff = await git(outcome.boxRoot, ["diff", "-M", outcome.baseCommit, "--", ".", ...ENGINE_OWNED.map((dir) => `:(exclude)${dir}`)]);
   const untracked = await uncommittedChanges(outcome);
   const whole = untracked.length === 0 ? diff : `${diff}\nNot committed:\n${untracked.join("\n")}\n`;

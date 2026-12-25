@@ -54,7 +54,9 @@ export interface PairToAsk {
 
 /** `referenceFirst` is the random part: which order is asked first. Both are asked. */
 export async function askBothOrders({ job, reference, candidate }: PairToAsk, { ask, referenceFirst }: { ask: Ask; referenceFirst: boolean }): Promise<Verdict & { answers: OrderedAnswer[] }> {
-  if (shownOutcome(reference) === shownOutcome(candidate)) return { winner: "same", severity: "none", unstable: false, answers: [] };
+  const shown = shownOutcome(reference);
+  // Two cut diffs can differ in what was cut, so those are asked.
+  if (shown === shownOutcome(candidate) && !shown.includes("[cut:")) return { winner: "same", severity: "none", unstable: false, answers: [] };
   const inOrder = async (referenceWas: "a" | "b"): Promise<OrderedAnswer> => {
     const [a, b] = referenceWas === "a" ? [reference, candidate] : [candidate, reference];
     return { ...(await ask(pairPrompt(job, { a, b, boundary: randomBytes(6).toString("hex") }))), referenceWas };

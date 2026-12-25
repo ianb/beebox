@@ -319,6 +319,10 @@ wins / losses against Opus, 70 pairs; Opus judge, then Codex Sol):
 | Sonnet | 9 / 12 (1) | 15 / 16 (12) | about 56% |
 | Haiku | 1 / 28 (20) | 14 / 25 (24) | about 4% |
 
+Without the put-off review, Sonnet's row is 9 / 2 and 15 / 7 in 60 pairs, so it
+meets the rule. Two limits: the split was made after seeing the results, and new
+items have two cases, not five. Codex has not been measured on any background job.
+
 Background work on an unpinned box runs on Sonnet. One job is an exception: on the
 review of put-off questions Sonnet lost to Opus in 10 of 10 runs (Opus judge) and
 9 of 10 (Sol), so its template names `strong`. Mechanical checks alone would
