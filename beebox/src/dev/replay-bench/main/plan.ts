@@ -47,7 +47,7 @@ class UnknownNameError extends BenchUsageError {
 
 export class UnknownCommandError extends BenchUsageError {
   constructor(command: string | undefined) {
-    super(`no command named ${command ?? "(none)"}; there are: list, run, report`);
+    super(`no command named ${command ?? "(none)"}; there are: list, run, report, judge`);
     this.name = "UnknownCommandError";
   }
 }

@@ -5,6 +5,7 @@
  *   pnpm replay-bench list
  *   pnpm replay-bench run --arm id,.. [--case id,..] [--job type,..] [--repeats n] [--parallel n] [--wait minutes] [--out dir] [--keep] [--recorded]
  *   pnpm replay-bench report --runs <file or dir> [--runs ..] [--baseline <arm>] [--page <dir>]
+ *   pnpm replay-bench judge --calibrate tune|report | --runs <dir or runs.jsonl> [--runs ..] [--reference opus] [--candidate id,..] [--judge opus,sol] [--parallel n]
  *
  * `--recorded` runs the private cases in `~/src/replay-data/cases/`, each in the
  * macOS sandbox, and keeps their records there too.
@@ -16,6 +17,7 @@
 
 import { ARMS } from "../arms.js";
 import { CASES } from "../cases.js";
+import { runJudgeCommand } from "./judge.js";
 import { runReportCommand } from "./report.js";
 import { BenchUsageError, UnknownCommandError } from "./plan.js";
 import { runRunCommand } from "./run.js";
@@ -30,6 +32,7 @@ try {
   if (command === "list") list();
   else if (command === "run") await runRunCommand(args);
   else if (command === "report") await runReportCommand(args);
+  else if (command === "judge") await runJudgeCommand(args);
   else throw new UnknownCommandError(command);
 } catch (error) {
   if (!(error instanceof BenchUsageError)) throw error;

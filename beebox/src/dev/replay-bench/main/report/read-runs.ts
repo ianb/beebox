@@ -1,7 +1,7 @@
 /** Reads the bench's run files: one `RunRecord` per line, checked before anything is counted. */
 
 import { readdir, readFile, stat } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { z } from "zod";
 import { JOB_TYPES, type RunRecord } from "../../types.js";
 
@@ -64,7 +64,7 @@ class DuplicateRunError extends Error {
 async function runFilesIn(path: string): Promise<string[]> {
   if (!(await stat(path)).isDirectory()) return [path];
   const names = await readdir(path, { recursive: true });
-  return names.filter((name) => name.endsWith(".jsonl")).toSorted().map((name) => join(path, name));
+  return names.filter((name) => name.endsWith(".jsonl") && basename(name) !== "judgments.jsonl").toSorted().map((name) => join(path, name));
 }
 
 /** One line of a run file. `where` names the file and line in the error. */
@@ -76,7 +76,7 @@ export function parseRunLine(line: string, where: string): RunRecord {
   }
 }
 
-/** Every run in the given files, and in the `.jsonl` files under the given directories. */
+/** Every run in the given files, and in the `.jsonl` files (the judge's own excepted) under the given directories. */
 export async function readRuns(paths: string[]): Promise<RunRecord[]> {
   const files = new Set<string>();
   for (const path of paths) {
