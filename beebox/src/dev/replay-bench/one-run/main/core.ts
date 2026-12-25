@@ -1,6 +1,6 @@
 /**
  * One case on one arm, in a process of its own: the environment, the box time
- * and a crash all stay inside it. `../main/run.ts` starts it with the allow-listed
+ * and a crash all stay inside it. `../../main/run.ts` starts it with the allow-listed
  * environment and a job file, and reads the result file it leaves.
  */
 
@@ -10,19 +10,20 @@ import { userInfo } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
-import { symlinkClaudeMemory } from "../../../core/box/structure/core.js";
-import { removeTempCwdTranscripts } from "../../../core/chat/session/transcript-paths.js";
-import { runTriage } from "../../../core/triage/run/core.js";
-import { errnoCode } from "../../../shared/error-guards.js";
-import { ARMS } from "../arms.js";
-import { git } from "../box-state.js";
-import { CASES } from "../cases.js";
-import type { Arm, BenchCase } from "../types.js";
-import { loadRecordedCases } from "../recorded/cases.js";
-import { assertBenchBox } from "../work-dir.js";
-import { runChatJob, type SentTurn } from "./chat-job.js";
-import { claudeCalls, codexTurns, transcriptFiles } from "./model-calls.js";
-import { measureRun, type RunMeasures } from "./record.js";
+import { symlinkClaudeMemory } from "../../../../core/box/structure/core.js";
+import { removeTempCwdTranscripts } from "../../../../core/chat/session/transcript-paths.js";
+import { runTriage } from "../../../../core/triage/run/core.js";
+import { errnoCode } from "../../../../shared/error-guards.js";
+import { ARMS } from "../../arms.js";
+import { git } from "../../box-state.js";
+import { CASES } from "../../cases.js";
+import type { Arm, BenchCase } from "../../types.js";
+import { loadRecordedCases } from "../../recorded/cases.js";
+import { assertBenchBox } from "../../work-dir.js";
+import { dropNamedTiers, runBackgroundJob } from "./background-job.js";
+import { runChatJob, type SentTurn } from "../chat-job.js";
+import { claudeCalls, codexTurns, transcriptFiles } from "../model-calls.js";
+import { measureRun, type RunMeasures } from "../record.js";
 
 const looseObject = z.record(z.string(), z.unknown());
 
@@ -49,6 +50,14 @@ class NotSandboxedError extends Error {
   constructor() {
     super("This run can read the home directory, so it is not in the sandbox; a recorded case will not start");
     this.name = "NotSandboxedError";
+  }
+}
+
+/** An engine that refuses to start can still leave a box that passes a "nothing changed" check. */
+class NoModelCallError extends Error {
+  constructor() {
+    super("the job ended without one model call");
+    this.name = "NoModelCallError";
   }
 }
 
@@ -87,19 +96,34 @@ async function editJson(file: string, change: (value: Record<string, unknown>) =
   await writeFile(file, `${JSON.stringify(change(looseObject.parse(JSON.parse(text))), null, 2)}\n`);
 }
 
-/** Lay the case's files over the box, point the box at the arm's model, and commit both. */
-async function prepareBox(boxRoot: string, { benchCase, arm }: { benchCase: BenchCase; arm: Arm }): Promise<string> {
-  for (const remote of (await git(boxRoot, ["remote"])).split("\n").filter((name) => name !== "")) await git(boxRoot, ["remote", "remove", remote]);
-  for (const [path, text] of Object.entries(benchCase.files)) {
+async function layFiles(boxRoot: string, files: Record<string, string>): Promise<void> {
+  for (const [path, text] of Object.entries(files)) {
     await mkdir(dirname(join(boxRoot, path)), { recursive: true });
     await writeFile(join(boxRoot, path), text);
   }
+}
+
+/** The bench's commit, not the agent's, so the box's own hooks have no say in it. */
+async function commitAsBench(boxRoot: string, message: string): Promise<void> {
+  await git(boxRoot, ["add", "-A"]);
+  await git(boxRoot, ["-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", message]);
+}
+
+/** Lay the case's files over the box, point the box at the arm's model, and commit both. */
+async function prepareBox(boxRoot: string, { benchCase, arm }: { benchCase: BenchCase; arm: Arm }): Promise<string> {
+  for (const remote of (await git(boxRoot, ["remote"])).split("\n").filter((name) => name !== "")) await git(boxRoot, ["remote", "remove", remote]);
+  const { background } = benchCase;
+  if (background?.filesAtLastRun !== undefined) {
+    await layFiles(boxRoot, background.filesAtLastRun);
+    await commitAsBench(boxRoot, "Next steps for the week");
+  }
+  await background?.settle?.(boxRoot);
+  if (typeof background?.procedure === "string") await dropNamedTiers(boxRoot, background.procedure);
+  await layFiles(boxRoot, benchCase.files);
   // Intake picks the small model and chat the box's own; an arm means both.
   await editJson(join(boxRoot, "_config", "box.json"), (config) => ({ ...config, agentEngine: arm.engine, agentModel: arm.model, smallModel: arm.model }));
   await symlinkClaudeMemory(boxRoot);
-  await git(boxRoot, ["add", "-A"]);
-  // The bench's commit, not the agent's, so the box's own hooks have no say in it.
-  await git(boxRoot, ["-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "Settings"]);
+  await commitAsBench(boxRoot, "Settings");
   await backdate(boxRoot, benchCase.at);
   return (await git(boxRoot, ["rev-parse", "HEAD"])).trim();
 }
@@ -114,6 +138,12 @@ async function runIntakeJob(boxRoot: string): Promise<SentTurn[]> {
   return [{ message: "", sentAt, settledMs, events: [] }];
 }
 
+async function sendJob({ boxRoot, evidenceDir }: RunJob, { benchCase, arm }: { benchCase: BenchCase; arm: Arm }): Promise<SentTurn[]> {
+  if (benchCase.jobType === "intake") return runIntakeJob(boxRoot);
+  if (benchCase.background !== undefined) return runBackgroundJob(boxRoot, { procedure: benchCase.background.procedure, logFile: join(evidenceDir, "job.log") });
+  return runChatJob(boxRoot, { benchCase, arm });
+}
+
 async function runJob(job: RunJob): Promise<RunMeasures> {
   const benchCase = job.recordedDir === null ? CASES.get(job.caseId) : await takeRecordedCase(job.recordedDir);
   const arm = ARMS.find((candidate) => candidate.id === job.armId);
@@ -123,9 +153,10 @@ async function runJob(job: RunJob): Promise<RunMeasures> {
   const baseCommit = await prepareBox(boxRoot, { benchCase, arm });
   const chatDir = join(boxRoot, benchCase.send?.contextDir ?? "");
   try {
-    const sent = benchCase.jobType === "intake" ? await runIntakeJob(boxRoot) : await runChatJob(boxRoot, { benchCase, arm });
+    const sent = await sendJob(job, { benchCase, arm });
     const callsAreTurns = arm.engine === "codex";
     const calls = callsAreTurns ? await codexTurns(boxRoot) : await claudeCalls(chatDir);
+    if (calls.length === 0) throw new NoModelCallError();
     await writeFile(join(job.evidenceDir, "events.json"), JSON.stringify(sent, null, 1));
     return await measureRun({ benchCase, outcome: { boxRoot, baseCommit }, sent, calls, callsAreTurns });
   } finally {

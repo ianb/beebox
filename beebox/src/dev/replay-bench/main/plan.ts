@@ -7,7 +7,7 @@ import { PACKAGE_ROOT } from "../../../lib/package-root.js";
 import { ARMS } from "../arms.js";
 import { CASES } from "../cases.js";
 import { loadRecordedCases } from "../recorded/cases.js";
-import { JOB_TYPES, type Arm, type BenchCase } from "../types.js";
+import { isUnattended, JOB_TYPES, type Arm, type BenchCase } from "../types.js";
 
 const REPORTS = join(PACKAGE_ROOT, "src", "dev", "reports", "replay-bench");
 /** Fetched boxes, the cases made from them, and their runs. Private, and outside the repository. */
@@ -132,7 +132,7 @@ export async function planRuns(args: string[], stamp: string): Promise<RunPlan> 
     for (const armId of armIds) {
       const arm = ARMS.find((candidate) => candidate.id === armId);
       if (arm === undefined) continue;
-      if (benchCase.jobType === "intake" && arm.promptAppend !== undefined) skipped.push(`${benchCase.id} on ${arm.id}: intake has no chat prompt to append to`);
+      if (isUnattended(benchCase.jobType) && arm.promptAppend !== undefined) skipped.push(`${benchCase.id} on ${arm.id}: ${benchCase.jobType} has no chat prompt to append to`);
       else once.push({ benchCase, arm });
     }
   }

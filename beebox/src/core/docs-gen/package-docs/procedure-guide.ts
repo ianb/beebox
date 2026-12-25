@@ -117,7 +117,9 @@ agents:
 - \`model\`: portable policy tier — \`efficient\`, \`balanced\`, \`strong\`, or
   \`strongest\`. The box's configured engine maps that tier to its native model
   family. Existing \`haiku\`/\`sonnet\`/\`opus\`/\`fable\` values remain aliases.
-  Run agents use the engine's default when omitted.
+  When omitted, the step runs on the box's default model. When the box has none,
+  it runs on \`efficient\` on Claude and \`balanced\` on Codex, so name a tier for
+  a step that needs a stronger model.
 - \`max-turns\`: Maximum tool-use rounds. Default: 20. An agent entry takes only \`prompt\`, \`model\`, and \`max-turns\`; any other key (such as \`maxTurns\`) fails validation.
 - The engine injects a context block with the date, run card path, step ID, and procedure source location.
 - Use a YAML block scalar (\`|\`) for the prompt so indentation is preserved.

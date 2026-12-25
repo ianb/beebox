@@ -43,7 +43,7 @@ export interface BoxConfig {
   /**
    * The box's pinned model — a concrete id from one engine's registry. Chats
    * that made no choice of their own follow it, and the reactor runs on it.
-   * Missing means no policy: every run takes its harness's own default.
+   * Missing means `core/model-policy.ts` chooses: a chat and each kind of job have their own tier.
    */
   agentModel?: string;
   /**
@@ -291,8 +291,8 @@ export async function activePluginNames(boxRoot: string): Promise<{ active: stri
  *
  * A hand-edited value that no engine offers is rejected here rather than
  * carried to a spawn boundary that would silently drop it: the warning fires
- * once per config load (the loader caches by mtime), and the box falls back to
- * the harness default instead of failing.
+ * once per config load (the loader caches by mtime), and the box reads as one
+ * with no pin instead of failing.
  */
 export async function loadBoxModel(boxRoot: string): Promise<string | null> {
   return readConfiguredModel(boxRoot, "agentModel");
@@ -312,7 +312,7 @@ export async function loadSmallModel(boxRoot: string): Promise<string | null> {
  *
  * The rejection happens here rather than at a spawn boundary because that is
  * where it would go silent: `isChatModelAllowed` would drop the value and the
- * box would run a harness default while its config claimed otherwise. The
+ * box would run another model while its config claimed otherwise. The
  * loader caches by mtime, so the warning fires once per config load.
  */
 async function readConfiguredModel(

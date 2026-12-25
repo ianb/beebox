@@ -3,7 +3,7 @@
  * figure leaves out is counted beside it, so a gap never reads as a good result.
  */
 
-import { JOB_TYPES, type JobType, type RunRecord, type RunTurn } from "../../types.js";
+import { isUnattended, JOB_TYPES, type JobType, type RunRecord, type RunTurn } from "../../types.js";
 
 /** Below this many runs a row is labeled as too few to conclude from. */
 export const ENOUGH_RUNS = 5;
@@ -83,9 +83,9 @@ function groupBy<K, V>(values: V[], key: (value: V) => K): Map<K, V[]> {
   return groups;
 }
 
-/** Nobody waits for words when mail is filed, or when silence is the right answer. */
+/** Nobody waits for words in an unattended job, or when silence is the right answer. */
 function wantsAnswer(run: RunRecord): boolean {
-  return !run.silenceExpected && run.jobType !== "intake";
+  return !run.silenceExpected && !isUnattended(run.jobType);
 }
 
 function missingAnswers(run: RunRecord): number {

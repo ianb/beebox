@@ -49,8 +49,9 @@ export function shownOutcome({ replies, diff }: JudgedOutcome): string {
 
 function shownJob({ jobType, title, at, history, messages, original }: JudgedJob, block: (name: string, text: string) => string): string[] {
   const earlier = history.map(({ from, text }) => `${from === "person" ? "Person" : "Box"}: ${text}`).join("\n\n");
-  // Intake is started by arriving items, so no message says what the job was.
-  const asked = jobType === "intake" ? `(No message. Items arrived and the box sorted them.) ${title}` : messages.join("\n\n");
+  // No person started these two, so no message says what the job was.
+  const unasked = { intake: "Items arrived and the box sorted them.", background: "The box ran one of its own jobs; the text is its report." };
+  const asked = jobType === "intake" || jobType === "background" ? `(No message. ${unasked[jobType]}) ${title}` : messages.join("\n\n");
   return [
     block("when", at),
     ...(earlier === "" ? [] : [block("earlier-conversation", earlier)]),

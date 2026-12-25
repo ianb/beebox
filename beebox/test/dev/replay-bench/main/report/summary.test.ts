@@ -72,13 +72,15 @@ void test("an expected answer that never came is counted", async (t) => {
   );
 });
 
-void test("filing mail wants no answer, so only its finish time counts", async (t) => {
-  const filed = turn({ firstVisibleMs: 700, answerMs: null, settledMs: 3000 });
-  const [row] = summarize([run({ jobType: "intake", turns: [filed] })]);
-  t.check(
-    { firstVisible: row?.firstVisible, settled: row?.settled?.median, missingAnswers: row?.missingAnswers },
-    { firstVisible: null, settled: 3000, missingAnswers: 0 },
-  );
+void test("a job nobody waits on wants no answer, so only its finish time counts", async (t) => {
+  const done = turn({ firstVisibleMs: 700, answerMs: null, settledMs: 3000 });
+  for (const jobType of ["intake", "background"] as const) {
+    const [row] = summarize([run({ jobType, turns: [done] })]);
+    t.check(
+      { firstVisible: row?.firstVisible, settled: row?.settled?.median, missingAnswers: row?.missingAnswers },
+      { firstVisible: null, settled: 3000, missingAnswers: 0 },
+    );
+  }
 });
 
 void test("a run that broke off is an error, and its partial figures stay out", async (t) => {

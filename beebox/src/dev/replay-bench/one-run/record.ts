@@ -1,7 +1,7 @@
 /** Assembles one run's record: its turns, tokens, cost, diff and checks. */
 
 import { homedir } from "node:os";
-import { git, uncommittedChanges } from "../box-state.js";
+import { ENGINE_OWNED, git, uncommittedChanges } from "../box-state.js";
 import { COMMON_CHECKS } from "../checks.js";
 import type { BenchCase, CheckResult, Outcome, RunRecord, RunTurn } from "../types.js";
 import type { SentTurn } from "./chat-job.js";
@@ -20,7 +20,7 @@ function withoutLocalPaths<T>(value: T, boxRoot: string): T {
 }
 
 async function readableDiff(outcome: Outcome): Promise<string> {
-  const diff = await git(outcome.boxRoot, ["diff", "-M", outcome.baseCommit, "--", ".", ":(exclude)_bookkeeping/usage"]);
+  const diff = await git(outcome.boxRoot, ["diff", "-M", outcome.baseCommit, "--", ".", ...ENGINE_OWNED.map((dir) => `:(exclude)${dir}`)]);
   const untracked = await uncommittedChanges(outcome);
   const whole = untracked.length === 0 ? diff : `${diff}\nNot committed:\n${untracked.join("\n")}\n`;
   return whole.length <= DIFF_LIMIT ? whole : `${whole.slice(0, DIFF_LIMIT)}\n[cut: ${String(whole.length - DIFF_LIMIT)} more characters]`;

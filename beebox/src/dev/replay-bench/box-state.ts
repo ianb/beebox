@@ -5,13 +5,14 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { BOX_DIRS } from "../../lib/paths/core.js";
 import type { Outcome } from "./types.js";
 
 const execFileAsync = promisify(execFile);
 const MAX_OUTPUT_BYTES = 32 * 1024 * 1024;
 
 /** Paths the engine writes for itself during any run; never the agent's work. */
-const ENGINE_OWNED = ["_bookkeeping/usage/"];
+export const ENGINE_OWNED = [`${BOX_DIRS.usage}/`, `${BOX_DIRS.procedureRuns}/`];
 
 export async function git(boxRoot: string, args: string[]): Promise<string> {
   const { stdout } = await execFileAsync("git", args, { cwd: boxRoot, maxBuffer: MAX_OUTPUT_BYTES });

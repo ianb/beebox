@@ -8,7 +8,7 @@ import type { RunRecord } from "../types.js";
 import { buildBaseBox, buildEngine } from "./base-box.js";
 import { writeClock } from "./clock.js";
 import { benchEnvironment } from "./environment.js";
-import type { RunJob } from "../one-run/main.js";
+import type { RunJob } from "../one-run/main/core.js";
 import type { RunMeasures } from "../one-run/record.js";
 import { planRuns, type PlannedRun } from "./plan.js";
 import { runRecorded, startOneRun } from "./one-process.js";

@@ -43,7 +43,7 @@ const ENGINE_LABELS = { claude: "Claude Code", codex: "Codex", pi: "pi" } as con
 
 export function summarizeAgentEngine(config: BoxConfig): AdminSectionStatus {
   const engine = ENGINE_LABELS[config.agentEngine];
-  if (config.agentModel === null) return ready(`${engine}, harness default model`, "neutral");
+  if (config.agentModel === null) return ready(`${engine}, no default model set`, "neutral");
   const parsed = parseChatAgentEngine(config.agentEngine);
   const option = parsed === null ? undefined : chatModelOptions(parsed, config.openrouterModels).find(o => o.model === config.agentModel);
   return ready(`${engine}, default model ${option?.label ?? config.agentModel}`, "neutral");

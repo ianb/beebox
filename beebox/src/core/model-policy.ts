@@ -3,13 +3,13 @@
  *
  * Two levels resolve here and nowhere else: a per-chat choice (an explicit
  * model, or `follow` — the chat inherits) and the box's pinned model. Chat
- * reads it at subprocess spawn; the reactor reads it once per run. Keeping the
+ * reads it at subprocess spawn; a background job reads it once per run. Keeping the
  * ladder in one place is what stops the two levels from drifting into two
  * slightly different fallback orders.
  */
 
 import { isChatModelAllowed, isOpenRouterModelId, runsAddedModels, type AddedModel } from "../shared/chat-models.js";
-import { hasProcedureTiers, modelTier, procedureTier, providerOf, resolveProcedureModel, type AgentEngine, type ProcedureModelName } from "../shared/agent-models.js";
+import { hasProcedureTiers, modelTier, procedureTier, providerOf, resolveProcedureModel, type AgentEngine, type ProcedureModelName, type ProcedureModelTier } from "../shared/agent-models.js";
 import { normalizeModelId } from "../shared/model-ids.js";
 import { loadAddedModels, loadAgentEngine, loadBoxModel, loadSmallModel } from "./box/config.js";
 import { piModelMissing } from "./provider-env/openrouter-chat.js";
@@ -138,14 +138,52 @@ export function liveModelState(
   return { model: resolved, source: resolved === explicit ? "explicit" : "default" };
 }
 
-/**
- * The box's pinned model as the box's own engine can run it, or null when no
- * policy is set. The form agent runs outside chat want: one read, one answer,
- * resolved once at the top of a run so nothing changes model midway.
- */
-export async function loadEffectiveBoxModel(boxRoot: string): Promise<string | null> {
+/** The box's pinned model as the box's own engine can run it, or null when it has none. */
+async function loadEffectiveBoxModel(boxRoot: string): Promise<string | null> {
   const engine = await loadAgentEngine(boxRoot);
   return resolveBoxModelForEngine(engine, { pinned: await loadBoxModel(boxRoot), added: await loadAddedModels(boxRoot) });
+}
+
+/**
+ * The tier each kind of background job runs on when the box pinned no model and
+ * the job named no tier, by engine. The harness never chooses: its default can
+ * be the most expensive model, and it differs between machines.
+ *
+ * Move a row down only by the rule in Track 5 of plan:fast-cheap-box: five
+ * paired runs of each case, at least five cases, no critical check lost, and
+ * the other checks passing no less often.
+ * "Bench" is `pnpm replay-bench run --job background`.
+ */
+const UNPINNED_JOB_TIERS = {
+  // Claude, bench 2026-12-25: Sonnet and Haiku passed every check in all 50 runs
+  // of five cases, as Opus did. Haiku is not used yet: no judge has compared the
+  // outcomes, and on real chats it lost where such checks passed. Not measured:
+  // the retrospective and source procedures, a box's own, and Codex.
+  "procedure-step": { claude: "balanced", codex: "balanced" },
+  // Claude, bench 2026-12-25, two cases: Haiku filed a payment and left it out of
+  // the budget in 6 of 10 runs; Sonnet and Opus never did. Codex is not measured.
+  "reactor-batch": { claude: "balanced", codex: "balanced" },
+  // Not measured. These three keep the tier an unpinned chat runs on: each is
+  // rare, and a mistake lasts (filing rules, or the box's own cards).
+  "triage-compile": { claude: UNPINNED_DEFAULT_TIER, codex: UNPINNED_DEFAULT_TIER },
+  "triage-research": { claude: UNPINNED_DEFAULT_TIER, codex: UNPINNED_DEFAULT_TIER },
+  "migration-repair": { claude: UNPINNED_DEFAULT_TIER, codex: UNPINNED_DEFAULT_TIER },
+} as const satisfies Record<string, Record<Exclude<AgentEngine, "pi">, ProcedureModelTier>>;
+export type JobKind = keyof typeof UNPINNED_JOB_TIERS;
+
+/**
+ * The model a background job runs on when it names none: the box's pin, else
+ * the job's own tier. Read once at the top of a run, so that nothing changes
+ * model midway.
+ *
+ * `null` only on a pi box with no default. pi has no tiers, and its runner
+ * refuses such a run with the setup error.
+ */
+export async function loadJobModel(boxRoot: string, job: JobKind): Promise<string | null> {
+  const pinned = await loadEffectiveBoxModel(boxRoot);
+  if (pinned !== null) return pinned;
+  const engine = await loadAgentEngine(boxRoot);
+  return engine === "pi" ? null : resolveProcedureModel({ engine, model: UNPINNED_JOB_TIERS[job][engine] });
 }
 
 /**
