@@ -310,6 +310,20 @@ probes, not results. Dollars are list prices.
   discards the cache.
 - **Chat's default is the boxholder's choice**, shown on the page with evidence.
 
+**Result, 2026-12-25** (seven synthetic background cases, ten runs per model;
+wins / losses against Opus, 70 pairs; Opus judge, then Codex Sol):
+
+| Candidate | Opus judge (serious) | Sol judge (serious) | Cost against Opus |
+|---|---|---|---|
+| Opus again | 5 / 5 (0) | 10 / 11 (9) | 100% |
+| Sonnet | 9 / 12 (1) | 15 / 16 (12) | about 56% |
+| Haiku | 1 / 28 (20) | 14 / 25 (24) | about 4% |
+
+Background work on an unpinned box runs on Sonnet. One job is an exception: on the
+review of put-off questions Sonnet lost to Opus in 10 of 10 runs (Opus judge) and
+9 of 10 (Sol), so its template names `strong`. Mechanical checks alone would
+have passed Haiku for procedures; the judges found edits not made.
+
 ### Track 6: routine intake without an agent session
 
 - **What:** follow one routine admitted email to its final card and count every

@@ -155,10 +155,10 @@ async function loadEffectiveBoxModel(boxRoot: string): Promise<string | null> {
  * "Bench" is `pnpm replay-bench run --job background`.
  */
 const UNPINNED_JOB_TIERS = {
-  // Claude, bench 2026-12-25: Sonnet and Haiku passed every check in all 50 runs
-  // of five cases, as Opus did. Haiku is not used yet: no judge has compared the
-  // outcomes, and on real chats it lost where such checks passed. Not measured:
-  // the retrospective and source procedures, a box's own, and Codex.
+  // Claude, bench 2026-12-25: all three models passed every check in five cases of
+  // ten runs. Two judges then found Sonnet level with a second Opus run, and Haiku
+  // worse (28 and 25 losses in 70 pairs, over both rows of this bench). Not
+  // measured: the retrospective and source procedures, a box's own, and Codex.
   "procedure-step": { claude: "balanced", codex: "balanced" },
   // Claude, bench 2026-12-25, two cases: Haiku filed a payment and left it out of
   // the budget in 6 of 10 runs; Sonnet and Opus never did. Codex is not measured.
