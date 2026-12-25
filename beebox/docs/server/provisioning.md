@@ -287,7 +287,8 @@ Every file under `deploy/systemd/` is installed whole on every deploy.
 - `beebox-box@<slug>.service` — the box's engine (`bbx engine serve`, as
   `bbx-<slug>`, under the `box-sandbox.conf` drop-in). It exits after thirty
   idle minutes and the socket starts it again on demand, so an idle box is
-  normally `inactive`.
+  normally `inactive`. After a chat of 100,000 tokens or more it stays up to an
+  hour, so it can condense that chat (`src/core/chat/session/condense/`).
 - `beebox-pass@<slug>.service` — one scheduler pass for one box, as its user.
 - `beebox-scheduler` — the scheduler daemon (as `beebox-sched`): reads its
   manifest and starts a `beebox-pass@<slug>` through `bbx-box-run` when a

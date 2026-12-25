@@ -267,6 +267,9 @@ probes, not results. Dollars are list prices.
   worked and knew a detail from the first one. SIGTERM ends the process in half a
   second. The run must use the model the chat last ran on; its cache is cold for
   another. Tests cover a send while the condense opens and while it closes.
+- **The server must stay up.** A production box exits after 30 idle minutes, so
+  `idle-exit.ts` waits while a large chat may still be condensed. That is up to
+  25 more minutes of an idle process, and only after a large chat.
 - **Not recorded:** the cost of a condense that was stopped. Claude Code logs
   that call's usage only when the answer comes.
 - **Depends on:** `/compact` works through the SDK input queue, on a live run and

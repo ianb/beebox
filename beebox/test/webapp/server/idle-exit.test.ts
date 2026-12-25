@@ -14,7 +14,7 @@ import fastify from "fastify";
 import { ActivityLedger, decideIdle, type IdleSignals } from "../../../src/webapp/server/idle-exit.js";
 import { runBbxWakeup } from "../../../src/core/commands/wakeup.js";
 
-const quiet: IdleSignals = { lastActivityAt: 0, inFlight: 0, openSockets: 0, liveRuns: 0, pendingSchedules: 0 };
+const quiet: IdleSignals = { lastActivityAt: 0, inFlight: 0, openSockets: 0, liveRuns: 0, pendingSchedules: 0, condenseWaiting: false };
 const clock = { now: 10_000, idleMs: 5_000 };
 
 void test("every signal keeps the box up on its own, in priority order", async (t) => {
@@ -23,6 +23,8 @@ void test("every signal keeps the box up on its own, in priority order", async (
   t.check(decideIdle({ ...quiet, liveRuns: 1 }, clock), { exit: false, keptBy: "live-runs" });
   // An overdue schedule still fires from this process, so it counts like a future one.
   t.check(decideIdle({ ...quiet, pendingSchedules: 1 }, clock), { exit: false, keptBy: "pending-schedules" });
+  // The idle window is shorter than the 50 minutes a condense waits.
+  t.check(decideIdle({ ...quiet, condenseWaiting: true }, clock), { exit: false, keptBy: "condense-waiting" });
   t.check(decideIdle({ ...quiet, lastActivityAt: 6_000 }, clock), { exit: false, keptBy: "recent-activity" });
 });
 
