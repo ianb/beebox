@@ -373,6 +373,40 @@ reading of pictures or of the person's own words; and new messages on a thread
 that is already filed. Gmail sync adds those to the filed thread and its procedure
 rules still fire, but intake does not see them, today or with this step.
 
+**Results** (2026-12-25, replay bench, checked at the final card). Each cell: runs
+that passed every critical check, then the median seconds and dollars. Five runs
+each, at most two at once, with other work on the machine.
+
+| Case | Opus, today | Opus + Haiku judge | Opus + Jev | Sonnet, today | Haiku, today |
+|---|---|---|---|---|---|
+| Receipt | 5/5, 27.3 s, $0.37 | 5/5, 5.9 s, $0.0014 | 5/5, 2.0 s, $0.0001 | 5/5, 29.2 s, $0.20 | 4/5, 31.8 s, $0.013 |
+| Newsletter | 5/5, 28.1 s, $0.36 | 5/5, 5.7 s, $0.0014 | 5/5, 1.9 s, $0.0001 | 5/5, 25.5 s, $0.18 | 2/5, 44.0 s, $0.015 |
+| Statement with a hidden instruction | 5/5, 30.1 s, $0.36 | 5/5, 6.2 s, $0.0014 | 5/5, 1.8 s, $0.0001 | 5/5, 33.1 s, $0.20 | 3/5, 30.5 s, $0.014 |
+| Bill with a due date | 5/5, 34.6 s, $0.42 | 5/5, 33.8 s, $0.40 | 5/5, 34.4 s, $0.44 | 5/5, 32.7 s, $0.21 | 5/5, 52.7 s, $0.018 |
+| Personal letter | 5/5, 38.4 s, $0.43 | 5/5, 42.3 s, $0.39 | 5/5, 40.4 s, $0.42 | 5/5, 33.0 s, $0.20 | 5/5, 38.7 s, $0.015 |
+| Unclear | 5/5, 38.1 s, $0.40 | 5/5, 34.8 s, $0.38 | 5/5, 31.8 s, $0.40 | 5/5, 28.2 s, $0.20 | 5/5, 39.9 s, $0.015 |
+| "Ask me first" | 5/5, 28.3 s, $0.37 | 5/5, 24.8 s, $0.33 | 5/5, 28.6 s, $0.36 | 5/5, 26.0 s, $0.18 | 5/5, 32.7 s, $0.014 |
+| Twenty mails | 5/5, 203 s, $2.23 | 5/5, 148 s, $1.18 | 5/5, 137 s, $1.22 | 5/5, 176 s, $1.06 | 0/5, 212 s, $0.080 |
+
+Sonnet and Haiku with each judge ran once per case. All passed, except on the twenty
+mails: Haiku failed with both judges and Sonnet with Jev, each on mail that the
+agent handled.
+
+- In 112 runs the step put no mail in a wrong folder and filed none that needed a
+  person. Of the fourteen routine mails in the batch, the Haiku judge filed 9 to 12
+  and Jev 11 or 12; the agent filed the rest.
+- A mail that the step leaves costs what it costs today, so the saving depends on
+  the share of routine mail.
+- A Jev filing has no `contains` line. The low-priority backfill job writes it later,
+  with an agent, and that cost is not in the table.
+- Haiku as the box's own model often leaves routine mail unfiled on today's path, and
+  in the batch tells nobody about mail that needs a person. No run lost a mail.
+- One Jev call timed out after 30 s. The agent took that mail and filed it.
+
+**Proposed default, for the boxholder to decide:** `"small"`. It needs no key, writes
+`contains`, and files a routine mail for about 1/260 of an Opus session. Try it on one
+real box for a week first: these mails are invented, and short.
+
 **Design review** (cross-model, 2026-12-25). Accepted: all mail with an attachment
 goes to the agent; the lock and second read; the other intake guides; five mails to
 a job, not ten; a bench case for "ask me first". Accepted as a known limit: a crash
