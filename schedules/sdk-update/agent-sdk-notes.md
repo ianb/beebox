@@ -33,7 +33,7 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.355`, Codex `0.179.0` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.357`, Codex `0.180.0` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
@@ -52,18 +52,15 @@ Codex entries here are labeled as such; they carry their own pin.
   2026-12-14; both to `0.3.348` (with `0.3.347`) / `0.178.0` on 2026-12-17.
   Agent SDK to `0.3.351` (with `0.3.349`/`0.3.350`) on 2026-12-18; both to
   `0.3.352` / `0.179.0` on 2026-12-19; Agent SDK to `0.3.353` on 2026-12-20,
-  `0.3.355` (with `0.3.354`) on 2026-12-24.
-  Next: `0.3.356` (2026-12-24T18:41Z), Codex `0.180.0` (2026-12-25T01:47Z),
-  `0.3.357` (2026-12-25T02:55Z), `0.3.358` (2026-12-26T03:48Z). Codex memory v2
+  `0.3.355` (with `0.3.354`) on 2026-12-24; both to `0.3.357` (with `0.3.356`) /
+  `0.180.0` on 2026-12-25. Next: `0.3.358` (2026-12-26T03:48Z). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
   issue in zstd response decoding, which every beebox Claude session uses.
   The 0.3.323 GLM hold is lifted: 2.1.325 also fixes third-party gateway
   sessions failing every turn on context length instead of compacting. The
-  GLM issue stays open for the explicit env setting. Codex stays held at
-  `0.164.0` (0.165.0–0.169.0) on
-  `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`.
+  GLM issue stays open for the explicit env setting.
 - **No landing on 2026-09-24.** That run bumped Codex to `0.156.0` and passed its
   deploy gate, but could not commit: `main` failed `doc-check` on a link to an
   issue moved without `doc-check --fix`
@@ -84,7 +81,7 @@ SDK parity-only. Claude Code has one item, for Windows: auto mode now checks an
 `rm` in Git Bash whose target isn't written out.
 - **Action:** Settled path; takeable 2026-12-26T03:48Z.
 
-### Codex 0.180.0 — pending (published 2026-12-23T01:47Z)
+### Codex 0.180.0 — APPLIED 2026-12-25 (published 2026-12-23T01:47Z)
 
 - **Relevant to beebox's Codex chat:** automatic compaction counts the incoming
   prompt before a turn starts, so fewer context overflows.
@@ -94,10 +91,10 @@ SDK parity-only. Claude Code has one item, for Windows: auto mode now checks an
 - `codex exec` gains `--effort` and a direct control for memory reads. The
   latter is a second way to act on the open question in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`.
-- **Action:** Settled path; takeable 2026-12-25T01:47Z.
+- **Action:** Applied 2026-12-25; the deploy gate passed on `codex-cli 0.180.0`.
 - **Sources:** [rust-v0.180.0](https://github.com/openai/codex/releases/tag/rust-v0.180.0)
 
-### 0.3.355 – 0.3.357 / Claude Code 2.1.355 – 2.1.357 — 0.3.355 APPLIED 2026-12-24, 0.3.356 and 0.3.357 pending; unitemized (published 2026-12-22T05:45Z, 18:41Z and 2026-12-23T02:55Z)
+### 0.3.355 – 0.3.357 / Claude Code 2.1.355 – 2.1.357 — 0.3.355 APPLIED 2026-12-24, 0.3.356 and 0.3.357 APPLIED 2026-12-25; unitemized (published 2026-12-22T05:45Z, 18:41Z and 2026-12-23T02:55Z)
 
 SDK parity-only; Claude Code says only "Bug fixes and reliability
 improvements" for each. `sdk.d.ts` and `sdk-tools.d.ts` are byte-identical from
@@ -107,8 +104,9 @@ not say what.
 - **Action:** 0.3.355 applied 2026-12-24. Verified: typecheck (beebox and
   workstreams-app), steering probe (4/4) on bundled CLI 2.1.355,
   `AGENTS.md` still loads natively in a box session (root, `@` include, nested on
-  Read), `pnpm -C beebox test` (16,762 pass, 0 fail, 9 skip). The others take the
-  settled path: 2026-12-24T18:41Z and 2026-12-25T02:55Z.
+  Read), `pnpm -C beebox test` (16,762 pass, 0 fail, 9 skip). 0.3.357
+  (with 0.3.356) applied 2026-12-25 together with Codex 0.180.0; the same checks
+  passed on bundled CLI 2.1.357, with the same suite counts.
 
 ### 0.3.354 / Claude Code 2.1.354 — APPLIED 2026-12-24 with 0.3.355 (published 2026-12-21T18:19Z)
 
