@@ -25,6 +25,11 @@ export interface Arm {
   effort?: "low" | "medium" | "high";
   /** Mail cases only: the box's `routineMail` setting. Absent is the path without it. */
   routineMail?: "small" | "jev";
+  /**
+   * Set for a model that runs through OpenRouter, on Claude Code: its list price
+   * in dollars per million tokens. OpenRouter bills these calls for real.
+   */
+  openRouter?: { input: number; output: number; cacheRead: number };
   /** The box's small model. Absent means `model` does the small passes too. */
   smallModel?: string;
 }

@@ -2,7 +2,7 @@
 // on every content block (plan:fast-cheap-box, "Measured on 2026-12-25").
 
 import { test } from "tap";
-import { addUp, callsInTranscript } from "../../../../src/dev/replay-bench/one-run/model-calls.js";
+import { addUp, callsInTranscript, pricedAt } from "../../../../src/dev/replay-bench/one-run/model-calls.js";
 
 function line(id: string, { output, model }: { output: number; model: string }): string {
   return JSON.stringify({
@@ -35,4 +35,10 @@ void test("one call with no listed price leaves the whole run unpriced", async (
   const calls = callsInTranscript([line("a", { output: 1, model: "claude-opus-5-6" }), line("b", { output: 1, model: "some-other-model" })].join("\n"));
   // A total that left the unknown call out would read as a cheap run.
   t.check(addUp(calls), { tokens: { input: 20, output: 2, cacheWrite5m: 200, cacheWrite1h: 400, cacheRead: 2000 }, costUsd: null });
+});
+
+void test("an OpenRouter run is priced by its own model's list price", async (t) => {
+  const calls = callsInTranscript(line("a", { output: 1000, model: "a-name-the-provider-chose" }));
+  // 310 tokens in at $1, 1,000 out at $2, 1,000 read from the cache at $0.10.
+  t.check(addUp(pricedAt({ input: 1, output: 2, cacheRead: 0.1 }, calls)).costUsd, 0.00241);
 });

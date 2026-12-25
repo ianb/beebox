@@ -56,9 +56,9 @@ export async function startOneRun(job: RunJob, launch: Launch): Promise<void> {
  * A recorded case: the box is checked out here, since the sandbox hides the
  * fetched data, and everything after that happens inside.
  */
-export async function runRecorded(benchCase: BenchCase, { job, engine, env, clockDir, logFile }: {
+export async function runRecorded(benchCase: BenchCase, { job, login, env, clockDir, logFile }: {
   job: RunJob;
-  engine: "claude" | "codex";
+  login: Parameters<typeof openSandbox>[0]["login"];
   env: Record<string, string>;
   clockDir: string;
   logFile: string;
@@ -70,7 +70,7 @@ export async function runRecorded(benchCase: BenchCase, { job, engine, env, cloc
   await mkdir(recordedDir);
   await copyFile(caseFile, join(recordedDir, "case.json"));
   await checkoutRecordedBox(caseFileSchema.parse(JSON.parse(await readFile(caseFile, "utf8"))), { boxRoot, dataDir: RECORDED_DATA });
-  const sandbox = await openSandbox({ runDir, engine });
+  const sandbox = await openSandbox({ runDir, login });
   try {
     const launch = { command: sandbox.command, env: { ...env, ...sandbox.env, PATH: `${clockDir}:${sandbox.env["PATH"] ?? ""}` }, logFile };
     await runToEnd([join(PACKAGE_ROOT, "bin", "bbx"), "engine", "init", boxRoot], launch);

@@ -16,7 +16,7 @@ const execFileAsync = promisify(execFile);
 const PREFIX = "household-";
 const MARKER = "made-by-replay-bench";
 /** The box's folder name, which an agent sees in its working directory. */
-const BOX_NAME = "hearth";
+export const BENCH_BOX_NAME = "hearth";
 
 class NestedWorkDirError extends Error {
   readonly workDir: string;
@@ -51,14 +51,14 @@ export async function claimBoxPath(workDir: string, slot: string): Promise<strin
   const slotDir = join(workDir, slot);
   await mkdir(slotDir, { recursive: true });
   await writeFile(join(slotDir, MARKER), "");
-  return join(slotDir, BOX_NAME);
+  return join(slotDir, BENCH_BOX_NAME);
 }
 
 /** Refuse any box that is not one of ours. Every run calls this before it touches the box. */
 export async function assertBenchBox(boxRoot: string): Promise<void> {
   const real = await realpath(boxRoot);
   const slotDir = dirname(real);
-  const ours = basename(real) === BOX_NAME && basename(dirname(slotDir)).startsWith(PREFIX);
+  const ours = basename(real) === BENCH_BOX_NAME && basename(dirname(slotDir)).startsWith(PREFIX);
   const marked = await readFile(join(slotDir, MARKER)).then(() => true, (error: unknown) => {
     if (errnoCode(error) === "ENOENT") return false;
     throw error;

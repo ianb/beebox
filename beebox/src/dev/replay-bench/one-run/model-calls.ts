@@ -97,6 +97,15 @@ export async function codexTurns(boxRoot: string): Promise<ModelCall[]> {
   }));
 }
 
+/** Every call of an OpenRouter run is the arm's model, whatever name the reply gives it. */
+export function pricedAt(price: { input: number; output: number; cacheRead: number }, calls: ModelCall[]): ModelCall[] {
+  return calls.map((call) => {
+    const { input, output, cacheWrite5m, cacheWrite1h, cacheRead } = call.tokens;
+    const costUsd = ((input + cacheWrite5m + cacheWrite1h) * price.input + output * price.output + cacheRead * price.cacheRead) / 1_000_000;
+    return { ...call, costUsd };
+  });
+}
+
 export function addUp(calls: ModelCall[]): { tokens: CallTokens; costUsd: number | null } {
   const tokens: CallTokens = { input: 0, output: 0, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0 };
   let costUsd: number | null = 0;

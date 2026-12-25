@@ -28,5 +28,5 @@ void test("records go where the caller says, or under a name of their own", asyn
 });
 
 void test("a misspelled arm is named, not ignored", async (t) => {
-  await t.checkThrows(() => planRuns(["--arm", "opsu"], "now"), "UnknownNameError: no arm named opsu; there are: opus, opus-line, opus+low, opus+high, opus+small, opus+jev, sonnet, sonnet-line, sonnet+low, sonnet+high, sonnet+small, sonnet+jev, haiku, haiku-line, haiku+low, haiku+high, haiku+small, haiku+jev, sol, luna");
+  await t.checkThrows(() => planRuns(["--arm", "opsu"], "now"), "UnknownNameError: no arm named opsu; there are: opus, opus-line, opus+low, opus+high, opus+small, opus+jev, sonnet, sonnet-line, sonnet+low, sonnet+high, sonnet+small, sonnet+jev, haiku, haiku-line, haiku+low, haiku+high, haiku+small, haiku+jev, sol, luna, deepseek, kimi, minimax, mistral, qwen");
 });

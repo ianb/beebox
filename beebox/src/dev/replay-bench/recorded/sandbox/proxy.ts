@@ -10,6 +10,9 @@ import * as net from "node:net";
 /** The hosts that answer for a Claude or a Codex model, and check their logins. */
 export const MODEL_HOSTS: readonly string[] = ["api.anthropic.com", "api.openai.com", "chatgpt.com", "auth.openai.com"];
 
+/** A model that OpenRouter carries needs no other host. */
+export const OPENROUTER_HOSTS: readonly string[] = ["openrouter.ai"];
+
 export interface AllowListProxy {
   port: number;
   /** `host:port` of every refused tunnel, in order, repeats included. */

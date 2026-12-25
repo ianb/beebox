@@ -13,8 +13,8 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { PACKAGE_ROOT } from "../../../../lib/package-root.js";
 import { claudeRunTemp, sandboxProfile } from "./profile.js";
-import { MODEL_HOSTS, startAllowListProxy } from "./proxy.js";
-import { makeRunHome } from "./run-home.js";
+import { MODEL_HOSTS, OPENROUTER_HOSTS, startAllowListProxy } from "./proxy.js";
+import { makeRunHome, type RunLogin } from "./run-home.js";
 
 /** Tools that send words to the web through the model provider, where the proxy cannot see them. */
 export const WEB_TOOLS: readonly string[] = ["WebSearch", "WebFetch"];
@@ -42,18 +42,18 @@ export interface Sandbox {
   close: () => Promise<void>;
 }
 
-export async function openSandbox({ runDir: givenDir, engine }: { runDir: string; engine: "claude" | "codex" }): Promise<Sandbox> {
+export async function openSandbox({ runDir: givenDir, login }: { runDir: string; login: RunLogin }): Promise<Sandbox> {
   const runDir = await fs.realpath(givenDir);
-  const proxy = await startAllowListProxy(MODEL_HOSTS);
+  const proxy = await startAllowListProxy(login === "openrouter" ? OPENROUTER_HOSTS : MODEL_HOSTS);
   try {
-    const env = await makeRunHome({ runDir, home: os.homedir(), engine, proxyUrl: `http://127.0.0.1:${String(proxy.port)}` });
+    const env = await makeRunHome({ runDir, home: os.homedir(), login, proxyUrl: `http://127.0.0.1:${String(proxy.port)}` });
     return {
       command: sandboxCommand({ runDir, proxyPort: proxy.port }),
       env,
       refusedHosts: proxy.refused,
       close: async () => {
         await proxy.close();
-        for (const login of [".claude/.credentials.json", ".codex/auth.json"]) await fs.rm(path.join(runDir, "home", login), { force: true });
+        for (const file of [".claude/.credentials.json", ".codex/auth.json"]) await fs.rm(path.join(runDir, "home", file), { force: true });
         const leftName = path.basename(claudeRunTemp({ runDir, claudeTemp: CLAUDE_TEMP }));
         const left = (await fs.readdir(CLAUDE_TEMP)).filter((name) => name === leftName || name.startsWith(`${leftName}-`));
         for (const name of left) await fs.rm(path.join(CLAUDE_TEMP, name), { recursive: true });

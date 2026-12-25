@@ -24,7 +24,7 @@ import { assertBenchBox } from "../../work-dir.js";
 import { dropNamedTiers, runBackgroundJob } from "./background-job.js";
 import { runMailJob } from "./mail-job.js";
 import { runChatJob, type SentTurn } from "../chat-job.js";
-import { claudeCalls, codexTurns, transcriptFiles, type ModelCall } from "../model-calls.js";
+import { claudeCalls, codexTurns, pricedAt, transcriptFiles, type ModelCall } from "../model-calls.js";
 import { measureRun, type RunMeasures } from "../record.js";
 
 const looseObject = z.record(z.string(), z.unknown());
@@ -123,7 +123,7 @@ async function prepareBox(boxRoot: string, { benchCase, arm }: { benchCase: Benc
   if (typeof background?.procedure === "string") await dropNamedTiers(boxRoot, background.procedure);
   await layFiles(boxRoot, benchCase.files);
   // Intake picks the small model and chat the box's own; an arm means both.
-  await editJson(join(boxRoot, "_config", "box.json"), (config) => ({ ...config, agentEngine: arm.engine, agentModel: arm.model, smallModel: arm.smallModel ?? arm.model, ...(arm.routineMail === undefined ? {} : { routineMail: arm.routineMail }) }));
+  await editJson(join(boxRoot, "_config", "box.json"), (config) => ({ ...config, agentEngine: arm.engine, agentModel: arm.model, smallModel: arm.smallModel ?? arm.model, ...(arm.openRouter === undefined ? {} : { openrouterModels: [{ id: arm.model, label: arm.id }] }), ...(arm.routineMail === undefined ? {} : { routineMail: arm.routineMail }) }));
   await symlinkClaudeMemory(boxRoot);
   // A mail case can change the guide or the landmarks, which the intake agent reads compiled.
   // Forced, because `backdate` hides the change from the cache.
@@ -161,7 +161,8 @@ async function runJob(job: RunJob): Promise<RunMeasures> {
     const jevCalls: ModelCall[] = [];
     const sent = await sendJob(job, { benchCase, arm, jevCalls });
     const callsAreTurns = arm.engine === "codex";
-    const calls = [...jevCalls, ...(callsAreTurns ? await codexTurns(boxRoot) : await claudeCalls(chatDir))];
+    const agentCalls = callsAreTurns ? await codexTurns(boxRoot) : await claudeCalls(chatDir);
+    const calls = [...jevCalls, ...(arm.openRouter === undefined ? agentCalls : pricedAt(arm.openRouter, agentCalls))];
     if (calls.length === 0) throw new NoModelCallError();
     await writeFile(join(job.evidenceDir, "calls.json"), JSON.stringify(calls.toSorted((a, b) => a.at - b.at), null, 1));
     await writeFile(join(job.evidenceDir, "events.json"), JSON.stringify(sent, null, 1));

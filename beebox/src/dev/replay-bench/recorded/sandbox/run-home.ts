@@ -83,12 +83,15 @@ async function claudeLoginFromKeychain(): Promise<string> {
   return stdout.trim();
 }
 
+/** Whose login a run is given. An OpenRouter model gets neither: its key is in the run's secret store. */
+export type RunLogin = "claude" | "codex" | "openrouter";
+
 /** Create the run's home in `runDir` and return the variables that point the engines at it. */
-export async function makeRunHome({ runDir, home, engine, proxyUrl }: {
+export async function makeRunHome({ runDir, home, login, proxyUrl }: {
   runDir: string;
   /** The person's real home directory. */
   home: string;
-  engine: "claude" | "codex";
+  login: RunLogin;
   proxyUrl: string;
 }): Promise<Record<string, string>> {
   const runHome = path.join(runDir, "home");
@@ -107,8 +110,8 @@ export async function makeRunHome({ runDir, home, engine, proxyUrl }: {
   // The engine's login check runs `claude` by name; the person's own copy is out of reach.
   await fs.symlink(claudeBinary, path.join(runHome, "bin/claude"));
   await write(".gitconfig", { text: "[user]\n\tname = Bee Box\n\temail = box@example.com\n[init]\n\tdefaultBranch = main\n", mode: 0o600 });
-  if (engine === "claude") await write(".claude/.credentials.json", { text: claudeRunLogin(await claudeLoginFromKeychain(), { now: Date.now() }), mode: 0o600 });
-  else await write(".codex/auth.json", { text: codexRunLogin(await fs.readFile(path.join(home, ".codex/auth.json"), "utf8")), mode: 0o600 });
+  if (login === "claude") await write(".claude/.credentials.json", { text: claudeRunLogin(await claudeLoginFromKeychain(), { now: Date.now() }), mode: 0o600 });
+  else if (login === "codex") await write(".codex/auth.json", { text: codexRunLogin(await fs.readFile(path.join(home, ".codex/auth.json"), "utf8")), mode: 0o600 });
 
   return {
     HOME: runHome,

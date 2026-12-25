@@ -10,6 +10,7 @@ import { writeClock } from "./clock.js";
 import { benchEnvironment } from "./environment.js";
 import type { RunJob } from "../one-run/main/core.js";
 import type { RunMeasures } from "../one-run/record.js";
+import { giveOpenRouterKey } from "./openrouter.js";
 import { planRuns, type PlannedRun } from "./plan.js";
 import { runRecorded, startOneRun } from "./one-process.js";
 import { createQuietWait, THIS_MACHINE } from "./quiet-machine.js";
@@ -39,7 +40,8 @@ async function runInSlot({ benchCase, arm }: PlannedRun, { bench, boxRoot }: { b
   const env = benchEnvironment(process.env, { stateDir, clockDir, boxTime: benchCase.at });
   const job: RunJob = { boxRoot, caseId: benchCase.id, recordedDir: null, armId: arm.id, resultFile: join(slotDir, "result.json"), evidenceDir };
   const logFile = join(evidenceDir, "process.log");
-  if (bench.baseBox === null) await runRecorded(benchCase, { job, engine: arm.engine === "codex" ? "codex" : "claude", env, clockDir, logFile });
+  if (arm.openRouter !== undefined) await giveOpenRouterKey(join(stateDir, "secrets.json"));
+  if (bench.baseBox === null) await runRecorded(benchCase, { job, login: arm.openRouter !== undefined ? "openrouter" : arm.engine === "codex" ? "codex" : "claude", env, clockDir, logFile });
   else {
     await copyBox(bench.baseBox, boxRoot);
     await startOneRun(job, { command: [], env, logFile });
