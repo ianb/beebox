@@ -88,6 +88,8 @@ void test("a normal turn records its times, tokens and cost", async (t) => {
   emit(run, text("Done"));
   emit(run, { type: "assistant", message: { id: "m1", model: "claude-haiku-5-5", role: "assistant", content: [{ type: "text", text: "Done" }], stop_reason: null, usage } });
   emit(run, { type: "stream_event", event: { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 1000 } } });
+  // A subagent an earlier turn left running. Whose turn it belongs to is unknown, so it is not charged to this one.
+  emit(run, { type: "assistant", parent_tool_use_id: "earlier", message: { id: "sub", model: "claude-haiku-5-5", role: "assistant", content: [{ type: "text", text: "busy" }], stop_reason: null, usage } });
   await delivered(session, run);
   clock.now = START + 900;
   const done = once(session, "done");

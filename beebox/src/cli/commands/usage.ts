@@ -38,6 +38,12 @@ function printTable(rows: Array<Record<string, unknown>>): void {
   }
 }
 
+/** Point at rows kept from before costs were recorded; the summary leaves them out because their counts are too high. */
+function noteOldRows(boxRoot: string): void {
+  if (queryUsage(boxRoot, "SELECT 1 FROM sqlite_master WHERE name = 'usage_before_v1'").length === 0) return;
+  console.log("Older totals, which count too high, are in the usage_before_v1 table; read them with --sql.");
+}
+
 export const usageCommand = new Command("usage")
   .description("Token usage tracking and reporting")
   .option("--sync", "Sync session logs into usage database")
@@ -94,8 +100,10 @@ export const usageCommand = new Command("usage")
     const rows = queryUsage(boxRoot, defaultQuery);
     if (rows.length === 0) {
       console.log("No usage data yet. Run some agents first.");
+      noteOldRows(boxRoot);
       return;
     }
     printTable(rows.filter(isRecord));
     console.log("\nest_usd is a list-price estimate; a flat plan is not billed it. It leaves out unpriced_rows.");
+    noteOldRows(boxRoot);
   });

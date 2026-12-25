@@ -9,10 +9,10 @@
  *
  * Usage comes from the raw backend messages, which the chat adapter drops. A
  * result's own `modelUsage` and `total_cost_usd` run over the whole session, so
- * they are not used. The counts are a floor. The stream leaves out the call that
- * compacts a chat and a subagent's closing call, and it gives only the starting
- * output count for a subagent's calls and for a call that was interrupted.
- * `core/usage.ts` reads the transcripts, which hold the subagents' calls in full.
+ * they are not used. Only the main agent's calls count: a background subagent can
+ * still be working when the next turn opens, and the stream does not say which
+ * turn it belongs to. The stream also leaves out the call that compacts a chat.
+ * For what a chat spent, `core/usage.ts` reads the transcripts, which hold both.
  */
 
 import { randomUUID } from "node:crypto";
@@ -49,7 +49,7 @@ interface TurnRecord {
   /** Admission to the first text the chat page would show; null when there was none. */
   firstTextMs: number | null;
   settledMs: number;
-  /** These three are null when the backend reported no usage on its messages, as Codex and pi do not. */
+  /** These three cover the main agent's calls only. They are null when the backend reported no usage on its messages, as Codex and pi do not. */
   modelCalls: number | null;
   tokens: CallTokens | null;
   /** List-price estimate; also null when any call's model has no listed price. */
@@ -72,8 +72,8 @@ interface OpenTurn {
   interrupted: boolean;
   firstTextMs: number | null;
   calls: Map<string, SeenCall>;
-  /** The call now streaming, by the tool use that owns it (`null` for the main agent). */
-  streaming: Map<string | null, string>;
+  /** The call now streaming. */
+  streaming: string | null;
   /** The main agent's streamed text in the current message. */
   text: string;
 }
@@ -111,43 +111,40 @@ function mergeUsage(earlier: ClaudeUsage, later: ClaudeUsage): ClaudeUsage {
   };
 }
 
-function observeStreamEvent(turn: OpenTurn, { event, owner }: { event: unknown; owner: string | null }): void {
+function observeStreamEvent(turn: OpenTurn, event: unknown): void {
   const parsed = streamEventSchema.safeParse(event);
   if (!parsed.success) return;
   switch (parsed.data.type) {
     case "message_start": {
       const { id, model, usage } = parsed.data.message;
-      turn.streaming.set(owner, id);
+      turn.streaming = id;
       turn.calls.set(id, { model, usage, final: false });
-      if (owner === null) turn.text = "";
+      turn.text = "";
       return;
     }
     case "message_delta": {
-      const id = turn.streaming.get(owner);
-      const call = id === undefined ? undefined : turn.calls.get(id);
+      const call = turn.streaming === null ? undefined : turn.calls.get(turn.streaming);
       if (call === undefined) return;
       call.usage = mergeUsage(call.usage, parsed.data.usage);
       call.final = true;
       return;
     }
     case "content_block_delta":
-      if (owner === null) turn.text += parsed.data.delta.text;
+      turn.text += parsed.data.delta.text;
       return;
   }
 }
 
-/** Take one raw message's usage and text into the open turn. */
+/** Take one raw message's usage and text into the open turn; a subagent's message has an owner and is left out. */
 function observeMessage(turn: OpenTurn, msg: ChatBackendMessage): void {
   const wire = "provider" in msg ? msg.message : msg;
   if (wire.type === "stream_event") {
-    observeStreamEvent(turn, { event: wire.event, owner: wire.parent_tool_use_id });
+    if (wire.parent_tool_use_id === null) observeStreamEvent(turn, wire.event);
     return;
   }
   if (wire.type !== "assistant") return;
-  const owner = "parent_tool_use_id" in wire ? wire.parent_tool_use_id : null;
-  if (owner === null) {
-    for (const block of wire.message.content) if (block.type === "text") turn.text += block.text ?? "";
-  }
+  if ("parent_tool_use_id" in wire && wire.parent_tool_use_id !== null) return;
+  for (const block of wire.message.content) if (block.type === "text") turn.text += block.text ?? "";
   const call = assistantCallSchema.safeParse(wire.message);
   if (!call.success || call.data.model === SYNTHETIC_MODEL) return;
   const { id, model, usage } = call.data;
@@ -241,12 +238,16 @@ export function createTurnRecorder({ boxRoot, sessionId, now }: { boxRoot: strin
       const startedAt = now();
       turn = {
         sessionId: sessionId(), startedAt, queuedMs: nextQueuedAt === null ? null : startedAt - nextQueuedAt,
-        dispatched: false, interrupted: false, firstTextMs: null, calls: new Map(), streaming: new Map(), text: "",
+        dispatched: false, interrupted: false, firstTextMs: null, calls: new Map(), streaming: null, text: "",
       };
       nextQueuedAt = null;
     },
     setRun({ engine, model }) { run = { engine: engine ?? null, model }; },
-    dispatched() { if (turn !== null) turn.dispatched = true; },
+    dispatched() {
+      if (turn === null) return;
+      turn.dispatched = true;
+      turn.interrupted = false; // a stop before this ended the previous run, and this turn got past it
+    },
     sendEnded() { if (turn?.dispatched === false) settle(turn.interrupted ? "interrupted" : "failed-start"); },
     interrupt() {
       if (turn === null) return;
