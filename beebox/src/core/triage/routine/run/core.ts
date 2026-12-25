@@ -7,6 +7,7 @@
  * job takes it as if this step did not exist.
  */
 
+import { isDeepStrictEqual } from "node:util";
 import { readConfigGuides } from "../../../docs-gen/config-cards/core.js";
 import { errorMessage } from "../../../../shared/error-guards.js";
 import { compileInstructionSnapshot, type InstructionSnapshot } from "../../snapshot.js";
@@ -57,10 +58,11 @@ async function judgeAll(boxRoot: string, { cards, judge, instructions }: { cards
 }
 
 /** The new path, or the reason that the mail stays for the agent. */
-async function settle(boxRoot: string, judged: Judged): Promise<{ to: string } | { reason: string }> {
+async function settle(boxRoot: string, { judged, rulesChanged }: { judged: Judged; rulesChanged: boolean }): Promise<{ to: string } | { reason: string }> {
   if ("unread" in judged) return { reason: judged.unread };
   const { mail, verdict } = judged;
   if (verdict.kind === "leave") return { reason: verdict.reason };
+  if (rulesChanged) return { reason: "the filing rules changed after it was judged" };
   // Its landmark says that a procedure handles what arrives there, so moving is not the whole job.
   if (verdict.destination.procedureRef !== null) return { reason: `${verdict.destination.name} has a procedure of its own` };
   try {
@@ -86,9 +88,13 @@ export async function runRoutineMail(boxRoot: string, { cards, judge }: { cards:
   if (cards.length === 0) return result;
   const instructions = await loadInstructions(boxRoot);
   if (instructions.destinations.length === 0) return { filed: [], left: cards.map((card) => ({ card, reason: "no landmark takes what arrives" })) };
+  const verdicts = await judgeAll(boxRoot, { cards, judge, instructions });
+  // The calls take a while, and the owner can write "ask me first" meanwhile.
+  const { policy, destinations } = await loadInstructions(boxRoot);
+  const rulesChanged = !isDeepStrictEqual({ policy, destinations }, { policy: instructions.policy, destinations: instructions.destinations });
   // One at a time: each filing is a commit.
-  for (const [card, judged] of await judgeAll(boxRoot, { cards, judge, instructions })) {
-    const outcome = await settle(boxRoot, judged);
+  for (const [card, judged] of verdicts) {
+    const outcome = await settle(boxRoot, { judged, rulesChanged });
     if ("to" in outcome) result.filed.push({ from: card, to: outcome.to });
     else result.left.push({ card, reason: outcome.reason });
   }

@@ -16,6 +16,7 @@ import type { FetchedMessage } from "../../../../../src/connectors/gmail/mime.js
 import { runRoutineMail } from "../../../../../src/core/triage/routine/run/core.js";
 import { answerSchema, jevJudge, type MailJudge } from "../../../../../src/core/triage/routine/judge.js";
 import { createFakeJev } from "../../../../../src/services/jev.js";
+import { consoleLines } from "../../../../helpers/console-lines.js";
 import { makeTmpBox, type TmpBox } from "../../../../helpers/test-helpers.js";
 
 const landmark = (extra: string) => `---\nnavigation:\n  label: A place\ndestinations:\n  - for: [triage]\n    rules: What belongs here.\n${extra}---\n`;
@@ -107,6 +108,41 @@ void test("A refused commit puts the mail back, and an occupied place is not tou
   const { left } = await runRoutineMail(box.root, { cards, judge: filesIn("bills") });
   t.check(left.map(({ reason }) => reason), ["not moved: _content/bills/thread-Mail_aaaa1111-aaaa1111.attach is already there"]);
   t.check(await box.read(cards[0] ?? ""), before);
+});
+
+void test("A mail that a document links to stays, and the document is not touched", async (t) => {
+  const { box, cards } = await mailBox(t, [message("aaaa1111"), message("bbbb2222")]);
+  const [linked = "", free = ""] = cards;
+  const notes = `Priya is still writing. See [the mail](/${linked}).\n`;
+  await box.write("_content/notes/Plans.md", notes);
+  const { filed, left } = await runRoutineMail(box.root, { cards, judge: filesIn("bills") });
+  t.check(filed.map(({ from }) => from), [free]);
+  t.check(left, [{ card: linked, reason: "not moved: _content/notes/Plans.md would have to change, because of a link to this mail" }]);
+  t.check(await box.read("_content/notes/Plans.md"), notes);
+  t.check(git(box, "status", "--porcelain"), "?? _content/notes/");
+});
+
+void test("An edit made while the commit is refused goes back with the mail", async (t) => {
+  const { box, cards } = await mailBox(t, [message("aaaa1111")]);
+  const [card = ""] = cards;
+  await box.write(".git/hooks/pre-commit", "#!/bin/sh\necho 'A line from Priya.' >> _content/bills/thread-Mail_aaaa1111-aaaa1111.email-thread.card\nexit 1\n");
+  chmodSync(box.path(".git/hooks/pre-commit"), 0o755);
+  const warnings = consoleLines(t, "warn");
+  t.check((await runRoutineMail(box.root, { cards, judge: filesIn("bills") })).filed, []);
+  t.check((await box.read(card)).trimEnd().split("\n").at(-1), "A line from Priya.");
+  t.check(await box.read(card.replace(".email-thread.card", ".attach/msg-001.attach/msg-001.body.txt")), "The words of aaaa1111.");
+  t.check(await mailIn(box, "_content/bills"), []);
+  t.check(warnings(), ["[routine-mail] _content/bills/thread-Mail_aaaa1111-aaaa1111.email-thread.card was edited while its commit was refused; the edit is kept"]);
+});
+
+void test("A rule written while the mail was judged stops the filing", async (t) => {
+  const { box, cards } = await mailBox(t, [message("aaaa1111"), message("bbbb2222")]);
+  const judge: MailJudge = async (mail, instructions) => {
+    await box.write("_config/intake.guide.card", "---\ntype: guide\napplies-to: Mail\nactions:\n  - name: Ask\n    when: Always\n    instructions: Ask Priya before it is filed\n---\n");
+    return filesIn("bills")(mail, instructions);
+  };
+  const { filed, left } = await runRoutineMail(box.root, { cards, judge });
+  t.check([filed, left.map(({ reason }) => reason)], [[], ["the filing rules changed after it was judged", "the filing rules changed after it was judged"]]);
 });
 
 void test("The wakeup step runs only when the box asks, and leaves mail that a job holds", async (t) => {

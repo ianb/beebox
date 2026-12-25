@@ -158,11 +158,13 @@ const UNPINNED_JOB_TIERS = {
   // Claude, bench 2026-12-25: all three models passed every check in five cases of
   // ten runs. Two judges then found Sonnet level with a second Opus run, and Haiku
   // worse (28 and 25 losses in 70 pairs, over both rows of this bench). Not
-  // measured: the retrospective and source procedures, a box's own, and Codex.
-  "procedure-step": { claude: "balanced", codex: "balanced" },
+  // measured: the retrospective and source procedures, and a box's own. Codex is not
+  // measured on any background job, so it keeps the reference tier.
+  "procedure-step": { claude: "balanced", codex: UNPINNED_DEFAULT_TIER },
   // Claude, bench 2026-12-25, two cases: Haiku filed a payment and left it out of
-  // the budget in 6 of 10 runs; Sonnet and Opus never did. Codex is not measured.
-  "reactor-batch": { claude: "balanced", codex: "balanced" },
+  // the budget in 6 of 10 runs; Sonnet and Opus never did. Sonnet also
+  // passed 40 of 40 runs of eight mail cases (Track 6 bench). Codex: as above.
+  "reactor-batch": { claude: "balanced", codex: UNPINNED_DEFAULT_TIER },
   // Not measured. These three keep the tier an unpinned chat runs on: each is
   // rare, and a mistake lasts (filing rules, or the box's own cards).
   "triage-compile": { claude: UNPINNED_DEFAULT_TIER, codex: UNPINNED_DEFAULT_TIER },

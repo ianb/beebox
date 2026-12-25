@@ -48,10 +48,13 @@ interface MoveDirParams {
   destPath: string;
 }
 
-interface MoveOneParams {
-  ctx: CommandContext;
+interface CardMove {
   sourcePath: string;
   destPath: string;
+}
+
+interface MoveOneParams extends CardMove {
+  ctx: CommandContext;
 }
 
 /**
@@ -173,6 +176,73 @@ export async function moveDir(params: MoveDirParams): Promise<MoveDirResult> {
   };
 }
 
+/** Where a path under the moved card goes: the card itself, or anything in its attach scope. */
+function remapForMove({ sourcePath, destPath }: CardMove): Remap {
+  // A plain `.md` file has no attach scope, so nothing under one is remapped.
+  const hasAttachScope = isCardFile(sourcePath);
+  const oldAttachAbsDir = attachDirFor(sourcePath);
+  const newAttachAbsDir = attachDirFor(destPath);
+  return (abs) => {
+    if (abs === sourcePath) return destPath;
+    if (!hasAttachScope) return null;
+    if (abs === oldAttachAbsDir) return newAttachAbsDir;
+    if (abs.startsWith(oldAttachAbsDir + path.sep)) {
+      return newAttachAbsDir + abs.slice(oldAttachAbsDir.length);
+    }
+    return null;
+  };
+}
+
+/** Every file that can point at a card: cards, plain `.md` files, and views. */
+async function listReferrers(boxRoot: string): Promise<string[]> {
+  return [
+    ...(await listBoxCardFiles(boxRoot)),
+    ...(await listBoxMarkdownFilesWithInstructions(boxRoot)),
+    ...(await listBoxViewFiles(boxRoot)),
+  ];
+}
+
+/**
+ * One referrer's text with its refs to the moved card updated, or null when
+ * nothing in it changes. `movedFrom` is the old path of a file that moved along
+ * in the attach scope. Unreadable files are reported and count as unchanged.
+ */
+async function rewriteReferrer(
+  referrerPath: string,
+  { boxRoot, remap, movedFrom }: { boxRoot: string; remap: Remap; movedFrom: string | null },
+): Promise<{ text: string; count: number } | null> {
+  try {
+    const original = await fs.readFile(referrerPath, "utf-8");
+    // Views carry refs only in `cardRef="…"` widget attributes; cards/markdown
+    // carry them in frontmatter, markdown links, and body `ref=` tags.
+    const linked = movedFrom !== null
+      ? rewriteMovedCardRefs({ boxRoot, oldCardAbs: movedFrom, newCardAbs: referrerPath, text: original, remap })
+      : referrerPath.endsWith(".tsx")
+      ? rewriteViewRefs({ boxRoot, viewAbsPath: referrerPath, text: original, remap })
+      : rewriteReferrerRefs({ boxRoot, cardAbsPath: referrerPath, text: original, remap });
+    const updated = withMentions({ boxRoot, fileAbs: referrerPath, linked, remap, absoluteOnly: movedFrom !== null });
+    return updated.count === 0 || updated.text === original ? null : updated;
+  } catch (e) {
+    console.warn(`Skipping file that can't be read during ref rewrite: ${referrerPath}:`, e);
+    return null;
+  }
+}
+
+/**
+ * The files outside the card and its attach scope that {@link moveOne} would
+ * rewrite for this move, box-relative. Changes nothing, so a caller can decline
+ * a move that would touch somebody's document.
+ */
+export async function findOutsideReferrers(boxRoot: string, move: CardMove): Promise<string[]> {
+  const remap = remapForMove(move);
+  const found: string[] = [];
+  for (const referrerPath of await listReferrers(boxRoot)) {
+    if (referrerPath === move.sourcePath || referrerPath.startsWith(attachDirFor(move.sourcePath) + path.sep)) continue;
+    if ((await rewriteReferrer(referrerPath, { boxRoot, remap, movedFrom: null })) !== null) found.push(path.relative(boxRoot, referrerPath));
+  }
+  return found;
+}
+
 /**
  * Rewrite refs in every *other* referrer — card or plain `.md` dossier — that
  * points at the moved card or into its attach directory. Resolution-based (see
@@ -186,27 +256,18 @@ export async function moveDir(params: MoveDirParams): Promise<MoveDirResult> {
  */
 async function rewriteOtherReferrers({
   ctx,
+  sourcePath,
   destPath,
-  attachDirs,
   remap,
-}: {
-  ctx: CommandContext;
-  destPath: string;
-  /** The moved card's attach directory before and after; null for a plain `.md` file. */
-  attachDirs: { from: string; to: string } | null;
-  remap: Remap;
-}): Promise<{
+}: MoveOneParams & { remap: Remap }): Promise<{
   extraStaged: string[];
   extraUpdated: Array<{ path: string; refsUpdated: number }>;
 }> {
   const extraStaged: string[] = [];
   const extraUpdated: Array<{ path: string; refsUpdated: number }> = [];
-  const referrers = [
-    ...(await listBoxCardFiles(ctx.boxRoot)),
-    ...(await listBoxMarkdownFilesWithInstructions(ctx.boxRoot)),
-    ...(await listBoxViewFiles(ctx.boxRoot)),
-  ];
-  for (const referrerPath of referrers) {
+  // The moved card's attach directory before and after; null for a plain `.md` file.
+  const attachDirs = isCardFile(sourcePath) ? { from: attachDirFor(sourcePath), to: attachDirFor(destPath) } : null;
+  for (const referrerPath of await listReferrers(ctx.boxRoot)) {
     // Skip the moved card (handled separately by relocateMovedCardRefs).
     if (referrerPath === destPath) continue;
     // A file that moved into the new attach scope is itself a moved file: its
@@ -216,30 +277,18 @@ async function rewriteOtherReferrers({
     const movedFrom = attachDirs !== null && referrerPath.startsWith(attachDirs.to + path.sep)
       ? attachDirs.from + referrerPath.slice(attachDirs.to.length) : null;
     if (movedFrom !== null && referrerPath.endsWith(".tsx")) continue;
+    const updated = await rewriteReferrer(referrerPath, { boxRoot: ctx.boxRoot, remap, movedFrom });
+    if (updated === null) continue;
+    const relPath = path.relative(ctx.boxRoot, referrerPath);
     try {
-      const original = await fs.readFile(referrerPath, "utf-8");
-      // Views carry refs only in `cardRef="…"` widget attributes; cards/markdown
-      // carry them in frontmatter, markdown links, and body `ref=` tags.
-      const linked = movedFrom !== null
-        ? rewriteMovedCardRefs({ boxRoot: ctx.boxRoot, oldCardAbs: movedFrom, newCardAbs: referrerPath, text: original, remap })
-        : referrerPath.endsWith(".tsx")
-        ? rewriteViewRefs({ boxRoot: ctx.boxRoot, viewAbsPath: referrerPath, text: original, remap })
-        : rewriteReferrerRefs({
-            boxRoot: ctx.boxRoot,
-            cardAbsPath: referrerPath,
-            text: original,
-            remap,
-          });
-      const { text: updated, count } = withMentions({ boxRoot: ctx.boxRoot, fileAbs: referrerPath, linked, remap, absoluteOnly: movedFrom !== null });
-      if (count === 0 || updated === original) continue;
-      await fs.writeFile(referrerPath, updated);
-      const relPath = path.relative(ctx.boxRoot, referrerPath);
-      extraUpdated.push({ path: relPath, refsUpdated: count });
-      extraStaged.push(relPath);
-      ctx.writeLine(`  Updated ${count} ref${count > 1 ? "s" : ""} in ${relPath}`);
+      await fs.writeFile(referrerPath, updated.text);
     } catch (e) {
-      console.warn(`Skipping file that can't be read during ref rewrite: ${referrerPath}:`, e);
+      console.warn(`Skipping file that can't be written during ref rewrite: ${referrerPath}:`, e);
+      continue;
     }
+    extraUpdated.push({ path: relPath, refsUpdated: updated.count });
+    extraStaged.push(relPath);
+    ctx.writeLine(`  Updated ${updated.count} ref${updated.count > 1 ? "s" : ""} in ${relPath}`);
   }
   return { extraStaged, extraUpdated };
 }
@@ -310,33 +359,14 @@ export async function moveOne(params: MoveOneParams): Promise<MoveOneResult> {
   const relSourcePath = path.relative(ctx.boxRoot, sourcePath);
   const relDestPath = path.relative(ctx.boxRoot, destPath);
 
-  // A plain `.md` file has no attach scope, so nothing under one is remapped.
-  const hasAttachScope = isCardFile(sourcePath);
-  const oldAttachAbsDir = attachDirFor(sourcePath);
-  const newAttachAbsDir = attachDirFor(destPath);
-
   // Every card is frontmatter, so moving is a rename of the file and its attach
   // directory; `rewriteOtherReferrers` handles all referrer updates.
   const movedFiles = await movePhase2CardFiles(sourcePath, destPath);
 
   reportMove({ ctx, relSourcePath, relDestPath, sourcePath, movedFiles });
 
-  const remap: Remap = (abs) => {
-    if (abs === sourcePath) return destPath;
-    if (!hasAttachScope) return null;
-    if (abs === oldAttachAbsDir) return newAttachAbsDir;
-    if (abs.startsWith(oldAttachAbsDir + path.sep)) {
-      return newAttachAbsDir + abs.slice(oldAttachAbsDir.length);
-    }
-    return null;
-  };
-
-  const { extraStaged, extraUpdated } = await rewriteOtherReferrers({
-    ctx,
-    destPath,
-    attachDirs: hasAttachScope ? { from: oldAttachAbsDir, to: newAttachAbsDir } : null,
-    remap,
-  });
+  const remap = remapForMove({ sourcePath, destPath });
+  const { extraStaged, extraUpdated } = await rewriteOtherReferrers({ ctx, sourcePath, destPath, remap });
 
   await relocateMovedCardRefs({ ctx, sourcePath, destPath, remap });
 

@@ -50,7 +50,8 @@ into that landmark's folder itself, in a commit with the trailer
 
 All other mail stays for the intake agent: also mail with an attachment, mail over
 24,000 characters, a destination with a `procedure`, a thread that a job already
-holds, and any mail whose call, move or commit failed. The step asks no question and
+holds, mail that another document links to, mail judged before the filing rules
+changed, and any mail whose call, move or commit failed. The step asks no question and
 deletes nothing.
 
 To undo a filing, move the mail with `bbx mv` or revert its commit, and put a rule in

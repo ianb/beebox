@@ -118,7 +118,7 @@ agents:
   \`strongest\`. The box's configured engine maps that tier to its native model
   family. Existing \`haiku\`/\`sonnet\`/\`opus\`/\`fable\` values remain aliases.
   When omitted, the step runs on the box's default model. When the box has none,
-  it runs on \`efficient\` on Claude and \`balanced\` on Codex, so name a tier for
+  it runs on \`balanced\` on Claude and \`strong\` on Codex, so name a tier for
   a step that needs a stronger model.
 - \`max-turns\`: Maximum tool-use rounds. Default: 20. An agent entry takes only \`prompt\`, \`model\`, and \`max-turns\`; any other key (such as \`maxTurns\`) fails validation.
 - The engine injects a context block with the date, run card path, step ID, and procedure source location.

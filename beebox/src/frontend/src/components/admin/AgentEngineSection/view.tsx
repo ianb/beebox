@@ -146,7 +146,7 @@ export function AgentEngineSection() {
           <SelectField
             id="bbx-admin-agent-model"
             label="Default model"
-            helper="New chats and most background work, such as handling new items and running scheduled reviews, use this model. A chat can still pick its own. With no default, new chats use Opus on Claude Code or Sol on Codex, and most background work uses a cheaper model: on Claude Code, Haiku for scheduled reviews and Sonnet for new items; on Codex, Terra."
+            helper="New chats and most background work, such as handling new items and running scheduled reviews, use this model. A chat can still pick its own. With no default, new chats use Opus on Claude Code or Sol on Codex, and handling new items and running scheduled reviews use Sonnet on Claude Code or Sol on Codex."
             value={model ?? ""}
             options={modelOptions(engine, { current: model, added: config.data.openrouterModels })}
             disabled={update.isPending}

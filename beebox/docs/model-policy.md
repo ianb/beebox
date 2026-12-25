@@ -58,7 +58,8 @@ When a box pins no default and a job names no tier, `loadJobModel` in
 `src/core/model-policy.ts` answers with a tier for that kind of job, so no
 background run is left to the harness's own default. The table there,
 `UNPINNED_JOB_TIERS`, is the current list; each row says what it rests on.
-Procedure steps and reactor batches run on `balanced`. Triage compile, triage
+Procedure steps and reactor batches run on `balanced` on Claude, and on `strong` on
+Codex, which has not been measured on background work. Triage compile, triage
 research and migration repair run on `strong`. A pinned default or a tier named
 in a procedure always wins. A pi box has no tiers, so with no default its runs
 refuse, as before.

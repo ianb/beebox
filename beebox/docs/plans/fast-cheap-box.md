@@ -355,10 +355,12 @@ wins / losses against Opus, 70 pairs; Opus judge, then Codex Sol):
 | Haiku | 1 / 28 (20) | 14 / 25 (24) | about 4% |
 
 Without the put-off review, Sonnet's row is 9 / 2 and 15 / 7 in 60 pairs, so it
-meets the rule. Two limits: the split was made after seeing the results, and new
-items have two cases, not five. Codex has not been measured on any background job.
+meets the rule. Two limits: the split was made after seeing the results, and the
+judges saw two cases of new items, not five (Sonnet also passed the checks in 40
+of 40 runs of eight mail cases). Codex has not been measured on any background job.
 
-Background work on an unpinned box runs on Sonnet. One job is an exception: on the
+Background work on an unpinned Claude box runs on Sonnet; on a Codex box it stays
+on the reference tier. One job is an exception: on the
 review of put-off questions Sonnet lost to Opus in 10 of 10 runs (Opus judge) and
 9 of 10 (Sol), so its template names `strong`. Mechanical checks alone would
 have passed Haiku for procedures; the judges found edits not made.
@@ -410,10 +412,13 @@ path), `"small"` (the box's small model on its own login) or `"jev"`.
 3. Bee Box moves the mail itself into that landmark's folder, one commit for each
    mail. The commit says which model chose and why. The move holds the Gmail
    tracking lock and first reads the mail again: one whose text changed since
-   the call stays. The small model also writes the card's `contains` line; Jev cannot write.
+   the call stays. When the rules or destinations changed since the calls, the
+   whole batch stays. The small model also writes the card's `contains` line; Jev
+   cannot write.
 4. Everything else goes to the intake job as today: no clear destination, something
    to do or to pay, a personal letter, a guide rule that asks for more than filing,
-   a mail over 24,000 characters, any attachment, a destination with its own procedure, and any mail whose call failed.
+   a mail over 24,000 characters, any attachment, a mail that another document links
+   to, a destination with its own procedure, and any mail whose call failed.
 
 The step only takes easy mail away from the agent. It never deletes and never asks.
 One call reads one mail, so text in a mail can at worst
@@ -482,11 +487,17 @@ It is one bounded line, and the subject and the mail are already in the history.
 agent reads them, every action included; mail that another connector's job names is
 left; an undo moves the mail back before it touches the git index; a `contains` line
 with a link in it is dropped; the bench checks compare the mail's words, look for
-`contains`, and want each mail that needs a person to reach one. Known limits: a
-failed rename of the attachments after the card has moved is not undone; when a
-document links to a waiting mail and the owner has edits in it, those edits go into
-the mail's commit; Jev's cutoffs were set on the batch-of-twenty case, so its score
-there is not independent.
+`contains`, and want each mail that needs a person to reach one. Known limit: Jev's
+cutoffs were set on the batch-of-twenty case, so its score there is not independent.
+
+**Branch review** (cross-model, 2026-12-25). Fixed: a mail that another document links
+to stays for the agent, so filing never rewrites or commits somebody's document; an
+undo keeps an edit made to the moved card and logs it; a card goes back when its
+attachments cannot follow, for every caller of the card move; the rules are read again
+before the first filing, and a change leaves the batch for the agent. Known limits: the
+rules are read once for each batch, so a rule written during the filings waits for the
+next wakeup; an undo that finds the inbox place taken leaves the mail uncommitted in
+its folder and logs an error.
 
 ### Track 7: a smaller prefix
 

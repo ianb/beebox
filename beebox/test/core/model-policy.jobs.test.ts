@@ -44,7 +44,7 @@ void test("an unpinned box gives each kind of job its own tier, on either engine
   const box = await makeTmpBox();
   t.teardown(() => box.cleanup());
   t.check(await answers(box, {}), ["anthropic balanced", "anthropic balanced", "anthropic strong", "anthropic strong", "anthropic strong"]);
-  t.check(await answers(box, { agentEngine: "codex" }), ["openai balanced", "openai balanced", "openai strong", "openai strong", "openai strong"]);
+  t.check(await answers(box, { agentEngine: "codex" }), ["openai strong", "openai strong", "openai strong", "openai strong", "openai strong"]);
 });
 
 void test("the owner's pin wins for every job", async (t) => {
