@@ -55,6 +55,8 @@ interface CardMove {
 
 interface MoveOneParams extends CardMove {
   ctx: CommandContext;
+  /** Write nothing but the card and its attach scope, also when another document links to it (`findOutsideReferrers`). */
+  leaveOthers?: boolean;
 }
 
 /**
@@ -258,6 +260,7 @@ async function rewriteOtherReferrers({
   ctx,
   sourcePath,
   destPath,
+  leaveOthers,
   remap,
 }: MoveOneParams & { remap: Remap }): Promise<{
   extraStaged: string[];
@@ -277,6 +280,7 @@ async function rewriteOtherReferrers({
     const movedFrom = attachDirs !== null && referrerPath.startsWith(attachDirs.to + path.sep)
       ? attachDirs.from + referrerPath.slice(attachDirs.to.length) : null;
     if (movedFrom !== null && referrerPath.endsWith(".tsx")) continue;
+    if (movedFrom === null && leaveOthers === true) continue;
     const updated = await rewriteReferrer(referrerPath, { boxRoot: ctx.boxRoot, remap, movedFrom });
     if (updated === null) continue;
     const relPath = path.relative(ctx.boxRoot, referrerPath);
@@ -366,7 +370,7 @@ export async function moveOne(params: MoveOneParams): Promise<MoveOneResult> {
   reportMove({ ctx, relSourcePath, relDestPath, sourcePath, movedFiles });
 
   const remap = remapForMove({ sourcePath, destPath });
-  const { extraStaged, extraUpdated } = await rewriteOtherReferrers({ ctx, sourcePath, destPath, remap });
+  const { extraStaged, extraUpdated } = await rewriteOtherReferrers({ ...params, remap });
 
   await relocateMovedCardRefs({ ctx, sourcePath, destPath, remap });
 

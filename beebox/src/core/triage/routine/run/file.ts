@@ -57,22 +57,24 @@ interface Written {
   /** The thread card's absolute path before and after the move. */
   sourcePath: string;
   destPath: string;
-  /** The moved card before and after `contains` was added: the only text this step changes. */
-  moved: string;
-  described: string;
+  /** The moved card before and after `contains` was added, the only text this step changes; null when it was not read yet. */
+  written: { moved: string; described: string } | null;
   filesToStage: string[];
 }
 
 /** Takes back this step's own changes; an edit that somebody made since the move goes back with the mail. */
-async function undoFiling(boxRoot: string, { sourcePath, destPath, moved, described, filesToStage }: Written): Promise<void> {
+async function undoFiling(boxRoot: string, { sourcePath, destPath, written, filesToStage }: Written): Promise<void> {
   try {
-    const current = await fs.readFile(destPath, "utf8");
-    if (current === described && described !== moved) await writeFileAtomic(destPath, { content: moved });
-    if (current !== described && current !== moved) {
-      console.warn(`[routine-mail] ${path.relative(boxRoot, destPath)} was edited while its commit was refused; the edit is kept`);
+    if (written !== null) {
+      const { moved, described } = written;
+      const current = await fs.readFile(destPath, "utf8");
+      if (current === described && described !== moved) await writeFileAtomic(destPath, { content: moved });
+      if (current !== described && current !== moved) {
+        console.warn(`[routine-mail] ${path.relative(boxRoot, destPath)} was edited while its commit was refused; the edit is kept`);
+      }
     }
     // The mail first: a busy index can refuse the unstaging too.
-    await moveOne({ ctx: createCollectorContext(boxRoot).ctx, sourcePath: destPath, destPath: sourcePath });
+    await moveOne({ ctx: createCollectorContext(boxRoot).ctx, sourcePath: destPath, destPath: sourcePath, leaveOthers: true });
   } catch (error) {
     // Nothing is overwritten to force the mail back. A person has to look.
     console.error(`[routine-mail] ${path.relative(boxRoot, destPath)} was not committed and could not go back to the inbox:`, error);
@@ -93,10 +95,12 @@ async function fileUnderLock(boxRoot: string, { mail, verdict }: Filing): Promis
   const referrers = await findOutsideReferrers(boxRoot, { sourcePath, destPath });
   if (referrers.length > 0) throw new MailLinkedError(referrers);
   const { ctx } = createCollectorContext(boxRoot);
-  const { filesToStage } = await moveOne({ ctx, sourcePath, destPath });
-  const moved = await fs.readFile(destPath, "utf8");
-  const described = withContains(moved, contains);
+  const { filesToStage } = await moveOne({ ctx, sourcePath, destPath, leaveOthers: true });
+  let written: Written["written"] = null;
   try {
+    const moved = await fs.readFile(destPath, "utf8");
+    const described = withContains(moved, contains);
+    written = { moved, described };
     if (described !== moved) await writeFileAtomic(destPath, { content: described });
     await stageAndCommitPaths(boxRoot, {
       paths: filesToStage,
@@ -104,7 +108,7 @@ async function fileUnderLock(boxRoot: string, { mail, verdict }: Filing): Promis
       trailers: { "Triggered-By": "bbx wakeup", Phase: "routine-mail", Destination: destination.ref, "Judged-By": model },
     });
   } catch (error) {
-    await undoFiling(boxRoot, { sourcePath, destPath, moved, described, filesToStage });
+    await undoFiling(boxRoot, { sourcePath, destPath, written, filesToStage });
     throw error;
   }
   return target;
