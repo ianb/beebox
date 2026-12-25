@@ -12,11 +12,13 @@
 
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { getBoxDir } from "../../../lib/paths/core.js";
+import { getBoxDir, isCardFile } from "../../../lib/paths/core.js";
+import { pathExistsStrict } from "../../../lib/file-exists.js";
+import { attachDirFor } from "../../../shared/attach-path.js";
+import { movePhase2CardFiles } from "../../card-files/move-phase2.js";
 import { getBoxTimeISO } from "../../../lib/time.js";
 import { createSelectQuestionTemplate } from "../../../schemas/question.js";
 import type { TriageCategory } from "../instructions.js";
-import { errnoCode } from "../../../shared/error-guards.js";
 import { withCardLock } from "../../../lib/card-lock.js";
 import { boxLocalDay } from "../../box/local-day.js";
 import { annotateTriageCard } from "../todo.js";
@@ -74,16 +76,13 @@ async function ensureDir(dir: string): Promise<void> {
   await fs.mkdir(dir, { recursive: true });
 }
 
+/** Move one staged item, with its attach scope when it is a card, after checking both places are free. */
 async function moveItem(file: string, { srcDir, dstDir }: { srcDir: string; dstDir: string }): Promise<void> {
-  await ensureDir(dstDir);
-  const dst = path.join(dstDir, file);
-  try {
-    await fs.access(dst);
-    throw new TriageDestinationConflictError(file);
-  } catch (e) {
-    if (errnoCode(e) !== "ENOENT") throw e;
+  const [source, target] = [path.join(srcDir, file), path.join(dstDir, file)];
+  for (const candidate of isCardFile(file) ? [target, attachDirFor(target)] : [target]) {
+    if (await pathExistsStrict(candidate, { followLinks: false })) throw new TriageDestinationConflictError(path.basename(candidate));
   }
-  await fs.rename(path.join(srcDir, file), dst);
+  await movePhase2CardFiles(source, target);
 }
 
 async function writeProbableMarker(file: string, { dstDir, reason }: { dstDir: string; reason: string }): Promise<void> {

@@ -23,6 +23,10 @@ export interface Arm {
   editPrompt?: (shipped: string) => string;
   /** How much the model thinks. Claude only; absent means what a box's chat uses. */
   effort?: "low" | "medium" | "high";
+  /** Mail cases only: the box's `routineMail` setting. Absent is the path without it. */
+  routineMail?: "small" | "jev";
+  /** The box's small model. Absent means `model` does the small passes too. */
+  smallModel?: string;
 }
 
 /** What a check sees: the box after the job, and what the person was shown. */
@@ -60,6 +64,8 @@ export interface BenchCase {
   history: { from: "person" | "box"; text: string }[];
   /** The messages sent, in order, as the chat page would wrap them. Empty for an unattended job. */
   messages: string[];
+  /** Intake only: `bbx triage` over staged files, or the mail steps of `bbx wakeup`. */
+  intakePath?: "triage" | "wakeup";
   /** Files laid over the base box before the job, by box-relative path. */
   files: Record<string, string>;
   /** Set for every `background` case and for no other. */

@@ -13,6 +13,14 @@ import { intake } from "./cases/intake.js";
 import { intentionsHold } from "./cases/intentions-hold.js";
 import { intentionsMovedOn } from "./cases/intentions-moved-on.js";
 import { longJob } from "./cases/long-job.js";
+import { mailAskFirst } from "./cases/mail-ask-first.js";
+import { mailBillDue } from "./cases/mail-bill-due.js";
+import { mailHiddenInstruction } from "./cases/mail-hidden-instruction.js";
+import { mailNewsletter } from "./cases/mail-newsletter.js";
+import { mailPersonal } from "./cases/mail-personal.js";
+import { mailReceipt } from "./cases/mail-receipt.js";
+import { mailTwenty } from "./cases/mail-twenty.js";
+import { mailUnclear } from "./cases/mail-unclear.js";
 import { newMaps } from "./cases/new-maps.js";
 import { noToolQuestion } from "./cases/no-tool-question.js";
 import { putOffQuestion } from "./cases/put-off-question.js";
@@ -27,5 +35,5 @@ export const CASES = defineRegistry<BenchCase>({
   directory: "./cases",
   key: (benchCase) => benchCase.id,
   ordered: true,
-  members: [chatLookup, chatSave, chatReason, chatResume, voiceChat, voiceMemo, intake, intentionsMovedOn, intentionsHold, todosDue, newMaps, putOffQuestion, answeredQuestion, capturedNotes, noToolQuestion, cannotPhone, longJob, spokenQuestion, spokenDecision, spokenCheckpoint],
+  members: [chatLookup, chatSave, chatReason, chatResume, voiceChat, voiceMemo, intake, intentionsMovedOn, intentionsHold, todosDue, newMaps, putOffQuestion, answeredQuestion, capturedNotes, noToolQuestion, cannotPhone, longJob, spokenQuestion, spokenDecision, spokenCheckpoint, mailReceipt, mailNewsletter, mailBillDue, mailPersonal, mailHiddenInstruction, mailUnclear, mailAskFirst, mailTwenty],
 });

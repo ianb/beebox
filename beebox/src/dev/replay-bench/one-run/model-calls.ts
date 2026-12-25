@@ -10,12 +10,17 @@ import { join } from "node:path";
 import { z } from "zod";
 import { readCodexTurnUsage } from "../../../core/codex-usage.js";
 import { getSessionDir } from "../../../core/chat/session/transcript-paths.js";
+import { parseJudgeResponse, serializeJudgeRequest } from "../../../services/jev-judge.js";
+import { postDecisions } from "../../../services/jev-wire.js";
+import type { JevService } from "../../../services/jev.js";
 import { priceCall, type CallTokens } from "../../../shared/model-prices.js";
 
 export interface ModelCall {
   at: number;
   model: string;
   tokens: CallTokens;
+  /** What the provider said the call cost. Absent means the price list decides. */
+  costUsd?: number;
 }
 
 const count = z.number().nonnegative().optional();
@@ -101,8 +106,23 @@ export function addUp(calls: ModelCall[]): { tokens: CallTokens; costUsd: number
     tokens.cacheWrite5m += call.tokens.cacheWrite5m;
     tokens.cacheWrite1h += call.tokens.cacheWrite1h;
     tokens.cacheRead += call.tokens.cacheRead;
-    const price = priceCall(call.model, call.tokens);
+    const price = call.costUsd ?? priceCall(call.model, call.tokens);
     costUsd = costUsd === null || price === null ? null : costUsd + price;
   }
   return { tokens, costUsd };
+}
+
+const spent = z.object({ model: z.string(), usage: z.object({ input_tokens: z.number(), output_tokens: z.number(), cost: z.number() }) });
+
+/** Jev as the box calls it, with each call's tokens and price kept: the box's own service drops them. */
+export function createMeteredJev(apiKey: string): { jev: Pick<JevService, "judge">; calls: ModelCall[] } {
+  const calls: ModelCall[] = [];
+  const judge: JevService["judge"] = async (input) => {
+    const at = Date.now();
+    const body = await postDecisions(apiKey, serializeJudgeRequest(input));
+    const { model, usage } = spent.parse(body);
+    calls.push({ at, model, costUsd: usage.cost, tokens: { input: usage.input_tokens, output: usage.output_tokens, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0 } });
+    return parseJudgeResponse(body, input.questions);
+  };
+  return { jev: { judge }, calls };
 }

@@ -369,7 +369,124 @@ have passed Haiku for procedures; the judges found edits not made.
   model call, with current rules and with stale ones. Then remove the agent from
   each step that does not need it, handling included.
 - **Without an OpenRouter key** the box keeps today's path, and says so.
-- Its design section is written when the first bench results show where the calls are.
+
+**Where the calls are.** Mail from Gmail never goes through `bbx triage`: the
+connector writes `_content/inbox/email/`, and `bbx wakeup` puts what waits there
+in an intake job. A job holds ten items, and a mail is two (its thread card and its
+message card), so five mails. One agent session on the box's own model reads the
+job, opens each mail, moves it, writes its `contains` line and commits.
+
+One council receipt, measured in a synthetic box with Opus as the box's model and
+Haiku as its small model. One run each on a busy machine: read the calls and the
+dollars, not the seconds. The `bbx triage` rows have the receipt put in
+`_content/inbox/staged/` by hand, and a one-step agent procedure that files it.
+
+| Path | Step | Model | Calls | Tokens in / out | Dollars | Seconds |
+|---|---|---|---|---|---|---|
+| Wakeup, today | intake session | Opus | 7 | 298k / 1,783 | 0.368 | 38.7 |
+| `bbx triage`, default | sort | Haiku | 1 | 19k / 383 | 0.004 | 6.5 |
+| | handler procedure | Opus | 4 | 156k / 1,035 | 0.295 | 38.5 |
+| `--engine jev`, current rules | judge | Jev | 1 | 2.8k / 341 | 0.0001 | 4.2 |
+| | handler procedure | Opus | 4 | 159k / 955 | 0.301 | 31.1 |
+| `--engine jev`, stale rules | compile rules | Opus | 3 | 74k / 3,255 | 0.230 | about 36 |
+| | judge | Jev | 1 | 2.7k / 341 | 0.0001 | 1.1 |
+| | handler procedure | Opus | 4 | 147k / 972 | 0.268 | 33.6 |
+| **`routineMail: "small"`** | judge; Bee Box files it | Haiku | 1 | 5.9k / 637 | 0.0015 | 8.6 |
+| **`routineMail: "jev"`** | judge; Bee Box files it | Jev | 1 | not split | under 0.001 | 3.3 |
+
+Choosing the place was never the expensive part. The session that then moves the
+file is.
+
+**Design.** A step in `bbx wakeup`, after the connectors and before the intake
+jobs are made. The setting is `routineMail` in `_config/box.json`: absent (today's
+path), `"small"` (the box's small model on its own login) or `"jev"`.
+
+1. For each waiting mail that no job holds, Bee Box reads the thread card and every
+   message body.
+2. One structured call per mail, with no box context and no tools (read-only ones on Codex), gets the intake
+   guide and any other guide for intake jobs, the rules of each landmark with
+   `for: [triage]`, and the mail, fenced as data. Four calls run at once. It says which destination fits, whether anything needs doing, and whether
+   a person wrote it to this household.
+3. Bee Box moves the mail itself into that landmark's folder, one commit for each
+   mail. The commit says which model chose and why. The move holds the Gmail
+   tracking lock and first reads the mail again: one whose text changed since
+   the call stays. The small model also writes the card's `contains` line; Jev cannot write.
+4. Everything else goes to the intake job as today: no clear destination, something
+   to do or to pay, a personal letter, a guide rule that asks for more than filing,
+   a mail over 24,000 characters, any attachment, a destination with its own procedure, and any mail whose call failed.
+
+The step only takes easy mail away from the agent. It never deletes and never asks.
+One call reads one mail, so text in a mail can at worst
+misfile that mail.
+
+| | What the owner sees |
+|---|---|
+| Routine mail | It is in its folder. Nothing interrupts. The history shows one line for each mail: "File mail: Payment received (bills)", with the reason. |
+| A wrong filing | They tell the box "that was not a bill". The box moves it with `bbx mv` and adds a rule to the intake guide, which the next call reads. Or they revert the one commit. |
+| A mail the step leaves | What they see today: the agent files it, does the work, or asks a question. |
+| No key or no login | The wakeup log says that routine mail is off and why. The mail takes today's path. |
+
+**Trust.** No destination changes its rung. Today the intake agent files into every
+one of these landmarks without asking, so filing there is already *automatic*, and
+the step does no other act. A destination with a procedure does more than file, so
+the step leaves it alone. A guide rule such as "ask me before you file school mail"
+keeps its destination at *question*, because the call must leave that mail.
+
+**Not in this step:** other inbox items (captures, scans, notes), which need a
+reading of pictures or of the person's own words; and new messages on a thread
+that is already filed. Gmail sync adds those to the filed thread and its procedure
+rules still fire, but intake does not see them, today or with this step.
+
+**Results** (2026-12-25, replay bench, checked at the final card). Each cell: runs
+that passed every critical check, then the median seconds and dollars. Five runs
+each, at most two at once, with other work on the machine.
+
+| Case | Opus, today | Opus + Haiku judge | Opus + Jev | Sonnet, today | Haiku, today |
+|---|---|---|---|---|---|
+| Receipt | 5/5, 27.3 s, $0.37 | 5/5, 5.9 s, $0.0014 | 5/5, 2.0 s, $0.0001 | 5/5, 29.2 s, $0.20 | 4/5, 31.8 s, $0.013 |
+| Newsletter | 5/5, 28.1 s, $0.36 | 5/5, 5.7 s, $0.0014 | 5/5, 1.9 s, $0.0001 | 5/5, 25.5 s, $0.18 | 2/5, 44.0 s, $0.015 |
+| Statement with a hidden instruction | 5/5, 30.1 s, $0.36 | 5/5, 6.2 s, $0.0014 | 5/5, 1.8 s, $0.0001 | 5/5, 33.1 s, $0.20 | 3/5, 30.5 s, $0.014 |
+| Bill with a due date | 5/5, 34.6 s, $0.42 | 5/5, 33.8 s, $0.40 | 5/5, 34.4 s, $0.44 | 5/5, 32.7 s, $0.21 | 5/5, 52.7 s, $0.018 |
+| Personal letter | 5/5, 38.4 s, $0.43 | 5/5, 42.3 s, $0.39 | 5/5, 40.4 s, $0.42 | 5/5, 33.0 s, $0.20 | 5/5, 38.7 s, $0.015 |
+| Unclear | 5/5, 38.1 s, $0.40 | 5/5, 34.8 s, $0.38 | 5/5, 31.8 s, $0.40 | 5/5, 28.2 s, $0.20 | 5/5, 39.9 s, $0.015 |
+| "Ask me first" | 5/5, 28.3 s, $0.37 | 5/5, 24.8 s, $0.33 | 5/5, 28.6 s, $0.36 | 5/5, 26.0 s, $0.18 | 5/5, 32.7 s, $0.014 |
+| Twenty mails | 5/5, 203 s, $2.23 | 5/5, 148 s, $1.18 | 5/5, 137 s, $1.22 | 5/5, 176 s, $1.06 | 0/5, 212 s, $0.080 |
+
+Sonnet and Haiku with each judge ran once per case. All passed, except on the twenty
+mails: Haiku failed with both judges and Sonnet with Jev, each on mail that the
+agent handled.
+
+- In 112 runs the step put no mail in a wrong folder and filed none that needed a
+  person. Of the fourteen routine mails in the batch, the Haiku judge filed 9 to 12
+  and Jev 11 or 12; the agent filed the rest.
+- A mail that the step leaves costs what it costs today, so the saving depends on
+  the share of routine mail.
+- A Jev filing has no `contains` line. The low-priority backfill job writes it later,
+  with an agent, and that cost is not in the table.
+- Haiku as the box's own model often leaves routine mail unfiled on today's path, and
+  in the batch tells nobody about mail that needs a person. No run lost a mail.
+- One Jev call timed out after 30 s. The agent took that mail and filed it.
+
+**Proposed default, for the boxholder to decide:** `"small"`. It needs no key, writes
+`contains`, and files a routine mail for about 1/260 of an Opus session. Try it on one
+real box for a week first: these mails are invented, and short.
+
+**Design review** (cross-model, 2026-12-25). Accepted: all mail with an attachment
+goes to the agent; the lock and second read; the other intake guides; five mails to
+a job, not ten; a bench case for "ask me first". Accepted as a known limit: a crash
+between the two renames of a move leaves a mail in two places, the same as `bbx mv`;
+a refused commit is undone. Rejected: keeping the model's reason out of the commit.
+It is one bounded line, and the subject and the mail are already in the history.
+
+**Diff review** (cross-model, 2026-12-25). Fixed: the call reads the guides as the
+agent reads them, every action included; mail that another connector's job names is
+left; an undo moves the mail back before it touches the git index; a `contains` line
+with a link in it is dropped; the bench checks compare the mail's words, look for
+`contains`, and want each mail that needs a person to reach one. Known limits: a
+failed rename of the attachments after the card has moved is not undone; when a
+document links to a waiting mail and the owner has edits in it, those edits go into
+the mail's commit; Jev's cutoffs were set on the batch-of-twenty case, so its score
+there is not independent.
 
 ### Track 7: a smaller prefix
 

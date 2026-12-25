@@ -53,6 +53,12 @@ export interface BoxConfig {
    */
   smallModel?: string;
   /**
+   * Who files routine mail before the intake agent sees it: the small model on
+   * the box's own login, or Jev with the box's OpenRouter key. Missing means
+   * nobody, so the agent takes all of it (`docs/triage.md`, "Routine mail").
+   */
+  routineMail?: "small" | "jev";
+  /**
    * OpenRouter models the owner added in admin. The only way one becomes
    * selectable: they bill per use, and holding an `openrouter` key enables
    * nothing for chat on its own (`plan:openrouter-chat-models`).
@@ -254,6 +260,15 @@ export async function loadAgentEngine(boxRoot: string): Promise<AgentEngine> {
   if (engine === undefined) return "claude";
   if (!isAgentEngine(engine)) throw new InvalidAgentEngineError(engine);
   return engine;
+}
+
+/** The routine-mail judge the box chose, or null. A value that names none is reported and ignored. */
+export async function loadRoutineMail(boxRoot: string): Promise<"small" | "jev" | null> {
+  const value: unknown = (await loadBoxConfig(boxRoot)).routineMail;
+  if (value === undefined) return null;
+  if (value === "small" || value === "jev") return value;
+  console.warn(`Box config routineMail ${JSON.stringify(value)} is not "small" or "jev" — ignoring it.`);
+  return null;
 }
 
 /** Why a `plugins` entry activates nothing; worded by `describeInvalidPluginEntries` (`core/plugins/active.ts`). */

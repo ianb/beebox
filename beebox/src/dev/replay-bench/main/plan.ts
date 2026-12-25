@@ -133,6 +133,7 @@ export async function planRuns(args: string[], stamp: string): Promise<RunPlan> 
       const arm = ARMS.find((candidate) => candidate.id === armId);
       if (arm === undefined) continue;
       if (isUnattended(benchCase.jobType) && (arm.editPrompt !== undefined || arm.effort !== undefined)) skipped.push(`${benchCase.id} on ${arm.id}: ${benchCase.jobType} has no chat to change`);
+      else if (benchCase.intakePath !== "wakeup" && arm.routineMail !== undefined) skipped.push(`${benchCase.id} on ${arm.id}: no mail waits, so it is the same as ${arm.id.split("+")[0] ?? arm.id}`);
       else once.push({ benchCase, arm });
     }
   }

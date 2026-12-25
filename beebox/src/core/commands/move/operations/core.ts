@@ -14,18 +14,18 @@
 
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { CommandContext } from "../../command-types.js";
-import { attachDirFor } from "../../../shared/attach-path.js";
-import { isCardFile } from "../../../lib/paths/core.js";
-import { listBoxCardFiles, listBoxMarkdownFilesWithInstructions, listBoxViewFiles } from "../../list-cards.js";
+import type { CommandContext } from "../../../command-types.js";
+import { attachDirFor } from "../../../../shared/attach-path.js";
+import { isCardFile } from "../../../../lib/paths/core.js";
+import { listBoxCardFiles, listBoxMarkdownFilesWithInstructions, listBoxViewFiles } from "../../../list-cards.js";
 import { withMentions } from "./mentions.js";
 import {
   rewriteReferrerRefs,
   rewriteMovedCardRefs,
   rewriteViewRefs,
   type Remap,
-} from "../../rewrite-card-refs/core.js";
-import { inNewDestination, movePhase2CardFiles } from "../../card-files/move-phase2.js";
+} from "../../../rewrite-card-refs/core.js";
+import { inNewDestination, movePhase2CardFiles } from "../../../card-files/move-phase2.js";
 
 export interface MoveOneResult {
   from: string;

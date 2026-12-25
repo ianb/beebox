@@ -12,6 +12,7 @@ import { promisify } from "node:util";
 import { z } from "zod";
 import { symlinkClaudeMemory } from "../../../../core/box/structure/core.js";
 import { removeTempCwdTranscripts } from "../../../../core/chat/session/transcript-paths.js";
+import { generateDocs } from "../../../../core/docs-gen/generate/core.js";
 import { runTriage } from "../../../../core/triage/run/core.js";
 import { errnoCode } from "../../../../shared/error-guards.js";
 import { ARMS } from "../../arms.js";
@@ -21,8 +22,9 @@ import type { Arm, BenchCase } from "../../types.js";
 import { loadRecordedCases } from "../../recorded/cases.js";
 import { assertBenchBox } from "../../work-dir.js";
 import { dropNamedTiers, runBackgroundJob } from "./background-job.js";
+import { runMailJob } from "./mail-job.js";
 import { runChatJob, type SentTurn } from "../chat-job.js";
-import { claudeCalls, codexTurns, transcriptFiles } from "../model-calls.js";
+import { claudeCalls, codexTurns, transcriptFiles, type ModelCall } from "../model-calls.js";
 import { measureRun, type RunMeasures } from "../record.js";
 
 const looseObject = z.record(z.string(), z.unknown());
@@ -121,8 +123,11 @@ async function prepareBox(boxRoot: string, { benchCase, arm }: { benchCase: Benc
   if (typeof background?.procedure === "string") await dropNamedTiers(boxRoot, background.procedure);
   await layFiles(boxRoot, benchCase.files);
   // Intake picks the small model and chat the box's own; an arm means both.
-  await editJson(join(boxRoot, "_config", "box.json"), (config) => ({ ...config, agentEngine: arm.engine, agentModel: arm.model, smallModel: arm.model }));
+  await editJson(join(boxRoot, "_config", "box.json"), (config) => ({ ...config, agentEngine: arm.engine, agentModel: arm.model, smallModel: arm.smallModel ?? arm.model, ...(arm.routineMail === undefined ? {} : { routineMail: arm.routineMail }) }));
   await symlinkClaudeMemory(boxRoot);
+  // A mail case can change the guide or the landmarks, which the intake agent reads compiled.
+  // Forced, because `backdate` hides the change from the cache.
+  if (benchCase.intakePath === "wakeup") await generateDocs(boxRoot, { force: true, commit: false });
   await commitAsBench(boxRoot, "Settings");
   await backdate(boxRoot, benchCase.at);
   return (await git(boxRoot, ["rev-parse", "HEAD"])).trim();
@@ -138,8 +143,8 @@ async function runIntakeJob(boxRoot: string): Promise<SentTurn[]> {
   return [{ message: "", sentAt, settledMs, events: [] }];
 }
 
-async function sendJob({ boxRoot, evidenceDir }: RunJob, { benchCase, arm }: { benchCase: BenchCase; arm: Arm }): Promise<SentTurn[]> {
-  if (benchCase.jobType === "intake") return runIntakeJob(boxRoot);
+async function sendJob({ boxRoot, evidenceDir }: RunJob, { benchCase, arm, jevCalls }: { benchCase: BenchCase; arm: Arm; jevCalls: ModelCall[] }): Promise<SentTurn[]> {
+  if (benchCase.jobType === "intake") return benchCase.intakePath === "wakeup" ? runMailJob(boxRoot, { arm, jevCalls }) : runIntakeJob(boxRoot);
   if (benchCase.background !== undefined) return runBackgroundJob(boxRoot, { procedure: benchCase.background.procedure, logFile: join(evidenceDir, "job.log") });
   return runChatJob(boxRoot, { benchCase, arm });
 }
@@ -153,10 +158,12 @@ async function runJob(job: RunJob): Promise<RunMeasures> {
   const baseCommit = await prepareBox(boxRoot, { benchCase, arm });
   const chatDir = join(boxRoot, benchCase.send?.contextDir ?? "");
   try {
-    const sent = await sendJob(job, { benchCase, arm });
+    const jevCalls: ModelCall[] = [];
+    const sent = await sendJob(job, { benchCase, arm, jevCalls });
     const callsAreTurns = arm.engine === "codex";
-    const calls = callsAreTurns ? await codexTurns(boxRoot) : await claudeCalls(chatDir);
+    const calls = [...jevCalls, ...(callsAreTurns ? await codexTurns(boxRoot) : await claudeCalls(chatDir))];
     if (calls.length === 0) throw new NoModelCallError();
+    await writeFile(join(job.evidenceDir, "calls.json"), JSON.stringify(calls.toSorted((a, b) => a.at - b.at), null, 1));
     await writeFile(join(job.evidenceDir, "events.json"), JSON.stringify(sent, null, 1));
     return await measureRun({ benchCase, outcome: { boxRoot, baseCommit }, sent, calls, callsAreTurns });
   } finally {
