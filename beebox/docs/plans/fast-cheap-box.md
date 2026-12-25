@@ -329,9 +329,81 @@ probes, not results. Dollars are list prices.
   made the right edit in all six of its saving runs and left three uncommitted.
   Reactor batches are already covered by `ensureAgentCommitted`; chat is not. It
   may also save every model a call, and the answer need not wait for the commit.
-- **To settle in its design:** which changed files belong to this turn when two
-  chats or a person edit at once; what the person sees when validation fails
-  after the answer; whether the prompt then stops asking the agent to commit.
+- **Evidence for the shape:** 40 haiku runs on 2026-12-25 left 12 uncommitted. In all
+  twelve the leftover was one card changed with `Edit`; no shell command had changed a file.
+- **Result:** with the final code, 40 more haiku runs of the same four jobs left none
+  uncommitted; in nine of them the agent never committed and Bee Box did.
+
+**Situations.**
+
+- When I ask for a filter on this week's list and put the phone down, I want it
+  kept, so I never learn what a commit is.
+- When I am half way through writing in a file and a chat touches it too, I do **not**
+  want my half-written text saved under the chat's name.
+
+**Which files are this turn's.** Claude Code reports each `Edit` and `Write` with the
+file's full text before it. The chat keeps, per path, a hash of the text before and
+after each of its own edits. At the end of the turn a file is committed only if the
+**whole** difference between `HEAD` and the disk is this chat's edits: the disk holds
+the last "after", and an unbroken chain of edits leads back to the text in `HEAD`.
+A different text staged by someone, or a changed file mode, also breaks the proof.
+This needs no guess about who else is active.
+
+| Meanwhile | Result |
+|---|---|
+| The person, a sync or another chat changed a different file | not looked at, not staged |
+| Any of them, or a subagent, changed the same file, before, between or after | the chain is broken: left, with a note |
+| The agent committed it, or someone's commit took it in | nothing to do |
+| Changed by a shell command only | not this chat's by any proof: left as today. `bbx chat whats-changed` lists it and housekeeping sweeps it when no chat is open |
+| Edited, then moved or deleted by a command | left, with a note; half a move is worse than none |
+| Ignored by git (`_content/incoming/`), or outside the box | nothing to do; it is not in git until it is filed |
+| Codex or pi, which report no text before an edit | as today |
+
+**Background subagent.** Its edits carry its own mark and are not this turn's, live or
+finished. It is told to commit what it builds, and the parent to check the result.
+The parent's own files are still committed while it runs.
+
+**When.** After the page has its "done", so neither the answer nor "done" waits. If a
+queued message opens the next turn at once, the check waits for that turn's end, so
+Bee Box does not hold git's index while the agent works. What a stopped or failed turn
+changed is never committed, not even under a later edit; it is left, with a note.
+
+**The commit.** One commit of exactly those paths through `stageAndCommitPaths` under
+the box git lock, with the box's normal hooks. Subject: `Chat: update
+Errands_This_Week.doc.card` (or `Chat: update 3 files`). The body says the agent made
+the change and Bee Box committed it. Trailers: `Commit-Source: chat-fallback`,
+`Session: <id>`, as a procedure's fallback commit has.
+
+**When the commit is refused** (an invalid card), all of the turn's files stay on disk,
+unstaged. The person sees the answer they were given and the card as it now is. There
+is no alert, so for the person this is silent until they write again. Nothing is lost.
+
+**What the agent is told.** Nothing about a commit that worked. A file that was left is
+named once, with the reason, in an `<uncommitted>` element in the snapshot of the first
+turn that opens after the check, like the run-ended note. A file that also holds someone
+else's change is named as such, and the agent is told to leave it to them. Bee Box tries
+a named file again only after the agent edits it again, and by the same proof. The list
+lives in the chat's turn marker, so it outlasts a restart. A path that is clean by then
+is not named.
+
+**Trust.** Automatic, as every agent commit is. It adds no act the prompt does not
+already ask of the agent, and history can undo it. The prompt keeps asking.
+
+**Known limits.** The proof is read just before `git add`, under a lock only Bee Box's
+own writers take. Someone who saves the same file in the tenth of a second after it is
+committed with it; no text is lost. A person who told the chat not to commit is
+overruled. A restart between the edit and the end of the turn loses the record. A run
+that dies in a chat's very first turn leaves a line in the server log and no note,
+because the chat has no turn marker yet.
+
+**Review (codex gpt-6.2-sol, 2026-12-25).** Taken: subagent edits cut from the first
+version; notes about a mixed file no longer ask for a commit; the note goes to the first
+turn after the check, not "the next"; the refusal is called silent. Not taken: building
+the commit from exact blobs with a new mechanism, because the window is about a tenth of
+a second and nothing is lost in it; `Edit` only, because new cards come from `Write` and
+carry the same proof. Two rounds on the code found ordering faults, now fixed. One
+is accepted: a person undoes the chat's edit, the next queued turn makes the same edit
+again and is stopped, and a third turn's edit on top is then committed with it.
 
 ## Could this be simpler?
 
@@ -357,6 +429,8 @@ None. The held-out sets are described under Open design questions.
 | The opening line claims a result that then fails | bench check | prompt forbids it | silent; the bench counts it |
 | Bench run edits a real box | planned | only boxes it made; refuses others | clear |
 | A replayed request reaches the outside world | planned | no credentials, no remotes, fake notify | clear: a check |
+| A chat's leftover commit takes in someone else's text | yes | the chain of edits must reach `HEAD` | clear: left, and the agent is told |
+| A leftover card is invalid | yes | the box's hook refuses; files unstaged | clear to the agent at its next turn; the person is not alerted |
 | The judge prefers longer answers | judge test | order swapped, arms hidden, planted faults | reported on the page |
 
 ## Agent-flow / user-flow edge cases

@@ -29,7 +29,7 @@ import {
   assertDrainHeld, captureAssignedSessionId, notifyAssigned, drainSessionQueue, deleteSessionFile,
   loadCurrentModel, loadSessionId, saveCurrentModel,
 } from "../state.js";
-import { pumpSessionRun } from "./consume.js"; import { createTurnRecorder, type TurnRecorder } from "./turn-record.js";
+import { pumpSessionRun } from "./consume.js"; import { createTurnRecorder, type TurnRecorder } from "./turn-record.js"; import { createLeftovers, type Leftovers } from "./leftovers.js";
 import { resolveSessionModel } from "../model.js";
 import { preflightChatBackend } from "../../../agent/auth-preflight.js";
 import { sendReadiness } from "./start-refusal.js";
@@ -63,7 +63,7 @@ export class ChatSession extends EventEmitter {
   private messageQueue: ChatSendInput[] = []; private preparingTurn = false; private draining: ChatSendInput[] | null = null;
   private readonly opening = new Set<Promise<unknown>>(); // sends opening a turn; see `whenStarted`
   private readonly liveTasks: ReturnType<typeof createLiveTasks>;
-  private maintenancePaused = false; private readonly turns: TurnRecorder;
+  private maintenancePaused = false; private readonly turns: TurnRecorder; private readonly leftovers: Leftovers;
   private readonly options: ChatSessionOptions;
   private readonly sessionFile: string | null;
   private modelFile: string | null;
@@ -92,7 +92,7 @@ export class ChatSession extends EventEmitter {
     options = options ?? {};
     this.boxRoot = boxRoot;
     this.options = options;
-    this.liveTasks = createLiveTasks(options.now ?? Date.now, { boxRoot, sessionId: () => this.sessionId }); this.turns = createTurnRecorder({ boxRoot, sessionId: () => this.sessionId, now: options.now ?? Date.now });
+    this.liveTasks = createLiveTasks(options.now ?? Date.now, { boxRoot, sessionId: () => this.sessionId }); this.turns = createTurnRecorder({ boxRoot, sessionId: () => this.sessionId, now: options.now ?? Date.now }); this.leftovers = createLeftovers({ boxRoot, sessionId: () => this.sessionId });
     this.coined = createCoinedRunState(options);
     this.sessionFile = options.sessionFile === undefined ? DEFAULT_SESSION_FILE : options.sessionFile;
     this.modelFile = options.modelFile ?? null;
@@ -230,7 +230,7 @@ export class ChatSession extends EventEmitter {
       durability: this.durability,
       boxRoot: this.boxRoot, model: this.resolvedModel, turns: this.turns, onContext: this.options.onContext,
       getSessionId: () => this.sessionId,
-      noteRunMessage: () => { this.liveTasks.noteRunMessage(); },
+      noteRunMessage: () => { this.liveTasks.noteRunMessage(); }, leftovers: this.leftovers, isQuiet: () => this.messageQueue.length === 0 && this.draining === null && this.opening.size === 0, isMidTurn: () => lifecycleBusy(this.state),
       recordTurnMarker: (sessionId) => recordTurnMarkerForSession(this.boxRoot, sessionId),
       handleMessage: (msg) => this.handleMessage(msg),
       isStopping: () => this.state.phase === "stopping",
@@ -441,7 +441,8 @@ export class ChatSession extends EventEmitter {
     return loadSessionHistory(this.boxRoot, { sessionId: this.sessionId, slice, fresh: opts?.fresh ?? false });
   }
 
-  getSessionId(): string | null { return this.sessionId; }
+  /** `whenLeftoversSettled`: no commit of a finished turn's leftover files is under way (`./leftovers.ts`). */
+  getSessionId(): string | null { return this.sessionId; } whenLeftoversSettled(): Promise<void> { return this.leftovers.settled(); }
 
   isRunning(): boolean { return this.liveRun() !== null; }
 
