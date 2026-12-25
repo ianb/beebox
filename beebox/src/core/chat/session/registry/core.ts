@@ -94,10 +94,10 @@ export class ChatSessionRegistry extends EventEmitter {
       this.pending.delete(session);
       this.pendingPins.delete(session);
     },
-    endCondense: (sessionId) => this.condenser.forget(sessionId),
+    endCondense: (sessionId) => this.condenser.end(sessionId),
   });
   /** Outside `entries`, which are gone long before a chat has been quiet for 50 minutes. */
-  private readonly condenser: QuietChatCondenser;
+  readonly condenser: QuietChatCondenser;
 
   constructor(boxRoot: string, options?: ChatSessionRegistryOptions) {
     super();
@@ -470,7 +470,6 @@ export class ChatSessionRegistry extends EventEmitter {
    * cleanup timer and tests (with an injected `now`) share one code path.
    */
   sweepIdle(): void {
-    // First: an entry this sweep evicts has a process that is still closing.
     this.condenser.sweep();
     evictIdleEntries(this.entries, this.now() - this.idleTimeoutMs);
     sweepExpiredReservations({ store: this.reservations, backend: this.backend });

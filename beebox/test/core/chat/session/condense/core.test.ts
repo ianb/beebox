@@ -16,7 +16,7 @@ import { dirname, join } from "node:path";
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { ChatSessionRegistry } from "../../../../../src/core/chat/session/registry/core.js";
 import { getSessionLogPath } from "../../../../../src/core/chat/session/transcript-paths.js";
-import { createFakeChatBackend, type FakeChatBackendRun } from "../../../../../src/services/claude-chat/core.js";
+import { createFakeChatBackend, type FakeChatBackend, type FakeChatBackendRun } from "../../../../../src/services/claude-chat/core.js";
 import type { CompactionOutcome } from "../../../../../src/services/claude-chat-types.js";
 import { plainTestPrompt } from "../../../../helpers/chat-session-spawner-helpers.js";
 import { consoleLines } from "../../../../helpers/console-lines.js";
@@ -44,7 +44,6 @@ function modelCall(): SDKMessage {
 /** A registry with one large chat, its turn just over and its transcript on disk. */
 async function quietChat(t: { teardown: (fn: () => Promise<void>) => void }) {
   const box = await makeTmpBox();
-  t.teardown(() => box.cleanup());
   const transcript = getSessionLogPath(box.root, ID);
   await mkdir(dirname(transcript), { recursive: true });
   await writeFile(transcript, "{}\n");
@@ -56,6 +55,7 @@ async function quietChat(t: { teardown: (fn: () => Promise<void>) => void }) {
   t.teardown(async () => {
     for (const compaction of backend.compactions) compaction.finish(STOPPED);
     await registry.shutdown();
+    await box.cleanup();
   });
   /** The next run the backend opens, answered. */
   const answer = async (run: FakeChatBackendRun | undefined): Promise<void> => {
@@ -105,9 +105,11 @@ void test("a chat with a live background task is left alone", async (t) => {
   await eventually(() => registry.peek(ID)?.isWorkingInBackground() === true, { label: "the task is live" });
   sweepAt(11);
   sweepAt(51);
-  // Waits for a condense, had one started.
-  await registry.shutdown();
+  // Waits for a condense, had one started; it always loads the engine first.
+  await registry.condenser.endAll();
   t.check(loads.count, 0);
+  backend.runs[0]?.emitBackgroundTasks([]);
+  await eventually(() => registry.peek(ID)?.isWorkingInBackground() === false, { label: "the task is over" });
 });
 
 void test("a deleted chat is left alone", async (t) => {
@@ -139,24 +141,63 @@ void test("messages sent while the condense closes wait for its exit, then arriv
   t.check({ first: sentTo(backend.runs[0]), next: sentTo(backend.runs[1]), runs: backend.runs.length }, { first: ["first"], next: ["second", "third"], runs: 2 });
 });
 
-void test("a message sent while the condense is still opening means it never starts", async (t) => {
+/** Hold the condense at its first engine load. The chat's own run loads after it. */
+function holdOpening(backend: FakeChatBackend): { opening: () => boolean; open: () => void } {
+  let release: (() => void) | null = null;
+  backend.load = () => (release !== null ? Promise.resolve() : new Promise<void>((resolve) => { release = resolve; }));
+  return { opening: () => release !== null, open: () => { release?.(); } };
+}
+
+void test("a message sent while the condense is still opening does not wait for it", async (t) => {
   const { registry, backend, sweepAt } = await quietChat(t);
-  // Hold the condense at its first load; the chat's own run loads after it.
-  let open = (): void => {};
-  let opening = false;
-  backend.load = () => {
-    if (opening) return Promise.resolve();
-    opening = true;
-    return new Promise<void>((resolve) => { open = resolve; });
-  };
+  const { opening, open } = holdOpening(backend);
   sweepAt(11);
   sweepAt(51);
-  await eventually(() => opening, { label: "the condense is opening" });
-  const sent = registry.getOrCreate(ID).send("second");
-  await eventually(() => registry.getOrCreate(ID).isBusy(), { label: "the message is taken" });
+  await eventually(opening, { label: "the condense is opening" });
+  t.check(await registry.getOrCreate(ID).send("second"), true);
   open();
-  t.check(await sent, true);
+  await registry.shutdown();
   t.check({ next: sentTo(backend.runs[1]), compactions: backend.compactions.length }, { next: ["second"], compactions: 0 });
+});
+
+void test("a condense whose cache expired while it was opening does not start", async (t) => {
+  const { registry, backend, sweepAt } = await quietChat(t);
+  const { opening, open } = holdOpening(backend);
+  const warnings = consoleLines(t, "warn");
+  sweepAt(11);
+  sweepAt(55);
+  await eventually(opening, { label: "the condense is opening" });
+  // The machine slept.
+  sweepAt(90);
+  open();
+  const lines: string[] = [];
+  await eventually(() => { lines.push(...warnings()); return lines.length > 0; }, { label: "the skip is logged" });
+  await registry.shutdown();
+  t.check(lines, [`[ChatCondense] ${ID} was not condensed and keeps its full memory: its cache expired while the condense was prepared`]);
+  t.check(backend.compactions, []);
+});
+
+void test("a chat whose last process has not ended is left alone", async (t) => {
+  const { registry, backend, sweepAt, loads } = await quietChat(t);
+  const run = backend.runs[0];
+  const exit = run?.close.bind(run);
+  // The idle sweep drops the entry, but its process hangs on the way out.
+  if (run !== undefined) { run.close = () => Promise.resolve(); run.abort = () => Promise.resolve(); }
+  sweepAt(11);
+  t.check(registry.peek(ID), null);
+  sweepAt(51);
+  await registry.condenser.endAll();
+  t.check(loads.count, 0);
+  await exit?.();
+});
+
+void test("a chat used again starts a new wait, even if that turn never reached the model", async (t) => {
+  const { registry, sweepAt } = await quietChat(t);
+  t.check(registry.condenser.hasWork(), true);
+  sweepAt(11);
+  sweepAt(38);
+  await registry.getOrCreate(ID).send("second");
+  t.check(registry.condenser.hasWork(), false);
 });
 
 void test("deleting a chat stops its condense and waits for the process", async (t) => {

@@ -76,17 +76,17 @@ export interface ChatRunPumpHost {
   log: (label: string, msg: string) => void;
 }
 
-function reportContext(msg: ChatBackendMessage, host: ChatRunPumpHost): void {
+function reportContext(msg: ChatBackendMessage, { run, host }: { run: ChatBackendRun; host: ChatRunPumpHost }): void {
   const sessionId = host.getSessionId();
   const size = contextAfter(msg);
-  if (sessionId !== null && size !== null) host.onContext?.(sessionId, { size, model: host.model });
+  if (sessionId !== null && size !== null) host.onContext?.(sessionId, { size, model: host.model, isOpen: () => !run.closed });
 }
 
 /** Wire one `ChatSession` run's message stream through its host. */
 export function pumpSessionRun(run: ChatBackendRun, host: ChatRunPumpHost): Promise<void> {
   return pumpChatRun({
     run,
-    adapt: (msg) => { host.noteRunMessage(); host.turns.observe(msg); reportContext(msg, host); return adaptBackendMessage(msg, { model: host.model }); },
+    adapt: (msg) => { host.noteRunMessage(); host.turns.observe(msg); reportContext(msg, { run, host }); return adaptBackendMessage(msg, { model: host.model }); },
     onMessage: async (msg) => {
       host.durability.observe(msg);
       // Hold `result` until the transcript is flushed: consumers refetch history

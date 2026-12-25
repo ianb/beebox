@@ -15,6 +15,7 @@ import { readTranscriptLines } from "./session-lines.js";
 import { contentBlocks, parseJsonlLine } from "./session-jsonl.js";
 import {
   extractSnippet,
+  isCompactCommand,
   isCompactionSummary,
   isPlumbingMessage,
   parseSelfNote,
@@ -31,7 +32,7 @@ export function userTurnText(blocks: Array<Record<string, unknown>>): string | n
   const textBlocks = blocks.filter((b) => b.type === "text" && b.text && String(b.text).trim());
   if (textBlocks.length === 0) return null;
   const text = textBlocks.map((b) => String(b.text || "")).join("\n").trim();
-  if (isPlumbingMessage(text) || isCompactionSummary(text)) return null;
+  if (isPlumbingMessage(text) || isCompactionSummary(text) || isCompactCommand(text)) return null;
   if (parseSelfNote(text)) return null;
   return text;
 }

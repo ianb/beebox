@@ -19,7 +19,7 @@ export function createRegistryCondenser({ entries, deletion, ...opts }: {
     ...opts,
     inUse: (sessionId) => {
       const entry = entries.get(sessionId);
-      return deletion.isBlocked(sessionId) || (entry !== undefined && (isHeld(entry) || entry.session.isRunning()));
+      return deletion.isBlocked(sessionId) || (entry !== undefined && isHeld(entry));
     },
   });
 }

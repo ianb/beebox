@@ -12,6 +12,14 @@ export interface ContextSize {
   shortCache: boolean;
 }
 
+/** What a run reports each time the model was called, or its session compacted. */
+export interface ContextReport {
+  size: ContextSize;
+  model: string | null;
+  /** False once the run's process has ended. */
+  isOpen: () => boolean;
+}
+
 /** The context as this message leaves it, or null when the message does not say. Only Claude's messages do. */
 export function contextAfter(msg: ChatBackendMessage): ContextSize | null {
   if ("provider" in msg) return null;

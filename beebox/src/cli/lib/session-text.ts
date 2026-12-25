@@ -28,6 +28,11 @@ export function isCompactionSummary(text: string): boolean {
   return text.trimStart().startsWith(COMPACTION_PREFIX);
 }
 
+/** The two lines Claude Code writes as the user when a session is compacted by command, as a condensed quiet chat is. */
+export function isCompactCommand(text: string): boolean {
+  return /^\s*(?:<command-name>\/compact<\/command-name>|<local-command-stdout>Compacted\b)/.test(text);
+}
+
 // Self-note parsing lives in `shared/self-note.ts` (shared with the frontend
 // chat renderer). Re-exported here so callers of `cli/lib/session` — which
 // itself re-exports from this module — keep their imports.

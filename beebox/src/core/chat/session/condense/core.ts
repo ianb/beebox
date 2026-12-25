@@ -18,11 +18,14 @@ import type { ChatBackend } from "../../../../services/claude-chat-types.js";
 import { errorMessage } from "../../../../shared/error-guards.js";
 import { makeLog } from "../log.js";
 import type { ChatSessionOptions } from "../options.js";
-import type { ContextSize } from "../context-size.js";
-import { condenseDue, type QuietChat } from "./due.js";
+import type { ContextReport } from "../context-size.js";
+import { CONDENSE_BEFORE_MS, CONDENSE_MIN_TOKENS, condenseDue, type QuietChat } from "./due.js";
 import { condenseChat } from "./run.js";
 
 const log = makeLog("ChatCondense");
+
+/** A run's process can outlast its registry entry, so the chat's own last run says whether it has ended. */
+type TrackedChat = QuietChat & Pick<ContextReport, "isOpen">;
 
 interface Running {
   sessionId: string;
@@ -32,14 +35,14 @@ interface Running {
 }
 
 export class QuietChatCondenser {
-  private readonly chats = new Map<string, QuietChat>();
+  private readonly chats = new Map<string, TrackedChat>();
   private running: Running | null = null;
   private readonly opts: {
     boxRoot: string;
     backend: ChatBackend;
     now: () => number;
     sessionOptions: (sessionId: string) => ChatSessionOptions;
-    /** Something runs, waits on, or is deleting this chat. */
+    /** Something waits on this chat, works in it, or is deleting it. */
     inUse: (sessionId: string) => boolean;
   };
 
@@ -48,15 +51,16 @@ export class QuietChatCondenser {
   }
 
   /** The chat called its model, or was compacted, just now. */
-  note(sessionId: string, { size, model }: { size: ContextSize; model: string | null }): void {
-    this.chats.set(sessionId, { ...size, model, lastCallAt: this.opts.now() });
+  note(sessionId: string, { size, model, isOpen }: ContextReport): void {
+    if (size.contextTokens < CONDENSE_MIN_TOKENS) this.chats.delete(sessionId);
+    else this.chats.set(sessionId, { ...size, model, isOpen, lastCallAt: this.opts.now() });
   }
 
   /** Start condensing the chat that has waited longest, if one is due. */
   sweep(): void {
-    const due: [string, QuietChat][] = [];
+    const due: [string, TrackedChat][] = [];
     for (const [sessionId, chat] of this.chats) {
-      const verdict = condenseDue(chat, { now: this.opts.now(), inUse: this.opts.inUse(sessionId) });
+      const verdict = condenseDue(chat, { now: this.opts.now(), inUse: chat.isOpen() || this.opts.inUse(sessionId) });
       if (verdict.due) {
         due.push([sessionId, chat]);
       } else if (verdict.reason !== "recent" && verdict.reason !== "in-use") {
@@ -68,12 +72,13 @@ export class QuietChatCondenser {
     if (next !== undefined && this.running === null && this.opts.backend.compact !== undefined) this.start(...next);
   }
 
-  private start(sessionId: string, { model }: QuietChat): void {
+  private start(sessionId: string, { model, lastCallAt }: TrackedChat): void {
     // One attempt for each quiet spell; the chat's next turn notes it again.
     this.chats.delete(sessionId);
-    const { boxRoot, backend, sessionOptions } = this.opts;
+    const { boxRoot, backend, sessionOptions, now } = this.opts;
     const stop = new AbortController();
-    const ended = condenseChat({ boxRoot, backend, sessionOptions: sessionOptions(sessionId), sessionId, model, signal: stop.signal }).then(
+    const cacheExpired = (): boolean => now() - lastCallAt > CONDENSE_BEFORE_MS;
+    const ended = condenseChat({ boxRoot, backend, sessionOptions: sessionOptions(sessionId), sessionId, model, cacheExpired, signal: stop.signal }).then(
       (outcome) => {
         if (outcome.kind === "compacted") log("done", `${sessionId}: ${String(outcome.beforeTokens)} tokens, now ${String(outcome.afterTokens ?? "unknown")}`);
         else if (stop.signal.aborted) log("stopped", `${sessionId} was needed or the server is stopping; it keeps its full memory`);
@@ -84,15 +89,18 @@ export class QuietChatCondenser {
     this.running = { sessionId, stop, ended };
   }
 
-  /** End this chat's condense, if one is running, and wait until its process has exited. */
+  /**
+   * The chat is about to run, or is being deleted: it is not quiet any more. End
+   * its condense, if one is running, and wait until that process has exited.
+   */
   async end(sessionId: string): Promise<void> {
+    this.chats.delete(sessionId);
     if (this.running?.sessionId === sessionId) await this.endAll();
   }
 
-  /** The chat is being deleted. */
-  async forget(sessionId: string): Promise<void> {
-    this.chats.delete(sessionId);
-    await this.end(sessionId);
+  /** A chat is being condensed, or may be within the hour. The server must stay up for it. */
+  hasWork(): boolean {
+    return this.running !== null || this.chats.size > 0;
   }
 
   async endAll(): Promise<void> {

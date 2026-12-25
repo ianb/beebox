@@ -9,7 +9,7 @@
 
 import type { AgentEngine } from "../../box/config.js";
 import type { ChatBackend } from "../../../services/claude-chat/core.js";
-import type { ContextSize } from "./context-size.js";
+import type { ContextReport } from "./context-size.js";
 
 /** A chat run's pre-start step, given the box root; see `ChatSessionOptions.bootstrap`. */
 export type ChatBootstrap = (boxRoot: string) => Promise<void>;
@@ -85,7 +85,7 @@ export interface ChatSessionOptions {
    */
   bootstrap?: ChatBootstrap | undefined;
   /** A model call, or a compaction, left the model holding this much of the chat. */
-  onContext?: ((sessionId: string, report: { size: ContextSize; model: string | null }) => void) | undefined;
+  onContext?: ((sessionId: string, report: ContextReport) => void) | undefined;
   /**
    * Awaited before a run resumes this engine session. Ends whatever else has the
    * session open and settles when its process has exited. Must not reject.
