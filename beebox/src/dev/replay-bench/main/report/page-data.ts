@@ -1,6 +1,7 @@
 /** What the cost and speed page reads. The page is committed, so only made-up cases may enter it. */
 
 import { homedir } from "node:os";
+import { basename } from "node:path";
 import type { RunRecord } from "../../types.js";
 import { compareWithBaseline, ENOUGH_RUNS, spread, summarize, type Comparison, type Spread, type Summary } from "./summary.js";
 
@@ -50,7 +51,11 @@ export function buildPageData(runs: RunRecord[], baselineId: string): PageData {
   };
 }
 
-/** The file's text, with this machine's home directory cut from any path a run printed. */
+/**
+ * The file's text, with this machine's home directory cut from any path a run
+ * printed. A long error keeps only its end, so a path can start in the middle.
+ */
 export function pageJson(data: PageData): string {
-  return `${JSON.stringify(data, null, 1).replaceAll(homedir(), "~")}\n`;
+  const text = JSON.stringify(data, null, 1).replaceAll(homedir(), "~").replaceAll(`/${basename(homedir())}/`, "/…/");
+  return `${text}\n`;
 }

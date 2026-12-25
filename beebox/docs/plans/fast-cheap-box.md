@@ -593,6 +593,37 @@ carry the same proof. Two rounds on the code found ordering faults, now fixed. O
 is accepted: a person undoes the chat's edit, the next queued turn makes the same edit
 again and is stopped, and a third turn's edit on top is then committed with it.
 
+## Final result on made-up cases
+
+Finished code (05cd49337), 2026-12-25: 12 chat, voice and dictation cases, 5 runs
+for each setup, one run at a time. That gives 50 timed replies for each setup; the
+two cases where the box must stay silent have none. Times are medians over replies, cost is the mean
+of a run at list price.
+
+| Setup | First words | Under 2 s | Answer starts | Cost |
+|---|---|---|---|---|
+| Opus 5.6 | 1.5 s | 40 of 50 | 9.0 s | $0.31 |
+| Opus 5.6 without the opening line | 8.5 s | 10 of 50 | 8.5 s | $0.31 |
+| Sonnet 5.6 | 1.5 s | 37 of 50 | 10.7 s | $0.17 |
+| Haiku 5.5 | 2.7 s | 22 of 50 | 6.5 s | $0.009 |
+
+- **Speed: met on made-up cases.** The answer itself does not start sooner.
+- **Cost: missed.** No setup that is good enough for chat costs a tenth. Opus passed
+  every check. Sonnet failed five saving runs of 15, one of them critically. Haiku
+  passes most checks here, but these cases are easier than real requests, so this
+  table does not support it for chat.
+- **Routine mail, once more on the finished code:** a receipt $0.30 against under
+  $0.001; the batch of twenty $1.44 against $0.81. Four of 20 runs broke off while
+  the computer slept. In one batch the step left a moved appointment for the agent,
+  as it should, and Opus filed it without telling anyone.
+- Condensing quiet chats, cheaper background jobs and routine mail save money outside
+  this table. The bench does not add them up to a month.
+- Real chats were replayed too, on copies and with the boxholder's permission. Those
+  figures are held privately.
+- `pnpm test:changed` on the finished code: 786 of 787 files pass. The other,
+  `test/core/browser/card-shot/run.e2e.test.ts`, also fails without this work.
+- **Still to do:** the held-out final check, in a separate session that the boxholder starts.
+
 ## Could this be simpler?
 
 Yes: change the prompt line and name cheaper models, with no bench. That fails the

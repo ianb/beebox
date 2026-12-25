@@ -3,7 +3,7 @@
 
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { test } from "tap";
 import { any, str } from "@ianbicking/tap-check/check";
 import { buildPageData, pageJson } from "../../../../src/dev/replay-bench/main/report/page-data.js";
@@ -46,6 +46,9 @@ void test("the page's data has no home directory in it", async (t) => {
   const json = pageJson(buildPageData([run({ error: `no such file ${homedir()}/box/a.md` })], "opus"));
   const { runs } = JSON.parse(json);
   t.check(String(runs[0].error), "no such file ~/box/a.md");
+  // A long error keeps only its end, which can cut the path in the middle.
+  const cut = pageJson(buildPageData([run({ error: `s/${basename(homedir())}/box/a.md` })], "opus"));
+  t.check(String(JSON.parse(cut).runs[0].error), "s/…/box/a.md");
 });
 
 void test("the table says what is missing", async (t) => {

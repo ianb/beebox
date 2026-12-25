@@ -19,6 +19,34 @@
   ],
   "open": [
     {
+      "question": "Shall these changes go live on your boxes?",
+      "why": "The work is finished on a separate branch. Going live means merging it and deploying. The next push to GitHub would then also make this page's made-up jobs and their dollar figures public.",
+      "ifYes": "Chats show a short first line within a second or two, and quiet chats cost less to pick up again. Background jobs on a Claude box with no chosen model run on Sonnet.",
+      "ifNo": "Your boxes stay as they are, and the branch waits.",
+      "lean": "Yes."
+    },
+    {
+      "question": "May background jobs run on Sonnet instead of Opus?",
+      "why": "It costs about half as much. Two judges found it as good as Opus on six of seven made-up jobs. On the seventh, reviewing questions you put off, it was clearly worse, so that job stays on Opus. That exception was made after seeing the results, which makes the evidence weaker.",
+      "ifYes": "Scheduled and background jobs that name no model use Sonnet.",
+      "ifNo": "They use Opus, and background work costs about what it does now.",
+      "lean": "Yes."
+    },
+    {
+      "question": "May one of your boxes file routine mail with the small model for a week?",
+      "why": "Receipts and newsletters would be filed by one small call instead of a full Opus session. In 112 made-up runs it put nothing in the wrong folder, but it has not run on real mail.",
+      "ifYes": "Plain mail is filed at once, one entry in the history for each. Anything unclear, personal, with an attachment or with something to do still goes to the agent.",
+      "ifNo": "Mail is handled as it is today. The feature stays off.",
+      "lean": "Yes, on one box first."
+    },
+    {
+      "question": "Should chats stay on Opus?",
+      "why": "Sonnet costs about half as much and starts just as quickly. It failed more of the saving checks on this page.",
+      "ifYes": "Chats keep today's quality, and the cost target is missed.",
+      "ifNo": "You set Sonnet as a box's default model in admin. Chats where you picked no model then use it.",
+      "lean": "Yes, stay on Opus."
+    },
+    {
       "question": "May models reached through OpenRouter see any of your older chats?",
       "why": "Some of them may cost less than the Claude models. Real chats would show whether they handle your requests well, but the text would go to other companies.",
       "ifYes": "They are tested on copies of older chats, as the Claude and Codex models are.",

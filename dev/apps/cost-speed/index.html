@@ -97,7 +97,7 @@
 <body>
 <main>
   <h1>Speed and cost of a box</h1>
-  <p>This page shows how fast a box answers and what each answer costs, on made-up jobs in a test box. The same jobs run on several model setups, so you can compare them.</p>
+  <p>This page shows how fast a box answers and what each answer costs, on made-up jobs in a test box. The same jobs run on several model setups, so you can compare them. Passing the checks here does not show that a setup handles real requests well: made-up jobs are easier. Read a cheap setup's good marks with that in mind.</p>
   <div id="status" role="status"></div>
   <div id="results" hidden>
     <p id="measured" class="muted"></p>
@@ -160,7 +160,7 @@ function modelName(model) {
   return claude ? `${claude[1][0].toUpperCase()}${claude[1].slice(1)} ${claude[2]}.${claude[3]}` : model;
 }
 function setupName({ armId, model }) {
-  const variants = { "+line": "with opening line", "-line": "without opening line", "+low": "less thinking" };
+  const variants = { "-line": "without opening line", "+low": "less thinking", "+high": "more thinking", "+small": "routine mail sorted by the small model", "+jev": "routine mail sorted by Jev" };
   const variant = variants[armId.replace(/^[a-z]+/, "")];
   return variant ? `${modelName(model)}, ${variant}` : modelName(model);
 }
@@ -207,35 +207,36 @@ function showMeasured(data) {
 function costShareText(share) {
   if (share === null) return "no listed price";
   if (share >= 0.995 && share <= 1.005) return "the same";
-  return share < 1 ? `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}% of today's` : `${share.toFixed(1)} times today's`;
+  return share < 1 ? `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}% of the start` : `${share.toFixed(1)} times the start`;
 }
 function showTargets(data) {
   const box = $("targets");
   const today = data.comparisons.find((row) => row.armId === data.baselineId);
   if (!today) {
-    box.append(h("p", {}, "These runs do not include the setup a box uses today, so they cannot be compared with the targets."));
+    box.append(h("p", {}, "These runs do not include the starting setup, so they cannot be compared with the targets."));
     return;
   }
   const fast = (row) => row.firstVisible !== null && row.firstVisible.median < TARGET_MS;
   const cheap = (row) => row.costShare !== null && row.costShare <= TARGET_SHARE;
   const sound = (row) => row.criticalFailures + row.missingAnswers + row.errors === 0;
   const both = data.comparisons.filter((row) => row !== today && fast(row) && cheap(row));
-  const names = (rows) => rows.map(setupName).join(", ");
+  const names = (rows) => rows.map(setupName).join("; ");
+  const quick = data.comparisons.filter((row) => row !== today && fast(row));
   const first = today.firstVisible
-    ? `Today's setup, ${setupName(today)}, takes ${seconds(today.firstVisible.median)} to show its first words. The target is under 2 seconds, so today's setup ${fast(today) ? "meets" : "misses"} it.`
-    : `There is no timed reply from today's setup, ${setupName(today)}.`;
+    ? `The starting setup, ${setupName(today)}, takes ${seconds(today.firstVisible.median)} to show its first words. The target is under 2 seconds. ${quick.length ? `Meeting it: ${names(quick)}.` : "No other setup meets it."}`
+    : `There is no timed reply from the starting setup, ${setupName(today)}.`;
   const clean = both.filter(sound);
   const flawed = both.filter((row) => !sound(row));
   const second = both.length === 0
-    ? "The other target is a tenth of today's cost. No setup tested here meets both targets."
-    : `The other target is a tenth of today's cost. ${clean.length ? `Meeting both, with no serious problem: ${names(clean)}.` : "No setup meets both without a serious problem."}${flawed.length ? ` Meeting both, but with failures: ${names(flawed)}.` : ""}`;
+    ? "The other target is a tenth of the starting cost. No setup tested here meets both targets."
+    : `The other target is a tenth of the starting cost. ${clean.length ? `Meeting both, with no serious problem: ${names(clean)}.` : "No setup meets both without a serious problem."}${flawed.length ? ` Meeting both, but with failures: ${names(flawed)}.` : ""}`;
   box.append(h("p", {}, first), h("p", {}, second));
   const small = data.comparisons.some((row) => row.fewestRuns < data.enoughRuns);
   if (small) box.append(h("p", {}, `△ Some jobs ran fewer than ${data.enoughRuns} times on a setup. That is too few to conclude from.`));
   box.append(h("div", { class: "card" }, table(
     ["Setup", "First words", "Answer starts", "Under 2 s?", "Cost", "A tenth?", "Checks passed", "Problems"],
     data.comparisons.map((row) => h("tr", {},
-      h("th", { scope: "row" }, setupName(row), row === today ? " (today)" : ""),
+      h("th", { scope: "row" }, setupName(row), row === today ? " (start)" : ""),
       cell("First words", middle(row.firstVisible, seconds)),
       cell("Answer starts", middle(row.answer, seconds)),
       cell("Under 2 s?", row.firstVisible ? verdict(fast(row)) : "not timed"),
@@ -245,7 +246,7 @@ function showTargets(data) {
       cell("Problems", problems(row)),
     )),
   )));
-  box.append(h("p", { class: "muted small" }, "Each setup is compared with today's on the jobs both of them ran. Costs are estimates at pay-as-you-go list prices. Your Claude plan has a flat price, so you are not billed these amounts."));
+  box.append(h("p", { class: "muted small" }, "Each setup is compared with the starting one on the jobs both of them ran. The starting setup leaves out only the opening line. It has the other changes made since, so it costs a little less than boxes did before this work. Costs are estimates at pay-as-you-go list prices. Your Claude plan has a flat price, so you are not billed these amounts."));
 }
 
 function axisFor(rows) {
@@ -310,6 +311,9 @@ function showJobs(data) {
     const headings = ["Setup", "Runs", "First words", "Answer starts", "All finished", "Cost per run", "Checks passed", "Problems"];
     $("jobs").append(h("section", { class: "card" }, h("h3", {}, title),
       quiet ? h("p", { class: "muted" }, "The box should stay silent here, so there are no waiting times to compare.") : null,
+      // The judges' result is not in data.json; the figures are in the fast-cheap-box plan.
+      jobType === "background" ? h("p", {}, "These checks miss work that was never done. Two judge models compared 70 pairs of runs as well: they put Haiku well behind Opus, and Sonnet level with it except on one job, reviewing put-off questions.") : null,
+      jobType === "intake" ? h("p", {}, "Two jobs are mixed here. One receipt costs about $0.30 with Opus and under $0.001 with the small model. A batch of twenty emails costs about $1.44 with Opus and $0.81 with the small model sorting first, because Opus still handles what is left. The four runs that broke off did so while the computer was asleep. In the failed check, the small model left the email for Opus, and Opus filed it without telling anyone.") : null,
       timed ? plot(rows, unattended) : null,
       table(headings, rows.map((row) => h("tr", {},
         h("th", { scope: "row" }, setupName(row)),
@@ -385,9 +389,7 @@ function showTryIt(data) {
     $("asked").replaceChildren(h("div", { class: "card" }, earlier, h("h3", {}, "What the person asked"),
       messages.length ? messages.map((text) => h("div", { class: "said" }, asSent(text))) : h("p", {}, "Nothing. New mail arrived and the box handled it.")));
     $("sides").replaceChildren(...[left, right].map(({ select }) => side(select.selectedOptions[0].textContent, runsOf(select.value))));
-    // The opening line is in the shipped prompt now, so the arm that added it is the plain one.
-    const arms = [...new Set(chosen.map((armId) => armId.replace("+line", "")))];
-    $("command").textContent = `pnpm --dir beebox replay-bench run --case ${job.select.value} --arm ${arms.join(",")} --repeats 3\npnpm --dir beebox replay-bench report --runs <dir>`;
+    $("command").textContent = `pnpm --dir beebox replay-bench run --case ${job.select.value} --arm ${chosen.join(",")} --repeats 3\npnpm --dir beebox replay-bench report --runs <dir> --baseline ${left.select.value}`;
   };
   const fillSetups = () => {
     const setups = setupsFor(job.select.value);
@@ -419,7 +421,7 @@ function showNeeds({ decided, open }) {
   $("open").append(...(open.length === 0 ? [h("p", {}, "Nothing right now.")] : [
     ...open.map((item) => h("div", { class: "card" }, h("h3", {}, item.question), h("p", {}, item.why),
       h("dl", {}, h("dt", {}, "If yes"), h("dd", {}, item.ifYes), h("dt", {}, "If no"), h("dd", {}, item.ifNo), h("dt", {}, "I would say"), h("dd", {}, item.lean)))),
-    h("p", { class: "muted" }, "Work on made-up cases does not wait for this."),
+    h("p", { class: "muted" }, "Nothing here changes your boxes until you say so."),
   ]));
   $("decided").append(h("ul", {}, decided.map((item) => h("li", {}, `${item.text} `, h("span", { class: "muted small" }, `(${item.date})`)))));
 }
