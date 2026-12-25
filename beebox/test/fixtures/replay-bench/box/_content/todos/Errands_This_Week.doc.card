@@ -1,0 +1,10 @@
+---
+title: Errands this week
+---
+Week of Monday 16 November 2026.
+
+- {% todo %}Return the library books{% /todo %}
+- {% todo %}Pick up Wren's glasses from the optician in Stonebridge{% /todo %}
+- {% todo status="done" %}Post the birthday card to Marisol{% /todo %}
+- {% todo due="2026-11-20" %}Drop the signed bank form at the branch{% /todo %}
+- {% todo %}Dog food, the large bag{% /todo %}

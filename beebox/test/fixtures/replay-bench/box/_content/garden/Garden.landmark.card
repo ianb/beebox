@@ -1,0 +1,9 @@
+---
+navigation:
+  label: Garden
+  expand:
+    - query: "*.doc.card"
+symbol:
+  glyph: 🌱
+---
+The beds behind the house and what we grow in them.

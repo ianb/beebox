@@ -1,0 +1,28 @@
+---
+type: briefing
+title: About this box
+purpose: Running our house in Rivermouth - errands, meals, school, bills and repairs.
+key-people:
+  - ref: /_content/people/Priya_Marlowe.person.card
+    called: Priya
+    role: boxholder
+  - ref: /_content/people/Tomas_Marlowe.person.card
+    called: Tomas
+    role: boxholder
+  - ref: /_content/people/Juniper_Marlowe.person.card
+    called: Juni
+    role: our older child
+  - ref: /_content/people/Wren_Marlowe.person.card
+    called: Wren
+    role: our younger child
+  - ref: /_content/people/Odette_Marlowe.person.card
+    called: Odette
+    role: Tomas's mother
+---
+We keep one errands list for the current week and one for later. Repairs and
+other bigger jobs each get a folder under projects.
+
+## Reaching me
+
+Tell me, quietly, when something failed or you could not understand what I
+gave you. Do not tell me that routine work succeeded.

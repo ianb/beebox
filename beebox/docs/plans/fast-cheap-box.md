@@ -76,6 +76,10 @@ condenses the chat. At four she asks "what size was that filter?" and gets
 The smallest fix is Track 4, one paragraph, and naming a model for each
 background job. Tracks 1 and 2 show that they help and do no harm.
 
+**Size after Track 2 (2026-12-25):** the bench, its importer, sandbox, fixtures and
+tests are about 5,000 lines, over four times the estimate. The importer and
+sandbox are most of the excess; recorded chats could not run safely without them.
+
 **BIG CHANGE.** Estimate: source and tests 2,600 lines (accounting 500, bench
 1,100, page 400, condensing 300, line 50, routing 250); authored docs 400;
 generated results 1,500. The bench drives the size. The boxholder approved the
@@ -216,7 +220,9 @@ probes, not results. Dollars are list prices.
 - **Four clocks from the send, always shown together:** first visible text, the
   answer (first visible text that no tool call follows), box settled (result and
   commit), and queue wait. Startup is included. Intended silence is left out of
-  the time figures. A missing answer is a failure, not a missing number.
+  the time figures. A missing answer is a failure, not a missing number. (As built,
+  the chat is warmed before the send, as opening the chat page does, so process
+  startup is not in the times.)
 - **Isolation, needed before any recorded case runs:** the box is a copy in a
   scratch directory with its git remotes removed. Its environment is built from
   a short allowed list: no provider keys, an empty `BBX_SECRETS_FILE` and
