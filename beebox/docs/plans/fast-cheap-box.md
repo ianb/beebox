@@ -73,8 +73,8 @@ condenses the chat. At four she asks "what size was that filter?" and gets
 
 ## Smallest fix and budget
 
-The smallest fix is Tracks 3 and 4: one timer and one paragraph. They need
-Tracks 1 and 2 to show that they help and do no harm.
+The smallest fix is Track 4, one paragraph, and naming a model for each
+background job. Tracks 1 and 2 show that they help and do no harm.
 
 **BIG CHANGE.** Estimate: source and tests 2,600 lines (accounting 500, bench
 1,100, page 400, condensing 300, line 50, routing 250); authored docs 400;
@@ -101,8 +101,9 @@ until it gets there.
 - **The opening line exists for speech only.** `src/core/chat/session/prompts.ts`:
   "When the user is speaking and wants an answer, **say something before a slow step**".
 - **Intake without an agent exists**, off by default: `bbx triage --engine jev`
-  (`src/core/triage/auto/core.ts`). It calls an agent only when the
-  classifier's outcome is not a destination.
+  (`src/core/triage/auto/core.ts`). It is not free of agents: stale instructions
+  are recompiled by an agent (`src/core/triage/compile.ts:34`), an unclear item
+  gets an agent, and the category's handler procedure files the item afterwards.
 - **Usage records:** `src/core/usage.ts`. Its only caller is the `bbx usage`
   command (`src/cli/commands/usage.ts`), so nothing refreshes them.
 - **Model policy:** `src/core/model-policy.ts`: tiers and a small-model slot. Reuse.
@@ -125,8 +126,9 @@ probes, not results. Dollars are list prices.
 | Add an item: first text | 6.1 s | 1.4 s | 4.4 s | 0.7 s |
 | Add an item: done | 6.1 s | 7.1 s | 4.8 s | 5.5 s |
 
-- The first turn of a chat on Opus cost $0.21; $0.16 of it was the cache write of
-  a 31,000-token prefix. The second turn cost $0.03.
+- The first turn of a chat on Opus cost $0.21. $0.16 of it was the one-hour cache
+  write of 20,552 tokens; 10,314 more were read from a warm cache. The second
+  turn cost $0.03.
 - The cache lives one hour. After that, the next turn writes the whole
   conversation again at twice the input price. This grows with the chat.
 - `/compact` on a warm chat cost $0.05 and took 14 s. The next turn loaded 32,700
@@ -151,12 +153,19 @@ probes, not results. Dollars are list prices.
 ## Ontology
 
 - **Turn** (exists): one user message to its result. Identified by session and order.
-- **Turn record** (new): the times, tokens, dollars and model of one turn. A line
-  in `.beebox/turns.jsonl`. It holds no message text.
+- **Turn record** (new): the times, tokens, dollars and model of one attempt to
+  answer. It opens when the session admits a send and settles once: on a result,
+  a failed start, an interruption, or a run that closes with no result. A line in
+  `.beebox/turns.jsonl`. It holds no message text.
+- **Visible text** (new term): text the chat page would show. An `<ack>`, hidden
+  prose, and thinking are not visible text.
 - **Price table** (new): list price per model. Points at `MODEL_ID` names.
-- **Case** (new, bench): a starting box, one or more messages, and checks. Its
-  **job type** is `chat-lookup`, `chat-save`, `chat-reason`, `chat-resume`,
-  `voice`, or `intake`.
+- **Case** (new, bench): one job that can run on any arm. It holds the box state
+  before the job, the conversation up to it, the time it happened, the new
+  messages or items, the checks, and a list of evidence that could not be
+  recovered. It names no engine session, so each arm starts its own. Its **job
+  type** is `chat-lookup`, `chat-save`, `chat-reason`, `chat-resume`,
+  `voice-chat`, `voice-memo`, or `intake`. It is `synthetic` or `recorded`.
 - **Arm** (new, bench): engine, model and named variant. One arm is the reference.
 - **Run** (new, bench): one case on one arm, once.
 - **Check** (new, bench): a pure function of the run's box and replies.
@@ -180,50 +189,80 @@ probes, not results. Dollars are list prices.
   - Add columns `cache_write_1h_tokens` and `cost_usd` (null when unpriced). The
     database is rebuildable, so a version change drops and rebuilds it.
   - Read `<session>/subagents/*.jsonl` into the parent session's rows.
-  - The chat pump writes a turn record at each result.
+  - A session is stale when its transcript **or any subagent file or its manifest
+    entry** changed. A subagent can write after its parent's last line.
+  - A line with no `message.id` counts on its own; such lines are never merged.
+  - The chat session opens and settles turn records. A turn made of several queued
+    messages is one record. Dollars are list-price estimates and say so.
 - **Depends on:** the repeated-line claim (command above, output 7 lines, 5 calls);
   one caller of `syncUsage` (`grep -rn syncUsage src`: `usage.ts` command only).
 - **First chunk:** price table, dedupe, columns, tests from a recorded synthetic transcript.
 
 ### Track 2: the replay bench and its page
 
-- **What:** `pnpm replay-bench run|report`. It copies a synthetic box per run,
-  drives the real `ChatSession` or triage, and records times, tokens, dollars,
-  the box diff and the checks.
-- **Direction:** `src/dev/replay-bench/`: `cases/`, `arms.ts`, `run.ts`,
-  `checks.ts`, `judge.ts`, `report.ts`. The box is scaffolded from the engine
+- **What:** `pnpm replay-bench run|report`. For each case and arm it makes a
+  disposable box, drives the real `ChatSession` or intake, and records times,
+  tokens, dollars, the box diff and the checks.
+- **Direction:** `src/dev/replay-bench/`. The box is scaffolded from the engine
   plus synthetic files under `test/fixtures/replay-bench/`, with names from
   `docs/example-names.md`. No test1 content, because test1 may name real people.
-- **Two time measures, always shown together:** first text, and the answer (the
-  first text no tool call follows). An opening line can improve only the first.
-- **Quality:** checks decide first. The judge compares outcomes where checks
-  cannot. The judge is tested on pairs with a planted fault before its verdict counts.
+- **Prior conversation is replayed as text**, in a block that opens the first
+  message, not as a resumed engine session. That works on every engine. A
+  `chat-resume` case that tests condensing builds its chat live on the arm.
+- **Recorded cases** use the same shape: the box's git revision before the turn,
+  the conversation to that point, and the attachments that still exist. They are
+  written outside the repository, never published, and wait for the boxholder's
+  yes. The importer is built and tested on the test box.
+- **Four clocks from the send, always shown together:** first visible text, the
+  answer (first visible text that no tool call follows), box settled (result and
+  commit), and queue wait. Startup is included. Intended silence is left out of
+  the time figures. A missing answer is a failure, not a missing number.
+- **Isolation, needed before any recorded case runs:** the box is a copy in a
+  scratch directory with its git remotes removed. Its environment is built from
+  a short allowed list: no provider keys, an empty `BBX_SECRETS_FILE` and
+  `BBX_AUTH_FILE`, `BBX_NOTIFY_FAKE=1`. Connector credentials are absent, so an
+  outward send is written in the box and goes nowhere; a check asserts that. The
+  agent can still read this machine's files and the web. Recorded runs therefore
+  add an operating-system sandbox, or do not run.
+- **Quality:** checks decide first; some are marked **critical**. The judge
+  compares outcomes where checks cannot. It counts only after it passes pairs
+  with a planted fault.
 - **The page:** `dev/apps/cost-speed/index.html`, served at
   `/<worktree>/dev/apps/cost-speed/index.html`. It reads `data.json` beside it:
   cost and speed per job type and arm, each case's replies side by side, the
   command that repeats a run, and what is needed from the boxholder. Synthetic data only.
-- **Load:** each run stores the load average. Runs that are timed go one at a time;
-  runs for quality only may overlap and are excluded from times.
-- **First chunk:** six cases, the runner, checks, one report.
+- **Load:** each run stores the load average. Timed runs go one at a time; runs
+  for quality only may overlap and are left out of the times.
+- **First chunk:** seven synthetic cases, one per job type, the runner, checks,
+  one report, the page.
 
 ### Track 3: condense quiet chats
 
-- **What:** when a Claude chat has been quiet for 50 minutes and holds more than
-  60,000 tokens, resume it, run `/compact`, and close it.
+- **What:** when a Claude chat has been quiet for 50 minutes and is large, run
+  `/compact` on it while its cache is warm.
 - **Why:** past one hour the whole chat is written to the cache again at twice
-  the input price. While warm, reading it costs a fortieth of that.
-- **Direction:** a `CondenseSchedule` in `src/core/chat/session/registry/`, held
-  in memory and checked by the existing 60-second sweep. A pure function decides:
-  `condenseDue({ quietMs, contextTokens, engine, held, condensedSinceTurn })`.
-  It takes the same run lock as a send. A send that arrives meanwhile queues.
-- **Must not:** record a turn marker, start a title pass, count as the person's
-  activity, or publish a "done" to the page.
-- **Not kept over a restart.** The cost of a miss is today's cost.
+  the input price. A warm read costs a fortieth of that.
+- **Gate before code:** the saving depends on how often a quiet chat comes back.
+  At 60,000 tokens a $0.05 condense breaks even when 23% return; at 110,000
+  tokens, 8%. The one box measured returned far more often than either. The
+  size limit is set from the return rate, counting chats that never return.
+- **Direction:** not a `ChatSession` send. A send adds the state snapshot,
+  clears pending notices, writes a turn marker, and starts titling and
+  broadcasts. A separate module, `src/core/chat/session/condense/`, resumes the
+  engine session itself, sends only `/compact`, and closes. The registry owns one
+  condense per chat id, outside its entries, which it drops after ten idle
+  minutes. A send for that chat first ends the condense and waits for its
+  process to exit; the person's message is never behind the full 14 seconds.
+- **The run lock is not enough.** `src/core/chat/session/state.ts:26` takes a
+  random id and carries on when it fails. The registry's own record is the guard.
+- **To prove first:** what a condense stopped halfway leaves on disk, and that
+  the next message still works. Then: a send while the condense opens, and one
+  while it closes, are each delivered once and in order.
 - **Depends on:** `/compact` works through the SDK input queue, on a live run and
   on a resumed one. Probe, 2026-12-25: a resumed 37,485-token chat condensed in
-  13 s for $0.049, which is the price of a warm read, and the next turn still
-  knew a number given before. That next turn wrote 22,040 tokens, because
-  condensing renders the system prompt again.
+  13 s for $0.049, the price of a warm read, and the next turn still knew a
+  number given before. That turn wrote 22,040 tokens, because condensing renders
+  the system prompt again.
 
 ### Track 4: the opening line
 
@@ -234,29 +273,36 @@ probes, not results. Dollars are list prices.
 
 ### Track 5: each job on the cheapest model that passes
 
-- **What:** background jobs name a tier from bench results; chat gets a
-  recommended default. Uses the existing tiers in `model-policy.ts`.
-- **Why:** background agent work with no named model runs on the box default or stronger.
-- **Direction:** decided by results. A tier moves down only when every check
-  passes at least as often as the reference over 5 repeats. No per-message
-  classifier: a wrong guess is felt by the person, and switching model inside a
-  chat discards the cache.
+- **What:** a job policy: a table from job type to tier, produced from bench
+  results and read by `model-policy.ts`. An owner's explicit choice always wins.
+- **Why:** background agent work that names no model runs on the harness default,
+  which can be the most expensive one.
+- **The rule for a move down**, fixed before results are read: at least 5 paired
+  repeats per case; no critical check that the reference passes may fail; the
+  other checks pass no less often in pairs; the judge, once proven, finds no more
+  losses than wins; every job type with a move has at least 5 cases.
+- A box whose cheap and default slots are the same model gains nothing. The page says so.
+- No per-message classifier in this version: switching model inside a chat
+  discards the cache.
 - **Chat's default is the boxholder's choice**, shown on the page with evidence.
 
-### Track 6: intake without an agent
+### Track 6: routine intake without an agent session
 
-- **What:** measure `--engine jev` against the agent path on bench intake cases;
-  if it passes, propose it as the default.
-- **Depends on:** an OpenRouter key granted to the box that uses it.
+- **What:** follow one routine admitted email to its final card and count every
+  model call, with current rules and with stale ones. Then remove the agent from
+  each step that does not need it, handling included.
+- **Without an OpenRouter key** the box keeps today's path, and says so.
+- Its design section is written when the first bench results show where the calls are.
 
 ### Track 7: a smaller prefix
 
-- **What:** measure what leaving out unused built-in tools and guide sections
-  does to whole-turn cost. Lowest priority: a warm read of the prefix costs $0.006 on Opus.
+- **What:** drop built-in tools a box cannot use and guide text that bench cases
+  show no loss without. A warm read of the prefix costs $0.006 on Opus, a cold
+  write $0.25, so the gain is in first turns and background jobs.
 
 ## Could this be simpler?
 
-Yes: change the prompt line and add the timer, with no bench. That fails the
+Yes: change the prompt line and name cheaper models, with no bench. That fails the
 request, "at equal judged quality", because nothing would show what condensing
 forgets or which jobs a small model breaks. The bench is kept to one runner, plain
 JSONL and a static page. A server for the page was cut: the page shows runs and
@@ -271,19 +317,20 @@ None. The held-out sets are described under Open design questions.
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
 | A new model has no price | planned | null cost, "unpriced" in reports | clear |
-| A send arrives while condensing | planned | queues behind the run lock | clear: the turn starts late |
-| Condensing fails or times out | planned | run closed, logged, chat unchanged | clear in the log |
+| A send arrives while condensing | planned | condense ended, then the send runs | clear: the turn starts late |
+| Condensing stops halfway | to prove first | unknown until proven | gate on the track |
 | Condensing runs after the cache expired | planned | skipped past 55 minutes | clear in the log |
 | Chat has live background work | planned | `isHeld` refuses | clear |
 | The opening line claims a result that then fails | bench check | prompt forbids it | silent; the bench counts it |
 | Bench run edits a real box | planned | only boxes it made; refuses others | clear |
+| A replayed request reaches the outside world | planned | no credentials, no remotes, fake notify | clear: a check |
 | The judge prefers longer answers | judge test | order swapped, arms hidden, planted faults | reported on the page |
 
 ## Agent-flow / user-flow edge cases
 
 Condense, way in: the last result sets a time and size; the sweep finds it due;
-the chat resumes; `/compact` runs; the run closes. Way out: any new turn clears
-the entry and sets a new one; deleting a chat clears it; a restart clears it.
+the condense run opens, compacts, closes. Way out: any new turn ends a condense
+and sets a new time; deleting a chat clears it; a restart clears it.
 
 - Wrong tag / wrong field: no new agent-facing field. ADDRESSED
 - Stale ref: a condensed chat may name a card that has moved. As today. ADDRESSED
@@ -303,11 +350,14 @@ the entry and sets a new one; deleting a chat clears it; a restart clears it.
 
 ## Open design questions
 
-- **Held-out sets.** Lean: a separate agent session, started by the boxholder,
-  takes the newest full month by date from a box he names, and picks a third of
-  the audits with a random seed it keeps. It stores both where this workstream's
-  sessions cannot read, runs the final arms itself, and returns only pass counts,
-  dollars and times. This workstream has read nothing dated 2026-11-25 or later.
+- **Held-out sets.** Lean: a separate agent session, started by the boxholder
+  **before** Tracks 3 to 7 change anything. It takes the 30 days from 2026-11-25
+  to 2026-12-24 from a box he names. This workstream has read only totals up to
+  2026-11-24, so the calendar month of November is not clean. It draws a random
+  third of the audits. The audits file is open to every builder, so that third is
+  *unknown*, not *unseen*; it also writes a few new audits that no builder sees.
+  It stores all of it where these sessions cannot read, runs the final arms, and
+  returns only pass counts, dollars and times.
 - **Chat's default model.** Lean: wait for results.
 
 ## Knowledge audits
@@ -323,11 +373,14 @@ a send. The bench is run by hand; it costs money and its answers vary.
 
 ## Implementation order
 
-1. Track 1 first chunk. 2. Track 2 first chunk and the page. 3. Tracks 3 and 4,
-each measured before and after. 4. Tracks 5, 6, 7 by result.
-Tracks 1 and 2 touch separate files and may run together once `priceUsage` exists.
+1. The price table and the bench's shared types. 2. Tracks 1 and 2 together, on
+separate files, and the page. 3. The held-out sets are cut. 4. Track 4, then
+Track 5, then Track 3. 5. Tracks 6 and 7. Each change is measured before and after.
 
 ## Rollout shape
 
-No card data changes. Merge and deploy need the boxholder's word. Done when the
-page shows each job type before and after, and the held-out run has reported.
+No card data changes. Merge and deploy need the boxholder's word. Done means the
+targets are met on the held-out work: median first visible text under 2 seconds,
+model spend a tenth of the baseline, and quality equal by the Track 5 rule. If a
+target is missed, the page says by how much and why, and work continues or the
+boxholder ends it.
