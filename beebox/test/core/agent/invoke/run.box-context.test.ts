@@ -19,7 +19,7 @@ import { buildQueryOptions, type RunAgentOptions } from "../../../../src/core/ag
 import { invariant } from "../../../../src/shared/invariant.js";
 import { boxSessionSettings } from "../../../../src/core/agent/box-session-settings.js";
 
-const CONTEXT = { env: {}, maxTurns: 4, binaryPath: null, appendedSystem: "" };
+const CONTEXT = { env: {}, maxTurns: 4, binaryPath: null, text: { system: "", instructions: null } };
 const RUN = { boxRoot: "/box", systemPrompt: "", prompt: "hi" };
 
 function optionsFor(extra: Partial<RunAgentOptions>) {
@@ -66,6 +66,10 @@ void test("The server's Claude login can carry claude.ai connectors (Gmail, Cale
       "/.claude/rules/**",
     ],
     attribution: { commit: "", pr: "", sessionUrl: false },
+    disableBundledSkills: true,
+    skillOverrides: { "plugin-authoring": "off" },
+    disableWorkflows: true,
+    includeGitInstructions: false,
   });
 
   t.check(settingsFor({ loadBoxContext: false }).disableClaudeAiConnectors, true);
@@ -87,4 +91,24 @@ void test("The same host-account built-ins a chat may not use (scheduling, push,
 void test("A run sends its inline settings over stdin, off the command line", async (t) => {
   t.check(optionsFor({ loadBoxContext: true }).settingsDelivery, "initialize");
   t.check(optionsFor({ loadBoxContext: false }).settingsDelivery, "initialize");
+});
+
+// ## The cache lifetimes follow who reads the text again
+//
+// The next job of the box reads the system prompt, so it stays for an hour; the
+// rest of a run is read only by that run, and five minutes costs less to write.
+// A pass without box context shares nothing, so all of it lasts five minutes.
+void test("A run's own messages are cached for five minutes", async (t) => {
+  t.check(optionsFor({}).env?.["CLAUDE_CODE_MESSAGES_PROMPT_CACHE_TTL"], "5m");
+  t.check(settingsFor({}).promptCacheTtl, undefined);
+  t.check(settingsFor({ loadBoxContext: false }).promptCacheTtl, "5m");
+  t.check(optionsFor({ loadBoxContext: false }).env?.["CLAUDE_CODE_MESSAGES_PROMPT_CACHE_TTL"], undefined);
+});
+
+// A pass that may use no tools gets its caller's text as its whole system
+// prompt, without Claude Code's own, which is about using them.
+void test("A pass without tools has only its own system prompt", async (t) => {
+  const context = { ...CONTEXT, text: { system: "Judge this.", instructions: null } };
+  t.check(buildQueryOptions({ ...RUN, loadBoxContext: false, tools: [] }, context).systemPrompt, "Judge this.");
+  t.check(buildQueryOptions({ ...RUN, loadBoxContext: false }, context).systemPrompt, { type: "preset", preset: "claude_code", append: "Judge this." });
 });

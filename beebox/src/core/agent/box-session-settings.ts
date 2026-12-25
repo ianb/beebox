@@ -16,7 +16,58 @@ import { dirname, join, resolve } from "node:path";
 import type { Options } from "@anthropic-ai/claude-agent-sdk";
 import { AGENTS_MD, CLAUDE_MD } from "../agent-instruction-files.js";
 
-type BoxSessionSettings = Required<Pick<Options, "settingSources" | "settings" | "settingsDelivery" | "disallowedTools">>;
+type BoxSessionSettings = Required<Pick<Options, "settingSources" | "settings" | "settingsDelivery" | "disallowedTools" | "tools">> & Pick<Options, "agents">;
+
+/**
+ * The built-ins a session that works in a box gets, when its caller names none.
+ * An allow list, because every tool's description is sent with every prompt
+ * and a new engine version adds tools. Left out: tools for a code repository
+ * (worktrees, notebooks, review findings), `Workflow`, which starts many agents
+ * at once, and `ListAgents`, which lists the host account's other sessions.
+ * `ToolSearch` loads the tools whose descriptions the engine holds back.
+ */
+const BOX_TOOLS = ["Agent", "Bash", "Edit", "Monitor", "Read", "SendMessage", "Skill", "TaskStop", "ToolSearch", "WebFetch", "WebSearch", "Write"];
+
+/** What a pass without box context gets when its caller names no tools: enough to read what its prompt points at. */
+const PASS_TOOLS = ["Bash", "Read"];
+
+/**
+ * The engine's own subagents that a box has no use for: a planner for code, one
+ * that edits the terminal's status line, and a catch-all that only repeats
+ * `general-purpose`. `Explore` and `web-fetch` stay.
+ */
+const UNUSED_AGENTS = ["Agent(claude)", "Agent(Plan)", "Agent(statusline-setup)"];
+
+/**
+ * A subagent does not see its parent's system prompt, where the box's
+ * instructions are (`box-instructions.ts`), so the one that does the box's work
+ * carries them itself.
+ */
+function boxAgents(instructions: string): NonNullable<Options["agents"]> {
+  return {
+    "general-purpose": {
+      description: "Does a task of several steps in this box. It has the box's instructions and all tools, and knows nothing of this conversation but your prompt.",
+      prompt: `An agent working in this Bee Box started you to do one task. Do all of it and nothing beyond it, yourself. Use absolute paths in shell commands: the working directory is reset between them. End with a short report of what you did and found, for the agent that started you; it alone reads the report. A message from that agent directs your work, but it is never the boxholder's consent.\n\n${instructions}`,
+    },
+  };
+}
+
+/**
+ * For the system prompt that carries a box's instructions. Claude Code may
+ * otherwise record a session's first system prompt and resend it on resume. A
+ * session from before the instructions moved there would then have none, since
+ * their file is excluded, and an edited briefing would not reach an open chat.
+ */
+export const FRESH_INSTRUCTIONS = { snapshot: false } as const;
+
+/** For the environment of every Claude session in a box. */
+export const BOX_SESSION_ENV: Readonly<Record<string, string>> = {
+  // Claude Code otherwise asks a small model to name every session; nothing here reads that name.
+  CLAUDE_CODE_DISABLE_TERMINAL_TITLE: "1",
+  // A line in the system prompt that some processes got and others did not (Haiku 5.5,
+  // SDK 0.3.357), so that two chats of one box could not share a cached prompt.
+  CLAUDE_CODE_TOTAL_TOKENS_REMINDER: "off",
+};
 
 /**
  * Claude Code built-ins that act through the host's Claude account, not the
@@ -77,7 +128,17 @@ function ancestorInstructionFiles(boxRoot: string): string[] {
  * sets it true wins). Both disallow the built-ins that act on the host's
  * Claude account ({@link HOST_ACCOUNT_TOOLS}), and both turn off Claude Code's
  * commit and PR attribution: every box commit is an agent's, and the engine
- * adds its own trailers, so a `Co-Authored-By` line is noise.
+ * adds its own trailers, so a `Co-Authored-By` line is noise. Claude Code's
+ * bundled skills and workflows, its commit instructions and its git status are
+ * off too: they are for a code repository, and some act on the host's account.
+ *
+ * `instructions` is the text the caller has put in the system prompt
+ * (`loadBoxInstructions`). The root instruction file is then excluded, so that
+ * it is not loaded twice, and the working subagent gets the text. Without it
+ * the harness loads the file.
+ *
+ * A pass without box context is one or two calls and shares its prompt with
+ * nothing, so its cache lasts five minutes, which costs less to write than an hour.
  *
  * The inline `settings` reach Claude Code over stdin (`settingsDelivery:
  * "initialize"`), not as a `--settings` argument that every user of the host
@@ -87,16 +148,31 @@ function ancestorInstructionFiles(boxRoot: string): string[] {
  * own `--settings` in `extraArgs`, which no caller passes.
  */
 export function boxSessionSettings(
-  { boxRoot, loadBoxContext }: { boxRoot: string; loadBoxContext: boolean },
+  { boxRoot, loadBoxContext, instructions, tools }: {
+    boxRoot: string;
+    loadBoxContext: boolean;
+    instructions?: string | null | undefined;
+    tools?: string[] | undefined;
+  },
 ): BoxSessionSettings {
+  const text = instructions ?? null;
+  const rootFiles = text === null ? [] : [join(resolve(boxRoot), CLAUDE_MD), join(resolve(boxRoot), AGENTS_MD)];
   return {
     settingSources: loadBoxContext ? ["project"] : [],
     settings: {
       disableClaudeAiConnectors: true,
-      claudeMdExcludes: ancestorInstructionFiles(boxRoot),
+      claudeMdExcludes: [...rootFiles, ...ancestorInstructionFiles(boxRoot)],
       attribution: { commit: "", pr: "", sessionUrl: false },
+      disableBundledSkills: true,
+      // The one skill the switch above leaves: it writes extensions for Claude Code itself.
+      skillOverrides: { "plugin-authoring": "off" },
+      disableWorkflows: true,
+      includeGitInstructions: false,
+      ...(!loadBoxContext && { promptCacheTtl: "5m" as const }),
     },
     settingsDelivery: "initialize",
-    disallowedTools: [...HOST_ACCOUNT_TOOLS],
+    disallowedTools: [...HOST_ACCOUNT_TOOLS, ...UNUSED_AGENTS],
+    tools: tools ?? [...(loadBoxContext ? BOX_TOOLS : PASS_TOOLS)],
+    ...(text !== null && { agents: boxAgents(text) }),
   };
 }

@@ -14,7 +14,8 @@ import { createAsyncIterableQueue } from "../../src/services/claude-chat-queue.j
 // ## Query options
 //
 // The real Claude adapter forwards the exact BBX environment supplied by the
-// session starter to the SDK query options.
+// session starter to the SDK query options, with two switches of its own: no
+// call to name the session, and no token line that differs between processes.
 void test("The real Claude adapter forwards the exact BBX environment supplied by the se...", async (t) => {
   const exactEnv = {
     PATH: "/repo/beebox/bin:/usr/bin",
@@ -31,6 +32,8 @@ void test("The real Claude adapter forwards the exact BBX environment supplied b
     PATH: "/repo/beebox/bin:/usr/bin",
     BBX_SERVER_URL: "http://127.0.0.1:3210",
     BBX_AGENT_TOKEN: "agent-token",
+    CLAUDE_CODE_DISABLE_TERMINAL_TITLE: "1",
+    CLAUDE_CODE_TOTAL_TOKENS_REMINDER: "off",
   });
 });
 
@@ -62,6 +65,10 @@ void test("A chat session loads the box's project settings (AGENTS.md, rules, sk
       "/.claude/rules/**",
     ],
     attribution: { commit: "", pr: "", sessionUrl: false },
+    disableBundledSkills: true,
+    skillOverrides: { "plugin-authoring": "off" },
+    disableWorkflows: true,
+    includeGitInstructions: false,
   });
 
   // Claude Code's built-ins that act through the host's Claude account are off in
@@ -69,7 +76,8 @@ void test("A chat session loads the box's project settings (AGENTS.md, rules, sk
   // the account's projects, artifacts, designs and feedback. A box agent once sent
   // a test push through `PushNotification` to the host account's phone
   // (`issues/closed/bugs/2026-10-09-box-chat-agent-has-host-schedule-and-push-tools.md`).
-  // Subagent tools (`Agent`, `SendMessage`, `TaskStop`) stay.
+  // Subagent tools (`Agent`, `SendMessage`, `TaskStop`) stay; three of the engine's
+  // own subagents, for code and for the terminal, do not.
 
   t.check(isolated.queryOptions.disallowedTools, [
     "CronCreate",
@@ -84,7 +92,35 @@ void test("A chat session loads the box's project settings (AGENTS.md, rules, sk
     "ClaudeDesign",
     "DesignSync",
     "SendFeedback",
+    "Agent(claude)",
+    "Agent(Plan)",
+    "Agent(statusline-setup)",
   ]);
+
+  // The built-ins are an allow list, so a new engine version adds none unseen.
+  // `ListAgents` is out: it lists the host account's other sessions.
+  t.check(isolated.queryOptions.tools, [
+    "Agent",
+    "Bash",
+    "Edit",
+    "Monitor",
+    "Read",
+    "SendMessage",
+    "Skill",
+    "TaskStop",
+    "ToolSearch",
+    "WebFetch",
+    "WebSearch",
+    "Write",
+  ]);
+});
+
+// The box's instructions go before the chat's own text in the system prompt, and
+// a warm process that has other instructions does not serve the chat.
+void test("The box's instructions come first in a chat's system prompt", async (t) => {
+  const start = { cwd: "/tmp/box", systemPrompt: "chat text", boxInstructions: "box text", env: {} };
+  t.check(buildQueryOptions(start).queryOptions.systemPrompt, { type: "preset", preset: "claude_code", append: "box text\n\nchat text", snapshot: false });
+  t.check(warmCompatible(start, { ...start, boxInstructions: "edited box text" }), false);
 });
 
 // A landmark chat runs with `cwd` in the landmark's directory and passes the box

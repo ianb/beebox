@@ -312,6 +312,10 @@ probes, not results. Dollars are list prices.
 - **What:** drop built-in tools a box cannot use and guide text that bench cases
   show no loss without. A warm read of the prefix costs $0.006 on Opus, a cold
   write $0.25, so the gain is in first turns and background jobs.
+- **Built (2026-12-25):** the box's instructions moved into the system prompt, so a
+  second chat or job reads them; tools, bundled skills and subagents a box has no
+  use for are off; passes without tools send only their own text. The rule and the
+  code are in [model policy](../model-policy.md#how-much-context-a-run-gets).
 
 ### Track 8: Bee Box commits what a chat turn leaves
 

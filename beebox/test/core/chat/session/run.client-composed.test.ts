@@ -73,7 +73,7 @@ void test("Sends that arrive during a busy turn are joined into one turn.", asyn
 void test("(null is how JSON.stringify prints a missing entry in an array.)", async (t) => {
   const options = buildQueryOptions(
     { boxRoot: "/box", systemPrompt: "", prompt: "hi" },
-    { env: {}, maxTurns: 4, binaryPath: null, appendedSystem: "" },
+    { env: {}, maxTurns: 4, binaryPath: null, text: { system: "", instructions: null } },
   );
   t.check(options.verbatimPrompts, true);
 });

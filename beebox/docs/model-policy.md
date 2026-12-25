@@ -105,13 +105,26 @@ only reachable before the first message.
 
 ## How much context a run gets
 
-The same question — what does *this* invocation get — covers context, and it has
-one lever: `loadBoxContext`. The SDK loads the box's `AGENTS.md`, generated agent
-guide and `.claude/rules/` by default, which is right for the reactor, procedure
-runs and chat. The four small structured passes set it false: measured on the
-test box that context is ~9,700 words on every invocation, and a pass emitting a
-title or a verdict cannot use it. It is an opt-out, never a default, and it is
-Claude-only — the Codex harness has no equivalent.
+What a run is sent is paid for on its first call, at the cache's write price, and
+on each later call at a small fraction of that. Three things set the size on
+Claude; the code is `src/core/agent/box-session-settings.ts`.
+
+- **Box context** (`loadBoxContext`): the box's `AGENTS.md`, agent guide, rules
+  and skills. On for the reactor, procedure runs and chat. The structured passes
+  (chat review, retro observation, triage, triage compile, the procedure judge)
+  and scan reading set it false, because a title or a verdict cannot use it.
+- **Tools** (`tools`): a chat or run gets a fixed list. A pass whose input is all
+  in its prompt passes `[]`, and then gets its own instructions as the whole
+  system prompt.
+- **Order**: the box's instructions go in the system prompt, the same bytes for
+  every chat of the box and the same for every job
+  (`src/core/agent/box-instructions.ts`). What belongs to one job goes in its
+  message (`src/core/agent/invoke/run-text.ts`). A second chat or job within the
+  hour then reads the prompt for a twentieth of the input price on Opus. A date,
+  path or count added to the system prompt undoes that for every job after it.
+
+Codex and pi take `loadBoxContext` and pi takes `tools`; their system prompts are
+composed elsewhere and keep the job's instructions.
 
 ## Where the controls are
 

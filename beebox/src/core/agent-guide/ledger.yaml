@@ -49,7 +49,6 @@ registry:
     governs: the user's expressed words and data are recorded verbatim, never paraphrased
     referrers:
       - THE_LAW_OF_SAVING
-      - ABOUT_CARDS
       - PROVENANCE
       - docs/box/provenance.md
       - src/dev/knowledge-audits.yaml
@@ -111,7 +110,8 @@ registry:
       - src/dev/knowledge-audits.yaml
   - handle: DIRECTORY_LAYOUT
     governs: the box's directories and the lifecycle stage each one means
-    referrers: []
+    referrers:
+      - BOX_CODE
   - handle: BOX_CODE
     governs: where box-authored code lives and which root files are not the agent's to edit
     referrers:
@@ -255,7 +255,7 @@ rows:
     rule: A fact outside the box (a date, a price, a current version, a recent event) is checked on the web before it is answered.
     handle: THE_LAW_OF_CHECKING
     bin: law
-    reason: The same observed failure for facts outside the box, where the model's training cutoff makes memory stale by construction (boxholder decision, 2026-09-26). Box agents have WebSearch and WebFetch; the Claude chat and reactor runs leave the SDK's tool set at its default.
+    reason: The same observed failure for facts outside the box, where the model's training cutoff makes memory stale by construction (boxholder decision, 2026-09-26). Box agents have WebSearch and WebFetch; a Claude session's tools are listed in src/core/agent/box-session-settings.ts.
     audits: [law-checking-web]
 
   # --- ABOUT_CARDS ---

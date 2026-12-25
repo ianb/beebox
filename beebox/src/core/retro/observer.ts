@@ -75,6 +75,7 @@ export function createSdkRetroObserver(options: {
         // vocabulary could plausibly have helped — it reads what the boxholder
         // implicitly taught — so if observation quality drops, look here first.
         loadBoxContext: false,
+        tools: [],
         maxTurns: 4,
         maxBudgetUsd: MAX_BUDGET_USD,
       });
