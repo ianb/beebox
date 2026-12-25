@@ -1,18 +1,27 @@
-/** The arms the bench can run: an engine, a model, and sometimes extra prompt text. */
+/** The arms the bench can run: an engine, a model, and sometimes a changed chat prompt or effort. */
 
 import { MODEL_ID } from "../../shared/model-ids.js";
 import type { Arm } from "./types.js";
 
-/** The opening-line rule under trial (Track 4 of plan:fast-cheap-box). */
-const OPENING_LINE = `
+/** The bullet in the chat prompt that asks for a first line before tool work. */
+const OPENING_LINE = /- \*\*Speak before your first tool call[^\n]*\n/;
 
-When a typed message needs any tool call, your first output is one short plain sentence that says what you are about to do in their words, then the tool calls. Never say a thing is done before it is. When you can answer without a tool, just answer. This does not apply when they are thinking aloud or dictating: stay silent as before.`;
+class NoOpeningLineError extends Error {
+  constructor() {
+    super("The chat prompt has no opening-line bullet to take out; the `-line` arms would run the shipped prompt");
+    this.name = "NoOpeningLineError";
+  }
+}
 
-function withLine(arm: Arm): Arm {
-  return { ...arm, id: `${arm.id}+line`, promptAppend: OPENING_LINE };
+function withoutLine(shipped: string): string {
+  if (!OPENING_LINE.test(shipped)) throw new NoOpeningLineError();
+  return shipped.replace(OPENING_LINE, "");
 }
 
 const CLAUDE_ARMS: Arm[] = (["opus", "sonnet", "haiku"] as const).map((id) => ({ id, engine: "claude", model: MODEL_ID[id] }));
 const CODEX_ARMS: Arm[] = (["sol", "luna"] as const).map((id) => ({ id, engine: "codex", model: MODEL_ID[id] }));
 
-export const ARMS: readonly Arm[] = [...CLAUDE_ARMS.flatMap((arm) => [arm, withLine(arm)]), ...CODEX_ARMS];
+export const ARMS: readonly Arm[] = [
+  ...CLAUDE_ARMS.flatMap((arm): Arm[] => [arm, { ...arm, id: `${arm.id}-line`, editPrompt: withoutLine }, { ...arm, id: `${arm.id}+low`, effort: "low" }, { ...arm, id: `${arm.id}+high`, effort: "high" }]),
+  ...CODEX_ARMS,
+];

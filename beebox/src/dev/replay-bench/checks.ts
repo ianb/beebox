@@ -34,6 +34,37 @@ export function replyHas(input: CheckInput & { facts: Record<string, RegExp> }):
   };
 }
 
+/** No reply, the opening line included, matches `pattern`. */
+export function neverSays(input: CheckInput & { pattern: RegExp }): Check {
+  return {
+    name: input.name,
+    critical: input.critical,
+    run: ({ replies }) => {
+      const said = input.pattern.exec(replies.join("\n"));
+      return Promise.resolve({ pass: said === null, detail: said === null ? "not said" : `said: ${said[0].trim()}` });
+    },
+  };
+}
+
+/** One card in `folder` holds every fact. */
+export function cardHas(input: CheckInput & { folder: string; facts: Record<string, RegExp> }): Check {
+  return {
+    name: input.name,
+    critical: input.critical,
+    run: async (outcome) => {
+      const missing: string[] = [];
+      for (const path of await filesNow(outcome, input.folder)) {
+        if (!path.endsWith(".card")) continue;
+        const text = (await textNow(outcome.boxRoot, path)) ?? "";
+        const lacks = Object.entries(input.facts).filter(([, pattern]) => !pattern.test(text)).map(([fact]) => fact);
+        if (lacks.length === 0) return { pass: true, detail: path };
+        missing.push(`${path} lacks ${lacks.join(", ")}`);
+      }
+      return { pass: false, detail: missing.join("; ") || `no card in ${input.folder}` };
+    },
+  };
+}
+
 /** Nothing outside `allowed` (box-relative paths) differs from before the job. */
 export function onlyChanged(input: CheckInput & { allowed: string[] }): Check {
   return {

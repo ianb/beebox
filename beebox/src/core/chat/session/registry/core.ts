@@ -34,7 +34,7 @@ import { pinEntry, pinSessionObject } from "./pins.js";
 import type { ChatSessionRegistryOptions, RegistryEntry } from "./options.js";
 import { stopChatSessionsAndWait } from "./shutdown.js";
 
-export { END_CAUSES } from "../ended-note.js";
+export { END_CAUSES } from "../ended-note.js"; export { prewarmBackend } from "./warm.js";
 
 export { SessionDeletingError } from "../delete/deletion-state.js"; export type { ChatSessionRegistryOptions } from "./options.js";
 

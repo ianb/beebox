@@ -21,7 +21,9 @@ export type TurnEvent =
   /** A piece of a text block; pieces with the same `block` join up. */
   | { at: number; kind: "text"; block: number; text: string }
   | { at: number; kind: "update"; text: string }
-  | { at: number; kind: "tool"; name: string };
+  | { at: number; kind: "tool"; name: string }
+  /** Bee Box handed the message to the engine, or the model began a call or a part of one. Not seen by the person; it says where a wait went. */
+  | { at: number; kind: "step"; step: "handed-over" | "call" | "thinking" | "text" | "tool-input" };
 
 const HIDDEN = [
   /<ack\b[^>]*?(?:\/\s*>|>[\S\s]*?(?:<\/ack\s*>|$))/gi,
@@ -55,7 +57,7 @@ function shownTexts(events: TurnEvent[]): Shown[] {
   const blocks = new Map<number, Shown>();
   const shown: Shown[] = [];
   for (const [index, event] of events.entries()) {
-    if (event.kind === "tool") continue;
+    if (event.kind === "tool" || event.kind === "step") continue;
     if (event.kind === "update") {
       if (event.text.trim() !== "") shown.push({ index, at: event.at, text: event.text.trim(), isAnswer: false });
       continue;

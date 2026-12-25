@@ -15,12 +15,14 @@ export function isUnattended(jobType: JobType): boolean {
 
 /** One engine, model and named variant a case runs on. */
 export interface Arm {
-  /** Stable name used on the command line and in reports, such as `opus` or `haiku+line`. */
+  /** Stable name used on the command line and in reports, such as `opus` or `haiku-line`. */
   id: string;
   engine: "claude" | "codex" | "pi";
   model: string;
-  /** Text appended to the chat system prompt, to try a wording before it ships. */
-  promptAppend?: string;
+  /** Changes the chat system prompt, to try a wording before it ships or to run without one that did. */
+  editPrompt?: (shipped: string) => string;
+  /** How much the model thinks. Claude only; absent means what a box's chat uses. */
+  effort?: "low" | "medium" | "high";
 }
 
 /** What a check sees: the box after the job, and what the person was shown. */

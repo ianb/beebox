@@ -160,8 +160,9 @@ function modelName(model) {
   return claude ? `${claude[1][0].toUpperCase()}${claude[1].slice(1)} ${claude[2]}.${claude[3]}` : model;
 }
 function setupName({ armId, model }) {
-  const variant = armId.split("+").slice(1).map((part) => (part === "line" ? "opening line" : part));
-  return [modelName(model), ...variant].join(" + ");
+  const variants = { "+line": "with opening line", "-line": "without opening line", "+low": "less thinking" };
+  const variant = variants[armId.replace(/^[a-z]+/, "")];
+  return variant ? `${modelName(model)}, ${variant}` : modelName(model);
 }
 const seconds = (ms) => `${(ms / 1000).toFixed(1)}\u00a0s`;
 const dollars = (usd) => (usd > 0 && usd < 0.01 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(2)}`);
@@ -384,7 +385,9 @@ function showTryIt(data) {
     $("asked").replaceChildren(h("div", { class: "card" }, earlier, h("h3", {}, "What the person asked"),
       messages.length ? messages.map((text) => h("div", { class: "said" }, asSent(text))) : h("p", {}, "Nothing. New mail arrived and the box handled it.")));
     $("sides").replaceChildren(...[left, right].map(({ select }) => side(select.selectedOptions[0].textContent, runsOf(select.value))));
-    $("command").textContent = `pnpm --dir beebox replay-bench run --case ${job.select.value} --arm ${chosen.join(",")} --repeats 3\npnpm --dir beebox replay-bench report --runs <dir>`;
+    // The opening line is in the shipped prompt now, so the arm that added it is the plain one.
+    const arms = [...new Set(chosen.map((armId) => armId.replace("+line", "")))];
+    $("command").textContent = `pnpm --dir beebox replay-bench run --case ${job.select.value} --arm ${arms.join(",")} --repeats 3\npnpm --dir beebox replay-bench report --runs <dir>`;
   };
   const fillSetups = () => {
     const setups = setupsFor(job.select.value);
