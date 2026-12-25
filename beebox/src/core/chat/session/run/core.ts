@@ -34,10 +34,7 @@ import { resolveSessionModel } from "../model.js";
 import { preflightChatBackend } from "../../../agent/auth-preflight.js";
 import { sendReadiness } from "./start-refusal.js";
 import { createRunLockHolder, withChatRunAdmission } from "./lock.js";
-import {
-  buildBackendStartOptions as computeBackendStartOptions,
-  composeTurnContent,
-} from "./start.js";
+import { buildBackendStartOptions as computeBackendStartOptions, composeTurnContent } from "./start.js";
 import type { ChatSessionOptions } from "../options.js";
 import { createHealthGate } from "../../../session-context.js";
 import { createLiveTasks, endRun, END_CAUSES, maintenanceCause, type EndCause } from "./live-tasks.js";
@@ -92,7 +89,7 @@ export class ChatSession extends EventEmitter {
     options = options ?? {};
     this.boxRoot = boxRoot;
     this.options = options;
-    this.liveTasks = createLiveTasks(options.now ?? Date.now, { boxRoot, sessionId: () => this.sessionId }); this.turns = createTurnRecorder({ boxRoot, sessionId: () => this.sessionId, now: options.now ?? Date.now }); this.leftovers = createLeftovers({ boxRoot, sessionId: () => this.sessionId });
+    this.liveTasks = createLiveTasks(options.now ?? Date.now, { boxRoot, sessionId: () => this.sessionId }); this.turns = createTurnRecorder({ boxRoot, sessionId: () => this.sessionId, now: options.now ?? Date.now, proseHidden: () => this.features.snapshot()["prose"] === "off" }); this.leftovers = createLeftovers({ boxRoot, sessionId: () => this.sessionId });
     this.coined = createCoinedRunState(options);
     this.sessionFile = options.sessionFile === undefined ? DEFAULT_SESSION_FILE : options.sessionFile;
     this.modelFile = options.modelFile ?? null;
@@ -179,7 +176,8 @@ export class ChatSession extends EventEmitter {
       backend: this.backend,
       boxRoot: this.boxRoot,
       bootstrap: this.options.bootstrap, releaseSession: this.options.releaseSession,
-      startOptions: preview,
+      // Not `preview`: the bootstrap may just have rewritten the box's instructions.
+      startOptions: () => this.buildBackendStartOptions(),
       // A coined id names a conversation with nothing to resume; the run
       // creates it under that id via `startOptions.coinedSessionId` instead.
       resumeSessionId: this.coined.pending ? undefined : this.sessionId ?? undefined,
@@ -319,23 +317,27 @@ export class ChatSession extends EventEmitter {
    * `onDispatch` runs synchronously just before the content goes to the run, with no await between; a throw abandons it too.
    */
   async send(message: string | ChatSendInput, options?: { independent?: boolean; onAdmitted?: () => void; onDispatch?: () => void; onRefused?: (reason: string) => void }): Promise<boolean> {
+    const enteredAt = (this.options.now ?? Date.now)(); let sent = false;
     const opening = (async () => {
       const work = await acquireBoxWork(this.boxRoot, { reason: "chat send", ...(options?.independent === true ? { inherited: null } : {}) });
-      try { return await work.run(() => this.sendAdmitted(message, options ?? {})); }
+      try { return await work.run(() => this.sendAdmitted(message, { ...options, enteredAt })); }
       finally { await work.release(); }
     })();
     this.opening.add(opening);
-    try { return await opening; } finally { this.opening.delete(opening); }
+    try { sent = await opening; return sent; } finally { this.opening.delete(opening); if (!sent) this.settleLeftovers(); }
   }
 
-  private async sendAdmitted(message: string | ChatSendInput, { onAdmitted, onDispatch, onRefused }: NonNullable<Parameters<ChatSession["send"]>[1]>): Promise<boolean> {
+  /** Commit what finished turns left, when the turn they waited for will not come. A turn in flight, or one opening, does it at its own end. */
+  private settleLeftovers(): void { if (this.opening.size === 0 && !lifecycleBusy(this.state)) this.leftovers.abandoned(); }
+
+  private async sendAdmitted(message: string | ChatSendInput, { onAdmitted, onDispatch, onRefused, enteredAt }: NonNullable<Parameters<ChatSession["send"]>[1]> & { enteredAt: number }): Promise<boolean> {
     if (this.isBusy()) { log("send", "Rejected — busy"); return false; }
     // A run that cannot start, or a live one whose provider setup is gone, is refused before admission (see start-refusal.ts); the awaits let a concurrent send in.
     const live = this.liveRun() !== null;
     if (!(await sendReadiness({ boxRoot: this.boxRoot, backend: this.backend, explicitModel: this.explicitModel, liveModel: live ? this.resolvedModel : null, startOptions: live ? null : await this.buildBackendStartOptions(), session: this, onRefused }))) { if (live) this.restart({ cause: END_CAUSES.providerChanged }); return false; }
     if (this.isBusy()) { log("send", "Rejected — busy"); return false; }
 
-    const rawInput: ChatSendInput = typeof message === "string" ? { text: message } : message; this.preparingTurn = true; try { onAdmitted?.(); this.turns.open();
+    const rawInput: ChatSendInput = typeof message === "string" ? { text: message } : message; this.preparingTurn = true; try { onAdmitted?.(); this.turns.open(enteredAt);
 
     // Composed BEFORE the run starts (it does filesystem I/O), and awaited
     // before run creation: observers of "a run exists" (drain-path tests,
@@ -477,6 +479,7 @@ export class ChatSession extends EventEmitter {
       endRun(run, { tasks: this.liveTasks, sessionId: this.sessionId, cause });
     }
     if (dropped.length > 0) this.emit("queue-dropped", dropped);
+    this.settleLeftovers(); // the dropped queue may be the turn they waited for
   }
 
   /**

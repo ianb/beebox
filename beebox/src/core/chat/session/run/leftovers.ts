@@ -88,8 +88,8 @@ interface FileState { head: GitEntry | undefined; index: GitEntry | undefined; d
 
 /**
  * Whether these edits are the only thing that differs from HEAD: unbroken, they
- * lead from the text in HEAD to the text on disk, nobody staged another text, and
- * nobody changed whether the file is executable.
+ * lead from the text in HEAD to the text on disk, nobody staged another text or a
+ * deletion, and nobody changed whether the file is executable.
  */
 function accountsFor(edits: readonly FileEdit[], { head, index, disk }: FileState): boolean {
   const from = head?.id ?? null;
@@ -99,7 +99,7 @@ function accountsFor(edits: readonly FileEdit[], { head, index, disk }: FileStat
   for (const { before, after } of edits.toReversed()) {
     if (after !== reached) return false;
     stageable.add(after);
-    if (before === from) return index === undefined || stageable.has(index.id);
+    if (before === from) return index === undefined ? head === undefined : stageable.has(index.id);
     reached = before;
   }
   return false;
@@ -174,6 +174,8 @@ export interface Leftovers {
   finished(turn: { commitNow: boolean }): void;
   /** The turn was stopped or failed: what it changed is left, with a note. Edits that waited behind it are committed. */
   stopped(turn: { commitNow: boolean }): void;
+  /** The turn that finished edits waited for will not come: commit them now. */
+  abandoned(): void;
   /** Settles when no commit is under way. Never rejects. */
   settled(): Promise<void>;
 }
@@ -238,7 +240,7 @@ export function createLeftovers({ boxRoot, sessionId }: { boxRoot: string; sessi
   /** Commit in the background what finished turns left. */
   function commitFinished(): void {
     const id = sessionId();
-    const turn = new Map([...files].filter(([, file]) => !file.noted).map(([relative, file]) => [relative, [...file.edits]]));
+    const turn = new Map([...files].filter(([, file]) => !file.noted && file.edits.every((edit) => edit.finished)).map(([relative, file]) => [relative, [...file.edits]]));
     if (id === null || turn.size === 0) return;
     working = working.then(() => commitAndNote(id, turn)).catch((e: unknown) => {
       // Box maintenance refuses the work, for one. The files stay open for the next turn's end.
@@ -274,6 +276,7 @@ export function createLeftovers({ boxRoot, sessionId }: { boxRoot: string; sessi
       if (id !== null) noteLeftFiles(boxRoot, { sessionId: id, left });
       if (commitNow) commitFinished();
     },
+    abandoned: commitFinished,
     settled: () => working,
   };
 }

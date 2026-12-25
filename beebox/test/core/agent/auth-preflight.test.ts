@@ -68,6 +68,16 @@ void test("checkClaudeAuth resolving (no throw) is the pass.", async (t) => {
   await t.check(checkClaudeAuth({ claudeCli: loggedOut }), undefined);
 });
 
+// ## A check already running is shared
+//
+// Opening a chat starts a check, and the first message can come before it ends.
+void test("Two checks of one box at once ask the CLI once", async (t) => {
+  resetClaudeAuthCache();
+  const claudeCli = flakyCli(0, { loggedIn: true });
+  await Promise.all([checkClaudeAuth({ claudeCli, boxRoot: "/box/a" }), checkClaudeAuth({ claudeCli, boxRoot: "/box/a" }), checkClaudeAuth({ claudeCli, boxRoot: "/box/b" })]);
+  t.check(claudeCli.calls(), 2);
+});
+
 // ## `preflightChatBackend` gates on the real SDK and routes errors to the session
 //
 // A fake chat backend leaves `requiresClaudeAuth` unset, so it always proceeds —

@@ -2,9 +2,7 @@
  * What the person saw during one turn, and when. Pure: a list of timed events
  * goes in, the turn's clocks and reply come out.
  *
- * Visible text follows the chat page (`groupIntoParts` in
- * `src/frontend/src/components/chat/assistant-parts.ts`): prose, speech and
- * callouts show; `<ack>` is a chip and not words; thinking is hidden. A
+ * Which words count is `src/shared/visible-chat-text.ts`; thinking is hidden. A
  * progress update arrives in a thinking block but the page draws it, so it
  * counts as the first thing seen. It is a note on the work and never the answer.
  *
@@ -12,8 +10,7 @@
  * chip is then the answer, and its time is the answer's time.
  */
 
-import { stripChatAppTags } from "../../../shared/chat-tags.js";
-import { stripPersonaShells } from "../../../shared/persona-tags.js";
+import { visibleText } from "../../../shared/visible-chat-text.js";
 import type { RunTurn } from "../types.js";
 
 /** `at` is milliseconds from the send. */
@@ -24,22 +21,6 @@ export type TurnEvent =
   | { at: number; kind: "tool"; name: string }
   /** Bee Box handed the message to the engine, or the model began a call or a part of one. Not seen by the person; it says where a wait went. */
   | { at: number; kind: "step"; step: "handed-over" | "call" | "thinking" | "text" | "tool-input" };
-
-const HIDDEN = [
-  /<ack\b[^>]*?(?:\/\s*>|>[\S\s]*?(?:<\/ack\s*>|$))/gi,
-  // The chat page also reads an ack written with its kind as the tag name.
-  /<(created|appended|edited|todo-added|todo-completed|no-response)(?=[\s/>])[^>]*?(?:\/\s*>|>[\S\s]*?(?:<\/\1\s*>|$))/gi,
-  /<(instructions|schedule)\b[^>]*>[\S\s]*?(?:<\/\1\s*>|$)/gi,
-];
-const SHELLS = /<\/?(?:speech|callout|cancel-schedule)\b[^>]*>/gi;
-/** A tag still arriving: `<spee` with no `>` yet. */
-const UNFINISHED_TAG = /<\/?[a-z][^<>]*$|<$/i;
-
-export function visibleText(raw: string): string {
-  let text = stripPersonaShells(stripChatAppTags(raw));
-  for (const hidden of HIDDEN) text = text.replace(hidden, "");
-  return text.replace(SHELLS, "").replace(UNFINISHED_TAG, "").trim();
-}
 
 /** An ack the page draws as a chip. `no-response` draws nothing. */
 const CHIP = /<(?:ack\b(?![^>]*\bno-response\b)|created|appended|edited|todo-added|todo-completed)[^>]*>/i;

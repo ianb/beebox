@@ -3,7 +3,8 @@
  * a `ChatSession`, with its times, tokens and list-price cost, and no message
  * text (Track 1 of plan:fast-cheap-box).
  *
- * A record opens when the session admits a send and settles once: at the turn's
+ * A record opens when the session admits a send, with its clock at the moment the
+ * send came in, so the login check counts. It settles once: at the turn's
  * result, or when the send ends without reaching the run, or when the run closes
  * first. A server process that dies mid-turn writes no line for that turn.
  *
@@ -20,10 +21,11 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { z } from "zod";
 import type { AgentEngine } from "../../../../shared/agent-models.js";
-import { stripChatAppTags } from "../../../../shared/chat-tags.js";
 import { priceCall, type CallTokens } from "../../../../shared/model-prices.js";
+import { visibleText } from "../../../../shared/visible-chat-text.js";
 import type { ChatBackendMessage } from "../../../../services/claude-chat-types.js";
 import { claudeCallTokens, claudeUsageSchema, SYNTHETIC_MODEL, type ClaudeUsage } from "../../../claude-usage.js";
+import { parseCalloutTags } from "../../callout-tags.js";
 import type { ChatSendInput } from "../messages.js";
 
 const TURNS_REL_PATH = ".beebox/turns.jsonl";
@@ -46,7 +48,7 @@ interface TurnRecord {
   outcome: TurnOutcome;
   /** How long the oldest message in this turn waited in the queue; null when none did. */
   queuedMs: number | null;
-  /** Admission to the first text the chat page would show; null when there was none. */
+  /** From the send to the first text the chat page would show; null when there was none. */
   firstTextMs: number | null;
   settledMs: number;
   /** These three cover the main agent's calls only. They are null when the backend reported no usage on its messages, as Codex and pi do not. */
@@ -90,14 +92,9 @@ const textDeltaSchema = z.object({
 const streamEventSchema = z.union([messageStartSchema, messageDeltaSchema, textDeltaSchema]);
 const assistantCallSchema = z.object({ id: z.string(), model: z.string(), usage: claudeUsageSchema });
 
-/** An `<ack>` (or its bare `<no-response/>` form), whole or still being streamed. */
-const ACK_RE = /<(ack|no-response)\b(?:[^>]*?\/\s*>|[^>]*>[\S\s]*?<\/\1\s*>|[^>]*>[\S\s]*$)/gi;
-/** A tag whose end has not arrived. */
-const OPEN_TAG_RE = /<[^>]*$/;
-
-/** Whether the page would show any of `text`. The chat's own setting to hide prose is not considered. */
-function hasVisibleText(text: string): boolean {
-  return stripChatAppTags(text).replace(ACK_RE, "").replace(OPEN_TAG_RE, "").trim() !== "";
+/** Whether the page would show any words of `text`. With prose hidden it shows whole callouts only. */
+function hasVisibleText(text: string, proseHidden: boolean): boolean {
+  return proseHidden ? parseCalloutTags(text).length > 0 : visibleText(text) !== "";
 }
 
 /** `later` over `earlier`, keeping the earlier count where the later message leaves one out. */
@@ -189,8 +186,8 @@ export interface TurnRecorder {
   noteQueued(input: ChatSendInput): void;
   /** The next `open` is for these queued inputs, sent as one turn. */
   takeQueued(inputs: readonly ChatSendInput[]): void;
-  /** The session admitted a send. */
-  open(): void;
+  /** The session admitted a send that came in at `startedAt`. */
+  open(startedAt: number): void;
   /** What the run now starting runs. */
   setRun(run: { engine: AgentEngine | undefined; model: string | null }): void;
   /** The send's content went to the run. */
@@ -205,7 +202,13 @@ export interface TurnRecorder {
   closed(): void;
 }
 
-export function createTurnRecorder({ boxRoot, sessionId, now }: { boxRoot: string; sessionId: () => string | null; now: () => number }): TurnRecorder {
+export function createTurnRecorder({ boxRoot, sessionId, now, proseHidden }: {
+  boxRoot: string;
+  sessionId: () => string | null;
+  now: () => number;
+  /** The chat's setting to hide prose is on. */
+  proseHidden: () => boolean;
+}): TurnRecorder {
   const queuedAt = new WeakMap<ChatSendInput, number>();
   let nextQueuedAt: number | null = null;
   let run: { engine: AgentEngine | null; model: string | null } = { engine: null, model: null };
@@ -234,8 +237,7 @@ export function createTurnRecorder({ boxRoot, sessionId, now }: { boxRoot: strin
       const times = inputs.flatMap((input) => queuedAt.get(input) ?? []);
       nextQueuedAt = times.length === 0 ? null : Math.min(...times);
     },
-    open() {
-      const startedAt = now();
+    open(startedAt) {
       turn = {
         sessionId: sessionId(), startedAt, queuedMs: nextQueuedAt === null ? null : startedAt - nextQueuedAt,
         dispatched: false, interrupted: false, firstTextMs: null, calls: new Map(), streaming: null, text: "",
@@ -265,7 +267,7 @@ export function createTurnRecorder({ boxRoot, sessionId, now }: { boxRoot: strin
         return;
       }
       observeMessage(turn, msg);
-      if (turn.firstTextMs === null && hasVisibleText(turn.text)) turn.firstTextMs = now() - turn.startedAt;
+      if (turn.firstTextMs === null && hasVisibleText(turn.text, proseHidden())) turn.firstTextMs = now() - turn.startedAt;
     },
     // An undispatched turn is waiting for a new run; this close is the old one's.
     closed() { if (turn?.dispatched === true) settle(turn.interrupted ? "interrupted" : "closed"); },

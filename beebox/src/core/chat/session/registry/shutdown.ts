@@ -10,6 +10,8 @@ export interface ShutdownChatSession {
   isRunning(): boolean;
   /** Settles when a run start in flight has finished or failed; at once when none is. */
   whenStarted(): Promise<unknown>;
+  /** Settles when no commit of a finished turn's files is under way. Never rejects. */
+  whenLeftoversSettled(): Promise<void>;
   once(event: "close", listener: () => void): unknown;
   stop(cause?: EndCause): void;
 }
@@ -23,7 +25,8 @@ export interface ShutdownChatSession {
  * stopped run does not drain into a new send. Last, every session is stopped
  * once more, running or not: a queue held without a run (a failed start, a
  * maintenance pause) or filled during the shutdown wait is lost with the
- * process, and `stop()` is what records those messages as undelivered.
+ * process, and `stop()` is what records those messages as undelivered. What
+ * finished turns edited may be committed only then, so that is waited for too.
  */
 export async function stopChatSessionsAndWait(
   sessions: ShutdownChatSession[],
@@ -60,9 +63,12 @@ export async function stopChatSessionsAndWait(
       return [...new Set([...unfinished, ...opening])].map(label);
     }
     stopRunning();
-    if (closes.length === 0) return [];
-    await Promise.race([Promise.all(closes), expired]);
-    return [...unfinished].map(label);
+    if ((await Promise.race([Promise.all(closes), expired])) === "timeout") return [...unfinished].map(label);
+    for (const session of sessions) session.stop(END_CAUSES.shutdown);
+    const committing = new Set(sessions);
+    const settled = sessions.map((session) => session.whenLeftoversSettled().then(() => { committing.delete(session); }));
+    await Promise.race([Promise.all(settled), expired]);
+    return [...committing].map(label);
   } finally {
     timeout.stop();
     for (const session of sessions) session.stop(END_CAUSES.shutdown);

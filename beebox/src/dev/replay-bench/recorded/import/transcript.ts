@@ -6,7 +6,7 @@
 import { stripSpeechWrappers } from "../../../../cli/lib/session-text.js";
 import { stripChatAppTags } from "../../../../shared/chat-tags.js";
 import { isRecord } from "../../../../shared/is-record.js";
-import { visibleText } from "../../one-run/turn-events.js";
+import { visibleText } from "../../../../shared/visible-chat-text.js";
 
 export interface ToolUse {
   name: string;

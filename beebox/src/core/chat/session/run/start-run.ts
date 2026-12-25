@@ -106,7 +106,8 @@ export async function openChatRun(opts: {
   bootstrap: ChatBootstrap | undefined;
   /** `ChatSessionOptions.releaseSession`. */
   releaseSession: ((sessionId: string) => Promise<void>) | undefined;
-  startOptions: ChatBackendStartOptions;
+  /** Called after the docs step, which rewrites the instruction files these options carry. */
+  startOptions: () => Promise<ChatBackendStartOptions>;
   resumeSessionId: string | undefined;
   model: string | undefined;
   acquireLock: () => Promise<void>;
@@ -128,6 +129,7 @@ export async function openChatRun(opts: {
       }
     }
 
+    const built = await opts.startOptions();
     await released;
     log("start", "Starting SDK chat run");
 
@@ -137,7 +139,7 @@ export async function openChatRun(opts: {
     await opts.acquireLock();
 
     const startOptions: ChatBackendStartOptions = {
-      ...opts.startOptions,
+      ...built,
       resumeSessionId: opts.resumeSessionId,
       model: opts.model,
     };

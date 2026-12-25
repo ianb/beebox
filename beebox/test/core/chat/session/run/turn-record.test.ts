@@ -13,6 +13,7 @@ import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { ChatSession } from "../../../../../src/core/chat/session/run/core.js";
 import { createFakeChatBackend, type FakeChatBackend, type FakeChatBackendRun } from "../../../../../src/services/claude-chat/core.js";
 import { invariant } from "../../../../../src/shared/invariant.js";
+import { isRecord } from "../../../../../src/shared/is-record.js";
 import { consoleLines } from "../../../../helpers/console-lines.js";
 import { makeTmpBox } from "../../../../helpers/test-helpers.js";
 import { spawnFailedLine } from "../../../../helpers/spawn-failed-log.js";
@@ -109,6 +110,45 @@ void test("a normal turn records its times, tokens and cost", async (t) => {
     tokens: { input: 1000, output: 1000, cacheWrite5m: 0, cacheWrite1h: 1000, cacheRead: 0 },
     costUsd: 0.0008,
   }]);
+});
+
+// With prose hidden the page shows callouts only. The opening sentence at 100 ms
+// and the callout's bare opening tag at 200 ms show no words; the whole callout does.
+// With prose shown, `<speech>` alone is no words either.
+void test("the first text is the first the person can see", async (t) => {
+  const firstText = async (prose: string, pieces: string[]): Promise<unknown> => {
+    const { root, backend, session, clock } = await fixture(t);
+    await session.setFeature("prose", prose);
+    await session.send("when is the vet?");
+    const run = liveRun(backend);
+    for (const piece of pieces) {
+      clock.now += 100;
+      emit(run, { type: "stream_event", event: { type: "content_block_delta", delta: { type: "text_delta", text: piece } } });
+      await delivered(session, run);
+    }
+    const done = once(session, "done");
+    run.emitResult();
+    await done;
+    return (await turns(root)).map((turn) => (isRecord(turn) ? turn["firstTextMs"] : null));
+  };
+  t.check(await firstText("off", ["I'll check the calendar.", "<callout context=\"The vet\">", "Tuesday at 9.</callout>"]), [300]);
+  t.check(await firstText("on", ["<speech>", "Tuesday at 9."]), [200]);
+});
+
+// Getting ready took 3 seconds before the message was admitted, as a login check
+// can. The person waited through them, so the record counts them.
+void test("the clock starts when the message comes in", async (t) => {
+  const { root, backend, session, clock } = await fixture(t);
+  const build = session.buildBackendStartOptions.bind(session);
+  session.buildBackendStartOptions = async () => {
+    if (!session.isBusy()) clock.now += 3000;
+    return build();
+  };
+  await session.send("hello");
+  const done = once(session, "done");
+  liveRun(backend).emitResult();
+  await done;
+  t.check((await turns(root)).map((turn) => (isRecord(turn) ? [turn["startedAt"], turn["queuedMs"], turn["settledMs"]] : null)), [["2026-12-25T12:00:00.000Z", null, 3000]]);
 });
 
 // The spawn throws, so nothing reached a model: no calls and no cost, which is

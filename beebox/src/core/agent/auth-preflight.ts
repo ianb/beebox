@@ -77,6 +77,8 @@ const POSITIVE_TTL_MS = 10 * 60 * 1000;
 // on a single-user host) must not let one box's token answer for another
 // (review round 7, codex gpt-6-sol, 2026-10-25). No box root is its own key.
 const cachedOkAt = new Map<string, number>();
+/** Checks under way, by the same key: a send just after its chat opened waits for the one the opening started. */
+const running = new Map<string, Promise<void>>();
 let cachedCodexOkAt: number | null = null;
 
 /**
@@ -106,6 +108,7 @@ export interface CheckClaudeAuthOptions {
 /** Clear the positive-result cache. Tests only. */
 export function resetClaudeAuthCache(): void {
   cachedOkAt.clear();
+  running.clear();
 }
 
 export function resetCodexAuthCache(): void {
@@ -151,10 +154,20 @@ export async function checkClaudeAuth(options?: CheckClaudeAuthOptions): Promise
   const okAt = cachedOkAt.get(cacheKey);
   if (okAt !== undefined && at - okAt < POSITIVE_TTL_MS) return;
 
+  const underWay = running.get(cacheKey);
+  if (underWay !== undefined) return underWay;
   const claudeCli = options?.claudeCli ?? createClaudeCliService({ boxRoot: options?.boxRoot });
+  const check = confirmLogin(claudeCli, () => { cachedOkAt.set(cacheKey, at); }).finally(() => {
+    if (running.get(cacheKey) === check) running.delete(cacheKey);
+  });
+  running.set(cacheKey, check);
+  return check;
+}
+
+async function confirmLogin(claudeCli: ClaudeCliService, onConfirmed: () => void): Promise<void> {
   const status = await probeAuth(claudeCli);
   if (status["loggedIn"] === true) {
-    cachedOkAt.set(cacheKey, at);
+    onConfirmed();
     return;
   }
   if (status[AUTH_PROBE_INCONCLUSIVE] === true) {

@@ -347,6 +347,36 @@ void test("a card someone staged another version of is left", async (t) => {
   t.check({ head: git(box, "log", "-1", "--format=%s"), staged: git(box, "show", `:${ERRANDS}`) }, { head: "seed", staged: card("- staged by Bram") });
 });
 
+// `git rm --cached` keeps the file and stages its deletion. Committing the chat's
+// edit would add the card back.
+void test("a card whose deletion someone staged is left", async (t) => {
+  const box = await boxWithCards(t);
+  git(box, "rm", "--cached", "--quiet", ERRANDS);
+  const priya = chat(t, { box, id: "s1" });
+  await priya.session.send("add tape");
+  edit(liveRun(priya), { box, path: ERRANDS, old: "- milk\n", to: "- milk\n- tape\n" });
+  await endTurn(priya);
+  t.check({ head: git(box, "log", "-1", "--format=%s"), status: git(box, "status", "--porcelain") }, { head: "seed", status: "D  _content/Errands.doc.card\n?? _content/Errands.doc.card" });
+});
+
+// The first turn left its commit to the queued one, and the person pressed stop
+// before that one reached the run. No later turn will end, so the stop commits it.
+void test("stopping before a queued message starts still commits the finished turn", async (t) => {
+  const box = await boxWithCards(t);
+  const priya = chat(t, { box, id: "s1" });
+  await priya.session.send("add tape");
+  const run = liveRun(priya);
+  priya.session.enqueue("and glue");
+  edit(run, { box, path: ERRANDS, old: "- milk\n", to: "- milk\n- tape\n" });
+  priya.session.once("done", () => { setImmediate(() => { priya.session.stop(); }); });
+  const closed = once(priya.session, "close");
+  run.emitResult();
+  await closed;
+  await priya.session.whenStarted();
+  await priya.session.whenLeftoversSettled();
+  t.check({ sent: run.sent.length, log: git(box, "log", "-2", "--format=%s"), status: git(box, "status", "--porcelain") }, { sent: 1, log: "Chat: update Errands.doc.card\nseed", status: "" });
+});
+
 // A run that dies mid-turn sends no result at all.
 void test("an edit in a run that closed mid-turn is named to the next turn", async (t) => {
   const box = await boxWithCards(t);
