@@ -33,6 +33,7 @@ import {
   isIndexLockError,
   isNothingToCommitError,
   CommitDidNotLandError,
+  literalPathspecs,
   unstageOversizedBlobs,
   LOG_FORMAT,
 } from "../internal.js";
@@ -214,7 +215,7 @@ async function commitAndReadHead(boxRoot: string, op: () => Promise<unknown>): P
  */
 export async function stageFiles(boxRoot: string, paths: string[]): Promise<void> {
   if (paths.length === 0) return;
-  await withBoxGitLock(boxRoot, () => withIndexLockRetry(boxRoot, () => boxGit(boxRoot).add(paths)));
+  await withBoxGitLock(boxRoot, () => withIndexLockRetry(boxRoot, () => boxGit(boxRoot).add(literalPathspecs(paths))));
 }
 
 /**
@@ -228,7 +229,7 @@ export async function stageFiles(boxRoot: string, paths: string[]): Promise<void
  */
 export async function unstageFiles(boxRoot: string, paths: string[]): Promise<void> {
   if (paths.length === 0) return;
-  const reset = (): Promise<string> => boxGit(boxRoot).raw(["reset", "--quiet", "--", ...paths]);
+  const reset = (): Promise<string> => boxGit(boxRoot).raw(["reset", "--quiet", "--", ...literalPathspecs(paths)]);
   await withBoxGitLock(boxRoot, () => withIndexLockRetry(boxRoot, reset));
 }
 
@@ -253,7 +254,7 @@ async function stagedPaths(boxRoot: string, paths: string[]): Promise<string[]> 
   // the destination and leaves the source deletion staged after the commit.
   // `-z`: without it git quotes a non-ASCII path ("photo-caf\303\251.jpg"),
   // and the quoted string then fails as a commit pathspec.
-  const output = await boxGit(boxRoot).raw(["diff", "--cached", "--name-only", "--no-renames", "--relative", "-z", "--", ...paths]);
+  const output = await boxGit(boxRoot).raw(["diff", "--cached", "--name-only", "--no-renames", "--relative", "-z", "--", ...literalPathspecs(paths)]);
   return output.split("\0").filter((line) => line !== "");
 }
 
@@ -278,7 +279,7 @@ export async function changedFiles(boxRoot: string, paths: string[]): Promise<st
   // Porcelain paths are relative to the repository root, not to boxRoot.
   const prefix = (await git.raw(["rev-parse", "--show-prefix"])).trim();
   // `-z` entries are `XY <path>`; `--no-renames` keeps each to one path.
-  const output = await git.raw(["status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all", "--", ...paths]);
+  const output = await git.raw(["status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all", "--", ...literalPathspecs(paths)]);
   return output.split("\0").filter((entry) => entry !== "").map((entry) => entry.slice(3 + prefix.length));
 }
 
@@ -338,7 +339,7 @@ export async function commitPaths(
   if (options.amend) {
     commitArgs.push("--amend");
   }
-  commitArgs.push("--", ...paths);
+  commitArgs.push("--", ...literalPathspecs(paths));
 
   return commitAndReadHead(boxRoot, () => git.raw(commitArgs));
 }

@@ -1,5 +1,5 @@
 ---
-title: "Filing routine mail can touch another file or lose an edit in rare cases"
+title: "Filing routine mail can lose an edit or touch another file in rare cases"
 workstream: fast-cheap-box
 area: beebox
 labels: [git, triage]
@@ -14,11 +14,6 @@ its landmark's folder and commits it
 (`gpt-6.2-sol`) found these cases. None was reproduced, and each needs an unusual
 box or a coincidence:
 
-- **Brackets in a folder name.** Git reads `Bills[1]` as a pattern that also
-  matches `Bills1`. If a file with the same name there has an unsaved change, the
-  filing commit can take it. `changedFiles` and the commit functions in
-  `beebox/src/lib/git/core/operations.ts` are shared, so other commits by path
-  have the same gap. Literal pathspecs would close it for all of them.
 - **An edit in the same instant.** After a refused commit, the step reads the card,
   then writes the earlier text back. A save between those two is lost.
 - **A card that becomes unreadable** after the move and before a refused commit is
@@ -27,5 +22,3 @@ box or a coincidence:
   taking the filing back drops the staged version. The edited file is kept.
 - **A symlink among the attachments** that points to a document with a link to the
   mail: that document is rewritten.
-
-The first is the one worth fixing on its own.
