@@ -35,8 +35,8 @@ a decision:
 | [Schemas load in the server process](../bugs/2026-10-30-box-schemas-load-inside-the-server-process.md) | It can repair a box whose schema stops it from starting. It does not remove the credential exposure. |
 
 It does not replace detection. A
-[broken view](../bugs/2026-12-22-broken-view-falls-back-to-the-built-in-display-silently.md)
-or an [error in a browser](2026-12-22-agent-reads-errors-its-views-hit-in-browsers.md)
+[broken view](../closed/bugs/2026-12-22-broken-view-falls-back-to-the-built-in-display-silently.md)
+or an [error in a browser](../closed/features/2026-12-22-agent-reads-errors-its-views-hit-in-browsers.md)
 must still be recorded where some agent can read it.
 
 **What exists.** On a machine without per-box users, the hub starts and

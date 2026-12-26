@@ -161,6 +161,7 @@ export default function Broken() {
     layout: "inset",
     rendersCardTypes: [],
     checkStates: [],
+    loadError: any(String).includes('ERROR: Unexpected ";"'),
     lastModified: isoDate(),
   }]);
 });

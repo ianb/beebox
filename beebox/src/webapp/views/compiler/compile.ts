@@ -17,9 +17,11 @@ import { glob } from "glob";
 import type { ViewMeta } from "../../../core/views/types.js";
 import { getBoxShape, boxCodePaths, type BoxShape } from "../../../lib/box-shape.js";
 import { importViewMetadata } from "./meta-import.js";
+import { claimOfBrokenView, forgetMissingClaims, rememberClaim } from "./claim.js";
 import { bundleInputs, inputsUnchanged, type BundleInput } from "./box-imports.js";
 import { boxPlugins } from "./box-plugins.js";
 import { boxPackageHost, type ViewHostContext } from "../node-view-runtime.js";
+import { errorMessage } from "../../../shared/error-guards.js";
 
 /**
  * Where the compiled view will run:
@@ -43,6 +45,7 @@ interface CacheEntry {
   // edits.
   size: number;
   output: string;
+  map: string | undefined;
   /** Every on-disk file the bundle inlined; an edit to any of them is a miss. */
   inputs: BundleInput[];
 }
@@ -199,6 +202,20 @@ function slugFromFilename(filename: string): string {
   return path.basename(filename, ".tsx");
 }
 
+/** With `withMap`, options for a source map beside the output, with paths relative to the view's directory. */
+function sourceMapOptions(viewPath: string, withMap: boolean): Pick<esbuild.BuildOptions, "sourcemap" | "outfile"> {
+  if (!withMap) return {};
+  return { sourcemap: "external", outfile: viewPath.replace(/\.tsx$/, ".js") };
+}
+
+/** The bundle, and its source map when the build made one. */
+function splitOutput(files: readonly esbuild.OutputFile[], viewPath: string): { output: string; map: string | undefined } {
+  const map = files.find((file) => file.path.endsWith(".map"));
+  const output = files.find((file) => file !== map);
+  if (output === undefined) throw new EmptyEsbuildOutputError(viewPath);
+  return { output: output.text, map: map?.text };
+}
+
 /**
  * Bundle a single view file with esbuild. Returns the compiled output or
  * throws — no metadata involved, so callers that only need JS (serving
@@ -208,18 +225,21 @@ function slugFromFilename(filename: string): string {
  * "browser". `outfile`, for a node build the caller writes to disk and
  * imports (a figure entry), is where it will be written: the inline source
  * map's paths are made relative to it and name the entry by its own file, so
- * a stack maps to the real source.
+ * a stack maps to the real source. `sourceMap` also returns the browser
+ * build's source map, with paths relative to the view's directory; it does not
+ * change `output`.
  */
 export async function bundleView(
   viewPath: string,
-  opts?: { target?: ViewCompileTarget; external?: string[]; cache?: boolean; outfile?: string; images?: boolean }
-): Promise<{ output: string; inputs: BundleInput[] }> {
+  opts?: { target?: ViewCompileTarget; external?: string[]; cache?: boolean; outfile?: string; images?: boolean; sourceMap?: boolean }
+): Promise<{ output: string; inputs: BundleInput[]; map?: string | undefined }> {
   const target = opts?.target ?? "browser";
   // The mtime+size cache is a freshness heuristic, not a guarantee: it misses a
   // same-length rewrite within one clock tick. It covers imported files too:
   // the entry records every on-disk input from esbuild's metafile. Callers that
   // must always reflect current disk state pass `cache: false`; a figure
   // sketch is cheap enough to redo per request, and that is strictly correct.
+  const withMap = opts?.sourceMap === true;
   const useCache = opts?.cache ?? true;
   // Extra bare specifiers to leave unbundled. Figure sketches receive their
   // runtime library (p5/three/d3) as an argument from the harness; marking
@@ -236,11 +256,11 @@ export async function bundleView(
   // outfile (it sets the source map's paths) go in the key as well, so the same
   // file compiled with and without them never collides.
   const images = opts?.images === true;
-  const cacheKey = `${target}:${extraExternal.join(",")}:${opts?.outfile ?? ""}:${String(images)}:${viewPath}`;
+  const cacheKey = `${target}:${extraExternal.join(",")}:${opts?.outfile ?? ""}:${String(images)}:${String(withMap)}:${viewPath}`;
   if (useCache) {
     const cached = cache.get(cacheKey);
     if (cached && cached.mtime === mtime && cached.size === size && (await inputsUnchanged(cached.inputs))) {
-      return { output: cached.output, inputs: cached.inputs };
+      return { output: cached.output, inputs: cached.inputs, map: cached.map };
     }
   }
 
@@ -288,6 +308,7 @@ export async function bundleView(
     write: false,
     ...(opts?.outfile === undefined ? {} : { outfile: opts.outfile }),
     ...reactConfig,
+    ...sourceMapOptions(viewPath, withMap),
     plugins: [...boxCodePlugins, ...(reactConfig.plugins ?? [])],
     metafile: true,
     absWorkingDir: workingDir,
@@ -297,14 +318,10 @@ export async function bundleView(
     logLevel: "silent",
   });
 
-  const outputFile = result.outputFiles[0];
-  if (!outputFile) {
-    throw new EmptyEsbuildOutputError(viewPath);
-  }
-  const output = outputFile.text;
+  const { output, map } = splitOutput(result.outputFiles, viewPath);
   const inputs = await bundleInputs(result.metafile, workingDir);
-  if (useCache) cache.set(cacheKey, { mtime, size, output, inputs });
-  return { output, inputs };
+  if (useCache) cache.set(cacheKey, { mtime, size, output, map, inputs });
+  return { output, inputs, map };
 }
 
 /**
@@ -320,6 +337,9 @@ export async function bundleView(
  * filename + "Failed to compile" marker (see `listViews`) rather than
  * vanishing from the listing; one with an invalid metadata export (e.g. an
  * unknown `layout`) degrades the same way, with a marker naming the export.
+ * Such a view keeps its claim on its card types (`claim.ts`), so its error shows
+ * where the view was. Only an import that times out loses the claim: opening
+ * that view could freeze the page.
  */
 export async function getViewMeta(viewPath: string, opts?: { viewHost?: ViewHostContext }): Promise<ViewMeta> {
   // No host given means no box package hosts this compile — the engine does.
@@ -355,14 +375,21 @@ export async function getViewMeta(viewPath: string, opts?: { viewHost?: ViewHost
   }
 
   let meta: Omit<ViewMeta, "lastModified">;
-  let inputs: BundleInput[] = [];
+  let bundled: { output: string; inputs: BundleInput[] };
   try {
-    const bundled = await bundleView(viewPath, { target: "node" });
-    inputs = bundled.inputs;
-    const output = bundled.output;
-    const result = await importViewMetadata(output, viewHost);
+    bundled = await bundleView(viewPath, { target: "node" });
+  } catch (e) {
+    // Not cached: a failed build names no inputs, so the cache could not see a
+    // fix in an imported file. The browser build names the view by its real
+    // path; this one names it `views/<file>`.
+    const loadError = (await lintViewFile(viewPath)) ?? errorMessage(e);
+    return { ...fallback, ...claimOfBrokenView(viewPath, source), loadError, lastModified: mtimeIso };
+  }
+  try {
+    const result = await importViewMetadata(bundled.output, viewHost);
     if (result === null) meta = fallback;
-    else if ("invalid" in result) meta = { ...fallback, description: `Invalid metadata export ${result.invalid}`, metadataError: `${result.invalid}` };
+    else if ("threw" in result) meta = { ...fallback, ...claimOfBrokenView(viewPath, source), loadError: result.threw };
+    else if ("invalid" in result) meta = { ...fallback, ...claimOfBrokenView(viewPath, source), description: `Invalid metadata export ${result.invalid}`, metadataError: `${result.invalid}` };
     else {
       const imported = result.meta;
       meta = {
@@ -375,14 +402,15 @@ export async function getViewMeta(viewPath: string, opts?: { viewHost?: ViewHost
         rendersCardTypes: imported.rendersCardTypes ?? [],
         checkStates: imported.checkStates ?? [],
       };
+      rememberClaim(viewPath, meta);
     }
   } catch (_e) {
-    // Compiling for the node target failed (e.g. a syntax error) — same
-    // degrade-to-marker fallback as an import failure.
+    // The import child could not be set up (a temp-directory failure): the
+    // view itself is not known to be broken.
     meta = fallback;
   }
 
-  metaCache.set(viewPath, { hash, meta, inputs });
+  metaCache.set(viewPath, { hash, meta, inputs: bundled.inputs });
   return { ...meta, lastModified: mtimeIso };
 }
 
@@ -427,21 +455,6 @@ export async function lintViewFile(viewPath: string): Promise<string | null> {
 }
 
 /**
- * Build an error module that exports an error component.
- */
-export function buildErrorModule(message: string): string {
-  const escaped = message.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$/g, "\\$");
-  return `export default function ErrorView() {
-  return window.__bbxReact.createElement("pre", {style:{color:"red",whiteSpace:"pre-wrap",padding:"1rem"}}, \`${escaped}\`);
-}
-export const name = "Error";
-export const description = "Failed to compile";
-export const dependencies = [];
-export const modes = ["page", "chat"];
-`;
-}
-
-/**
  * Resolve a box's views directory for its shape: `boxRoot/src/views`.
  * Delegates to `boxCodePaths`, the one place that predicate is defined
  * (`src/lib/box-shape.ts`).
@@ -462,17 +475,10 @@ export async function resolveViewsDir(boxRoot: string): Promise<{ viewsDir: stri
  */
 export async function listViews(boxRoot: string): Promise<ViewMeta[]> {
   const { viewsDir, boxShape } = await resolveViewsDir(boxRoot);
-  try {
-    await fs.access(viewsDir);
-  } catch (_e) {
-    // fs.access throwing means the box has no views dir — a box with no
-    // views is normal, so return an empty list. The error carries no
-    // actionable info beyond "directory absent".
-    return [];
-  }
-
   const viewHost = boxPackageHost(boxShape);
+  // A box with no views directory is normal: the glob finds nothing there.
   const files = await glob("*.tsx", { cwd: viewsDir });
+  forgetMissingClaims(viewsDir, files);
   const metas: ViewMeta[] = [];
   for (const file of files) {
     const viewPath = path.join(viewsDir, file);

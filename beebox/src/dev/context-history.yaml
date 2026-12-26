@@ -12900,6 +12900,14 @@ test1:
       peak: 40426
       added: 4290
       turns: 3
+  views-browser-errors:
+    - date: 2026-12-23T19:34:18.709Z
+      boxCommit: ad66f4554a699f83379ac338c2ab3465a35acdb4
+      repoCommit: a3565369a09abfdfeaa5560a6a2033a6e9afe00f
+      initial: 34819
+      peak: 37391
+      added: 2572
+      turns: 5
   chat-diarize-when:
     - date: 2026-12-23T19:17:11.177Z
       boxCommit: 15e3b70a7fa07c096e2c131ab13f9957fc5bdaf8

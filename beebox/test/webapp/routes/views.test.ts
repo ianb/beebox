@@ -65,6 +65,8 @@ void test("A view with a syntax error returns an error module (not a 500):", asy
   return window.__bbxReact.createElement("pre", {style:{color:"red",whiteSpace:"pre-wrap",padding:"1rem"}}, \`Build failed with 1 error:
 ${relative(process.cwd(), join(ctx.boxRoot, "src/views/broken.tsx"))}:1:39: ERROR: Expected ">" but found end of file\`);
 }
+export const viewError = \`Build failed with 1 error:
+${relative(process.cwd(), join(ctx.boxRoot, "src/views/broken.tsx"))}:1:39: ERROR: Expected ">" but found end of file\`;
 export const name = "Error";
 export const description = "Failed to compile";
 export const dependencies = [];

@@ -61,8 +61,8 @@ these. Bee Box does not yet give a person a way to use that git history.
 
 Filed from this research:
 
-- [A broken view silently hands its cards to the built-in display](../../issues/bugs/2026-12-22-broken-view-falls-back-to-the-built-in-display-silently.md)
-- [The agent can read the errors its views hit in people's browsers](../../issues/features/2026-12-22-agent-reads-errors-its-views-hit-in-browsers.md)
+- [A broken view silently hands its cards to the built-in display](../../issues/closed/bugs/2026-12-22-broken-view-falls-back-to-the-built-in-display-silently.md)
+- [The agent can read the errors its views hit in people's browsers](../../issues/closed/features/2026-12-22-agent-reads-errors-its-views-hit-in-browsers.md)
 - [Undo the last change to the box's own code](../../issues/features/2026-12-22-undo-the-last-change-to-box-code.md)
 - [Watch: re-read Pi Roam](../../issues/watch/2026-12-22-pi-roam-sandboxing-and-restore-points.md)
 
