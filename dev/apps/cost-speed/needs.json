@@ -35,6 +35,20 @@
   ],
   "open": [
     {
+      "question": "On which box should the small model start filing routine mail?",
+      "why": "The box first chosen for the trial does not sync Gmail, so the setting would do nothing there. The other test box does, but other people use it too.",
+      "ifYes": "Name that other box: its easy mail is filed by the small model for a week, one change per mail, each easy to undo. Everything unclear still goes to the main agent.",
+      "ifNo": "The setting stays off everywhere, or you turn on Gmail for the first box.",
+      "lean": "The box that already syncs Gmail."
+    },
+    {
+      "question": "Will you add credit to the OpenRouter account?",
+      "why": "The test runs used up what was left. About $9 of the $20 you allowed is spent. Live boxes with a key from the same account would lose the features that use it.",
+      "ifYes": "One cheap model, Kimi K3.2 Flash, gets its full comparison on background jobs, for a dollar or two.",
+      "ifNo": "Background jobs stay on Sonnet, and the OpenRouter tests end here.",
+      "lean": "Yes, if your boxes use OpenRouter."
+    },
+    {
       "question": "May this page's made-up jobs and their dollar figures become public?",
       "why": "The page is part of the code. The next push to GitHub would publish it. It holds no real chats and nothing from your boxes.",
       "ifYes": "The page goes out with the next push.",
