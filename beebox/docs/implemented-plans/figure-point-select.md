@@ -19,7 +19,7 @@ Read and left open:
 [figure card features](../../../issues/features/2026-12-20-dapple-features-the-figure-card-could-surface.md)
 (this plan uses `recording()` but adds no transport and no embed at a moment),
 [a view cannot drive a figure](../../../issues/features/2026-11-28-view-cannot-drive-an-embedded-figure.md),
-[one chosen frame from `cli run`](../../../issues/features/2026-12-10-dapple-cli-run-cannot-write-one-chosen-frame.md),
+[one chosen frame from `cli run`](../../../issues/closed/features/2026-12-10-dapple-cli-run-cannot-write-one-chosen-frame.md),
 [a visual crop with a selection](../../../issues/features/2026-11-06-selection-visual-sharing-mode.md)
 (a figure no longer needs it; charts, images and layout still do).
 Searched `issues/` for "figure", "selection", "recording", "replay".

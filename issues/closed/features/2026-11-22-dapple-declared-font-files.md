@@ -1,11 +1,14 @@
 ---
 title: "dapple: a sketch cannot bring its own font files, so text depends on machine fonts"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-canvas-brushes — PixiJS feature survey (2026-11-22)
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/16
 
 Not a current focus (boxholder, 2026-11-22). Notes from the PixiJS survey, `research/pixijs-features/README.md` (drawing row 65, interaction row 71, ranked candidate 9).
 

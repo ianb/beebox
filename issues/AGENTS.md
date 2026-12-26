@@ -7,6 +7,11 @@ work that can advance it without implementation. Fix a small in-scope
 problem directly; file work that is out of scope or whose resolution is not yet
 clear.
 
+File a problem in dapple itself as a GitHub issue on
+[ianb/dapple](https://github.com/ianb/dapple/issues), not here. `area: dapple` here is
+for this repository's use of dapple: the pinned copy, `bin/dapple-update` and figure
+cards. That repository is public, so the privacy rules below apply there too.
+
 ## Private issues (`private-issues/` — a SEPARATE repo)
 
 Choose public or private before creating a file. This repository is

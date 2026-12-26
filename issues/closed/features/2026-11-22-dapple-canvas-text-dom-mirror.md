@@ -1,11 +1,14 @@
 ---
 title: "dapple: canvas-drawn text has no DOM equivalent for screen readers or selection"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-canvas-brushes — dapple head-to-head, worksheet (2026-11-22)
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/15
 
 dapple draws its own text so that headless renders match the browser. The cost: text drawn with `v.text` is invisible to screen readers and cannot be selected or found. In the head-to-head, the code judge flagged the all-canvas worksheet: "the sketch paints the problem and feedback without exposing equivalent readable text or live feedback". The D3, p5.js and PixiJS builds used HTML for that text.
 

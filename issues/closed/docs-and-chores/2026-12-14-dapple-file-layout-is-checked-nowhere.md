@@ -1,12 +1,15 @@
 ---
 title: "dapple's file layout is checked nowhere since it became its own repository"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 labels: [dapple]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-dapple-migration — pinning the December 2026 dapple
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/10
 
 Bee Box's layout check (`pnpm --dir beebox layout-check`) used to cover `dapple/` when dapple was developed in this repository. dapple moved to its own repository, which does not run the check. Between 12 and 14 December 2026 the copy gained 41 findings: 11 unit-directory, 17 test-naming, 9 repeated-name, 3 support-placement, 1 no-index. They blocked the pin, because the copy cannot be edited here.
 

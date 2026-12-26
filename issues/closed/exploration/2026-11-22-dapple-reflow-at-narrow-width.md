@@ -1,11 +1,14 @@
 ---
 title: "dapple: a sketch has one fixed size, so text and layout scale down instead of reflowing"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-canvas-brushes — dapple head-to-head with D3, p5.js and PixiJS (2026-11-22)
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/12
 
 The head-to-head worksheet had to fit a 600 px wide viewport without horizontal overflow. The D3, p5.js and PixiJS builds used HTML for the prose, so their text rewrapped and sections stacked. The dapple build draws at its fixed `canvas` size, so the browser scaled the whole page down: the text and controls got smaller and the line breaks stayed the same. This was the only checklist item a build missed in the experiment, and it put dapple last of four in the blind quality ranking for that piece.
 

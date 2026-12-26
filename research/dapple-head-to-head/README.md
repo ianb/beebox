@@ -44,7 +44,7 @@ The ratio divides dapple by the mean of the other libraries' builds of the same 
 
 ¹ Physics run 1 lost rounds to two harness defects (an audio hook that missed dapple's sound and a Space key sent as repeated keydowns). The repeat run is the fairer figure.
 
-The gap is not only reading. The models already know D3, p5.js and PixiJS, and dapple's docs must be read each time, but dapple builds also made more requests, and each request pays again for everything read before it. Which docs the agents read, and how much of the gap each part explains, is not yet fully measured ([issue](../../issues/exploration/2026-11-22-dapple-agent-token-overhead.md)).
+The gap is not only reading. The models already know D3, p5.js and PixiJS, and dapple's docs must be read each time, but dapple builds also made more requests, and each request pays again for everything read before it. Which docs the agents read, and how much of the gap each part explains, is not yet fully measured ([issue](../../issues/closed/exploration/2026-11-22-dapple-agent-token-overhead.md)).
 
 ## Completeness
 
@@ -167,13 +167,13 @@ The same judge scored the physics dapple builds 2 and 2 in tranche 1, and 3 and 
 
 | Finding | Disposition | Filed |
 |---|---|---|
-| Static art rebuilt every frame; no warning | Adopt: a development warning, and the idle pattern in TEA.md | [dapple-idle-and-static-redraw](../../issues/features/2026-11-22-dapple-idle-and-static-redraw.md) |
-| Styled text runs cannot wrap | Adopt | [dapple-styled-text-wrap](../../issues/features/2026-11-22-dapple-styled-text-wrap.md) |
-| No reflow at narrow width | Adapt: HTML around the figure works today (rerun); document it with an example | [dapple-reflow-at-narrow-width](../../issues/exploration/2026-11-22-dapple-reflow-at-narrow-width.md) |
-| Tab order of `v.control` undocumented | Adopt (docs) | [dapple-control-tab-order](../../issues/docs-and-chores/2026-11-22-dapple-control-tab-order.md) |
+| Static art rebuilt every frame; no warning | Adopt: a development warning, and the idle pattern in TEA.md | [dapple-idle-and-static-redraw](../../issues/closed/features/2026-11-22-dapple-idle-and-static-redraw.md) |
+| Styled text runs cannot wrap | Adopt | [dapple-styled-text-wrap](../../issues/closed/features/2026-11-22-dapple-styled-text-wrap.md) |
+| No reflow at narrow width | Adapt: HTML around the figure works today (rerun); document it with an example | [dapple-reflow-at-narrow-width](../../issues/closed/exploration/2026-11-22-dapple-reflow-at-narrow-width.md) |
+| Tab order of `v.control` undocumented | Adopt (docs) | [dapple-control-tab-order](../../issues/closed/docs-and-chores/2026-11-22-dapple-control-tab-order.md) |
 | No fading-trail stroke | Adopt | [dapple-fading-trail](../../issues/closed/features/2026-11-22-dapple-fading-trail.md) |
 | `mountSketch` has no host param setter or sound unlock | Adopt | [dapple-mountsketch-host-params](../../issues/closed/features/2026-11-22-dapple-mountsketch-host-params.md) |
-| 1.3–1.5× final context, 1.4–2.7× tokens processed, 1.1–2.1× requests per build | Investigate: measure what agents read, then consider a task-indexed entry point | [dapple-agent-token-overhead](../../issues/exploration/2026-11-22-dapple-agent-token-overhead.md) |
+| 1.3–1.5× final context, 1.4–2.7× tokens processed, 1.1–2.1× requests per build | Investigate: measure what agents read, then consider a task-indexed entry point | [dapple-agent-token-overhead](../../issues/closed/exploration/2026-11-22-dapple-agent-token-overhead.md) |
 | Dusk paper grain read as coarse and uniform | Reject: the boxholder, viewing dusk live, rated dapple's look above p5.js and level with or above PixiJS | — |
 | Judging from small stills | Adapt for a next round: judge from full-size video or live pages | — |
 | Repeat runs, pieces 2 and 4 | Later: one run per cell cannot rank libraries on quality | — |

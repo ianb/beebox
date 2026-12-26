@@ -1,13 +1,16 @@
 ---
 title: "dapple: cli run cannot write one chosen frame to a chosen file"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 labels: [dapple]
 needs: [decision]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261210-030912
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/24
 
 A caller that wants frame N of a sketch as one PNG file cannot ask `cli run` for it. `cli run` has no frame or output-file option; `--out` names a directory (`dapple/src/headless/cli/main.ts:185`). The recorder captures the first and last frames, every `--every N`th frame, and frames with a non-quiet log, event, or snapshot (`dapple/src/headless/recorder/tick-recorder.ts`). A captured frame whose pixels match the previous capture reuses that capture's PNG. So frame N can have no file of its own.
 

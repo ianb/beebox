@@ -3,7 +3,7 @@ title: "dapple stills Phase 2: tiled levels"
 status: superseded
 workstream: canvas-brushes
 issues:
-  - ../../../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md
+  - ../../../issues/closed/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md
 superseded-by: ../implemented-plans/dapple-december-migration.md
 ---
 # dapple stills Phase 2: tiled levels
@@ -12,7 +12,7 @@ superseded-by: ../implemented-plans/dapple-december-migration.md
 
 Phase 1 of [dapple stills](dapple-tiles.md) builds each still as one WebP image and shows it under the canvas. This subplan replaces the one image with a pyramid of 512-texel tiles, and the browser layer shows only the tiles in view at the level the zoom needs.
 
-**Issues addressed:** [a sketch cannot rasterize a static picture and reuse it](../../../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md) (its open Phase 2 items: decoded memory of one large image). Searched `issues/` for `tile`, `pyramid`, `level`, `stills`: no other items.
+**Issues addressed:** [a sketch cannot rasterize a static picture and reuse it](../../../issues/closed/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md) (its open Phase 2 items: decoded memory of one large image). Searched `issues/` for `tile`, `pyramid`, `level`, `stills`: no other items.
 
 ## Design
 

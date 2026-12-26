@@ -1,11 +1,14 @@
 ---
 title: "dapple: agents make more requests and process more tokens than with D3, p5.js or PixiJS on the same piece"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-canvas-brushes — dapple head-to-head with D3, p5.js and PixiJS (2026-11-22)
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/11
 
 In the head-to-head (`research/dapple-head-to-head/README.md`), dapple builds ended with 1.3–1.5× the context of the other libraries on every piece (physics run 1: 2.1×), including the pieces dapple is meant for (character, painterly scene). They processed 1.4–2.7× the tokens and made 1.1–2.1× the model requests (physics run 1 excluded; it lost rounds to harness defects). Wall time followed on the simple pieces. The first version of this issue called the final context size "tokens" and counted transcript lines as "turns"; both are corrected below. The other libraries are in the model's training data; dapple's `TEA.md` and helper docs must be read each time.
 
@@ -57,7 +60,7 @@ The first is the cheapest test: write the entry point, rerun the worksheet and o
 
 ## Outcome (2026-11-22)
 
-Idea 1 was tested and shipped through [dapple-doc-staging](../../beebox/docs/implemented-plans/dapple-doc-staging.md). TEA.md and BRUSHES.md are retired. A sketch agent reads `dapple/docs/start.md` whole: the contract, the core rules (including three performance rules) and an index line per topic file that says what the file holds. It then opens the topic files it needs from `dapple/docs/`. The docs are produced from the facts base in `dapple/facts/`. Box agents get the same files as `dapple.md` and `dapple-<topic>.md`.
+Idea 1 was tested and shipped through [dapple-doc-staging](../../../beebox/docs/implemented-plans/dapple-doc-staging.md). TEA.md and BRUSHES.md are retired. A sketch agent reads `dapple/docs/start.md` whole: the contract, the core rules (including three performance rules) and an index line per topic file that says what the file holds. It then opens the topic files it needs from `dapple/docs/`. The docs are produced from the facts base in `dapple/facts/`. Box agents get the same files as `dapple.md` and `dapple-<topic>.md`.
 
 On 17 builds of two briefs (plan, "Results (A–E)"), the fair-cut means were 1.27M (A) and 0.90M (D) processed tokens on the worksheet, and 2.52M (A) and 2.64M (D) on the music box. Two runs per cell is thin: no stage beat another on both briefs, and the plan records each comparison as inconclusive or consistent. Every produced file is under 24,000 characters, so no read is cut to a 2 KB preview. `start.md` was read whole in 8 of 8 D and E builds. Of the 23 topic files, 9 were never opened, perf, draw-pictures and contract among them, so the shipped start file carries the perf rules and says when to open those files.
 

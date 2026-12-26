@@ -1,12 +1,15 @@
 ---
 title: "dapple runtime modules at the line cap have no seam for frame outputs or per-frame hooks"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 labels: [refactor]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261128-022101
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/4
 
 `src/browser/runtime/engine.ts`, `src/scene/recorder/view.ts`,
 `src/browser/mount.ts` and `src/headless/tea-runtime/runner.ts` sit within a

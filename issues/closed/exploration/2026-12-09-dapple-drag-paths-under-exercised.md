@@ -1,12 +1,15 @@
 ---
 title: "dapple: drag paths are under-exercised in sketches and examples"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 labels: [dapple]
 filed-by: agent
 discovered-by: Ian
 discovered-in: worktree-canvas-brushes — gallery and examples review, 2026-12-09
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/13
 
 Drag handling in sketches breaks more often than other input, and nothing routinely exercises it. Two bugs in one session were found by hand: the Bounce example crashed when a throw left the canvas (a negative ellipse radius stopped the figure, so neither R nor Restart worked), and the Pan and zoom example could not be dragged at all. The developer agrees drags are underdeveloped but has no solution yet.
 

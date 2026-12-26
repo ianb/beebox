@@ -1,12 +1,15 @@
 ---
 title: "dapple: messages and gaps met while migrating 33 box figures to the December 2026 API"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 labels: [dapple]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-dapple-migration — figure migration workers, 2026-12-14
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/14
 
 Findings from five agents that migrated 33 figures. Each is a place where an agent lost time or could have shipped a wrong figure. Two were fixed upstream on 14 December 2026 and are no longer listed: `fontWeight` now takes `"normal"`, and the literal-type error for `accepts` names the field and its type. The rest are open.
 

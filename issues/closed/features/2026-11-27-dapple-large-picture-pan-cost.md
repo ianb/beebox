@@ -1,11 +1,14 @@
 ---
 title: "dapple: a kept picture re-processes its whole drawing when a new part scrolls into view, and param messages in the live page cost a long frame"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 filed-by: agent
 discovered-by: boxholder
 discovered-in: worktree-canvas-brushes — Powderhorn picture-book map, panning jank (2026-11-27)
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/22
 
 The boxholder reported the picture-book map (scratch sketch, exhibit `powderhorn-picture-book-map`) as "definitely jank … when zoomed in especially, and when the park is on screen". Measured in a browser at devicePixelRatio 2, 1512×945, zoomed 2× on the park, while panning: p95 18.1 ms, 11 frames over 20 ms, long animation frames of 90–251 ms.
 

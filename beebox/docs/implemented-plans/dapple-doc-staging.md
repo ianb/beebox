@@ -3,7 +3,7 @@ title: "dapple docs in stages: a facts base, a small core, then topic files"
 status: implemented
 workstream: canvas-brushes
 issues:
-  - ../../../issues/exploration/2026-11-22-dapple-agent-token-overhead.md
+  - ../../../issues/closed/exploration/2026-11-22-dapple-agent-token-overhead.md
 ---
 # dapple docs in stages: a facts base, a small core, then topic files
 
@@ -11,7 +11,7 @@ Agents that write dapple sketches read far more library text than agents that us
 
 **State (2026-11-22):** implemented, all tracks and the rollout; stage R not run (boxholder). Moved to `implemented-plans/` at finish.
 
-**Issues addressed:** [dapple-agent-token-overhead](../../../issues/exploration/2026-11-22-dapple-agent-token-overhead.md). Searched `issues/` for "TEA.md", "token", "entry point", "docs index" and "dapple docs". Related, not resolved here: [dapple-control-tab-order](../../../issues/docs-and-chores/2026-11-22-dapple-control-tab-order.md) (a docs gap: the base gets an entry for it, nothing more). The sibling plan `beebox/docs/implemented-plans/dapple-dev-diagnostics.md` owns the dev-run warnings, the end-of-run idle summary, the keydown one-per-press doc rule (its track 3 at commit `4f582c267`: "`keydown`: document the existing one-per-press rule; no new field", `dapple-dev-diagnostics.md:50`), the voice-drop warning, the lint change and the six idle gallery examples. That plan is being revised so that idle and static warnings are advisory: they print, and `cli run` does not fail on them. Stage E depends on it.
+**Issues addressed:** [dapple-agent-token-overhead](../../../issues/closed/exploration/2026-11-22-dapple-agent-token-overhead.md). Searched `issues/` for "TEA.md", "token", "entry point", "docs index" and "dapple docs". Related, not resolved here: [dapple-control-tab-order](../../../issues/closed/docs-and-chores/2026-11-22-dapple-control-tab-order.md) (a docs gap: the base gets an entry for it, nothing more). The sibling plan `beebox/docs/implemented-plans/dapple-dev-diagnostics.md` owns the dev-run warnings, the end-of-run idle summary, the keydown one-per-press doc rule (its track 3 at commit `4f582c267`: "`keydown`: document the existing one-per-press rule; no new field", `dapple-dev-diagnostics.md:50`), the voice-drop warning, the lint change and the six idle gallery examples. That plan is being revised so that idle and static warnings are advisory: they print, and `cli run` does not fail on them. Stage E depends on it.
 
 ## Design
 

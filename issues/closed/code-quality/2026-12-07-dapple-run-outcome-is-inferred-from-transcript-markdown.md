@@ -1,12 +1,15 @@
 ---
 title: "dapple animate and sheet infer a failed run from the transcript's Markdown"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 labels: [headless]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261207-025811
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/8
 
 The recorder knows a run's errors in memory (`RunResult.errors`,
 `dapple/src/headless/recorder/tick-recorder.ts`), but the persisted

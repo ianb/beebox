@@ -3,7 +3,7 @@ title: "dapple: zoom without re-raster (pictures as GPU meshes) and picture tile
 status: implemented
 workstream: canvas-brushes
 issues:
-  - ../../../issues/features/2026-11-27-dapple-large-picture-pan-cost.md
+  - ../../../issues/closed/features/2026-11-27-dapple-large-picture-pan-cost.md
   - ../../../issues/closed/features/2026-11-27-dapple-zoom-pan-and-outside-input.md
 ---
 # dapple: zoom without re-raster (pictures as GPU meshes) and picture tiles that keep no missing ink

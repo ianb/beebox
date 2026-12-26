@@ -1,12 +1,15 @@
 ---
 title: "dapple: three module loaders copy the sketch module's export names, so a new export touches each"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 labels: [refactor]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261201-022325
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/6
 
 A sketch module's exports are copied field by field in three places, each with
 its own list of known names: `src/headless/tea-load.ts`,

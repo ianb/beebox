@@ -1,12 +1,15 @@
 ---
 title: "dapple produced docs are assembled by hand, with no automated prose fidelity check"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 labels: [docs, tooling]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261207-025811
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/7
 
 `dapple/facts/PRODUCE.md` has an agent write `start.md` and each
 `docs/<name>.md` from the facts files. Most topic text is the facts' `text`

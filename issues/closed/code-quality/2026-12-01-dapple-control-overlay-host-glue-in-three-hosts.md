@@ -1,12 +1,15 @@
 ---
 title: "dapple: ControlOverlay setup is copied in three hosts"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 labels: [refactor]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261201-022325
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/5
 
 `ControlOverlay` is created and synced in `src/browser/mount.ts`,
 `src/browser/app/playground.ts` and `src/react/SketchFigure/figure/view.tsx`.

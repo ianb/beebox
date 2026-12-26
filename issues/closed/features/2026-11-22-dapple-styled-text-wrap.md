@@ -1,11 +1,14 @@
 ---
 title: "dapple: styled text runs cannot wrap, so a paragraph with emphasis is hand-wrapped"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-canvas-brushes — dapple head-to-head with D3, p5.js and PixiJS (2026-11-22)
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/19
 
 Text runs (bold, italic, color within one text) are one line: `dapple/docs/draw-text.md` "Runs are one line" and "A `w` box aligns the line inside it and does not wrap". The head-to-head worksheet asked for a wrapped explanation with emphasized quantities. The dapple agent wrote its own word-by-word wrapper over runs; the D3, p5 and PixiJS agents used HTML. The code judge listed the wrapper as machinery the library lacks.
 

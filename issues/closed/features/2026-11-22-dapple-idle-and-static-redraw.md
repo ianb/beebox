@@ -1,11 +1,14 @@
 ---
 title: "dapple: an unchanged frame is lowered and encoded again (render-bundle replay)"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-canvas-brushes — dapple head-to-head with D3, p5.js and PixiJS (2026-11-22)
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/17
 
 In the head-to-head (`research/dapple-head-to-head/README.md`), the code judge (codex gpt-6-sol) scored four of six dapple builds 1–2 of 5 on implementation efficiency. Every build kept `t` in the model, so each `tick` returned a new model and the browser drew every frame (`dapple/TEA.md`: "In a browser, `draw` runs only when the frame's model is a new object, a param changed, or input arrived"). The worksheet re-split and re-measured two fixed paragraphs every frame while idle. The physics builds rebuilt every settled block, including ones below the viewport. Only the dusk build used `v.picture`, and it scored 5 of 5.
 

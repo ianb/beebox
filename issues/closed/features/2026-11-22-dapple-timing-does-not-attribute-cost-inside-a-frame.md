@@ -1,12 +1,15 @@
 ---
 title: "dapple --timing does not break a picture's redraw cost down by what is inside it, or dump one frame's work"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 labels: [dapple, performance]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261122-015955
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/20
 
 `cli run --timing` adds render counts, work counters, CPU and GPU times, and
 new picture versions with their cost, and names the drawings that did the

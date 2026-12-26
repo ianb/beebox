@@ -3,7 +3,7 @@ title: "dapple stills: a host-built image under the canvas"
 status: superseded
 workstream: canvas-brushes
 issues:
-  - ../../../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md
+  - ../../../issues/closed/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md
 superseded-by: ../implemented-plans/dapple-december-migration.md
 ---
 # dapple stills: a host-built image under the canvas
@@ -14,7 +14,7 @@ A dapple sketch declares a part of its scene that never moves as a **still**. A 
 
 The plan has two phases. **Phase 1** is one vertical slice, built next: one image per still, one resolution, an explicit build, the DOM layer, and the agent document, tried first on the real map with its occlusion kept correct. It assumes images load reliably. **Phase 2** is everything else, sketched only. It is planned again after Phase 1's measurements.
 
-**Issues addressed:** [a sketch cannot rasterize a static picture and reuse it](../../../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md). Phase 1 resolves it for an opaque bottom layer only; at finish, amend the issue with what Phase 2 still owes or take it out of the frontmatter. Related, not resolved: [large picture pan cost](../../../issues/features/2026-11-27-dapple-large-picture-pan-cost.md). Searched `issues/` for `tile`, `pyramid`, `backdrop`, `pre-render`, `overview` with `dapple`; no other hits.
+**Issues addressed:** [a sketch cannot rasterize a static picture and reuse it](../../../issues/closed/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md). Phase 1 resolves it for an opaque bottom layer only; at finish, amend the issue with what Phase 2 still owes or take it out of the frontmatter. Related, not resolved: [large picture pan cost](../../../issues/closed/features/2026-11-27-dapple-large-picture-pan-cost.md). Searched `issues/` for `tile`, `pyramid`, `backdrop`, `pre-render`, `overview` with `dapple`; no other hits.
 
 Version comparison: see `figure-run-compare.md` (separate plan).
 

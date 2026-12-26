@@ -1,12 +1,15 @@
 ---
 title: "dapple's fake DOM has no click focus, bubbling, closest or text nodes"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 labels: [tests]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261128-022101
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/3
 
 `dapple/test/fake-dom.ts` records `focus()` as a call and leaves the
 test to fire the event. It has no `createTextNode`, no event bubbling, and no

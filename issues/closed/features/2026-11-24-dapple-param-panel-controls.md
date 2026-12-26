@@ -1,11 +1,14 @@
 ---
 title: "dapple: the param panel stretches across the page; small ranges and selects want buttons and toggles"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 filed-by: agent
 discovered-by: boxholder
 discovered-in: worktree-canvas-brushes — Thimble Quay painted-scene exhibit (2026-11-24)
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** Moved to the dapple repository: https://github.com/ianb/dapple/issues/21
 
 The boxholder, looking at the Thimble Quay exhibit page: "I am noticing how much I dislike the styling of the parameters … very unergonomic."
 
