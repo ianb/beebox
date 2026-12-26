@@ -31,6 +31,10 @@
     {
       "date": "2026-12-25",
       "text": "These changes may be merged and go live on your boxes."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "A box with a Claude or Codex subscription leans on it as much as possible. Pay-as-you-go models are for people without one. The dollar figures on this page are API list prices, not what a subscriber pays."
     }
   ],
   "open": [
@@ -40,13 +44,6 @@
       "ifYes": "Name that other box: its easy mail is filed by the small model for a week, one change per mail, each easy to undo. Everything unclear still goes to the main agent.",
       "ifNo": "The setting stays off everywhere, or you turn on Gmail for the first box.",
       "lean": "The box that already syncs Gmail."
-    },
-    {
-      "question": "Will you add credit to the OpenRouter account?",
-      "why": "The test runs used up what was left. About $9 of the $20 you allowed is spent. Live boxes with a key from the same account would lose the features that use it.",
-      "ifYes": "One cheap model, Kimi K3.2 Flash, gets its full comparison on background jobs, for a dollar or two.",
-      "ifNo": "Background jobs stay on Sonnet, and the OpenRouter tests end here.",
-      "lean": "Yes, if your boxes use OpenRouter."
     },
     {
       "question": "May this page's made-up jobs and their dollar figures become public?",

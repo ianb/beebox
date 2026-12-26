@@ -624,6 +624,10 @@ of a run at list price.
   figures are held privately.
 - `pnpm test:changed` on the finished code: 786 of 787 files pass. The other,
   `test/core/browser/card-shot/run.e2e.test.ts`, also fails without this work.
+- **What cost means** (boxholder, 2026-12-25): a box with a Claude or Codex
+  subscription leans on it as much as possible. Its limits are the plan's allowance
+  and time; the dollar figures here are API list prices and only stand in for
+  allowance used. Cheap pay-as-you-go models are for people with no subscription.
 - **Models through OpenRouter** (made-up cases, two runs each: 14 background runs and
   18 mail runs per model). Kimi K3.2 Flash passed 14 of 14 background runs at about
   $0.011 each. The others passed 11 to 13. On mail none was reliable: 10 to 15 of 18
