@@ -20,7 +20,8 @@ function codeSpans(text: string): TextRange[] {
  * Whether the marker at `index` is an example in inline code, which Markdown
  * shows as written. Unsure means no: taking a real marker for an example would
  * show hidden text. So the backticks must pair around it both in the whole text
- * and in its line alone, with no escaped backtick on that line. A marker in a
+ * and in its line alone, with no escaped backtick on that line and no `|`
+ * between them, which would put them in two cells of a table row. A marker in a
  * fenced block is not an example: Markdoc hides text there too.
  */
 export function isQuotedMarker(text: string, index: number): boolean {
@@ -29,7 +30,8 @@ export function isQuotedMarker(text: string, index: number): boolean {
   const line = text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd);
   if (!line.includes("`") || line.includes("\\`")) return false;
   const covers = (spans: TextRange[], at: number): boolean => spans.some((span) => span.start < at && at < span.end);
-  return covers(codeSpans(line), index - lineStart) && covers(codeSpans(text), index);
+  const inOneCell = codeSpans(line).filter((span) => !line.slice(span.start, span.end).includes("|"));
+  return covers(inOneCell, index - lineStart) && covers(codeSpans(text), index);
 }
 
 /** The hidden-text markers that Markdown acts on, in order. */

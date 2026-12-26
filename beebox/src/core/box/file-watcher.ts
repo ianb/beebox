@@ -39,6 +39,7 @@ import { FileChangeThrottle } from "../../lib/file-change-throttle.js";
 import { BOX_DIRS } from "../../lib/paths/core.js";
 import { isPublicationBuildOutputPath } from "../../shared/attach-path.js";
 import { errnoCode } from "../../shared/error-guards.js";
+import { ArrivedDirs } from "../../lib/arrived-dirs.js";
 import { clearWatchLimit, recordWatchLimit, resolveWatcherLimits, type BoxWatcherLimits, type ResolvedWatcherLimits } from "./watch-limit.js";
 
 const watchers = new Map<string, BoxWatcher>();
@@ -92,11 +93,13 @@ class BoxWatcher implements BoxWatcherHandle {
   /** Directories with a reserved budget slot while their lstat/watch is pending. */
   private readonly pendingDirs = new Map<string, symbol>();
   private readonly throttle: FileChangeThrottle;
-  /** Recursive watch only: directories whose contents were announced, by inode. */
-  private readonly announcedDirs = new Map<string, number>();
+  /** Recursive watch only. */
+  private readonly arrivals: ArrivedDirs;
   private closed = false;
   private limitReported = false;
   private pendingReconciles = 0;
+  /** A rename went unreconciled because the queue was full. */
+  private reconcilesDropped = false;
   /**
    * Read `closed` through a call, not the field. Every check after an `await`
    * needs to re-read it (close can land mid-walk), and control-flow narrowing
@@ -120,6 +123,13 @@ class BoxWatcher implements BoxWatcherHandle {
       eventBus: opts.eventBus,
       maxWindows: this.limits.maxNotificationWork,
       windowMs: this.limits.coalesceMs,
+    });
+    this.arrivals = new ArrivedDirs({
+      maxDirs: this.limits.maxNotificationWork,
+      throttle: this.throttle,
+      ignored: (absPath) => this.ignored(absPath),
+      isClosed: () => this.isClosed(),
+      emit: (absPath) => { this.emit("rename", absPath); },
     });
     this.roots = [
       { path: boxRoot, eventPathPrefix: "" },
@@ -348,6 +358,7 @@ class BoxWatcher implements BoxWatcherHandle {
   private reconcile(absPath: string): void {
     if (this.pendingReconciles >= this.limits.maxNotificationWork) {
       this.throttle.reportLimit();
+      this.reconcilesDropped = true;
       return;
     }
     this.pendingReconciles++;
@@ -355,7 +366,7 @@ class BoxWatcher implements BoxWatcherHandle {
       .then(async () => {
         if (this.isClosed()) return;
         if (this.watchTree !== null) {
-          await this.announceArrived(absPath);
+          await this.arrivals.announce(absPath);
           return;
         }
         // `lstat`, not `stat`: a symlink must not be followed here either, or a
@@ -381,56 +392,31 @@ class BoxWatcher implements BoxWatcherHandle {
       .catch((e: unknown) => {
         console.warn(`[box-watcher] reconciling ${path.relative(this.boxRoot, absPath)} failed:`, e);
       })
-      .finally(() => {
+      .then(async () => {
         this.pendingReconciles--;
+        if (this.pendingReconciles > 0 || !this.reconcilesDropped) return;
+        this.reconcilesDropped = false;
+        if (this.watchTree === null) await this.watchMissedDirs();
+      })
+      .catch((e: unknown) => {
+        console.warn("[box-watcher] looking for missed directories failed:", e);
       });
   }
 
   /**
-   * Recursive watch only: announce what a directory already held when it
-   * appeared. Moving a populated tree into the box is one event, for the tree's
-   * top; nothing else reports its files. A directory made and then filled does
-   * report them, and the throttle folds the repeats together. Bounded by the
-   * notification budget: entries past it could only be dropped.
+   * After a burst that overflowed the reconcile queue, watch the directories
+   * whose own event was dropped. Nothing else would ever report them.
    */
-  private async announceArrived(absPath: string): Promise<void> {
-    if (this.announcedDirs.size >= this.limits.maxNotificationWork) this.announcedDirs.clear();
-    for (const queue = [absPath]; queue.length > 0;) {
-      const dir = queue.shift() ?? absPath;
-      // `lstat`: a symlink must not pull an outside tree in.
-      const stat = await fsp.lstat(dir).catch(() => null);
-      if (stat === null || !stat.isDirectory()) {
-        this.forgetAnnounced(dir);
-        continue;
-      }
-      const announced = this.announcedDirs.get(dir);
-      if (announced === stat.ino) continue;
-      if (announced !== undefined) this.forgetAnnounced(dir);
-      this.announcedDirs.set(dir, stat.ino);
+  private async watchMissedDirs(): Promise<void> {
+    for (const dir of [...this.dirs.keys()]) {
       const entries = await fsp.readdir(dir, { withFileTypes: true }).catch(() => []);
       for (const entry of entries) {
         if (this.isClosed()) return;
         const child = path.join(dir, entry.name);
-        if (this.ignored(child)) continue;
-        this.emit("rename", child);
-        if (this.throttle.isFull()) {
-          this.throttle.reportLimit();
-          return;
-        }
-        if (entry.isDirectory()) queue.push(child);
+        if (!entry.isDirectory() || this.dirs.has(child) || this.ignored(child)) continue;
+        if (this.watchBudgetExhausted(child)) return;
+        await this.addDir(child, { emitDiscovered: true });
       }
-    }
-  }
-
-  /**
-   * Forget `dir` and everything below it, once it is gone or replaced. The tree
-   * can change while it is outside the box, where no event comes from, and its
-   * directories keep their inodes when it is moved back.
-   */
-  private forgetAnnounced(dir: string): void {
-    const prefix = dir + path.sep;
-    for (const announced of this.announcedDirs.keys()) {
-      if (announced === dir || announced.startsWith(prefix)) this.announcedDirs.delete(announced);
     }
   }
 

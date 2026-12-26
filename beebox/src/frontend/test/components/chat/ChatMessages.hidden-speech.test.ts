@@ -132,6 +132,7 @@ void test("a marker between stray backticks still hides", async (t) => {
     `It\`s here.\n\n\`x\` ${callout} \`y\``,
     `One \` here\nand \`x ${callout} y\``,
     `\\\` ${callout} \``,
+    `| \` | ${callout} | \` |\n|---|---|---|`,
     `\`a\n${callout}\nb\``,
     `\`\`\`\n${callout}\n\`\`\``,
   ].flatMap((text) => parseCallouts(text)), []);

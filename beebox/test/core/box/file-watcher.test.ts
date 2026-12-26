@@ -589,6 +589,31 @@ void test("A directory can arrive already holding thousands of distinct files.",
   t.check(watcher.watchedDirs().filter((dir) => dir.endsWith(".attach")), Array.from({ length: 64 }, (_, i) => `store/arrived/Card-${i}.attach`).toSorted());
 });
 
+// ## More new directories at once than the queue holds
+//
+// Each new directory is its own event. Events past the queue's bound are dropped,
+// so the watcher looks for missed directories once the queue is empty.
+void test("Directories whose own event was dropped are still watched.", async (t) => {
+  t.teardown(async () => {
+    await closeBoxWatcher(box.root);
+    bus.close();
+    await box.cleanup();
+  });
+  const box = await makeTmpBox();
+  const bus = createEventBus(box.root, { pollInterval: 60_000 });
+  await mkdir(join(box.root, "store"), { recursive: true });
+  const fake = fakeWatch();
+  const watcher = ensureBoxWatcher(box.root, { eventBus: bus, maxNotificationWork: 4, watchDir: fake.watchDir });
+  await watcher.ready;
+
+  const names = Array.from({ length: 20 }, (_, i) => `Card-${i}.attach`);
+  await Promise.all(names.map((name) => mkdir(join(box.root, "store", name))));
+  for (const filename of names) fake.fire({ dir: join(box.root, "store"), event: "rename", filename });
+  await watcher.settled();
+
+  t.check(watcher.watchedDirs().filter((dir) => dir.endsWith(".attach")), names.map((name) => `store/${name}`).toSorted());
+});
+
 // ## A dotted ancestor outside the box does not disable watching
 //
 // Dot paths *inside* a box are ignored. A box root may itself live below a hidden
