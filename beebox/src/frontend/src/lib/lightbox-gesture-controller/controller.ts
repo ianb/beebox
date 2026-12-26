@@ -278,7 +278,10 @@ export class LightboxGestureController {
     const { wrapper, backdrop } = this.els;
     this.flight.land();
     if (e.target === backdrop) this.onPointerDown(e);
-    else if (!(e.target instanceof Node && wrapper.contains(e.target))) this.settleStrayOffsets([]);
+    else if (!(e.target instanceof Node && wrapper.contains(e.target))) {
+      this.flight.touchEnded(); // no gesture follows, so none will end it
+      this.settleStrayOffsets([]);
+    }
   };
 
   private onPointerDown = (e: PointerEvent): void => {

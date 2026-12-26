@@ -67,6 +67,7 @@
   --bbx-ink: #2e2720;
   --bbx-ink-soft: #6b5d4b;
   --bbx-pen: #455f87;
+  --bbx-link: var(--bbx-pen);
   --bbx-danger: #9c1e3f;
   --bbx-edge: #e8ddd0;
   --bbx-underlay: #f7f0e6;

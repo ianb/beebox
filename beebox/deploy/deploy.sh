@@ -1125,7 +1125,8 @@ TOOLCHECK
     # asked again for up to 30 s, as in the maintenance controller's
     # verifyHubBox: the server's daily package upgrade can restart the hub for
     # a few seconds here (the deploy of 2026-12-25). Any whole answer is final,
-    # and so is a timeout (curl exit 28).
+    # and so is a timeout (curl exit 28). An answer cut short can still carry
+    # code 200 and a readable body, so a pass also needs curl to succeed.
     canary_deadline=$((SECONDS + 30))
     while true; do
       curl_rc=0
@@ -1138,12 +1139,12 @@ TOOLCHECK
     cstatus=$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync("/tmp/canary.out","utf8")).status)' 2>/dev/null || echo "unparseable")
     # A host with no box yet (freshly provisioned; add-box.sh adds the first)
     # has nothing to cold-start: the hub says so, and only then is that a pass.
-    if [ "$cstatus" = "no-boxes" ] && ! ls -d /var/lib/beebox/*/box/ >/dev/null 2>&1; then
+    if [ "$curl_rc" -eq 0 ] && [ "$cstatus" = "no-boxes" ] && ! ls -d /var/lib/beebox/*/box/ >/dev/null 2>&1; then
       echo "  Box canary skipped: no box on this host yet"
       cstatus=ok; ccode=200
     fi
-    if [ "$ccode" != "200" ] || [ "$cstatus" != "ok" ]; then
-      echo "  Box canary FAILED (code: $ccode, status: $cstatus) — a box could not start and serve:"
+    if [ "$curl_rc" -ne 0 ] || [ "$ccode" != "200" ] || [ "$cstatus" != "ok" ]; then
+      echo "  Box canary FAILED (curl exit: $curl_rc, code: $ccode, status: $cstatus) — a box could not start and serve:"
       [ -f /tmp/canary.out ] && cat /tmp/canary.out
       # The canary body names the slug but not why (launch() records the error
       # on the box, not on the returned failure). Re-fetch /healthz — it now

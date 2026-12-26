@@ -208,7 +208,8 @@ struct NativeComposerView: View {
             applyEarcon(.recordingInterrupted)
         }
         .onChange(of: dictation.keywordIntent) { _, newValue in
-            guard let newValue else {
+            // Nil by now when an edit in the same update abandoned the command.
+            guard let newValue, dictation.keywordIntent != nil else {
                 return
             }
             handleKeywordIntent(newValue)

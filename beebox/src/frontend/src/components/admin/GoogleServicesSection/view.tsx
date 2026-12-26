@@ -15,6 +15,7 @@ import { adminArrivalKey, shouldAcknowledgeAdminArrival, shouldConsumeAdminArriv
 import { useCardVisible } from "../../chat/everywhere/card-context/context";
 import { CheckboxField } from "../../ui/fields/field";
 import { Button } from "../../ui/Button";
+import { Hint } from "../../ui/Hint";
 import { Notice } from "../../ui/Notice";
 import { ExternalLink } from "../../ui/ExternalLink";
 import { useGoogleServices } from "./useGoogleServices";
@@ -161,6 +162,11 @@ export function GoogleServicesSection({ arrival, arrivalReceipt, onArrivalConsum
               Disconnect
             </Button>
           </div>
+          {status.sharedSignIn ? (
+            <Hint className="mt-2">
+              The boxes on this server share this Google sign-in. Disconnect turns Google off for all of them, not only this box.
+            </Hint>
+          ) : null}
         </>
       ) : (
         <>

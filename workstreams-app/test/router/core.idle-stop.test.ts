@@ -178,10 +178,13 @@ async function ask(server: http.Server, accept: string): Promise<number | string
 // Any HTTP answer makes Vite reload the page, so the connection is dropped.
 test("Vite's ping after an idle stop does not restart the worktree; other requests do", async () => {
   const h = await makeHarness();
+  let authorizing = 0;
   const server = http.createServer((req, res) => {
+    const arrivedAt = h.core.now();
+    h.clock.advance(authorizing);
     void dispatchRouterRequest(
       { core: h.core, workstreamsApp: undefined },
-      { req, res, decision: { allow: true, route: { kind: "unauth-allowlist" } } },
+      { req, res, arrivedAt, decision: { allow: true, route: { kind: "unauth-allowlist" } } },
     );
   });
   try {
@@ -193,7 +196,10 @@ test("Vite's ping after an idle stop does not restart the worktree; other reques
     h.unknownNames.add("wt");
     assert.equal(await ask(server, "text/x-vite-ping"), "ECONNRESET");
     assert.equal(await ask(server, "text/html"), 404);
-    h.clock.advance(IDLE_STOP_PING_QUIET_MS);
+    // Authorization that outlasts the quiet period does not let a ping through.
+    authorizing = IDLE_STOP_PING_QUIET_MS;
+    assert.equal(await ask(server, "text/x-vite-ping"), "ECONNRESET");
+    authorizing = 0;
     assert.equal(await ask(server, "text/x-vite-ping"), 404);
   } finally {
     server.close();
@@ -206,13 +212,13 @@ test("only an idle stop quiets the ping, and only while the worktree is cold", a
   try {
     await startReady(h, "wt");
     await h.core.stopWorktree("wt");
-    assert.equal(h.core.recentlyIdleStopped("wt"), false);
+    assert.equal(h.core.recentlyIdleStopped("wt", h.clock.now()), false);
     await startReady(h, "wt");
     h.clock.advance(IDLE);
     await ticks(20);
-    assert.equal(h.core.recentlyIdleStopped("wt"), true);
+    assert.equal(h.core.recentlyIdleStopped("wt", h.clock.now()), true);
     await startReady(h, "wt");
-    assert.equal(h.core.recentlyIdleStopped("wt"), false);
+    assert.equal(h.core.recentlyIdleStopped("wt", h.clock.now()), false);
   } finally {
     await h.cleanup();
   }

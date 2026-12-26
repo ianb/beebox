@@ -299,9 +299,11 @@ the contract.
   `allowsBackForwardNavigationGestures = true`.
 - `isBoxUnavailable(_:)`: a main-frame answer of 502-504 or 520-530 is refused and covered by a
   native view, which loads the same address again (`retryRequest(for:failedURL:)`, with
-  `Authorization`) on a tap, on return to the app, and every 60 seconds. HTML with `Retry-After`
-  is shown instead: that is the hub's "closed" page (`beebox/src/hub/server/box-unavailable.ts`),
-  which gives the reason and reloads itself.
+  `Authorization`) on a tap, on return to the app, and every 60 seconds. An address outside the
+  box's own path is not loaded again; the chat URL is, because the token belongs to one box. Two
+  HTML pages are shown instead, because they give the reason and reload themselves: the hub's
+  "closed" page (header `X-Beebox-Closed`, `beebox/src/hub/server/box-unavailable.ts`) and nginx's
+  deploy page (header `X-Beebox-Deploy`, `beebox/deploy/nginx/beebox.conf`).
 - On provisional nav start, inflight location/screenshot/composer-command state clears and
   `pageLoaded=false`. Inflight *emission* IDs clear later, on `didCommit` — the old document can
   still deliver a real receipt while a provisional navigation is pending — and `didFinish`

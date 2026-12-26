@@ -95,7 +95,12 @@ export function SecretsSection() {
                 requestedAccess={requestedAccess}
                 boxSlug={status.data?.slug ?? ""}
                 hints={hints.data}
-                held={heldElsewhere(machine.data, grantedNames)}
+                heldCheck={{
+                  held: heldElsewhere(machine.data, grantedNames),
+                  // A list kept from before may lack a key another box added since. A paused refresh has not run either.
+                  state: machine.fetchStatus !== "idle" ? "checking" : machine.isError ? "failed" : "current",
+                  handleRetry: () => { void machine.refetch(); },
+                }}
                 onSaved={refresh}
               />
             ) : null}

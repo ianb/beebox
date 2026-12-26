@@ -115,3 +115,24 @@ void test("a callout that holds or follows hidden text is still a callout", asyn
 void test("a folded note's headline leaves out hidden words", async (t) => {
   t.check(noteHeadline("The answer is {% redacted %}42{% /redacted %}."), "The answer is ….");
 });
+
+// ## A marker quoted in inline code
+//
+// Markdown shows it as written, so it hides nothing.
+void test("a marker shown in inline code hides nothing", async (t) => {
+  const text = "Write `{% redacted %}` first. <callout context=\"Note\">Go.</callout> <speech>Next.</speech>";
+  t.check(parseCallouts(text), [{ context: "Note", body: "Go." }]);
+  t.check(spoken(text), ["Next."]);
+});
+
+// Taking a real marker for a quoted one would show hidden words.
+void test("a marker between stray backticks still hides", async (t) => {
+  const callout = "{% redacted %}<callout context=\"A\">42</callout>{% /redacted %}";
+  t.check([
+    `It\`s here.\n\n\`x\` ${callout} \`y\``,
+    `One \` here\nand \`x ${callout} y\``,
+    `\\\` ${callout} \``,
+    `\`a\n${callout}\nb\``,
+    `\`\`\`\n${callout}\n\`\`\``,
+  ].flatMap((text) => parseCallouts(text)), []);
+});

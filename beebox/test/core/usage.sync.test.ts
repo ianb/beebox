@@ -141,6 +141,20 @@ void test("a call counts on the day it was in the box's timezone", async (t) => 
   t.check(await daysIn("Europe/Berlin"), [{ date: "2026-12-26", input_tokens: 3 }]);
 });
 
+// The two times read the same up to the minute, but the first is in UTC and is the
+// evening before in Chicago.
+void test("two times that differ only in their offset count on their own days", async (t) => {
+  const { root } = await boxWithSession(t, [
+    { id: "utc", at: "2026-12-26T00:05:00Z", usage: { input_tokens: 1 } },
+    { id: "chicago", at: "2026-12-26T00:05:00-06:00", usage: { input_tokens: 2 } },
+  ]);
+  await mkdir(join(root, "_config"), { recursive: true });
+  await writeFile(join(root, "_config/box.json"), JSON.stringify({ timezone: "America/Chicago" }));
+  clearBoxConfigCache(root);
+  await syncUsage(root);
+  t.check(queryUsage(root, "SELECT date, input_tokens FROM usage ORDER BY date"), [{ date: "2026-12-25", input_tokens: 1 }, { date: "2026-12-26", input_tokens: 2 }]);
+});
+
 // The manifest names agent runs; the chat history names web chats. Both can be
 // written after a sync has seen the session, with the transcript unchanged.
 void test("a session's task follows the chat history and then the manifest", async (t) => {

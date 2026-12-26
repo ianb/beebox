@@ -217,13 +217,14 @@ class BoxWatcher implements BoxWatcherHandle {
     if (this.pendingDirs.get(dir) === reservation) this.pendingDirs.delete(dir);
   }
 
-  /** Whether another entry can still consume useful bounded watcher state. */
-  private entryBudgetExhausted(dir: string, emitDiscovered: boolean): boolean {
-    const watchBudgetFull = this.dirs.size + this.pendingDirs.size >= this.limits.maxWatchedDirs;
-    const notificationBudgetFull = emitDiscovered && this.throttle.isFull();
-    if (watchBudgetFull) this.reportWatchLimit(dir, this.limits.maxWatchedDirs);
-    if (notificationBudgetFull) this.throttle.reportLimit();
-    return watchBudgetFull || notificationBudgetFull;
+  /**
+   * Whether the watch budget is full. A full notification budget does not stop a
+   * walk: it empties again in a moment, but a directory left unwatched stays so.
+   */
+  private watchBudgetExhausted(dir: string): boolean {
+    const full = this.dirs.size + this.pendingDirs.size >= this.limits.maxWatchedDirs;
+    if (full) this.reportWatchLimit(dir, this.limits.maxWatchedDirs);
+    return full;
   }
 
   /** Keep a usable stat, or release a reservation superseded while awaiting lstat. */
@@ -282,13 +283,11 @@ class BoxWatcher implements BoxWatcherHandle {
             // link outside itself (or into itself), and a cycle would walk forever.
             const child = path.join(current, entry.name);
             if (this.ignored(child)) continue;
-            const emitDiscovered = opts?.emitDiscovered === true;
-            if (emitDiscovered) this.emit("rename", child);
+            if (opts?.emitDiscovered === true) this.emit("rename", child);
             if (entry.isDirectory() && this.reserveDir(child, reservation)) {
               queue.push(child);
             }
-            // Once a safety budget fills, later entries can only be discarded.
-            if (this.entryBudgetExhausted(current, emitDiscovered)) break;
+            if (this.watchBudgetExhausted(current)) break;
           }
         } catch (e: unknown) {
           if (errnoCode(e) !== "ENOENT" && errnoCode(e) !== "ENOTDIR") {
@@ -401,10 +400,12 @@ class BoxWatcher implements BoxWatcherHandle {
       // `lstat`: a symlink must not pull an outside tree in.
       const stat = await fsp.lstat(dir).catch(() => null);
       if (stat === null || !stat.isDirectory()) {
-        this.announcedDirs.delete(dir);
+        this.forgetAnnounced(dir);
         continue;
       }
-      if (this.announcedDirs.get(dir) === stat.ino) continue;
+      const announced = this.announcedDirs.get(dir);
+      if (announced === stat.ino) continue;
+      if (announced !== undefined) this.forgetAnnounced(dir);
       this.announcedDirs.set(dir, stat.ino);
       const entries = await fsp.readdir(dir, { withFileTypes: true }).catch(() => []);
       for (const entry of entries) {
@@ -418,6 +419,18 @@ class BoxWatcher implements BoxWatcherHandle {
         }
         if (entry.isDirectory()) queue.push(child);
       }
+    }
+  }
+
+  /**
+   * Forget `dir` and everything below it, once it is gone or replaced. The tree
+   * can change while it is outside the box, where no event comes from, and its
+   * directories keep their inodes when it is moved back.
+   */
+  private forgetAnnounced(dir: string): void {
+    const prefix = dir + path.sep;
+    for (const announced of this.announcedDirs.keys()) {
+      if (announced === dir || announced.startsWith(prefix)) this.announcedDirs.delete(announced);
     }
   }
 

@@ -9,7 +9,7 @@ import * as fs from "node:fs/promises";
 import { TRPCError } from "@trpc/server";
 import { ownerProcedure } from "../../procedures.js";
 import { getBoxGoogleClientCreds, createOAuth2Client, GOOGLE_SCOPES } from "../../../../google/auth.js";
-import { centralTokenPath, legacySecretPath, loadGoogleTokens } from "../../../../google/token-store.js";
+import { centralTokenPath, googleTokensShared, legacySecretPath, loadGoogleTokens } from "../../../../google/token-store.js";
 import { createGoogleOAuthState } from "../../../../google/oauth-state.js";
 import { loadBoxConfig } from "../../../../core/box/config.js";
 import { baseServerUrl } from "../../../base-server-url.js";
@@ -42,6 +42,7 @@ export const googleAdminProcedures = {
       return {
         available: false,
         hasTokens: false,
+        sharedSignIn: googleTokensShared(),
         needsReauthSince: null,
         scopes: GOOGLE_SCOPES,
         enabledServices,
@@ -56,6 +57,8 @@ export const googleAdminProcedures = {
     return {
       available: true,
       hasTokens: !!(tokens && tokens.refreshToken),
+      // Disconnect removes the one token file, so it reaches the other boxes that use it.
+      sharedSignIn: googleTokensShared(),
       // A stored refresh token that Google has since rejected — the tokens are
       // present but dead, so "Connected" would be a lie. See
       // plan:google-auth-reauth-health.

@@ -10,7 +10,7 @@ discovered-in: main session — chat images that never recovered from a first 40
 resolution: implemented
 ---
 
-**Closed (implemented, 2026-12-26):** macOS uses one recursive watch per root, so the number of directories does not matter. On Linux the limit is 8,192 directories instead of 1,024; a box above it shows in bbx health.
+**Closed (implemented, 2026-12-26):** macOS uses one recursive watch per root, so the number of directories does not matter. On Linux the limit is 8,192 directories instead of 1,024; a box above it shows a warning on its dashboard.
 
 `src/core/box/file-watcher.ts` watches directories one by one (zero FDs on
 macOS via FSEvents; one inotify watch each on Linux) and stops at
@@ -55,7 +55,8 @@ Done since filing:
 
 - 2026-10-06: `node_modules/` directories are not watched at any depth.
 - 2026-10-27: the archive is not watched (`16c732e1b`).
-- The breach shows in `bbx health` and Admin
+- The breach shows in the health warnings on the box's dashboard, and not in
+  `bbx health`: only the server process runs a watcher
   (`src/webapp/trpc/routers/health/checks/watch-limit.ts`).
 
 Checked 2026-12-26: `MAX_WATCHED_DIRS` is still 1,024, and each `.attach` scope
@@ -70,4 +71,5 @@ limit and gave none. Events from excluded trees are dropped in code.
 
 On Linux each directory still costs one watch, because Linux gives no cheaper
 way. The limit there is now 8,192 (`beebox/src/core/box/watch-limit.ts`), and a
-box that passes it still shows in `bbx health` and Admin.
+box that passes it still shows a warning on its dashboard (not in `bbx health`,
+which runs in another process and cannot see the watcher).

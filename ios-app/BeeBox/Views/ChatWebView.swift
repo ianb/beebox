@@ -1378,24 +1378,39 @@ struct ChatWebView: UIViewRepresentable {
     }
 
     /// The failed address again, with the device token: a reload WebKit starts
-    /// has no token. An address off the box's origin never gets it.
+    /// has no token. Only an address inside this box gets it: boxes on one host
+    /// share an origin and differ by path prefix.
     static func retryRequest(for box: PairedBox, failedURL: URL?) -> URLRequest {
         var request = authenticatedRequest(for: box)
-        if let failedURL, origin(from: failedURL) == origin(from: box.baseURL) {
+        if let failedURL, isInsideBox(failedURL, boxBaseURL: box.baseURL) {
             request.url = failedURL
         }
         return request
     }
 
+    static func isInsideBox(_ url: URL, boxBaseURL: URL) -> Bool {
+        guard let urlOrigin = origin(from: url), urlOrigin == origin(from: boxBaseURL) else {
+            return false
+        }
+        // `path` is decoded, so an encoded `..` or slash shows here too.
+        let path = url.path.split(separator: "/")
+        return path.contains("..") == false && path.starts(with: boxBaseURL.path.split(separator: "/"))
+    }
+
+    /// Headers of the two pages that explain themselves and reload: the hub's
+    /// "closed" page and the page nginx serves during a deploy. `Retry-After`
+    /// does not tell: a static error page can carry it.
+    private static let selfReloadingPageHeaders = ["X-Beebox-Closed", "X-Beebox-Deploy"]
+
     /// Whether an answer to a page load came from something in front of the
-    /// box, because the box cannot be served. The hub's "closed" page (HTML
-    /// with `Retry-After`) explains itself and reloads, so it is shown. A 500
-    /// is the box's own answer about one page.
+    /// box, because the box cannot be served, and offers no retry of its own.
+    /// A 500 is the box's own answer about one page.
     static func isBoxUnavailable(_ response: HTTPURLResponse) -> Bool {
         guard (502...504).contains(response.statusCode) || (520...530).contains(response.statusCode) else {
             return false
         }
-        return response.mimeType != "text/html" || response.value(forHTTPHeaderField: "Retry-After") == nil
+        return response.mimeType != "text/html"
+            || selfReloadingPageHeaders.allSatisfy { response.value(forHTTPHeaderField: $0) == nil }
     }
 
     private func request() -> URLRequest {

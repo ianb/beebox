@@ -60,3 +60,10 @@ test("a hub that answers with a failure is believed at once", async (t) => {
 test("a timeout is final", async (t) => {
   t.check(await runCanary(t, ["28 000", OK]), { exit: 1, requests: 1 });
 });
+
+// curl reports the code as soon as the headers arrive, and the body can be whole
+// before the connection is. Neither answer below ended properly.
+test("a 200 with a readable body does not pass when curl failed", async (t) => {
+  t.check(await runCanary(t, ['28 200 {"status":"ok","slug":"demo"}', OK]), { exit: 1, requests: 1 });
+  t.check(await runCanary(t, ['28 200 {"status":"no-boxes"}', OK]), { exit: 1, requests: 1 });
+});

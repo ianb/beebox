@@ -1,3 +1,5 @@
+import { isMobileAuthenticated, refreshMobileSession } from "../mobile-auth";
+
 /**
  * Start a stopped dev worktree and box child over HTTP, or keep them warm:
  * before a WebSocket opens (`./client.ts`), and once a minute from an open tab
@@ -16,4 +18,17 @@ export async function wakeDevBox(apiBase: string): Promise<void> {
     // The router is down. tRPC still reconnects as usual, and Vite's client
     // reloads the page once it is back.
   }
+}
+
+/**
+ * What a WebSocket needs first: in dev, a running box; for a mobile device, a
+ * fresh session cookie (`./client.ts` says why). Both are HTTP requests that
+ * wake a stopped worktree, so a hidden dev tab sends neither.
+ */
+export async function prepareSocket({ apiBase, dev }: { apiBase: string; dev: boolean }): Promise<void> {
+  if (dev) {
+    if (document.visibilityState !== "visible") return;
+    await wakeDevBox(apiBase);
+  }
+  if (isMobileAuthenticated()) await refreshMobileSession(apiBase);
 }

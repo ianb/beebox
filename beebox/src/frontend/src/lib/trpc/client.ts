@@ -8,7 +8,7 @@ import { toastError } from "../../components/ui/toast-store";
 import { boxRecovery } from "./box-recovery";
 import { boxRetryLink, fetchFromBox, retryDelayMs, shouldRetryOperation } from "./transient";
 import { TRPC_MAX_URL_LENGTH } from "@shared/trpc-url-limit";
-import { wakeDevBox } from "./wake-dev-box";
+import { prepareSocket } from "./wake-dev-box";
 import { runtimeLintLink } from "../runtime-lint/fetch-storm";
 
 export const trpc = createTRPCReact<AppRouter>();
@@ -109,8 +109,7 @@ function getWsClient(): ReturnType<typeof createWSClient> {
         // upgrade. Wake it over HTTP first, then open the socket only after the
         // box child is ready. This stays dev-only; production hubs keep their
         // existing upgrade behavior. A hidden tab wakes nothing (`./wake-dev-box.ts`).
-        if (import.meta.env.DEV) await wakeDevBox(getApiBase());
-        if (isMobileAuthenticated()) await refreshMobileSession(getApiBase());
+        await prepareSocket({ apiBase: getApiBase(), dev: import.meta.env.DEV });
         return getWebSocketUrl();
       },
       connectionParams: () => {

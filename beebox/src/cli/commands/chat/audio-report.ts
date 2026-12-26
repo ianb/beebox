@@ -62,24 +62,39 @@ export function buildRetranscriptionReport(opts: {
 }
 
 const LETTERS = /\p{L}/gu;
-const LATIN_LETTERS = /\p{Script=Latin}/gu;
+/** The scripts speech comes back in. Han and kana are one entry, because Japanese mixes them. */
+const SCRIPTS = [
+  /\p{Script=Latin}/gu,
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu,
+  /\p{Script=Hangul}/gu,
+  /\p{Script=Cyrillic}/gu,
+  /\p{Script=Greek}/gu,
+  /\p{Script=Arabic}/gu,
+  /\p{Script=Hebrew}/gu,
+  /\p{Script=Devanagari}/gu,
+  /\p{Script=Bengali}/gu,
+  /\p{Script=Tamil}/gu,
+  /\p{Script=Thai}/gu,
+];
 /** A few words of another script can be a quoted name; a third of the letters is not. */
 const MOSTLY = 1 / 3;
 
-/** The share of a text's letters that are Latin, or null when it has none. */
-function latinShare(text: string): number | null {
+/** The share of a text's letters in `script`, or null when the text has no letters. */
+function scriptShare(text: string, script: RegExp): number | null {
   const letters = text.match(LETTERS)?.length ?? 0;
-  return letters === 0 ? null : (text.match(LATIN_LETTERS)?.length ?? 0) / letters;
+  return letters === 0 ? null : (text.match(script)?.length ?? 0) / letters;
 }
 
 /**
- * Whether one transcript is in Latin letters and the other is not. The two are of
+ * Whether two transcripts are written in different scripts. The two are of
  * one recording, so one of them was decoded as a language nobody spoke. Which
  * one cannot be told from here: a person may speak several languages.
  */
 function scriptsDisagree(a: string, b: string): boolean {
-  const [first, second] = [latinShare(a), latinShare(b)];
-  return first !== null && second !== null && Math.abs(first - second) >= MOSTLY;
+  return SCRIPTS.some((script) => {
+    const [first, second] = [scriptShare(a, script), scriptShare(b, script)];
+    return first !== null && second !== null && Math.abs(first - second) >= MOSTLY;
+  });
 }
 
 /**

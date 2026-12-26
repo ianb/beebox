@@ -25,8 +25,8 @@ function project(): string {
   return root;
 }
 
-function runHook(payload: unknown): string {
-  const result = spawnSync("node", [HOOK, "lint", "--hook"], { input: JSON.stringify(payload), encoding: "utf8" });
+function runHook(payload: unknown, env?: NodeJS.ProcessEnv): string {
+  const result = spawnSync(process.execPath, [HOOK, "lint", "--hook"], { input: JSON.stringify(payload), encoding: "utf8", env: env ?? process.env });
   assert.equal(result.status, 0, result.stderr);
   if (result.stdout === "") return "";
   const output: { hookSpecificOutput: { additionalContext: string } } = JSON.parse(result.stdout);
@@ -64,6 +64,17 @@ test("a file_path edit is linted; a document, a plain command and a broken paylo
     assert.equal(runHook({ cwd: root, tool_input: { file_path: join(root, "notes.md") } }), "");
     assert.equal(runHook({ cwd: root, tool_input: { command: "ls" } }), "");
     assert.equal(runHook(null), "");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("an eslint that could not start is reported with the reason, not as empty lint errors", () => {
+  const root = project();
+  try {
+    // An empty PATH: no npx.
+    const report = runHook({ cwd: root, tool_input: { file_path: join(root, "a.ts") } }, { ...process.env, PATH: root });
+    assert.equal(report, `Lint did not complete for ${root}/a.ts (edit was saved): spawnSync npx ENOENT`);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

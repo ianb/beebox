@@ -16,6 +16,7 @@ import { z } from "zod";
 import { makeTmpBox, type TmpBox } from "../helpers/test-helpers.js";
 import { consoleLines } from "../helpers/console-lines.js";
 import { loadBoxSchemas, createCardSchemaMap, invalidateBoxSchemas } from "../../src/schemas.js";
+import { listSchemaLoadFailures } from "../../src/schema-load-status.js";
 import { getTemplate } from "../../src/templates-registry.js";
 import { buildLoadContext } from "../../src/core/load-context.js";
 import { loadCardFromText, type LoadCardContext } from "../../src/core/card-io.js";
@@ -280,4 +281,33 @@ void test("The template registry is process-global, but registrations are tagged
   invalidateBoxSchemas(boxA.root);
   const after = await loadBoxSchemas(boxA.root);
   t.check([after.cardSchemas.map(s => s.type), tripTemplate()], [[], undefined]);
+});
+
+// ## A schemas directory that cannot be read keeps what was loaded
+//
+// Only a missing directory means the box has no schemas. A file in the
+// directory's place makes the listing fail (ENOTDIR), as a permission or disk
+// error would. The failure is on record until the directory can be read again.
+void test("A schemas directory that cannot be read keeps the loaded schemas and templates", async (t) => {
+  const box = await makeSchemaBox();
+  t.teardown(() => box.cleanup());
+  await writeSchema({ box, name: "trip.ts", content: TRIP_WITH_TEMPLATE });
+  const state = async () => {
+    invalidateBoxSchemas(box.root);
+    const types = (await loadBoxSchemas(box.root)).cardSchemas.map((s) => s.type);
+    return { types, template: tripTemplate()?.name, failed: listSchemaLoadFailures(box.root).map((f) => f.file) };
+  };
+  const loaded = { types: ["trip"], template: "trip-template", failed: [] };
+  t.check(await state(), loaded);
+
+  const dir = path.join(box.root, "src/schemas");
+  await fs.rename(dir, `${dir}-aside`);
+  await fs.writeFile(dir, "");
+  const warnings = consoleLines(t, "warn");
+  const result = await state();
+  t.check({ result, warnings: warnings() }, { result: { ...loaded, failed: ["src/schemas"] }, warnings: [str`Warning: could not read box schemas dir ${any(String)}; keeping the box schemas already loaded`] });
+
+  await fs.rm(dir);
+  await fs.rename(`${dir}-aside`, dir);
+  t.check(await state(), loaded);
 });

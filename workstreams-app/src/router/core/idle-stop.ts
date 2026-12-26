@@ -19,10 +19,11 @@ import { stopWorktree, type CoreState } from "./worktree-teardown.js";
  *  shown. A visible tab pings every second, so it is only delayed this long. */
 export const IDLE_STOP_PING_QUIET_MS = 10_000;
 
-export function recentlyIdleStopped(state: CoreState, name: string): boolean {
+/** `at` is when the request arrived: authorizing it can outlast the quiet period. */
+export function recentlyIdleStopped(state: CoreState, { name, at }: { name: string; at: number }): boolean {
   if (state.worktrees.has(name)) return false;
   const stoppedAt = state.idleStoppedAt.get(name);
-  return stoppedAt !== undefined && state.effects.now() - stoppedAt < IDLE_STOP_PING_QUIET_MS;
+  return stoppedAt !== undefined && at - stoppedAt < IDLE_STOP_PING_QUIET_MS;
 }
 
 export type IdleStopVerdict = "stop" | "keep" | "stop-capped";

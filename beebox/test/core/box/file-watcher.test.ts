@@ -21,7 +21,8 @@ import { COALESCE_MS, MAX_NOTIFICATION_WORK, MAX_WATCHED_DIRS, watchLimitStatus 
 import { watchLimitHealthChecks } from "../../../src/webapp/trpc/routers/health/checks/watch-limit.js";
 import { createEventBus, type BusEvent } from "../../../src/core/event-bus/core.js";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
-import { mkdir, writeFile } from "node:fs/promises";
+import { fakeWatch } from "./fake-watch.js";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -32,34 +33,6 @@ function fileChangePath(event: BusEvent): string | undefined {
 
 /** How many descriptors this process holds right now. */
 const openFDs = () => readdirSync("/dev/fd").length;
-
-/**
- * A `watchDir` the test drives. Real notifications arrive whenever the
- * platform gets to them — seconds late on a loaded host — so a test of what
- * the watcher *does* with an event fires that event itself, then awaits
- * `watcher.settled()` for the reconcile it queued. `fire` throws for a
- * directory with no live watch: the platform would deliver nothing there, so
- * a test that fires one has a wrong premise.
- *
- * Tests that only read the watched set use it too. Which directories get
- * watched is this module's walk and filters; a real handle adds nothing there,
- * and on macOS each one costs a round-trip to the shared FSEvents thread to
- * open and again to close, which a loaded host stretches to seconds.
- */
-function fakeWatch(): { watchDir: WatchDir; fire(args: { dir: string; event: string; filename: string }): void } {
-  const live = new Map<string, (event: string, filename: string | null) => void>();
-  return {
-    watchDir: (dir, listener) => {
-      live.set(dir, listener);
-      return { close: () => { live.delete(dir); }, on: () => null };
-    },
-    fire({ dir, event, filename }) {
-      const listener = live.get(dir);
-      if (!listener) throw new Error(`no live watch on ${dir}`);
-      listener(event, filename);
-    },
-  };
-}
 
 /** Seed `count` files spread over `dirs` directories under the box root. */
 async function seedTree({ root, dirs, perDir }: { root: string; dirs: number; perDir: number }): Promise<void> {
@@ -377,7 +350,7 @@ void test("mv, git checkout, and an atomic \"write a new tree, swap it in\" all 
   const watcher = ensureBoxWatcher(box.root, { eventBus: bus, watchDir: fake.watchDir });
   await watcher.ready;
 
-  const { rm, rename } = await import("node:fs/promises");
+  const { rm } = await import("node:fs/promises");
   await rm(join(box.root, "store", "Trip.attach"), { recursive: true });
   await mkdir(join(box.root, "store", "Staging", "fresh"), { recursive: true });
   await rename(join(box.root, "store", "Staging"), join(box.root, "store", "Trip.attach"));
@@ -418,7 +391,6 @@ void test("A directory that arrives complete — an agent writing a card folder,
 
   // Build the tree out of sight, then swap it in whole — no watch can have seen
   // the file being written.
-  const { rename } = await import("node:fs/promises");
   await mkdir(join(box.root, "staging"), { recursive: true });
   await writeFile(join(box.root, "staging", "Photo.md"), "hi\n");
   await rename(join(box.root, "staging"), join(box.root, "store", "Trip.attach"));
@@ -579,10 +551,12 @@ void test("A directory can arrive already holding thousands of distinct files.",
   await mkdir(join(box.root, ".incoming"), { recursive: true });
   for (let i = 0; i < 64; i++) {
     await writeFile(join(box.root, ".incoming", `file-${i}.txt`), "x");
+    await mkdir(join(box.root, ".incoming", `Card-${i}.attach`));
   }
 
   const fake = fakeWatch();
-  const watcher = ensureBoxWatcher(box.root, { eventBus: bus, maxNotificationWork: 16, watchDir: fake.watchDir });
+  // A window longer than the test: none closes during the walk to let a 17th hint out.
+  const watcher = ensureBoxWatcher(box.root, { eventBus: bus, maxNotificationWork: 16, coalesceMs: 600_000, watchDir: fake.watchDir });
   await watcher.ready;
 
   let events = 0;
@@ -595,7 +569,6 @@ void test("A directory can arrive already holding thousands of distinct files.",
     else originalConsoleError(...args);
   };
   try {
-    const { rename } = await import("node:fs/promises");
     await rename(join(box.root, ".incoming"), join(box.root, "store", "arrived"));
     fake.fire({ dir: join(box.root, "store"), event: "rename", filename: "arrived" });
     await watcher.settled();
@@ -610,6 +583,10 @@ void test("A directory can arrive already holding thousands of distinct files.",
       capLogs: [str`[box-watcher] notification work limit of 16 reached for ${box.root}; excess live-update hints are being dropped`],
     },
   );
+
+  // Every directory is watched all the same. A dropped hint is one missed refresh;
+  // a directory without a watch would stay silent until a restart.
+  t.check(watcher.watchedDirs().filter((dir) => dir.endsWith(".attach")), Array.from({ length: 64 }, (_, i) => `store/arrived/Card-${i}.attach`).toSorted());
 });
 
 // ## A dotted ancestor outside the box does not disable watching
@@ -711,85 +688,6 @@ void test("An unexpectedly large imported tree must degrade live updates instead
 
   await closeBoxWatcher(box.root);
   t.check({ status: watchLimitStatus(box.root), checks: watchLimitHealthChecks(box.root) }, { status: null, checks: [] });
-});
-
-// ## A recursive watch covers a box of any size with one handle
-//
-// macOS takes one recursive watch per root. A box with 5,564 `.attach`
-// directories passed the per-directory ceiling and got no live updates in most
-// of its content (issues/closed/bugs/2026-09-07-box-watcher-ceiling-leaves-attach-scopes-unwatched.md).
-// The ceiling here is 1, so a watcher that still opened a watch per directory
-// would miss the deep file. The recursive watch cannot skip the high-churn
-// trees, so their events arrive and must be dropped.
-void test("A recursive watch reports a file at any depth and drops the excluded trees.", async (t) => {
-  t.teardown(async () => {
-    try {
-      await closeBoxWatcher(box.root);
-      bus.close();
-      await box.cleanup();
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  const box = await makeTmpBox();
-  const bus = createEventBus(box.root, { pollInterval: 60_000 });
-  const seen: string[] = [];
-  bus.subscribe({ listener: (e) => { const changed = fileChangePath(e); if (changed !== undefined) seen.push(changed); } });
-
-  const fake = fakeWatch();
-  const watcher = ensureBoxWatcher(box.root, { eventBus: bus, maxWatchedDirs: 1, watchTree: fake.watchDir });
-  await watcher.ready;
-
-  for (const filename of [
-    "_content/trips/Beach.attach/Photo.attach/photo.png",
-    "_bookkeeping/procedure/runs/r1/log.txt",
-    "_bookkeeping/trash/old.md",
-    ".git/index",
-  ]) fake.fire({ dir: box.root, event: "change", filename });
-
-  t.check({ seen, watched: watcher.watchedDirs(), limit: watchLimitStatus(box.root) }, {
-    seen: ["_content/trips/Beach.attach/Photo.attach/photo.png"],
-    watched: ["."],
-    limit: null,
-  });
-});
-
-// ## Under a recursive watch, a tree moved in is announced too
-//
-// Moving a populated directory is one FSEvents notification, for its top
-// (measured on macOS 27.2, 2026-12-26), so the files inside it are announced by
-// a walk, as they are with one watch per directory. A second notification for
-// the same directory does not announce them again.
-void test("Under a recursive watch, a populated directory moved in announces its files once.", async (t) => {
-  t.teardown(async () => {
-    try {
-      await closeBoxWatcher(box.root);
-      bus.close();
-      await box.cleanup();
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  const box = await makeTmpBox();
-  const bus = createEventBus(box.root, { pollInterval: 60_000 });
-  const seen: string[] = [];
-  bus.subscribe({ listener: (e) => { const changed = fileChangePath(e); if (changed !== undefined) seen.push(changed); } });
-  await box.write("store/Trip.attach/pages/one.md", "hi\n");
-
-  const fake = fakeWatch();
-  // No window: a repeat within one would be held back, and hide a second walk.
-  const watcher = ensureBoxWatcher(box.root, { eventBus: bus, coalesceMs: 0, watchTree: fake.watchDir });
-  await watcher.ready;
-  fake.fire({ dir: box.root, event: "rename", filename: "store/Trip.attach" });
-  await watcher.settled();
-  t.check(seen, ["store/Trip.attach", "store/Trip.attach/pages", "store/Trip.attach/pages/one.md"]);
-
-  await eventually(() => {
-    fake.fire({ dir: box.root, event: "rename", filename: "store/Trip.attach" });
-    return seen.length > 3;
-  }, { label: "the second notification", timeoutMs: 60_000 });
-  await watcher.settled();
-  t.check(seen.filter((changed) => changed.endsWith("one.md")), ["store/Trip.attach/pages/one.md"]);
 });
 
 // ## The kernel's own limit is reported like ours

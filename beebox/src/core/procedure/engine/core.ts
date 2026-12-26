@@ -24,7 +24,7 @@ import {
 import { parseInconclusiveValidateError } from "../../../shared/inconclusive.js";
 import { loadProcedureDefinition } from "./parse.js";
 import { buildInitialRunCard, reopenRunCard } from "./run-card.js";
-import { createRunCommit } from "./run-commit.js";
+import { createRunCommit, unfinishedMerge } from "./run-commit.js";
 import { runSteps, finalizeRun } from "./orchestrate.js";
 import { resolveRunDir } from "../engine-query.js";
 import { errorMessage } from "../../../shared/error-guards.js";
@@ -138,6 +138,8 @@ export async function startProcedure(
     }
   }
 
+  const merge = await unfinishedMerge(boxRoot);
+  if (merge !== null) return err({ cause: "merge", message: merge });
   const commitRunWork = createRunCommit(boxRoot, await captureBaseline(boxRoot));
 
   // Create run directory. Domain time (getBoxTime) so a scenario test's frozen
@@ -315,6 +317,9 @@ export async function resumeProcedure(params: {
       message: `Step "${resumeStep.id}" no longer exists in procedure definition: ${run.procedure}`,
     });
   }
+
+  const merge = await unfinishedMerge(boxRoot);
+  if (merge !== null) return err({ cause: "merge", message: merge });
 
   // Re-open the run: no outcome is the on-disk "not finished" signal.
   await reopenRunCard(runCardPath);

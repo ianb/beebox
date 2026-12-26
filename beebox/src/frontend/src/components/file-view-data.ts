@@ -119,12 +119,15 @@ export function useFileData(path: string, options?: { recoverMoved?: boolean }):
     enabled: fetchText,
     queryFn: async ({ signal }) => {
       noteRequestStart("raw-file", path);
-      const resp = await untilBoxAnswers(() => fetchFromBox(apiRawFileUrl(apiBase, path), { signal }), { signal, recovery: boxRecovery });
-      if (!resp.ok) {
-        const message = `Failed to load: ${resp.status} ${resp.statusText}`;
-        throw resp.status === 404 ? new FileNotFoundError(message) : new RequestError(message);
-      }
-      return resp.text();
+      // The body is read inside the retry: the box can stop partway through it.
+      return untilBoxAnswers(async () => {
+        const resp = await fetchFromBox(apiRawFileUrl(apiBase, path), { signal });
+        if (!resp.ok) {
+          const message = `Failed to load: ${resp.status} ${resp.statusText}`;
+          throw resp.status === 404 ? new FileNotFoundError(message) : new RequestError(message);
+        }
+        return resp.text();
+      }, { signal, recovery: boxRecovery });
     },
     retry: false,
   });

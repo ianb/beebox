@@ -16,7 +16,7 @@ export type Step =
    *  spacer remains to protect the reading position. */
   | { k: "finalize"; shrinkBy: number }
   /** Completion removes, replaces, or reorders the final items. */
-  | { k: "changeTail"; operation: "remove" | "remove-and-rekey" | "swap" }
+  | { k: "changeTail"; operation: "remove" | "remove-and-rekey" | "rekey-user" | "swap" }
   /** Load `count` older messages above (captureForPrepend runs first). */
   | { k: "prepend"; count: number }
   /** Set the below-list chrome height — clientHeight moves, content doesn't. */

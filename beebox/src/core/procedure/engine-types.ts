@@ -32,9 +32,10 @@ export type ProcedureSeverity = NonNullable<NonNullable<ProcedureStepDef["valida
  * - `not-found` — a procedure definition or named step doesn't exist.
  * - `parse` — a run card couldn't be read/parsed as valid frontmatter.
  * - `resume` — a resume request can't proceed (no run, or the step is gone).
+ * - `merge` — the box has an unfinished git merge, so the run could not commit.
  * - `step-failed` — the run executed but a step gated the procedure.
  */
-export type ProcedureErrorCause = "not-found" | "parse" | "resume" | "step-failed";
+export type ProcedureErrorCause = "not-found" | "parse" | "resume" | "merge" | "step-failed";
 
 export interface ProcedureError {
   cause: ProcedureErrorCause;

@@ -2,7 +2,7 @@
 // when any file a type-aware rule could read moves, and only then.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -41,6 +41,24 @@ test("the cache key follows every source file on disk, staged or not, and ignore
     write("new.ts", "1;\n");
     assert.notEqual(sourceKey(root), start);
     rmSync(join(root, "new.ts"));
+    assert.equal(sourceKey(root), start);
+
+    // An install or a build changes the types without touching a tracked file.
+    write(".git/info/exclude", "node_modules/\ndist/\n");
+    mkdirSync(join(root, "node_modules/.pnpm"), { recursive: true });
+    mkdirSync(join(root, "beebox/dist"), { recursive: true });
+    write("node_modules/other.d.ts", "1;\n");
+    write("beebox/dist/out.js", "1;\n");
+    assert.equal(sourceKey(root), start);
+    write("node_modules/.pnpm/lock.yaml", "one\n");
+    const installed = sourceKey(root);
+    assert.notEqual(installed, start);
+    write("beebox/dist/out.d.ts", "export {};\n");
+    assert.notEqual(sourceKey(root), installed);
+    rmSync(join(root, "node_modules"), { recursive: true });
+    rmSync(join(root, "beebox"), { recursive: true });
+    assert.equal(sourceKey(root), start);
+
     rmSync(join(root, "B.ts"));
     assert.notEqual(sourceKey(root), start);
   } finally {

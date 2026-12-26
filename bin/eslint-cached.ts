@@ -11,7 +11,8 @@
  * still skips the program load, which is most of eslint's time.
  *
  * Agents share a checkout, so a file can change while eslint runs. The run's
- * verdicts then belong to neither state, and its cache is deleted.
+ * verdicts then belong to neither state, and its cache is deleted. An edit
+ * that is undone before the run ends is not noticed.
  *
  * See issues/closed/bugs/2026-09-06-eslint-cache-stale-for-cross-file-type-rules.md.
  */
@@ -37,7 +38,23 @@ function changedContent(path: string): Buffer | string {
   }
 }
 
-/** A hash of every keyed file in the checkout, as it is on disk (gitignored files excepted). */
+/**
+ * What pnpm installed, which `pnpm-lock.yaml` only predicts: a pull changes that
+ * file, and `node_modules` stays old until the next `pnpm install`.
+ */
+const INSTALLED_LOCKFILE = "node_modules/.pnpm/lock.yaml";
+
+/**
+ * Gitignored type declarations that beebox's own source imports through its
+ * package exports (`beebox/view-widgets`). A pathspec without a fixed directory
+ * would make git walk `node_modules`, half a second for each key.
+ */
+const GENERATED_DECLARATIONS = "beebox/dist/*.d.ts";
+
+/**
+ * A hash of every keyed file in the checkout, as it is on disk. Of the
+ * gitignored files, only the installed lockfile and generated declarations count.
+ */
 export function sourceKey(repoRoot: string): string {
   const pathspec = ["--", ...KEYED_FILES, "pnpm-lock.yaml"];
   const hash = createHash("sha256");
@@ -45,7 +62,9 @@ export function sourceKey(repoRoot: string): string {
   // differ from it, and untracked ones, have to be read.
   hash.update(git(["ls-files", "-s", "-z", ...pathspec], { cwd: repoRoot, onError: "throw" }));
   const changed = git(["ls-files", "-m", "-o", "--exclude-standard", "-z", ...pathspec], { cwd: repoRoot, onError: "throw" });
-  for (const path of new Set(changed.split("\0").filter((entry) => entry !== ""))) {
+  const generated = git(["ls-files", "-o", "-i", "--exclude-standard", "-z", "--", GENERATED_DECLARATIONS], { cwd: repoRoot, onError: "throw" });
+  const onDisk = `${changed}\0${generated}`.split("\0").filter((entry) => entry !== "");
+  for (const path of new Set([INSTALLED_LOCKFILE, ...onDisk])) {
     hash.update(`\0${path}\0`).update(changedContent(join(repoRoot, path)));
   }
   return hash.digest("hex").slice(0, 16);

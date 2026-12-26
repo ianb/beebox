@@ -39,7 +39,8 @@ void test("a job that fails twice is a reported miss, and the pass goes on", asy
     result: { misses: 1, unchecked: 1, failed: ["mint"] },
     log: [
       "mint in 1", "retrying once in a new browser session: timed out", "close 1", "mint in 1-2",
-      "NOT CHECKED, failed twice: plain-neutral+mint-a screen phone: timed out again", "rose in 1-2", "close 1-2",
+      "NOT CHECKED, failed twice: plain-neutral+mint-a screen phone: timed out again",
+      "close 1-2", "rose in 1-3", "close 1-3",
     ],
   });
 });
@@ -56,4 +57,27 @@ void test("a source change ends the pass without a retry", async (t) => {
     result: "ThemeCheckStopError: source changed",
     log: ["mint in 1", "close 1"],
   });
+});
+
+void test("a pass that ends while a failed session closes starts no retry", async (t) => {
+  const log: string[] = [];
+  let stop: (error: Error) => void = () => {};
+  const stopping = new Promise<number>((_resolve, reject) => { stop = reject; });
+  const error: unknown = await runJobPool([job("mint"), job("rose")], {
+    workers: 2,
+    open: (label) => ({
+      close: async () => {
+        if (label !== "1") return;
+        stop(new ThemeCheckStopError("source changed"));
+        await new Promise((resolve) => { setImmediate(resolve); });
+      },
+    }),
+    check: (_session, { job: { c } }) => {
+      log.push(c.card);
+      return c.card === "mint" ? Promise.reject(new Error("timed out")) : stopping;
+    },
+    report: () => {},
+  }).catch((e: unknown) => e);
+  t.check(String(error), "ThemeCheckStopError: source changed");
+  t.check(log, ["mint", "rose"]);
 });

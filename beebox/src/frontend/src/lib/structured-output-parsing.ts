@@ -229,7 +229,6 @@ function stripCallouts(content: string): string {
     unwrapped += out.slice(cursor, m.index) + words;
     cursor = m.index + m[0].length;
   }
-  if (cursor === 0) return out;
   return hiddenSpansAsBlocks(unwrapped + out.slice(cursor));
 }
 

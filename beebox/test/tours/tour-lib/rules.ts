@@ -173,6 +173,45 @@ export function ruleTargets(rules: readonly PageRule[], { themes, shared, exempt
   return [...targets.values()];
 }
 
+/** Which of the rules under test matched something in the studio. */
+export class RuleCoverage {
+  /** Each case's rules, by case name. */
+  readonly targets = new Map<string, readonly RuleTarget[]>();
+  private readonly matched = new Set<string>();
+  private readonly unparsable = new Set<string>();
+
+  /** A separate record for one attempt at a job. Only `accept` adds it here, so a failed attempt covers nothing. */
+  attempt(): RuleCoverage {
+    const attempt = new RuleCoverage();
+    for (const [name, targets] of this.targets) attempt.targets.set(name, targets);
+    return attempt;
+  }
+
+  accept(attempt: RuleCoverage): void {
+    for (const [name, targets] of attempt.targets) this.targets.set(name, targets);
+    for (const key of attempt.matched) this.matched.add(key);
+    for (const key of attempt.unparsable) this.unparsable.add(key);
+  }
+
+  /** `matches` is `matchRules`' answer for `targets`. */
+  record(targets: readonly RuleTarget[], matches: readonly (boolean | null)[]): void {
+    for (const [i, { key }] of targets.entries()) {
+      if (matches[i] === true) this.matched.add(key);
+      if (matches[i] === null) this.unparsable.add(key);
+    }
+  }
+
+  /** A member of a list in a selector that matches nothing is that selector's miss, reported once. */
+  uncovered(): RuleTarget[] {
+    const all = new Map([...this.targets.values()].flat().map((target) => [target.key, target]));
+    return [...all.values()].filter((t) => !this.matched.has(t.key) && (t.whole === null || this.matched.has(t.whole)));
+  }
+
+  isUnparsable(target: RuleTarget): boolean {
+    return this.unparsable.has(target.key);
+  }
+}
+
 export function describeUncoveredRule(target: RuleTarget, { unparsable }: { unparsable: boolean }): string {
   const media = target.media.length === 0 ? "" : ` in @media ${target.media.join(" and ")}`;
   if (target.member !== null) {

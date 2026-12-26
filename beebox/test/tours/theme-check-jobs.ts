@@ -27,7 +27,7 @@ function reason(error: unknown): string {
 /**
  * Run `jobs` on `workers` sessions. A job that throws runs again in a new
  * session; if that throws too it is reported, counted as a miss, and the pass
- * goes on, so one slow page load does not discard the other jobs' results.
+ * goes on in another new session, so one slow page load does not discard the other jobs' results.
  * A `ThemeCheckStopError` ends the pass at once, and so does the third unchecked job.
  */
 export async function runJobPool<S extends { close(): Promise<void> }>(jobs: readonly ThemeJob[], { workers, open, check, report }: {
@@ -44,12 +44,22 @@ export async function runJobPool<S extends { close(): Promise<void> }>(jobs: rea
   const isStopped = (): boolean => stopped;
 
   async function work(worker: number): Promise<void> {
-    let sessions = 1;
-    let session = open(String(worker));
+    let sessions = 0;
+    let session: S | null = null;
     const attempt = async (index: number, job: ThemeJob): Promise<void> => {
+      if (session === null) {
+        sessions++;
+        session = open(sessions === 1 ? String(worker) : `${String(worker)}-${String(sessions)}`);
+      }
       const found = await check(session, { job, index });
       result.misses += found;
       if (found > 0) result.failed.push(jobKey(job));
+    };
+    /** After a failure the session may be dead, or no longer at the viewport it was set to. */
+    const discard = async (): Promise<void> => {
+      const old = session;
+      session = null;
+      await old?.close();
     };
     try {
       while (!isStopped()) {
@@ -63,9 +73,9 @@ export async function runJobPool<S extends { close(): Promise<void> }>(jobs: rea
           if (error instanceof ThemeCheckStopError || isStopped()) throw error;
           report(`retrying once in a new browser session: ${reason(error)}\n`);
         }
-        await session.close();
-        sessions++;
-        session = open(`${String(worker)}-${String(sessions)}`);
+        await discard();
+        // Another worker can end the pass during the close.
+        if (isStopped()) break;
         try {
           await attempt(index, job);
         } catch (error) {
@@ -77,13 +87,14 @@ export async function runJobPool<S extends { close(): Promise<void> }>(jobs: rea
           if (result.unchecked >= MAX_UNCHECKED) {
             throw new ThemeCheckError(`${String(MAX_UNCHECKED)} jobs could not be checked; the last: ${reason(error)}`, { cause: error });
           }
+          await discard();
         }
       }
     } catch (error) {
       stopped = true;
       throw error;
     } finally {
-      await session.close();
+      await discard();
     }
   }
 

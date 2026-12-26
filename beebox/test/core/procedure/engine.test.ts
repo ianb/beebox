@@ -588,3 +588,56 @@ void test("A run leaves edits that were uncommitted before it started", async (t
     });
   });
 });
+
+// The first step's commit makes the draft the run's. When the second step puts the
+// draft's own text back, that is one more change of the run's, not the edit it met.
+void test("A run commits a file it put back to its uncommitted text, and leaves a staged one staged", async (t) => {
+  await withBox({ work: procedure("work", [
+    step("change", { run: "echo changed > _content/draft.md" }),
+    step("restore", { run: "echo draft > _content/draft.md" }),
+  ]) }, async (box) => {
+    for (const name of ["draft", "staged"]) await box.write(`_content/${name}.md`, "one\n");
+    box.commitAll("notes");
+    for (const name of ["draft", "staged"]) await box.write(`_content/${name}.md`, "draft\n");
+    git(box, "add", "_content/staged.md");
+    valueOf(await startProcedure({ ctx: contextFor(box).ctx, procedureNameOrPath: "work" }));
+    t.check({ draft: git(box, "show", "HEAD:_content/draft.md"), left: git(box, "status", "--porcelain", "--untracked-files=all") }, {
+      draft: ["draft"],
+      left: ["M  _content/staged.md"],
+    });
+  });
+});
+
+// ## A run does not start inside someone's unfinished merge
+//
+// Git refuses a commit of named files during a merge. The run used to fail at its
+// first commit and leave a card that said "running"; before that, its whole-box
+// commit finished the merge, conflict markers and all. A resumed run is refused too.
+void test("An unfinished merge refuses a run before it makes a run card", async (t) => {
+  await withBox({
+    work: procedure("work", [step("write", { run: "echo mine > _bookkeeping/output/made.txt" })]),
+    broken: procedure("broken", [step("fail", { run: "true", validate: "exit 1", severity: "abort" })]),
+  }, async (box) => {
+    t.check((await startProcedure({ ctx: contextFor(box).ctx, procedureNameOrPath: "broken" })).ok, false);
+    const failedCard = await box.read(`${await requireRunDir(box, "broken")}/run.procedure-run.card`);
+    await box.write("_content/note.md", "one\n");
+    box.commitAll("note");
+    const [main = ""] = git(box, "rev-parse", "--abbrev-ref", "HEAD");
+    git(box, "checkout", "-q", "-b", "other");
+    await box.write("_content/note.md", "other\n");
+    box.commitAll("other");
+    git(box, "checkout", "-q", main);
+    await box.write("_content/note.md", "main\n");
+    box.commitAll("main");
+    assert.throws(() => git(box, "merge", "other"));
+    const before = git(box, "rev-parse", "HEAD");
+
+    const refused = { ok: false as const, error: { cause: "merge" as const, message: str`A git merge is unfinished in this box${any(String)}` } };
+    t.check(await startProcedure({ ctx: contextFor(box).ctx, procedureNameOrPath: "work" }), refused);
+    t.check(await resumeProcedure({ ctx: contextFor(box).ctx }), refused);
+    t.check({ run: await runDirOf(box, "work"), head: git(box, "rev-parse", "HEAD"), conflict: git(box, "status", "--porcelain") }, {
+      run: null, head: before, conflict: ["UU _content/note.md"],
+    });
+    t.check(await box.read(`${await requireRunDir(box, "broken")}/run.procedure-run.card`), failedCard);
+  });
+});

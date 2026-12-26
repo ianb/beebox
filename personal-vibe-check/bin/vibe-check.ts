@@ -27,6 +27,9 @@ function getExecOutput(error: unknown): { stdout: string; stderr: string } {
   };
 }
 
+/** The longest one package's eslint may run. A type-aware run on one file takes about 10 seconds. */
+const LINT_TIMEOUT_MS = 60_000;
+
 const args = process.argv.slice(2);
 
 // vibe-check lint --hook: PostToolUse hook mode, for Claude Code and Codex.
@@ -64,10 +67,8 @@ async function runLintHook() {
 
   const reports: string[] = [];
   for (const [root, packageFiles] of byPackage) {
-    const errors = lintFiles(root, packageFiles);
-    if (errors !== null) {
-      reports.push(`Lint errors in ${packageFiles.join(", ")} (edit was saved, fix before committing):\n${errors}`);
-    }
+    const report = lintFiles(root, packageFiles);
+    if (report !== null) reports.push(report);
   }
   if (reports.length === 0) return;
   // JSON on stdout with exit 0, so the edit is not reverted. Lint is enforced
@@ -103,14 +104,19 @@ function packageRoot(file: string): string | null {
   return null;
 }
 
-/** eslint's output for the files, or null when they are clean. */
+/** A report of eslint's output for the files, or of why it did not run; null when they are clean. */
 function lintFiles(root: string, files: string[]): string | null {
   try {
-    execFileSync("npx", ["eslint", "--no-warn-ignored", ...files], { cwd: root, stdio: ["pipe", "pipe", "pipe"] });
+    execFileSync("npx", ["eslint", "--no-warn-ignored", ...files], { cwd: root, stdio: ["pipe", "pipe", "pipe"], timeout: LINT_TIMEOUT_MS });
     return null;
   } catch (e) {
     const { stdout, stderr } = getExecOutput(e);
-    return [stdout, stderr].filter(Boolean).join("\n");
+    const output = [stdout, stderr].filter(Boolean).join("\n");
+    // A `code` means the run itself failed (npx missing, or the timeout), so any output is partial.
+    const ran = !(isRecord(e) && typeof e.code === "string");
+    if (ran && output !== "") return `Lint errors in ${files.join(", ")} (edit was saved, fix before committing):\n${output}`;
+    const reason = e instanceof Error ? e.message : String(e);
+    return [`Lint did not complete for ${files.join(", ")} (edit was saved): ${reason}`, output].filter(Boolean).join("\n");
   }
 }
 

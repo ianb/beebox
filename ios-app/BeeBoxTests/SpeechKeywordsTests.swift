@@ -155,6 +155,36 @@ final class SpeechKeywordsTests: XCTestCase {
         XCTAssertTrue(SpeechDictation.sameWords("Remind me [image#1] about the dentist [file#12]", spoken))
     }
 
+    /// The recognizer can deliver its last result after the recording ended. A
+    /// command in it must not run against words the person has since corrected.
+    @MainActor
+    func testEditAfterDictationAbandonsALateCommand() {
+        for command in ["send message", "erase message"] {
+            let dictation = SpeechDictation()
+            let generation = dictation.beginRecognitionForTesting()
+            dictation.ingestRecognizedSpeechForTesting("Remind me about the dentist", generation: generation)
+            dictation.noteManualTextChange("Remind me about the bank")
+            dictation.ingestRecognizedSpeechForTesting("Remind me about the dentist \(command)", generation: generation)
+
+            XCTAssertNil(dictation.keywordIntent, command)
+            XCTAssertEqual(dictation.transcript, "Remind me about the dentist")
+        }
+    }
+
+    /// The composer showing the transcript, or a photo added to it, is not an
+    /// edit: the late result still counts.
+    @MainActor
+    func testUneditedDraftStillTakesALateCommand() {
+        let dictation = SpeechDictation()
+        let generation = dictation.beginRecognitionForTesting()
+        dictation.ingestRecognizedSpeechForTesting("Remind me", generation: generation)
+        dictation.noteManualTextChange("Remind me")
+        dictation.noteManualTextChange("Remind me [image#1]")
+        dictation.ingestRecognizedSpeechForTesting("Remind me send message", generation: generation)
+
+        XCTAssertEqual(dictation.keywordIntent?.action, .send)
+    }
+
     @MainActor
     func testRefusedKeywordLeavesComposerTextUnchanged() throws {
         let dictation = SpeechDictation()

@@ -16,6 +16,23 @@ interface PlaceRefs {
   anchorRef: MutableRefObject<Anchor | null>;
 }
 
+/**
+ * The row that stands for `target` now. The end of a turn replaces the row of a
+ * sent message with the saved one, under another key: that row is found by its
+ * entry id where it kept one, and otherwise it is the newest message sent, since
+ * a later send names its own row.
+ */
+function currentRow(target: Element, content: HTMLDivElement | null): Element | null {
+  if (target.isConnected) return target;
+  const ids = (target.getAttribute("data-entry-uuids") ?? "").split(" ");
+  const rows = Array.from(content?.querySelectorAll("[data-role]") ?? []);
+  const same = rows.find((row) => (row.getAttribute("data-entry-uuids") ?? "").split(" ").some((id) => id !== "" && ids.includes(id)));
+  if (same !== undefined) return same;
+  const role = target.getAttribute("data-role");
+  if (role !== "user" && role !== "captureBubble") return null;
+  return rows.findLast((row) => row.getAttribute("data-role") === "user") ?? null;
+}
+
 export class HiddenSpell {
   private spell: { target: Element | null } | null = null;
 
@@ -41,11 +58,12 @@ export class HiddenSpell {
     content: HTMLDivElement | null;
     writeTop: (top: number, behavior: ScrollBehavior) => void;
   }): boolean {
-    const target = this.spell?.target ?? null;
     if (this.spell === null) return false;
+    const wanted = this.spell.target;
+    const target = wanted === null ? null : currentRow(wanted, content);
     this.spell = null;
-    if (target !== null && !target.isConnected) {
-      // The turn finished and its message was drawn anew. It is near the end.
+    if (wanted !== null && target === null) {
+      // The message is gone from the transcript. It was near the end.
       prevRef.current = NOT_LAID_OUT;
       anchorRef.current = null;
       return false;

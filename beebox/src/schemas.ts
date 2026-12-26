@@ -8,7 +8,7 @@
  */
 
 import { pathToFileURL } from "node:url";
-import { readSchemaSources, type SchemaSource } from "./lib/box-schema-sources.js";
+import { readSchemaSources, SchemasDirUnreadableError, type SchemaSource } from "./lib/box-schema-sources.js";
 import { errorMessage } from "./shared/error-guards.js";
 import { isRecord } from "./shared/is-record.js";
 import { type CardSchema } from "./exports/cards.js";
@@ -281,13 +281,25 @@ async function rebuildBoxSchemas(boxRoot: string): Promise<BoxSchemas> {
     return empty;
   };
 
+  let sources: Map<string, SchemaSource>;
+  try {
+    sources = await readSchemaSources(boxRoot);
+  } catch (e) {
+    if (!(e instanceof SchemasDirUnreadableError)) throw e;
+    // Keep serving the last good schemas and their templates. No directory
+    // listing equals this mark, so the first one that succeeds rebuilds.
+    triedHashes.set(boxRoot, new Map([["src/schemas", "unreadable"]]));
+    setSchemaLoadFailures(boxRoot, [{ file: "src/schemas", message: e.message, at: new Date().toISOString() }]);
+    console.warn(`Warning: ${e.message}; keeping the box schemas already loaded`);
+    return { cardSchemas: [...(boxFileRecords.get(boxRoot)?.values() ?? [])].map((record) => record.card) };
+  }
+
   // Drop this box's prior template registrations up front; the file scan below
   // re-registers whatever still exists. Doing it here (not after the scan) means
   // a removed last schema / deleted dir also drops the box's templates, not just
   // its card types.
   unregisterBoxTemplates(boxRoot);
 
-  const sources = await readSchemaSources(boxRoot);
   triedHashes.set(boxRoot, new Map([...sources].map(([file, { hash }]) => [file, hash])));
   if (sources.size === 0) return noBoxSchemas();
 

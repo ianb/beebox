@@ -233,13 +233,15 @@ async function listSessionSources(boxRoot: string): Promise<SessionSource[]> {
 
 /** The day in `timeZone` each call falls on. Calls come many to a minute, so the day is worked out once for each. */
 function dayReader(timeZone: string): (at: string) => string {
-  const days = new Map<string, string>();
+  const days = new Map<number, string>();
   return (at) => {
-    const minute = at.slice(0, 16);
+    const instant = new Date(at);
+    if (Number.isNaN(instant.getTime())) return at.slice(0, 10) || "unknown";
+    // The instant and not the text: two texts with the same minute can have different offsets.
+    const minute = Math.floor(instant.getTime() / 60_000);
     const known = days.get(minute);
     if (known !== undefined) return known;
-    const instant = new Date(at);
-    const day = Number.isNaN(instant.getTime()) ? at.slice(0, 10) || "unknown" : localDay(instant, timeZone);
+    const day = localDay(instant, timeZone);
     days.set(minute, day);
     return day;
   };

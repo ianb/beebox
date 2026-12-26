@@ -27,7 +27,7 @@ import { Notice } from "../../ui/Notice";
 import { TextField } from "../../ui/fields/field";
 import { GuidePanel, postSaveMessage, type SecretGuideEntry } from "./guide";
 import { GrantChoice, initialAccess } from "./access";
-import type { HeldElsewhere } from "./grant";
+import type { HeldElsewhere, HeldKey } from "./grant";
 
 type FormatHints = RouterOutput["secrets"]["formatHints"];
 
@@ -152,16 +152,40 @@ function ValueField({ id, entry, value, onChange }: { id?: string; entry: Format
  * one value per name, so typing a held name here is a machine-wide change, not
  * a second copy (issues/bugs/2026-09-21-granting-an-existing-key-to-a-box-is-hidden-and-unguided.md).
  */
-export function HeldNotice({ name, held }: { name: string; held: { boxes: string[]; grantable: boolean } }) {
+export function HeldNotice({ name, held }: { name: string; held: HeldKey }) {
+  const others = held.boxes.join(", ");
+  const usedBy = held.thisBox === "granted" ? `, used by this box and by ${others}.`
+    : held.boxes.length === 0 ? ". No box uses it yet." : `, used by ${others}.`;
   return (
     <Notice tone="warning" id="bbx-admin-secrets-add-held">
       <p>
         This machine already has a key named <Text mono size="sm">{name}</Text>
-        {held.boxes.length === 0 ? ". No box uses it yet." : `, used by ${held.boxes.join(", ")}.`}
-        {held.grantable ? " To use it in this box, choose it under “Grant a key this machine already has”." : " Another box owns it, so this box cannot use it."}
+        {usedBy}
+        {held.thisBox === "grantable" ? " To use it in this box, choose it under “Grant a key this machine already has”." : null}
+        {held.thisBox === "owned" ? " Another box owns it, so this box cannot use it." : null}
       </p>
       <p>Saving a value here replaces that key{held.boxes.length === 0 ? "" : " for every box that uses it"}.</p>
     </Notice>
+  );
+}
+
+/** The machine's names for the add form, and whether they are current. */
+export interface HeldCheck {
+  held: HeldElsewhere;
+  /** `checking` and `failed`: `held` may lack a key another box added since, so nothing is saved. */
+  state: "current" | "checking" | "failed";
+  handleRetry: () => void;
+}
+
+/** Why Save is off while the machine's names are not known to be current. */
+function HeldCheckStatus({ check }: { check: HeldCheck | undefined }) {
+  if (check === undefined || check.state === "current") return null;
+  if (check.state === "checking") return <Hint>Checking which keys this machine already has…</Hint>;
+  return (
+    <Hint>
+      You cannot save yet. The check for keys this machine already has failed, so a save could replace another box&apos;s key.{" "}
+      <InlineAction onClick={check.handleRetry}>Check again</InlineAction>
+    </Hint>
   );
 }
 
@@ -215,7 +239,7 @@ export function SecretValueForm({
   guides,
   grant,
   ids,
-  held,
+  heldCheck,
   onSaved,
 }: {
   fixedName: string | null;
@@ -224,7 +248,7 @@ export function SecretValueForm({
   grant?: SecretGrantTarget;
   ids?: SecretValueFormIds;
   /** Set where the form adds a key: names a save would replace for other boxes. */
-  held?: HeldElsewhere;
+  heldCheck?: HeldCheck;
   onSaved: () => void;
 }) {
   const [name, setName] = useState(fixedName ?? "");
@@ -237,12 +261,13 @@ export function SecretValueForm({
   const entry = formatHintFor(hints, effectiveName);
   const warnings = liveWarnings(entry, value);
   const guide = guides?.find((candidate) => candidate.key === effectiveName) ?? null;
-  const heldHere = held?.get(effectiveName);
+  const heldHere = heldCheck?.held.get(effectiveName);
+  const namesCurrent = heldCheck === undefined || heldCheck.state === "current";
   const uses = guide === null ? [] : guide.uses;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (name.trim() === "" || value === "") return;
+    if (name.trim() === "" || value === "" || !namesCurrent) return;
     try {
       const chosenGrant = grant !== undefined && grantHere ? { box: grant.box, access } : undefined;
       await setValueMutation.mutateAsync(setValueInput({ name, value, note, grant: chosenGrant }));
@@ -296,8 +321,9 @@ export function SecretValueForm({
           )}
 
           <WarningList warnings={warnings} />
+          <HeldCheckStatus check={heldCheck} />
           <Row gap="sm" wrap>
-            <Button id={ids?.submit} type="submit" intent="primary" loading={setValueMutation.isPending} loadingLabel="Saving…">
+            <Button id={ids?.submit} type="submit" intent="primary" disabled={!namesCurrent} loading={setValueMutation.isPending} loadingLabel="Saving…">
               {heldHere === undefined ? "Save and verify" : "Replace the key and verify"}
             </Button>
           </Row>

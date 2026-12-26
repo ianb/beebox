@@ -72,7 +72,9 @@ export class LightboxSwipeFlight {
   /**
    * Finish the flight now, because a new touch came before it landed. The image
    * changes at once, and the strip is moved back by the one image it advanced,
-   * so nothing on screen jumps and the touch takes over from there.
+   * so nothing on screen jumps and the touch takes over from there. Only one
+   * image is drawn on each side, so the strip never stands more than one image
+   * off center: quick flicks that outrun the frames would leave a blank screen.
    *
    * `onNavigate` changes the image, and so calls {@link reset}, before it
    * returns. When it does not, the image stays and the strip settles back.
@@ -85,7 +87,8 @@ export class LightboxSwipeFlight {
     this.step = null;
     this.onNavigate(step);
     if (this.resets === resets) return;
-    this.landedX = x + step * this.pitch();
+    const pitch = this.pitch();
+    this.landedX = Math.max(-pitch, Math.min(pitch, x + step * pitch));
     this.render.setSwipeX(this.landedX);
   }
 }

@@ -354,6 +354,9 @@ final class SpeechDictation: ObservableObject {
     }
 
     func noteManualTextChange(_ text: String) {
+        if isRecording == false, isStarting == false, Self.sameWords(text, transcript) == false {
+            abandonLateResults()
+        }
         guard isRecording == false, text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return
         }
@@ -362,6 +365,17 @@ final class SpeechDictation: ObservableObject {
         seedText = ""
         keywordSeedText = ""
         VoiceCompositionReducer.reduce(&state, .reset)
+    }
+
+    /// The person changed the words after the recording ended. A result that is
+    /// still on its way describes the old words, and a command in it would send
+    /// or erase the corrected draft. The recording itself is kept.
+    private func abandonLateResults() {
+        recognitionGeneration = nil
+        analyzerSession?.cancel()
+        analyzerSession = nil
+        heldKeyword = nil
+        keywordIntent = nil
     }
 
     func clearKeywordIntent() {
@@ -416,6 +430,17 @@ final class SpeechDictation: ObservableObject {
     func seedDictationForTesting(_ text: String) {
         seedText = text
         transcript = text
+    }
+
+    func beginRecognitionForTesting() -> UUID {
+        let generation = UUID()
+        recognitionGeneration = generation
+        return generation
+    }
+
+    /// A result of one particular recognition, which may have been abandoned.
+    func ingestRecognizedSpeechForTesting(_ spoken: String, generation: UUID) {
+        receiveRecognizedSpeech(spoken, generation: generation)
     }
 
     func ingestRecognizedSpeechForTesting(_ spoken: String) {

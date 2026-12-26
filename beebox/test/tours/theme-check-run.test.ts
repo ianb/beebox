@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "tap";
 import { SCREENS } from "../../src/shared/theme-screens.js";
-import { jobKey, loadLastRun, retryJobs, saveLastRun, validateLastRun, type ThemeJob } from "./theme-check-run.js";
+import { jobKey, loadLastRun, retryJobs, saveLastRun, scrollToBottom, validateLastRun, type ThemeJob } from "./theme-check-run.js";
 
 const c = { system: "plain", systemStock: "neutral", card: "plain", cardStock: "neutral" };
 const contrast: ThemeJob = { kind: "contrast", screen: SCREENS[0], c };
@@ -64,4 +64,32 @@ void test("removed catalog stock and changed full catalog are stale", (t) => {
   const stale = { ...invalid, fullCatalog: true, cases: [c] };
   t.check(message(stale, [{ ...c, systemStock: "new" }]), "the theme catalog changed since last-run.json; run --all again");
   t.end();
+});
+
+/** The positions measured in a page that clamps each scroll to its bottom; `growth` is the new bottom after the nth measurement. */
+async function positions(bottom: number, growth: Record<number, number>): Promise<number[]> {
+  const measured: number[] = [];
+  let last = bottom;
+  let top = 0;
+  await scrollToBottom({
+    read: () => Promise.resolve({ top, last, step: 500 }),
+    measure: (to) => {
+      top = Math.min(to, last);
+      measured.push(top);
+      last = growth[measured.length] ?? last;
+      return Promise.resolve();
+    },
+  });
+  return measured;
+}
+
+void test("the scroll measures the real bottom, also when a late image moves it", async (t) => {
+  t.check(await positions(0, {}), [0]);
+  t.check(await positions(1200, {}), [0, 500, 1000, 1200]);
+  // The request for 1500 is clamped to 1200; the bottom then moves to 1400.
+  t.check(await positions(1200, { 4: 1400 }), [0, 500, 1000, 1200, 1400]);
+});
+
+void test("a page that will not scroll is an error, not an endless loop", async (t) => {
+  await t.checkThrows(() => scrollToBottom({ read: () => Promise.resolve({ top: 0, last: 900, step: 500 }), measure: () => Promise.resolve() }), "ThemeCheckError: the studio stays at scroll position 0 of 900");
 });

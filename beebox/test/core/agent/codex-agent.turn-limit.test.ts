@@ -20,10 +20,11 @@ void test("the error names the limit, and a finished run is not affected", async
     "../../../src/core/agent/ensure-codex-plugin.ts": { ensureCodexPluginInstalled: async () => {} },
   });
   /** A session whose turn makes `calls` tool calls, or stops when the run is aborted. */
-  const session = (calls: number) => (_options: CodexSdkSessionOptions) => ({
+  const session = (calls: number, edited?: string) => (_options: CodexSdkSessionOptions) => ({
     id: null,
     run: async ({ onEvent, signal }: CodexSdkTurnOptions) => {
       let made = 0;
+      if (edited !== undefined) onEvent?.({ type: "item.completed", item: { id: "edit", type: "file_change", status: "completed", changes: [{ path: edited, kind: "update" }] } });
       while (made < calls && signal?.aborted !== true) {
         made += 1;
         onEvent?.({ type: "item.completed", item: { id: `c${String(made)}`, type: "command_execution", command: "true", aggregated_output: "", exit_code: 0, status: "completed" } });
@@ -35,9 +36,17 @@ void test("the error names the limit, and a finished run is not affected", async
       };
     },
   });
-  const run = async (calls: number) => {
-    const result = await runCodexAgent({ boxRoot: box.root, prompt: "work", systemPrompt: "", maxTurns: 2 }, session(calls));
+  const run = async (calls: number, edited?: string) => {
+    const result = await runCodexAgent({ boxRoot: box.root, prompt: "work", systemPrompt: "", maxTurns: 2 }, session(calls, edited));
     return result.success ? "finished" : result.error;
   };
   t.check([await run(2), await run(5)], ["finished", "Codex run reached its turn limit (2 tool calls)"]);
+
+  // An invalid edit does not hide that the run was cut off.
+  await box.write("_content/Bad.question.card", "---\nstatus: 12\n---\n");
+  const bad = `${box.root}/_content/Bad.question.card`;
+  t.check([await run(1, bad), await run(5, bad)], [
+    "Codex edits failed Bee Box validation",
+    "Codex run reached its turn limit (2 tool calls); Codex edits failed Bee Box validation",
+  ]);
 });

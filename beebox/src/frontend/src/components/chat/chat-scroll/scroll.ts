@@ -346,7 +346,7 @@ export function useChatScroll(): ChatScroll {
       anchorRef.current = anchorChild(el, contentElRef.current);
       measure(el);
     };
-    easeOrSnapToTop({ el, target, writeInstant: (top) => writeTop(top, "instant"), cancelRef: anchorEaseCancelRef, onDone, onCancel: () => { anchorRef.current = null; } });
+    easeOrSnapToTop({ el, target, writeInstant: (top) => writeTop(top, "instant"), cancelRef: anchorEaseCancelRef, onDone, onCancel: () => { if (laidOut(el)) anchorRef.current = null; else hiddenRef.current.showOnReturn(target); } });
   }, [endOpenPhase, setUnseen, writeTop, measure]);
 
   const captureForPrepend = useCallback(() => {

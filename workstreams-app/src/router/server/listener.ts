@@ -121,6 +121,7 @@ export function createRouterServer(core: RouterCore, gate: RouterServerGate): ht
   // finding 3, DoS boundary). The auth gate and the /dev decode have their own
   // narrower guards (a 403/400); this is the outermost backstop for the rest.
   const requestListener = async (req: http.IncomingMessage, res: http.ServerResponse): Promise<void> => {
+    const arrivedAt = core.now();
     // A client that hangs up mid-request (tab closed, navigated away, gave up
     // waiting on a ~4s worktree cold start) makes node's abortIncoming emit
     // ECONNRESET on the request. With no listener here it escapes to the
@@ -175,7 +176,7 @@ export function createRouterServer(core: RouterCore, gate: RouterServerGate): ht
       return;
     }
 
-    await dispatchRouterRequest(ctx, { req, res, decision });
+    await dispatchRouterRequest(ctx, { req, res, decision, arrivedAt });
   };
 
   const server = http.createServer((req, res) => {

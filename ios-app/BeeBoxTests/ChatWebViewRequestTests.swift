@@ -426,12 +426,15 @@ final class ChatWebViewRequestTests: XCTestCase {
         let url = URL(string: "https://box.example.com/test1/chat")!
         XCTAssertTrue(ChatWebView.isBoxUnavailable(response(url, status: 503, type: "text/plain")))
         XCTAssertTrue(ChatWebView.isBoxUnavailable(response(url, status: 502, type: "text/html")))
-        XCTAssertFalse(ChatWebView.isBoxUnavailable(response(url, status: 503, type: "text/html", retryAfter: "60")))
+        // `Retry-After` alone does not make a page reload itself.
+        XCTAssertTrue(ChatWebView.isBoxUnavailable(response(url, status: 503, type: "text/html", headers: ["Retry-After": "60"])))
+        XCTAssertFalse(ChatWebView.isBoxUnavailable(response(url, status: 503, type: "text/html", headers: ["x-beebox-closed": "1"])))
+        XCTAssertFalse(ChatWebView.isBoxUnavailable(response(url, status: 503, type: "text/html", headers: ["X-Beebox-Deploy": "in-progress"])))
         XCTAssertFalse(ChatWebView.isBoxUnavailable(response(url, status: 500, type: "text/plain")))
         XCTAssertFalse(ChatWebView.isBoxUnavailable(response(url, status: 200, type: "text/html")))
     }
 
-    func testRetryLoadsTheFailedAddressWithTheTokenOnlyOnTheBoxOrigin() {
+    func testRetryLoadsTheFailedAddressWithTheTokenOnlyInsideTheBox() {
         let box = makeBox(authToken: "secret-device-token")
         let failed = URL(string: "https://box.example.com/test1/browse/card")!
 
@@ -439,17 +442,22 @@ final class ChatWebViewRequestTests: XCTestCase {
         XCTAssertEqual(retry.url, failed)
         XCTAssertEqual(retry.value(forHTTPHeaderField: "Authorization"), "Bearer secret-device-token")
 
-        XCTAssertEqual(
-            ChatWebView.retryRequest(for: box, failedURL: URL(string: "https://example.org/x")!).url,
-            box.chatURL
-        )
+        // Boxes on one host share an origin; the path prefix tells them apart.
+        for other in [
+            "https://example.org/test1/x",
+            "https://box.example.com/test2/chat",
+            "https://box.example.com/test10/chat",
+            "https://box.example.com/test1/../test2/chat",
+            "https://box.example.com/test1/%2e%2e%2ftest2/chat",
+        ] {
+            XCTAssertEqual(ChatWebView.retryRequest(for: box, failedURL: URL(string: other)!).url, box.chatURL, other)
+        }
         XCTAssertEqual(ChatWebView.retryRequest(for: box, failedURL: nil).url, box.chatURL)
     }
 
-    private func response(_ url: URL, status: Int, type: String, retryAfter: String? = nil) -> HTTPURLResponse {
-        var headers = ["Content-Type": type]
-        headers["Retry-After"] = retryAfter
-        return HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: headers)!
+    private func response(_ url: URL, status: Int, type: String, headers: [String: String] = [:]) -> HTTPURLResponse {
+        let fields = headers.merging(["Content-Type": type]) { given, _ in given }
+        return HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: fields)!
     }
 
     private enum StubDeliveryError: Error {

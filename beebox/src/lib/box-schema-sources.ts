@@ -14,6 +14,14 @@ export type SchemaSource =
   | { filePath: string; hash: string; source: string }
   | { filePath: string; hash: "unreadable"; source: undefined; error: string };
 
+/** The schemas directory is there but could not be listed, so nothing is known about its files. */
+export class SchemasDirUnreadableError extends Error {
+  constructor(schemasDir: string, cause: unknown) {
+    super(`could not read box schemas dir ${schemasDir}: ${errorMessage(cause)}`, { cause });
+    this.name = "SchemasDirUnreadableError";
+  }
+}
+
 /** Every box-local schema file by name. Empty for no box, no schemas dir, or an empty one. */
 export async function readSchemaSources(boxRoot: string): Promise<Map<string, SchemaSource>> {
   const sources = new Map<string, SchemaSource>();
@@ -27,10 +35,8 @@ export async function readSchemaSources(boxRoot: string): Promise<Map<string, Sc
   try {
     files = await readdir(schemasDir);
   } catch (e) {
-    if (errnoCode(e) !== "ENOENT") {
-      console.warn(`Could not read box schemas dir ${schemasDir}, skipping box-local schemas:`, e);
-    }
-    return sources;
+    if (errnoCode(e) === "ENOENT") return sources;
+    throw new SchemasDirUnreadableError(schemasDir, e);
   }
   for (const file of files.filter((f) => f.endsWith(".ts") && !f.startsWith("."))) {
     const filePath = join(schemasDir, file);

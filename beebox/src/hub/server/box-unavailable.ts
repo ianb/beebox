@@ -39,7 +39,8 @@ export async function replyNoEndpoint(reply: FastifyReply, args: { slug: string 
     : { status: 503, retryAfter: DEFAULT_RETRY_AFTER_S, body: { error: "box_unavailable", message: `Box ${args.slug} is not running` } };
   reply.status(unavailable.status).header("retry-after", String(unavailable.retryAfter));
   if (args.accept?.includes("text/html")) {
-    if (args.method === "GET" || args.method === "HEAD") return reply.type("text/html; charset=utf-8").send(renderUnavailablePage(unavailable));
+    // The header tells the iOS app that this page reloads itself, so the app shows it (docs/mobile-contract.md §3.4).
+    if (args.method === "GET" || args.method === "HEAD") return reply.header("x-beebox-closed", "1").type("text/html; charset=utf-8").send(renderUnavailablePage(unavailable));
     return reply.type("text/plain; charset=utf-8").send(`${unavailable.body.message}\nRetry in ${String(unavailable.retryAfter)} seconds.\n`);
   }
   return reply.send(unavailable.body);

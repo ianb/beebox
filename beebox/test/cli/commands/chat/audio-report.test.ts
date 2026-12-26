@@ -234,6 +234,8 @@ void test("The retranscribe footer warns when the two transcripts are in differe
     warned("Dziękuję bardzo", "thank you very much"),
     warned("ご視聴ありがとうございました", "ご視聴ありがとう"),
     warned("ご視聴ありがとうございました", null),
-  ], [true, false, false, false, false]);
+    warned("ご視聴ありがとうございました", "добавь раздел про фотосинтез"),
+    warned("東京駅前集合", "とうきょうえきまえ しゅうごう"),
+  ], [true, false, false, false, false, true, false]);
   t.end();
 });

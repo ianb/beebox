@@ -34,19 +34,30 @@ export function grantableSecrets(machine: MachineView, grantedNames: string[]): 
 }
 
 /**
- * Names that already hold a value here but that this box has no grant for, with
- * what the add form must say before it writes one of them: which boxes use it,
- * and whether this box could be granted the stored value instead.
+ * What the add form must say before it writes over a stored value: which other
+ * boxes use it, and how this box stands to it. `granted`: this box uses it too.
+ * `grantable`: this box could be granted the stored value instead. `owned`:
+ * another box owns it exclusively.
  */
-export type HeldElsewhere = ReadonlyMap<string, { boxes: string[]; grantable: boolean }>;
+export interface HeldKey { boxes: string[]; thisBox: "granted" | "grantable" | "owned" }
+
+/**
+ * The names that hold a value the add form would replace for someone else: every
+ * one this box has no grant for, and one it has when another box uses it too.
+ */
+export type HeldElsewhere = ReadonlyMap<string, HeldKey>;
 
 export function heldElsewhere(machine: MachineView, grantedNames: string[]): HeldElsewhere {
   const grantable = new Set(grantableSecrets(machine, grantedNames).map((secret) => secret.name));
-  return new Map(
-    machine.secrets
-      .filter((secret) => secret.hasValue && !grantedNames.includes(secret.name))
-      .map((secret) => [secret.name, { boxes: Object.keys(secret.grants).toSorted(), grantable: grantable.has(secret.name) }]),
-  );
+  const held = new Map<string, HeldKey>();
+  for (const secret of machine.secrets) {
+    if (!secret.hasValue) continue;
+    const granted = grantedNames.includes(secret.name);
+    const boxes = Object.keys(secret.grants).filter((box) => box !== machine.thisBox).toSorted();
+    if (granted && boxes.length === 0) continue;
+    held.set(secret.name, { boxes, thisBox: granted ? "granted" : grantable.has(secret.name) ? "grantable" : "owned" });
+  }
+  return held;
 }
 
 /**
