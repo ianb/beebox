@@ -11,6 +11,11 @@ Newest first. Each line says what changed; the doc it names has the details.
 If an entry and a note of yours disagree, check the current docs or command,
 then fix what is out of date.
 
+- 2026-12-23 (a895c4cca): Views and figures can no longer load scripts from other sites or use `eval`. Keep libraries in `src/lib/`. See `views.md` and `card-figure.md`.
+- 2026-12-23 (a895c4cca): `bbx browser ask` is gone. Ask in chat with the link `[Open the web browser](box-browser:)`, then end your turn. See the `browser` skill.
+- 2026-12-23 (a895c4cca): Gone: `bbx extfile` and `.extfile.card`; `bbx migrate-fields` (see `schemas.md`); `bbx dismiss`; `bbx finalize` (wakeups send output themselves).
+- 2026-12-23 (fad1cfec5): Fixed: `bbx chat retranscribe --diarize` labels speakers with an OpenRouter or OpenAI key too, not only Mistral. See `bbx-commands.md`.
+- 2026-12-23 (fad1cfec5): Narration mode and `narration-mode.md` are gone. Stay silent when a message asks for nothing. Before writing down dictation, read `dictation.md`.
 - 2026-12-21 (1ffc91165): New: recipe plugin cards take `{% op %}` for a table layout and keep cooking progress. Older boxes: follow Migration in the plugin README (`bbx plugins list`). See `card-recipe.md`.
 - 2026-12-21 (1ffc91165): Fixed: a box schema's `validate` issue at `warning` severity no longer blocks a commit.
 - 2026-12-21 (8cba9db42): Web chat now takes attachments up to 1 GB, after asking the person. Only the iPhone app still stops at 50 MB.
@@ -46,8 +51,3 @@ then fix what is out of date.
 - 2026-11-08 (f233c3fdb): To see your own card or view, run `bbx browser open /views/<card path>`, then `bbx browser screenshot --card`. `bbx chat screenshot` shows only the person's screen. See **TOOLS**.
 - 2026-11-01 (6a7be17bc): `bbx search` skips `_tmp/` and areas set in `_config/box.json`, so a miss may not mean absent. `--area all` includes them. See **SEARCHING**.
 - 2026-11-01 (6a7be17bc): New: `bbx browser` for pages needing a login, `bbx webpage save`, `bbx pdf save`, and `bbx refs` to find what cites a card. See **TOOLS**.
-- 2026-10-30 (4a541cf78): `scan-uploader` is gone. Photos albums and scans go through Bee Box Desktop, paired in Settings. See `phone-photos.md`.
-- 2026-10-29 (53362e5ee): Each synced calendar is a `.calendar.card`. Write new events as `.ics` in its attach folder; a file directly in `_content/calendar/` is not pushed.
-- 2026-10-27 (ca4699775): `bbx view test` is gone. Use `bbx view check`. See `bbx-commands.md`.
-- 2026-10-20 (b28d11ae2): `bbx todos --now` replaces `--on-plate`, and `bbx query todos --group status` replaces `--group plate`. See `todos.md`.
-- 2026-10-18 (7256fd038): The chat `<schedule>` tag is gone. `bbx remind --here 20m "..."` sets a check-in in this chat; `--in` and `--at` make a reminder that reaches the person.
