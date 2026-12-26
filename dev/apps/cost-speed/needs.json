@@ -31,9 +31,20 @@
     {
       "date": "2026-12-25",
       "text": "These changes may be merged and go live on your boxes."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "A box with a Claude or Codex subscription leans on it as much as possible. Pay-as-you-go models are for people without one. The dollar figures on this page are API list prices, not what a subscriber pays."
     }
   ],
   "open": [
+    {
+      "question": "On which box should the small model start filing routine mail?",
+      "why": "The box first chosen for the trial does not sync Gmail, so the setting would do nothing there. The other test box does, but other people use it too.",
+      "ifYes": "Name that other box: its easy mail is filed by the small model for a week, one change per mail, each easy to undo. Everything unclear still goes to the main agent.",
+      "ifNo": "The setting stays off everywhere, or you turn on Gmail for the first box.",
+      "lean": "The box that already syncs Gmail."
+    },
     {
       "question": "May this page's made-up jobs and their dollar figures become public?",
       "why": "The page is part of the code. The next push to GitHub would publish it. It holds no real chats and nothing from your boxes.",

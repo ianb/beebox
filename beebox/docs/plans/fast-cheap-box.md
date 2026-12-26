@@ -624,6 +624,20 @@ of a run at list price.
   figures are held privately.
 - `pnpm test:changed` on the finished code: 786 of 787 files pass. The other,
   `test/core/browser/card-shot/run.e2e.test.ts`, also fails without this work.
+- **What cost means** (boxholder, 2026-12-25): a box with a Claude or Codex
+  subscription leans on it as much as possible. Its limits are the plan's allowance
+  and time; the dollar figures here are API list prices and only stand in for
+  allowance used. Cheap pay-as-you-go models are for people with no subscription.
+- **Plan allowance, measured** (2026-12-26, made-up background jobs, 70 Sonnet runs and
+  42 Opus runs): per job, Sonnet used about 60% of the allowance that Opus used, close
+  to the 55% that list prices predict. The plan reports tenths of a percent and each
+  model moved it by three tenths, so this is rough. List price is a usable stand-in.
+- **Models through OpenRouter** (made-up cases, two runs each: 14 background runs and
+  18 mail runs per model). Kimi K3.2 Flash passed 14 of 14 background runs at about
+  $0.011 each. The others passed 11 to 13. On mail none was reliable: 10 to 15 of 18
+  passed, and the rest failed a check or broke off. Two runs per case are a screen, not
+  a result, and no judge has compared the outcomes. The five-run comparison of Kimi
+  stopped when the account ran out of credit; its runs do not count.
 - **Still to do:** the held-out final check, in a separate session that the boxholder starts.
 
 ## Could this be simpler?
