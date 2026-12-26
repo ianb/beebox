@@ -370,7 +370,9 @@ have passed Haiku for procedures; the judges found edits not made.
 - **What:** follow one routine admitted email to its final card and count every
   model call, with current rules and with stale ones. Then remove the agent from
   each step that does not need it, handling included.
-- **Without an OpenRouter key** the box keeps today's path, and says so.
+- **Without an OpenRouter key** `"jev"` keeps today's path, and says so. `"small"`
+  needs no key: it is one short call to the box's small model through the agent
+  harness, which records a session, and code does the filing.
 
 **Where the calls are.** Mail from Gmail never goes through `bbx triage`: the
 connector writes `_content/inbox/email/`, and `bbx wakeup` puts what waits there

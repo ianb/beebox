@@ -5,6 +5,8 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-12-25 **Changed**: When you ask the chat for something, it first says in a sentence what it is about to do, so you are not left waiting in silence.
+- 2026-12-25 **Agent**: Edits the agent makes in a chat are now saved to your box's history when it finishes answering, even if it forgets to save them itself.
 - 2026-12-23 **Changed**: When the agent's web browser needs you, to sign in to a site for example, it asks in the chat with a link. Reply there when you are done.
 - 2026-12-23 **Changed**: Narration mode is gone. Just talk: the agent stays quiet while you think aloud or dictate, and answers aloud when you ask it something.
 - 2026-12-23 **Changed**: With an OpenAI or OpenRouter key, voice messages now get their final transcript from the newer GPT Transcribe. You can still pick another in the voice settings menu.

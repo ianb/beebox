@@ -27,14 +27,18 @@
     {
       "date": "2026-12-25",
       "text": "Routine mail may be filed by the small model. It is tried on one box first."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "These changes may be merged and go live on your boxes."
     }
   ],
   "open": [
     {
-      "question": "Shall these changes go live on your boxes?",
-      "why": "The work is finished on a separate branch. Going live means merging it and deploying. The next push to GitHub would then also make this page's made-up jobs and their dollar figures public.",
-      "ifYes": "Chats show a short first line within a second or two, and quiet chats cost less to pick up again. Background jobs on a Claude box with no chosen model run on Sonnet.",
-      "ifNo": "Your boxes stay as they are, and the branch waits.",
+      "question": "May this page's made-up jobs and their dollar figures become public?",
+      "why": "The page is part of the code. The next push to GitHub would publish it. It holds no real chats and nothing from your boxes.",
+      "ifYes": "The page goes out with the next push.",
+      "ifNo": "The figures are taken out of the code before that push. Older commits would hold them too, so say so before you push.",
       "lean": "Yes."
     }
   ]
