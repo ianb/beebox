@@ -31,7 +31,7 @@ export interface FileSummary<T = unknown> {
    * date. Set by the schema's `summarize` hook; most cards have none.
    */
   detail?: string;
-  /** Typed attrs — shape depends on the card type's `summarize` (or a path loader) */
+  /** Typed attrs — shape depends on the card type's `summarize` */
   attrs?: T;
 }
 
@@ -59,8 +59,6 @@ export interface LoaderInput {
   /** Plain text content for non-card files. */
   content?: string;
 }
-
-export type FileLoader<T> = (raw: LoaderInput) => FileSummary<T>;
 
 /**
  * Truncate text to n characters, appending an ellipsis if trimmed.

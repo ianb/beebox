@@ -65,6 +65,11 @@ the card in the box's own browser and look at it
 
 **Limits**
 
+A view or figure cannot load a script or stylesheet from another website, or
+build code from text while it runs: the box's browser policy blocks both (enforced since
+23 December 2026). A library it needs is copied into the box beside it. A few
+drawing and data-loading features of common libraries fail for this reason.
+
 An animated figure, and one that uses effects the vector drawing leaves out,
 needs a browser and device with WebGPU; without it the figure's place says it
 cannot draw on this device. A figure with no animation does not. A figure written for an earlier version of

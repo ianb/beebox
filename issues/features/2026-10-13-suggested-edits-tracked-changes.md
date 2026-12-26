@@ -88,6 +88,6 @@ and other card types.
 - [Writing practice](2026-07-05-writing-skill.md): put the user's own words
   first. Suggested edits are a way to do that. The agent trims and arranges,
   and the boxholder keeps control of each change.
-- [Document comments](../../beebox/docs/plans/document-comments.md) is the
+- [Document comments](../../beebox/docs/implemented-plans/document-comments.md) is the
   dev-side comment capability in the workstreams app, which is a different
   surface.

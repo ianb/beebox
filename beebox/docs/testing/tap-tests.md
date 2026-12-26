@@ -16,6 +16,11 @@ The files themselves are the catalog: `ls test/**/*.test.ts`.
 
 ## Failure modes
 
+**Pass tap files or a quoted glob, not a directory.** `pnpm exec tap
+'test/core/**/*.test.ts'` works. A directory alone exits with "No valid test
+files found"; a directory beside file arguments is skipped, and tap still
+exits 0.
+
 **The tap plugin set is built at install time.**
 
 `.taprc` disables `@tapjs/typescript` (`plugin: - "!@tapjs/typescript"`) because

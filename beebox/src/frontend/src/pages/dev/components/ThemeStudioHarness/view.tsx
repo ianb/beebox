@@ -23,17 +23,10 @@ import { StudioCards } from "./cards";
 import { useSelectionPreview } from "./selection";
 
 const ROUTE = "/$boxSlug/dev-harness/dev/theme-studio";
-const LEGACY_STUDY_IDS: Record<string, string> = {
-  "phosphor-study": "phosphor",
-  "overprint-study": "overprint",
-  "posy-study": "posy",
-};
-function canonicalThemeId(name: string): string { return LEGACY_STUDY_IDS[name] ?? name; }
-
 export function ThemeStudioHarness() {
   const search = useSearch({ from: ROUTE });
   const navigate = useNavigate({ from: "/$boxSlug/dev/theme-studio" });
-  const studioCase: StudioCase = { system: canonicalThemeId(search.system), systemStock: search.systemStock, card: canonicalThemeId(search.card), cardStock: search.cardStock };
+  const studioCase: StudioCase = { system: search.system, systemStock: search.systemStock, card: search.card, cardStock: search.cardStock };
   const screen = findScreen(search.screen);
   const state: StudioState = { ...studioCase, screen: search.screen };
   return <div className="bbx-theme-studio h-full">

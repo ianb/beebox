@@ -36,8 +36,8 @@ void test("An ordinary transcript prints", async (t) => {
 void test("A huge transcript is refused (loudly, on stderr)", async (t) => {
   const errors = consoleLines(t, "error");
   t.check(transcriptPrintable({ logPath: hugePath, sessionId: "s2", allowHuge: false }), false);
-  // The file is one byte over the threshold, which both print as 25.0 MB:
-  t.check(errors(), ["Refusing to print session s2: its transcript is 25.0 MB (threshold 25.0 MB). Re-run with --allow-huge if you really want a result this size."]);
+  // The file is one byte over the threshold, which both print as 25 MB:
+  t.check(errors(), ["Refusing to print session s2: its transcript is 25 MB (threshold 25 MB). Re-run with --allow-huge if you really want a result this size."]);
 });
 
 // ## `--allow-huge` asserts the caller really wants it
@@ -66,7 +66,7 @@ void test("Supported-API transcripts have no native file to stat, so the guard m
   }];
   const errors = consoleLines(t, "error");
   t.check(sessionEntriesPrintable({ entries: hugeEntries, sessionId: "codex-1", allowHuge: false }), false);
-  t.check(errors(), ["Refusing to print session codex-1: its readable history is 25.0 MB (threshold 25.0 MB). Re-run with --allow-huge if you really want a result this size."]);
+  t.check(errors(), ["Refusing to print session codex-1: its readable history is 25 MB (threshold 25 MB). Re-run with --allow-huge if you really want a result this size."]);
 
   t.check(sessionEntriesPrintable({ entries: hugeEntries, sessionId: "codex-1", allowHuge: true }), true);
 });

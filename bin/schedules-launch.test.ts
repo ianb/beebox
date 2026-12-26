@@ -43,7 +43,7 @@ await useTempRegistryStateDir();
 test("a handoff starts the session in the worktree, on stdin, and records both exits", async () => {
   const rig = await launchRig({
     name: "knip-sweep",
-    yaml: workstreamYaml("  worktree: true"),
+    yaml: workstreamYaml(),
     run: HANDOFF_RUN,
     liveness: "none",
     agentExit: 0,
@@ -76,28 +76,11 @@ test("a handoff starts the session in the worktree, on stdin, and records both e
   assert.deepEqual(await readAlerts(rig.fake.deps.storeRoot, "knip-sweep"), []);
 });
 
-test("worktree: false runs the session in the main checkout and never creates a worktree", async () => {
-  const rig = await launchRig({
-    name: "sdk-update",
-    yaml: workstreamYaml("  worktree: false"),
-    run: HANDOFF_RUN,
-    // The stand-in `workstreams` exits 64 for anything but create/agent-liveness;
-    // a `worktree: false` schedule must call neither.
-    liveness: "live",
-    agentExit: 0,
-    agentExtra: REPORTS_DONE,
-    check: null,
-  });
-  const report = await withFakeAgent(rig, async () => runSchedule(rig.fake.deps, { schedule: rig.schedule, dryRun: false }));
-  assert.ok(report.kind === "ran" && report.outcome === "handoff");
-  assert.ok(hasLines(await rig.transcript(), [`cwd=${await fs.realpath(rig.fake.deps.mainRoot)}`]), rig.worktreePath);
-});
-
 test("a live or unknown agent in the worktree refuses the launch and alerts fyi", async () => {
   for (const state of ["live", "launching", "unknown"]) {
     const rig = await launchRig({
       name: "knip-sweep",
-      yaml: workstreamYaml("  worktree: true"),
+      yaml: workstreamYaml(),
       run: HANDOFF_RUN,
       liveness: state,
       agentExit: 0,
@@ -115,7 +98,7 @@ test("a live or unknown agent in the worktree refuses the launch and alerts fyi"
 test("the worktree is brought up to date with main before the session starts", async () => {
   const rig = await launchRig({
     name: "knip-sweep",
-    yaml: workstreamYaml("  worktree: true"),
+    yaml: workstreamYaml(),
     run: HANDOFF_RUN,
     liveness: "none",
     agentExit: 0,
@@ -151,7 +134,7 @@ test("the worktree is brought up to date with main before the session starts", a
 test("a session that ends without reporting is an important alert with the log tail", async () => {
   const rig = await launchRig({
     name: "knip-sweep",
-    yaml: workstreamYaml("  worktree: true"),
+    yaml: workstreamYaml(),
     run: HANDOFF_RUN,
     liveness: "none",
     agentExit: 0,
@@ -168,7 +151,7 @@ test("a session that ends without reporting is an important alert with the log t
 test("a session reporting through the real `bin/schedules done` counts as reported", async () => {
   const rig = await launchRig({
     name: "knip-sweep",
-    yaml: workstreamYaml("  worktree: true"),
+    yaml: workstreamYaml(),
     run: HANDOFF_RUN,
     liveness: "none",
     agentExit: 0,
@@ -188,7 +171,7 @@ test("a session reporting through the real `bin/schedules done` counts as report
 test("a non-zero check is an important alert even when the session reported", async () => {
   const rig = await launchRig({
     name: "manual-tests",
-    yaml: workstreamYaml("  worktree: true"),
+    yaml: workstreamYaml(),
     run: HANDOFF_RUN,
     liveness: "none",
     agentExit: 0,
@@ -209,7 +192,7 @@ test("a non-zero check is an important alert even when the session reported", as
 test("a persistent schedule keeps its minted claude session id in state.json", async () => {
   const rig = await launchRig({
     name: "sdk-update",
-    yaml: workstreamYaml("  worktree: false").replace("session: fresh", "session: persistent"),
+    yaml: workstreamYaml().replace("session: fresh", "session: persistent"),
     run: HANDOFF_RUN,
     liveness: "none",
     agentExit: 0,
@@ -228,7 +211,7 @@ test("a persistent schedule keeps its minted claude session id in state.json", a
 test("a lock reclaimed from a dead runner still accounts for the session that never reported", async () => {
   const rig = await launchRig({
     name: "knip-sweep",
-    yaml: workstreamYaml("  worktree: true"),
+    yaml: workstreamYaml(),
     run: "#!/bin/sh\nexit 0\n",
     liveness: "none",
     agentExit: 0,
@@ -261,7 +244,7 @@ test("a lock reclaimed from a dead runner still accounts for the session that ne
 test("a session stopped at its timeout says so, instead of \"ended without reporting\"", async () => {
   const rig = await launchRig({
     name: "tour-check",
-    yaml: workstreamYaml("  worktree: false"),
+    yaml: workstreamYaml(),
     run: HANDOFF_RUN,
     liveness: "none",
     agentExit: 0,

@@ -12,7 +12,7 @@ import { execa } from "execa";
 
 import { schedulesStoreRoot } from "./schedules.js";
 import { bootTimeMs } from "./schedules-store.js";
-import { pidAlive } from "../../beebox/src/hub/child-process-utils.js";
+import { pidAlive } from "../../beebox/src/hub/supervisor/child-process-utils.js";
 import { osascriptNotify, type RunnerDeps } from "./schedules-alerts.js";
 import { valueFlags } from "./value-flags.js";
 

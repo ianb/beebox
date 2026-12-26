@@ -10,7 +10,6 @@ import { makeTmpBox } from "../helpers/test-helpers.js";
 import { lintCardsDispatch } from "../../src/core/card-lint/core/lint-cards.js";
 import type { LoadCardContext } from "../../src/core/card-io.js";
 import { CommentarySchema } from "../../src/schemas/commentary.js";
-import { ExtfileSchema } from "../../src/schemas/extfile.js";
 import { LandmarkSchema } from "../../src/schemas/landmark.js";
 import { FigureSchema } from "../../src/schemas/figure.js";
 import { ChatSchema } from "../../src/schemas/chat.js";
@@ -61,7 +60,6 @@ const ctx: LoadCardContext = {
     ["email-thread", threadSchema],
     ["doc", docSchema],
     ["commentary", CommentarySchema],
-    ["extfile", ExtfileSchema],
     ["gadget", gadgetSchema],
     ["landmark", LandmarkSchema],
     ["figure", FigureSchema],
@@ -505,35 +503,6 @@ void test("A card whose content embeds a real developer home directory is an ERR
       },
     ],
     filesChecked: 1,
-    filesWithErrors: 1,
-    totalErrors: 1,
-    totalWarnings: 0,
-  });
-
-  // An extfile card is the one shape whose `href` is REQUIRED to be a `file:` URL,
-  // so its absolute machine path is the card's purpose. Scanning it made every real
-  // extfile card unfixably invalid — the schema demanded exactly what the leak guard
-  // rejected. The href is exempt; a leak anywhere else in the same card still errors:
-
-  const box5 = await makeTmpBox();
-  await box5.write(
-    "_content/store/review/Live.extfile.card",
-    "---\ntype: extfile\nhref: file:/Users/beebox/src/project/src/foo.ts\ntitle: live source\nversion: \"sha256:9f3a1c2b git:7ffeae4\"\n---\n",
-  );
-  await box5.write(
-    "_content/store/review/Both.extfile.card",
-    "---\ntype: extfile\nhref: file:/Users/beebox/src/project/src/foo.ts\ntitle: also mentions /Users/beebox/src/elsewhere\nversion: \"sha256:9f3a1c2b git:7ffeae4\"\n---\n",
-  );
-  const ext = await lintCardsDispatch(
-    [box5.path("_content/store/review/Live.extfile.card"), box5.path("_content/store/review/Both.extfile.card")],
-    { boxRoot: box5.root, ctx },
-  );
-  t.check(ext, {
-    results: [
-      { path: `${box5.root}/_content/store/review/Live.extfile.card`, errors: [], warnings: [] },
-      { path: `${box5.root}/_content/store/review/Both.extfile.card`, errors: [home(leakMsg)], warnings: [] },
-    ],
-    filesChecked: 2,
     filesWithErrors: 1,
     totalErrors: 1,
     totalWarnings: 0,

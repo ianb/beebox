@@ -1,6 +1,6 @@
 // # Scan-import card emission — review question shape
 //
-// `emitPhotoBundle` writes the photo's image card and, when the Gemini analysis
+// `emitPhotoBundle` writes the photo's image card and, when the vision analysis
 // flags the bundle, a review question in `_bookkeeping/questions/`. The review question
 // carries a `learning:` block targeting the scan guide — identification
 // ambiguities are where durable scanner priors surface — while the orphan-back
@@ -17,7 +17,7 @@ import { parse as parseYaml } from "yaml";
 import { emitPhotoBundle, emitOrphanBackQuestion } from "../../../../src/core/commands/scan-import/cards.js";
 import { splitCardContent } from "../../../../src/exports/cards.js";
 import { createCardSchemaMap } from "../../../../src/schemas.js";
-import type { ScanPageAnalysis } from "../../../../src/core/describe-images/gemini.js";
+import type { ScanPageAnalysis } from "../../../../src/core/describe-images/analysis.js";
 
 function analysis(index: number, overrides?: Partial<ScanPageAnalysis>): ScanPageAnalysis {
   return {

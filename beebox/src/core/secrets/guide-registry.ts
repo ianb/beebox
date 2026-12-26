@@ -16,11 +16,9 @@
  * description they will trust. An agent may declare an ad-hoc secret; it may
  * never author the page that tells a person where to paste their key from.
  *
- * Keyed like its siblings — exact name, or a `family/` prefix — through
- * `name-match.ts`.
+ * Keyed by exact store name, like its siblings.
  */
 
-import { lookupByName } from "./name-match.js";
 import { builtinSecretNames } from "./uses.js";
 
 export interface SecretGuide {
@@ -45,20 +43,6 @@ const guides: Record<string, SecretGuide> = {
     obtainSteps: [
       "On a machine with a browser where Claude Code is installed, run `claude setup-token`",
       "Approve the sign-in in the browser; the terminal prints the token once, and each box that should run the Claude agent with it needs a grant",
-      "Paste it below",
-    ],
-  },
-  glm: {
-    title: "Z.ai (GLM) API key",
-    what:
-      "A Z.ai key for GLM models, which run on the box's Claude agent through Z.ai's Anthropic-compatible " +
-      "endpoint. Selecting a GLM model in a chat, or pinning one as the box default, spends this key. " +
-      "Z.ai's coding-plan policy inspects request content and flags assistant-style use — using it means " +
-      "accepting that posture for this box's content.",
-    obtainUrl: "https://z.ai/manage-api-key/apikey-list",
-    obtainSteps: [
-      "Sign in at z.ai with the account holding your Z.ai plan",
-      "Open API Keys and copy the key",
       "Paste it below",
     ],
   },
@@ -106,7 +90,7 @@ const guides: Record<string, SecretGuide> = {
     title: "Google AI Studio (Gemini) API key",
     what:
       "A key for Google's Gemini models through AI Studio. The box uses it to answer questions about a voice "
-      + "recording and, when the Gemini scan backend is selected, to describe scanned photos.",
+      + "recording.",
     obtainUrl: "https://aistudio.google.com/app/apikey",
     obtainSteps: [
       "Sign in at aistudio.google.com with a Google account",
@@ -215,15 +199,11 @@ const guides: Record<string, SecretGuide> = {
 
 /** The guide for one store name, or null when the engine has none for it. */
 export function secretGuideFor(name: string): { key: string; guide: SecretGuide } | null {
-  const hit = lookupByName(guides, name);
-  return hit === null ? null : { key: hit.key, guide: hit.entry };
+  const guide = guides[name];
+  return guide === undefined ? null : { key: name, guide };
 }
 
-/**
- * Every guide, for the add form's list of things a box can connect. Family
- * prefixes are included so a caller can explain them; the form filters on the
- * trailing slash because they are provisioned by their own flows, not pasted.
- */
+/** Every guide, for the add form's list of things a box can connect. */
 export function listSecretGuides(): Array<{ key: string; guide: SecretGuide }> {
   return Object.entries(guides).map(([key, guide]) => ({ key, guide }));
 }

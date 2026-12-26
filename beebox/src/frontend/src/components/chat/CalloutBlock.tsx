@@ -3,8 +3,7 @@
  * the user must see. `context` renders as a quiet label above the body.
  * The body renders as markdown so the agent can use formatting.
  *
- * See `lib/structured-output-parsing.ts` for the data model and
- * `plan:narration-mode` for the design rationale.
+ * See `lib/structured-output-parsing.ts` for the data model.
  */
 
 import { useCallback } from "react";

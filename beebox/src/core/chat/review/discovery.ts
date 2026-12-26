@@ -35,6 +35,7 @@ import { resolveSpan, spanSize, type BootstrapReason, type ResolvedSpan, type Sp
 import { resolveChatEngine } from "../session/engine.js";
 import { loadSessionHistory } from "../session/load-history.js";
 import { readCodexSessionUpdatedAt } from "../session/codex-transcript/core.js";
+import { CodexSessionCwdMissingError } from "../session/codex-transcript/thread-cwd.js";
 import type { AgentEngine } from "../../box/config.js";
 import { stripChatAppTags } from "../../../shared/chat-tags.js";
 import { SESSION_STORES } from "../session/native-store.js";
@@ -235,6 +236,7 @@ export async function readSessionWindow(args: {
  * Not the native session store for Claude and Codex: a Claude transcript is
  * found at the husk's own path, and an unknown Codex thread throws here rather
  * than counting as a missing transcript, which the store's `null` would change.
+ * A thread whose directory is gone does count as missing: it can never be read.
  */
 export async function transcriptUpdatedAt(
   boxRoot: string,
@@ -242,7 +244,12 @@ export async function transcriptUpdatedAt(
 ): Promise<Date | null> {
   switch (session.engine) {
     case "codex":
-      return readCodexSessionUpdatedAt(boxRoot, session.sessionId);
+      try {
+        return await readCodexSessionUpdatedAt(boxRoot, session.sessionId);
+      } catch (e) {
+        if (e instanceof CodexSessionCwdMissingError) return null;
+        throw e;
+      }
     case "claude":
       try {
         return (await fs.stat(session.logPath)).mtime;

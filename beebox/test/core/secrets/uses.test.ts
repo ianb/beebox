@@ -27,9 +27,8 @@ async function useTempStore() {
 // ## The built-in registry
 //
 // Each line is derived from a real `resolveSecret` call site, so the boxholder can
-// see what the engine will spend a key on before granting it. Lookup is the same
-// one the probe and format registries use — exact name first, then the longest
-// matching `family/` prefix.
+// see what the engine will spend a key on before granting it. Lookup is by exact
+// store name, as in the probe and format registries.
 void test("Each line is derived from a real resolveSecret call site, so the boxholder ca...", async (t) => {
   t.check(builtinSecretUses("openai-thinking"), [
     "speech generation for chat (text-to-speech)",

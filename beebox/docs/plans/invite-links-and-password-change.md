@@ -30,7 +30,7 @@ Google OAuth remains an optional login method for the same email identity.
 - `issues/closed/features/2026-07-20-web-password-change.md`
 
 The stale empty-allowlist copy recorded in
-`user-stories/catalog/2026-06-26.md` (moved to `beebox/docs/user-stories/catalog/2026-06-26.md`) is corrected because the
+the user-story catalog of 2026-06-26 (since removed) is corrected because the
 same Admin component becomes the invite-minting surface.
 
 ## Stated preferences this plan trades against

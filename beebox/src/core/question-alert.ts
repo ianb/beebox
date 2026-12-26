@@ -1,5 +1,5 @@
 /**
- * Proactive "a question needs an answer" notifications, run at `bbx finalize`.
+ * Proactive "a question needs an answer" notifications, run at `bbx engine finalize`.
  *
  * The cheap hook the boxholder asked for: instead of instrumenting every
  * producer that writes a question card, a finalize-time sweep diffs the box's
@@ -58,7 +58,7 @@ export async function loadQuestionLatch(boxRoot: string): Promise<QuestionLatch>
 export async function saveQuestionLatch(boxRoot: string, latch: QuestionLatch): Promise<void> {
   // 0600: the latch names pending question cards, which is box content. On a
   // unit host only hub-meta.json and the home snapshot may be readable outside
-  // the box user, and a `bbx finalize` from a login shell (umask 002) would
+  // the box user, and a `bbx engine finalize` from a login shell (umask 002) would
   // otherwise leave it 0664. The explicit mode also tightens an existing file.
   await writeFileAtomic(path.join(boxRoot, LATCH_PATH), { content: `${JSON.stringify(latch, null, 2)}\n`, mode: 0o600 });
 }

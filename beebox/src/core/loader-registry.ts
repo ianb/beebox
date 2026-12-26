@@ -5,37 +5,16 @@
  * base (title, `contains:`, `symbol:`) and hands it to the schema's
  * `summarize` hook, which extends or replaces it. A card that failed
  * validation has no fields to hand over, so it keeps the base summary derived
- * from its filename.
- *
- * NON-card files still go through path loaders registered here
- * (`registerPathLoader`), because a plain file has no schema to ask.
+ * from its filename. A non-card file has no schema and keeps the base summary.
  */
 
 import type { CardSchema, CardSummaryBase, CardSummaryParts } from "../cards/schema.js";
 import { cardFields, formatZodIssues } from "./card-io.js";
-import { type FileLoader, type FileSummary, type LoaderInput } from "./file-summary.js";
+import { type FileSummary, type LoaderInput } from "./file-summary.js";
 import { titleFromFilename } from "../shared/card-name.js";
 import { readCardSymbol } from "../shared/card-symbol.js";
 import { isRecord } from "../shared/is-record.js";
 import { validateThemeChoice } from "../shared/card-theme/core.js";
-
-interface PathRegistration {
-  match: (path: string) => boolean;
-  loader: FileLoader<unknown>;
-}
-
-const registrations: PathRegistration[] = [];
-
-/**
- * Register a loader matched by path predicate (e.g. `p => p.endsWith(".md")`).
- * Cards never reach these — their type's schema answers for them.
- */
-export function registerPathLoader<T>(
-  match: (path: string) => boolean,
-  loader: FileLoader<T>,
-): void {
-  registrations.push({ match, loader });
-}
 
 /**
  * The summary every file gets before its type has a say: an authored `title:`
@@ -108,30 +87,6 @@ function cardParts(
 }
 
 /**
- * Non-card files: the first matching path loader, else the base summary.
- * A path loader's own title wins over the filename — it computed it on
- * purpose — but an empty one falls back.
- */
-function pathParts(input: LoaderInput, base: CardSummaryBase): CardSummaryParts<unknown> {
-  const matches = registrations.filter(r => r.match(input.path));
-  if (matches.length > 1) {
-    console.warn(
-      `Path loader collision for "${input.path}": ${matches.length} matches; using first registered`,
-    );
-  }
-  const first = matches[0];
-  if (first === undefined) return base;
-  const summary = first.loader(input);
-  let parts: CardSummaryParts<unknown> = base;
-  if (summary.title.trim() !== "") parts = { ...parts, title: summary.title };
-  if (summary.contains !== undefined) parts = { ...parts, contains: summary.contains };
-  if (summary.symbol !== undefined) parts = { ...parts, symbol: summary.symbol };
-  if (summary.detail !== undefined) parts = { ...parts, detail: summary.detail };
-  if (summary.attrs !== undefined) parts = { ...parts, attrs: summary.attrs };
-  return parts;
-}
-
-/**
  * Build the summary for one file. `cardSchemas` is the box's schema map (the
  * same one `buildLoadContext` produced to read the card), so a box-local card
  * type summarizes its own cards.
@@ -141,9 +96,7 @@ export function summarize(
   cardSchemas: Map<string, CardSchema>,
 ): FileSummary<unknown> {
   const base = buildBase(input);
-  const parts = input.type === undefined
-    ? pathParts(input, base)
-    : cardParts(input, { base, cardSchemas });
+  const parts = cardParts(input, { base, cardSchemas });
 
   let out: FileSummary<unknown> = { path: input.path, title: parts.title };
   if (input.type !== undefined) out = { ...out, type: input.type };
@@ -167,11 +120,4 @@ export function summarize(
  */
 export function cardTitle(input: LoaderInput, schema: CardSchema): string {
   return cardParts(input, { base: buildBase(input), cardSchemas: new Map([[schema.type, schema]]) }).title;
-}
-
-/**
- * Reset the path-loader registry. Intended for tests only.
- */
-export function resetLoaderRegistry(): void {
-  registrations.length = 0;
 }

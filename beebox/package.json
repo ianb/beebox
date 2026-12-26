@@ -39,8 +39,7 @@
     }
   },
   "bin": {
-    "bbx": "./bin/bbx",
-    "cb": "./bin/cb"
+    "bbx": "./bin/bbx"
   },
   "files": [
     "dist",
@@ -71,7 +70,6 @@
     "build:all": "pnpm build && pnpm build:frontend",
     "build:cli": "node src/scripts/build-cli/build/bundle.ts && pnpm --silent build:declarations",
     "build:declarations": "tsc -p tsconfig.declarations.json && tsc -p tsconfig.declarations.server.json && tsc -p tsconfig.declarations.dapple.json && cp ../dapple/tsconfig.json dist/dapple/tsconfig.json && cp ../dapple/src/exports/images.d.ts dist/dapple/src/exports/images.d.ts",
-    "build:workflows": "tsx src/scripts/user-stories/build-workflows.ts",
     "release": "tsx src/scripts/release.ts",
     "smoke": "tsx src/scripts/smoke-external-box.ts",
     "smoke:upgrade": "tsx src/scripts/smoke-upgrade.ts",
@@ -92,9 +90,10 @@
     "pretest:changed": "node src/scripts/build-cli/build/bundle.ts",
     "test:careful": "node --import tsx ../bin/test-ledger.ts run --tier careful -- tap",
     "test:changed": "node --import tsx ../bin/test-select.ts --run",
-    "test:manual": "BBX_TEST_REAL_HOME=1 tap -j1 --timeout=1200 'test/manual/chat-queue-real.test.ts' 'test/manual/box-growth-partial-timeout.test.ts' 'test/manual/field-test-inject-email.test.ts'",
+    "test:manual": "BBX_TEST_REAL_HOME=1 tap -j1 --timeout=1200 'test/manual/chat-queue-real.test.ts' 'test/manual/box-growth-partial-timeout.test.ts'",
     "knowledge-audit": "tsx src/dev/knowledge-audit.ts",
     "build-eval": "tsx src/dev/build-eval/cli/main.ts",
+    "replay-bench": "tsx src/dev/replay-bench/main/commands.ts",
     "template-stock:update": "tsx src/scripts/update-template-stock-hashes.ts",
     "perf:hub": "tsx src/dev/perf/hub/cli.ts",
     "perf:load": "tsx src/dev/perf/load/cli.ts",
@@ -103,21 +102,13 @@
     "perf:test-floor": "tsx src/dev/perf/test-floor/cli.ts",
     "perf:cli-start": "tsx src/dev/perf/cli-start/cli.ts",
     "perf:yaml-read": "tsx src/dev/perf/yaml-read/cli.ts",
-    "csp-digest": "tsx src/dev/csp-report/digest.ts",
-    "csp-report": "tsx src/dev/csp-report/report.ts",
     "pi-smoke": "tsx src/dev/pi-smoke.ts",
-    "gdoc-tabs-live": "tsx src/dev/gdoc-tabs-live.ts",
-    "prompt-report": "tsx src/dev/prompt-report.ts",
-    "prompt-viewer": "tsx src/dev/prompt-viewer.ts",
     "agent-context": "tsx src/dev/agent-context.ts",
-    "generate:doc-images": "tsx src/dev/generate-doc-images/generate.ts",
     "doc-graph": "tsx src/dev/doc-graph.ts > docs/doc-graph.md",
     "doc-check": "tsx src/dev/doc-check/check.ts",
     "codex-protocol": "tsx src/dev/codex-protocol.ts",
     "layout-check": "tsx src/dev/layout/check/cli/main.ts",
     "ui-check": "tsx src/dev/ui-check/check.ts",
-    "layout-move": "tsx src/dev/layout/move/cli.ts",
-    "doc-graph-html": "tsx src/dev/doc-graph-html/html.ts",
     "test:watch": "tap --watch",
     "lint:oxlint": "oxlint -f default -A no-unused-vars",
     "lint:circular": "oxlint -f default -c .oxlint-cycles.json src/"
@@ -157,7 +148,7 @@
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "0.3.353",
+    "@anthropic-ai/claude-agent-sdk": "0.3.358",
     "@earendil-works/pi-coding-agent": "1.4.0",
     "@fastify/cookie": "^11.0.2",
     "@fastify/multipart": "^9.4.0",
@@ -167,8 +158,8 @@
     "@joplin/turndown-plugin-gfm": "^1.0.68",
     "@markdoc/markdoc": "^0.5.7",
     "@napi-rs/canvas": "1.1.0",
-    "@openai/codex": "0.179.0",
-    "@openai/codex-sdk": "0.179.0",
+    "@openai/codex": "0.180.0",
+    "@openai/codex-sdk": "0.180.0",
     "@orama/orama": "3.1.18",
     "@orama/plugin-data-persistence": "3.1.18",
     "@parse/node-apn": "8.1.0",

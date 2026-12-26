@@ -125,7 +125,7 @@ test("the loader's own problems are findings: unparseable yaml, a missing field,
   ]);
 
   const noPrompt = await makeSchedule("noprompt", {
-    "schedule.yaml": `${CLEAN_YAML}workstream:\n  agent: claude\n  model: opus\n  worktree: true\n  session: fresh\n  permissionMode: bypassPermissions\n`,
+    "schedule.yaml": `${CLEAN_YAML}workstream:\n  agent: claude\n  model: opus\n  session: fresh\n  permissionMode: bypassPermissions\n`,
     run: CLEAN_RUN,
   });
   assert.deepEqual(await lint(noPrompt), [
@@ -157,11 +157,11 @@ test("a run that never mentions SCHEDULE_DRY_RUN, satisfied by the file that doe
     },
   ]);
 
-  // A two-line shim is not a violation: the contract is honored in run.ts.
+  // A two-line shim is not a violation: the contract is honored in the file beside it.
   const shim = await makeSchedule("shim", {
     "schedule.yaml": CLEAN_YAML,
-    run: '#!/usr/bin/env bash\nexec node --import tsx "$(dirname "$0")/run.ts" "$@"\n',
-    "run.ts": 'export const dryRun = process.env["SCHEDULE_DRY_RUN"] === "1";\n',
+    run: '#!/usr/bin/env bash\nexec "$(dirname "$0")/run.sh" "$@"\n',
+    "run.sh": '#!/usr/bin/env bash\necho "${SCHEDULE_DRY_RUN:-0}"\n',
   });
   assert.deepEqual(await lint(shim), []);
 });
@@ -192,15 +192,14 @@ test("shellcheck findings are reported against the shell script", async () => {
   assert.match(findings[0]?.message ?? "", /line 2: SC2164/);
 });
 
-test("eslint findings are reported against the TypeScript script", async () => {
-  const root = await makeSchedule("tsbug", {
+test("a run written as a node script is a finding, because nothing would lint it", async () => {
+  const root = await makeSchedule("noderun", {
     "schedule.yaml": CLEAN_YAML,
-    run: '#!/usr/bin/env -S node --import tsx\nconst dry: any = process.env["SCHEDULE_DRY_RUN"];\nprocess.stdout.write(`${String(dry)}\\n`);\n',
+    run: '#!/usr/bin/env -S node --import tsx\nprocess.stdout.write(process.env["SCHEDULE_DRY_RUN"] ?? "");\n',
   });
-  const findings = await lint(root);
-  assert.equal(findings.length, 1, rendered(findings));
-  assert.equal(findings[0]?.file, "run");
-  assert.match(findings[0]?.message ?? "", /@typescript-eslint\/no-explicit-any/);
+  assert.deepEqual(await lint(root), [
+    { schedule: "noderun", file: "run", message: "is a node script, which is not linted: make it a shell shim that execs run.ts" },
+  ]);
 });
 
 test("a helper script beside run is linted too, and does not satisfy the dry-run contract", async () => {
@@ -224,8 +223,8 @@ test("a helper script beside run is linted too, and does not satisfy the dry-run
 });
 
 test("a TypeScript script that lives under the repo's own schedules/ is linted by path", async () => {
-  // The by-path branch is the one real schedules use, and it is the branch that
-  // depends on the root eslint.config.ts scoping `schedules/**/*.ts`.
+  // Every real schedule's logic is a `.ts` file behind a shell shim, and linting
+  // it depends on the root eslint.config.ts scoping `schedules/**/*.ts`.
   const repoSchedules = path.join(REPO_ROOT, "schedules");
   const name = `lint-fixture-${String(process.pid)}`;
   const dir = path.join(repoSchedules, name);

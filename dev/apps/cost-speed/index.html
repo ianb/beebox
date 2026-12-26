@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speed and cost of a box</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --muted: #5f5f5f;
+    --grid: #e7e7e7; --axis: #c2c2c2; --first: #257de0; --answer: #f47230; --done: #00b894;
+    --good: #006c10; --bad: #b3261e; --added: #e5f4e7; --removed: #fbe9e8; --focus: #257de0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --muted: #a6a6a6;
+      --grid: #303030; --axis: #5a5a5a; --first: #338ced; --answer: #e76624; --done: #00a888;
+      --good: #53c556; --bad: #ff8a80; --added: #16301a; --removed: #3a1c1b; --focus: #338ced;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1rem 5rem; }
+  h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 .75rem; }
+  h2 { font-size: 1.25rem; margin: 2.75rem 0 .5rem; }
+  h3 { font-size: 1rem; margin: 0 0 .75rem; }
+  h4 { font-size: .85rem; margin: 1.1rem 0 .3rem; color: var(--muted); font-weight: 600; }
+  p { margin: 0 0 .75rem; max-width: 44rem; }
+  .muted { color: var(--muted); }
+  .small { font-size: .875rem; }
+  .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 1rem; margin: 0 0 1rem; min-width: 0; }
+  .good { color: var(--good); }
+  .bad { color: var(--bad); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+  th, td { text-align: left; vertical-align: top; padding: .5rem .75rem .5rem 0; border-top: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+  thead th { border-top: 0; color: var(--muted); font-weight: 600; }
+  tbody th { font-weight: 600; }
+  td .sub { display: block; color: var(--muted); font-size: .8rem; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; font-size: .875rem; margin: 0 0 1rem; }
+  .legend span { display: inline-flex; align-items: center; gap: .4rem; }
+  .key { width: 11px; height: 11px; border-radius: 50%; }
+  .key.target { width: 0; height: 14px; border-radius: 0; border-left: 1.5px dashed var(--muted); }
+  .first { background: var(--first); } .answer { background: var(--answer); } .done { background: var(--done); }
+
+  .plot { margin: 0 .5rem 1.25rem 0; }
+  .row { display: grid; grid-template-columns: 13rem 1fr; align-items: center; gap: 1rem; min-height: 2rem; font-size: .875rem; }
+  .track { position: relative; height: 2rem; border-left: 1px solid var(--axis); }
+  .track .line { position: absolute; top: calc(50% - 1px); height: 2px; background: var(--axis); }
+  .dot { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px var(--surface); }
+  .dot.answer { width: 20px; height: 20px; }
+  .dot.first { width: 10px; height: 10px; }
+  .grid { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--grid); }
+  .target-line { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed var(--muted); }
+  .ticks { position: relative; height: 1.25rem; color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+  .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .track:hover, .track:focus-visible { background: color-mix(in srgb, var(--grid) 45%, transparent); }
+  #tip { position: fixed; z-index: 5; pointer-events: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: .5rem .65rem; font-size: .8rem; max-width: 17rem; box-shadow: 0 2px 10px rgb(0 0 0 / .18); }
+  #tip div { display: flex; align-items: center; gap: .4rem; }
+  #tip i { width: 12px; height: 3px; flex: none; }
+
+  .pickers { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: .75rem; margin-bottom: 1rem; }
+  label { font-size: .8rem; color: var(--muted); display: block; min-width: 0; }
+  select { font: inherit; font-size: .95rem; width: 100%; margin-top: .2rem; padding: .45rem; min-height: 2.75rem; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; }
+  .sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+  .said { white-space: pre-wrap; overflow-wrap: anywhere; border-left: 3px solid var(--axis); padding-left: .75rem; margin: 0 0 .5rem; max-height: 24rem; overflow: auto; }
+  ul { margin: 0; padding-left: 1.2rem; }
+  li { margin-bottom: .4rem; }
+  .checks { list-style: none; padding: 0; font-size: .9rem; }
+  pre { margin: 0; overflow: auto; font: .8rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--page); border: 1px solid var(--grid); border-radius: 6px; padding: .6rem; }
+  .diff { max-height: 22rem; }
+  .diff div { width: max-content; min-width: 100%; }
+  .diff span { display: block; }
+  .diff .add { background: var(--added); } .diff .del { background: var(--removed); }
+  .command { white-space: pre-wrap; overflow-wrap: anywhere; }
+  button { font: inherit; font-size: .9rem; min-height: 2.75rem; padding: .4rem .9rem; margin: .6rem 0; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; cursor: pointer; }
+  dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; }
+  dt { color: var(--muted); } dd { margin: 0; }
+
+  @media (max-width: 44rem) {
+    .row { grid-template-columns: 1fr; gap: 0; }
+    .row.axis > :first-child { display: none; }
+    .row .name { margin-top: .5rem; }
+    .pickers, .sides { grid-template-columns: minmax(0, 1fr); }
+    table, tbody, tr, tbody th, td { display: block; }
+    thead { display: none; }
+    tbody tr { border-top: 1px solid var(--grid); padding: .6rem 0; }
+    tbody th, td { border: 0; padding: .1rem 0; }
+    td { display: grid; grid-template-columns: 8rem 1fr; }
+    td::before { content: attr(data-label); color: var(--muted); }
+    td .sub { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Speed and cost of a box</h1>
+  <p>This page shows how fast a box answers and what each answer costs, on made-up jobs in a test box. The same jobs run on several model setups, so you can compare them. Passing the checks here does not show that a setup handles real requests well: made-up jobs are easier. Read a cheap setup's good marks with that in mind.</p>
+  <div id="status" role="status"></div>
+  <div id="results" hidden>
+    <p id="measured" class="muted"></p>
+    <h2>Compared with the targets</h2>
+    <div id="targets"></div>
+    <h2>Each kind of job</h2>
+    <p>"First words" is the wait until any text appears. "Answer starts" is the wait until the reply that answers the request begins. A short opening line improves only the first, so read them together. Each figure is the median, the middle value; ranges are in the tables.</p>
+    <div class="legend">
+      <span><i class="key first"></i>First words</span>
+      <span><i class="key answer"></i>Answer starts</span>
+      <span><i class="key done"></i>Filing finished (mail only)</span>
+      <span><i class="key target"></i>2-second target for first words</span>
+    </div>
+    <div id="jobs"></div>
+    <h2>Try it</h2>
+    <p>Choose a job and two setups to see what each one did.</p>
+    <div class="pickers" id="pickers"></div>
+    <div id="asked"></div>
+    <div class="sides" id="sides"></div>
+    <div class="card">
+      <h3>Repeat this comparison</h3>
+      <pre class="command" id="command"></pre>
+      <button type="button" id="copy">Copy the commands</button>
+      <p class="muted small">Run them from the top of the repository. Replace &lt;dir&gt; with the folder that holds the new runs. The second command replaces the results on this page with those runs.</p>
+    </div>
+  </div>
+  <h2>What I need from you</h2>
+  <div id="open"></div>
+  <h2>What you decided</h2>
+  <div id="decided"></div>
+</main>
+<div id="tip" hidden></div>
+<script>
+"use strict";
+const TARGET_MS = 2000;
+const TARGET_SHARE = 0.1;
+const JOBS = {
+  "chat-lookup": "Look something up", "chat-save": "Save or change something", "chat-reason": "Think something through",
+  "chat-resume": "Pick up an earlier chat", "voice-chat": "Talk by voice", "voice-memo": "Dictate a long note", "intake": "File incoming mail",
+  "background": "Do background work",
+};
+// Nobody waits for words in these, so only the finish time counts.
+const UNATTENDED = ["intake", "background"];
+const $ = (id) => document.getElementById(id);
+
+// Every value from a data file is set as text, never as HTML.
+function h(tag, props, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props || {})) {
+    if (key === "style") Object.assign(node.style, value);
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value);
+  }
+  node.append(...children.flat(Infinity).filter((child) => child !== null));
+  return node;
+}
+
+function modelName(model) {
+  const claude = /^claude-([a-z]+)-(\d+)-(\d+)$/.exec(model);
+  return claude ? `${claude[1][0].toUpperCase()}${claude[1].slice(1)} ${claude[2]}.${claude[3]}` : model;
+}
+function setupName({ armId, model }) {
+  const variants = { "-line": "without opening line", "+low": "less thinking", "+high": "more thinking", "+small": "routine mail sorted by the small model", "+jev": "routine mail sorted by Jev" };
+  const variant = variants[armId.replace(/^[a-z]+/, "")];
+  return variant ? `${modelName(model)}, ${variant}` : modelName(model);
+}
+const seconds = (ms) => `${(ms / 1000).toFixed(1)}\u00a0s`;
+const dollars = (usd) => (usd > 0 && usd < 0.01 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(2)}`);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many || `${one}s`}`;
+const middle = (value, format) => (value ? format(value.median) : "none");
+// "9.0 s" and "13.1 s" become "9.0–13.1 s", which fits a table column.
+const rangeText = (value, format) => `${format(value.low).replace("\u00a0s", "")}–${format(value.high)}`;
+function cell(label, main, sub) {
+  return h("td", { "data-label": label }, h("span", {}, main), sub ? h("span", { class: "sub" }, sub) : null);
+}
+function spreadCell(label, value, format) {
+  if (!value) return cell(label, "none");
+  return cell(label, format(value.median), value.count > 1 ? rangeText(value, format) : "one value");
+}
+function problems(row) {
+  const list = [
+    [row.criticalFailures, "serious check failed", "serious checks failed"],
+    [row.missingAnswers, "answer never came", "answers never came"],
+    [row.errors, "run broke off", "runs broke off"],
+  ].filter(([n]) => n > 0).map(([n, one, many]) => plural(n, one, many));
+  return list.length ? h("span", { class: "bad" }, `✕ ${list.join("; ")}`) : h("span", {}, "None");
+}
+function table(headings, rows) {
+  return h("table", {}, h("thead", {}, h("tr", {}, headings.map((text) => h("th", { scope: "col" }, text)))), h("tbody", {}, rows));
+}
+const verdict = (met) => h("span", { class: met ? "good" : "bad" }, met ? "✓ met" : "✕ missed");
+
+function day(iso) {
+  return new Date(iso).toLocaleString("en-US", { dateStyle: "long", timeStyle: "short" });
+}
+function showMeasured(data) {
+  const from = day(data.measuredFrom);
+  const to = day(data.measuredTo);
+  const when = from === to ? `Measured on ${from}.` : `Measured from ${from} to ${to}.`;
+  const { load } = data;
+  const busy = load
+    ? ` The computer's load average was ${load.low.toFixed(1)} to ${load.high.toFixed(1)} during the timed runs. That is about how many programs wanted the processor at once; a busier computer gives longer times.`
+    : " None of these runs was timed.";
+  $("measured").textContent = when + busy;
+}
+
+function costShareText(share) {
+  if (share === null) return "no listed price";
+  if (share >= 0.995 && share <= 1.005) return "the same";
+  return share < 1 ? `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}% of the start` : `${share.toFixed(1)} times the start`;
+}
+function showTargets(data) {
+  const box = $("targets");
+  const today = data.comparisons.find((row) => row.armId === data.baselineId);
+  if (!today) {
+    box.append(h("p", {}, "These runs do not include the starting setup, so they cannot be compared with the targets."));
+    return;
+  }
+  const fast = (row) => row.firstVisible !== null && row.firstVisible.median < TARGET_MS;
+  const cheap = (row) => row.costShare !== null && row.costShare <= TARGET_SHARE;
+  const sound = (row) => row.criticalFailures + row.missingAnswers + row.errors === 0;
+  const both = data.comparisons.filter((row) => row !== today && fast(row) && cheap(row));
+  const names = (rows) => rows.map(setupName).join("; ");
+  const quick = data.comparisons.filter((row) => row !== today && fast(row));
+  const first = today.firstVisible
+    ? `The starting setup, ${setupName(today)}, takes ${seconds(today.firstVisible.median)} to show its first words. The target is under 2 seconds. ${quick.length ? `Meeting it: ${names(quick)}.` : "No other setup meets it."}`
+    : `There is no timed reply from the starting setup, ${setupName(today)}.`;
+  const clean = both.filter(sound);
+  const flawed = both.filter((row) => !sound(row));
+  const second = both.length === 0
+    ? "The other target is a tenth of the starting cost. No setup tested here meets both targets."
+    : `The other target is a tenth of the starting cost. ${clean.length ? `Meeting both, with no serious problem: ${names(clean)}.` : "No setup meets both without a serious problem."}${flawed.length ? ` Meeting both, but with failures: ${names(flawed)}.` : ""}`;
+  box.append(h("p", {}, first), h("p", {}, second));
+  const small = data.comparisons.some((row) => row.fewestRuns < data.enoughRuns);
+  if (small) box.append(h("p", {}, `△ Some jobs ran fewer than ${data.enoughRuns} times on a setup. That is too few to conclude from.`));
+  box.append(h("div", { class: "card" }, table(
+    ["Setup", "First words", "Answer starts", "Under 2 s?", "Cost", "A tenth?", "Checks passed", "Problems"],
+    data.comparisons.map((row) => h("tr", {},
+      h("th", { scope: "row" }, setupName(row), row === today ? " (start)" : ""),
+      cell("First words", middle(row.firstVisible, seconds)),
+      cell("Answer starts", middle(row.answer, seconds)),
+      cell("Under 2 s?", row.firstVisible ? verdict(fast(row)) : "not timed"),
+      cell("Cost", row === today ? "the baseline" : costShareText(row.costShare)),
+      cell("A tenth?", row === today ? "-" : row.costShare === null ? "not known" : verdict(cheap(row))),
+      cell("Checks passed", `${row.checksPassed} of ${row.checksTotal}`, `${plural(row.cases, "job")}, at least ${plural(row.fewestRuns, "run")} each`),
+      cell("Problems", problems(row)),
+    )),
+  )));
+  box.append(h("p", { class: "muted small" }, "Each setup is compared with the starting one on the jobs both of them ran. The starting setup leaves out only the opening line. It has the other changes made since, so it costs a little less than boxes did before this work. Costs are estimates at pay-as-you-go list prices. Your Claude plan has a flat price, so you are not billed these amounts."));
+}
+
+function axisFor(rows) {
+  const longest = Math.max(TARGET_MS, ...rows.flatMap((row) => [row.firstVisible, row.answer, UNATTENDED.includes(row.jobType) ? row.settled : null]).filter(Boolean).map((value) => value.median)) / 1000;
+  const step = [1, 2, 5, 10, 20, 30, 60, 120, 300, 600].find((size) => longest / size <= 5) || Math.ceil(longest / 5);
+  const top = Math.ceil((longest * 1.02) / step) * step;
+  return { top, ticks: Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step) };
+}
+function showTip(target, title, lines) {
+  const tip = $("tip");
+  tip.replaceChildren(h("strong", {}, title), ...lines.map(([color, name, value]) =>
+    h("div", {}, h("i", { style: { background: `var(--${color})` } }), h("strong", {}, seconds(value.median)), h("span", { class: "muted" }, `${name}, ${seconds(value.low)} to ${seconds(value.high)}`))));
+  tip.hidden = false;
+  const at = target.getBoundingClientRect();
+  tip.style.left = `${Math.max(8, Math.min(at.left + 20, innerWidth - tip.offsetWidth - 8))}px`;
+  tip.style.top = `${at.top > tip.offsetHeight + 8 ? at.top - tip.offsetHeight - 4 : at.bottom + 4}px`;
+}
+const hideTip = () => { $("tip").hidden = true; };
+
+function plot(rows, unattended) {
+  const { top, ticks } = axisFor(rows);
+  const at = (ms) => `${(ms / 1000 / top) * 100}%`;
+  const lines = rows.map((row) => {
+    const marks = (unattended ? [["done", "work finished", row.settled]] : [["answer", "answer starts", row.answer], ["first", "first words", row.firstVisible]]).filter(([, , value]) => value);
+    const name = setupName(row);
+    if (!marks.length) return h("div", { class: "row" }, h("div", { class: "name" }, name), h("div", { class: "muted" }, "No times"));
+    const label = `${name}: ${marks.map(([, text, value]) => `${text} ${seconds(value.median)}`).reverse().join(", ")}`;
+    const track = h("div", { class: "track", tabindex: "0", role: "img", "aria-label": label },
+      ticks.slice(1).map((tick) => h("i", { class: "grid", style: { left: at(tick * 1000) } })),
+      unattended ? null : h("i", { class: "target-line", style: { left: at(TARGET_MS) } }),
+      row.firstVisible && row.answer && !unattended ? h("i", { class: "line", style: { left: at(Math.min(row.firstVisible.median, row.answer.median)), width: at(Math.abs(row.answer.median - row.firstVisible.median)) } }) : null,
+      marks.map(([color, , value]) => h("i", { class: `dot ${color}`, style: { left: at(value.median) } })));
+    const show = () => showTip(track, name, marks.toReversed());
+    track.addEventListener("pointerenter", show);
+    track.addEventListener("focus", show);
+    track.addEventListener("pointerleave", hideTip);
+    track.addEventListener("blur", hideTip);
+    return h("div", { class: "row" }, h("div", { class: "name" }, name), track);
+  });
+  const axis = h("div", { class: "row axis" }, h("div"), h("div", { class: "ticks" }, ticks.map((tick) => h("span", { style: { left: at(tick * 1000) } }, tick === top ? `${tick} s` : String(tick)))));
+  return h("div", { class: "plot" }, lines, axis);
+}
+function runsCell(row, enough) {
+  const notes = [];
+  if (row.timedRuns < row.runs) notes.push(`${row.timedRuns} timed`);
+  if (row.tooFewRuns) notes.push("△ too few to conclude from");
+  else if (row.timedRuns > 0 && row.timedRuns < enough) notes.push("△ too few timed");
+  return cell("Runs", String(row.runs), notes.join("; "));
+}
+function costCell(row) {
+  if (!row.cost) return cell("Cost per run", row.unpricedRuns > 0 ? "no listed price" : "none");
+  const range = row.cost.count > 1 ? rangeText(row.cost, dollars) : "one value";
+  return cell("Cost per run", dollars(row.cost.median), row.unpricedRuns > 0 ? `${range}; ${plural(row.unpricedRuns, "run")} with no listed price` : range);
+}
+function showJobs(data) {
+  for (const [jobType, title] of Object.entries(JOBS)) {
+    const rows = data.summaries.filter((row) => row.jobType === jobType);
+    if (!rows.length) continue;
+    const unattended = UNATTENDED.includes(jobType);
+    const timed = rows.some((row) => row.timedRuns > 0);
+    const quiet = data.runs.filter((run) => run.jobType === jobType).every((run) => run.silenceExpected);
+    const headings = ["Setup", "Runs", "First words", "Answer starts", "All finished", "Cost per run", "Checks passed", "Problems"];
+    $("jobs").append(h("section", { class: "card" }, h("h3", {}, title),
+      quiet ? h("p", { class: "muted" }, "The box should stay silent here, so there are no waiting times to compare.") : null,
+      // The judges' result is not in data.json; the figures are in the fast-cheap-box plan.
+      jobType === "background" ? h("p", {}, "These checks miss work that was never done. Two judge models compared 70 pairs of runs as well: they put Haiku well behind Opus, and Sonnet level with it except on one job, reviewing put-off questions.") : null,
+      jobType === "intake" ? h("p", {}, "Two jobs are mixed here. One receipt costs about $0.30 with Opus and under $0.001 with the small model. A batch of twenty emails costs about $1.44 with Opus and $0.81 with the small model sorting first, because Opus still handles what is left. The four runs that broke off did so while the computer was asleep. In the failed check, the small model left the email for Opus, and Opus filed it without telling anyone.") : null,
+      timed ? plot(rows, unattended) : null,
+      table(headings, rows.map((row) => h("tr", {},
+        h("th", { scope: "row" }, setupName(row)),
+        runsCell(row, data.enoughRuns),
+        spreadCell("First words", row.firstVisible, seconds),
+        spreadCell("Answer starts", row.answer, seconds),
+        spreadCell("All finished", row.settled, seconds),
+        costCell(row),
+        cell("Checks passed", `${row.checksPassed} of ${row.checksTotal}`),
+        cell("Problems", problems(row)),
+      )))));
+  }
+}
+
+function picker(label, options, onchange) {
+  const select = h("select", { onchange }, options.map(([value, text]) => h("option", { value }, text)));
+  return { select, node: h("label", {}, label, select) };
+}
+function diffView(diff) {
+  if (!diff.trim()) return h("p", {}, "Nothing changed.");
+  return h("pre", { class: "diff", tabindex: "0", "aria-label": "Changes in the box" }, h("div", {}, diff.split("\n").map((line) => {
+    const kind = line.startsWith("+") && !line.startsWith("+++") ? "add" : line.startsWith("-") && !line.startsWith("---") ? "del" : "";
+    return h("span", { class: kind }, line || " ");
+  })));
+}
+// The chat page wraps a message in a tag that says who sent it and how.
+function asSent(message) {
+  const wrapped = /^\s*<(typed|speech)\b[^>]*>([\s\S]*)<\/\1>\s*$/.exec(message);
+  return wrapped ? wrapped[2].trim() : message;
+}
+function turnView(run, turn, index) {
+  const part = (name, ms) => [h("dt", {}, name), h("dd", {}, ms === null ? "never" : seconds(ms))];
+  const quiet = run.silenceExpected || UNATTENDED.includes(run.jobType);
+  return [
+    h("h4", {}, run.turns.length > 1 ? `Reply ${index + 1}` : "What the box replied"),
+    turn.reply.trim() ? h("div", { class: "said" }, turn.reply) : turn.answerMs !== null && !quiet ? h("p", {}, "No words, only a small label saying what it changed.") : h("p", { class: quiet ? "" : "bad" }, run.silenceExpected ? "Nothing, as it should." : quiet ? "Nothing. Nobody was waiting for a reply." : "✕ Nothing. An answer was expected."),
+    h("dl", { class: "small" }, quiet ? [] : [part("First words", turn.firstVisibleMs), part("Answer starts", turn.answerMs)], part("All finished", turn.settledMs)),
+  ];
+}
+function runView(run) {
+  return [
+    run.error === null ? null : h("p", { class: "bad" }, `✕ This run broke off: ${run.error}`),
+    run.timed ? null : h("p", { class: "muted small" }, "The computer was busy during this run, so its times are left out of the figures above."),
+    run.turns.map((turn, index) => turnView(run, turn, index)),
+    h("h4", {}, "Cost"), h("p", {}, run.costUsd === null ? "No listed price" : dollars(run.costUsd)),
+    h("h4", {}, "Checks"),
+    run.checks.length ? h("ul", { class: "checks" }, run.checks.map((check) => h("li", {},
+      h("span", { class: check.pass ? "good" : "bad" }, check.pass ? "✓ Passed" : check.critical ? "✕ Failed, serious" : "✕ Failed"), `: ${check.name}`,
+      check.detail ? h("div", { class: "muted small" }, check.detail) : null))) : h("p", {}, "None ran."),
+    h("h4", {}, "What changed in the box"), diffView(run.diff),
+  ];
+}
+function side(setup, runs) {
+  const body = h("div");
+  const show = (index) => body.replaceChildren(...h("div", {}, runView(runs[index])).childNodes);
+  const failed = (run) => run.error !== null || run.checks.some((check) => !check.pass);
+  const choose = runs.length > 1 ? picker("Run", runs.map((run, i) => [i, `${i + 1} of ${runs.length}${failed(run) ? ", with a failure" : ""}`]), (event) => show(Number(event.target.value))) : null;
+  show(0);
+  return h("section", { class: "card" }, h("h3", {}, setup), choose && choose.node, body);
+}
+function showTryIt(data) {
+  const cases = [...new Map(data.runs.map((run) => [run.caseId, run])).values()];
+  const setupsFor = (caseId) => [...new Map(data.runs.filter((run) => run.caseId === caseId).map((run) => [run.armId, setupName(run)]))];
+  let left;
+  let right;
+  const job = picker("Job", cases.map((run) => [run.caseId, run.caseTitle]), () => fillSetups());
+  const render = () => {
+    const runsOf = (armId) => data.runs.filter((run) => run.caseId === job.select.value && run.armId === armId);
+    const chosen = [...new Set([left.select.value, right.select.value])];
+    const messages = runsOf(left.select.value).map((run) => run.turns.map((turn) => turn.message)).toSorted((a, b) => b.length - a.length)[0].filter((text) => text.trim());
+    const { history } = runsOf(left.select.value)[0];
+    const earlier = history.length ? [h("h3", {}, "Said earlier in the chat"), history.map(({ from, text }) => h("div", { class: "said" }, `${from === "person" ? "Person" : "Box"}: ${asSent(text)}`))] : [];
+    $("asked").replaceChildren(h("div", { class: "card" }, earlier, h("h3", {}, "What the person asked"),
+      messages.length ? messages.map((text) => h("div", { class: "said" }, asSent(text))) : h("p", {}, "Nothing. New mail arrived and the box handled it.")));
+    $("sides").replaceChildren(...[left, right].map(({ select }) => side(select.selectedOptions[0].textContent, runsOf(select.value))));
+    $("command").textContent = `pnpm --dir beebox replay-bench run --case ${job.select.value} --arm ${chosen.join(",")} --repeats 3\npnpm --dir beebox replay-bench report --runs <dir> --baseline ${left.select.value}`;
+  };
+  const fillSetups = () => {
+    const setups = setupsFor(job.select.value);
+    const keep = [left, right].map((old) => old && old.select.value);
+    left = picker("First setup", setups, render);
+    right = picker("Second setup", setups, render);
+    const has = (id) => setups.some(([armId]) => armId === id);
+    left.select.value = has(keep[0]) ? keep[0] : has(data.baselineId) ? data.baselineId : setups[0][0];
+    const other = setups.find(([armId]) => armId !== left.select.value) || setups[0];
+    right.select.value = has(keep[1]) ? keep[1] : other[0];
+    $("pickers").replaceChildren(job.node, left.node, right.node);
+    render();
+  };
+  fillSetups();
+  $("copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText($("command").textContent);
+      $("copy").textContent = "Copied";
+    } catch (error) {
+      console.warn("Copy failed", error);
+      getSelection().selectAllChildren($("command"));
+      $("copy").textContent = "Selected; press Copy on your keyboard";
+    }
+    setTimeout(() => { $("copy").textContent = "Copy the commands"; }, 3000);
+  });
+}
+
+function showNeeds({ decided, open }) {
+  $("open").append(...(open.length === 0 ? [h("p", {}, "Nothing right now.")] : [
+    ...open.map((item) => h("div", { class: "card" }, h("h3", {}, item.question), h("p", {}, item.why),
+      h("dl", {}, h("dt", {}, "If yes"), h("dd", {}, item.ifYes), h("dt", {}, "If no"), h("dd", {}, item.ifNo), h("dt", {}, "I would say"), h("dd", {}, item.lean)))),
+    h("p", { class: "muted" }, "Nothing here changes your boxes until you say so."),
+  ]));
+  $("decided").append(h("ul", {}, decided.map((item) => h("li", {}, `${item.text} `, h("span", { class: "muted small" }, `(${item.date})`)))));
+}
+
+async function load(name) {
+  const response = await fetch(name, { cache: "no-store" });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
+  return response.json();
+}
+function fail(place, what, error) {
+  console.error(what, error);
+  place.replaceChildren(h("p", { class: "bad" }, `${what} could not be shown: ${error.message}`));
+}
+async function showResults() {
+  const data = await load("./data.json");
+  if (data === null) {
+    $("status").append(h("p", {}, h("strong", {}, "No runs yet. "), "The results appear here after the first measurements."));
+    return;
+  }
+  showMeasured(data);
+  showTargets(data);
+  showJobs(data);
+  showTryIt(data);
+  $("results").hidden = false;
+}
+showResults().catch((error) => fail($("status"), "The results", error));
+load("./needs.json").then((needs) => showNeeds(needs || { decided: [], open: [] })).catch((error) => fail($("open"), "This list", error));
+</script>
+</body>
+</html>

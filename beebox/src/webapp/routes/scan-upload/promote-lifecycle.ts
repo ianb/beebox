@@ -1,6 +1,5 @@
 /**
- * Startup + debounce + sweep wiring for the scan promote worker, in the same
- * shape as `bulk-upload-lifecycle.ts`: a startup pass that recovers whatever
+ * Startup + debounce + sweep wiring for the scan promote worker: a startup pass that recovers whatever
  * the last process left mid-flight, a trigger the PUT route calls, and a slow
  * periodic sweep.
  *

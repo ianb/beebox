@@ -4,7 +4,7 @@
  * Kept out of `connectors.ts` (the set's registry) so a connector member's
  * own dependency can use these types and the `ConnectorFatalError` class
  * without importing the registry itself — a set member may not import its
- * registry (rule 1, plan:file-layout), and `field-test/fake-gmail-gate.ts`
+ * registry (rule 1, plan:file-layout), and `services/fake-mailbox/gate.ts`
  * (imported by `connectors/gmail/connector.ts`) needs `ConnectorFatalError`
  * as a real base class, not just a type, so that edge would otherwise be a
  * genuine circular import (a TDZ `ReferenceError` on the class).
@@ -25,7 +25,7 @@ export interface Connector {
   /**
    * How this connector was triggered. Set by the caller before sync().
    * Included as a "Triggered-By" trailer on commits.
-   * Examples: "bbx wakeup", "bbx wakeup --connector gmail", "bbx finalize"
+   * Examples: "bbx wakeup", "bbx wakeup --connector gmail", "bbx engine finalize"
    */
   triggeredBy?: string;
 

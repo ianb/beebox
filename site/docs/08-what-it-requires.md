@@ -22,7 +22,7 @@ key alone will not work, by design. The documentation does not describe
 running Bee Box against a local model. On a server or other machine with no
 browser to sign in from, a long-lived token created with `claude setup-token`
 (good for about a year) takes the place of the interactive sign-in. A box can optionally run other vendors'
-models on the Claude side instead: GLM models through a Z.ai key, or models the
+models on the Claude side instead: models the
 owner adds through an OpenRouter key (billed per use). Only three OpenRouter
 models are recorded as tested through a full agent turn, and the documentation
 warns that others may fail turns that need tools. A third engine, called pi, is
@@ -38,7 +38,8 @@ server, so the outer boundary is the same as for the other engines
 **Accounts, per connector, all optional.** A Google account, plus signing in
 with it and a one-time setup, for Gmail, Calendar, and Drive; the
 documentation calls that setup the hardest part of installing today. A transcription vendor key (Mistral, OpenAI, or Deepgram) for
-voice. A Cloudflare account for publishing. A git remote if you want the box
+voice; the default for the transcript made after you finish speaking needs an
+OpenAI or OpenRouter key, and other vendors are a setting. A Cloudflare account for publishing. A git remote if you want the box
 pushed off the machine. A place to keep encrypted backups (an SFTP server, an
 S3-compatible bucket, Backblaze B2, or a local directory) if you want them; the
 box makes none until you set one up ([backups](install/backups.md)). Photos and typing need none of

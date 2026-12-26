@@ -43,10 +43,8 @@ current truth.
 - **`docs/architecture/`** — the onboarding narrative series: longform,
   human-facing "what is this thing" writing. Not required reading, not a
   design-rationale reference (that's `docs/design/`).
-- **`docs/doc-graph.md`** / **`docs/doc-graph.html`** — generated
-  cross-reference index and narrative showcase. Regenerate with
-  `pnpm doc-graph` and `pnpm doc-graph-html` in `beebox/` after moving or
-  renaming docs; never hand-edit.
+- **`docs/doc-graph.md`** — generated cross-reference index. Regenerate with
+  `pnpm doc-graph` in `beebox/` after moving or renaming docs; never hand-edit.
 
 ## Enforcement (`pnpm doc-check`)
 
@@ -65,7 +63,7 @@ relative to the doc's directory, its package root, `beebox/`, or the monorepo
 root. Placeholders (`<x>`, `*`, `{}`, `...`), fenced code, gitignored paths,
 and box-facing docs (`docs/box/`) are skipped, and a `:line` suffix is
 ignored. Historical records (implemented and unimplemented plans, reports,
-user-story catalogs, closed issues, `research/`, changelogs) are exempt. A
+closed issues, `research/`, changelogs) are exempt. A
 plan or issue path whose file moved to another lifecycle directory (plans to
 `implemented-plans/`, an issue to `issues/closed/`) is a fixable finding when
 exactly one plan or issue file has its basename; two matches are reported.

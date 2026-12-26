@@ -9,7 +9,7 @@ import { mkdir, writeFile, utimes } from "node:fs/promises";
 import { join } from "node:path";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { compileView, listViews, invalidateView } from "../../../src/webapp/views/compiler/compile.js";
+import { compileView, listViews } from "../../../src/webapp/views/compiler/compile.js";
 import { buildErrorModule } from "../../../src/webapp/views/error-module.js";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
 
@@ -62,16 +62,16 @@ export default function Test() {
   const viewFile = join(viewsDir, "test.tsx");
   const pinned = new Date("2026-01-01T00:00:00Z");
   await utimes(viewFile, pinned, pinned);
-  invalidateView(viewFile);
   const { output: pinnedOutput } = await compileView(viewFile);
   await writeFile(viewFile, source.replace('"hello"', '"HELLO"'));
   await utimes(viewFile, pinned, pinned);
   const { output: output2 } = await compileView(viewFile);
   t.check(output2, pinnedOutput);
 
-  // After invalidation, a fresh compile reads the rewritten source:
+  // A newer mtime misses the cache, so the compile reads the rewritten source:
 
-  invalidateView(viewFile);
+  const later = new Date("2026-01-02T00:00:00Z");
+  await utimes(viewFile, later, later);
   const { output: output3 } = await compileView(viewFile);
   t.check(output3, any(String).includes("HELLO"));
   t.check(output3, not(any(String).includes("hello")));

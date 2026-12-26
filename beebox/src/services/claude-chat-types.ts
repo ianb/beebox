@@ -61,6 +61,12 @@ export interface ChatBackendStartOptions {
   boxRoot?: string | undefined;
   /** Appended to the `claude_code` system-prompt preset. */
   systemPrompt: string;
+  /**
+   * The box's root instructions (`core/agent/box-instructions.ts`), put before
+   * `systemPrompt`. Claude only; absent, Claude Code loads the file itself. The
+   * other backends expand it on their own.
+   */
+  boxInstructions?: string | undefined;
   /** If set, resumes the given SDK session; otherwise a fresh session. */
   resumeSessionId?: string | undefined;
   /**
@@ -82,11 +88,10 @@ export interface ChatBackendStartOptions {
   model?: string | undefined;
   /**
    * The built-in tools available to the session (the SDK's `tools` option).
-   * Omit for the SDK default (all of them). This is availability, not
+   * Omit for a box's usual set (`core/agent/box-session-settings.ts`). This is availability, not
    * permission: `allowedTools` only pre-approves permission prompts, which
    * `bypassPermissions` never raises, so it would not restrict anything. Box
-   * chat sessions leave this unset; the field-test operator sets it so its
-   * "browser only" boundary is enforced by the SDK, not only by instruction.
+   * chat sessions leave this unset; the chat reviewer passes none.
    */
   tools?: string[] | undefined;
   /**
@@ -124,6 +129,19 @@ export interface ChatBackendRun {
   closed: boolean;
 }
 
+/** `detail` says why, for the log. */
+export type CompactionOutcome =
+  | { kind: "compacted"; beforeTokens: number; afterTokens: number | null }
+  | { kind: "not-compacted"; detail: string };
+
+/** One compaction of a resumed session, in a process of its own. */
+export interface ChatCompaction {
+  /** Settles only once the process has exited, so the session is free again. Never rejects. */
+  finished: Promise<CompactionOutcome>;
+  /** End it early. The session is left as it was, or compacted. Idempotent. */
+  stop(): void;
+}
+
 export interface ChatBackend {
   /**
    * True only for the real SDK-backed implementation, whose `start()` spawns a
@@ -152,6 +170,11 @@ export interface ChatBackend {
    * that engine. Optional — fakes have nothing to load.
    */
   load?(engine: AgentEngine | undefined): Promise<void>;
+  /**
+   * Shorten what the model holds of a session no run has open; its transcript
+   * keeps every message. Claude only. Optional — absent means it cannot.
+   */
+  compact?(opts: ChatBackendStartOptions, sessionId: string): ChatCompaction;
   /**
    * Close the held warm slot, if any, and abandon any in-flight warm-up: if a
    * `startup()` is still resolving, its eventual `WarmQuery` must NOT be

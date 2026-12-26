@@ -16,11 +16,13 @@ what went wrong, and what you would do differently, in whatever words you use.
 Cook from the card on a phone propped up in the kitchen.
 
 **What the box does.** The recipe becomes a recipe card whose body uses a small
-set of markup tags: a yield, per-ingredient amounts, steps, substitutions, and
-links to sub-recipes. The recipe view reads those tags, so choosing a different
-serving count rewrites the ingredient amounts, converting units and keeping
-fractions sensible. Substitutions can be written into the card; whether the
-view shows them has not been checked (see below). Recipes are filed together, and a landmark over that
+set of markup tags: a yield, per-ingredient amounts, steps, operations (what is
+done to which ingredients), substitutions, and links to sub-recipes. The recipe
+view reads those tags. You can scale by a fixed step, or say how much of a main
+ingredient you have, and the amounts are rounded to what a kitchen can measure.
+Tap a step when it is done and the next one is highlighted, on every device that
+has the card open. A recipe with operations marked also has a table layout: a
+row for each ingredient and a box for each thing done to them. Recipes are filed together, and a landmark over that
 directory makes the collection something to browse. Remarks that fit no field
 stay on the card as your own words.
 
@@ -29,11 +31,10 @@ the agent does when asked ([recipes](../capabilities/recipes.md) says how).
 [Recipes](../capabilities/recipes.md), [views](../capabilities/views.md),
 [what it requires](../08-what-it-requires.md).
 
-**Where it is still rough.** Ingredient rescaling is verified working; the yield
-line itself does not rescale with it, so a recipe scaled to half still prints its
-original serving count. The substitution markup exists in the card format but has
-not been seen rendering in a checked box, so treat it as written-but-unexercised.
-There is no nutrition calculation, meal planning, or shopping-list generation;
+**Where it is still rough.** The cooking features are new (21 December 2026).
+Amounts written inside a substitution, or in plain prose, do not rescale. Progress
+marks are cleared the next day, and two taps within a few thousandths of a second
+on different devices can lose one. There is no nutrition calculation, meal planning, or shopping-list generation;
 those would be a view or a procedure someone asked for. A photographed recipe
 page goes through the same image handling as any photo, which currently renders
 some rotated photos upside down.

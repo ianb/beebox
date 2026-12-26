@@ -27,6 +27,7 @@ import {
 } from "./format.js";
 import type { SessionEntry } from "../../lib/session.js";
 import { renderEntries, type RenderOptions } from "./render.js";
+import { humanBytes } from "../../../shared/human-bytes.js";
 import { invariant } from "../../../shared/invariant.js";
 
 export interface SinceWindow {
@@ -208,10 +209,6 @@ export async function runListMode(options: {
  */
 export const HUGE_TRANSCRIPT_BYTES = 25 * 1024 * 1024;
 
-function formatMb(bytes: number): string {
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 /**
  * Fail closed on a huge transcript: true when printing may proceed. When the
  * file exceeds {@link HUGE_TRANSCRIPT_BYTES} and `--allow-huge` wasn't given,
@@ -227,8 +224,8 @@ export function transcriptPrintable(options: {
   const { size } = fs.statSync(logPath);
   if (size <= HUGE_TRANSCRIPT_BYTES) return true;
   console.error(
-    `Refusing to print session ${sessionId}: its transcript is ${formatMb(size)} ` +
-      `(threshold ${formatMb(HUGE_TRANSCRIPT_BYTES)}). ` +
+    `Refusing to print session ${sessionId}: its transcript is ${humanBytes(size)} ` +
+      `(threshold ${humanBytes(HUGE_TRANSCRIPT_BYTES)}). ` +
       "Re-run with --allow-huge if you really want a result this size.",
   );
   return false;
@@ -244,8 +241,8 @@ export function sessionEntriesPrintable(options: {
   const bytes = Buffer.byteLength(JSON.stringify(options.entries));
   if (bytes <= HUGE_TRANSCRIPT_BYTES) return true;
   console.error(
-    `Refusing to print session ${options.sessionId}: its readable history is ${formatMb(bytes)} ` +
-      `(threshold ${formatMb(HUGE_TRANSCRIPT_BYTES)}). ` +
+    `Refusing to print session ${options.sessionId}: its readable history is ${humanBytes(bytes)} ` +
+      `(threshold ${humanBytes(HUGE_TRANSCRIPT_BYTES)}). ` +
       "Re-run with --allow-huge if you really want a result this size.",
   );
   return false;

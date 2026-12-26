@@ -30,7 +30,8 @@ phone, not a bolt-on to typing.
   live text on screen is sent only when that pass cannot run or fails, and it is
   marked as live text so the agent knows. If live transcription drops partway
   through, the live text shows […] where words are missing until the
-  better transcript fills them in.
+  better transcript fills them in. By default that transcript comes from
+  OpenAI's GPT Transcribe, and the voice settings menu offers other services.
 - In desktop Chrome, makes the live text in the browser by default when Chrome
   already has its speech download, so that live text needs no key and no
   provider hears the live audio (the recording still goes to the box for the
@@ -41,9 +42,9 @@ phone, not a bolt-on to typing.
   stops responding, the microphone closes and your words stay in the message
   box. The project has not yet checked it with a real voice on a real
   microphone.
-- A narration mode for long, loose voice dumps: the box stays quiet,
-  transcribes, and files what you said rather than chatting back line by
-  line.
+- When you think aloud or dictate at length, the box stays quiet and files
+  what you said rather than chatting back. It answers a question you slip in,
+  and it talks a decision through with you. There is no mode to turn on.
 - A voice memo recorded on the phone becomes an audio card with a transcript
   and a short summary once transcription finishes.
 - A capture session groups a burst of photos and spoken remarks from one
@@ -59,8 +60,10 @@ phone, not a bolt-on to typing.
 - On the phone, speech recognition runs on the device itself. On iOS 26 the
   high-quality pass over the recording can run there too, so the recording is
   not sent to the box for transcription (it still goes to the box when you ask
-  for speakers to be told apart). Speakers are numbered in the order they
-  first speak. A recording sent to the Mistral service (Voxtral) comes back as
+  for speakers to be told apart).
+- You can ask who said what in a recording. The agent can label the speakers
+  with a Mistral, OpenAI, or OpenRouter key. Speakers are numbered in the
+  order they first speak. A recording sent to the Mistral service (Voxtral) comes back as
   one transcript for up to an hour. Microsoft's transcription model, reached
   through OpenRouter, is sent a long recording in 30-minute pieces, and
   OpenAI's models in five-minute pieces; the same person can be named
@@ -75,9 +78,12 @@ phone, not a bolt-on to typing.
 **What it needs**
 
 A transcription vendor key for accurate, high-quality transcription: OpenAI,
-Mistral, Deepgram, or Google (a Gemini key). An OpenRouter key also provides the better transcript of
-a recording, including from Microsoft's model, which has no other route; the
-recording then passes through OpenRouter. A microphone, in the browser or on the phone. The
+Mistral, Deepgram, or Google (a Gemini key). The default transcript made after
+you finish needs an OpenAI or OpenRouter key; with only another vendor's key,
+choose a matching service in the voice settings menu, or browser messages go
+out with the rough live text. An OpenRouter key also reaches Microsoft's model,
+which has no other route. A recording transcribed over OpenRouter passes through
+OpenRouter. A microphone, in the browser or on the phone. The
 iPhone app for on-device speech recognition. A text-to-speech provider for
 spoken replies: OpenAI, or Gemini with a Google Gemini key. On desktop browsers a spoken reply starts
 playing as its first part arrives rather than after the whole clip is made. See
@@ -102,6 +108,6 @@ support.
 [chat.md](chat.md), [phone-capture.md](phone-capture.md),
 [provenance.md](provenance.md),
 [../reference/chat-voice.md](../reference/chat-voice.md),
-[../reference/narration-mode.md](../reference/narration-mode.md),
+[../reference/dictation.md](../reference/dictation.md),
 [../reference/cards/audio.md](../reference/cards/audio.md),
 [../reference/cards/capture-session.md](../reference/cards/capture-session.md)

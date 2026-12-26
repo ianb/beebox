@@ -107,16 +107,6 @@ function isStepRecord(value: unknown): value is SmokeStepRecord {
 const SMOKE_LOG_NAME = "beebox-smoke-log.jsonl";
 
 /**
- * Names the log had before a product rename, still read and never written.
- *
- * The name follows the product, so the 2026-08-30 rename to Bee Box started a
- * new file and left the tier's first week of history in the old one. A report
- * that read only the new file printed the remainder as the whole record
- * (issues/closed/bugs/2026-09-02-smoke-report-lost-its-history-at-the-rename.md).
- */
-const RETIRED_SMOKE_LOG_NAMES = ["callback-smoke-log.jsonl"] as const;
-
-/**
  * The log lives beside the test ledger, in the shared git dir, for the same
  * reasons: every worktree on the machine is answering questions about the same
  * tier, and a worktree cull must not take the history with it. Append-only, so
@@ -124,41 +114,6 @@ const RETIRED_SMOKE_LOG_NAMES = ["callback-smoke-log.jsonl"] as const;
  */
 export function smokeLogPath(gitCommonDir: string): string {
   return `${gitCommonDir}/${SMOKE_LOG_NAME}`;
-}
-
-/**
- * Every file that holds smoke history, retired names first. Readers fold all
- * of them through {@link mergeSmokeLogs}; a missing one is not an error.
- */
-export function smokeLogReadPaths(gitCommonDir: string): string[] {
-  return [
-    ...RETIRED_SMOKE_LOG_NAMES.map((name) => `${gitCommonDir}/${name}`),
-    smokeLogPath(gitCommonDir),
-  ];
-}
-
-/**
- * The runs from several log files as one log, in time order, each run once.
- *
- * A run copied by hand from a retired file into the current one appears in
- * both; it is the same run, so it counts once. Two runs are the same run when
- * they share start time, worktree, branch, and commit. Lines that are not
- * records are dropped here, as {@link summarizeSmokeLog} would drop them.
- */
-export function mergeSmokeLogs(texts: readonly string[]): string[] {
-  const seen = new Set<string>();
-  const runs: { ts: string; line: string }[] = [];
-  for (const text of texts) {
-    for (const line of text.split("\n")) {
-      const record = parseRunRecord(line);
-      if (record === null) continue;
-      const key = JSON.stringify([record.ts, record.worktree, record.branch, record.commit]);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      runs.push({ ts: record.ts, line });
-    }
-  }
-  return runs.toSorted((a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0)).map((run) => run.line);
 }
 
 export interface StepStats {

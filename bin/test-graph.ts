@@ -250,9 +250,8 @@ export async function buildGraphFrom(givenConfig: GraphConfig): Promise<TestGrap
   // importer — not just into `universe`.
   //
   // Adding them to `universe` alone produces the worst possible combination:
-  // `isAccounted` says yes (the path is known), so selection proceeds, while
-  // `implicatedTests` finds no test (no deps set contains it), so it selects
-  // nothing. A change to that file would then run almost nothing while looking
+  // the path looks known, while `implicatedTests` finds no test (no deps set
+  // contains it), so it selects nothing. A change to that file would then run almost nothing while looking
   // fully understood. Ambiguity has to be additive where implication reads it.
   for (const [importerAbs, extras] of internals.extraEdges) {
     const importer = toRepoRel(importerAbs);

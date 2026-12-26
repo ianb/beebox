@@ -6,6 +6,8 @@ issues: []
 ---
 # In-box Commentary Surface for Out-of-Box Files
 
+> **Removed 2026-12-23: the `extfile` card, `GET /api/external`, `externalRoots`, and `core/external/{ref,roots}.ts` are gone. Commentary attaches to in-box cards only. Do not implement the live external-file tracks.**
+
 > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory under the same base name, and `agent-doctest` is now `tap-check/` (`@ianbicking/tap-check`). See `beebox/docs/implemented-plans/retire-doctest.md`.
 
 A Bee Box capability for viewing, selecting, and commenting on files

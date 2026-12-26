@@ -1,26 +1,23 @@
 // # Asset classifier — `annex.largefiles`
 //
 // `ASSET_EXTENSIONS` is the single source of truth for what counts as
-// an asset. It renders into `.gitignore` patterns today and, under git-annex,
-// into an `annex.largefiles` expression deciding what `git add` routes into the
-// annex. See `src/lib/asset-extensions.ts`.
+// an asset. It renders into an `annex.largefiles` expression deciding what
+// `git add` routes into the annex. See `src/lib/asset-extensions.ts`.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import {
   ASSET_EXTENSIONS,
   assetAnnexAttributes,
-  assetGitignorePatterns,
   assetLargefilesExpression,
   BULK_BATCH_ATTACH_PATTERN,
   LEGACY_BULK_BATCH_ATTACH_PATTERN,
   CAPTURE_STAGING_IGNORE_PATTERN,
 } from "../../src/lib/asset-extensions.js";
 
-// Both renderers walk the same list, so an extension can never be ignored but
-// un-annexed (or the reverse) — the drift that let 41 MB `.frozen` pages into box
-// history came from exactly that kind of split:
-void test("Both renderers walk the same list, so an extension can never be ignored but u...", async (t) => {
+// The list of asset extensions, and the largefiles expression rendered from it.
+// An extension missing here goes into git history as bytes:
+void test("The largefiles expression walks the asset extension list", async (t) => {
   t.check(ASSET_EXTENSIONS, [
     "jpg",
     "jpeg",
@@ -64,51 +61,6 @@ void test("Both renderers walk the same list, so an extension can never be ignor
     "ods",
     "odp",
     "epub",
-  ]);
-
-  t.check(assetGitignorePatterns().split("\n"), [
-    "**/*.attach/**/*.jpg",
-    "**/*.attach/**/*.jpeg",
-    "**/*.attach/**/*.png",
-    "**/*.attach/**/*.webp",
-    "**/*.attach/**/*.avif",
-    "**/*.attach/**/*.heic",
-    "**/*.attach/**/*.tif",
-    "**/*.attach/**/*.tiff",
-    "**/*.attach/**/*.gif",
-    "**/*.attach/**/*.webm",
-    "**/*.attach/**/*.mp3",
-    "**/*.attach/**/*.m4a",
-    "**/*.attach/**/*.wav",
-    "**/*.attach/**/*.pdf",
-    "**/*.attach/**/*.mp4",
-    "**/*.attach/**/*.mov",
-    "**/*.attach/**/*.frozen",
-    "**/*.attach/**/*.bin",
-    "**/*.attach/**/*.heif",
-    "**/*.attach/**/*.bmp",
-    "**/*.attach/**/*.ogg",
-    "**/*.attach/**/*.flac",
-    "**/*.attach/**/*.aac",
-    "**/*.attach/**/*.avi",
-    "**/*.attach/**/*.mkv",
-    "**/*.attach/**/*.m4v",
-    "**/*.attach/**/*.zip",
-    "**/*.attach/**/*.gz",
-    "**/*.attach/**/*.tgz",
-    "**/*.attach/**/*.tar",
-    "**/*.attach/**/*.7z",
-    "**/*.attach/**/*.rar",
-    "**/*.attach/**/*.doc",
-    "**/*.attach/**/*.docx",
-    "**/*.attach/**/*.xls",
-    "**/*.attach/**/*.xlsx",
-    "**/*.attach/**/*.ppt",
-    "**/*.attach/**/*.pptx",
-    "**/*.attach/**/*.odt",
-    "**/*.attach/**/*.ods",
-    "**/*.attach/**/*.odp",
-    "**/*.attach/**/*.epub",
   ]);
 
   t.check(assetLargefilesExpression().split(" or "), [
@@ -270,7 +222,7 @@ void test("The third rendering:", async (t) => {
 //
 // The batch lines are the only non-extension entries, and they are what make the
 // batch-local `.gitattributes` (`* annex.largefiles=anything`, written by
-// `core/bulk-upload/prepare.ts`) mean anything: largefiles is only consulted for a
+// bulk upload until its removal) mean anything: largefiles is only consulted for a
 // path the filter-process sees. Without this line a batch's `.zip` and
 // extensionless files commit as raw blobs while its photos annex — verified at
 // 1.5 MB each before it was added. The first line matches a batch's scope,

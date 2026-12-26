@@ -24,7 +24,7 @@ import type { EventBus } from "../../../src/core/event-bus/core.js";
 
 const storeDir = path.join(os.tmpdir(), `bbx-capture-notice-${process.pid}-${Date.now()}`);
 process.env.BBX_PUSH_STORE_DIR = storeDir;
-for (const name of ["BBX_NOTIFY_FAKE", "BBX_PUSH_FAKE"]) delete process.env[name];
+for (const name of ["BBX_NOTIFY_FAKE"]) delete process.env[name];
 
 const SUB = { endpoint: "https://push.example/capture", keys: { p256dh: "p", auth: "a" } };
 const emitted: string[] = [];

@@ -72,7 +72,6 @@ import {
 } from "./failed-page.js";
 import {
   BROWSE_DIR,
-  DEV_NO_HUB,
   IDLE_TIMEOUT_MS,
   KILL_GRACE_MS,
   MAX_WORK_HOLD_MS,
@@ -334,7 +333,6 @@ async function main(): Promise<void> {
     killGraceMs: KILL_GRACE_MS,
     logDir: LOG_DIR,
     browseDir: BROWSE_DIR,
-    devNoHub: DEV_NO_HUB,
     routerPid: process.pid,
     appOrigin: `http://localhost:${ROUTER_PORT}`,
     log,

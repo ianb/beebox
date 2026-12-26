@@ -138,7 +138,7 @@ _content/knowledge/benefits.pdf.card
 void test("A reply that is not a PDF is refused with exit 3 and saves nothing", async (t) => {
   const { root, base, save } = await setup(t, {});
   const run = await save([`${base}/signin.pdf`]);
-  t.check([run.exitCode, run.stdout], [3, `Refused: ${base}/signin.pdf is not a PDF (its type is text/html); it may be a sign-in page. Nothing was saved. If it is a sign-in page, use the box browser: bbx browser open <url>, or bbx browser ask.\n`]);
+  t.check([run.exitCode, run.stdout], [3, `Refused: ${base}/signin.pdf is not a PDF (its type is text/html); it may be a sign-in page. Nothing was saved. If it is a sign-in page, use the box browser: bbx browser open <url>. If the person must sign in, ask them in the chat: the browser skill says how.\n`]);
   t.check(await leftovers(root), []);
 });
 

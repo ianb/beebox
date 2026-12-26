@@ -103,13 +103,13 @@ void test("A card with a unique marker string, a landmark card (with a distincti
   await fs.mkdir(path.join(ctx.b.boxRoot, "_content", "sub"), { recursive: true });
   await fs.writeFile(
     path.join(ctx.b.boxRoot, "_content", "sub", "Landmark.landmark.card"),
-    "---\nnavigation:\n  label: BetaLandmark\n  chat-app:\n    narration: on\n---\n",
+    "---\nnavigation:\n  label: BetaLandmark\n  chat-app:\n    prose: off\n---\n",
   );
   await commitAll(ctx.b.boxRoot, "seed beta marker + landmark");
   const betaHash = execSync("git log -1 --format=%H", { cwd: ctx.b.boxRoot, encoding: "utf-8" }).trim();
 
   // A task-output file for beta, at the exact shape `isTaskOutputPathForBox`
-  // expects (see test/webapp/routes/commands.task-output.test.ts, which owns this surface — this
+  // expects (see test/webapp/routes/api/register.task-output.test.ts, which owns this surface — this
   // file includes one line so it stands as a complete anchor on its own).
   const { encodeProjectDir } = await import("../../src/core/chat/session/transcript-paths.js");
   const tmpRoot = await mkdtemp(join(tmpdir(), "claude-cross-box-probe-"));
@@ -264,7 +264,7 @@ void test("A card with a unique marker string, a landmark card (with a distincti
   // ## 5. `GET /alpha/api/task-output?file=<B's task output>`
   //
   // Full coverage (including the `..`-in-path and symlink-escape variants) lives
-  // in `test/webapp/routes/commands.task-output.test.ts`; one line here keeps
+  // in `test/webapp/routes/api/register.task-output.test.ts`; one line here keeps
   // this file a complete anchor.
 
   const taskOutputRes = await ctx.server.inject({

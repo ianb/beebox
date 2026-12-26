@@ -18,15 +18,13 @@ import { BoxMaintenanceError } from "../../lib/box-maintenance-error.js";
 import { installReloadHandler } from "./supervised-reload.js";
 import * as path from "node:path";
 import type { HubConfig, BoxEntry } from "../config.js";
-import { HubState } from "./state.js";
-import { invariant } from "../../shared/invariant.js";
 import type { Endpoint, EndpointProvider } from "../endpoints.js";
-import { killGroup, killAfterGrace, BOX_KILL_GRACE_MS, waitForExit } from "../child-process-utils.js";
+import { killGroup, killAfterGrace, BOX_KILL_GRACE_MS, waitForExit } from "./child-process-utils.js";
 import { errorMessage } from "../../shared/error-guards.js";
 import { buildChildEnv } from "./child-env.js";
 import { forwardChildOutput } from "./child-output-log.js";
 import { boxHasPendingSchedules } from "./pending-schedules.js";
-import { evaluateLazyIdle, keepSetSlugs, type IdleOutcome } from "./lazy-idle.js";
+import { evaluateLazyIdle, type IdleOutcome } from "./lazy-idle.js";
 // prettier-ignore
 import { MAX_CONSECUTIVE_FAILURES, BASE_BACKOFF_MS, UNHEALTHY_RETRY_MS, retryAfterClosure, retryAfterFailure, unhealthyWarning, type RetryTiming } from "./crash-backoff.js";
 // prettier-ignore
@@ -73,9 +71,6 @@ export interface ManagedBox {
    *  register-then-await" hazard `workstreams-app/src/router/server/listener.ts`'s `ensureRunning` comment
    *  documents for worktrees. Cleared once the launch settles. */
   startPromise: Promise<void> | undefined;
-  /** Lazy mode only. Last time an HTTP request touched this box (WS
-   *  upgrades never count -- see `hub-server.ts`). Drives the idle timer. */
-  lastActivity: number | undefined;
   idleTimer: NodeJS.Timeout | undefined;
   reloadPromise?: Promise<void>;
 }
@@ -95,13 +90,9 @@ export interface SupervisorOptions {
   /** Injectable readiness probe -- real `waitForHttp` (`defaultCheckReady`)
    *  unless a test overrides it. See `CheckReadyFn`. */
   checkReady?: CheckReadyFn;
-  /** Injectable clock (defaults to `Date.now`), shared with `HubState`, so
-   *  tests can drive idle/keep-set ordering deterministically instead of
-   *  waiting out real timers. See `test/hub/supervisor.test.ts`. */
-  now?: () => number;
   /**
    * First crash-loop retry delay, defaulting to {@link BASE_BACKOFF_MS}.
-   * Injectable for the same reason as `now`: a test that drives a launch
+   * Injectable because a test that drives a launch
    * failure has a LIVE retry timer running behind its assertions, and at the
    * production 1s it only has to spend a second anywhere later in the block —
    * one slow `makeTmpBox`, one loaded machine — for the retry to land and
@@ -128,9 +119,7 @@ export class Supervisor implements EndpointProvider {
   private readonly hubSecret: string;
   private readonly spawnChild: SpawnChildFn;
   private readonly checkReady: CheckReadyFn;
-  private readonly now: () => number;
   private readonly retryTiming: RetryTiming;
-  private readonly hubState: HubState;
   private readonly probeWorkHold: (endpoint: Endpoint, hubSecret: string) => Promise<ChildWorkAnswer>;
 
   constructor(options: SupervisorOptions) {
@@ -139,9 +128,7 @@ export class Supervisor implements EndpointProvider {
     this.hubSecret = options.hubSecret;
     this.spawnChild = options.spawnChild ?? defaultSpawnChild;
     this.checkReady = options.checkReady ?? defaultCheckReady;
-    this.now = options.now ?? Date.now;
     this.retryTiming = { baseMs: options.baseBackoffMs ?? BASE_BACKOFF_MS, unhealthyMs: options.unhealthyRetryMs ?? UNHEALTHY_RETRY_MS };
-    this.hubState = new HubState({ configPath: options.config.configPath, now: this.now });
     for (const [slug, entry] of Object.entries(options.config.boxes)) {
       this.boxes.set(slug, {
         slug,
@@ -156,7 +143,6 @@ export class Supervisor implements EndpointProvider {
         restartTimer: undefined,
         expectedExitGeneration: undefined,
         startPromise: undefined,
-        lastActivity: undefined,
         idleTimer: undefined,
       });
     }
@@ -175,7 +161,6 @@ export class Supervisor implements EndpointProvider {
   async startAll(): Promise<void> {
     if (this.config.lazy) {
       for (const box of this.boxes.values()) box.status = "stopped";
-      await this.hubState.load();
       await this.prestartLazy();
       return;
     }
@@ -183,47 +168,18 @@ export class Supervisor implements EndpointProvider {
   }
 
   /**
-   * Lazy-mode boot pre-start, in two independent passes. Recency pass
-   * (`keepRecent > 0`): pre-start the `keepRecent` most-recently-used
-   * configured boxes (by persisted `hub-state.json` recency) so a hub restart
-   * resumes the boxholder's working set rather than everything or nothing
-   * (slugs no longer in the config are skipped; fewer recorded boxes means
-   * fewer started). Schedule pass (always, even `keepRecent: 0`): pre-start any
-   * box holding pending chat schedules so its in-process timers can't be
-   * missed. Launches are awaited like a non-lazy `startAll` -- a failure is
-   * reported via status, never thrown.
+   * Lazy-mode boot pre-start: any box holding pending chat schedules MUST come
+   * up -- its timers live in the box's `bbx serve` process and a missed alarm
+   * is unacceptable. An unresolvable path is warned-and-skipped inside
+   * `boxHasPendingSchedules` (it would fail on demand anyway). `launch` arms
+   * the idle timer, and `evaluateIdle`'s per-cycle check then keeps the box up
+   * until its last schedule fires and the file empties. Launches are awaited
+   * like a non-lazy `startAll` -- a failure is reported via status, never thrown.
    */
   private async prestartLazy(): Promise<void> {
-    // Recency pass (keepRecent > 0): resume the boxholder's working set by
-    // pre-starting the top-`keepRecent` most-recently-used slugs.
-    const ranked = this.hubState.slugsByRecency().filter((slug) => this.boxes.has(slug));
-    const recent = this.config.keepRecent > 0 ? ranked.slice(0, this.config.keepRecent) : [];
-    await Promise.all(recent.map((slug) => this.prestartBox(slug)));
-    // Schedule pass (independent, applies even with keepRecent: 0): any
-    // not-yet-running box whose chat-schedules.json holds an entry MUST come
-    // up -- its timers live in the box's `bbx serve` process and a missed alarm
-    // is unacceptable. Skips boxes the recency pass already started (no
-    // double-start); an unresolvable path is warned-and-skipped inside
-    // `boxHasPendingSchedules` (it would fail on demand anyway). `prestartBox`
-    // arms the idle timer, and `evaluateIdle`'s per-cycle check then keeps the
-    // box up until its last schedule fires and the file empties.
     for (const box of this.boxes.values()) {
-      if (box.status === "running") continue;
-      if (await boxHasPendingSchedules({ slug: box.slug, entryPath: box.entry.path })) await this.prestartBox(box.slug);
+      if (await boxHasPendingSchedules({ slug: box.slug, entryPath: box.entry.path })) await this.launch(box);
     }
-  }
-
-  /** Launch one pre-start box and, if it came up, seed its in-memory recency
-   *  from the persisted value (so the keep-set ordering matches what the last
-   *  hub incarnation saw) and arm its idle timer. */
-  private async prestartBox(slug: string): Promise<void> {
-    const box = this.boxes.get(slug);
-    invariant(box, `prestart slug "${slug}" must be configured (filtered on boxes.has above)`);
-    const persisted = this.hubState.lastActivity(slug);
-    await this.launch(box);
-    if (!this.get(slug)) return; // launch failed -- reported via status
-    box.lastActivity = persisted ?? this.now();
-    this.armIdleTimer(box);
   }
 
   /**
@@ -278,19 +234,15 @@ export class Supervisor implements EndpointProvider {
     return endpoint;
   }
 
-  /** Record a request against a box: refresh its in-memory + persisted
-   *  recency and (re)arm its idle timer. Lazy mode only -- a no-op otherwise,
-   *  since resident boxes never idle-stop. */
+  /** A request against a box restarts its idle timer. Lazy mode only -- a
+   *  no-op otherwise, since resident boxes never idle-stop. */
   private touch(box: ManagedBox): void {
     if (!this.config.lazy) return;
-    box.lastActivity = this.now();
-    this.hubState.record(box.slug);
     this.armIdleTimer(box);
   }
 
-  /** (Re)start a box's idle timer without touching recency -- the timer fires
-   *  into `evaluateIdle`, which either stops the box or keeps it (keep-set)
-   *  and re-arms. */
+  /** (Re)start a box's idle timer -- it fires into `evaluateIdle`, which
+   *  either stops the box or keeps it and re-arms. */
   private armIdleTimer(box: ManagedBox): void {
     if (box.idleTimer) clearTimeout(box.idleTimer);
     box.idleTimer = setTimeout(() => {
@@ -307,7 +259,7 @@ export class Supervisor implements EndpointProvider {
     const box = this.boxes.get(slug);
     if (!box) return "not-running";
     // prettier-ignore
-    return evaluateLazyIdle(box, { keepSet: () => this.keepSetSlugs(), armIdleTimer: () => { this.armIdleTimer(box); }, stopBox: () => this.stopBox(box), askWork: () => this.workHold(slug) });
+    return evaluateLazyIdle(box, { armIdleTimer: () => { this.armIdleTimer(box); }, stopBox: () => this.stopBox(box), askWork: () => this.workHold(slug) });
   }
 
   /** Ask a running box's child whether agent work is running. Injectable through `probeWorkHold`. */
@@ -319,11 +271,6 @@ export class Supervisor implements EndpointProvider {
   /** Every running box's answer, merged for the dev router (`GET /healthz/work`). */
   relayWorkHold(): Promise<WorkHold> {
     return relayWorkHold(Array.from(this.boxes.values()).filter((box) => box.status === "running").map((box) => ({ slug: box.slug, answer: this.workHold(box.slug) })));
-  }
-
-  /** The current keep-set (`./lazy-idle.ts`). Exposed for `evaluateIdle` and its tests. */
-  keepSetSlugs(): string[] {
-    return keepSetSlugs(this.boxes.values(), this.config.keepRecent);
   }
 
   /**
@@ -351,7 +298,6 @@ export class Supervisor implements EndpointProvider {
   /** SIGTERM every live child, SIGKILL any survivor after the grace
    *  period, same discipline as the dev router's teardown. */
   async stopAll(): Promise<void> {
-    if (this.config.lazy) await this.hubState.flush();
     const boxes = Array.from(this.boxes.values());
     for (const box of boxes) {
       if (box.restartTimer) clearTimeout(box.restartTimer);
@@ -441,10 +387,9 @@ export class Supervisor implements EndpointProvider {
       box.lastError = undefined;
       box.lastStart = { at: new Date().toISOString(), spawnMs, readyMs: Math.round(performance.now() - launchStart) };
       // A lazy child can reach "running" through paths that never call
-      // touch() -- a crash-loop backoff retry, or a keepRecent pre-start that
-      // failed once and recovered. Without an idle timer such a box would sit
-      // resident forever, outside both idle-stop and the keep-set. Arm it
-      // here unconditionally; callers that do touch() just re-arm.
+      // touch() -- a crash-loop backoff retry, or a boot pre-start. Without an
+      // idle timer such a box would sit resident forever. Arm it here
+      // unconditionally; callers that do touch() just re-arm.
       if (this.config.lazy) this.armIdleTimer(box);
     } catch (e) {
       if (box.generation !== generation) return; // superseded mid-startup

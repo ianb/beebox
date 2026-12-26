@@ -2,9 +2,8 @@
  * Ask a question about an audio recording using a model that can actually
  * listen — Claude has no audio input modality, so anything beyond
  * transcription (pronunciation critique, tone, language identification,
- * "what's that sound?") goes through Gemini, which the box already uses
- * for image analysis (`bbx scan-import`'s Gemini pass, and the chat agent's
- * own image-analysis subagents on captures).
+ * "what's that sound?") goes through Gemini, which takes audio
+ * directly.
  *
  * Consumed by `bbx chat ask-about-audio`, which pairs this with the
  * last-audio browser loopback (chat-last-audio-routes.ts).

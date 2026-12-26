@@ -1,0 +1,49 @@
+{
+  "decided": [
+    {
+      "date": "2026-12-25",
+      "text": "Older chats from two of your boxes may be replayed, on copies of those boxes."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "A separate agent sets aside the last 30 days and a third of the knowledge checks for a final test. The agents making the changes see only the scores."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "Test runs may use up to 10% of one week's Claude plan allowance. Use before that day's reset does not count."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "Claude and Codex models, and models reached through OpenRouter, may see older chats from those two boxes."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "Chats stay on Opus."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "Background jobs that name no model may run on Sonnet."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "Routine mail may be filed by the small model. It is tried on one box first."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "These changes may be merged and go live on your boxes."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "A box with a Claude or Codex subscription leans on it as much as possible. Pay-as-you-go models are for people without one. The dollar figures on this page are API list prices, not what a subscriber pays."
+    },
+    {
+      "date": "2026-12-26",
+      "text": "The small model files routine mail on one box that syncs Gmail, as a trial. Everything unclear still goes to the main agent."
+    },
+    {
+      "date": "2026-12-26",
+      "text": "This page, with its made-up jobs and their dollar figures, may become public."
+    }
+  ],
+  "open": []
+}

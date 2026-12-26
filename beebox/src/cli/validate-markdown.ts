@@ -116,7 +116,7 @@ export async function boxWideLinkWarnings(boxRoot: string): Promise<string | nul
   return (
     `${formatMarkdownResults(summary)}\n\n` +
     `${summary.totalErrors} broken internal link(s) in ${summary.filesWithErrors} ${fileWord} ` +
-    "(warning — not blocking the commit; fix with `bbx mv` or by correcting the link)"
+    "(warning — not blocking the commit; `bbx relink` fixes the ones whose target moved; correct the rest)"
   );
 }
 

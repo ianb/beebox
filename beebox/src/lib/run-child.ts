@@ -1,7 +1,7 @@
 /**
  * Spawn a child process, collect its combined stdout+stderr, and resolve when
  * it closes. The shared shape behind the CLI-subprocess spawns that don't need
- * exec-with-timeout's machinery (`bbx wakeup`/`bbx finalize` from the reactor,
+ * exec-with-timeout's machinery (`bbx wakeup`/`bbx engine finalize` from the reactor,
  * the webapp wakeup command, the `bbx upgrade` step runner). Callers keep their
  * own error/return conventions on top: this only owns spawn → buffer → close.
  *

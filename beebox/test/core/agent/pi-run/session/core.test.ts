@@ -53,9 +53,7 @@ async function piBox(t: Test): Promise<TmpBox> {
 }
 
 async function open(options: Partial<PiSessionOptions> & { boxRoot: string }) {
-  const opened = await openPiSession({ model: MODEL, purpose: "test", ...options }, { createRuntime });
-  if (opened.kind !== "session") throw new Error("expected a session");
-  return opened;
+  return await openPiSession({ model: MODEL, purpose: "test", ...options }, { createRuntime });
 }
 
 function guidance(prompt: string) {
@@ -99,8 +97,8 @@ void test("a box-written auth.json command does not run", async (t) => {
   await mkdir(join(box.root, ".beebox/pi/agent"), { recursive: true });
   await writeFile(join(box.root, ".beebox/pi/agent/auth.json"), JSON.stringify({ anthropic: command, openai: command, openrouter: command }));
   const opened = await openPiSession({ boxRoot: box.root, model: catalogModel, purpose: "test" });
-  if (opened.kind === "session") opened.session.dispose();
-  t.check({ opened: opened.kind, ran: await access(sentinel).then(() => true, () => false) }, { opened: "session", ran: false });
+  opened.session.dispose();
+  t.check(await access(sentinel).then(() => true, () => false), false);
 });
 
 // `[]` is a prompt-only pass; grep and find are never offered, because pi
@@ -135,14 +133,7 @@ void test("the shell sees each box's own environment and not the server's", asyn
   t.check(await shellOutput(second), [{ type: "text", text: `secret=none token=${getOrCreateAgentToken(second.root)} add=added\n` }]);
 });
 
-void test("a dry run reads no key and writes no state; a resume reopens the session by id", async (t) => {
-  const box = await makeTmpBox();
-  t.teardown(() => box.cleanup());
-  t.check(await openPiSession({ boxRoot: box.root, model: MODEL, purpose: "test", dryRun: true, tools: [] }), {
-    kind: "dry-run", model: MODEL, tools: [],
-  });
-  t.check(await box.list(".beebox/pi"), "");
-
+void test("a resume reopens the session by id", async (t) => {
   const piHome = await piBox(t);
   const first = await open({ boxRoot: piHome.root });
   faux.setResponses([fauxAssistantMessage("first answer")]);

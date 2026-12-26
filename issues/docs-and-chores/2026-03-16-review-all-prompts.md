@@ -1,43 +1,20 @@
 ---
-title: "Review all prompts (using the prompt viewer)"
+title: "Review all prompts"
 workstream: unknown
 area: beebox
 ---
 
-The tooling for this now exists; what remains is the actual review, which is
-mostly Ian's judgment work: read the prompts, decide what's redundant, stale,
-or mis-placed, and comment.
+Read the prompts an agent receives, decide what is redundant, stale, or
+misplaced, and comment. This is mostly the boxholder's judgment work.
 
-**The tool** (built 2026-07, worktree `prompt-viewer`): the browser page at
-`/main/dev/prompts/` shows every prompt in the system — the static inventory
-(system prompts, subagent prompts, all schema instructions, connector rules,
-procedure templates) plus the *assembled* chat / chat-thread / reactor context
-stacks as an agent actually receives them, with word/token counts per layer.
-Regenerate the data with `pnpm prompt-viewer` in `beebox/` (reads
-`~/src/boxes/test1`; `docs/development/maintenance.md` has the details). Every fragment has
-a stable kebab-case name (`chat-system-prompt`, `schema-memo`,
-`reactor/claude-md`, …) — **cite prompts by these names when commenting**, so
-review notes are unambiguous and greppable.
+`pnpm agent-context <situation> --box <box>` in `beebox/` prints one assembled
+stack (chat or reactor), layer by layer, with word counts.
+[The review procedure](../../beebox/docs/prompts/review.md) says where an
+instruction should live and what to trim.
 
-**The review itself:**
+Known at filing time: `schema-gdoc` and `schema-gsheet` share restated guidance,
+and several smaller passages repeat across prompts. Chat carried about 9.8k words
+always loaded (2026-07-12).
 
-- Read the three assembled stacks end-to-end, the way an agent does —
-  [prompt-surface-review.md](../../beebox/docs/prompts/review.md)
-  is the procedure for acting on findings (where an instruction should live,
-  what to trim).
-- Triage the duplication findings on the page. Known real signal at filing
-  time: `schema-gdoc` ↔ `schema-gsheet` share restated guidance; several
-  smaller cross-prompt boilerplate overlaps. Findings pairing an inventory
-  entry with its own assembled layer (e.g. `chat-system-prompt` ↔
-  `chat/system`) are expected containment, not duplication.
-- Sanity-check the always-loaded budget: at filing time chat carries ~9.8k
-  words (~16.7k est. tokens) always-loaded. Is that spent well?
-- The size ledger (`dev/prompts/size-ledger.jsonl`) accumulates a point per
-  real change — rerun `pnpm prompt-viewer` after prompt changes so growth
-  stays visible; the page charts it once there are ≥2 points.
-
-Output of the review: comments/decisions per named fragment, then edits (via
-the prompt-surface-review workflow / normal prompt-editing flow) and a fresh
-ledger point.
-
-Re-reviewed 2026-10-30: the review has not happened, and the size ledger still holds a single point from 2026-07-12, so the rerun-after-prompt-changes habit is not being followed either.
+2026-12-23: the browser page and report that listed every prompt were removed
+unused, so this now works from `pnpm agent-context`.

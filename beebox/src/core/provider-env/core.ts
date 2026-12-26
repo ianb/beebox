@@ -1,7 +1,7 @@
 /**
  * The one seam that decides what a claude-engine run's child env needs for
- * its model's provider — first-party (only the box's telemetry choice), GLM
- * (Z.ai's endpoint and the `glm` key), or an owner-added OpenRouter model. Every spawn path calls it:
+ * its model's provider — first-party (only the box's telemetry choice) or an
+ * owner-added OpenRouter model. Every spawn path calls it:
  * chat start, prewarm, thread start, batch runs, and both preflights. A
  * refusal throws {@link ProviderSetupError} before any subprocess exists, and
  * nothing here ever falls back to a subscription model — quietly changing who
@@ -11,7 +11,6 @@
 import { assertNever } from "../../shared/invariant.js";
 import { isThirdPartyModel, providerOf, type AgentEngine } from "../../shared/agent-models.js";
 import { loadClaudeCodeTelemetry } from "../box/config.js";
-import { glmEnvAdditions, resolveGlmKeyOrThrow } from "../glm-key.js";
 import { claudeOauthTokenEnv } from "../claude-oauth-token.js";
 import { openRouterChatAdditions } from "./openrouter-chat.js";
 import { ProviderSetupError } from "../provider-setup-error.js";
@@ -116,8 +115,6 @@ async function endpointFor(params: { boxRoot: string; model: string; purpose: st
     case "anthropic":
     case "openai":
       return null;
-    case "glm":
-      return { ...glmEnvAdditions(await resolveGlmKeyOrThrow(params.boxRoot, { purpose: params.purpose })) };
     case "openrouter":
       return openRouterChatAdditions(params);
     default:

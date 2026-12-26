@@ -121,7 +121,6 @@ export function extractFileAttachments(text: string): FileAttachmentRef[] {
 const MESSAGE_ID_WRAPPER_RE = /^\s*<speech\b[^>]*\bmessage-id="([^"]*)"/;
 const SPEECH_WRAPPER_RE = /^\s*<speech\b([^>]*)>/;
 const STT_ATTR_RE = /\bstt="([^"]*)"/;
-const STT_SERVICE_ATTR_RE = /\bstt-service="([^"]*)"/;
 // Legacy fallback marker, before `stt="live"` (plan:hq-always).
 // `pending` predates the removal of late correction and reads the same.
 const HQ_ATTR_RE = /\bhq="(?:pending|failed)"/;
@@ -140,28 +139,6 @@ function speechWrapperAttrs(entry: SessionEntry): string | undefined {
 export function isLiveTranscriptMessage(entry: SessionEntry): boolean {
   const attrs = speechWrapperAttrs(entry) ?? "";
   return attrs.match(STT_ATTR_RE)?.[1] === "live" || HQ_ATTR_RE.test(attrs);
-}
-
-export interface TranscriptionProvenance {
-  kind: "hq" | "realtime";
-  service?: string;
-}
-
-/**
- * Durable transcription provenance stamped on the message's speech wrapper.
- * Current messages: `stt="live"` is live text, and HQ text carries only
- * `stt-service`. Older ones: `stt="hq"` (HQ), `stt="deepgram"` (live).
- */
-export function resolveTranscriptionProvenance(entry: SessionEntry): TranscriptionProvenance | null {
-  const attrs = speechWrapperAttrs(entry);
-  if (attrs === undefined) return null;
-  const stt = attrs.match(STT_ATTR_RE)?.[1];
-  const service = attrs.match(STT_SERVICE_ATTR_RE)?.[1];
-  if (stt === "hq" || (stt === undefined && service !== undefined)) {
-    return service ? { kind: "hq", service } : { kind: "hq" };
-  }
-  if (stt === "live") return { kind: "realtime" };
-  return stt === "deepgram" ? { kind: "realtime", service: "deepgram" } : null;
 }
 
 /**

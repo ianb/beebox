@@ -1,16 +1,16 @@
-// # Remembering the sidecar's open documents (`sidecar-tabs-storage.ts`)
+// # Reading a stored tab strip (`sidecar-tabs-storage.ts`)
 //
-// The strip is written to `sessionStorage` and read back on the next render of
-// the same browser tab. By then it is untrusted input — a previous bundle wrote
-// it, or someone edited it — so it is parsed rather than trusted, and one bad
+// The strip is read from `sessionStorage`, where it is untrusted input — an
+// earlier bundle wrote it, or someone edited it — so it is parsed rather than trusted, and one bad
 // entry is dropped on its own instead of taking the strip with it.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { consoleLines } from "../../../../../../test/helpers/console-lines.js";
 import { jsonParseMessage } from "../../../helpers/json-parse-error.js";
-import { is } from "@ianbicking/tap-check/check";
-import { serializeSidecarState, parseSidecarState, sidecarTabsKey, selectSidecarSession, persistSidecarTransition, loadSidecarState, saveSidecarState } from "../../../../src/components/chat/workspace/sidecar-tabs-storage.js";
+import { parseSidecarState, sidecarTabsKey } from "../../../../src/components/chat/workspace/sidecar-tabs-storage.js";
+import type { SidecarState } from "../../../../src/components/chat/sidecar-tabs.js";
+import { serializeViewUrl } from "../../../../src/lib/view-url.js";
 
 function target(path: string) {
   return { path, viewer: null, params: {}, viewState: null };
@@ -36,26 +36,26 @@ void test("Two conversations in two browser tabs must not fight over one slot, a
   t.check(sidecarTabsKey({ boxSlug: undefined, sessionInput: "new" }), "bbx:sidecar-tabs:default:new");
 });
 
-// ## A strip survives the round trip, pins and all
+// ## A stored strip reads back, pins and all
 //
 // The target is stored as the same `view:` string the `?card=` param carries —
 // one serialization of a `ViewTarget`, not two.
 void test("The target is stored as the same view: string the ?card= param carries — one...", async (t) => {
-  const back = parseSidecarState(serializeSidecarState(strip))!;
-  t.check(back, strip);
+  const stored = (state: SidecarState) => JSON.stringify({
+    v: 1,
+    activePath: state.activePath,
+    tabs: state.tabs.map((tab) => ({ url: serializeViewUrl(tab.target), label: tab.label, pinned: tab.pinned, lastActiveAt: tab.lastActiveAt })),
+  });
+  t.check(parseSidecarState(stored(strip)), strip);
 
   // A viewer and its params ride along, so a reload does not silently switch which
   // lens a document was open in.
 
-  const withViewer = serializeSidecarState({
+  const withViewer = {
     tabs: [{ target: { path: "_content/Data.card", viewer: "sheet", params: { tab: "2" }, viewState: null }, label: "Data", pinned: false, lastActiveAt: 1 }],
     activePath: "_content/Data.card",
-  });
-  const parsed = parseSidecarState(withViewer)!;
-  t.check(parsed, {
-    tabs: [{ target: { path: "_content/Data.card", viewer: "sheet", params: { tab: "2" }, viewState: null }, label: "Data", pinned: false, lastActiveAt: 1 }],
-    activePath: "_content/Data.card",
-  });
+  };
+  t.check(parseSidecarState(stored(withViewer)), withViewer);
 });
 
 // ## Nothing stored, or nothing usable, is not an error
@@ -109,7 +109,7 @@ void test("An entry with no url, or a url that parses to no path, is the case a 
 
 // ## The same path twice collapses to one tab
 //
-// One tab per path is an invariant the reducer and the React keys both rely on.
+// One tab per path is an invariant the workspace and the React keys both rely on.
 // A double-written or hand-edited store must not be able to produce two tabs that
 // act as one.
 void test("One tab per path is an invariant the reducer and the React keys both rely on.", async (t) => {
@@ -139,45 +139,5 @@ void test("Otherwise the pane would restore a strip and render nothing in it.", 
   t.check(orphaned, {
     tabs: [{ target: target("_content/Here.card"), label: "Here", pinned: false, lastActiveAt: 1 }],
     activePath: "_content/Here.card",
-  });
-});
-
-// ## Explicit conversation changes restore; assignment only renames
-void test("Explicit conversation changes restore; assignment only renames", async (t) => {
-  t.teardown(async () => {
-    try {
-      if (previousStorage === undefined) Reflect.deleteProperty(globalThis, "sessionStorage");
-      else Object.defineProperty(globalThis, "sessionStorage", previousStorage);
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  const previousStorage = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");
-  const values = new Map<string, string>();
-  Object.defineProperty(globalThis, "sessionStorage", { configurable: true, value: {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-    removeItem: (key: string) => values.delete(key),
-  } });
-  const kitchen = { storageKey: "kitchen", logicalKey: "kitchen", panel: strip };
-  const gardenStrip = { ...strip, activePath: "_content/Kept.card" };
-  saveSidecarState("garden", gardenStrip);
-  const garden = selectSidecarSession(kitchen, { storageKey: "garden", logicalKey: "garden" });
-  persistSidecarTransition(kitchen, garden);
-  const returned = selectSidecarSession(garden, kitchen);
-  t.check({ garden: garden.panel, kitchen: returned.panel, kitchenStored: loadSidecarState("kitchen") }, {
-    garden: gardenStrip,
-    kitchen: strip,
-    kitchenStored: strip,
-  });
-
-  const provisional = { storageKey: "start-one", logicalKey: "logical-one", panel: strip };
-  const assigned = selectSidecarSession(provisional, { storageKey: "assigned-one", logicalKey: "logical-one" });
-  persistSidecarTransition(provisional, assigned);
-  t.check(assigned.panel, is(strip));
-  t.check({ panel: assigned.panel, oldStored: loadSidecarState("start-one"), newStored: loadSidecarState("assigned-one") }, {
-    panel: strip,
-    oldStored: null,
-    newStored: strip,
   });
 });

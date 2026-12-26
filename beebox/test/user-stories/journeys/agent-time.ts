@@ -12,7 +12,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 import { isRecord } from "../../../src/shared/is-record.ts";
-import { parseJsonLine } from "../../../src/scripts/user-stories/json-io.ts";
+import { parseJsonLine } from "./json-io.ts";
 
 /** One Claude chat turn, with the hub's own clock where the hub log has it. */
 export interface TurnDetail {

@@ -139,7 +139,7 @@ writes the input manifest last (so a partial build never masks staleness).
   card. `cards/fisheye.site-page.card` and `cards/walkthrough.site-page.card`
   are the unlisted prototype pages.
 - `nuggets/<slug>.md` — committed excerpts of repo content: frontmatter `source`
-  (repo-relative, restricted to `issues/`, `callback-box/docs/`, `research/`,
+  (repo-relative, restricted to `issues/`, `beebox/docs/`, `research/`,
   root `README.md`), `span` (a verbatim excerpt of that source), and
   `status: proposed | reinterpreted | excerpt`; the body is the publishable text
   (empty only for `excerpt`, where the span is the content).

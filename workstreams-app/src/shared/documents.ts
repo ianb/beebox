@@ -292,18 +292,9 @@ export const recentFeedSchema = z.object({
   truncated: z.boolean(),
 });
 
-/** One workstream's changed paths, for the `?workstream=` filter. */
-export const workstreamChangesSchema = z.object({
-  workstream: z.string(),
-  paths: z.array(z.string()),
-  /** Set when this workstream's diff could not be read at all. */
-  problem: z.string().nullable(),
-});
-
 export type DocumentKind = z.infer<typeof documentKindSchema>;
 export type DirectoryEntry = z.infer<typeof directoryEntrySchema>;
 export type BrowsedDocument = z.infer<typeof documentSchema>;
-export type WorkstreamChangedFiles = z.infer<typeof workstreamChangesSchema>;
 export type IndexedPath = z.infer<typeof indexedPathSchema>;
 export type PathIndex = z.infer<typeof pathIndexSchema>;
 export type RecentFile = z.infer<typeof recentFileSchema>;

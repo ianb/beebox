@@ -1,0 +1,9 @@
+---
+title: Errands for later
+---
+Nothing here is urgent. Move a line to this week's list when it is time.
+
+- {% todo %}Get the kitchen knives sharpened{% /todo %}
+- {% todo %}Take the old paint tins to the Ashfield depot{% /todo %}
+- {% todo %}Replace the bulb in the hall cupboard{% /todo %}
+- {% todo %}Buy a longer hose for the garden{% /todo %}

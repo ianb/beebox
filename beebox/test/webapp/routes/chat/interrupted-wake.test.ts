@@ -59,7 +59,7 @@ void test("An interrupted chat wakes once, with the note in its snapshot", async
   await passing;
   t.check({ resumed: backend.runs[0]?.startOptions.resumeSessionId, sent: backend.runs[0]?.sent, note: await notes(box), log: JSON.parse(await box.read(".beebox/chat-wakes.json")) }, {
     resumed: SESSION,
-    sent: [[{ type: "text", text: str`<chat-app narration="off" prose="on" local-time="${any(String)}">
+    sent: [[{ type: "text", text: str`<chat-app prose="on" local-time="${any(String)}">
 <run-ended at="2026-11-02T20:00:00.000Z" cause="box maintenance (deployment)">
 Your previous run ended at 2026-11-02T20:00:00.000Z while 1 background task was still running, because box maintenance (deployment). They did not finish; restart any that are still needed.
 - collect sources

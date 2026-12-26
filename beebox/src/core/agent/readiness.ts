@@ -18,10 +18,9 @@
 
 import { AUTH_PROBE_INCONCLUSIVE, CLI_MISSING, type ClaudeCliService } from "../../services/claude-cli.js";
 import type { CodexAuthStatus, CodexCliService } from "../../services/codex-cli/core.js";
-import { isThirdPartyModel, providerOf } from "../../shared/agent-models.js";
+import { isThirdPartyModel } from "../../shared/agent-models.js";
 import { assertNever } from "../../shared/invariant.js";
 import { loadAddedModels, loadAgentEngine, loadBoxModel } from "../box/config.js";
-import { glmKeyUsable } from "../glm-key.js";
 import { resolveBoxModelForEngine } from "../model-policy.js";
 import { openRouterKeyUsable } from "../openrouter.js";
 
@@ -101,7 +100,6 @@ async function defaultState(boxRoot: string, states: Record<"claude" | "codex" |
   }
   const model = await loadBoxModel(boxRoot);
   if (!isThirdPartyModel(model)) return { state: states.claude };
-  if (providerOf(model) === "glm") return { state: (await glmKeyUsable(boxRoot)) ? "ready" : "not-ready" };
   const added = await loadAddedModels(boxRoot);
   return { state: added.some((m) => m.id === model) ? states.openrouter : "not-ready" };
 }
@@ -154,8 +152,7 @@ export async function checkAgentReadiness(boxRoot: string, services: ReadinessSe
   const states = { claude, codex, openrouter };
   const { state, pi } = await defaultState(boxRoot, states);
   const defaultReady = usable(state);
-  // A runnable default counts even when it is none of the three (a GLM
-  // model with its key).
+  // A runnable default always counts.
   const anyReady = usable(claude) || usable(codex) || openrouter === "ready" || defaultReady;
   return { ...states, anyReady, defaultReady, ...(pi === undefined ? {} : { pi }) };
 }

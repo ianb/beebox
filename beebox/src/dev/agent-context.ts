@@ -13,9 +13,6 @@
  * `guide` prints the agent guide rendered from the box's current inputs
  * (read-only); `--annotated` keeps `guide.md`'s header and rules comments,
  * to read each passage beside the ledger rows it cites (docs/agent-guide.md).
- *
- * How to use this for prompt review: see the bbx-prompt-review skill
- * (monorepo .claude/skills/bbx-prompt-review/SKILL.md).
  */
 
 import { writeFile } from "node:fs/promises";

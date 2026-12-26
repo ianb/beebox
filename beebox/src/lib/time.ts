@@ -1,55 +1,23 @@
 /**
- * Stubbable time utility for scenario testing.
+ * Stubbable time utility for testing.
  *
  * Resolution order:
  * 1. BBX_TIME environment variable (ISO string)
- * 2. stubs.yaml in parent directory of boxRoot (for scenario boxes)
- * 3. Real Date.now(), plus the box clock offset when one applies: a journey
+ * 2. Real Date.now(), plus the box clock offset when one applies: a journey
  *    walk fixture (lib/box-fixture.ts) with `.beebox/clock-offset.json`
  *    (plan:walk-simulated-time, Track 1).
  */
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { parseYaml } from "./read-yaml.js";
 import { z } from "zod";
 import { errnoCode } from "../shared/error-guards.js";
 import { isWalkFixture } from "./box-fixture.js";
 
-const stubsTimeSchema = z.object({ time: z.string().optional() });
-type StubsTime = z.infer<typeof stubsTimeSchema>;
-
-const stubsCache = new Map<string, StubsTime | null>();
-
-function loadParentStubs(boxRoot: string): StubsTime | null {
-  const cached = stubsCache.get(boxRoot);
-  if (cached !== undefined) {
-    return cached;
-  }
-
-  const stubsPath = path.join(boxRoot, "../stubs.yaml");
-  try {
-    const content = fs.readFileSync(stubsPath, "utf-8");
-    const result = stubsTimeSchema.safeParse(parseYaml(content));
-    const parsed = result.success ? result.data : null;
-    stubsCache.set(boxRoot, parsed);
-    return parsed;
-  } catch (e) {
-    // No stubs.yaml in most boxes (it's a scenario-test fixture); a missing
-    // file is the normal case and stays silent. A present-but-malformed file
-    // (or any non-ENOENT error) is worth surfacing before falling back.
-    if (!(e instanceof Error && "code" in e && e.code === "ENOENT")) {
-      console.warn("Could not load parent stubs.yaml, using real time:", e);
-    }
-    stubsCache.set(boxRoot, null);
-    return null;
-  }
-}
-
 /**
  * Get the current time, respecting test stubs.
  *
- * @param boxRoot - Box root directory (optional; needed for stubs.yaml lookup)
+ * @param boxRoot - Box root directory (optional; needed for the walk-fixture clock offset)
  */
 export function getBoxTime(boxRoot?: string): Date {
   // 1. BBX_TIME env var takes priority
@@ -58,15 +26,7 @@ export function getBoxTime(boxRoot?: string): Date {
     return new Date(envTime);
   }
 
-  // 2. Parent stubs.yaml
-  if (boxRoot) {
-    const stubs = loadParentStubs(boxRoot);
-    if (stubs?.time) {
-      return new Date(stubs.time);
-    }
-  }
-
-  // 3. Real time, shifted on a walk fixture with a clock offset
+  // 2. Real time, shifted on a walk fixture with a clock offset
   const offsetMs = boxRoot === undefined ? 0 : appliedOffsetMs(boxRoot);
   return new Date(Date.now() + offsetMs);
 }
@@ -136,9 +96,8 @@ export function getBoxTimeISO(boxRoot?: string): string {
 }
 
 /**
- * Clear the stubs cache (for testing).
+ * Clear the clock offset cache (for testing).
  */
 export function clearTimeCache(): void {
-  stubsCache.clear();
   offsetCache.clear();
 }

@@ -22,7 +22,7 @@ import { cardFields, parseCardText, serializeCardText } from "../../card-io.js";
 import { createCardSchemaMap } from "../../../schemas.js";
 import { type AudioFields, AudioSchema } from "../../../schemas/audio.js";
 import { transcribeAudio } from "../../transcription/dispatch/core.js";
-import { transcriptionErrorFields } from "../../preactions/transcribe.js";
+import { transcriptionErrorFields } from "../../transcription/error-fields.js";
 import { getBoxTimeISO } from "../../../lib/time.js";
 import { attachDirFor, resolveAttachRef } from "../../../shared/attach-path.js";
 
@@ -114,7 +114,7 @@ export async function transcribeCaptureClips(opts: {
         boxRoot,
       });
       // `wordTimestamps: true` is requested above, but not every service
-      // honors it (e.g. whisper-llm variants never return word timing) — the
+      // honors it (a service may return none for a clip) — the
       // return type reflects that reality with `words` genuinely optional
       // rather than asserting it away.
       const words = "words" in result ? result.words : undefined;

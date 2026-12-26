@@ -5,8 +5,8 @@
  * token: `[image#1]`, `[file#2]`, `[selection#3]`. The token is what lets a
  * photo sit mid-sentence instead of being appended in an arbitrary order, and
  * it is the join between the two halves of a composition — the text and the
- * attachment list — which are stored separately and edited by four different
- * writers (the Add-files menu, paste, the bulk-upload fold, draft restoration).
+ * attachment list — which are stored separately and edited by three different
+ * writers (the Add-files menu, paste, draft restoration).
  *
  * **Write the current form; read both.** The `#` was added 2026-08-25 (it makes
  * a token easier to pick out of a sentence and to edit around). Everything that

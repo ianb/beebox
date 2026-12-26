@@ -22,7 +22,6 @@ import { errnoCode } from "../../../../shared/error-guards.js";
 import { isTaskOutputPathForBox } from "../../../../core/chat/session/transcript-paths.js";
 import { loadHistoryEntries } from "../../../../core/chat/session/history.js";
 import { registerApiAdapterRoutes } from "./adapters.js";
-import { registerApiExternalRoute } from "./external.js";
 import { registerApiImageRoutes } from "./image.js";
 import { registerApiImagesRoutes } from "./images.js";
 import { registerApiSessionMediaRoutes } from "./session-media.js";
@@ -33,14 +32,13 @@ import { registerApiSessionMediaRoutes } from "./session-media.js";
 interface RegisterApiRoutesOptions {
   boxRoot: string;
   eventBus: EventBus;
-  devSurfaces: boolean;
 }
 
 export async function registerApiRoutes(
   server: FastifyInstance,
   options: RegisterApiRoutesOptions,
 ): Promise<void> {
-  const { boxRoot, eventBus, devSurfaces } = options;
+  const { boxRoot, eventBus } = options;
   // Cheap lifecycle signal for a visible browser tab. This route deliberately
   // lives inside the box scope: reaching it through a lazy hub starts the box
   // child (or refreshes its idle timer) without running the full health checks
@@ -77,13 +75,6 @@ export async function registerApiRoutes(
   // /api/session-media/* — one inline chat photo, read back out of the
   // transcript line the history path stripped it from.
   registerApiSessionMediaRoutes({ server, boxRoot });
-
-  // /api/external — explicit local-development wrapper for the commentary
-  // surface; reads allowlisted files OUTSIDE the box root. Omission is safe:
-  // production callers never enable development surfaces.
-  if (devSurfaces) {
-    registerApiExternalRoute({ server, boxRoot });
-  }
 
   // GET /api/task-output - Read a background task output file
   server.get<{ Querystring: { file?: string } }>(

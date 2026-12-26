@@ -32,11 +32,6 @@ export type NativeEmissionParseResult =
   | { ok: true; emission: Emission; binding?: SendBinding; bindingRevision?: number }
   | { ok: false; emissionId: string | null; reason: string };
 
-export function nativeEmissionFromDetail(detail: unknown): Emission | null {
-  const result = parseNativeEmissionDetail(detail);
-  return result.ok ? result.emission : null;
-}
-
 export function parseNativeEmissionDetail(detail: unknown): NativeEmissionParseResult {
   if (!isRecord(detail)) {
     return { ok: false, emissionId: null, reason: "Invalid native message" };

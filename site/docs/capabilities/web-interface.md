@@ -32,9 +32,8 @@ desktop and phone.
   browser per box in its own tab. The agent drives it for pages that need a
   login or a human check; you open the same browser to log in, click through the
   check, or correct a form while it works, and tell the agent in chat to
-  continue. The agent can also ask a question in the browser tab, and your
-  Done or Not done answer returns to the chat that asked. The agent does not
-  type your passwords. The agent also opens your box's own pages in this
+  continue. When a step needs you, the agent asks in the chat with a link to
+  the browser. The agent does not type your passwords. The agent also opens your box's own pages in this
   browser to check its work: it loads a card or view it just built, clicks
   through it, and takes a picture of the whole card, which also says whether
   the card fit. It acts as the agent, not as you, through a credential that
@@ -58,7 +57,7 @@ desktop and phone.
 - **History** — every change, drawn from git, with diffs and the files touched.
 - **Storage** — how much space the box is using and where.
 - **Settings**: pairing a phone, connectors, notifications for this browser and this phone, and other account controls.
-- **Admin**: host-wide controls, owner only, in six tabs: an overview of each section's state, agents (which agent is running and which extra OpenRouter models a box may run), people (allowed users and invites), connections, secrets (each key a collapsed row showing what uses it), and the host, which holds notifications (how many phones and browsers the box can reach, a three-day list of what each channel did, the paired phones, and a test send) and encrypted backups of the box (see [backups](../install/backups.md) and [your data and safety](../10-your-data-and-safety.md)).
+- **Admin**: host-wide controls, owner only, in six tabs: an overview of each section's state, agents (which agent is running and which extra OpenRouter models a box may run), people (allowed users and invites; the owner makes an invite or password-reset link from a signed-in web browser, not a paired phone), connections, secrets (each key a collapsed row showing what uses it), and the host, which holds notifications (how many phones and browsers the box can reach, a three-day list of what each channel did, the paired phones, and a test send) and encrypted backups of the box (see [backups](../install/backups.md) and [your data and safety](../10-your-data-and-safety.md)).
 
 Each kind of card gets its own display: a recipe with scalable amounts, a
 dashboard or a todo list, a document, a spreadsheet, a PDF, a photo, a person,
@@ -81,7 +80,8 @@ A card made from other material (scanned files, web pages, other cards) lists
 those sources on one line under its title; tapping one opens it, and "All"
 shows each with its note. A focused card (Focus card) gets the whole window:
 the top bar and tabs step aside, the message box stays, and a button at the
-right returns to the split.
+right returns to the split, with arrows beside it to move between open cards.
+A callout from the agent lies over the card there until you dismiss it.
 Turning a card over also offers to copy its original text, or for a photo the
 image itself, and to print the card on its own (the printed page ends with the
 box and the card's path, and, if you tick a box beside Print, a QR code of the

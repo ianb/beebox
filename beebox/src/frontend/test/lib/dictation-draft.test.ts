@@ -2,7 +2,7 @@
 //
 // Pure helpers for the interrupted-dictation draft the chat persists to
 // localStorage so a screen sleep / tab eviction / reload can't erase an
-// in-progress narration transcript. The hook owns the storage I/O; these own the
+// in-progress dictation transcript. The hook owns the storage I/O; these own the
 // key shape and the parse/serialize boundary. The age label moved to
 // `src/frontend/test/lib/relative-time.test.ts`, where the capture chip shares it.
 
@@ -61,13 +61,12 @@ void test("The slot is per box INSTANCE, mirroring the composer:", async (t) => 
 // sessions' stale dictation drafts are discarded, not merged.
 void test("The named behavior change (mirrors adoptLegacyComposerDrafts):", async (t) => {
   const s = fakeStorage();
-  s.setItem("bbx-chat-draft:test1:sess-a", JSON.stringify({ text: "older", narration: false, updatedAt: 100 }));
-  s.setItem("bbx-chat-draft:test1:sess-b", JSON.stringify({ text: "newest", narration: true, updatedAt: 300 }));
-  s.setItem("bbx-chat-draft:otherbox:sess-z", JSON.stringify({ text: "not ours", narration: false, updatedAt: 999 }));
+  s.setItem("bbx-chat-draft:test1:sess-a", JSON.stringify({ text: "older", updatedAt: 100 }));
+  s.setItem("bbx-chat-draft:test1:sess-b", JSON.stringify({ text: "newest", updatedAt: 300 }));
+  s.setItem("bbx-chat-draft:otherbox:sess-z", JSON.stringify({ text: "not ours", updatedAt: 999 }));
   const result = adoptLegacyDictationDrafts(s, { boxSlug: "test1", scope: "" });
   t.check(result.adopted, {
     text: "newest",
-    narration: true,
     updatedAt: 300,
   });
 
@@ -96,11 +95,10 @@ void test("An empty box (no legacy keys, or none that parse) adopts nothing:", a
 void test("The singleton key itself is never a candidate — it uses the new prefix, separ...", async (t) => {
   const s2 = fakeStorage();
   s2.setItem("bbx-chat-draft:test1:singleton", "not json {{{");
-  s2.setItem("bbx-chat-draft:test1:sess-a", JSON.stringify({ text: "legacy", narration: false, updatedAt: 100 }));
+  s2.setItem("bbx-chat-draft:test1:sess-a", JSON.stringify({ text: "legacy", updatedAt: 100 }));
   const result3 = adoptLegacyDictationDrafts(s2, { boxSlug: "test1", scope: "" });
   t.check(result3.adopted, {
     text: "legacy",
-    narration: false,
     updatedAt: 100,
   });
 
@@ -115,12 +113,21 @@ void test("The singleton key itself is never a candidate — it uses the new pre
 //
 // A well-formed draft round-trips:
 void test("A well-formed draft round-trips:", async (t) => {
-  const draft = { text: "buy oat milk and call the dentist", narration: true, updatedAt: 5 };
+  const draft = { text: "buy oat milk and call the dentist", updatedAt: 5 };
   t.check(parseDraft(serializeDraft(draft)), {
     text: "buy oat milk and call the dentist",
-    narration: true,
     updatedAt: 5,
   });
+});
+
+// Stored drafts written by an older build carry a `narration` flag. They are
+// still recovered, without it:
+void test("A stored draft with the retired narration key is accepted", async (t) => {
+  t.check(parseDraft('{"text":"hi","narration":true,"updatedAt":5}'), { text: "hi", updatedAt: 5 });
+
+  const s = fakeStorage();
+  s.setItem("bbx-chat-draft:test1:sess-a", JSON.stringify({ text: "legacy", narration: false, updatedAt: 100 }));
+  t.check(adoptLegacyDictationDrafts(s, { boxSlug: "test1", scope: "" }).adopted, { text: "legacy", updatedAt: 100 });
 });
 
 // `parseDraft` returns null for anything it can't trust — absent, empty, or
@@ -132,11 +139,9 @@ void test("parseDraft returns null for anything it can't trust — absent, empty
 });
 
 void test("serializeDraft / parseDraft", async (t) => {
-  t.check(parseDraft('{"text":"   ","narration":true,"updatedAt":5}'), null);
+  t.check(parseDraft('{"text":"   ","updatedAt":5}'), null);
 
-  t.check(parseDraft('{"text":"hi","narration":"yes","updatedAt":5}'), null);
+  t.check(parseDraft('{"text":"hi"}'), null);
 
-  t.check(parseDraft('{"text":"hi","narration":true}'), null);
-
-  t.check(parseDraft('{"text":"hi","narration":true,"updatedAt":"5"}'), null);
+  t.check(parseDraft('{"text":"hi","updatedAt":"5"}'), null);
 });

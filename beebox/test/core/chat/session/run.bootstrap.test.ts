@@ -52,6 +52,21 @@ void test("The step runs once, with the box root, before the backend starts", as
   );
 });
 
+// After an engine upgrade the step rewrites the agent guide. The run must carry
+// the new text: the harness is told not to load the file itself.
+void test("The run gets the instructions the step wrote", async (t) => {
+  const box = await makeTmpBox({ git: true });
+  await box.write("AGENTS.md", "old guide\n");
+  const backend = createFakeChatBackend();
+  const session = new ChatSession(box.root, { backend, engine: "claude", bootstrap: () => box.write("AGENTS.md", "new guide\n") });
+  t.teardown(async () => {
+    session.stop();
+    await box.cleanup();
+  });
+  await session.send("hello");
+  t.check(backend.lastRun()?.startOptions.boxInstructions?.split("\n").at(-1), "new guide");
+});
+
 void test("A step that throws before returning a promise is logged, and the run starts", async (t) => {
   t.check(
     await sendWith(t, () => () => {

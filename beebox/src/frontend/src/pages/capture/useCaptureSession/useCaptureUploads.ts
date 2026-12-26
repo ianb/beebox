@@ -108,14 +108,13 @@ interface CaptureUploads {
   /** Abort every queued and in-flight transfer (Done's "skip", and cancel). */
   abortPending: () => void;
   clearPendingAndFailed: () => void;
-  resetState: () => void;
   counts: UploadCounts;
 }
 
 export function useCaptureUploads(): CaptureUploads {
   const { uploadCaptureFile } = useCaptureApi();
   const [photoStates, setPhotoStates] = useState<UploadState[]>([]);
-  const { photoPreviews, notePreview, resetPreviews } = useCapturePreviews();
+  const { photoPreviews, notePreview } = useCapturePreviews();
   const [fileStates, setFileStates] = useState<UploadState[]>([]);
   const [audioChunks, setAudioChunks] = useState<AudioChunkStatus[]>([]);
   const runner = useUploadRunner();
@@ -254,15 +253,6 @@ export function useCaptureUploads(): CaptureUploads {
     failedFiles.current.clear();
   }, [clearPending]);
 
-  const { clearActive } = runner;
-  const resetState = useCallback(() => {
-    setPhotoStates([]);
-    resetPreviews();
-    setFileStates([]);
-    setAudioChunks([]);
-    clearActive();
-  }, [clearActive, resetPreviews]);
-
   return {
     photoStates, photoPreviews, fileStates, audioChunks,
     activeUpload: runner.activeUpload,
@@ -271,7 +261,7 @@ export function useCaptureUploads(): CaptureUploads {
     readFailureSeq, readLandedSeq, closeForSealing, reopenAfterSealing,
     awaitPending: runner.awaitPending,
     abortPending: runner.abortPending,
-    clearPendingAndFailed, resetState,
+    clearPendingAndFailed,
     counts: deriveCounts({ photoStates, fileStates, audioChunks }),
   };
 }

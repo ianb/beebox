@@ -1,7 +1,7 @@
 /**
  * Command Runner Framework
  *
- * `runCommand`/`getCommand`/`listCommands` read `commands.ts`'s registry
+ * `runCommand`/`getCommand` read `commands.ts`'s registry
  * directly (no separate mutable store to populate), and this module imports
  * that registry at its own load — so importing any lookup below is what
  * loads every command; no consumer needs a bare side-effect
@@ -25,13 +25,6 @@ export type {
  */
 export function getCommand(name: string): CommandDefinition | undefined {
   return commands.get(name);
-}
-
-/**
- * List all registered commands.
- */
-export function listCommands(): CommandDefinition[] {
-  return Array.from(commands.list);
 }
 
 /**

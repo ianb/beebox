@@ -7,10 +7,8 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { any, str } from "@ianbicking/tap-check/check";
-import { MODEL_ID } from "../../src/shared/model-ids.js";
 import {
   modelTier,
-  providerOf,
   resolveProcedureModel,
 } from "../../src/shared/agent-models.js";
 
@@ -68,54 +66,9 @@ void test("Legacy aliases", async (t) => {
   );
 });
 
-// ## Provider columns
+// ## Retired GLM ids
 //
-// GLM rides the claude engine with its own tier column; its two ids overlap
-// across the four tiers by design. The default (no provider) stays first-party.
-void test("GLM rides the claude engine with its own tier column; its two ids overlap acr...", async (t) => {
-  t.check(
-    [
-      providerOf(MODEL_ID.glm),
-      providerOf(MODEL_ID.glmFlash),
-      providerOf(MODEL_ID.opus),
-      providerOf(MODEL_ID.sol),
-    ],
-    [
-    "glm",
-    "glm",
-    "anthropic",
-    "openai",
-  ],
-  );
-});
-
-void test("Provider columns", async (t) => {
-  t.check(
-    [
-      resolveProcedureModel({engine: "claude", model: "efficient", provider: "glm"}),
-      resolveProcedureModel({engine: "claude", model: "balanced", provider: "glm"}),
-      resolveProcedureModel({engine: "claude", model: "strong", provider: "glm"}),
-      resolveProcedureModel({engine: "claude", model: "strongest", provider: "glm"}),
-      resolveProcedureModel({engine: "claude", model: "strong"}),
-      // codex has no GLM column — the request falls back to its own provider.
-      resolveProcedureModel({engine: "codex", model: "strong", provider: "glm"}),
-    ],
-    [
-    str`glm-${any(String)}-flash`,
-    str`glm-${any(String)}-flash`,
-    str`glm-${any(String)}`,
-    str`glm-${any(String)}`,
-    str`claude-opus-${any(String)}`,
-    str`gpt-${any(String)}-sol`,
-  ],
-  );
-});
-
-// GLM ids carry tiers, so box-config admission and cross-engine degradation
-// work through the existing registry.
-void test("GLM ids carry tiers, so box-config admission and cross-engine degradation wor...", async (t) => {
-  t.check([modelTier(MODEL_ID.glm), modelTier(MODEL_ID.glmFlash)], [
-    "strong",
-    "balanced",
-  ]);
+// A stored `glm-*` pin is an unknown id: no tier, so box config ignores it with a warning.
+void test("a glm id is an unknown model", async (t) => {
+  t.check(modelTier("glm-5.3"), null);
 });

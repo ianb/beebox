@@ -49,7 +49,6 @@
 [data-chrome-theme="phosphor"] #bbx-composer-mic[title="Resume recording (stops speech)"]>span{display:none;}
 [data-chrome-theme="phosphor"] #bbx-composer-mic[title="Stop recording"]::after{content:"[STOP]";}
 [data-chrome-theme="phosphor"] #bbx-composer-mic[title="Resume recording (stops speech)"]::after{content:"[RESUME]";}
-[data-chrome-theme="phosphor"] #bbx-composer-mic[title="Voice input (narration mode)"]::after{content:"[NARR]";}
 [data-chrome-theme="phosphor"] #bbx-composer-mic[title="Voice input"]::after{content:"[REC]";}
 [data-chrome-theme="phosphor"] #bbx-composer-add::after{content:"[ + ]";}
 [data-chrome-theme="phosphor"] #bbx-composer-capture::after{content:"[CAM]";}

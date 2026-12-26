@@ -11,7 +11,7 @@ import { getRangeDiff } from "../../../lib/git-range.js";
 import { BOX_DIRS } from "../../../lib/paths/core.js";
 import { getBoxTime } from "../../../lib/time.js";
 import { runShell, CHECK_SKIP_CODE } from "../shell.js";
-import { evaluateInstructions } from "../engine-validate-model.js";
+import { evaluateInstructions } from "./validate-model.js";
 import { invariant, assertNever } from "../../../shared/invariant.js";
 import type { InconclusiveReason } from "../../../shared/inconclusive.js";
 import type { CommandContext } from "../../command-runner.js";

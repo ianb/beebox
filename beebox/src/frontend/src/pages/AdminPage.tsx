@@ -20,7 +20,6 @@ import { SecretsSection } from "../components/admin/SecretsSection/view";
 import { CloudflarePublishConnectionsSection } from "../components/admin/CloudflarePublishConnectionsSection/view";
 import { NotificationsSection } from "../components/admin/NotificationsSection/view";
 import { TailscaleSection } from "../components/admin/TailscaleSection";
-import { BackupSection } from "../components/admin/BackupSection";
 import { EncryptedBackupsSection } from "../components/admin/EncryptedBackupsSection";
 import { InviteSection } from "../components/admin/InviteSection";
 import { AdminOverview } from "../components/admin/AdminOverview/view";
@@ -108,7 +107,6 @@ function SecretsPanel() {
 function HostPanel() {
   return <>
     <ProbeSection name="Tailscale"><TailscaleSection /></ProbeSection>
-    <ProbeSection name="Backup"><BackupSection /></ProbeSection>
     <ProbeSection name="EncryptedBackups"><EncryptedBackupsSection /></ProbeSection>
     <ProbeSection name="Notifications"><NotificationsSection /></ProbeSection>
   </>;

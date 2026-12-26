@@ -14,7 +14,10 @@
 
 import { homedir } from "node:os";
 import { parseTapFiles, type LedgerRecord } from "../../bin/test-ledger-lib.js";
-import { asciiSlug } from "../../beebox/src/shared/ascii-slug.js";
+import { asciiSlug } from "../../beebox/src/shared/markdoc-config/heading-ids.js";
+
+/** How the title of a red batch's issue starts; the smoke review matches on it. */
+export const RED_ISSUE_TITLE_PREFIX = "Full-suite red: ";
 
 /** The `--source` value this schedule stamps on every record it produces. */
 /**
@@ -207,10 +210,8 @@ export function completionMarker(input: {
     source: LEDGER_SOURCE,
     marker: true,
     exitCode: input.exitCode,
-    accounted: null,
     changed: input.changed,
     ranFiles: input.emptyFileset,
-    implicated: input.emptyFileset,
     durations: {},
     failures: [],
     tiers: input.tiers,
@@ -406,7 +407,7 @@ export function renderIssue(input: {
   const plural = input.files.length === 1 ? "" : "s";
   const frontmatter = [
     "---",
-    `title: "Full-suite red: ${input.files.join(", ")}"`,
+    `title: "${RED_ISSUE_TITLE_PREFIX}${input.files.join(", ")}"`,
     `workstream: ${workstream ?? "unattached"}`,
     "area: beebox",
     "priority: important",

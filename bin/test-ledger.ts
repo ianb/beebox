@@ -13,9 +13,8 @@
  * collect now and impossible to reconstruct later.
  *
  * This is the process shell — the semaphore, the tap child, the CLI. Building
- * and appending a record lives in test-ledger-store.ts; the parsing,
- * classification and aggregation both call are pure and live in
- * test-ledger-lib.ts.
+ * and appending a record lives in test-ledger-store.ts; the parsing and
+ * aggregation both call are pure and live in test-ledger-lib.ts.
  *
  * See plan:change-based-test-selection, Track 5.
  */
@@ -27,7 +26,7 @@ import { currentHostBlockers, pressureDecision, readMemoryPressure } from "./hos
 import { gitBranch, gitCommonDir } from "./lib/git.js";
 import { renderReport } from "./test-ledger-report.js";
 import {
-  recordRunWithin,
+  recordRun,
   type RunContext,
   type RunMode,
 } from "./test-ledger-store.js";
@@ -214,25 +213,19 @@ async function runUnderSlot(input: {
   const exitCode = signal !== null ? 128 + signalNumber(signal) : (code ?? 1);
 
   try {
-    await recordRunWithin(LEDGER_BUDGET_MS, {
+    recordRun({
       tapOutput: output,
       exitCode,
       context: input.context,
       concurrency: input.concurrency,
     });
   } catch (e) {
-    // The ledger gates nothing, and that has to include liveness: the graph
-    // build and the git calls run AFTER the suite has already finished, so a
-    // hang here would stall a merge over bookkeeping. Budgeted and swallowed.
+    // The ledger gates nothing: a record that cannot be written is a warning.
     console.warn(`test-ledger: not recorded (${String(e)})`);
   }
   for (const line of failureRecapLines(output, exitCode)) console.error(line);
   return exitCode;
 }
-
-
-/** Ledger bookkeeping runs after the suite; it may never become the long pole. */
-const LEDGER_BUDGET_MS = 60_000;
 
 interface StreamResult {
   code: number | null;
@@ -286,7 +279,15 @@ function parseTier(flags: string[]): Tier | null {
   return value === "ordinary" || value === "careful" ? value : null;
 }
 
-export async function main(argv: string[]): Promise<void> {
+export /**
+ * An empty careful list is a tier with nothing in it, not a mistake: the nightly
+ * run asks for the tier every time, and exit 0 is its "this tier passed".
+ */
+function isEmptyTierRun(input: { tier: string; careful: string[]; command: string[] }): boolean {
+  return input.tier === "careful" && input.careful.length === 0 && input.command.length === 1;
+}
+
+async function main(argv: string[]): Promise<void> {
   const [subcommand, ...rest] = argv;
   if (subcommand === "run") {
     const sepIndex = rest.indexOf("--");
@@ -308,12 +309,12 @@ export async function main(argv: string[]): Promise<void> {
     // that expands to nothing would leave a bare `tap` running everything.
     let command: string[];
     try {
-      command = tierCommand({
-        command: given,
-        tier,
-        taprcFiles: taprcTestFiles(PACKAGE_ROOT),
-        careful: readCarefulList(),
-      });
+      const careful = readCarefulList();
+      if (isEmptyTierRun({ tier, careful, command: given })) {
+        console.log("test-ledger: the careful tier lists no files; nothing to run");
+        return;
+      }
+      command = tierCommand({ command: given, tier, taprcFiles: taprcTestFiles(PACKAGE_ROOT), careful });
     } catch (e) {
       if (!(e instanceof TierListError)) throw e;
       console.error(`test-ledger: ${e.message}`);

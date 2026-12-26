@@ -18,7 +18,7 @@
 
 import { MenuItem, MenuDivider } from "../../../ui/menu-item";
 import { chatModelLabel, chatModelOptions, type ChatAgentEngine } from "@shared/chat-models.js";
-import { isGlmModelId, useAddedModels, useGlmAvailable } from "./model-availability-store";
+import { useAddedModels } from "./model-availability-store";
 
 const ENGINE_NAMES: Record<ChatAgentEngine, string> = { claude: "Claude", codex: "Codex", pi: "pi" };
 
@@ -66,7 +66,6 @@ function EngineSection(props: ModelMenuBodyProps & { engine: ChatAgentEngine }) 
   const isOwn = engine === agentEngine;
   const enabled = enabledEngines.includes(engine);
   // Hooks before the early return below.
-  const glmAvailable = useGlmAvailable();
   const addedModels = useAddedModels();
   const heading = (
     <div role="none" className="px-3 pt-2 pb-1 flex justify-between gap-2">
@@ -89,12 +88,10 @@ function EngineSection(props: ModelMenuBodyProps & { engine: ChatAgentEngine }) 
     );
   }
 
-  // GLM rows need a usable `glm` key (server-reported); without one they are
-  // noise — selectable rows whose every run refuses.
   return (
     <>
       {heading}
-      {chatModelOptions(engine, addedModels).filter((opt) => opt.model === null || !isGlmModelId(opt.model) || glmAvailable).map((opt) => {
+      {chatModelOptions(engine, addedModels).map((opt) => {
         const model = opt.model;
         if (model === null) return null;
         // Pinning is confined to the box's own engine: the pin writes one

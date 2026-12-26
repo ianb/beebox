@@ -1,7 +1,7 @@
 // # The `bbx` surface is classified, and the classification is total
 //
-// `bbx` carries the box agent's surface; verbs an agent can never call live under
-// `bbx engine` (`src/cli/surface-data.ts`). A classification is only worth having
+// `bbx` carries the box agent's surface; verbs only our own code or a person runs live
+// under `bbx engine` (`src/cli/surface-data.ts`). A classification is only worth having
 // if it cannot silently rot, and the way it rots is a new verb registered without
 // being classified — which is exactly how operator commands kept landing on the
 // agent's surface in the first place. These tests are that gate.
@@ -14,8 +14,7 @@ import { loadCommands } from "../../src/cli/entry/load-commands.js";
 import { verbRegistryKey } from "../../src/cli/entry/select-verb.js";
 import { SURFACE } from "../../src/cli/entry/surface-data.js";
 import { VERB_COMMANDS } from "../../src/cli/commands.js";
-import { bbxCommandsScheduling } from "../../src/core/docs-gen/package-docs/bbx-commands-scheduling.js";
-import { bbxCommandsConnectors } from "../../src/core/docs-gen/package-docs/bbx-commands-connectors.js";
+import { generateBbxCommands } from "../../src/core/docs-gen/package-docs/bbx-commands.js";
 
 const loaded = await loadCommands({ kind: "all" });
 const program = buildProgram(loaded);
@@ -56,10 +55,9 @@ const misaimedSmoke = SURFACE.filter((e) => e.audience === "agent")
   .filter((e) => "run" in e.smoke && e.smoke.run[0] !== e.name)
   .map((e) => e.name);
 
-// Section headings in the generated box reference name the command they document.
-const reference = [...bbxCommandsScheduling(), ...bbxCommandsConnectors()].join("\n");
-const documented = [...reference.matchAll(/^## bbx (\S+)/gm)].map((m) => m[1] ?? "");
-const taughtButEvicted = documented.filter((verb) => engineOnly.includes(verb));
+// Every `bbx <verb>` in the generated box reference, in a heading, prose or an example.
+const taught = [...generateBbxCommands().matchAll(/\bbbx ([a-z][a-z-]*)/g)].map((m) => m[1] ?? "");
+const taughtButEvicted = [...new Set(taught.filter((verb) => engineOnly.includes(verb)))];
 
 // ## Every registered command is classified, and every classified verb exists
 //

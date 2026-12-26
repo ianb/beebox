@@ -2,25 +2,25 @@
  * bbx wakeup - Sync data with connectors.
  *
  * Full wakeup flow:
- * 1. Run preprocessors on inbox items (transcription, etc.)
- * 2. Run housekeeping (sweep stale tmp uploads, refill root landmark)
- * 3. Run on-wakeup scheduled scripts
- * 4. Run connectors (pull external data, create jobs)
- *    4a. Clean up stale jobs whose refs all point at deleted files, and split
+ * 1. Run housekeeping (sweep stale tmp uploads, refill root landmark)
+ * 2. Run on-wakeup scheduled scripts
+ * 3. Run connectors (pull external data, create jobs)
+ *    3a. Clean up stale jobs whose refs all point at deleted files, and split
  *        intake jobs over the item cap
- *    4b. Create intake jobs for unjobbed inbox items (captured notes, etc.)
- * 5. Process pending jobs via reactor (one cycle unless --max-cycles; skip low-priority)
- * 6. Push committed changes to the box's git remote (non-fatal if it fails)
+ *        and, when the box sets `routineMail`, file routine mail
+ *    3b. Create intake jobs for unjobbed inbox items (captured notes, etc.)
+ * 4. Process pending jobs via reactor (one cycle unless --max-cycles; skip low-priority)
+ * 5. Push committed changes to the box's git remote (non-fatal if it fails)
  *
- * Under `--connector X`, the wakeup is scoped: step 4 runs only that
- * connector, step 4b scans only its `inboxPaths` and tags new intake
- * jobs `connector: X`, and step 5 passes `connectorFilter: "X"` to the
+ * Under `--connector X`, the wakeup is scoped: step 3 runs only that
+ * connector, step 3b scans only its `inboxPaths` and tags new intake
+ * jobs `connector: X`, and step 4 passes `connectorFilter: "X"` to the
  * reactor so it processes just the jobs that this run produced.
  *
- * If `X` doesn't match any configured connector, steps 4b and 5 are
- * scoped to NOTHING (not to a full unscoped run) — 4b is skipped
- * outright, and step 5's `connectorFilter` is set to the unmatched name so
- * it matches zero jobs. Step 4a (stale-job cleanup) and step 6 (push)
+ * If `X` doesn't match any configured connector, steps 3b and 4 are
+ * scoped to NOTHING (not to a full unscoped run) — 3b is skipped
+ * outright, and step 4's `connectorFilter` is set to the unmatched name so
+ * it matches zero jobs. Step 3a (stale-job cleanup) and step 5 (push)
  * still run, and the process exits nonzero.
  */
 
@@ -31,6 +31,7 @@ import { getBoxTime } from "../../../lib/time.js";
 import { runOnWakeupScripts } from "../../tick-utils.js";
 import { runHousekeeping } from "./housekeeping.js";
 import { reportWakeupOutcome } from "../../wakeup-outcome.js";
+import { fileRoutineMail } from "./routine-mail.js";
 import { runUnderWakeupCycleLock } from "./cycle-lock.js";
 import { runReactor } from "../../../core/reactor/engine/core.js";
 import { findJobCards } from "../../../core/reactor/job-discovery.js";
@@ -40,20 +41,18 @@ import {
   wakeupExitCodeForConnectorErrors,
 } from "./connectors.js";
 import {
-  runPreprocessors,
   cleanupStaleJobs,
   splitOversizedJobs,
   createIntakeJobsForUnjobbed,
   createContainsBackfillJob,
   refreshSearchIndex,
-} from "./steps.js";
+} from "./steps/core.js";
 
 // Re-exported so existing importers keep their `wakeup.js` import paths.
 export { cleanupStaleJobs, createIntakeJobsForUnjobbed };
 
 interface WakeupOptions {
   connector?: string;
-  skipPreprocess?: boolean;
   skipHousekeeping?: boolean;
   skipPush?: boolean;
   maxCycles?: number;
@@ -112,7 +111,7 @@ export async function processPendingJobs(
   boxRoot: string,
   opts: { connector: string | undefined; maxCycles: number | undefined; splitRefused: number; run?: typeof runReactor },
 ): Promise<{ reactorOk: boolean; reactorSkipped: boolean; jobsProcessed: number; jobsRemaining: number }> {
-  // Step 5: Process pending jobs. Under --connector X, the connector
+  // Step 4: Process pending jobs. Under --connector X, the connector
   // filter restricts processing to jobs tagged `connector: X` so a
   // gmail-scoped tick doesn't drain other connectors' work.
   console.log("[Processing pending jobs]");
@@ -145,7 +144,7 @@ export async function processPendingJobs(
 }
 
 async function pushChanges(boxRoot: string): Promise<void> {
-  // Step 6: Push committed changes to the box's git remote.
+  // Step 5: Push committed changes to the box's git remote.
   // Non-fatal: push errors (network, auth, upstream race) are logged
   // but don't fail the wakeup.
   console.log("[Pushing to remote]");
@@ -168,24 +167,12 @@ async function runWakeupCycle(boxRoot: string, options: WakeupOptions): Promise<
   // Health check: warn about uncommitted changes
   await reportUncommittedChanges(boxRoot);
 
-  // Step 1: Preprocessors
-  if (!options.skipPreprocess) {
-    console.log("[Preprocessing inbox items]");
-    const preprocessed = await runPreprocessors(boxRoot);
-    if (preprocessed > 0) {
-      console.log(`  Preprocessed ${preprocessed} item(s)`);
-    } else {
-      console.log("  No preprocessing needed");
-    }
-    console.log("");
-  }
-
-  // Step 2: Housekeeping
+  // Step 1: Housekeeping
   if (!options.skipHousekeeping) {
     await runHousekeeping(boxRoot);
   }
 
-  // Step 3: On-wakeup scheduled scripts
+  // Step 2: On-wakeup scheduled scripts
   if (!options.connector) {
     console.log("[Running on-wakeup scripts]");
     const now = getBoxTime(boxRoot);
@@ -198,7 +185,7 @@ async function runWakeupCycle(boxRoot: string, options: WakeupOptions): Promise<
     console.log("");
   }
 
-  // Step 4: Connectors
+  // Step 3: Connectors
   console.log("[Running connectors]");
   const {
     activeConnector,
@@ -210,7 +197,7 @@ async function runWakeupCycle(boxRoot: string, options: WakeupOptions): Promise<
   });
   console.log("");
 
-  // Step 4a: Clean up stale jobs with all dead references
+  // Step 3a: Clean up stale jobs with all dead references
   console.log("[Checking for stale jobs]");
   const staleCount = await cleanupStaleJobs(boxRoot);
   if (staleCount > 0) {
@@ -220,13 +207,17 @@ async function runWakeupCycle(boxRoot: string, options: WakeupOptions): Promise<
   }
   console.log("");
 
-  // Step 4a, continued: split intake jobs over the item cap, before new items join them.
+  // Step 3a, continued: split intake jobs over the item cap, before new items join them.
   console.log("[Splitting oversized intake jobs]");
   const split = await splitOversizedJobs(boxRoot);
   if (split.committed === 0 && split.refused === 0) console.log("  None over the cap");
   console.log("");
 
-  // Step 4b: Create intake jobs for unjobbed inbox items.
+  // Before 3b, so an intake job holds only the mail that this step leaves.
+  // An unmatched `--connector` scopes it to nothing, as it does 3b.
+  if (!activeConnectorName || activeConnector) await fileRoutineMail(boxRoot, { connector: activeConnector });
+
+  // Step 3b: Create intake jobs for unjobbed inbox items.
   //
   // A named-but-unmatched `--connector` (activeConnector undefined while
   // activeConnectorName is set) must scope this step to NOTHING, not to a
@@ -249,7 +240,7 @@ async function runWakeupCycle(boxRoot: string, options: WakeupOptions): Promise<
   }
   console.log("");
 
-  // Step 4c: Reconcile the search index with the card tree. Unconditional
+  // Step 3c: Reconcile the search index with the card tree. Unconditional
   // and on its own footing — it is the box's only scheduled refresh, and
   // it also produces the `contains` state step 4d reads.
   console.log("[Refreshing search index]");
@@ -257,7 +248,7 @@ async function runWakeupCycle(boxRoot: string, options: WakeupOptions): Promise<
   console.log(indexFresh ? "  Index up to date" : "  Index not refreshed this cycle");
   console.log("");
 
-  // Step 4d: Queue a contains-backfill batch when searchable cards lack
+  // Step 3d: Queue a contains-backfill batch when searchable cards lack
   // the field (one low-priority job per wakeup; drains gradually). Skipped
   // when the refresh above didn't reconcile — it threw, or lost the search
   // lock to another process: the `contains` state it reads would predate
@@ -270,7 +261,7 @@ async function runWakeupCycle(boxRoot: string, options: WakeupOptions): Promise<
     }
   }
 
-  // Step 5: Process pending jobs. Pass `activeConnectorName` (the raw
+  // Step 4: Process pending jobs. Pass `activeConnectorName` (the raw
   // requested name), not `activeConnector?.name` — a named-but-unmatched
   // connector must scope the reactor's connectorFilter to that (unmatched)
   // name, not to "everything" (which is what `activeConnector` collapses
@@ -280,7 +271,7 @@ async function runWakeupCycle(boxRoot: string, options: WakeupOptions): Promise<
   // `run ended` line reads the exit code.
   if (split.refused > 0) process.exitCode = 1;
 
-  // Step 6: Push committed changes to the box's git remote.
+  // Step 5: Push committed changes to the box's git remote.
   if (!options.skipPush) {
     await pushChanges(boxRoot);
   }
@@ -304,7 +295,6 @@ async function runWakeupCycle(boxRoot: string, options: WakeupOptions): Promise<
 export const wakeupCommand = new Command("wakeup")
   .description("Sync data with connectors")
   .option("-c, --connector <name>", "Only run specific connector")
-  .option("--skip-preprocess", "Skip preprocessing step")
   .option("--skip-housekeeping", "Skip housekeeping step")
   .option("--skip-push", "Skip pushing to git remote at the end of the cycle")
   .option("--max-cycles <n>", "Reactor cycles to run while jobs remain (default 1)", parseMaxCycles)

@@ -6,6 +6,8 @@ issues: []
 ---
 # Configure encrypted backups in Admin
 
+> **Update 2026-12-23: the Git and annex Backup section (`BackupSection.tsx`, `admin.backupStatus`) was removed. Encrypted backups is the only backup section in Admin.**
+
 Add a separate **Encrypted backups** section under Admin → Host. It sets up
 the existing per-box Restic repository and reports the last locally recorded verified snapshot.
 The CLI remains the runner and recovery tool.

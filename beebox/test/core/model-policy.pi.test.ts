@@ -87,7 +87,6 @@ void test("procedure tiers on pi map to the small and default slots", async (t) 
 void test("a pi run with no model refuses with the OpenRouter setup error", async (t) => {
   t.check(piModelMissing(), {
     name: "OpenRouterSetupError",
-    provider: "openrouter",
     message: "This box runs the pi engine, which runs only models added in Admin → OpenRouter models, "
       + "and no default model is chosen from them. Choose one as the default model in Admin → Agent engine and model.",
   });

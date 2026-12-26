@@ -6,24 +6,22 @@
  */
 
 import { errorMessage } from "@shared/error-guards";
-import { useState, useEffect, useRef, useCallback, type Dispatch, type SetStateAction } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   getChatStatus,
   setChatModel,
   setDefaultChatModel,
   getChatFeatures,
   getNewChatFeatures,
-  setChatFeature,
 } from "../../../../api";
 import type { ChatStatus } from "../../../../api-chat";
 import { type ModelMarker } from "../../InteractiveChat-helpers";
 import { chatModelLabel, parseChatAgentEngine, type ChatAgentEngine } from "@shared/chat-models.js";
 import { toastError } from "../../../ui/toast-store";
 import { setModelAvailability, useAddedModels } from "./model-availability-store";
-import type { ChatEvent } from "../../../../machines/chat-types";
 
 /**
- * Persisted model selection + chat-feature flags (narration, prose, …), with
+ * Persisted model selection + chat-feature flags (prose, strip, …), with
  * the ephemeral model-switch markers shown in the stream. Server state is
  * read on mount; feature changes are optimistic and reconciled by the SSE
  * `chat-features-changed` handler in the parent.
@@ -33,7 +31,6 @@ export function useChatModelFeatures(opts: {
   sessionId: string | null;
   groupCount: number;
   contextDir: string | null;
-  send: (event: ChatEvent) => void;
   /**
    * The engine and model this chat was started with, before it exists. The
    * server cannot report them — a chat with no id resolves to the box's own
@@ -43,7 +40,7 @@ export function useChatModelFeatures(opts: {
   startEngine?: string | undefined;
   startModel?: string | undefined;
 }) {
-  const { sessionId, groupCount, contextDir, send, startEngine, startModel } = opts;
+  const { sessionId, groupCount, contextDir, startEngine, startModel } = opts;
   // This chat's OWN pick; `null` means it follows the box default. The
   // effective model is `modelInForce` — the two differ for a follower.
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
@@ -57,25 +54,22 @@ export function useChatModelFeatures(opts: {
   const [agentEngine, setAgentEngine] = useState<ChatAgentEngine | null>(null);
   const [modelMarkers, setModelMarkers] = useState<ModelMarker[]>([]);
   const [chatFeatures, setChatFeatures] = useState<Record<string, string>>({});
-  const preSessionFeatureTouchedRef = useRef(false);
   const conversationKey = opts.conversationKey ?? sessionId ?? contextDir;
   const resetConversation = useCallback(() => { setModelMarkers([]); setChatFeatures({}); setSelectedModel(null); setModelInForce(null); }, []);
   const { modelRequestIdRef, scopeGenerationRef } = useModelConversationScope(conversationKey, { sessionId, reset: resetConversation });
 
   useEffect(() => {
-    preSessionFeatureTouchedRef.current = false;
     if (sessionId !== null) return;
     let current = true;
     getNewChatFeatures({ contextDir })
       .then((features) => {
-        if (!current || preSessionFeatureTouchedRef.current) return;
-        setChatFeatures(features);
+        if (current) setChatFeatures(features);
       })
       .catch((error: unknown) => {
         console.warn(`[chatfsm] get new-chat features failed: ${errorMessage(error)}`);
       });
     return () => { current = false; };
-  }, [sessionId, contextDir, send]);
+  }, [sessionId, contextDir]);
 
   /** Every model-state read lands the same way, whichever path asked. */
   const applyStatus = useCallback((status: ChatStatus) => {
@@ -85,7 +79,7 @@ export function useChatModelFeatures(opts: {
     setAgentEngine(status.engine);
     setEnabledEngines(status.enabledEngines);
     setBoxEngine(status.boxEngine);
-    setModelAvailability({ glmAvailable: status.glmAvailable, addedModels: status.addedModels });
+    setModelAvailability({ addedModels: status.addedModels });
   }, []);
 
   /**
@@ -128,10 +122,6 @@ export function useChatModelFeatures(opts: {
       });
     return () => { current = false; };
   }, [sessionId]);
-
-  const {
-    narrationEnabled, handleToggleNarration,
-  } = useChatFeatureToggles({ conversationKey, sessionId, chatFeatures, setChatFeatures, send, preSessionFeatureTouchedRef });
 
   // Generation counter so an out-of-order completion (an older select
   // resolving after a newer one) cannot clobber state a later request set.
@@ -217,7 +207,6 @@ export function useChatModelFeatures(opts: {
     boxEngine,
     handlePinModel, handleOpenModelPanel,
     modelMarkers, chatFeatures, setChatFeatures,
-    narrationEnabled, handleToggleNarration,
     handleSelectModel,
   };
 }
@@ -232,65 +221,4 @@ function useModelConversationScope(key: string | null, { sessionId, reset }: { s
   }, [key, sessionId]);
   useEffect(reset, [key, reset]);
   return { modelRequestIdRef, scopeGenerationRef };
-}
-
-/**
- * The narration toggle — split from `useChatModelFeatures` for its line
- * budget. Set optimistically, reconcile from the server's answer, and roll
- * back on a rejection, since no event corrects a write the server refused.
- */
-function useChatFeatureToggles(opts: {
-  conversationKey: string | null;
-  sessionId: string | null;
-  chatFeatures: Record<string, string>;
-  setChatFeatures: Dispatch<SetStateAction<Record<string, string>>>;
-  send: (event: ChatEvent) => void;
-  preSessionFeatureTouchedRef: { current: boolean };
-}) {
-  const { sessionId, chatFeatures, setChatFeatures, send, preSessionFeatureTouchedRef } = opts;
-  const narrationEnabled = chatFeatures.narration === "on";
-
-  // Generation counters so an out-of-order completion (an older toggle/select
-  // resolving after a newer one) can't clobber state a later request already
-  // set — bumped on every call, and a response only applies if it's still the
-  // most recent one in flight.
-  const narrationRequestIdRef = useRef(0);
-  useEffect(() => {
-    narrationRequestIdRef.current++;
-  }, [opts.conversationKey, sessionId]);
-
-  const handleToggleNarration = useCallback(() => {
-    const next = narrationEnabled ? "off" : "on";
-    // Rollback target if the request is rejected — the pre-toggle value,
-    // derived the same way `narrationEnabled` is (absent key reads as "off").
-    const previous = narrationEnabled ? "on" : "off";
-    const requestId = ++narrationRequestIdRef.current;
-    // Optimistic — server-confirmed value lands via the SSE event handler
-    // (or, pre-session, reconciles from the server once the id is assigned).
-    setChatFeatures((prev) => ({ ...prev, narration: next }));
-    if (!sessionId) {
-      preSessionFeatureTouchedRef.current = true;
-      // Brand-new chat: no session to set the flag on yet. Stash the choice
-      // as a machine seed so it rides along on the first send and applies to
-      // the very first turn.
-      send({ type: "SET_SEED_FEATURE", feature: "narration", value: next });
-      return;
-    }
-    setChatFeature({ sessionId, feature: "narration", value: next })
-      .then((res) => {
-        if (narrationRequestIdRef.current !== requestId) return;
-        setChatFeatures(res.features);
-      })
-      .catch((e: unknown) => {
-        console.warn(`[chatfsm] set-feature narration failed: ${errorMessage(e)}`);
-        toastError("Failed to update narration mode", { cause: e });
-        if (narrationRequestIdRef.current !== requestId) return;
-        // No SSE correction follows a rejected write, so the optimistic flip
-        // must be undone here or the UI shows wrong state indefinitely — but
-        // only when no newer toggle has since taken over.
-        setChatFeatures((prev) => ({ ...prev, narration: previous }));
-      });
-  }, [sessionId, narrationEnabled, send, setChatFeatures, preSessionFeatureTouchedRef]);
-
-  return { narrationEnabled, handleToggleNarration };
 }

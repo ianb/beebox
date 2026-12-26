@@ -39,5 +39,5 @@ dev_tmp_export() {
   # GNU stat first: BSD's -f means something else to GNU stat and still succeeds.
   mode="$(stat -c %a "$root" 2>/dev/null)" || mode="$(stat -f %Lp "$root")"
   if [[ "$mode" != 700 ]]; then echo "dev temp root $root: has mode $mode, not 700" >&2; return 1; fi
-  export BBX_OS_TMPDIR="${current:-/tmp}" TMPDIR="$root" TMP="$root" TEMP="$root"
+  export TMPDIR="$root" TMP="$root" TEMP="$root"
 }

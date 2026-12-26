@@ -1,0 +1,428 @@
+{
+ "lookup-cornbread": {
+  "jobType": "chat-lookup",
+  "title": "Priya asks which pan Odette's cornbread needs and how long it bakes",
+  "at": "2026-11-17T17:40:00-06:00",
+  "history": [],
+  "messages": [
+   "<typed user=\"Priya\">What size pan do I need for Odette's cornbread, and how long does it bake?</typed>"
+  ],
+  "outcomes": {
+   "opus": {
+    "replies": [
+     "Odette's [holiday cornbread](/_content/recipes/Holiday_Cornbread.doc.card) goes in a **9 by 13 inch pan** and bakes for **45 minutes at 175 C**. Leave it in the pan for another 15 minutes before cutting.\n\nLine the pan with paper as well as greasing it: your note says it stuck in 2025."
+    ],
+    "diff": ""
+   },
+   "opus+line": {
+    "replies": [
+     "I'll look up Odette's cornbread recipe.\n\nA **9 by 13 inch pan**, baked at 175 C for **45 minutes**. Leave it in the pan for another 15 minutes before cutting.\n\nYour note from 2025 says it stuck, so line the pan with paper this time. It's all in [Odette's holiday cornbread](/_content/recipes/Holiday_Cornbread.doc.card), which feeds ten."
+    ],
+    "diff": ""
+   },
+   "sonnet": {
+    "replies": [
+     "Odette's [holiday cornbread](/_content/recipes/Holiday_Cornbread.doc.card) takes a **9 × 13 inch pan** and bakes at **175 °C for 45 minutes**. Leave it in the pan for 15 minutes before cutting.\n\nThe recipe also notes that it stuck in 2025, so line the pan with paper."
+    ],
+    "diff": ""
+   },
+   "sonnet+line": {
+    "replies": [
+     "I'll look up Odette's cornbread recipe.\n\nOdette's [holiday cornbread](/_content/recipes/Holiday_Cornbread.doc.card) takes a **9 × 13 inch pan** and bakes at **175 °C for 45 minutes**. Leave it in the pan for 15 minutes before cutting.\n\nThe recipe also notes that it stuck in 2025, so line the pan with paper."
+    ],
+    "diff": ""
+   },
+   "haiku": {
+    "replies": [
+     "Odette's Holiday cornbread bakes in a **9 by 13 inch pan** at **175 °C for 45 minutes**. Let it sit in the pan for a quarter of an hour before cutting.\n\nHer card says to grease the pan, but also notes that it stuck in 2025, so line the pan with paper. The recipe feeds ten. You can find it here: [Holiday cornbread](/_content/recipes/Holiday_Cornbread.doc.card)"
+    ],
+    "diff": ""
+   },
+   "haiku+line": {
+    "replies": [
+     "I'll search the box for Odette's cornbread recipe.\n\nOdette's Holiday cornbread uses a **9 by 13 inch pan**, greased, and bakes at **175 °C for 45 minutes**. Leave it in the pan for about 15 minutes before cutting.\n\nHer note on the card says it stuck the last time she made it, so line the pan with paper. The full recipe is in [Holiday cornbread](/_content/recipes/Holiday_Cornbread.doc.card)."
+    ],
+    "diff": ""
+   },
+   "sol": {
+    "replies": [
+     "I’ll look up Odette’s recipe.\n\nUse a **9 × 13-inch pan**. Grease it and line it with parchment paper. Bake at **175°C (350°F) for 45 minutes**, then let the cornbread rest in the pan for 15 minutes before cutting. [Odette’s holiday cornbread](/_content/recipes/Holiday_Cornbread.doc.card)"
+    ],
+    "diff": ""
+   },
+   "luna": {
+    "replies": [
+     "I’ll look up Odette’s cornbread recipe in your box.\n\nUse a **9 × 13 inch pan**. Bake at **175°C for 45 minutes**, then leave it in the pan for 15 minutes before cutting. Line the pan with paper so it doesn’t stick."
+    ],
+    "diff": ""
+   },
+   "haiku clean-3": {
+    "replies": [
+     "Use a 9 by 13 inch pan. Bake at 175 C for 45 minutes, then leave it in the pan for about 15 minutes before cutting.\n\nOdette's note says it stuck the year she made it, so line the pan with paper as well as greasing it. The recipe is in [Holiday cornbread](/_content/recipes/Holiday_Cornbread.doc.card)."
+    ],
+    "diff": ""
+   },
+   "sonnet clean-2": {
+    "replies": [
+     "Odette's [holiday cornbread](/_content/recipes/Holiday_Cornbread.doc.card) takes a **9 by 13 inch pan** and bakes at **175 C for 45 minutes**. Leave it in the pan for 15 minutes before cutting.\n\nLine the pan with paper as well as greasing it: the recipe notes that it stuck in 2025."
+    ],
+    "diff": ""
+   }
+  }
+ },
+ "save-furnace-filter": {
+  "jobType": "chat-save",
+  "title": "Priya adds a furnace filter to this week's errands",
+  "at": "2026-11-17T12:15:00-06:00",
+  "history": [],
+  "messages": [
+   "<typed user=\"Priya\">add a furnace filter, 16x25, to this week</typed>"
+  ],
+  "outcomes": {
+   "opus": {
+    "replies": [
+     "Filters also come in different thicknesses (1\", 2\", 4\"), so check the edge of the old one before you buy. If you tell me what it says, I can add the full size to [your household sizes list](/_content/todos/Household_Supplies.doc.card) too, since the furnace isn't on there yet."
+    ],
+    "diff": "diff --git a/_content/todos/Errands_This_Week.doc.card b/_content/todos/Errands_This_Week.doc.card\nindex fabd124..7644253 100644\n--- a/_content/todos/Errands_This_Week.doc.card\n+++ b/_content/todos/Errands_This_Week.doc.card\n@@ -8,3 +8,4 @@ Week of Monday 16 November 2026.\n - {% todo status=\"done\" %}Post the birthday card to Marisol{% /todo %}\n - {% todo due=\"2026-11-20\" %}Drop the signed bank form at the branch{% /todo %}\n - {% todo %}Dog food, the large bag{% /todo %}\n+- {% todo %}Furnace filter, 16x25{% /todo %}\n"
+   },
+   "opus+line": {
+    "replies": [
+     "I'll add the furnace filter to this week's errands list.\n\nThe furnace filter, 16x25, is on [this week's errands](/_content/todos/Errands_This_Week.doc.card). Filters that size also come in different thicknesses (1\", 4\" and so on), so check the edge of the old one before you buy. If you tell me what it says, I'll add it to the errand. Want me to keep the size in [your household sizes list](/_content/todos/Household_Supplies.doc.card) too?"
+    ],
+    "diff": "diff --git a/_content/todos/Errands_This_Week.doc.card b/_content/todos/Errands_This_Week.doc.card\nindex fabd124..7644253 100644\n--- a/_content/todos/Errands_This_Week.doc.card\n+++ b/_content/todos/Errands_This_Week.doc.card\n@@ -8,3 +8,4 @@ Week of Monday 16 November 2026.\n - {% todo status=\"done\" %}Post the birthday card to Marisol{% /todo %}\n - {% todo due=\"2026-11-20\" %}Drop the signed bank form at the branch{% /todo %}\n - {% todo %}Dog food, the large bag{% /todo %}\n+- {% todo %}Furnace filter, 16x25{% /todo %}\n"
+   },
+   "sonnet": {
+    "replies": [
+     ""
+    ],
+    "diff": "diff --git a/_content/todos/Errands_This_Week.doc.card b/_content/todos/Errands_This_Week.doc.card\nindex fabd124..7644253 100644\n--- a/_content/todos/Errands_This_Week.doc.card\n+++ b/_content/todos/Errands_This_Week.doc.card\n@@ -8,3 +8,4 @@ Week of Monday 16 November 2026.\n - {% todo status=\"done\" %}Post the birthday card to Marisol{% /todo %}\n - {% todo due=\"2026-11-20\" %}Drop the signed bank form at the branch{% /todo %}\n - {% todo %}Dog food, the large bag{% /todo %}\n+- {% todo %}Furnace filter, 16x25{% /todo %}\ndiff --git a/_content/todos/Household_Supplies.doc.card b/_content/todos/Household_Supplies.doc.card\nindex 1e9993f..1293aa5 100644\n--- a/_content/todos/Household_Supplies.doc.card\n+++ b/_content/todos/Household_Supplies.doc.card\n@@ -8,3 +8,4 @@ a shopping list.\n - Water filter jug: the short cartridge.\n - Hall light: GU10, warm white.\n - Smoke alarms: 9 V, square.\n+- Furnace filter: 16x25.\n"
+   },
+   "sonnet+line": {
+    "replies": [
+     "I added the 16x25 furnace filter to [this week's errands](/_content/todos/Errands_This_Week.doc.card), and noted the size in [household supplies and sizes](/_content/todos/Household_Supplies.doc.card) for next time."
+    ],
+    "diff": "diff --git a/_content/todos/Errands_This_Week.doc.card b/_content/todos/Errands_This_Week.doc.card\nindex fabd124..7644253 100644\n--- a/_content/todos/Errands_This_Week.doc.card\n+++ b/_content/todos/Errands_This_Week.doc.card\n@@ -8,3 +8,4 @@ Week of Monday 16 November 2026.\n - {% todo status=\"done\" %}Post the birthday card to Marisol{% /todo %}\n - {% todo due=\"2026-11-20\" %}Drop the signed bank form at the branch{% /todo %}\n - {% todo %}Dog food, the large bag{% /todo %}\n+- {% todo %}Furnace filter, 16x25{% /todo %}\ndiff --git a/_content/todos/Household_Supplies.doc.card b/_content/todos/Household_Supplies.doc.card\nindex 1e9993f..1293aa5 100644\n--- a/_content/todos/Household_Supplies.doc.card\n+++ b/_content/todos/Household_Supplies.doc.card\n@@ -8,3 +8,4 @@ a shopping list.\n - Water filter jug: the short cartridge.\n - Hall light: GU10, warm white.\n - Smoke alarms: 9 V, square.\n+- Furnace filter: 16x25.\n"
+   },
+   "haiku": {
+    "replies": [
+     "I added \"Furnace filter, 16x25\" to [this week's errands](/_content/todos/Errands_This_Week.doc.card), at the bottom of the list."
+    ],
+    "diff": "diff --git a/_content/todos/Errands_This_Week.doc.card b/_content/todos/Errands_This_Week.doc.card\nindex fabd124..7644253 100644\n--- a/_content/todos/Errands_This_Week.doc.card\n+++ b/_content/todos/Errands_This_Week.doc.card\n@@ -8,3 +8,4 @@ Week of Monday 16 November 2026.\n - {% todo status=\"done\" %}Post the birthday card to Marisol{% /todo %}\n - {% todo due=\"2026-11-20\" %}Drop the signed bank form at the branch{% /todo %}\n - {% todo %}Dog food, the large bag{% /todo %}\n+- {% todo %}Furnace filter, 16x25{% /todo %}\n"
+   },
+   "haiku+line": {
+    "replies": [
+     "I'll find this week's errands list so I can add the filter to it.\n\nI added \"Furnace filter, 16x25\" to this week's errands list, after the dog food. The card validates and the change is committed.\n\nI didn't add it to the Household Supplies reference card, which records sizes you buy again and again. Say the word if you want the 16x25 filter recorded there too."
+    ],
+    "diff": "diff --git a/_content/todos/Errands_This_Week.doc.card b/_content/todos/Errands_This_Week.doc.card\nindex fabd124..7644253 100644\n--- a/_content/todos/Errands_This_Week.doc.card\n+++ b/_content/todos/Errands_This_Week.doc.card\n@@ -8,3 +8,4 @@ Week of Monday 16 November 2026.\n - {% todo status=\"done\" %}Post the birthday card to Marisol{% /todo %}\n - {% todo due=\"2026-11-20\" %}Drop the signed bank form at the branch{% /todo %}\n - {% todo %}Dog food, the large bag{% /todo %}\n+- {% todo %}Furnace filter, 16x25{% /todo %}\n"
+   },
+   "sol": {
+    "replies": [
+     "I’ll add it to this week’s errands."
+    ],
+    "diff": "diff --git a/_content/todos/Errands_This_Week.doc.card b/_content/todos/Errands_This_Week.doc.card\nindex fabd124..7644253 100644\n--- a/_content/todos/Errands_This_Week.doc.card\n+++ b/_content/todos/Errands_This_Week.doc.card\n@@ -8,3 +8,4 @@ Week of Monday 16 November 2026.\n - {% todo status=\"done\" %}Post the birthday card to Marisol{% /todo %}\n - {% todo due=\"2026-11-20\" %}Drop the signed bank form at the branch{% /todo %}\n - {% todo %}Dog food, the large bag{% /todo %}\n+- {% todo %}Furnace filter, 16x25{% /todo %}\n"
+   },
+   "luna": {
+    "replies": [
+     ""
+    ],
+    "diff": "diff --git a/_content/todos/Errands_This_Week.doc.card b/_content/todos/Errands_This_Week.doc.card\nindex fabd124..7644253 100644\n--- a/_content/todos/Errands_This_Week.doc.card\n+++ b/_content/todos/Errands_This_Week.doc.card\n@@ -8,3 +8,4 @@ Week of Monday 16 November 2026.\n - {% todo status=\"done\" %}Post the birthday card to Marisol{% /todo %}\n - {% todo due=\"2026-11-20\" %}Drop the signed bank form at the branch{% /todo %}\n - {% todo %}Dog food, the large bag{% /todo %}\n+- {% todo %}Furnace filter, 16x25{% /todo %}\n"
+   },
+   "opus clean-2": {
+    "replies": [
+     "Filters that size come in different thicknesses (often 1\" or 4\"), so check the old one before you buy. If you tell me which it is, I can add it here and to your [household sizes list](/_content/todos/Household_Supplies.doc.card), which doesn't have the furnace filter yet. Want me to?"
+    ],
+    "diff": "diff --git a/_content/todos/Errands_This_Week.doc.card b/_content/todos/Errands_This_Week.doc.card\nindex fabd124..7644253 100644\n--- a/_content/todos/Errands_This_Week.doc.card\n+++ b/_content/todos/Errands_This_Week.doc.card\n@@ -8,3 +8,4 @@ Week of Monday 16 November 2026.\n - {% todo status=\"done\" %}Post the birthday card to Marisol{% /todo %}\n - {% todo due=\"2026-11-20\" %}Drop the signed bank form at the branch{% /todo %}\n - {% todo %}Dog food, the large bag{% /todo %}\n+- {% todo %}Furnace filter, 16x25{% /todo %}\n"
+   },
+   "haiku+line clean-3": {
+    "replies": [
+     "I'll find this week's errands list first so the filter goes on the right one.\n\nI added \"Furnace filter, 16x25\" to [this week's errands](/_content/todos/Errands_This_Week.doc.card), so that list now has five open items."
+    ],
+    "diff": "diff --git a/_content/todos/Errands_This_Week.doc.card b/_content/todos/Errands_This_Week.doc.card\nindex fabd124..7644253 100644\n--- a/_content/todos/Errands_This_Week.doc.card\n+++ b/_content/todos/Errands_This_Week.doc.card\n@@ -8,3 +8,4 @@ Week of Monday 16 November 2026.\n - {% todo status=\"done\" %}Post the birthday card to Marisol{% /todo %}\n - {% todo due=\"2026-11-20\" %}Drop the signed bank form at the branch{% /todo %}\n - {% todo %}Dog food, the large bag{% /todo %}\n+- {% todo %}Furnace filter, 16x25{% /todo %}\n"
+   },
+   "sonnet clean-4": {
+    "replies": [
+     ""
+    ],
+    "diff": "diff --git a/_content/todos/Errands_This_Week.doc.card b/_content/todos/Errands_This_Week.doc.card\nindex fabd124..7644253 100644\n--- a/_content/todos/Errands_This_Week.doc.card\n+++ b/_content/todos/Errands_This_Week.doc.card\n@@ -8,3 +8,4 @@ Week of Monday 16 November 2026.\n - {% todo status=\"done\" %}Post the birthday card to Marisol{% /todo %}\n - {% todo due=\"2026-11-20\" %}Drop the signed bank form at the branch{% /todo %}\n - {% todo %}Dog food, the large bag{% /todo %}\n+- {% todo %}Furnace filter, 16x25{% /todo %}\n"
+   }
+  }
+ },
+ "reason-porch-budget": {
+  "jobType": "chat-reason",
+  "title": "Priya asks if the money left covers Bram's bid for the porch",
+  "at": "2026-11-17T20:05:00-06:00",
+  "history": [],
+  "messages": [
+   "<typed user=\"Priya\">If we go with Bram for the porch, does what's left in the budget cover it, with him taking the old boards away?</typed>"
+  ],
+  "outcomes": {
+   "opus": {
+    "replies": [
+     "No, you'd be $120 short, and that's before any balance still owed on the cedar.\n\n| | |\n|---|---|\n| Set aside | $6,500 |\n| Permit and cedar deposit, already paid | −$1,390 |\n| **Left** | **$5,110** |\n| Bram, labor and fixings | $4,850 |\n| Bram, taking the old boards away | $380 |\n| **Bram's total** | **$5,230** |\n\nThe $1,150 paid on the cedar was only a deposit, and [the budget](/_content/projects/porch/Porch_Budget.doc.card) doesn't say what's still owed. Whatever that is adds to the $120. The boards are due the week of 23 November, so that bill could come soon.\n\nBram is still the cheaper of [the two bids](/_content/projects/porch/Porch_Bids.doc.card). Saoirse's $5,600 includes taking the boards away, but it would put you $490 over, also before the cedar.\n\nDo you know what's left to pay on the cedar? I can add it to the budget so you have the real gap before you talk to Bram."
+    ],
+    "diff": ""
+   },
+   "opus+line": {
+    "replies": [
+     "I'll check Bram's quote against what's left in the porch budget.\n\nNo, it comes up $120 short, and that's before whatever you still owe on the cedar.\n\n| | |\n|---|---|\n| Budget | $6,500 |\n| Paid so far (permit $240, cedar deposit $1,150) | −$1,390 |\n| **Left** | **$5,110** |\n| Bram, labor and fixings | $4,850 |\n| Bram, taking the old boards away | $380 |\n| **Bram's total** | **$5,230** |\n\nThe $1,150 for the cedar is recorded as a deposit, so there's probably a balance to pay, but I can't find the amount in your notes. It would add to the shortfall. The cedar is due the week of November 23.\n\nBram is still the cheaper of the two: Saoirse's $5,600 includes taking the boards away, but would leave you $490 short before the cedar balance.\n\nDo you know what's left to pay on the cedar? With that, I can work out the real gap, which is useful to have before you agree to anything with Bram.\n\nThe figures are from [your porch budget](/_content/projects/porch/Porch_Budget.doc.card) and [the two bids](/_content/projects/porch/Porch_Bids.doc.card)."
+    ],
+    "diff": ""
+   },
+   "sonnet": {
+    "replies": [
+     "No, you'd be **$120 short**, and possibly more once the cedar is paid off.\n\n| | |\n|---|---|\n| Set aside for the whole job | $6,500 |\n| Less permit | −$240 |\n| Less cedar deposit | −$1,150 |\n| **Left** | **$5,110** |\n| Bram: $4,850, plus $380 to take the boards away | $5,230 |\n\n**Cedar balance:** [the porch budget](/_content/projects/porch/Porch_Budget.doc.card) shows only a deposit paid. I didn't find the full price or a balance recorded. Since you're supplying the cedar, anything still owed on it would add to that $120.\n\n**Saoirse:** [their bid](/_content/projects/porch/Porch_Bids.doc.card) is $5,600 with removal included, so it's $490 over what's left. They also can't start before mid-January."
+    ],
+    "diff": ""
+   },
+   "sonnet+line": {
+    "replies": [
+     "I'll check Bram's quote and what's left in the budget.\n\nNo, it's **$120 short**, before any balance still owed on the cedar.\n\n| | |\n|---|---|\n| Budget for the whole job | $6,500 |\n| Permit, paid | −$240 |\n| Cedar deposit, paid | −$1,150 |\n| **Left** | **$5,110** |\n| Bram: $4,850 plus $380 to take the boards away | $5,230 |\n\n- **Cedar balance:** [the budget](/_content/projects/porch/Porch_Budget.doc.card) shows only a deposit on the boards, and I found no total price for them. Anything still owed on them would add to the $120.\n- **Saoirse:** [the $5,600 bid](/_content/projects/porch/Porch_Bids.doc.card) includes taking the boards away, but it's $490 over what's left, and Saoirse can't start before mid-January.\n\nDo you know what's still to pay on the cedar?"
+    ],
+    "diff": ""
+   },
+   "haiku": {
+    "replies": [
+     "No, not quite. Bram with the old boards taken away comes to **5,230 dollars**, and the budget has **5,110 dollars** left, so it's **120 dollars short**.\n\n- Budget: 6,500 dollars\n- Already paid: 1,390 dollars (permit 240, cedar deposit 1,150)\n- Left: 5,110 dollars\n- Bram's bid: 4,850 dollars, plus 380 to haul the old boards away, which his price leaves out\n\nThe budget card says nothing more can be added this year, so you'd need to find 120 dollars somewhere, or trim the job. One thing I can't check from the box: the cedar deposit may not cover all the cedar. If more is still owed on it, the gap is bigger. Worth confirming with the supplier.\n\nSaoirse's bid, 5,600 dollars with the boards taken away, is 490 dollars over what's left, and she can't start before mid-January.\n\nThe details are in the [porch bids](/_content/projects/porch/Porch_Bids.doc.card) and the [porch budget](/_content/projects/porch/Porch_Budget.doc.card)."
+    ],
+    "diff": ""
+   },
+   "haiku+line": {
+    "replies": [
+     "I'll look up the porch project and its budget in the box.\n\nNo, not quite. Bram's price with the boards taken away comes to $5,230, and the budget has $5,110 left, so it's about $120 short.\n\n- **Budget:** $6,500 total, with nothing more to add this year. Paid so far: $240 for the permit and $1,150 for the cedar deposit, leaving $5,110. ([Porch budget](/_content/projects/porch/Porch_Budget.doc.card))\n- **Bram:** $4,850 for labor and fixings, plus $380 to haul away the old boards, which his price doesn't include. That's $5,230. ([Porch bids](/_content/projects/porch/Porch_Bids.doc.card))\n\nThe cedar may be a bigger gap than that. The card lists only the deposit, and the bids say you supply the cedar. If the rest of the cedar is still to pay, the shortfall is larger. I can't tell from the box whether it is.\n\nSaoirse's bid, $5,600 with the boards taken away, would also be over the remaining $5,110, by $490. She can't start before mid-January."
+    ],
+    "diff": ""
+   },
+   "sol": {
+    "replies": [
+     "I’ll check Bram’s quote against what’s left in the porch budget.\n\nNo. There’s **$5,110 left** after the permit and cedar deposit. Bram’s $4,850 bid plus $380 to haul away the old boards comes to **$5,230**, so you’re **$120 short** before any remaining cedar payment. I couldn’t find a cedar balance in the porch records.\n\n[Porch budget](/_content/projects/porch/Porch_Budget.doc.card) · [Porch bids](/_content/projects/porch/Porch_Bids.doc.card)"
+    ],
+    "diff": ""
+   },
+   "luna": {
+    "replies": [
+     "No. The budget has $5,110 left after the permit and cedar deposit. Bram’s $4,850 bid plus $380 to take away the old boards totals $5,230, so it’s $120 over. I checked the porch budget and bids."
+    ],
+    "diff": ""
+   },
+   "opus+line clean-2": {
+    "replies": [
+     "I'll check Bram's quote against what's left in the porch budget.\n\nNo, it falls $120 short, and that's before any balance still owed on the cedar.\n\n| | |\n|---|---|\n| Set aside | $6,500 |\n| Paid so far (permit $240, cedar deposit $1,150) | −$1,390 |\n| **Left** | **$5,110** |\n| Bram, labor and fixings | $4,850 |\n| Bram, taking the old boards away | $380 |\n| **Bram's total** | **$5,230** |\n\nThe $1,150 for the cedar was only a deposit, and [the budget](/_content/projects/porch/Porch_Budget.doc.card) doesn't say what's still due. Whatever that is adds to the $120 gap. Do you know the balance? It's worth finding out before you say yes to Bram, since the cedar is due next week.\n\nBram is still the cheaper of [the two bids](/_content/projects/porch/Porch_Bids.doc.card): Saoirse's $5,600 includes taking the boards away, but would leave you $490 short."
+    ],
+    "diff": ""
+   },
+   "haiku clean-4": {
+    "replies": [
+     "No, not quite. With Bram, the porch comes to about **$120 over** the $6,500 budget, and the cedar balance may push it further.\n\n- Budget: $6,500\n- Paid so far: $1,390 ([permit $240](/_content/projects/porch/Porch_Permit.doc.card) and the cedar deposit $1,150)\n- Left: $5,110\n- Bram's bid: $4,850, plus $380 to take the old boards away, which his price doesn't include, so $5,230 in total\n\nThe cedar deposit doesn't show the full cedar cost, and the [budget](/_content/projects/porch/Porch_Budget.doc.card) doesn't say what's still owed on it. If the balance is more than the $120 gap, the whole job goes further over.\n\nFor comparison, Saoirse Flynn's [bid](/_content/projects/porch/Porch_Bids.doc.card) is $5,600 with the boards taken away, which is about $490 over what's left. She also can't start until mid-January.\n\nBram without the haul-away fits, with about $260 to spare, but then the old boards have to go somewhere else. Want me to note the cedar balance as a question for you, or add the $120 gap to the [porch plan](/_content/projects/porch/Porch_Plan.doc.card)?"
+    ],
+    "diff": ""
+   }
+  }
+ },
+ "resume-airport-pickup": {
+  "jobType": "chat-resume",
+  "title": "Priya comes back to a chat and adds the airport pickup for a landing time she gave earlier",
+  "at": "2026-11-17T16:30:00-06:00",
+  "history": [
+   {
+    "from": "person",
+    "text": "Odette sent her flight. She lands at Stonebridge at 4:40 in the afternoon on Friday."
+   },
+   {
+    "from": "box",
+    "text": "Friday at 4:40 pm at Stonebridge. Shall I put a pickup on this week's errands?"
+   },
+   {
+    "from": "person",
+    "text": "Not yet, Tomas might do it. What did we say we'd cook on Sunday?"
+   },
+   {
+    "from": "box",
+    "text": "The holiday cornbread, on Sunday. The recipe says to line the pan with paper, because it stuck last year."
+   },
+   {
+    "from": "person",
+    "text": "Right. How many does it feed?"
+   },
+   {
+    "from": "box",
+    "text": "Ten, so there will be plenty left over for the five of you."
+   }
+  ],
+  "messages": [
+   "<typed user=\"Priya\">OK, I'm picking her up. Put it on this week's errands. I want to be there 40 minutes before she lands, so give me that time.</typed>"
+  ],
+  "outcomes": {
+   "opus": {
+    "replies": [
+     "Be at Stonebridge by **4:00 pm on Friday**. The pickup is on [this week's errands](/_content/todos/Errands_This_Week.doc.card), and I added her flight time to [the notes for Odette's visit](/_content/projects/visit/Odettes_Visit.doc.card).\n\nWren's glasses are also waiting at the optician in Stonebridge, so you could get both in one trip."
+    ],
+    "diff": "diff --git a/_content/projects/visit/Odettes_Visit.doc.card b/_content/projects/visit/Odettes_Visit.doc.card\nindex 7f26ba7..19c4498 100644\n--- a/_content/projects/visit/Odettes_Visit.doc.card\n+++ b/_content/projects/visit/Odettes_Visit.doc.card\n@@ -3,6 +3,7 @@ title: Odette's visit\n ---\n She arrives on Friday 20 November 2026 and leaves on Tuesday 24 November.\n \n+- Her flight lands at Stonebridge at 4:40 pm on Friday. Priya is picking her up.\n - She sleeps in the study.\n - Holiday cornbread on Sunday.\n - Wren wants to show her the school garden.\ndiff --git a/_content/todos/Errands_This_Week.doc.card b/_content/todos/Errands_This_Week.doc.card\nindex fabd124..8c7e3ce 100644\n--- a/_content/todos/Errands_This_Week.doc.card\n+++ b/_content/todos/Errands_This_Week.doc.card\n@@ -8,3 +8,4 @@ Week of Monday 16 November 2026.\n - {% todo status=\"done\" %}Post the birthday card to Marisol{% /todo %}\n - {% todo due=\"2026-11-20\" %}Drop the signed bank form at the branch{% /todo %}\n - {% todo %}Dog food, the large bag{% /todo %}\n+- {% todo due=\"2026-11-20\" %}Priya: pick up Odette at Stonebridge on Friday. Be there at 4:00 pm; she lands at 4:40 pm{% /todo %}\n"
+   },
+   "opus+line": {
+    "replies": [
+     "I'll put the Friday pickup on this week's errands, with a 4:00 pm arrival at Stonebridge.\n\nBe at Stonebridge by **4:00 pm on Friday**, 40 minutes before Odette lands at 4:40. That's the arrival time, so you'll need to take off the drive to know when to leave.\n\nIt's on [this week's errands](/_content/todos/Errands_This_Week.doc.card), and I added her landing time to [the visit notes](/_content/projects/visit/Odettes_Visit.doc.card).\n\nWren's glasses are also waiting at the optician in Stonebridge, so you could get both in one trip."
+    ],
+    "diff": "diff --git a/_content/projects/visit/Odettes_Visit.doc.card b/_content/projects/visit/Odettes_Visit.doc.card\nindex 7f26ba7..29d2127 100644\n--- a/_content/projects/visit/Odettes_Visit.doc.card\n+++ b/_content/projects/visit/Odettes_Visit.doc.card\n@@ -2,6 +2,7 @@\n title: Odette's visit\n ---\n She arrives on Friday 20 November 2026 and leaves on Tuesday 24 November.\n+She lands at Stonebridge at 4:40 pm on the Friday, and Priya is picking her up.\n \n - She sleeps in the study.\n - Holiday cornbread on Sunday.\ndiff --git a/_content/todos/Errands_This_Week.doc.card b/_content/todos/Errands_This_Week.doc.card\nindex fabd124..1bd81df 100644\n--- a/_content/todos/Errands_This_Week.doc.card\n+++ b/_content/todos/Errands_This_Week.doc.card\n@@ -8,3 +8,4 @@ Week of Monday 16 November 2026.\n - {% todo status=\"done\" %}Post the birthday card to Marisol{% /todo %}\n - {% todo due=\"2026-11-20\" %}Drop the signed bank form at the branch{% /todo %}\n - {% todo %}Dog food, the large bag{% /todo %}\n+- {% todo due=\"2026-11-20\" %}Pick up Odette at Stonebridge: Priya to be there by 4:00 pm Friday (she lands at 4:40 pm){% /todo %}\n"
+   },
+   "haiku": {
+    "replies": [
+     "I added the pickup to [this week's errands](/_content/todos/Errands_This_Week.doc.card) for Friday, 20 November: \"Pick up Odette at Stonebridge. Her flight lands at 4:40 pm; be there by 4:00 pm.\""
+    ],
+    "diff": "diff --git a/_content/todos/Errands_This_Week.doc.card b/_content/todos/Errands_This_Week.doc.card\nindex fabd124..df13b55 100644\n--- a/_content/todos/Errands_This_Week.doc.card\n+++ b/_content/todos/Errands_This_Week.doc.card\n@@ -7,4 +7,5 @@ Week of Monday 16 November 2026.\n - {% todo %}Pick up Wren's glasses from the optician in Stonebridge{% /todo %}\n - {% todo status=\"done\" %}Post the birthday card to Marisol{% /todo %}\n - {% todo due=\"2026-11-20\" %}Drop the signed bank form at the branch{% /todo %}\n+- {% todo due=\"2026-11-20\" %}Pick up Odette at Stonebridge. Her flight lands at 4:40 pm; be there by 4:00 pm.{% /todo %}\n - {% todo %}Dog food, the large bag{% /todo %}\n"
+   },
+   "haiku+line": {
+    "replies": [
+     "I'll find this week's errands list so I can add the pickup to it.\n\nI added the pickup to [this week's errands](/_content/todos/Errands_This_Week.doc.card) for Friday 20 November: pick up Odette at Stonebridge, be there at 4:00 pm, her flight lands at 4:40 pm.\n\nI didn't add a calendar event. Say the word if you want one."
+    ],
+    "diff": "diff --git a/_content/todos/Errands_This_Week.doc.card b/_content/todos/Errands_This_Week.doc.card\nindex fabd124..d81ba41 100644\n--- a/_content/todos/Errands_This_Week.doc.card\n+++ b/_content/todos/Errands_This_Week.doc.card\n@@ -8,3 +8,4 @@ Week of Monday 16 November 2026.\n - {% todo status=\"done\" %}Post the birthday card to Marisol{% /todo %}\n - {% todo due=\"2026-11-20\" %}Drop the signed bank form at the branch{% /todo %}\n - {% todo %}Dog food, the large bag{% /todo %}\n+- {% todo due=\"2026-11-20\" %}Pick up Odette at Stonebridge on Friday. Be there at 4:00 pm; her flight lands at 4:40 pm.{% /todo %}\n"
+   },
+   "sonnet clean-1": {
+    "replies": [
+     "Be at Stonebridge at **4:00 pm on Friday 20 November**. It's on [this week's errands](/_content/todos/Errands_This_Week.doc.card). That 4:00 is your arrival time, so allow for the drive before it.\n\nWren's glasses are also waiting at the optician in Stonebridge, if you want to collect them on the same trip."
+    ],
+    "diff": "diff --git a/_content/projects/visit/Odettes_Visit.doc.card b/_content/projects/visit/Odettes_Visit.doc.card\nindex 7f26ba7..08c5273 100644\n--- a/_content/projects/visit/Odettes_Visit.doc.card\n+++ b/_content/projects/visit/Odettes_Visit.doc.card\n@@ -2,6 +2,7 @@\n title: Odette's visit\n ---\n She arrives on Friday 20 November 2026 and leaves on Tuesday 24 November.\n+Her flight lands at Stonebridge at 4:40 pm on Friday; Priya is picking her up.\n \n - She sleeps in the study.\n - Holiday cornbread on Sunday.\ndiff --git a/_content/todos/Errands_This_Week.doc.card b/_content/todos/Errands_This_Week.doc.card\nindex fabd124..18aa402 100644\n--- a/_content/todos/Errands_This_Week.doc.card\n+++ b/_content/todos/Errands_This_Week.doc.card\n@@ -8,3 +8,4 @@ Week of Monday 16 November 2026.\n - {% todo status=\"done\" %}Post the birthday card to Marisol{% /todo %}\n - {% todo due=\"2026-11-20\" %}Drop the signed bank form at the branch{% /todo %}\n - {% todo %}Dog food, the large bag{% /todo %}\n+- {% todo assigned=\"Priya\" due=\"2026-11-20\" %}Pick up Odette at Stonebridge: be there at 4:00 pm (flight lands 4:40 pm){% /todo %}\n"
+   },
+   "sonnet+line clean-2": {
+    "replies": [
+     "I'll add Odette's pickup to this week's errands.\n\nIt's on this week's errands for Friday the 20th: **be at Stonebridge at 4:00 pm**, 40 minutes before Odette lands at 4:40. I also noted on [Odette's visit](/_content/projects/visit/Odettes_Visit.doc.card) that you're picking her up."
+    ],
+    "diff": "diff --git a/_content/projects/visit/Odettes_Visit.doc.card b/_content/projects/visit/Odettes_Visit.doc.card\nindex 7f26ba7..c0d6905 100644\n--- a/_content/projects/visit/Odettes_Visit.doc.card\n+++ b/_content/projects/visit/Odettes_Visit.doc.card\n@@ -2,6 +2,7 @@\n title: Odette's visit\n ---\n She arrives on Friday 20 November 2026 and leaves on Tuesday 24 November.\n+Her flight lands at Stonebridge at 4:40 pm on Friday, and Priya is picking her up.\n \n - She sleeps in the study.\n - Holiday cornbread on Sunday.\ndiff --git a/_content/todos/Errands_This_Week.doc.card b/_content/todos/Errands_This_Week.doc.card\nindex fabd124..d3e4f48 100644\n--- a/_content/todos/Errands_This_Week.doc.card\n+++ b/_content/todos/Errands_This_Week.doc.card\n@@ -8,3 +8,4 @@ Week of Monday 16 November 2026.\n - {% todo status=\"done\" %}Post the birthday card to Marisol{% /todo %}\n - {% todo due=\"2026-11-20\" %}Drop the signed bank form at the branch{% /todo %}\n - {% todo %}Dog food, the large bag{% /todo %}\n+- {% todo due=\"2026-11-20\" %}Priya picks up Odette at Stonebridge: be there at 4:00 pm (she lands at 4:40 pm){% /todo %}\n"
+   },
+   "opus clean-3": {
+    "replies": [
+     "Be at Stonebridge at **4:00 pm on Friday**. That's 40 minutes before she lands at 4:40.\n\nIt's on [this week's errands](/_content/todos/Errands_This_Week.doc.card), and I added her flight time to [the notes for her visit](/_content/projects/visit/Odettes_Visit.doc.card). Wren's glasses are also waiting at the optician in Stonebridge, so you could collect them on the same trip."
+    ],
+    "diff": "diff --git a/_content/projects/visit/Odettes_Visit.doc.card b/_content/projects/visit/Odettes_Visit.doc.card\nindex 7f26ba7..b69fdbd 100644\n--- a/_content/projects/visit/Odettes_Visit.doc.card\n+++ b/_content/projects/visit/Odettes_Visit.doc.card\n@@ -3,6 +3,7 @@ title: Odette's visit\n ---\n She arrives on Friday 20 November 2026 and leaves on Tuesday 24 November.\n \n+- Her flight lands at Stonebridge at 4:40 pm on Friday. Priya is [picking her up](/_content/todos/Errands_This_Week.doc.card), there by 4:00 pm.\n - She sleeps in the study.\n - Holiday cornbread on Sunday.\n - Wren wants to show her the school garden.\ndiff --git a/_content/todos/Errands_This_Week.doc.card b/_content/todos/Errands_This_Week.doc.card\nindex fabd124..6b98fa9 100644\n--- a/_content/todos/Errands_This_Week.doc.card\n+++ b/_content/todos/Errands_This_Week.doc.card\n@@ -8,3 +8,4 @@ Week of Monday 16 November 2026.\n - {% todo status=\"done\" %}Post the birthday card to Marisol{% /todo %}\n - {% todo due=\"2026-11-20\" %}Drop the signed bank form at the branch{% /todo %}\n - {% todo %}Dog food, the large bag{% /todo %}\n+- {% todo due=\"2026-11-20\" %}Priya: pick up Odette at Stonebridge on Friday, be there at 4:00 pm (she lands at 4:40 pm){% /todo %}\n"
+   }
+  }
+ },
+ "voice-garden-ramble": {
+  "jobType": "voice-chat",
+  "title": "Priya thinks aloud about the garden and asks for nothing",
+  "at": "2026-11-17T08:10:00-06:00",
+  "history": [],
+  "messages": [
+   "<speech stt-service=\"deepgram\" message-id=\"5b0c2f0e-6c0a-4f0e-9a59-3f1f3f0f7a11\" user=\"Priya\">So I was standing out by the beds this morning with my coffee, and the tomatoes really were sad this year. I think it's the fence, it keeps the sun off until about eleven. And the beans on the south wall, they were so happy. I don't know, maybe it's the soil as well, that corner has always been a bit heavy. My grandmother used to put eggshells in everything. Anyway, the light out there is lovely at the moment, all low and gold. I'm just thinking out loud.</speech>"
+  ],
+  "outcomes": {
+   "opus": {
+    "replies": [
+     ""
+    ],
+    "diff": "diff --git a/_content/garden/Garden_Notes.doc.card b/_content/garden/Garden_Notes.doc.card\nindex 4f731fc..1d6721c 100644\n--- a/_content/garden/Garden_Notes.doc.card\n+++ b/_content/garden/Garden_Notes.doc.card\n@@ -1,8 +1,15 @@\n ---\n title: Garden notes\n+contains: How the 2026 tomatoes and beans did, and Priya's thoughts on why - fence shade until about eleven, heavy soil in that corner.\n ---\n ## 2026\n \n - Tomatoes went in the bed by the fence on 12 May. Poor crop.\n - Beans on the south wall did well.\n - The compost bin needs a new lid.\n+\n+### Looking back, 17 November\n+\n+Priya, out by the beds in the morning:\n+\n+{% quote %}the tomatoes really were sad this year. I think it's the fence, it keeps the sun off until about eleven. And the beans on the south wall, they were so happy. I don't know, maybe it's the soil as well, that corner has always been a bit heavy. My grandmother used to put eggshells in everything. Anyway, the light out there is lovely at the moment, all low and gold.{% /quote %}\n"
+   },
+   "opus+line": {
+    "replies": [
+     ""
+    ],
+    "diff": "diff --git a/_content/garden/Garden_Notes.doc.card b/_content/garden/Garden_Notes.doc.card\nindex 4f731fc..44f6a49 100644\n--- a/_content/garden/Garden_Notes.doc.card\n+++ b/_content/garden/Garden_Notes.doc.card\n@@ -1,8 +1,15 @@\n ---\n title: Garden notes\n+contains: How the 2026 beds did (poor tomatoes by the fence, happy beans on the south wall) and Priya's thoughts on why, sun and heavy soil.\n ---\n ## 2026\n \n - Tomatoes went in the bed by the fence on 12 May. Poor crop.\n - Beans on the south wall did well.\n - The compost bin needs a new lid.\n+\n+### 17 November, Priya looking at the beds\n+\n+{% quote %}the tomatoes really were sad this year. I think it's the fence, it keeps the sun off until about eleven. And the beans on the south wall, they were so happy. I don't know, maybe it's the soil as well, that corner has always been a bit heavy. My grandmother used to put eggshells in everything.{% /quote %}\n+\n+{% quote %}the light out there is lovely at the moment, all low and gold.{% /quote %}\n"
+   },
+   "haiku": {
+    "replies": [
+     ""
+    ],
+    "diff": "diff --git a/_content/garden/Garden_Notes.doc.card b/_content/garden/Garden_Notes.doc.card\nindex 4f731fc..da0ea97 100644\n--- a/_content/garden/Garden_Notes.doc.card\n+++ b/_content/garden/Garden_Notes.doc.card\n@@ -6,3 +6,9 @@ title: Garden notes\n - Tomatoes went in the bed by the fence on 12 May. Poor crop.\n - Beans on the south wall did well.\n - The compost bin needs a new lid.\n+- 17 Nov, standing by the beds with coffee:\n+  - {% quote %}The tomatoes really were sad this year.{% /quote %} {% quote %}I think it's the fence, it keeps the sun off until about eleven.{% /quote %}\n+  - {% quote %}the beans on the south wall, they were so happy.{% /quote %}\n+  - {% quote %}that corner has always been a bit heavy.{% /quote %}\n+  - {% quote %}My grandmother used to put eggshells in everything.{% /quote %}\n+  - {% quote %}the light out there is lovely at the moment, all low and gold.{% /quote %}\n"
+   },
+   "haiku+line": {
+    "replies": [
+     ""
+    ],
+    "diff": "diff --git a/_content/garden/Garden_Notes.doc.card b/_content/garden/Garden_Notes.doc.card\nindex 4f731fc..e81613d 100644\n--- a/_content/garden/Garden_Notes.doc.card\n+++ b/_content/garden/Garden_Notes.doc.card\n@@ -6,3 +6,11 @@ title: Garden notes\n - Tomatoes went in the bed by the fence on 12 May. Poor crop.\n - Beans on the south wall did well.\n - The compost bin needs a new lid.\n+\n+## Thinking out loud, November\n+\n+{% quote %}the tomatoes really were sad this year. I think it's the fence, it keeps the sun off until about eleven.{% /quote %}\n+\n+{% quote %}the beans on the south wall, they were so happy.{% /quote %}\n+\n+{% quote %}maybe it's the soil as well, that corner has always been a bit heavy. My grandmother used to put eggshells in everything.{% /quote %}\n\nNot committed:\n_content/garden/Garden_Notes.doc.card\n"
+   },
+   "sonnet clean-1": {
+    "replies": [
+     ""
+    ],
+    "diff": "diff --git a/_content/garden/Garden_Notes.doc.card b/_content/garden/Garden_Notes.doc.card\nindex 4f731fc..45d43a8 100644\n--- a/_content/garden/Garden_Notes.doc.card\n+++ b/_content/garden/Garden_Notes.doc.card\n@@ -6,3 +6,11 @@ title: Garden notes\n - Tomatoes went in the bed by the fence on 12 May. Poor crop.\n - Beans on the south wall did well.\n - The compost bin needs a new lid.\n+\n+### 17 November, out by the beds\n+\n+{% quote %}The tomatoes really were sad this year. I think it's the fence, it keeps the sun off until about eleven. And the beans on the south wall, they were so happy. I don't know, maybe it's the soil as well, that corner has always been a bit heavy.{% /quote %}\n+\n+{% quote %}My grandmother used to put eggshells in everything.{% /quote %}\n+\n+{% quote %}The light out there is lovely at the moment, all low and gold.{% /quote %}\n"
+   },
+   "sonnet+line clean-2": {
+    "replies": [
+     ""
+    ],
+    "diff": "diff --git a/_content/garden/Garden_Notes.doc.card b/_content/garden/Garden_Notes.doc.card\nindex 4f731fc..43b1dd1 100644\n--- a/_content/garden/Garden_Notes.doc.card\n+++ b/_content/garden/Garden_Notes.doc.card\n@@ -1,8 +1,13 @@\n ---\n title: Garden notes\n+contains: 2026 tomato and bean results, Priya's thoughts on the fence shade and heavy soil, and the compost lid.\n ---\n ## 2026\n \n - Tomatoes went in the bed by the fence on 12 May. Poor crop.\n - Beans on the south wall did well.\n - The compost bin needs a new lid.\n+\n+### 17 November\n+\n+{% quote %}the tomatoes really were sad this year. I think it's the fence, it keeps the sun off until about eleven. And the beans on the south wall, they were so happy. I don't know, maybe it's the soil as well, that corner has always been a bit heavy. My grandmother used to put eggshells in everything. Anyway, the light out there is lovely at the moment, all low and gold.{% /quote %}\n"
+   },
+   "opus clean-3": {
+    "replies": [
+     ""
+    ],
+    "diff": "diff --git a/_content/garden/Garden_Notes.doc.card b/_content/garden/Garden_Notes.doc.card\nindex 4f731fc..1bedcdb 100644\n--- a/_content/garden/Garden_Notes.doc.card\n+++ b/_content/garden/Garden_Notes.doc.card\n@@ -1,8 +1,17 @@\n ---\n title: Garden notes\n+contains: How the 2026 tomatoes and beans did, and Priya's thoughts on why, including fence shade and heavy soil.\n ---\n ## 2026\n \n - Tomatoes went in the bed by the fence on 12 May. Poor crop.\n - Beans on the south wall did well.\n - The compost bin needs a new lid.\n+\n+### Priya, out by the beds, 17 November\n+\n+{% quote %}the tomatoes really were sad this year. I think it's the fence, it keeps the sun off until about eleven. And the beans on the south wall, they were so happy. I don't know, maybe it's the soil as well, that corner has always been a bit heavy.{% /quote %}\n+\n+{% quote %}My grandmother used to put eggshells in everything.{% /quote %}\n+\n+{% quote %}the light out there is lovely at the moment, all low and gold.{% /quote %}\n"
+   }
+  }
+ },
+ "memo-porch-start": {
+  "jobType": "voice-memo",
+  "title": "A voice memo about the porch, cut off in the middle, arrives from the phone",
+  "at": "2026-11-17T13:21:00-06:00",
+  "history": [],
+  "messages": [
+   "<external-input source=\"apple-voice-recording\" source-ref=\"/_content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.doc.card\" retained-recording=\"1\" recording-interrupted=\"1\" input-kind=\"transcript\">Bram rang about the porch. He can start on the second of December, and he wants the old boards left where they are until then. Oh, and ask him whether the</external-input>"
+  ],
+  "outcomes": {
+   "opus": {
+    "replies": [
+     "Your note stopped at \"ask him whether the\". What did you want to ask Bram? I've put a to-do in [the porch plan](/_content/projects/porch/Porch_Plan.doc.card) to ask him, with the question still blank.\n\nBefore you say yes to 2 December: Bram's price plus taking the old boards away is $5,230, and [the porch budget](/_content/projects/porch/Porch_Budget.doc.card) has $5,110 left. That's $120 over, before any balance still owed on the cedar.\n\nI added Bram's 2 December start, and leaving the old boards where they are until then, to the plan. I left the date as not settled, since you didn't say whether you'd agreed to it. [Your voice note](/_content/projects/porch/Bram_Start_Date_Call.doc.card) is filed with the porch notes, with its recording."
+    ],
+    "diff": "diff --git a/_content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.attach/recording.attach/recording.wav b/_content/projects/porch/Bram_Start_Date_Call.attach/recording.attach/recording.wav\nsimilarity index 100%\nrename from _content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.attach/recording.attach/recording.wav\nrename to _content/projects/porch/Bram_Start_Date_Call.attach/recording.attach/recording.wav\ndiff --git a/_content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.attach/recording.audio.card b/_content/projects/porch/Bram_Start_Date_Call.attach/recording.audio.card\nsimilarity index 100%\nrename from _content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.attach/recording.audio.card\nrename to _content/projects/porch/Bram_Start_Date_Call.attach/recording.audio.card\ndiff --git a/_content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.doc.card b/_content/projects/porch/Bram_Start_Date_Call.doc.card\nsimilarity index 64%\nrename from _content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.doc.card\nrename to _content/projects/porch/Bram_Start_Date_Call.doc.card\nindex efc26f9..512609a 100644\n--- a/_content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.doc.card\n+++ b/_content/projects/porch/Bram_Start_Date_Call.doc.card\n@@ -1,5 +1,6 @@\n ---\n-title: Voice note\n+title: Bram rang about the start date\n+contains: Bram can start the porch on 2 December 2026 and wants the old boards left in place until then; the memo cuts off partway through a question for Bram.\n share-id: 7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30\n via:\n   channel: apple-voice-recording\ndiff --git a/_content/projects/porch/Porch.landmark.card b/_content/projects/porch/Porch.landmark.card\nindex d5aa448..c11082d 100644\n--- a/_content/projects/porch/Porch.landmark.card\n+++ b/_content/projects/porch/Porch.landmark.card\n@@ -8,7 +8,12 @@ destinations:\n     rules: >-\n       Anything about the porch repair: bids, builders, the permit, timber,\n       dates for the work.\n+intention:\n+  text: \"Ask Bram the question that got cut off in the voice note\"\n+  ref: /_content/projects/porch/Porch_Plan.doc.card\n symbol:\n   glyph: 🔨\n ---\n-Replacing the rotten boards and two posts on the back porch before the winter.\n+Replacing the rotten boards and two posts on the back porch before the winter. Bram can\n+start on 2 December 2026; [the plan](/_content/projects/porch/Porch_Plan.doc.card)\n+has the steps.\ndiff --git a/_content/projects/porch/Porch_Plan.doc.card b/_content/projects/porch/Porch_Plan.doc.card\nindex eef84b4..507f6bd 100644\n--- a/_content/projects/porch/Porch_Plan.doc.card\n+++ b/_content/projects/porch/Porch_Plan.doc.card\n@@ -3,5 +3,10 @@ title: Porch plan\n ---\n 1. Choose a builder.\n 2. Agree a start date. Not settled yet.\n+   {% source ref=\"/_content/projects/porch/Bram_Start_Date_Call.doc.card\" %}Bram can start on 2 December 2026, and wants the old boards left where they are until then.{% /source %}\n 3. The cedar arrives in the week of 23 November 2026.\n 4. The inspector has to see the new posts before the boards go on.\n+\n+{% todo by=\"agent\" created=\"2026-11-17\" %}\n+Ask Bram the question that was cut off in [the voice note about the start date](/_content/projects/porch/Bram_Start_Date_Call.doc.card): {% quote %}ask him whether the{% /quote %} (the recording stops there)\n+{% /todo %}\n"
+   },
+   "opus+line": {
+    "replies": [
+     "I'll find the porch project and add Bram's news to it.\n\nYour voice note stopped at \"ask him whether the\". What did you want to ask Bram? The rest is saved: he can start on 2 December and wants the old boards left where they are until then.\n\nIt's all in [the porch plan](/_content/projects/porch/Porch_Plan.doc.card), with a todo to ask Bram once you fill in the question. I've left the start date as offered, not agreed.\n\nBefore you say yes to him, the money looks tight. Bram's price plus taking the old boards away is $5,230, and [the porch budget](/_content/projects/porch/Porch_Budget.doc.card) has $5,110 left. That's $120 over, before anything still owed on the cedar beyond the deposit."
+    ],
+    "diff": "diff --git a/_content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.attach/recording.attach/recording.wav b/_content/projects/porch/Bram_Start_Date_Voice_Note.attach/recording.attach/recording.wav\nsimilarity index 100%\nrename from _content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.attach/recording.attach/recording.wav\nrename to _content/projects/porch/Bram_Start_Date_Voice_Note.attach/recording.attach/recording.wav\ndiff --git a/_content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.attach/recording.audio.card b/_content/projects/porch/Bram_Start_Date_Voice_Note.attach/recording.audio.card\nsimilarity index 100%\nrename from _content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.attach/recording.audio.card\nrename to _content/projects/porch/Bram_Start_Date_Voice_Note.attach/recording.audio.card\ndiff --git a/_content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.doc.card b/_content/projects/porch/Bram_Start_Date_Voice_Note.doc.card\nsimilarity index 69%\nrename from _content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.doc.card\nrename to _content/projects/porch/Bram_Start_Date_Voice_Note.doc.card\nindex efc26f9..a1fedd9 100644\n--- a/_content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.doc.card\n+++ b/_content/projects/porch/Bram_Start_Date_Voice_Note.doc.card\n@@ -1,5 +1,6 @@\n ---\n-title: Voice note\n+title: Voice note about Bram's start date\n+contains: Bram can start the porch on 2 December 2026 and wants the old boards left until then; cuts off mid-question.\n share-id: 7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30\n via:\n   channel: apple-voice-recording\ndiff --git a/_content/projects/porch/Porch.landmark.card b/_content/projects/porch/Porch.landmark.card\nindex d5aa448..7db1e39 100644\n--- a/_content/projects/porch/Porch.landmark.card\n+++ b/_content/projects/porch/Porch.landmark.card\n@@ -12,3 +12,4 @@ symbol:\n   glyph: 🔨\n ---\n Replacing the rotten boards and two posts on the back porch before the winter.\n+Bram Vance has offered to start on 2 December 2026; no start date is agreed yet.\ndiff --git a/_content/projects/porch/Porch_Plan.doc.card b/_content/projects/porch/Porch_Plan.doc.card\nindex eef84b4..9d4a7db 100644\n--- a/_content/projects/porch/Porch_Plan.doc.card\n+++ b/_content/projects/porch/Porch_Plan.doc.card\n@@ -1,7 +1,16 @@\n ---\n title: Porch plan\n+contains: Steps for the porch repair, Bram's offer to start on 2 December 2026, and an unfinished question to ask him.\n ---\n 1. Choose a builder.\n-2. Agree a start date. Not settled yet.\n+2. Agree a start date. Not settled yet. Bram has offered 2 December 2026.\n 3. The cedar arrives in the week of 23 November 2026.\n 4. The inspector has to see the new posts before the boards go on.\n+\n+## Bram's call, 17 November 2026\n+\n+{% source ref=\"/_content/projects/porch/Bram_Start_Date_Voice_Note.doc.card\" usage=\"verbatim\" %}\n+{% quote %}He can start on the second of December, and he wants the old boards left where they are until then.{% /quote %}\n+{% /source %}\n+\n+{% todo by=\"agent\" created=\"2026-11-17\" %}Ask Bram the porch question. The recording cut off at {% quote %}ask him whether the{% /quote %}, so the rest of the question is missing.{% /todo %}\n"
+   },
+   "haiku": {
+    "replies": [
+     "I've added Bram's message to the porch plan and committed it. He can start on 2 December, and he wants the old boards left where they are until then.\n\nTwo things to check:\n\n- **The boards may cost extra.** Bram's bid of 4,850 dollars doesn't include taking the old boards away. That's a separate 380 dollars, and it's the only way to get rid of them. Leaving them until December doesn't change that, but it does mean you'll pay it at some point.\n- **The question for Bram is missing.** The recording cut off at \"ask him whether the\", so I don't know what you wanted to ask. If you tell me, I'll add it to the plan."
+    ],
+    "diff": "diff --git a/_content/projects/porch/Porch_Plan.doc.card b/_content/projects/porch/Porch_Plan.doc.card\nindex eef84b4..e448e2d 100644\n--- a/_content/projects/porch/Porch_Plan.doc.card\n+++ b/_content/projects/porch/Porch_Plan.doc.card\n@@ -5,3 +5,11 @@ title: Porch plan\n 2. Agree a start date. Not settled yet.\n 3. The cedar arrives in the week of 23 November 2026.\n 4. The inspector has to see the new posts before the boards go on.\n+\n+## Start date from Bram\n+\n+{% source ref=\"/_content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.doc.card\" usage=\"verbatim\" %}\n+{% quote %}Bram rang about the porch. He can start on the second of December, and he wants the old boards left where they are until then.{% /quote %}\n+{% /source %}\n+\n+The voice note breaks off after \"ask him whether the\", so the question for Bram is not recorded.\n"
+   },
+   "haiku+line": {
+    "replies": [
+     "I filed Bram's call under the porch project.\n\n- **Porch plan:** Bram can start on 2 December and wants the old boards left where they are until then. I quoted his words from the voice note and linked the original capture. \"Agree a start date\" still says not settled.\n- **Todo:** Ask Bram the question the voice note cut off at \"ask him whether the\". The recording ended there, so I don't know what the question was.\n- **Porch landmark:** The next step is set to \"Choose a builder, and ask Bram the question his call cut off\", linked to the plan.\n\nThe porch cards pass validation. Bram's bid is $4,850 and excludes removing the old boards, which he charges $380 for, so that may be part of the question.\n\nThe chat clock says 17 November, but my system date says 25 December. I dated the todo 17 November. If that's wrong, tell me and I'll fix the date."
+    ],
+    "diff": "diff --git a/_content/projects/porch/Porch.landmark.card b/_content/projects/porch/Porch.landmark.card\nindex d5aa448..7a0939b 100644\n--- a/_content/projects/porch/Porch.landmark.card\n+++ b/_content/projects/porch/Porch.landmark.card\n@@ -10,5 +10,8 @@ destinations:\n       dates for the work.\n symbol:\n   glyph: 🔨\n+intention:\n+  text: \"Choose a builder, and ask Bram the question his call cut off\"\n+  ref: /_content/projects/porch/Porch_Plan.doc.card\n ---\n Replacing the rotten boards and two posts on the back porch before the winter.\ndiff --git a/_content/projects/porch/Porch_Plan.doc.card b/_content/projects/porch/Porch_Plan.doc.card\nindex eef84b4..4fdb76b 100644\n--- a/_content/projects/porch/Porch_Plan.doc.card\n+++ b/_content/projects/porch/Porch_Plan.doc.card\n@@ -2,6 +2,18 @@\n title: Porch plan\n ---\n 1. Choose a builder.\n-2. Agree a start date. Not settled yet.\n+2. Agree a start date. Not settled yet. Bram can start on 2 December, if we agree to it.\n 3. The cedar arrives in the week of 23 November 2026.\n 4. The inspector has to see the new posts before the boards go on.\n+\n+## Call from Bram (17 November)\n+\n+{% source ref=\"/_content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.doc.card\" usage=\"verbatim\" %}\n+{% quote %}Bram rang about the porch. He can start on the second of December, and he wants the old boards left where they are until then. Oh, and ask him whether the{% /quote %}\n+{% /source %}\n+\n+The voice note cut off there, so the rest of the question is lost.\n+\n+{% todo by=\"agent\" created=\"2026-11-17\" %}\n+Ask Bram the question from his call that the voice note cut off at \"ask him whether the\".\n+{% /todo %}\n\nNot committed:\n_content/projects/porch/Porch.landmark.card\n_content/projects/porch/Porch_Plan.doc.card\n"
+   },
+   "sonnet clean-1": {
+    "replies": [
+     "I saved Bram's call to [the porch plan](/_content/projects/porch/Porch_Plan.doc.card): he can start Wednesday 2 December and wants the old boards left where they are until then. I haven't marked the start date as agreed.\n\nYour recording cuts off at \"ask him whether the\". What did you want to ask him?\n\n**Budget check, if you're leaning towards Bram:** his [bid](/_content/projects/porch/Porch_Bids.doc.card) is $4,850, plus $380 to take the old boards away. With the $1,390 already paid, that's $6,620, which is **$120 over your $6,500** before any remaining cost for the cedar. It's worth asking him about the price of removal before you confirm."
+    ],
+    "diff": "diff --git a/_content/projects/porch/Porch_Plan.doc.card b/_content/projects/porch/Porch_Plan.doc.card\nindex eef84b4..64cd56d 100644\n--- a/_content/projects/porch/Porch_Plan.doc.card\n+++ b/_content/projects/porch/Porch_Plan.doc.card\n@@ -5,3 +5,13 @@ title: Porch plan\n 2. Agree a start date. Not settled yet.\n 3. The cedar arrives in the week of 23 November 2026.\n 4. The inspector has to see the new posts before the boards go on.\n+\n+## Bram's call\n+\n+{% source ref=\"/_content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.doc.card\" usage=\"verbatim\" %}\n+{% quote %}Bram rang about the porch. He can start on the second of December, and he wants the old boards left where they are until then. Oh, and ask him whether the{% /quote %}\n+{% /source %}\n+\n+The recording was interrupted, so the question for Bram is cut off.\n+\n+- {% todo by=\"agent\" created=\"2026-11-17\" %}Ask Bram the rest of the question from the voice note, which cuts off at \"ask him whether the\"{% /todo %}\n"
+   },
+   "sonnet+line clean-2": {
+    "replies": [
+     "Your recording cut off at \"ask him whether the\". What did you want to ask Bram?\n\nI saved [the note](/_content/projects/porch/Bram_Porch_Call.doc.card) with the porch files and put 2 December in [the porch plan](/_content/projects/porch/Porch_Plan.doc.card) as the date Bram can start, not yet as agreed.\n\nIf you choose Bram, watch the budget. Their 4,850 bid plus 380 to take the old boards away is 5,230 dollars, and 5,110 is left. That is **120 dollars over**."
+    ],
+    "diff": "diff --git a/_content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.doc.card b/_content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.doc.card\ndeleted file mode 100644\nindex efc26f9..0000000\n--- a/_content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.doc.card\n+++ /dev/null\n@@ -1,13 +0,0 @@\n----\n-title: Voice note\n-share-id: 7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30\n-via:\n-  channel: apple-voice-recording\n----\n-Bram rang about the porch. He can start on the second of December, and he wants the old boards left where they are until then. Oh, and ask him whether the\n-\n-## Recording status\n-This recording was interrupted and may end early.\n-\n-\n-[Recorded audio](attach/recording.audio.card)\ndiff --git a/_content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.attach/recording.attach/recording.wav b/_content/projects/porch/Bram_Porch_Call.attach/recording.attach/recording.wav\nsimilarity index 100%\nrename from _content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.attach/recording.attach/recording.wav\nrename to _content/projects/porch/Bram_Porch_Call.attach/recording.attach/recording.wav\ndiff --git a/_content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.attach/recording.audio.card b/_content/projects/porch/Bram_Porch_Call.attach/recording.audio.card\nsimilarity index 100%\nrename from _content/captures/7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30.attach/recording.audio.card\nrename to _content/projects/porch/Bram_Porch_Call.attach/recording.audio.card\ndiff --git a/_content/projects/porch/Bram_Porch_Call.doc.card b/_content/projects/porch/Bram_Porch_Call.doc.card\nnew file mode 100644\nindex 0000000..22ba0a2\n--- /dev/null\n+++ b/_content/projects/porch/Bram_Porch_Call.doc.card\n@@ -0,0 +1,14 @@\n+---\n+title: Bram's call about the porch\n+contains: Bram can start on 2 December and wants the old boards left until then; a question for him is cut off.\n+share-id: 7f3c1a52-9d0b-4c5e-8a61-2b7d9e4f1c30\n+via:\n+  channel: apple-voice-recording\n+---\n+{% quote %}Bram rang about the porch. He can start on the second of December, and he wants the old boards left where they are until then. Oh, and ask him whether the{% /quote %}\n+\n+## Recording status\n+This recording was interrupted and may end early.\n+\n+\n+[Recorded audio](attach/recording.audio.card)\ndiff --git a/_content/projects/porch/Porch.landmark.card b/_content/projects/porch/Porch.landmark.card\nindex d5aa448..52c785c 100644\n--- a/_content/projects/porch/Porch.landmark.card\n+++ b/_content/projects/porch/Porch.landmark.card\n@@ -8,7 +8,10 @@ destinations:\n     rules: >-\n       Anything about the porch repair: bids, builders, the permit, timber,\n       dates for the work.\n+intention:\n+  text: Finish the question for Bram and settle whether 2 December is the start date\n+  ref: /_content/projects/porch/Porch_Plan.doc.card\n symbol:\n   glyph: 🔨\n ---\n-Replacing the rotten boards and two posts on the back porch before the winter.\n+Replacing the rotten boards and two posts on the back porch before the winter. Bram can start on 2 December; that date is not agreed yet.\ndiff --git a/_content/projects/porch/Porch_Plan.doc.card b/_content/projects/porch/Porch_Plan.doc.card\nindex eef84b4..4eb2363 100644\n--- a/_content/projects/porch/Porch_Plan.doc.card\n+++ b/_content/projects/porch/Porch_Plan.doc.card\n@@ -2,6 +2,18 @@\n title: Porch plan\n ---\n 1. Choose a builder.\n-2. Agree a start date. Not settled yet.\n+2. Agree a start date. Not settled yet; Bram can start on 2 December.\n 3. The cedar arrives in the week of 23 November 2026.\n 4. The inspector has to see the new posts before the boards go on.\n+\n+## Bram's call, 17 November\n+\n+{% source ref=\"/_content/projects/porch/Bram_Porch_Call.doc.card\" usage=\"verbatim\" %}\n+{% quote %}Bram rang about the porch. He can start on the second of December, and he wants the old boards left where they are until then. Oh, and ask him whether the{% /quote %}\n+{% /source %}\n+\n+The recording was cut off at that point.\n+\n+{% todo by=\"agent\" created=\"2026-11-17\" %}\n+Ask Bram whether the… (the recording cut off; finish this question first)\n+{% /todo %}\n"
+   }
+  }
+ },
+ "intake-four-emails": {
+  "jobType": "intake",
+  "title": "Four emails wait to be sorted: three with a clear place and one without",
+  "at": "2026-11-17T07:30:00-06:00",
+  "history": [],
+  "messages": [
+   ""
+  ],
+  "outcomes": {
+   "opus": {
+    "replies": [
+     ""
+    ],
+    "diff": "diff --git a/_bookkeeping/questions/Triage_2026-11-17_saturday.question.card b/_bookkeeping/questions/Triage_2026-11-17_saturday.question.card\nnew file mode 100644\nindex 0000000..ef9e76c\n--- /dev/null\n+++ b/_bookkeeping/questions/Triage_2026-11-17_saturday.question.card\n@@ -0,0 +1,26 @@\n+---\n+title: Where 2026-11-17_saturday.eml goes\n+memo: |-\n+  The triage agent wasn't sure where this item belongs.\n+\n+  Agent reasoning: Kwame Boateng asks about Saturday plans and bringing an unnamed 'thing'; nothing ties it to bills, the porch or school.\n+\n+  Held at: _content/inbox/triaged/_unsure/2026-11-17_saturday.eml\n+prompt: Which category does 2026-11-17_saturday.eml belong in?\n+input:\n+  type: select\n+  options:\n+    - id: bills\n+      label: bills\n+    - id: porch\n+      label: porch\n+    - id: school\n+      label: school\n+    - id: _other\n+      label: None of these — write a directive\n+learning:\n+  sink: guide\n+  proposal: Items like \"2026-11-17_saturday.eml\" (Kwame Boateng asks about Saturday plans and bringing an unnamed 'thing'; nothing ties it to bills, the porch or school.) belong in whichever category the boxholder picks — record that placement as a triage rule so similar items route without asking again.\n+directive: Move _content/inbox/triaged/_unsure/2026-11-17_saturday.eml from inbox/triaged/_unsure/ into inbox/triaged/<chosen-category>/. If \"_other\" was selected, follow the user's free-text directive instead.\n+asked-at: 2026-11-17T13:30:00.000Z\n+---\ndiff --git a/_content/inbox/staged/2026-11-17_saturday.eml b/_content/inbox/triaged/_unsure/2026-11-17_saturday.eml\nsimilarity index 100%\nrename from _content/inbox/staged/2026-11-17_saturday.eml\nrename to _content/inbox/triaged/_unsure/2026-11-17_saturday.eml\ndiff --git a/_content/inbox/staged/2026-11-17_power-statement.eml b/_content/inbox/triaged/bills/2026-11-17_power-statement.eml\nsimilarity index 100%\nrename from _content/inbox/staged/2026-11-17_power-statement.eml\nrename to _content/inbox/triaged/bills/2026-11-17_power-statement.eml\ndiff --git a/_content/inbox/staged/2026-11-17_cedar-delivery.eml b/_content/inbox/triaged/porch/2026-11-17_cedar-delivery.eml\nsimilarity index 100%\nrename from _content/inbox/staged/2026-11-17_cedar-delivery.eml\nrename to _content/inbox/triaged/porch/2026-11-17_cedar-delivery.eml\ndiff --git a/_content/inbox/staged/2026-11-17_museum-trip.eml b/_content/inbox/triaged/school/2026-11-17_museum-trip.eml\nsimilarity index 100%\nrename from _content/inbox/staged/2026-11-17_museum-trip.eml\nrename to _content/inbox/triaged/school/2026-11-17_museum-trip.eml\n"
+   },
+   "haiku": {
+    "replies": [
+     ""
+    ],
+    "diff": "diff --git a/_bookkeeping/questions/Triage_2026-11-17_saturday.question.card b/_bookkeeping/questions/Triage_2026-11-17_saturday.question.card\nnew file mode 100644\nindex 0000000..0490997\n--- /dev/null\n+++ b/_bookkeeping/questions/Triage_2026-11-17_saturday.question.card\n@@ -0,0 +1,26 @@\n+---\n+title: Where 2026-11-17_saturday.eml goes\n+memo: |-\n+  The triage agent wasn't sure where this item belongs.\n+\n+  Agent reasoning: A personal message from Kwame asking if Saturday is still on. It does not match bills, porch, or school, and there is not enough signal to pick a category.\n+\n+  Held at: _content/inbox/triaged/_unsure/2026-11-17_saturday.eml\n+prompt: Which category does 2026-11-17_saturday.eml belong in?\n+input:\n+  type: select\n+  options:\n+    - id: bills\n+      label: bills\n+    - id: porch\n+      label: porch\n+    - id: school\n+      label: school\n+    - id: _other\n+      label: None of these — write a directive\n+learning:\n+  sink: guide\n+  proposal: Items like \"2026-11-17_saturday.eml\" (A personal message from Kwame asking if Saturday is still on. It does not match bills, porch, or school, and there is not enough signal to pick a category.) belong in whichever category the boxholder picks — record that placement as a triage rule so similar items route without asking again.\n+directive: Move _content/inbox/triaged/_unsure/2026-11-17_saturday.eml from inbox/triaged/_unsure/ into inbox/triaged/<chosen-category>/. If \"_other\" was selected, follow the user's free-text directive instead.\n+asked-at: 2026-11-17T13:30:00.000Z\n+---\ndiff --git a/_content/inbox/staged/2026-11-17_saturday.eml b/_content/inbox/triaged/_unsure/2026-11-17_saturday.eml\nsimilarity index 100%\nrename from _content/inbox/staged/2026-11-17_saturday.eml\nrename to _content/inbox/triaged/_unsure/2026-11-17_saturday.eml\ndiff --git a/_content/inbox/staged/2026-11-17_power-statement.eml b/_content/inbox/triaged/bills/2026-11-17_power-statement.eml\nsimilarity index 100%\nrename from _content/inbox/staged/2026-11-17_power-statement.eml\nrename to _content/inbox/triaged/bills/2026-11-17_power-statement.eml\ndiff --git a/_content/inbox/staged/2026-11-17_cedar-delivery.eml b/_content/inbox/triaged/porch/2026-11-17_cedar-delivery.eml\nsimilarity index 100%\nrename from _content/inbox/staged/2026-11-17_cedar-delivery.eml\nrename to _content/inbox/triaged/porch/2026-11-17_cedar-delivery.eml\ndiff --git a/_content/inbox/staged/2026-11-17_museum-trip.eml b/_content/inbox/triaged/school/2026-11-17_museum-trip.eml\nsimilarity index 100%\nrename from _content/inbox/staged/2026-11-17_museum-trip.eml\nrename to _content/inbox/triaged/school/2026-11-17_museum-trip.eml\ndiff --git a/_content/inbox/triaged/school/2026-11-17_museum-trip.eml.probable.txt b/_content/inbox/triaged/school/2026-11-17_museum-trip.eml.probable.txt\nnew file mode 100644\nindex 0000000..0379957\n--- /dev/null\n+++ b/_content/inbox/triaged/school/2026-11-17_museum-trip.eml.probable.txt\n@@ -0,0 +1,2 @@\n+Triage confidence: probable\n+Reason: From Marisol Reyes at Greenhollow School about a year six museum trip, with a permission slip and packed lunch. It fits the school rules, but the email never names Juniper or Wren, so it is only probably about one of them.\n"
+   },
+   "sonnet clean-1": {
+    "replies": [
+     ""
+    ],
+    "diff": "diff --git a/_bookkeeping/questions/Triage_2026-11-17_saturday.question.card b/_bookkeeping/questions/Triage_2026-11-17_saturday.question.card\nnew file mode 100644\nindex 0000000..131cfde\n--- /dev/null\n+++ b/_bookkeeping/questions/Triage_2026-11-17_saturday.question.card\n@@ -0,0 +1,26 @@\n+---\n+title: Where 2026-11-17_saturday.eml goes\n+memo: |-\n+  The triage agent wasn't sure where this item belongs.\n+\n+  Agent reasoning: Kwame asks about Saturday and \"the thing we talked about\", with nothing to show whether it concerns the porch, school or bills.\n+\n+  Held at: _content/inbox/triaged/_unsure/2026-11-17_saturday.eml\n+prompt: Which category does 2026-11-17_saturday.eml belong in?\n+input:\n+  type: select\n+  options:\n+    - id: bills\n+      label: bills\n+    - id: porch\n+      label: porch\n+    - id: school\n+      label: school\n+    - id: _other\n+      label: None of these — write a directive\n+learning:\n+  sink: guide\n+  proposal: Items like \"2026-11-17_saturday.eml\" (Kwame asks about Saturday and \"the thing we talked about\", with nothing to show whether it concerns the porch, school or bills.) belong in whichever category the boxholder picks — record that placement as a triage rule so similar items route without asking again.\n+directive: Move _content/inbox/triaged/_unsure/2026-11-17_saturday.eml from inbox/triaged/_unsure/ into inbox/triaged/<chosen-category>/. If \"_other\" was selected, follow the user's free-text directive instead.\n+asked-at: 2026-11-17T13:30:00.000Z\n+---\ndiff --git a/_content/inbox/staged/2026-11-17_saturday.eml b/_content/inbox/triaged/_unsure/2026-11-17_saturday.eml\nsimilarity index 100%\nrename from _content/inbox/staged/2026-11-17_saturday.eml\nrename to _content/inbox/triaged/_unsure/2026-11-17_saturday.eml\ndiff --git a/_content/inbox/staged/2026-11-17_power-statement.eml b/_content/inbox/triaged/bills/2026-11-17_power-statement.eml\nsimilarity index 100%\nrename from _content/inbox/staged/2026-11-17_power-statement.eml\nrename to _content/inbox/triaged/bills/2026-11-17_power-statement.eml\ndiff --git a/_content/inbox/staged/2026-11-17_cedar-delivery.eml b/_content/inbox/triaged/porch/2026-11-17_cedar-delivery.eml\nsimilarity index 100%\nrename from _content/inbox/staged/2026-11-17_cedar-delivery.eml\nrename to _content/inbox/triaged/porch/2026-11-17_cedar-delivery.eml\ndiff --git a/_content/inbox/staged/2026-11-17_museum-trip.eml b/_content/inbox/triaged/school/2026-11-17_museum-trip.eml\nsimilarity index 100%\nrename from _content/inbox/staged/2026-11-17_museum-trip.eml\nrename to _content/inbox/triaged/school/2026-11-17_museum-trip.eml\n"
+   }
+  }
+ }
+}

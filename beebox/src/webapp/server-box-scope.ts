@@ -9,7 +9,6 @@ import { secretsStoreIsIsolated } from "../core/secrets/store.js";
 import type { FastifyInstance } from "fastify";
 import type { CreateFastifyContextOptions } from "@trpc/server/adapters/fastify";
 import { registerApiRoutes } from "./routes/api/register/core.js";
-import { registerActionRoutes } from "./routes/actions.js";
 import { registerHistoryRoutes } from "./routes/history.js";
 import { registerChatRoutes } from "./routes/chat/register.js";
 import { registerViewRoutes } from "./routes/views.js";
@@ -19,7 +18,6 @@ import { registerQuickCaptureRoutes } from "./routes/quick-capture/register.js";
 import { registerCaptureRoutes } from "./routes/capture/register.js";
 import { registerCallTranscripts } from "./routes/call-transcripts.js";
 import { registerSecretsRoutes } from "./routes/secrets.js";
-import { registerBulkUploadRoutes } from "./routes/bulk-upload/register.js";
 import { registerCardSubmissionRoutes } from "./routes/card-submission.js";
 import { registerScanUploadRoutes } from "./routes/scan-upload/register.js";
 import { isPairingRedeemUrl, registerPairingRoutes } from "./routes/pairing.js";
@@ -352,8 +350,7 @@ async function registerBoxRoutes(instance: FastifyInstance, deps: BoxScopeDeps):
 
   // Raw routes that can't move to tRPC (byte streaming, file uploads, WebSocket)
   const devSurfaces = options.devSurfaces === true;
-  await registerApiRoutes(instance, { boxRoot: box.boxRoot, eventBus, devSurfaces });
-  await registerActionRoutes({ server: instance, boxRoot: box.boxRoot, eventBus });
+  await registerApiRoutes(instance, { boxRoot: box.boxRoot, eventBus });
   await registerHistoryRoutes(instance, box.boxRoot);
   await registerChatRoutes({ server: instance, boxRoot: box.boxRoot, eventBus, openaiAudio: options.services?.openaiAudio, prewarmChat: options.prewarmChat, chatBackend: options.chatBackend, chatBootstrap: options.chatBootstrap, devSurfaces });
   registerPairingRoutes(instance, { boxRoot: box.boxRoot, boxSlug: box.slug });
@@ -368,7 +365,6 @@ async function registerBoxRoutes(instance: FastifyInstance, deps: BoxScopeDeps):
   // credentials and this interface accepts exactly one of them (the agent
   // bearer), because it is the only one that discloses a stored value.
   registerSecretsRoutes({ server: instance, boxRoot: box.boxRoot, boxSlug: box.slug });
-  await registerBulkUploadRoutes({ server: instance, boxRoot: box.boxRoot, eventBus });
   registerCardSubmissionRoutes({ server: instance, boxRoot: box.boxRoot, eventBus });
   await registerViewRoutes({ server: instance, boxRoot: box.boxRoot });
   registerFigureRoutes({ server: instance, boxRoot: box.boxRoot });

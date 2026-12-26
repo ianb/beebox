@@ -134,7 +134,7 @@ async function main(): Promise<number> {
   // put it before the subcommand (`bin/browse --session s open /`). Left in
   // place it hides the subcommand from everything below — the open rewrite and
   // browse-key cookie, the settle waits, the screenshot enhancer — so all of it
-  // silently skipped for named sessions (the field-test spine run's operator
+  // silently skipped for named sessions (one run's operator
   // landed on the login wall exactly this way). Hoist it into the env var the
   // binary honors; every child this process spawns then targets that session,
   // waitForReady's own calls included.

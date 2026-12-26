@@ -67,9 +67,8 @@ const HQ_TRANSCRIPTION_OPTIONS: ReadonlyArray<{
   label: string;
   service: HqTranscriptionOption;
 }> = [
-  { label: "Whisper (OpenAI)", service: "whisper" },
-  { label: "Whisper LLM", service: "whisper-llm" },
-  { label: "Whisper LLM mini", service: "whisper-llm-mini" },
+  { label: "GPT Transcribe (OpenAI)", service: "gpt-transcribe" },
+  { label: "Whisper (OpenAI, older)", service: "whisper" },
   { label: "Voxtral (Mistral)", service: "voxtral" },
   { label: "Voxtral + diarization (labels who's speaking)", service: "voxtral-diarized" },
   { label: "MAI (Microsoft)", service: "mai" },

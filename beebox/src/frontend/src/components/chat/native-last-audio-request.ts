@@ -3,11 +3,10 @@
  *
  * A box agent running `bbx chat retranscribe --message <id>` long-polls the
  * server, which broadcasts `chat-last-audio-request` to every connected chat
- * tab. Web tabs answer from their own in-memory retention store
- * (`lib/audio/last-audio.ts`). A tab running inside a native shell ALSO hands
- * the request to the shell, because a message dictated in the native composer
- * was recorded natively — the web layer never held those bytes and can only
- * ever answer "none" for them.
+ * tab. Web tabs answer "none" (`lib/audio/last-audio.ts`). A tab running inside
+ * a native shell ALSO hands the request to the shell, because a message dictated
+ * in the native composer was recorded natively — the web layer never held those
+ * bytes.
  *
  * The shell answers the server DIRECTLY over HTTP (`ChatAPI.answerLastAudio` →
  * `POST /api/chat/last-audio/:requestId`); nothing comes back across this
@@ -20,7 +19,7 @@
  * retranscription report and the phone may have navigated to another
  * conversation since. Null before this tab has been assigned one.
  *
- * Contract: docs/mobile-contract.md §4.8. Fixture family: `last-audio-request`.
+ * Contract: docs/mobile-contract.md §4.9. Fixture family: `last-audio-request`.
  */
 
 import { postNativeMessage, type NativeShellWindow } from "./native-post";

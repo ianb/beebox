@@ -6,14 +6,15 @@
 
 import * as path from "node:path";
 import { loadSource, SourceNotFoundError } from "../../../core/sources/declare.js";
-import { appendMark, MARKS, type Mark } from "../../../core/sources/marks.js";
+import { appendMark } from "../../../core/sources/marks.js";
 import { loadStore } from "../../../core/sources/store/core.js";
 import { stageAndCommitPaths } from "../../../lib/git/core/operations.js";
 import { getBoxTimeISO } from "../../../lib/time.js";
+import { SOURCE_MARKS, type SourceMark } from "../../../shared/source-records.js";
 
-const MARK_NAMES: ReadonlySet<string> = new Set(MARKS);
+const MARK_NAMES: ReadonlySet<string> = new Set(SOURCE_MARKS);
 
-function isMark(value: string): value is Mark {
+function isMark(value: string): value is SourceMark {
   return MARK_NAMES.has(value);
 }
 
@@ -26,7 +27,7 @@ export interface SourceMarkInput {
 
 export async function runSourceMark(boxRoot: string, { name, id, mark, clear }: SourceMarkInput): Promise<number> {
   if (!isMark(mark)) {
-    console.error(`Error: a mark is one of ${MARKS.join(", ")} (got "${mark}")`);
+    console.error(`Error: a mark is one of ${SOURCE_MARKS.join(", ")} (got "${mark}")`);
     return 2;
   }
   try {

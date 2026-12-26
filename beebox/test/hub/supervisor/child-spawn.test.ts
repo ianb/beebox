@@ -11,7 +11,7 @@ import { defaultSpawnChild } from "../../../src/hub/supervisor/child-spawn.js";
 import { buildChildEnv } from "../../../src/hub/supervisor/child-env.js";
 import { createServer, type Server } from "node:http";
 import assert from "node:assert/strict";
-import { waitForHttp } from "../../../src/hub/child-process-utils.js";
+import { waitForHttp } from "../../../src/hub/supervisor/child-process-utils.js";
 
 // # Readiness rejects a listening maintenance response
 function portOf(server: Server): number {

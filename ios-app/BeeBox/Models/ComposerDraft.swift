@@ -114,6 +114,38 @@ struct DraftFile: Codable, Equatable, Identifiable, Sendable {
     var size: Int
     var mimetype: String
     var state: DraftTransferState
+    /// When the box last received this file. Nil until it has, and in drafts
+    /// saved before the date was kept.
+    var uploadedAt: Date? = nil
+
+    /// The box deletes an unsent draft's files after 7 days, so an upload older
+    /// than 6 must be repeated before the message can name its path.
+    static let uploadLifetime: TimeInterval = 6 * 24 * 60 * 60
+
+    /// An uploaded file of unknown age counts as expired: the phone still has
+    /// its copy, so repeating the upload is the safe answer.
+    func uploadExpired(now: Date) -> Bool {
+        guard case .uploaded = state else {
+            return false
+        }
+        guard let uploadedAt else {
+            return true
+        }
+        return now.timeIntervalSince(uploadedAt) > Self.uploadLifetime
+    }
+}
+
+/// A picked photo selection still being read into the draft.
+///
+/// It is saved with the draft, so a selection cut short by the app closing can
+/// say how much of it arrived. The import itself runs only while the draft
+/// holds a record with its `id`; erasing or switching the draft ends it.
+struct DraftPhotoImport: Codable, Equatable, Sendable {
+    var id: UUID
+    var picked: Int
+    var added: Int = 0
+    /// Photos added plus photos that could not be read.
+    var finished: Int = 0
 }
 
 struct DraftSelection: Codable, Equatable, Identifiable, Sendable {
@@ -144,6 +176,8 @@ struct ComposerDraft: Codable, Equatable, Sendable {
     /// Minted by the first attachment upload; absent until then, and in drafts
     /// persisted before batches existed.
     var uploadBatchID: String? = nil
+    /// Present only while picked photos are being read into the draft.
+    var photoImport: DraftPhotoImport? = nil
 
     static let empty = ComposerDraft(
         text: "",
@@ -169,6 +203,7 @@ struct ComposerDraft: Codable, Equatable, Sendable {
         case nextSelectionID
         case processedCommandIDs
         case uploadBatchID
+        case photoImport
     }
 
     init(
@@ -207,28 +242,7 @@ struct ComposerDraft: Codable, Equatable, Sendable {
         nextSelectionID = try container.decode(Int.self, forKey: .nextSelectionID)
         processedCommandIDs = try container.decodeIfPresent([String].self, forKey: .processedCommandIDs) ?? []
         uploadBatchID = try container.decodeIfPresent(String.self, forKey: .uploadBatchID)
-    }
-}
-
-extension ComposerDraft {
-    /// True while an image is not yet ready to send: still encoding, failed to
-    /// encode, or with its ORIGINAL upload still in flight.
-    ///
-    /// A `.failed` original deliberately does NOT block. The inline pixels are
-    /// the primary payload; the message simply carries no `[image#N]:` line.
-    var hasIncompleteImages: Bool {
-        images.contains { image in
-            switch image.state {
-            case .local:
-                break
-            case .uploading, .uploaded, .failed:
-                return true
-            }
-            if case .uploading = image.original?.state {
-                return true
-            }
-            return false
-        }
+        photoImport = try container.decodeIfPresent(DraftPhotoImport.self, forKey: .photoImport)
     }
 }
 
@@ -452,7 +466,12 @@ enum ComposerDraftMutation: Equatable, Sendable {
     case setDictationTranscript(String)
     case setSelection(NSRangeValue)
     case addImage(DraftImage)
-    case addFile(DraftFile)
+    /// `afterFileID` puts the token right after that file's, so photos arriving
+    /// one by one stay together while the person types.
+    case addFile(DraftFile, afterFileID: Int? = nil)
+    case beginPhotoImport(id: UUID, count: Int)
+    case finishPhoto(added: Bool)
+    case endPhotoImport
     case addSelection(DraftSelection)
     case updateFile(DraftFile)
     case updateImage(DraftImage)
@@ -480,10 +499,27 @@ enum ComposerDraftReducer {
             draft.images.append(image)
             draft.nextImageID = max(draft.nextImageID, image.id + 1)
             insertToken(ComposerToken.write(.image, image.id), into: &draft)
-        case .addFile(let file):
+        case .addFile(let file, let afterFileID):
             draft.files.append(file)
             draft.nextFileID = max(draft.nextFileID, file.id + 1)
-            insertToken(ComposerToken.write(.file, file.id), into: &draft)
+            insertToken(
+                ComposerToken.write(.file, file.id),
+                after: afterFileID.map { ComposerToken.write(.file, $0) },
+                into: &draft
+            )
+        case .beginPhotoImport(let id, let count):
+            var photoImport = draft.photoImport ?? DraftPhotoImport(id: id, picked: 0)
+            photoImport.picked += count
+            draft.photoImport = photoImport
+        case .finishPhoto(let added):
+            guard var photoImport = draft.photoImport else {
+                return
+            }
+            photoImport.finished += 1
+            photoImport.added += added ? 1 : 0
+            draft.photoImport = photoImport.finished < photoImport.picked ? photoImport : nil
+        case .endPhotoImport:
+            draft.photoImport = nil
         case .addSelection(let selection):
             draft.selections.append(selection)
             draft.nextSelectionID = max(draft.nextSelectionID, selection.id + 1)
@@ -535,15 +571,24 @@ enum ComposerDraftReducer {
         }
     }
 
-    private static func insertToken(_ token: String, into draft: inout ComposerDraft) {
+    private static func insertToken(_ token: String, after anchor: String? = nil, into draft: inout ComposerDraft) {
         let source = draft.text as NSString
-        let range = draft.selection.clamped(to: draft.text)
+        let selection = draft.selection.clamped(to: draft.text)
+        let anchorRange = anchor.map { source.range(of: $0) } ?? NSRange(location: NSNotFound, length: 0)
+        let isAnchored = anchorRange.location != NSNotFound
+        let range = isAnchored ? NSRange(location: NSMaxRange(anchorRange), length: 0) : selection
         let prefix = range.location > 0 && isWhitespace(source.substring(with: NSRange(location: range.location - 1, length: 1))) == false ? " " : ""
         let after = range.location + range.length
         let suffix = after < source.length && isWhitespace(source.substring(with: NSRange(location: after, length: 1))) == false ? " " : ""
         let insertion = prefix + token + suffix
+        let insertedLength = (insertion as NSString).length
         draft.text = source.replacingCharacters(in: range, with: insertion)
-        draft.selection = NSRangeValue(location: range.location + (insertion as NSString).length, length: 0)
+        if isAnchored {
+            let shift = selection.location >= range.location ? insertedLength : 0
+            draft.selection = NSRangeValue(location: selection.location + shift, length: selection.length)
+        } else {
+            draft.selection = NSRangeValue(location: range.location + insertedLength, length: 0)
+        }
     }
 
     private static func isWhitespace(_ value: String) -> Bool {

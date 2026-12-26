@@ -6,7 +6,6 @@
  * import cycle through the main component.
  */
 
-import { applySelections, type SelectionItem } from "../../lib/selection/serialize";
 import type { FinalWord } from "../../machines/transcription-events";
 import { boxNow } from "../../lib/box-clock";
 
@@ -16,24 +15,6 @@ import { boxNow } from "../../lib/box-clock";
 export function localTime(): string {
   const now = new Date(boxNow());
   return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-}
-
-/**
- * Build a `<speech>` message, folding any attached selections into the body
- * via the shared serializer (spoken text carries no `[selectionN]` tokens, so
- * every selection is appended). `attrs` is the caller-built attribute string
- * (` local-time="…"` plus the optional zoomed-view/time-passed attributes).
- */
-export function buildSpeechMessage(opts: {
-  text: string;
-  diarized: boolean;
-  selections: SelectionItem[];
-  attrs: string;
-}): string {
-  const { text, diarized, selections, attrs } = opts;
-  const diarizedAttr = diarized ? " diarized=\"1\"" : "";
-  const body = applySelections(text, { selections });
-  return `<speech${diarizedAttr}${attrs}>${body}</speech>`;
 }
 
 /**
@@ -74,9 +55,9 @@ export interface VoiceSegmentMeta {
 export type VoiceSegmentSend = (text: string, meta: VoiceSegmentMeta) => void;
 
 /**
- * Route one composer Send press without making audio retention depend on HQ.
- * A live voice segment always finalizes first: that is what produces the Blob
- * retained for later audio questions. `sendSettledVoice` is only the idle-race
+ * Route one composer Send press without making the recording depend on HQ.
+ * A live voice segment always finalizes first: that is what stages the
+ * recording for later audio questions. `sendSettledVoice` is only the idle-race
  * fallback where the segment settled before the handler could park it.
  */
 export function routeComposerSend(opts: {

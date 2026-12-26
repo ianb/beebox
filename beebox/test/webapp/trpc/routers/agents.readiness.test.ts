@@ -206,20 +206,6 @@ void test("A fresh box has nothing, and members learn only that", async (t) => {
     false,
   ]);
 
-  // ## A runnable default counts even when it is none of the three
-  //
-  // A GLM model with its key rides the claude engine without a Claude login. When
-  // it is the default, chat can run, so the box is not blocked.
-
-  await setSecret({ name: "glm", value: "placeholder-glm-key" });
-  await grantSecret({ slug: await boxSlug(box.root), name: "glm", access: "server" });
-  await patchConfig(box.root, { agentModel: "glm-5.3" });
-  const glm = await owner.readiness();
-  t.check([glm.defaultReady, glm.anyReady], [
-    true,
-    true,
-  ]);
-
   // ## Answers are cached, and the admin page's live probe refreshes them
   //
   // Each login probe spawns a CLI, and the web UI asks on every load and focus,

@@ -143,12 +143,6 @@ export const eventSchemas = {
     timestamp: z.string(),
     audioPath: z.string().optional(),
   }),
-  /** A `bbx` command finished (success flag for consumers to react on). */
-  "command-complete": z.object({
-    command: z.string(),
-    success: z.boolean(),
-    timestamp: z.string(),
-  }),
   /**
    * A question card was answered via web/cli. `answer`/`selectedId` ride
    * from an untyped HTTP body (raw route) or an optional-string tRPC input, so
@@ -169,13 +163,11 @@ export const eventSchemas = {
     path: z.string(),
     timestamp: z.string(),
   }),
-  /** A pending question aged past its expiry window (the aging sweep, `bbx finalize`). */
+  /** A pending question aged past its expiry window (the aging sweep, `bbx engine finalize`). */
   "question-expired": z.object({
     path: z.string(),
     timestamp: z.string(),
   }),
-  /** Cards in the box changed (coarse refresh signal). */
-  "cards-changed": z.object({ source: z.string() }),
   /**
    * A user message was sent into a chat session. `messageId` is the client's
    * id for the send, absent from clients that send none. `hadImages` is set

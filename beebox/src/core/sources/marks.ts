@@ -10,13 +10,11 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { z } from "zod";
 import { errnoCode } from "../../shared/error-guards.js";
-
-export const MARKS = ["seen", "dismissed", "starred"] as const;
-export type Mark = (typeof MARKS)[number];
+import { SOURCE_MARKS, type SourceMark } from "../../shared/source-records.js";
 
 const MarkLineSchema = z.object({
   id: z.string(),
-  mark: z.enum(MARKS),
+  mark: z.enum(SOURCE_MARKS),
   at: z.string(),
   /** The line removes the mark. */
   clear: z.literal(true).optional(),
@@ -24,8 +22,8 @@ const MarkLineSchema = z.object({
 export type MarkLine = z.infer<typeof MarkLineSchema>;
 
 /** Parse `marks.jsonl` text and fold it: the marks each record id has now. A line that does not parse is skipped. */
-function foldMarks(text: string): Map<string, Mark[]> {
-  const sets = new Map<string, Set<Mark>>();
+function foldMarks(text: string): Map<string, SourceMark[]> {
+  const sets = new Map<string, Set<SourceMark>>();
   for (const raw of text.split("\n")) {
     if (raw.trim() === "") continue;
     let json: unknown;
@@ -37,17 +35,17 @@ function foldMarks(text: string): Map<string, Mark[]> {
     }
     const line = MarkLineSchema.safeParse(json);
     if (!line.success) continue;
-    const set = sets.get(line.data.id) ?? new Set<Mark>();
+    const set = sets.get(line.data.id) ?? new Set<SourceMark>();
     if (line.data.clear === true) set.delete(line.data.mark);
     else set.add(line.data.mark);
     sets.set(line.data.id, set);
   }
-  const out = new Map<string, Mark[]>();
-  for (const [id, set] of sets) if (set.size > 0) out.set(id, MARKS.filter((mark) => set.has(mark)));
+  const out = new Map<string, SourceMark[]>();
+  for (const [id, set] of sets) if (set.size > 0) out.set(id, SOURCE_MARKS.filter((mark) => set.has(mark)));
   return out;
 }
 
-export async function readMarks(marksFile: string): Promise<Map<string, Mark[]>> {
+export async function readMarks(marksFile: string): Promise<Map<string, SourceMark[]>> {
   try {
     return foldMarks(await fs.readFile(marksFile, "utf8"));
   } catch (e) {

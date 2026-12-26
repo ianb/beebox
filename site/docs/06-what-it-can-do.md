@@ -36,10 +36,10 @@ its type; a **box** is the directory of them. One page per capability is in
 Every card type has a reference page in
 [reference/cards/index.md](reference/cards/index.md).
 
-- Inputs: image, audio, capture-session, upload-batch, file, pdf.
-- Web material: webpage, extfile, commentary, tab-arrangement.
+- Inputs: image, audio, capture-session, file, pdf.
+- Web material: webpage, commentary, tab-arrangement.
 - Things you keep: record, doc, person, place, inventory, figure, todo-view, and recipe once the recipe add-on is on.
-- Mail and messages: email-thread, email-message, email-outbound, feedback, and chat-thread (a read-only record of conversations from a messaging app that older boxes may still hold).
+- Mail and messages: email-thread, email-message, email-outbound, and chat-thread (a read-only record of conversations from a messaging app that older boxes may still hold).
 - Google material: gdoc, gsheet, gfolder, glink.
 - Teaching the agent: briefing, guide, personality, landmark, question.
 - Automation: procedure, procedure-run, scheduled-script, source (a website the box reads on a schedule), and the job cards the engine queues.

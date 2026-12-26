@@ -3,9 +3,9 @@
  *
  * Split out of `staging-store.ts` to keep it under the line cap. The pair
  * belongs together — `cleanupStagingSession` is the unconditional teardown the
- * worker calls once a batch is delivered, and
+ * worker calls once a capture is delivered, and
  * `discardStagingSessionIfCancellable` is the guarded one a *client* cancel goes
- * through, which must refuse a batch the worker already owns.
+ * through, which must refuse a session the worker already owns.
  */
 
 import * as fs from "node:fs/promises";
@@ -38,11 +38,11 @@ export interface DiscardResult {
  * Discard a session only while it is still the uploader's to discard — the
  * read-check-delete runs under the per-session lock so it cannot race the seal.
  *
- * An `open` batch is still uploading and a `failed:*` one is dead, so both may
+ * An `open` session is still uploading and a `failed:*` one is dead, so both may
  * be thrown away. Anything past the seal (`sealed`/`preparing`/`delivering`/
  * `delivered`) belongs to the background worker: deleting the directory under it
  * makes the worker read `null` and silently return, so the user gets no
- * `<upload>` message while their client — which already saw finalize succeed —
+ * `<capture>` message while their client — which already saw finalize succeed —
  * reports success. Checking the state outside the lock would leave exactly that
  * race open, which is why this lives here rather than in the route.
  */
@@ -54,10 +54,9 @@ export async function discardStagingSessionIfCancellable(opts: {
    * depends on more than the lifecycle state — the sweep weighs idleness and
    * emptiness — must pass it here, not evaluate it on a snapshot outside.
    *
-   * Guarding only the state is not enough: an idle empty batch the sweep decided
-   * to discard can have files registered and uploaded into it (all of which
-   * leave it `open`) before the lock is taken, and the discard would then delete
-   * a batch the user is actively filling.
+   * Guarding only the state is not enough: an idle empty session the sweep decided
+   * to discard can have media uploaded into it (which leaves it `open`) before the lock is taken, and the discard would then delete
+   * a session the user is actively filling.
    */
   stillDiscardable?: (session: StagingSession) => boolean;
 }): Promise<DiscardResult> {

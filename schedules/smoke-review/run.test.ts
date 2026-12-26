@@ -97,7 +97,7 @@ test("formatBriefing: evidence and provenance, with no verdict of its own", () =
 
 test("partitionBugs: the hourly run's own issues lead, everything else follows", () => {
   const bugs = [
-    { path: "a.md", title: "Full-suite red after feat(chat): x: 2 test files failing", closed: true },
+    { path: "a.md", title: "Full-suite red: test/core/a.test.ts, test/core/b.test.ts", closed: true },
     { path: "b.md", title: "A pasted WebP was rejected", closed: false },
   ];
   const { regressions, others } = partitionBugs(bugs);

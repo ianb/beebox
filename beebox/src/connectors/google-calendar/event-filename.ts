@@ -11,12 +11,8 @@ import { type GoogleCalendarEvent } from "./ics.js";
  * chronologically; the short id (the event id's last eight characters) keeps
  * two same-day, same-title events apart. A title with no usable characters
  * drops its segment, leaving `{date}_{shortId}.ics`.
- *
- * Shared with the calendar-folders migration, which rebuilds names from the
- * date and short id already in the old filename plus the file's SUMMARY, so
- * the name it writes is the one the next pull computes.
  */
-export function eventFileStem(opts: { date: string; summary: string | undefined; shortId: string }): string {
+function eventFileStem(opts: { date: string; summary: string | undefined; shortId: string }): string {
   const { date, summary, shortId } = opts;
   const title = sanitizeFilenameStem(summary ?? "", { maxLength: 40, fallback: "" });
   return title ? `${date}_${title}_${shortId}` : `${date}_${shortId}`;

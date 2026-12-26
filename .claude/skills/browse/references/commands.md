@@ -87,8 +87,6 @@ node_modules/agent-browser/bin/agent-browser-darwin-arm64 --help               #
 node_modules/agent-browser/bin/agent-browser-darwin-arm64 <command> --help     # one command
 ```
 
-If a subcommand isn't documented here but you use it more than twice, consider adding a typed wrapper at `browse/packages/agent-browser-typed/src/commands/`.
-
 ## Fake microphone
 
 With the browser closed, set `media_stream_mic` for `http://localhost:3210,*` to `setting: 1` under `profile.content_settings.exceptions` in the profile's `Default/Preferences` (default session: `~/.cache/beebox/browse/<worktree>/profile/`); a stored block (`2`) outlasts the flags and CDP grants. Then

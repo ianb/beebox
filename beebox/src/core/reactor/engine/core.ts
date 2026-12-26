@@ -10,7 +10,7 @@
  *    c. Find job cards in _bookkeeping/jobs/
  *    d. Run jobs in a batch (each worked by an agent)
  *    e. Stop if no jobs remain or none were processed (stuck)
- * 3. Finalize (bbx finalize) — flush outbound cards
+ * 3. Finalize (bbx engine finalize) — flush outbound cards
  * 4. Optionally poll (sleep + recurse)
  */
 
@@ -56,7 +56,7 @@ export interface ReactorOptions {
    */
   runSync?: typeof realRunSync | undefined;
   /**
-   * Finalize subprocess (`bbx finalize`) — override for testing. Defaults to
+   * Finalize subprocess (`bbx engine finalize`) — override for testing. Defaults to
    * the real spawn. Tests pass a no-op fake to avoid spawning the CLI.
    */
   runFinalize?: typeof realRunFinalize | undefined;
@@ -159,6 +159,9 @@ export async function runReactor(options: ReactorOptions): Promise<ReactorResult
   onLog?.("\n[Finalize]\n");
   const finalizeOk = await runFinalize(boxRoot, onLog);
   if (!finalizeOk) {
+    // The step itself did not run: outbound cards are still queued. A connector
+    // that failed to send is reported by finalize, which exits 0.
+    success = false;
     onLog?.("Finalize failed.\n");
   }
   onLog?.("\n");

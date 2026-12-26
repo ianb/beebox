@@ -68,7 +68,6 @@ function handleToolErrors(ctx: ScanContext, ev: { content: unknown[]; session: s
   for (const block of ev.content) {
     if (!isRecord(block) || block.type !== "tool_result" || block.is_error !== true) continue;
     if (!ctx.stats.firstSighting(`err:${str(block.tool_use_id)}`)) continue;
-    ctx.stats.failedResults.claude.add(ev.session);
     const text = textOf(block.content).slice(0, 4000);
     ctx.stats.labelled({ table: "failure", labels: matchingLabels(text, FAILURE_PATTERNS), source: "claude", session: ev.session });
   }
@@ -107,7 +106,6 @@ function handleUser(ctx: ScanContext, ev: { o: Json; st: FileState; session: str
   if (first) recordBriefing(ctx, { text, source: "claude", session, ts, via: launched ? "launch" : "human-first" });
   const human = isHumanAuthored(o) && !text.trimStart().startsWith("<") && text.length <= 1500 && !launched;
   if (!human) return;
-  ctx.stats.humanTurns.claude.add(session);
   ctx.stats.labelled({ table: "human", labels: matchingLabels(text, HUMAN_PATTERNS), source: "claude", session });
 }
 

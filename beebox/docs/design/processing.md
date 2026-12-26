@@ -1,6 +1,6 @@
 # Processing — wakeup, the reactor, and the question loop
 
-## What `bbx wakeup` actually does
+## What `bbx engine wakeup` actually does
 
 Verified against `src/cli/commands/wakeup/command.ts` (2026-07-04; re-verified
 2026-10-07). One full sync-and-process pass, under a per-box cycle lock (a
@@ -23,7 +23,7 @@ second concurrent wakeup skips rather than waits):
    ([reactor design](../../src/core/reactor/DESIGN.md#batch-jobs-default)).
 6. **Push** committed changes to the box's git remote (non-fatal).
 
-`bbx wakeup --connector X` scopes the whole pass to one connector's jobs.
+`bbx engine wakeup --connector X` scopes the whole pass to one connector's jobs.
 Every scheduled wakeup is scoped this way, so a job with no `connector:` (a
 question follow-up, scan or capture intake, a job an agent wrote) runs only in
 a full wakeup. The scheduler pass's **job check** starts one: about a minute
@@ -31,16 +31,16 @@ after such a job is committed, if no wakeup is running, with up to three
 reactor cycles, retrying a job that stays at +1 h, +6 h, then daily, and giving
 it up after 7 days ([`../scheduler.md`](../scheduler.md#the-job-check)).
 Wakeup does **not** "execute commands" (command cards are gone; outbound cards
-are flushed by `bbx finalize` inside the reactor), and it does **not** schedule
+are flushed by `bbx engine finalize` inside the reactor), and it does **not** schedule
 the next wakeup — recurring runs come from the `bbx tick` daemon
 ([`../scheduler.md`](../scheduler.md)) and agent-set timers
 ([`../chat/schedules.md`](../chat/schedules.md)).
 
 ## The reactor is the main loop
 
-`runReactor` (`src/core/reactor/DESIGN.md`): sync (`bbx wakeup` as its step
+`runReactor` (`src/core/reactor/DESIGN.md`): sync (`bbx engine wakeup` as its step
 when invoked with `--sync`) → refresh generated agent docs → find job cards →
-agent processing → `bbx finalize`. Two processing paths: **batch** (all pending
+agent processing → `bbx engine finalize`. Two processing paths: **batch** (all pending
 non-chat jobs described in one agent session, `bbx finish` per job) and
 **chat** (per-thread sessions resumed across cycles). "Wakeup cycle" remains a
 fair umbrella name for one full pass; the reactor is its engine.
@@ -65,7 +65,7 @@ creates a **follow-up job** from the directive (`src/schemas/question-followup-j
 it does not resume the paused session — session-resume is chat's mechanism.
 The follow-up job has no `connector:`; the scheduler pass's job check starts the
 full wakeup that runs it. The question alert and the 7-day nudge are sent from
-`bbx finalize` through the box server, which holds the push keys; one that did
+`bbx engine finalize` through the box server, which holds the push keys; one that did
 not go out is not latched, so the next finalize sends it again.
 
 Unresolved design (ruling 12): whether long-running interrupted work should
@@ -79,5 +79,5 @@ low-confidence flow is the named forcing case).
 
 Resolved by practice: chat threads get persistent resumable sessions
 (rotated by age/message count); batch jobs get a fresh session per reactor
-invocation; the retro procedure (`bbx retro`) is the meta-review channel where
+invocation; the retro procedure (`bbx engine retro`) is the meta-review channel where
 the system's own behavior gets examined (see `teaching.md`).

@@ -60,7 +60,6 @@ const CONTAINMENT_HELPERS = [
   "resolveExternalRef",
   "resolveViewPath",
   "resolveSendTargetForRoute",
-  "loadOwnedBulkSession",
   "readStagingSession",
   "isTaskOutputPathForBox",
   "taskOutputPathForBox",

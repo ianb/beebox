@@ -19,7 +19,7 @@
     "test:router": "node --import tsx --test \"test/router/**/*.test.ts\" \"test/scenarios/**/*.test.ts\""
   },
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "0.3.353",
+    "@anthropic-ai/claude-agent-sdk": "0.3.358",
     "@markdoc/markdoc": "^0.5.7",
     "@orama/orama": "3.1.18",
     "@orama/plugin-data-persistence": "3.1.18",
@@ -34,7 +34,6 @@
     "http-proxy-3": "^1.23.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "text-fragments-polyfill": "^6.7.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {

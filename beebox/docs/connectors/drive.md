@@ -86,7 +86,7 @@ the whole folder.
 
 One Drive file has one card. When local identity is ambiguous, the connector
 declines to sync rather than guessing — the run reports a failure (which
-`bbx wakeup` counts as a connector error) and names the paths involved:
+`bbx engine wakeup` counts as a connector error) and names the paths involved:
 
 - **Two live cards with the same `drive.id`.** Transient content hashes are
   keyed by Drive ID while attachments live per card, so syncing either copy can
@@ -105,7 +105,7 @@ declines to sync rather than guessing — the run reports a failure (which
 
 ### Sync Flow
 
-On `bbx wakeup` or `bbx drive sync`:
+On `bbx engine wakeup` or `bbx drive sync`:
 
 1. The connector finds live Drive cards outside infrastructure and
    `_bookkeeping/trash/`, while retaining trash Drive IDs as folder-discovery

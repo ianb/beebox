@@ -15,6 +15,7 @@ import {
   joinSegmentTexts,
   repairMissingSentenceSpaces,
 } from "../voxtral-text.js";
+import { audioContentType } from "../audio-content-type.js";
 import { buildMultipartForm, type MultipartPart } from "../../../lib/multipart.js";
 
 const VOXTRAL_MODEL = "voxtral-mini-latest";
@@ -31,25 +32,6 @@ export interface VoxtralResponse {
     speaker_id?: string | null;
   }>;
   usage?: { prompt_audio_seconds?: number; total_seconds?: number };
-}
-
-function getContentType(ext: string | undefined): string {
-  switch (ext ?? "") {
-    case "webm":
-      return "audio/webm";
-    case "mp3":
-      return "audio/mpeg";
-    case "m4a":
-      return "audio/m4a";
-    case "wav":
-      return "audio/wav";
-    case "ogg":
-      return "audio/ogg";
-    case "flac":
-      return "audio/flac";
-    default:
-      return "audio/webm";
-  }
 }
 
 // timestamp_granularities — `word` for per-word timing, `segment` for
@@ -91,7 +73,7 @@ export function buildVoxtralRequestBody(
 ): { body: Buffer<ArrayBuffer>; boundary: string } {
   const { audioBuffer, filename, prompt, options } = params;
   const ext = filename.split(".").pop()?.toLowerCase();
-  const contentType = getContentType(ext);
+  const contentType = audioContentType(ext);
 
   const parts: MultipartPart[] = [
     {

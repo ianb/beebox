@@ -152,8 +152,7 @@ export function applyStreamError(
  * A chat that started as "new" learned its session id (SESSION_ASSIGNED, or a
  * refresh that looked the accepted turn up). Lock sends and history fetches
  * onto the real id, and drop the in-memory landmark binding: the backend has
- * persisted it to chat-session-history by now. (Pending seedFeatures are inert
- * from here: sessionInput is the real id, so they are never re-sent.)
+ * persisted it to chat-session-history by now.
  */
 export function adoptSession(
   sessionId: string,
@@ -182,16 +181,6 @@ function settleLostReply(
   const last = messages.at(-1);
   if (last?.type === "assistant" && entryText(last).length > 0) return { replyLost: false };
   return busy || context.refreshAgain ? {} : { replyLost: false, error: NO_REPLY_ERROR };
-}
-
-/** A legacy STREAM_BUSY rejects the active send before it can be persisted. */
-export function untrackLastSend(
-  { context }: { context: ChatContext },
-): Pick<ChatContext, "messages" | "pendingMessages"> {
-  return {
-    messages: context.messages.filter((entry) => entry.uuid !== context.liveTurnId),
-    pendingMessages: context.pendingMessages.filter((entry) => entry.uuid !== context.liveTurnId),
-  };
 }
 
 /**

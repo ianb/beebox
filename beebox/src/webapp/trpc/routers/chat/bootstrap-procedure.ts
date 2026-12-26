@@ -2,11 +2,10 @@
  * `chat.bootstrap` — everything the chat page needs to render, in one round
  * trip.
  *
- * Opening a bare `/chat` used to cost three serial stages: `chat.defaultSession`
- * to learn the session id, then a client navigation, then `chat.history` +
- * `chat.status` (both of which require a concrete id server-side, so the client
- * couldn't ask for them earlier). On a phone that's three RTTs of blank page.
- * This resolves the session and answers all three at once.
+ * A bare `/chat` needs the session id before it can ask for `chat.history` and
+ * `chat.status` (both require a concrete id server-side). Asking serially costs
+ * round trips of blank page on a phone, so this resolves the session and answers
+ * all of it at once.
  *
  * It composes the existing implementations — `getMostActive`,
  * `loadSessionHistory`, `readSessionStatus` — rather than restating them, so
@@ -99,8 +98,8 @@ export async function sessionContextDir(boxRoot: string, sessionId: string): Pro
 
 export const chatBootstrapProcedure = {
   bootstrap: publicProcedure
-    // `session` omitted means "whatever the default session is" — the same
-    // resolution `chat.defaultSession` does. An empty string is not a session
+    // `session` omitted means "whatever the default session is" (the most
+    // active one). An empty string is not a session
     // id: accepting one would report `sessionId: ""` alongside a status that
     // (correctly) says there's no session.
     .input(

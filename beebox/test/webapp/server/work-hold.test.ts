@@ -24,13 +24,13 @@ void test("each kind of work holds on its own; quiet does not", async (t) => {
   });
 });
 
-// The route answers the router's probe key and nothing weaker: no credential,
-// or the wrong key, is refused. An idle test box is not held.
-void test("GET /healthz/work needs the probe key", async (t) => {
-  process.env.BBX_WORK_PROBE_KEY = "test-probe-key";
+// The route answers the hub's secret and nothing weaker: no credential, or the
+// wrong secret, is refused. An idle test box is not held.
+void test("GET /healthz/work needs the hub secret", async (t) => {
+  process.env.BBX_HUB_SECRET = "test-hub-secret";
   const server = await makeTestServer();
   t.teardown(async () => {
-    delete process.env.BBX_WORK_PROBE_KEY;
+    delete process.env.BBX_HUB_SECRET;
     await server.cleanup();
   });
   const ask = async (headers: Record<string, string>) => {
@@ -38,8 +38,8 @@ void test("GET /healthz/work needs the probe key", async (t) => {
     return { status: response.statusCode, body: response.body };
   };
   t.check(await ask({}), { status: 401, body: { status: "unauthorized" } });
-  t.check((await ask({ authorization: "Bearer wrong-key-value" })).status, 401);
-  t.check(await ask({ authorization: "Bearer test-probe-key" }), {
+  t.check((await ask({ "x-bbx-hub-secret": "bad-hub-secret!" })).status, 401);
+  t.check(await ask({ "x-bbx-hub-secret": "test-hub-secret" }), {
     status: 200,
     body: { held: false, reasons: [], unanswered: [] },
   });

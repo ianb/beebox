@@ -7,7 +7,7 @@
  * `next-action:` frontmatter field, which made every click in the issue browser
  * an "Update issue metadata" commit, and those commits stranded on whichever
  * worktree branch held the issue. Here it is one JSON file beside the main
- * checkout, like `dev-comments/`: it survives worktree culls, every checkout
+ * checkout: it survives worktree culls, every checkout
  * reads the same file, and the app writes it the moment the developer chooses.
  *
  * Entries are keyed by `<visibility>/<slug>`, not by path, so a request follows

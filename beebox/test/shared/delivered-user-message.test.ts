@@ -203,6 +203,18 @@ void test("A known tag with no doc is not a chip.", async (t) => {
   t.check(partSummary(parseDeliveredUserMessageParts(malformed + "\n\n" + uploadWire)), [{ kind: "text", text: "<capture images=\"1\" audio=\"0:05\">\nbroken\n</capture>\n\n" }, { kind: "upload", doc: "tmp-upload/b/Batch.upload-batch.card" }]);
 });
 
+// ## An old upload's introduction and failures survive
+//
+// The introduction is the person's own words and may have several paragraphs; the
+// summary is the last one.
+void test("An old upload's introduction and failures survive", async (t) => {
+  const wire = '<upload doc="tmp-upload/c/Batch.upload-batch.card" files="2" bytes="1 KB" failed="3">\nReceipts from Tokyo.\n\nFile them under travel.\n\n2 files uploaded.\n</upload>';
+  t.check(parseDeliveredUserMessageParts(wire), [{
+    kind: "upload", doc: "tmp-upload/c/Batch.upload-batch.card", files: 2, bytes: "1 KB", failed: 3,
+    note: "Receipts from Tokyo.\n\nFile them under travel.", summary: "2 files uploaded.",
+  }]);
+});
+
 // ## Prose mentions and unknown tags are ordinary text
 //
 // Only standalone registered blocks become structured parts. A same-line wrapper

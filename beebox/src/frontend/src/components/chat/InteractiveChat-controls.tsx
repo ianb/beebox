@@ -1,9 +1,7 @@
 /**
- * Header chrome + control surfaces for InteractiveChat: the schedule
- * countdown pill, narration badge/icon, mute button, the companion view
- * panel, and the context link. These are presentational/self-contained —
- * they take props and emit callbacks, holding no chat-machine state of
- * their own.
+ * Header chrome for InteractiveChat: the schedule countdown pill. It is
+ * presentational: it takes props and emits callbacks, holding no chat-machine
+ * state of its own.
  */
 
 import { useState, useEffect, useRef } from "react";
@@ -48,34 +46,6 @@ export function SchedulePill({ schedule, onCancel, onFired }: { schedule: ChatSc
       {schedule.alarm ? " 🔔" : null}
       <CloseButton size="sm" ink label="Cancel schedule" onClick={onCancel} className="-my-1.5 -mr-2" />
     </span>
-  );
-}
-
-/**
- * Mic-with-chat-bubble icon used in place of the standard handheld mic
- * when narration is enabled. Hints at "long talking" — the mic with a
- * speech bubble suggests an extended utterance rather than a one-shot
- * command.
- */
-export function NarrationMicIcon({ className }: { className?: string }) {
-  className = className ?? "w-5 h-5";
-  return (
-    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      {/* Chat bubble (top-right) */}
-      <path
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M14 3h6a1 1 0 011 1v5a1 1 0 01-1 1h-3.5L14 12.5V3z"
-      />
-      {/* Mic body (bottom-left) */}
-      <rect x="5" y="9" width="5" height="8" rx="2.5" strokeWidth={2} />
-      <path
-        strokeWidth={2}
-        strokeLinecap="round"
-        d="M3 14a4.5 4.5 0 009 0M7.5 19v2.5m-2 0h4"
-      />
-    </svg>
   );
 }
 

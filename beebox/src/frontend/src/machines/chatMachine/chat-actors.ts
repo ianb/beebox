@@ -239,7 +239,7 @@ export const streamActor = fromCallback(
     input,
   }: {
     sendBack: (event: ChatEvent) => void;
-    input: { binding?: SendBinding; startup?: boolean; sessionInput: string; message: string; messageId: string; images?: ChatImageAttachment[]; contextDir?: string; seedFeatures?: Record<string, string>; engine?: string; model?: string; pendingChat?: string } & ChatSendContext;
+    input: { binding?: SendBinding; startup?: boolean; sessionInput: string; message: string; messageId: string; images?: ChatImageAttachment[]; contextDir?: string; engine?: string; model?: string; pendingChat?: string } & ChatSendContext;
   }) => {
     let terminalFired = false;
     let msgCount = 0;
@@ -281,7 +281,6 @@ export const streamActor = fromCallback(
       messageId: input.messageId,
       ...(input.images && input.images.length > 0 ? { images: input.images } : {}),
       ...(input.contextDir ? { contextDir: input.contextDir } : {}),
-      ...(input.seedFeatures ? { seedFeatures: input.seedFeatures } : {}),
       ...(input.engine !== undefined ? { engine: input.engine } : {}),
       ...(input.model !== undefined ? { model: input.model } : {}), ...(input.pendingChat !== undefined ? { pendingChat: input.pendingChat } : {}),
       ...(input.openCard !== undefined ? { openCard: input.openCard } : {}),

@@ -9,11 +9,8 @@ import {
   initRepo, isRepo, getStatus, stageFiles, stageAll,
   commit, getLog, getLogPaginated, getDiff, getCommitDiff,
   hasCommits, getHead, clean, isNothingToCommitError,
-  stageAndCommitPaths,
+  stageAndCommitPaths, unstageFiles,
 } from "../../src/lib/git/core/operations.js";
-import {
-  getCurrentBranch, createBranch, checkoutBranch, createTag, deleteTag,
-} from "../../src/lib/git-refs.js";
 import { makeTmpBox } from "../helpers/test-helpers.js";
 import { rename } from "node:fs/promises";
 import { writeFile as writeFileFs, rm as rmFs } from "node:fs/promises";
@@ -68,8 +65,6 @@ void test("A freshly initialized repo has no commits and a clean status:", async
   });
   const box = await makeTmpBox({ git: true });
   t.check(await hasCommits(box.root), true);
-
-  t.check(await getCurrentBranch(box.root), "main");
 
   t.check(await getStatus(box.root), { staged: [], modified: [], untracked: [], clean: true });
 });
@@ -269,44 +264,6 @@ void test("getHead", async (t) => {
   t.check(await getHead(box.root), sha);
 });
 
-// ## Branches
-void test("Branches", async (t) => {
-  t.teardown(async () => {
-    try {
-      await box.cleanup();
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  const box = await makeTmpBox({ git: true });
-  t.check(await getCurrentBranch(box.root), "main");
-
-  await createBranch(box.root, "feature");
-  t.check(await getCurrentBranch(box.root), "feature");
-
-  await checkoutBranch(box.root, "main");
-  t.check(await getCurrentBranch(box.root), "main");
-});
-
-// ## Tags
-void test("Tags", async (t) => {
-  t.teardown(async () => {
-    try {
-      await box.cleanup();
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  const box = await makeTmpBox({ git: true });
-  await createTag(box.root, "v1.0");
-  // Tag exists — getHead should still work
-  t.check(await getHead(box.root), sha);
-
-  // Delete the tag (no error)
-  await deleteTag(box.root, "v1.0");
-  t.check("deleted", "deleted");
-});
-
 // ## Clean removes untracked files
 void test("Clean removes untracked files", async (t) => {
   t.teardown(async () => {
@@ -499,4 +456,20 @@ index 0000000..6b295cc
 similarity index 100%
 rename from before.card
 rename to after.card`);
+
+  // Brackets in a folder name are not a pattern: the same file in `Bills1`
+  // stays out of the commit, and unstaging one leaves the other staged.
+
+  await box.write("Bills[1]/a.card", "one");
+  await box.write("Bills1/a.card", "one");
+  await box.commitAll("add bills");
+  await box.write("Bills[1]/a.card", "two");
+  await box.write("Bills1/a.card", "unfinished");
+  await stageAndCommitPaths(box.root, { paths: ["Bills[1]/a.card"], message: "File a bill" });
+  t.check(await getStatus(box.root), { staged: [], modified: ["Bills1/a.card"], untracked: [], clean: false });
+
+  await box.write("Bills[1]/a.card", "three");
+  await stageFiles(box.root, ["Bills[1]/a.card", "Bills1/a.card"]);
+  await unstageFiles(box.root, ["Bills[1]/a.card"]);
+  t.check((await getStatus(box.root)).staged, ["Bills1/a.card"]);
 });

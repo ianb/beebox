@@ -8,12 +8,11 @@
 // any await) lives here and has a pointing comment at the code implementing it.
 
 import type { WriteStream } from "node:fs";
-import { boxEntryToArg, type ResolvedBoxEntry } from "../box-entry.js";
+import type { ResolvedBoxEntry } from "../box-entry.js";
 import type { WorktreeHandle } from "../lifecycle.js";
 import { statusError, type ResolvedWorktree, type SpawnedChild } from "../effects.js";
 import { onChildExit, testBoxSecretsFileFor, type CoreState } from "./worktree-teardown.js";
 import type { StartPlan, StartProgress } from "./worktree-start.js";
-import { resolveBackendEntryPath } from "./backend-entry.js";
 
 /**
  * How long a generation may take to answer HTTP.
@@ -31,6 +30,10 @@ import { resolveBackendEntryPath } from "./backend-entry.js";
  * only the backstop for a child that is alive but will never serve.
  */
 export const READY_BUDGET_MS = 180_000;
+
+/** The backend's entry and its preload, relative to a checkout's `beebox/`. */
+const HUB_ENTRY = "./src/cli/entry/run.ts";
+const TSX_PRELOAD = "./tsx-preload.mjs";
 
 /** A lifecycle child that exited before its generation reached `ready`. */
 export interface ChildExit {
@@ -84,15 +87,12 @@ function captureOutput(child: SpawnedChild, logStream: WriteStream): { read: () 
 }
 
 /**
- * Resolve the boxes one generation serves. Each of wt.boxes may be a legacy box
- * dir, a v2 package root, or a v2 content dir (see box-entry.ts); resolve to
- * {contentDir, slug} before handing off to the backend, which no longer guesses
- * the slug itself.
+ * Resolve the boxes one generation serves: each of wt.boxes becomes
+ * {contentDir, slug} (see box-entry.ts) for the hub config.
  *
  * A test box (`TEST_BOXES=`) gets its own secret store so it never shares
- * entries with the boxholder's real boxes. Only the hub can give one box a
- * different store from its siblings, so the no-hub mode refuses instead. A test
- * entry that names no served box also refuses: the boxholder meant that box to
+ * entries with the boxholder's real boxes. A test entry that names no served
+ * box refuses: the boxholder meant that box to
  * be isolated, and serving the list without it would hide the mistake.
  *
  * Runs before anything is spawned; `startWorktree` routes a throw from here to
@@ -102,9 +102,6 @@ export async function resolveGenerationBoxes(state: CoreState, wt: ResolvedWorkt
   const { effects, config } = state;
   const name = wt.name;
   const testBoxes = await effects.resolveBoxEntries(wt.testBoxes);
-  if (config.devNoHub && testBoxes.length > 0) {
-    throw statusError(`${name}: TEST_BOXES needs the hub, which gives each test box its own secret store; the no-hub mode would put it on the real store`, 500);
-  }
   const boxes = await effects.resolveBoxEntries(wt.boxes);
   const servedDirs = new Set(boxes.map((b) => b.contentDir));
   // resolveBoxEntries keeps input order, so index i is the entry as written.
@@ -142,22 +139,12 @@ export async function spawnGeneration(
   const { wt, backendPort, childEnv, logStream } = plan;
   const name = wt.name;
 
-  // Resolved once per generation spawn (not inside the readiness-poll loop
-  // below), so a fallback to a pre-rename path warns exactly once per spawn
-  // attempt. See core/backend-entry.ts.
-  const warnStalePath = (msg: string): void => console.warn(msg);
-  const resolveEntry = (key: "hubEntry" | "noHubEntry" | "tsxPreload"): Promise<string> =>
-    resolveBackendEntryPath({ pathExists: effects.pathExists, warn: warnStalePath, checkoutBackendCwd: wt.backendCwd, key });
-  const entry = await resolveEntry(config.devNoHub ? "noHubEntry" : "hubEntry");
-  const tsxPreload = await resolveEntry("tsxPreload");
   // The hub config is one file per worktree name, shared with any replacement.
   assertCurrent(state, handle);
-  const backendArgs = config.devNoHub
-    ? [entry, ...resolvedBoxes.map(boxEntryToArg)]
-    : [entry, "engine", "hub", "--config", await effects.writeHubConfig({ name, backendPort, resolvedBoxes })];
+  const hubConfigPath = await effects.writeHubConfig({ name, backendPort, resolvedBoxes });
   assertCurrent(state, handle);
   const fastify = effects.spawn("node", {
-    args: [`--import=${tsxPreload}`, "--import", "tsx", ...backendArgs],
+    args: [`--import=${TSX_PRELOAD}`, "--import", "tsx", HUB_ENTRY, "engine", "hub", "--config", hubConfigPath],
     options: {
       cwd: wt.backendCwd,
       // The probe key goes to the backend only: it answers the router's

@@ -31,10 +31,3 @@ process.env.TSX_TSCONFIG_PATH = path.join(PACKAGE_ROOT, "tsconfig.json");
 // credentials in ~/.claude/ are unaffected.
 delete process.env.ANTHROPIC_API_KEY;
 
-// Install strict fetch mode for scenario runs — must happen before any
-// connector or library code calls fetch(). When BBX_STRICT_FETCH is set,
-// all fetch() calls must match a stub or throw.
-if (process.env.BBX_STRICT_FETCH) {
-  const { installStrictFetch } = await import("../lib/fetch.js");
-  installStrictFetch();
-}

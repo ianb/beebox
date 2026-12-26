@@ -87,8 +87,6 @@ const scheduleWorkstreamSchema = z.strictObject({
    *  equivalent, so a codex schedule that declares one is refused rather than
    *  launched at whatever effort the CLI happens to default to. */
   effort: z.enum(["low", "medium", "high", "xhigh", "max"]).optional(),
-  /** false = the session runs in the main checkout (the SDK updater pushes). */
-  worktree: z.boolean(),
   session: z.enum(["fresh", "persistent"]),
   /** No default on purpose: the author states the sandbox. */
   permissionMode: z.enum(["bypassPermissions", "dontAsk"]),
@@ -102,16 +100,11 @@ export type ScheduleWorkstream = z.infer<typeof scheduleWorkstreamSchema>;
 export const scheduleYamlSchema = z.strictObject({
   description: z.string().min(1),
   cadence: durationSchema,
-  grace: durationSchema.optional(),
   enabled: z.boolean().optional(),
   timeout: durationSchema.optional(),
   workstream: scheduleWorkstreamSchema.optional(),
 });
 export type ScheduleYaml = z.infer<typeof scheduleYamlSchema>;
-
-/** `local.yaml` is the same schema, every field optional: a laptop disables a
- *  schedule (or shortens its cadence) without a commit. */
-const scheduleLocalYamlSchema = scheduleYamlSchema.partial();
 
 const DEFAULT_TIMEOUT_MS = 2 * HOUR_MS;
 const GRACE_FRACTION = 0.25;
@@ -132,7 +125,7 @@ export function resolveScheduleConfig(parsed: ScheduleYaml): ScheduleConfig {
   return {
     description: parsed.description,
     cadenceMs,
-    graceMs: parsed.grace === undefined ? Math.round(cadenceMs * GRACE_FRACTION) : parsed.grace,
+    graceMs: Math.round(cadenceMs * GRACE_FRACTION),
     enabled: parsed.enabled === undefined ? true : parsed.enabled,
     timeoutMs: parsed.timeout === undefined ? DEFAULT_TIMEOUT_MS : parsed.timeout,
     workstream: parsed.workstream === undefined ? null : parsed.workstream,
@@ -215,18 +208,6 @@ export async function loadSchedule(dir: string): Promise<ScheduleEntry> {
     issues.push({ path: "schedule.yaml", message: `unparseable YAML: ${e instanceof Error ? e.message : String(e)}` });
   }
 
-  const localText = await readIfPresent(path.join(dir, "local.yaml"));
-  let local: Record<string, unknown> = {};
-  if (localText !== null) {
-    try {
-      const parsed = scheduleLocalYamlSchema.safeParse(YAML.parse(localText));
-      if (parsed.success) local = parsed.data;
-      else issues.push(...zodIssues("local.yaml", parsed.error));
-    } catch (e) {
-      issues.push({ path: "local.yaml", message: `unparseable YAML: ${e instanceof Error ? e.message : String(e)}` });
-    }
-  }
-
   if (!(await isExecutable(path.join(dir, "run")))) {
     issues.push({ path: "run", message: "missing or not executable" });
   }
@@ -236,12 +217,7 @@ export async function loadSchedule(dir: string): Promise<ScheduleEntry> {
 
   if (base === null || issues.length > 0) return { kind: "invalid", name, dir, issues };
 
-  // `local.yaml` is an override, so only the keys it actually declares win.
-  const merged: ScheduleYaml = { ...base };
-  for (const [key, value] of Object.entries(local)) {
-    if (value !== undefined) Object.assign(merged, { [key]: value });
-  }
-  return { kind: "ok", name, dir, config: resolveScheduleConfig(merged) };
+  return { kind: "ok", name, dir, config: resolveScheduleConfig(base) };
 }
 
 /** Every `schedules/<name>/` under `root`, name-sorted. A root that does not

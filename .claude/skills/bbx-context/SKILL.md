@@ -19,7 +19,7 @@ The box `AGENTS.md` and the generated agent guide load every turn, before the ag
 | Always true about this box | root `AGENTS.md`, kept lean | every turn |
 | "When working here, know this" | a nested `AGENTS.md` in that directory | when the agent reads a file there |
 | Tied to a file type or path | `.claude/rules/*.md` with glob frontmatter | when a matching file is in play |
-| About one card type | the schema's `instructions`, emitted as `card-<type>.md` by `beebox/src/core/init-rules.ts` | when that card type is touched |
+| About one card type | the schema's `instructions`, emitted as `card-<type>.md` by `beebox/src/core/box/guidance-sync/init-rules.ts` | when that card type is touched |
 | A big self-contained reference | a box doc plus a one-line pointer from `AGENTS.md` | when the agent opens it |
 | A whole repeatable procedure | a box procedure in `_config/procedures/` | when run |
 

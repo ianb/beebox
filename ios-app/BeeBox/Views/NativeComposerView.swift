@@ -88,8 +88,6 @@ struct NativeComposerView: View {
     @EnvironmentObject private var boxLockManager: BoxLockManager
     @State private var selectedPhotoItems: [PhotosPickerItem] = []
     @State private var statusText: String?
-    /// Non-nil while a large photo selection is uploading as a bulk batch.
-    @State private var batchProgress: BulkUploadProgress?
     @State private var isPreparingSend = false
     @State private var editorHeight: CGFloat = 58
     @State private var focused = false
@@ -147,6 +145,10 @@ struct NativeComposerView: View {
             }
             .onChange(of: sendBlockers) { previous, current in
                 noteSendBlockerChange(from: previous, to: current)
+                // A refusal on screen follows what is still blocking.
+                if previous.isEmpty == false, statusText == ComposerSendBlocker.refusalStatus(for: previous) {
+                    statusText = current.isEmpty ? nil : ComposerSendBlocker.refusalStatus(for: current)
+                }
             }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else {
@@ -227,6 +229,7 @@ struct NativeComposerView: View {
             applyVoiceTurn(.speechPlaybackChanged(playing: speechPlaybackActive))
             applyEarcon(.responseActiveChanged(responseActive))
             applyScreenAwake(screenAwakeReasons)
+            uploadWaitingFiles()
             if initiallyFocused {
                 focused = true
             }
@@ -235,7 +238,10 @@ struct NativeComposerView: View {
             }
         }
         .onChange(of: selectedPhotoItems) { _, newValue in
-            Task {
+            guard newValue.isEmpty == false else {
+                return
+            }
+            draftStore.add { _ in
                 await loadPhotos(from: newValue)
             }
         }
@@ -248,9 +254,7 @@ struct NativeComposerView: View {
             guard isReady else {
                 return
             }
-            Task {
-                await resumeInterruptedImageOriginals()
-            }
+            uploadWaitingFiles()
         }
         .onChange(of: locationShareResult) { _, result in
             guard sendsToConversation, let result else {
@@ -266,8 +270,8 @@ struct NativeComposerView: View {
                 statusText = result.message ?? "The visible chat could not be captured."
                 return
             }
-            Task {
-                await appendImage(data: data, sourceMimeType: "image/png")
+            draftStore.add { addID in
+                await appendImage(data: data, sourceMimeType: "image/png", addID: addID)
                 statusText = nil
             }
         }
@@ -305,8 +309,8 @@ struct NativeComposerView: View {
         .fullScreenCover(isPresented: $showingCamera) {
             CameraImagePicker { image in
                 showingCamera = false
-                Task {
-                    await appendCameraImage(image)
+                draftStore.add { addID in
+                    await appendCameraImage(image, addID: addID)
                 }
             } onCancel: {
                 showingCamera = false
@@ -324,8 +328,8 @@ struct NativeComposerView: View {
             guard case .success(let urls) = result else {
                 return
             }
-            Task {
-                await importFiles(urls)
+            draftStore.add { addID in
+                await importFiles(urls, addID: addID)
             }
         }
         .sheet(item: $detailedSelection) { selection in
@@ -336,9 +340,16 @@ struct NativeComposerView: View {
     private var composerSurface: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let visibleStatusText {
-                Text(visibleStatusText)
+                HStack(spacing: 8) {
+                    Text(visibleStatusText)
+                        .foregroundStyle(.secondary)
+                    if draftStore.draft.photoImport != nil {
+                        Button("Cancel", action: cancelPhotoImport)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .accessibilityLabel("Stop adding photos")
+                    }
+                }
                     .font(.caption)
-                    .foregroundStyle(.secondary)
                     .padding(.horizontal, 14)
                     .padding(.top, 8)
             }
@@ -511,25 +522,20 @@ struct NativeComposerView: View {
     }
 
     private var visibleStatusText: String? {
-        // Batch progress outranks the rest while it is live: a 70-photo upload
-        // takes real time, and a silent composer during it reads as a hang —
-        // which is how the original failure looked to the boxholder.
-        batchProgressText
-            ?? voiceStateOverrideMessage
+        // Reading a large selection takes real time, and a silent composer
+        // during it reads as a hang.
+        voiceStateOverrideMessage
             ?? dictation.errorMessage
             ?? dictation.preparationMessage
             ?? statusText
+            ?? photoImportText
+            ?? (draftStore.isAdding ? "Adding attachment…" : nil)
             ?? draftStore.restoreNotice
             ?? (sendsToConversation ? pendingStore.notice : nil)
     }
 
-    private var batchProgressText: String? {
-        guard let batchProgress, batchProgress.isFinished == false else {
-            return nil
-        }
-        let done = batchProgress.uploaded + batchProgress.failed
-        let base = "Uploading photos — \(done) of \(batchProgress.total)"
-        return batchProgress.failed > 0 ? "\(base) (\(batchProgress.failed) failed)" : base
+    private var photoImportText: String? {
+        draftStore.draft.photoImport.map { "Adding photos — \($0.finished) of \($0.picked)" }
     }
 
     private var voiceStateOverrideMessage: String? {
@@ -740,6 +746,11 @@ struct NativeComposerView: View {
 
     private func send() {
         let message = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let blockers = draftStore.blockers(for: .send, isPreparingSend: isPreparingSend)
+        guard blockers.isEmpty else {
+            statusText = ComposerSendBlocker.refusalStatus(for: blockers)
+            return
+        }
         guard sendDisabled == false else {
             return
         }
@@ -958,20 +969,18 @@ struct NativeComposerView: View {
 
     private func handleKeywordIntent(_ intent: SpeechKeywordResult) {
         dictation.clearKeywordIntent()
-        // Spoken commands go through the same in-flight lock as the buttons.
-        // Without this the visible controls are disabled during a batch upload
-        // while "send" still enqueues an overlapping message and "cancel"/"erase"
-        // still discard the draft — including the text the running batch took as
-        // its introduction. A voice path that can do what a disabled button
-        // cannot is worse than no lock, because nothing on screen explains it.
-        let blockers = sendBlockers
+        // A spoken send asks the same question as the Send button, before the
+        // draft or the dictation is consumed: a message saved with an
+        // unfinished file could never be delivered, and it would hold up every
+        // message after it. The other commands stop only for the lock.
+        let blockers = draftStore.blockers(for: intent.action, isPreparingSend: isPreparingSend)
         if blockers.isEmpty == false {
             // The tag substitution is still held inside `dictation` — nothing of
             // this command has touched the composer, and dropping it here is what
             // keeps `<erase-message …/>` (and the spoken words that produced it)
             // out of a draft whose command never ran.
             dictation.discardKeywordSubstitution()
-            statusText = ComposerSendBlocker.voiceRefusalStatus(for: blockers)
+            statusText = ComposerSendBlocker.refusalStatus(for: blockers)
             applyEarcon(.microphoneStopped)
             applyVoiceTurn(.microphoneStopped)
             BoxLog.info(
@@ -1366,29 +1375,18 @@ struct NativeComposerView: View {
         }
     }
 
-    /// Gates the SEND path (button, voice "send", overlapping submits).
-    ///
-    /// A running batch counts, so a spoken or tapped send can't race it — but it
-    /// deliberately does NOT gate the text field. Typing while photos upload is
-    /// the normal way to caption a batch: the introduction is read at finalize,
-    /// so whatever is typed during the upload becomes the batch's note.
+    /// The composer itself is busy. Unfinished attachments block a send but not
+    /// this: the person keeps writing and adding while they upload.
     private var isSending: Bool {
-        sendBlockers.isEmpty == false
+        sendBlockers.contains(where: \.isLock)
     }
 
-    /// The lock's terms, individually named. `isSending` is their disjunction;
-    /// the refusal copy and the wedge diagnostics both need the terms, not the
-    /// verdict.
+    /// Everything that keeps this draft from being sent, tapped or spoken.
     private var sendBlockers: [ComposerSendBlocker] {
-        ComposerSendBlocker.blockers(
-            isPreparingSend: isPreparingSend,
-            isUploadingPhotoBatch: batchProgress != nil,
-            isDraftReady: draftStore.isReady
-        )
+        draftStore.sendBlockers(isPreparingSend: isPreparingSend)
     }
 
-    /// Gates only the TEXT SURFACE. A batch in flight must not lock it — the user
-    /// is expected to be writing the caption while it uploads.
+    /// Gates only the TEXT SURFACE.
     private var isTextEntryLocked: Bool {
         // Recording locks it: the live transcript is authoritative over the
         // whole field, so anything typed mid-turn is overwritten by the next
@@ -1453,7 +1451,7 @@ struct NativeComposerView: View {
     /// returned, and the composer is wedged rather than busy.
     private func reportWedgedSendBlockers(now: Date) {
         for (blocker, since) in sendBlockerSince
-        where warnedSendBlockers.contains(blocker) == false
+        where blocker.isLock && warnedSendBlockers.contains(blocker) == false
             && now.timeIntervalSince(since) >= Self.sendBlockerWedgeSeconds {
             warnedSendBlockers.insert(blocker)
             BoxLog.warn(
@@ -1569,20 +1567,7 @@ struct NativeComposerView: View {
 
     private var sendDisabled: Bool {
         (needsConversationBinding && pendingStore.composerBinding?.sendBinding == nil)
-            || isSending || hasIncompleteImages || hasIncompleteFiles || hasSendableContent == false
-    }
-
-    private var hasIncompleteImages: Bool {
-        draftStore.draft.hasIncompleteImages
-    }
-
-    private var hasIncompleteFiles: Bool {
-        draftStore.draft.files.contains { file in
-            guard case .uploaded = file.state else {
-                return true
-            }
-            return false
-        }
+            || sendBlockers.isEmpty == false || hasSendableContent == false
     }
 
     private var hasUnconfirmedPendingEmission: Bool {
@@ -1599,6 +1584,8 @@ struct NativeComposerView: View {
             && draftStore.draft.images.isEmpty
             && draftStore.draft.files.isEmpty
             && draftStore.draft.selections.isEmpty
+            && draftStore.draft.photoImport == nil
+            && draftStore.isAdding == false
     }
 
     private func retryPendingEmission(_ emission: PendingEmission) {
@@ -1646,199 +1633,27 @@ struct NativeComposerView: View {
     }
 
     private func loadPhotos(from items: [PhotosPickerItem]) async {
-        guard items.isEmpty == false else {
-            return
-        }
-        // Too many to ride inline: base64-ing this many photos into one
-        // /chat/send is the failure this branch exists to prevent. Upload them
-        // and let the agent file them instead. Mirrors the web composer's
-        // `routeAddedFiles` — see docs/mobile-contract.md §8, INLINE_PHOTO_LIMIT.
-        if BulkPhotoThreshold.shouldBatch(existingInline: draftStore.draft.images.count, incoming: items.count) {
-            selectedPhotoItems = []
-            await uploadPhotoBatch(items)
-            return
-        }
-
-        for item in items {
-            guard let sourceData = try? await item.loadTransferable(type: Data.self) else {
-                continue
-            }
-            let sourceMimeType = item.supportedContentTypes
-                .first(where: { $0.conforms(to: .image) })?.preferredMIMEType ?? "image/jpeg"
-            await appendImage(data: sourceData, sourceMimeType: sourceMimeType)
-        }
         selectedPhotoItems = []
-    }
-
-    /// Stage a large photo selection to disk, upload it as a bulk batch, and let
-    /// the box deliver an `<upload>` message the agent files. The composer text
-    /// rides along as the batch's introduction and is cleared once the box
-    /// confirms delivery — the same "consumed on send" semantics as an ordinary
-    /// message.
-    private func uploadPhotoBatch(_ items: [PhotosPickerItem]) async {
-        // The batch binds to a specific chat, and only the webview knows which one
-        // is visible (it arrives here as the composer box's session id). Without
-        // it there is nothing to deliver into, so say so rather than silently
-        // falling back to the inline path that cannot carry this many.
-        guard let targetSessionID = box.sessionID, targetSessionID.isEmpty == false else {
-            statusText = "Send a message first, then add these photos."
-            return
+        statusText = nil
+        let outcome = await draftStore.importPhotos(count: items.count) { index in
+            try await PickedPhotoFile.read(items[index])
         }
-
-        batchProgress = BulkUploadProgress(total: items.count, uploaded: 0, failed: 0)
-        statusText = "Preparing \(items.count) photos…"
-
-        let uploadedAt = ISO8601DateFormatter().string(from: Date())
-        // NOTE deliberately not read here. It is read at finalize (below), so the
-        // caption the user types WHILE the photos upload is the one that ships.
-        // Photos already in the composer join this batch. Leaving them behind
-        // would split one intended message: the batch would carry the whole
-        // composer text as its introduction while the older photos sat in the
-        // composer with nothing describing them.
-        let foldedIn = await stageComposerImages(uploadedAt: uploadedAt)
-
-        var staged = await BulkPhotoStaging.stage(
-            items: items,
-            uploadedAt: uploadedAt,
-            onProgress: { count in
-                statusText = "Preparing \(count) of \(items.count) photos…"
-            }
-        )
-        staged.prepared.insert(contentsOf: foldedIn.prepared, at: 0)
-        staged.failures.append(contentsOf: foldedIn.failures)
-        // No early return when nothing staged: if photos FAILED to import, the
-        // box still needs to hear about them, otherwise the user is told "none
-        // could be read" and no card, message or record of the attempt exists
-        // anywhere. Only a genuinely empty selection (nothing staged AND nothing
-        // failed) has nothing to report.
-        guard staged.prepared.isEmpty == false || staged.failures.isEmpty == false else {
-            batchProgress = nil
-            statusText = "None of those photos could be read."
-            return
+        if let failureStatus = outcome.failureStatus {
+            statusText = failureStatus
         }
-
-        let coordinator = BulkUploadCoordinator(
-            api: BulkUploadAPI(box: box),
-            onProgress: { progress in
-                Task { @MainActor in batchProgress = progress }
-            }
-        )
-        // Photos that failed to import are reported to the box too. They were
-        // never registered, so without this the batch card would simply not
-        // mention them and the user would be told "69 uploaded" with no sign the
-        // 70th ever existed.
-        // The introduction is whatever is in the composer when the batch seals —
-        // read on the main actor at that moment, not captured up front.
-        var consumedNote = ""
-        let outcome = await coordinator.run(
-            items: staged.prepared,
-            targetSessionID: targetSessionID,
-            note: { @MainActor in
-                let text = draftStore.draft.text
-                consumedNote = text
-                return text.isEmpty ? nil : text
-            },
-            importFailures: staged.failures
-        )
-
-        batchProgress = nil
-
-        switch outcome {
-        case .delivered(let uploaded, let failed),
-             .accepted(let uploaded, let failed),
-             .undeliverable(let uploaded, let failed):
-            // Sealed every way, so the box holds the bytes AND the note: the
-            // staged copies are redundant and the text has been carried away.
-            // If delivery fails, the box notifies the boxholder and hands the
-            // batch to the chat agent rather than this client retrying.
-            BulkPhotoStaging.discard(staged.prepared)
-            clearComposerTextIfUnchanged(from: consumedNote)
-            if case .undeliverable = outcome {
-                BoxLog.error("photo batch sealed but undeliverable photos=\(uploaded)", category: .upload)
-                statusText = "\(uploaded) photos reached the box, but it could not add them to the chat."
-                    + " They are kept on the box."
-            } else if case .accepted = outcome {
-                statusText = "\(uploaded) photos sent — the box is still processing them."
-            } else {
-                statusText = failed == 0
-                    ? "\(uploaded) photos uploaded."
-                    : "\(uploaded) photos uploaded, \(failed) failed."
-            }
-        case .failed(let message):
-            // Never sealed, so the box does NOT have this batch. Drop the staged
-            // copies (nothing can use them) but keep the text, so the user can
-            // simply try again.
-            BoxLog.error(
-                "photo batch never sealed photos=\(staged.prepared.count)"
-                    + " bytes=\(staged.prepared.reduce(0) { $0 + $1.size })"
-                    + " importFailures=\(staged.failures.count): \(message)",
-                category: .upload
-            )
-            BulkPhotoStaging.discard(staged.prepared)
-            statusText = "\(message) Your message was kept — try again."
+        uploadWaitingFiles()
+        for image in outcome.images
+        where draftStore.draft.images.contains(where: { $0.filename == image.filename }) {
+            await processImage(image)
         }
     }
 
-    /// Move the composer's existing inline photos into the batch being started,
-    /// clearing only the ones that actually made it to disk.
-    ///
-    /// Two things are deliberate. An image whose bytes can't be read, or whose
-    /// staging write fails (disk full), is LEFT IN THE COMPOSER and reported as a
-    /// failure — removing it would delete the only remaining copy, since
-    /// `removeImage` drops the draft's payload. And an image still `.uploading`
-    /// is skipped entirely: it has no final bytes yet, so staging it would ship a
-    /// half-processed image and bypass the upright re-encode.
-    private func stageComposerImages(uploadedAt: String) async -> (prepared: [PreparedBulkItem], failures: [BulkUploadAPI.FailedItem]) {
-        let existing = draftStore.draft.images
-        guard existing.isEmpty == false else { return ([], []) }
-        var staged: [PreparedBulkItem] = []
-        var failures: [BulkUploadAPI.FailedItem] = []
-        var stagedImageIDs: [Int] = []
-
-        for (index, image) in existing.enumerated() {
-            if case .uploading = image.state { continue }
-            let displayName = "pasted-image-\(String(format: "%03d", index + 1))"
-            guard let data = await draftStore.imageData(for: image, boxID: box.id) else {
-                failures.append(BulkUploadAPI.FailedItem(
-                    id: nil, name: displayName, reason: "The image data could not be read."
-                ))
-                continue
+    private func cancelPhotoImport() {
+        Task {
+            if let status = await draftStore.cancelPhotoImport() {
+                statusText = status
             }
-            guard let item = BulkPhotoStaging.stageComposerImage(
-                data: data,
-                mimeType: image.mimeType,
-                index: index,
-                uploadedAt: uploadedAt
-            ) else {
-                failures.append(BulkUploadAPI.FailedItem(
-                    id: nil, name: displayName, reason: "The image could not be written to disk."
-                ))
-                continue
-            }
-            staged.append(item)
-            stagedImageIDs.append(image.id)
         }
-
-        // Remove ONLY what is safely on disk; anything skipped or failed stays in
-        // the composer so the user still has it.
-        for id in stagedImageIDs {
-            await draftStore.removeImage(id: id)
-        }
-        return (staged, failures)
-    }
-
-
-    /// Clear the composer only if it still holds the text the batch took as its
-    /// introduction.
-    ///
-    /// A batch can take a long time, and the composer is locked while it runs —
-    /// but a queued keystroke, a restored draft, or a dictation commit can still
-    /// land in between. Blindly clearing would delete a message the user wrote
-    /// after the batch started, which is the same silent-loss failure this whole
-    /// feature exists to remove.
-    private func clearComposerTextIfUnchanged(from snapshot: String) {
-        guard draftStore.draft.text == snapshot else { return }
-        draftStore.setText("")
     }
 
     private func dismissPresentedContentForLock() {
@@ -1864,8 +1679,8 @@ struct NativeComposerView: View {
     private func pasteImage() {
         showingActions = false
         if let pngData = UIPasteboard.general.data(forPasteboardType: UTType.png.identifier) {
-            Task {
-                await appendImage(data: pngData, sourceMimeType: "image/png")
+            draftStore.add { addID in
+                await appendImage(data: pngData, sourceMimeType: "image/png", addID: addID)
             }
             return
         }
@@ -1873,8 +1688,8 @@ struct NativeComposerView: View {
             statusText = "The clipboard does not contain an image."
             return
         }
-        Task {
-            await appendCameraImage(image)
+        draftStore.add { addID in
+            await appendCameraImage(image, addID: addID)
         }
     }
 
@@ -1891,13 +1706,14 @@ struct NativeComposerView: View {
         onTakeScreenshot()
     }
 
-    private func importFiles(_ urls: [URL]) async {
+    private func importFiles(_ urls: [URL], addID: UUID) async {
         for url in urls {
-            await importFile(url)
+            await importFile(url, addID: addID)
         }
+        uploadWaitingFiles()
     }
 
-    private func importFile(_ url: URL) async {
+    private func importFile(_ url: URL, addID: UUID) async {
         let accessed = url.startAccessingSecurityScopedResource()
         defer {
             if accessed {
@@ -1913,15 +1729,13 @@ struct NativeComposerView: View {
             }
             let name = url.lastPathComponent.isEmpty ? "attachment" : url.lastPathComponent
             let mimeType = values.contentType?.preferredMIMEType ?? "application/octet-stream"
-            guard let file = await draftStore.addFile(
+            _ = await draftStore.addFile(
                 from: url,
                 originalName: name,
                 mimeType: mimeType,
-                size: size
-            ) else {
-                return
-            }
-            await uploadFile(file)
+                size: size,
+                addID: addID
+            )
         } catch {
             statusText = "File could not be imported: \(error.localizedDescription)"
         }
@@ -1929,39 +1743,19 @@ struct NativeComposerView: View {
 
     private func retryFile(_ file: DraftFile) {
         Task {
-            await uploadFile(file)
+            await draftStore.retryFile(filename: file.filename, boxID: box.id)
         }
     }
 
-    private func uploadFile(_ file: DraftFile) async {
-        await draftStore.setFileState(id: file.id, state: .uploading(progress: 0), boxID: box.id)
-        guard let data = await draftStore.fileData(for: file, boxID: box.id) else {
-            await draftStore.setFileState(
-                id: file.id,
-                state: .failed(message: "Local file data is missing."),
-                boxID: box.id
-            )
-            return
-        }
-        let batch = await draftStore.ensureUploadBatchID(boxID: box.id)
-        do {
-            let uploaded = try await ChatAPI(box: box).uploadFile(
+    private func uploadWaitingFiles() {
+        let api = ChatAPI(box: box)
+        draftStore.uploadWaitingFiles(boxID: box.id) { name, mimeType, data, batch, onProgress in
+            try await api.uploadFile(
                 data: data,
-                filename: file.originalName,
-                mimeType: file.mimetype,
+                filename: name,
+                mimeType: mimeType,
                 batch: batch,
-                onProgress: { progress in
-                    Task {
-                        await draftStore.setFileProgress(id: file.id, progress: progress, boxID: box.id)
-                    }
-                }
-            )
-            await draftStore.markFileUploaded(id: file.id, upload: uploaded, boxID: box.id)
-        } catch {
-            await draftStore.setFileState(
-                id: file.id,
-                state: .failed(message: error.localizedDescription),
-                boxID: box.id
+                onProgress: onProgress
             )
         }
     }
@@ -1991,16 +1785,16 @@ struct NativeComposerView: View {
         onToggleLocationSharing()
     }
 
-    private func appendCameraImage(_ image: UIImage) async {
+    private func appendCameraImage(_ image: UIImage, addID: UUID) async {
         guard let sourceData = image.jpegData(compressionQuality: 1) else {
             statusText = "The camera image could not be prepared."
             return
         }
-        await appendImage(data: sourceData, sourceMimeType: "image/jpeg")
+        await appendImage(data: sourceData, sourceMimeType: "image/jpeg", addID: addID)
     }
 
-    private func appendImage(data: Data, sourceMimeType: String) async {
-        guard let image = await draftStore.beginImageImport(data: data, mimeType: sourceMimeType) else {
+    private func appendImage(data: Data, sourceMimeType: String, addID: UUID) async {
+        guard let image = await draftStore.beginImageImport(data: data, mimeType: sourceMimeType, addID: addID) else {
             return
         }
         await processImage(image)
@@ -2009,7 +1803,7 @@ struct NativeComposerView: View {
     private func retryImage(_ image: DraftImage) {
         Task {
             await draftStore.setImageState(
-                id: image.id,
+                filename: image.filename,
                 state: .uploading(progress: 0),
                 boxID: box.id
             )
@@ -2020,7 +1814,7 @@ struct NativeComposerView: View {
     private func processImage(_ image: DraftImage) async {
         guard let sourceData = await draftStore.imageData(for: image, boxID: box.id) else {
             await draftStore.failImageImport(
-                id: image.id,
+                filename: image.filename,
                 message: "Local image data is missing.",
                 boxID: box.id
             )
@@ -2028,95 +1822,24 @@ struct NativeComposerView: View {
         }
         guard let encoded = ComposerImageEncoder.encode(data: sourceData, sourceMimeType: image.mimeType) else {
             await draftStore.failImageImport(
-                id: image.id,
+                filename: image.filename,
                 message: "The image could not be processed.",
                 boxID: box.id
             )
             return
         }
-        // The returned image carries `original`; the local value predates it.
-        guard let imported = await draftStore.completeImageImport(
-            id: image.id,
+        guard await draftStore.completeImageImport(
+            filename: image.filename,
             data: encoded.data,
             mimeType: encoded.mimeType,
             fileExtension: encoded.fileExtension,
             boxID: box.id
-        ) else {
+        ) != nil else {
             return
         }
-        await uploadImageOriginal(imported)
+        uploadWaitingFiles()
     }
 
-    /// Start an original's upload again for every image whose bytes survived an
-    /// interrupted one. The request cannot be resumed, but the payload is still
-    /// on disk, so it can be repeated.
-    private func resumeInterruptedImageOriginals() async {
-        for image in draftStore.resumableImageOriginals() {
-            await uploadImageOriginal(image)
-        }
-    }
-
-    /// Upload the image's ORIGINAL bytes so the agent gets a file, mirroring
-    /// `uploadFile(_:)`. A failure here never blocks the send: the inline copy
-    /// is the primary payload and the message simply carries no path.
-    private func uploadImageOriginal(_ image: DraftImage) async {
-        guard let original = image.original else {
-            return
-        }
-        await draftStore.setImageOriginalState(
-            id: image.id,
-            state: .uploading(progress: 0),
-            boxID: box.id
-        )
-        guard let data = await draftStore.imageOriginalData(for: image, boxID: box.id) else {
-            await draftStore.setImageOriginalState(
-                id: image.id,
-                state: .failed(message: "The original image data is missing."),
-                boxID: box.id
-            )
-            BoxLog.warn(
-                "image original payload missing imageID=\(image.id)",
-                category: .composer,
-                targetBoxID: box.id
-            )
-            return
-        }
-        let batch = await draftStore.ensureUploadBatchID(boxID: box.id)
-        do {
-            let uploaded = try await ChatAPI(box: box).uploadFile(
-                data: data,
-                filename: original.filename,
-                mimeType: original.mimeType,
-                batch: batch,
-                onProgress: { progress in
-                    Task {
-                        await draftStore.setImageOriginalProgress(
-                            id: image.id,
-                            progress: progress,
-                            boxID: box.id
-                        )
-                    }
-                }
-            )
-            await draftStore.markImageOriginalUploaded(
-                id: image.id,
-                path: uploaded.path,
-                boxID: box.id
-            )
-        } catch {
-            await draftStore.setImageOriginalState(
-                id: image.id,
-                state: .failed(message: error.localizedDescription),
-                boxID: box.id
-            )
-            BoxLog.warn(
-                "image original upload failed imageID=\(image.id) bytes=\(data.count)"
-                    + " mime=\(original.mimeType): \(error.localizedDescription)",
-                category: .composer,
-                targetBoxID: box.id
-            )
-        }
-    }
 }
 
 enum HqFallbackDiagnostics {
@@ -2182,56 +1905,96 @@ enum VoicePreparationResumePolicy {
     }
 }
 
-/// The individual terms of the composer's `isSending` lock, named.
+/// What keeps the composer's draft from being sent, named.
 ///
-/// Two callers need the same classification and neither can work from a single
-/// boolean: the spoken-command refusal has to say what is actually blocking
-/// (only the photo-batch term is reliably transient), and the diagnostics have
-/// to name the stuck term after the phone is disconnected — the raw `isSending`
-/// bool told an earlier field report nothing, which is why this exists.
+/// The refusal has to say what is actually blocking, and the diagnostics have
+/// to name a stuck term after the phone is disconnected.
 enum ComposerSendBlocker: String, CaseIterable, Hashable {
     /// A send/stage call is in flight. It should span one enqueue.
     case preparingSend
-    /// A bulk photo batch is uploading. The one term with a real, visible
-    /// end — progress is on screen and the network drives it.
-    case photoBatchUploading
     /// The draft store has not finished loading this box's draft. True from
     /// launch until activation completes, so it is also the default state.
     case draftNotReady
+    /// An attachment needs the person: waiting will not finish it.
+    case attachmentFailed
+    /// An attachment is still being read into the draft, or an inline photo is processing.
+    /// An inline photo whose original FAILED does not count: the message goes
+    /// out with the pixels and no file line.
+    case attachmentsLoading
+    case filesUploading
+
+    /// The composer itself is busy, so its controls stop too.
+    var isLock: Bool {
+        self == .preparingSend || self == .draftNotReady
+    }
 
     static func blockers(
         isPreparingSend: Bool,
-        isUploadingPhotoBatch: Bool,
-        isDraftReady: Bool
+        isDraftReady: Bool,
+        isAdding: Bool,
+        draft: ComposerDraft
     ) -> [ComposerSendBlocker] {
-        var blockers: [ComposerSendBlocker] = []
+        var found: Set<ComposerSendBlocker> = []
         if isPreparingSend {
-            blockers.append(.preparingSend)
-        }
-        if isUploadingPhotoBatch {
-            blockers.append(.photoBatchUploading)
+            found.insert(.preparingSend)
         }
         if isDraftReady == false {
-            blockers.append(.draftNotReady)
+            found.insert(.draftNotReady)
         }
-        return blockers
+        if isAdding || draft.photoImport != nil {
+            found.insert(.attachmentsLoading)
+        }
+        for image in draft.images {
+            switch image.state {
+            case .local:
+                if case .uploading = image.original?.state {
+                    found.insert(.attachmentsLoading)
+                }
+            case .uploading, .uploaded:
+                found.insert(.attachmentsLoading)
+            case .failed:
+                found.insert(.attachmentFailed)
+            }
+        }
+        for file in draft.files {
+            switch file.state {
+            case .uploaded:
+                break
+            case .local, .uploading:
+                found.insert(.filesUploading)
+            case .failed:
+                found.insert(.attachmentFailed)
+            }
+        }
+        return allCases.filter(found.contains)
     }
 
-    /// What a refused spoken command says. Only the photo term promises the
-    /// wait is short, because only it has a visible endpoint: "try again in a
-    /// moment" was previously said for every term, including ones that in the
-    /// field never cleared at all.
-    static func voiceRefusalStatus(for blockers: [ComposerSendBlocker]) -> String {
-        if blockers.contains(.photoBatchUploading) {
-            return "Photos are still uploading — try again when they finish."
+    /// The blockers that stop one spoken command. Only a send needs the
+    /// attachments finished; erasing or canceling the draft does not.
+    static func blocking(
+        _ action: SpeechKeywordAction,
+        blockers: [ComposerSendBlocker]
+    ) -> [ComposerSendBlocker] {
+        action.commitsKeywordSubstitution ? blockers : blockers.filter(\.isLock)
+    }
+
+    /// What a refused send says. It promises an end only for work that ends by
+    /// itself.
+    static func refusalStatus(for blockers: [ComposerSendBlocker]) -> String {
+        switch allCases.first(where: blockers.contains) {
+        case .preparingSend:
+            "Still saving the last message — voice commands stay off until it finishes."
+        case .draftNotReady:
+            "The draft has not finished loading — voice commands stay off until it does."
+        case .attachmentFailed:
+            "An attachment failed. Retry it or remove it, then send."
+        case .attachmentsLoading:
+            "Attachments are still being added — send when they finish."
+        case .filesUploading:
+            "Files are still uploading — send when they finish."
+        case nil:
+            "This message cannot be sent right now."
         }
-        if blockers.contains(.preparingSend) {
-            return "Still saving the last message — voice commands stay off until it finishes."
-        }
-        if blockers.contains(.draftNotReady) {
-            return "The draft has not finished loading — voice commands stay off until it does."
-        }
-        return "Voice commands are unavailable right now."
     }
 
     static func logLabel(for blockers: [ComposerSendBlocker]) -> String {
@@ -2461,9 +2224,9 @@ private struct FileAttachmentList: View {
 
     private func canRetry(_ file: DraftFile) -> Bool {
         switch file.state {
-        case .local, .failed:
+        case .failed:
             true
-        case .uploading, .uploaded:
+        case .local, .uploading, .uploaded:
             false
         }
     }

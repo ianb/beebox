@@ -1,0 +1,9 @@
+---
+navigation:
+  label: Odette's visit
+  expand:
+    - query: "*.doc.card"
+symbol:
+  glyph: 🧳
+---
+Odette comes to stay for the long weekend in November.

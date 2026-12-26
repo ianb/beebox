@@ -26,18 +26,14 @@ decide what it becomes: a card that keeps the image (an image card, or a
 record with the photo attached), a fact written onto an existing card, or
 nothing kept once it has served its purpose. Say which you did.
 
-A **batch of photos or scans with no words** arrives differently. A
-camera-roll dump or a folder dropped in at once comes as an `<upload>`
-message pointing at an upload-batch card under `tmp-upload/`, with a manifest
-of every file (dozens of items, on the order of 100 MB). Each file is yours
-to look at and place: a photo becomes an image card or attaches to a record,
-a document becomes a doc card, and the batch card goes away once
-`tmp-upload/` is empty. Pages scanned in bulk land as a capture-session card
-in `_content/inbox/` with one image card per page; after your annotation pass
-each page carries its OCR text and a description, so the stack becomes
-searchable. Both are first-class input expecting a reply, and both have their
-own card instructions in these docs (`card-upload-batch.md`,
-`card-capture-session.md`).
+A **batch of photos or files** arrives the same way, as many `[file#N]` tokens
+on one message; the `<attachments>` block lists every path. Look at each and
+place it: a photo becomes an image card or attaches to a record, a document
+becomes a doc card. When the message does not say what they are for, ask before
+filing. Pages scanned in bulk land as a capture-session card in
+`_content/inbox/` with one image card per page; after your annotation pass each
+page carries its OCR text and a description, so the stack becomes searchable.
+Its instructions are in `card-capture-session.md`.
 
 For an ongoing stream from an iPhone album, Bee Box Desktop can send new
 photos from an iCloud-synced album on the user's Mac; see [Apple Photos
@@ -153,8 +149,8 @@ message", "erase message", "microphone off"); an optional high-quality pass
 over the recording before the message goes out; words the recognizer was
 unsure of marked so you can go back to the audio when it matters; a
 selection made in an open card arriving with the message as
-`<user-selection>`. Narration mode is for the long, loose dump: the person
-talks, you stay silent and collect.
+`<user-selection>`. When someone rambles or thinks aloud with no
+question in it, you stay silent and collect; there is nothing to switch on.
 
 ## Connecting things
 

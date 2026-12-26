@@ -53,7 +53,7 @@ void test("set, then clear, changes the session feature and broadcasts it", asyn
   });
   t.check(await post("_content/Walk.tour.card"), { statusCode: 200, body: { strip: "/_content/Walk.tour.card" } });
   t.check(session.getFeatures().strip, "/_content/Walk.tour.card");
-  t.check(broadcast, [{ narration: "off", prose: "on", strip: "/_content/Walk.tour.card" }]);
+  t.check(broadcast, [{ prose: "on", strip: "/_content/Walk.tour.card" }]);
   t.check(await post(null), { statusCode: 200, body: { strip: "none" } });
   t.check(session.getFeatures().strip, "none");
 });

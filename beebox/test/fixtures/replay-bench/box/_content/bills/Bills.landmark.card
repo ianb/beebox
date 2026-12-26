@@ -1,0 +1,14 @@
+---
+navigation:
+  label: Bills
+  expand:
+    - query: "*.doc.card"
+destinations:
+  - for: [triage]
+    rules: >-
+      Household bills, statements and payment receipts: power, water, internet,
+      insurance, council. Not quotes or invoices for the porch.
+symbol:
+  glyph: 🧾
+---
+What the house costs to run, and what is paid.

@@ -8,7 +8,6 @@
   "scripts": {
     "american-spelling": "node --import tsx bin/american-spelling.ts",
     "bbx": "pnpm --dir beebox bbx",
-    "comments": "node --import tsx bin/comments.ts",
     "commit-blocklist-check": "node --import tsx bin/commit-blocklist-check.ts",
     "commit-provenance": "node --import tsx bin/commit-provenance.ts",
     "dev": "bin/workstreams serve",
@@ -24,8 +23,6 @@
     "postinstall": "pnpm --dir beebox exec tap build",
     "prepare": "husky",
     "project-size": "node --import tsx bin/project-size.ts",
-    "retired-product-name-check": "node --import tsx bin/retired-product-name-check.ts",
-    "security:opengrep": "bash security/opengrep/run.sh",
     "snapshot:clerk-contract": "node --import tsx bin/snapshot-clerk-contract.ts",
     "test": "node --import tsx --test bin/*.test.ts schedules/*/*.test.ts",
     "typecheck": "tsc --noEmit",

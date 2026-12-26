@@ -7,28 +7,12 @@
  * On for every box in the process with `BBX_NOTIFY_FAKE=1`, or for one box
  * with `fakeNotifications: true` in its `_config/box.json` (journey walk
  * boxes; plan:journey-simulated-notifications).
- *
- * `BBX_PUSH_FAKE=1`, the web-push-only switch this replaced, is read as an
- * alias for one release, with a warning.
  */
 
 import { fakeNotificationsValue } from "../../lib/box-fixture.js";
 
-// TODO(env-migration): a harness flag, read lazily like BBX_STRICT_FETCH (lib/env.ts).
-let warnedLegacy = false;
+// TODO(env-migration): a harness flag, read lazily (lib/env.ts).
 const warnedValue = new Set<string>();
-
-function processFakeMode(): boolean {
-  if (process.env.BBX_NOTIFY_FAKE === "1") return true;
-  if (process.env.BBX_PUSH_FAKE === "1") {
-    if (!warnedLegacy) {
-      warnedLegacy = true;
-      console.warn("[notify] BBX_PUSH_FAKE is renamed BBX_NOTIFY_FAKE and now fakes every channel; the old name stops working next release.");
-    }
-    return true;
-  }
-  return false;
-}
 
 /**
  * Whether this box's notifications go only to fakes. A `fakeNotifications`
@@ -36,7 +20,7 @@ function processFakeMode(): boolean {
  * not send for real.
  */
 export function notifyFakeMode(boxRoot: string): boolean {
-  if (processFakeMode()) return true;
+  if (process.env.BBX_NOTIFY_FAKE === "1") return true;
   const value = fakeNotificationsValue(boxRoot);
   if (value === undefined) return false;
   if (value !== true && !warnedValue.has(boxRoot)) {

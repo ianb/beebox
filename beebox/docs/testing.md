@@ -53,15 +53,14 @@ reason with its tests.
 | [Smoke](testing/smoke.md) | Does the app boot and walk at all? | merge, for deployed paths | about 30 s |
 | [Tours](testing/tours.md) | Does each page render and pass axe at both viewports? | no; walked weekly | tens of seconds |
 | Lima VM (example: [TURN installer smoke](../deploy/server-bin/bbx-turn-install.smoke.sh)) | Does a systemd unit, root helper, cgroup limit, or Linux GPU path behave? Use Lima where a script assumes Docker; `limactl list` shows existing VMs. | no | minutes |
-| [Field tests](testing/field-testing.md) | Is it discoverable and usable end to end, through the real UI? | no | expensive; on demand |
+| [Journeys](../test/user-stories/journeys/README.md) | Is it discoverable and usable end to end, by someone with a goal and no instructions, over days if needed? | no | expensive; on demand |
 | [Card validator hook](cards/validation.md) | Does a card still validate after an agent edit? Runs on its own during agent sessions. | blocks bad commits | automatic |
-| [User-stories catalog](user-stories/README.md) | What can the software actually do? Claims read from the source by agents, each verified by a different agent than the one that wrote it. | no | many model turns |
 
 ## Choosing an instrument
 
 Prefer the lowest instrument that catches the bug: a template generating bad
 XML is a test; an agent not knowing about a command is a knowledge audit;
-an agent not using a tag it was told to use is a field test. Within tests,
+an agent not using a tag it was told to use is a journey. Within tests,
 the change picks the form: pure logic is a plain test, an HTTP surface a
 route test (`makeTestServer()`), anything that touches box files a
 filesystem test (`makeTmpBox()`), and a React effect, event handler, or
@@ -80,7 +79,7 @@ literal. Exploring varied inputs during work is useful; keep only the cases
 that failed, each with the reason its expected value is right. A changed page or shared primitive also gets its tour walked before
 the work is called done. A new agent-facing concept gets at least one knowledge
 audit. A change that could break startup or the app bar gets a smoke run by
-hand before landing. A field test is for a capability whose value depends on
+hand before landing. A journey is for a capability whose value depends on
 the agent or the user finding it through the real UI.
 
 ## Reproducing a bug
@@ -102,9 +101,9 @@ loop that reaches the bug:
   It is often the evidence for a frontend bug.
 - **A [knowledge audit](testing/knowledge-audits.md)**: the box agent does the
   wrong thing. A wrong answer is a red loop. Pass `--box` an absolute path.
-- **A [field test](testing/field-testing.md)**: a multi-step failure across
-  wakeup, connectors, and agent runs. Each run starts from the beginning;
-  there is no checkpoint-resume, so it is the slowest loop.
+- **A [journey](../test/user-stories/journeys/README.md)**: a multi-step failure across
+  wakeup, arriving mail, and agent runs. Each walk starts from the beginning, so
+  it is the slowest loop.
 - **A box**: the test box, its worktree clone, or a throwaway box. Where
   each lives and what not to touch: [box work](box-work.md).
 - **Git history**: `git log -S '<symbol>'`, `git log -- <path>`, and

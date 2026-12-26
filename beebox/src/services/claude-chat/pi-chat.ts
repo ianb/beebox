@@ -115,7 +115,6 @@ async function openChatSession(
     resumeSessionId: opts.resumeSessionId,
     newSessionId: sessionId,
   }, deps);
-  invariant(opened.kind === "session", "a chat opens a pi session, never a dry run");
   return opened.session;
 }
 

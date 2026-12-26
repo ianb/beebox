@@ -6,7 +6,7 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { isoDate } from "@ianbicking/tap-check/check";
 import { groupIntoParts, hasRenderableAssistantContent } from "../../../src/components/chat/assistant-parts.js";
-import { buildDataItems } from "../../../src/components/chat/everywhere/InteractiveChat/message-items.js";
+import { buildSettledItems, buildTailItems } from "../../../src/components/chat/everywhere/InteractiveChat/message-items.js";
 import type { SessionEntry, SessionContentBlock } from "../../../src/api.js";
 
 const assistant = (content: SessionContentBlock[]): SessionEntry => ({
@@ -19,12 +19,17 @@ interface ItemsOptions {
   proseEnabled: boolean;
 }
 
-const items = (entries: SessionEntry[], options?: Partial<ItemsOptions>) => buildDataItems({
-  groups: entries.length > 0 ? [{ type: "assistant", entries }] : [],
-  modelMarkers: [], streamingShown: options?.streamingShown ?? false, streamText: options?.streamText ?? "",
-  streamTools: options?.streamTools ?? [], liveTurnId: "turn-1",
-  pendingHq: [], captureBubbles: [], debugView: false, proseEnabled: options?.proseEnabled ?? true,
-});
+const items = (entries: SessionEntry[], options?: Partial<ItemsOptions>) => {
+  const groups = entries.length > 0 ? [{ type: "assistant" as const, entries }] : [];
+  const view = { debugView: false, proseEnabled: options?.proseEnabled ?? true };
+  return [
+    ...buildSettledItems({ groups, modelMarkers: [], ...view }),
+    ...buildTailItems({
+      groupCount: groups.length, streamingShown: options?.streamingShown ?? false, streamText: options?.streamText ?? "",
+      streamTools: options?.streamTools ?? [], liveTurnId: "turn-1", pendingHq: [], captureBubbles: [], ...view,
+    }),
+  ];
+};
 
 // An empty Claude thinking block, including an empty progress update, disappears before activity grouping.
 void test("An empty Claude thinking block, including an empty progress update, disappear...", async (t) => {
@@ -67,8 +72,8 @@ void test("Real activity still renders, including a tool following empty thinkin
   t.check(hasRenderableAssistantContent([assistant([{ type: "thinking", text: "Checking", progressUpdate: true }])]), true);
 });
 
-// Narration mode hides prose and tool activity, so only a speech control or a callout makes an assistant message visible.
-void test("Narration mode hides prose and tool activity, so only a speech control or a c...", async (t) => {
+// A chat with prose off hides prose and tool activity, so only a speech control or a callout makes an assistant message visible.
+void test("A chat with prose off hides prose and tool activity, so only a speech control...", async (t) => {
   t.check(items([assistant([{ type: "tool_use", toolName: "Read", toolId: "tool-1", input: {} }, { type: "text", text: "Done." }])], { proseEnabled: false }), []);
 
   t.check(items([assistant([{ type: "text", text: '<callout context="Result">Done.</callout>' }])], { proseEnabled: false }), [

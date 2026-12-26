@@ -42,13 +42,6 @@ export interface FeatureDescriptor {
 
 const FEATURE_LIST: readonly FeatureDescriptor[] = [
   {
-    name: "narration",
-    allowedValues: ["on", "off"],
-    default: "off",
-    uiKind: "toggle",
-    label: "Narration mode",
-  },
-  {
     name: "prose",
     allowedValues: ["on", "off"],
     default: "on",
@@ -74,9 +67,10 @@ const FEATURE_LIST: readonly FeatureDescriptor[] = [
 /**
  * Features that no longer exist but may still sit in stored session state or
  * landmark seeds. Dropped without a warning. `hq-dictation` went away when
- * every dictated message got the HQ pass (plan:hq-always).
+ * every dictated message got the HQ pass (plan:hq-always), and `narration`
+ * when the agent began to judge from the message (plan:retire-narration-mode).
  */
-const RETIRED_FEATURES = new Set(["hq-dictation"]);
+const RETIRED_FEATURES = new Set(["hq-dictation", "narration"]);
 
 const FEATURE_INDEX = new Map<string, FeatureDescriptor>(
   FEATURE_LIST.map((f) => [f.name, f]),
@@ -127,7 +121,7 @@ export function resolveFeatures(stored?: FeatureMap | null): FeatureMap {
 
 /**
  * Build the seed feature map for a brand-new session by layering the client's
- * pre-session choices (e.g. narration toggled on before the first message)
+ * pre-session choices (e.g. prose hidden before the first message)
  * over any landmark defaults — the explicit client choice wins. Unknown
  * features and invalid values from either source are dropped. Returns a plain
  * map, possibly empty.
@@ -183,7 +177,7 @@ export const SIMULATED_CLOCK_NOTE = "simulated: local-time is the date; the date
  * make `<chat-app>` a paired tag; otherwise it's self-closing.
  *
  * Example output:
- *   <chat-app narration="on" prose="off"
+ *   <chat-app prose="off"
  *     local-time="Wednesday 2026-05-13 14:23 (afternoon)" channel="web-desktop"/>
  */
 export function composeChatAppSnapshot(input: {

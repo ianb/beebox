@@ -1,11 +1,8 @@
 /**
  * The voice chip: a Menu-triggered chip whose face shows
- * mute/narration/transcribing state, and whose menu holds the I/O voice
- * controls (Mute speech, Narration mode, Voice settings) — moved here from
- * `ChatMenu`/`MuteButton`/`NarrationStatusBadge` by chunk 3 of
- * plan:chat-header-chips. Model selection moved out to the session
- * chip in the chip polish round (plan:chat-header-chips follow-up)
- * — this chip is purely I/O now. Since Track C2 of
+ * mute/transcribing state, and whose menu holds the I/O voice controls (Mute
+ * speech, Voice settings; plan:chat-header-chips). Model selection belongs to
+ * the session chip; this chip is purely I/O. Since Track C2 of
  * plan:top-nav-ia it renders in the app bar's chip slot rather than
  * a chat header row; the chip itself is unchanged.
  *
@@ -30,7 +27,7 @@ import { useVoiceCapabilities } from "./capabilities";
 import { DEVICE_OPTION_SUMMARY } from "./device-speech-option";
 import { setLiveEngine, speechRecognitionCtor, storedLiveEngine, useLiveEngine, type LiveEngine } from "../../../lib/audio/live-engine";
 import { VoiceNoticeList, useVoiceNotices } from "./VoiceNotices";
-import { ConversationIcon, SpeakerIcon, FloorIcon } from "./icons";
+import { ConversationIcon, SpeakerIcon } from "./icons";
 import { VoiceChipButtonFace } from "../../app-bar-faces/VoiceChipButtonFace";
 import { LiveDot } from "../../ui/LiveDot";
 
@@ -46,7 +43,6 @@ export function voiceChipDiarizationEnabled(hqService: HqTranscriptionService | 
 
 export interface VoiceChipFaceState {
   muted: boolean;
-  narrationEnabled: boolean;
   hqInFlight: boolean;
   diarizationEnabled?: boolean;
   /** A voice notice is waiting in the menu (see `VoiceNotices.tsx`). */
@@ -54,20 +50,19 @@ export interface VoiceChipFaceState {
 }
 
 /**
- * One continuous drawing carries two independent facts: who holds the floor
- * and how the bot answers. Diarization replaces the human with a group without
- * changing either fact. The whole chip remains one menu trigger.
+ * One continuous drawing: the person, the bot, and how the bot answers.
+ * Diarization replaces the person with a group without changing the answer
+ * marks. The whole chip remains one menu trigger.
  */
 export function VoiceChipFace(props: VoiceChipFaceState) {
-  const { muted, narrationEnabled, hqInFlight, alert, diarizationEnabled = false } = props;
+  const { muted, hqInFlight, alert, diarizationEnabled = false } = props;
   return (
     <span
       className="inline-flex items-center gap-1.5"
       data-voice-muted={muted}
-      data-voice-narration={narrationEnabled}
       data-voice-diarization={diarizationEnabled}
     >
-      <ConversationIcon floor={narrationEnabled ? "person" : "shared"} muted={muted} diarizationEnabled={diarizationEnabled} />
+      <ConversationIcon muted={muted} diarizationEnabled={diarizationEnabled} />
       {hqInFlight ? (
         <>
           {/* The word costs about 70px, and at phone width the bar has none to
@@ -85,11 +80,8 @@ export function VoiceChipFace(props: VoiceChipFaceState) {
 
 interface VoiceChipBodyProps {
   panel: VoiceChipPanel;
-  narrationDiarizationEnabled: boolean;
   muted: boolean;
   onToggleMute: () => void;
-  narrationEnabled: boolean;
-  onToggleNarration: () => void;
   onOpenVoice: () => void;
   onBackToRoot: () => void;
   deviceEngine: LiveEngine;
@@ -110,9 +102,8 @@ interface VoiceChipBodyProps {
  */
 function VoiceChipBody(props: VoiceChipBodyProps): ReactNode {
   const {
-    panel, muted, onToggleMute, narrationEnabled, onToggleNarration, narrationDiarizationEnabled,
-    onOpenVoice,
-    onBackToRoot, deviceEngine, currentService, onSelectTranscriptionService, currentHqService,
+    panel, muted, onToggleMute, onOpenVoice, onBackToRoot,
+    deviceEngine, currentService, onSelectTranscriptionService, currentHqService,
     onSelectHqTranscriptionService, currentTtsBackend, onSelectTtsBackend,
     capabilities,
   } = props;
@@ -121,18 +112,8 @@ function VoiceChipBody(props: VoiceChipBodyProps): ReactNode {
       return (
         <>
           <VoiceNoticeList />
-          <MenuItem id="bbx-voice-mute" onClick={onToggleMute} icon={<span className="inline-flex w-[34px] justify-center"><SpeakerIcon muted={muted} /></span>}>
+          <MenuItem id="bbx-voice-mute" onClick={onToggleMute} icon={<SpeakerIcon muted={muted} />}>
             {muted ? "✓ " : ""}Mute speech
-          </MenuItem>
-          <MenuItem
-            id="bbx-voice-narration"
-            onClick={onToggleNarration}
-            // The row's icon is the mode it SWITCHES TO, so the menu previews
-            // the glyph the chip will wear — not the mode you are in, which the
-            // chip already shows.
-            icon={<FloorIcon floor={narrationEnabled ? "shared" : "person"} diarizationEnabled={narrationDiarizationEnabled} />}
-          >
-            {narrationEnabled ? "✓ " : ""}Narration mode
           </MenuItem>
           <MenuDivider />
           <MenuItem id="bbx-voice-settings" onClick={onOpenVoice} keepOpen>
@@ -172,8 +153,6 @@ export interface VoiceChipProps {
   canManageDefaults: boolean;
   muted: boolean;
   onToggleMute: () => void;
-  narrationEnabled: boolean;
-  onToggleNarration: () => void;
   hqInFlight: boolean;
 }
 
@@ -181,15 +160,13 @@ export interface VoiceChipProps {
  * The voice dropdown menu, now portaled into the app bar's chip slot
  * (`ChatBarChrome`, Track C2 of plan:top-nav-ia) rather than
  * rendered in a chat header row. `React.memo` because the publishing tree
- * re-renders on every streaming token and the bar must not — its five props
+ * re-renders on every streaming token and the bar must not — its props
  * are primitives and `useCallback`s, so the memo holds.
  */
 export const VoiceChip = memo(function VoiceChip({
   canManageDefaults,
   muted,
   onToggleMute,
-  narrationEnabled,
-  onToggleNarration,
   hqInFlight,
 }: VoiceChipProps) {
   const utils = trpc.useUtils();
@@ -251,7 +228,7 @@ export const VoiceChip = memo(function VoiceChip({
   const [panel, setPanel] = useState<VoiceChipPanel>("root");
   const alert = useVoiceNotices().length > 0;
   const diarizationEnabled = voiceChipDiarizationEnabled(currentHqService);
-  const label = voiceChipLabel({ muted, narrationEnabled, hqInFlight, diarizationEnabled }) + (alert ? " — voice notice" : "");
+  const label = voiceChipLabel({ muted, hqInFlight, diarizationEnabled }) + (alert ? " — voice notice" : "");
 
   return (
     <Menu
@@ -263,17 +240,14 @@ export const VoiceChip = memo(function VoiceChip({
       onClose={() => setPanel("root")}
       trigger={({ toggle, ariaProps }) => (
         <VoiceChipButtonFace label={label} onClick={toggle} ariaProps={ariaProps}>
-          <VoiceChipFace muted={muted} narrationEnabled={narrationEnabled} hqInFlight={hqInFlight} alert={alert} diarizationEnabled={diarizationEnabled} />
+          <VoiceChipFace muted={muted} hqInFlight={hqInFlight} alert={alert} diarizationEnabled={diarizationEnabled} />
         </VoiceChipButtonFace>
       )}
     >
       <VoiceChipBody
         panel={panel}
-        narrationDiarizationEnabled={diarizationEnabled}
         muted={muted}
         onToggleMute={onToggleMute}
-        narrationEnabled={narrationEnabled}
-        onToggleNarration={onToggleNarration}
         onOpenVoice={() => { setPanel("voice"); capabilities.refetch(); }}
         onBackToRoot={() => setPanel("root")}
         deviceEngine={deviceEngine}

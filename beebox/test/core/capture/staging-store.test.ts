@@ -9,38 +9,21 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { any, isoDate, str, unordered } from "@ianbicking/tap-check/check";
 import assert from "node:assert/strict";
-import { Readable } from "node:stream";
 import {
   createStagingSession,
   readStagingSession,
   addAudioChunk,
   addPhoto,
   addFile,
-  registerBulkItems,
   setStagingState,
   sealStagingSession,
   stagingSessionIsEmpty,
 } from "../../../src/core/capture/staging-store/core.js";
 import { cleanupStagingSession } from "../../../src/core/capture/staging-teardown.js";
-import { addFileStreamed } from "../../../src/core/capture/staging-stream.js";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
 
 function errorName(e: unknown): string {
   return e instanceof Error ? e.name : String(e);
-}
-
-async function streamOrThrow(boxRoot: string, opts: { id: string; filename: string; itemId: string; bytes?: string }) {
-  try {
-    await addFileStreamed({
-      boxRoot, id: opts.id, filename: opts.filename,
-      uploadedAt: "2026-07-27T14:00:00.000Z", originalName: opts.filename,
-      mimeType: "application/octet-stream", itemId: opts.itemId,
-      source: Readable.from([Buffer.from(opts.bytes ?? "DATA")]),
-    });
-    return "ok";
-  } catch (error) {
-    return errorName(error);
-  }
 }
 
 // ## Create → upload segments → seal lifecycle
@@ -272,80 +255,6 @@ void test("Two concurrent finalize POSTs both call the CAS; exactly one wins the
   await setStagingState({ boxRoot: box.root, id: session.id, state: "delivering" });
   t.check(await sealStagingSession({ boxRoot: box.root, id: session.id }), { sealed: false, alreadySealed: true });
 
-  // The uploader's failed-item report rides in the SAME atomic seal write — a fresh
-  // session seals to `sealed` and records `failedItems` in one mutation (no window
-  // where a sealed batch lacks its failed list):
-
-  const withFailed = await createStagingSession({
-    boxRoot: box.root, targetSessionId: null, createdBy: null, kind: "bulk",
-    contextDir: "", expectedItems: [{ id: "a", name: "a.bin" }],
-  });
-  await sealStagingSession({ boxRoot: box.root, id: withFailed.id, failedItems: [{ id: "a", name: "a.bin", reason: "timed out" }] });
-  const sealedWithFailed = await readStagingSession({ boxRoot: box.root, id: withFailed.id });
-  assert.ok(sealedWithFailed);
-  t.check({ state: sealedWithFailed.state, failed: sealedWithFailed.failedItems }, {
-    state: "sealed",
-    failed: [
-      {
-        id: "a",
-        name: "a.bin",
-        reason: "timed out",
-      },
-    ],
-  });
-});
-
-// ## The seal is a barrier: a commit racing finalize is rejected, temp file cleaned
-//
-// A streamed upload re-checks the session state AND item registration *under the
-// lock* at commit time. A finalize that sealed the session between the route's
-// pre-lock check and the commit can't slip bytes into a sealed batch — the commit
-// throws, no file is added, and the streaming temp file is cleaned up (no
-// `.upload-tmp-*` leak):
-void test("A streamed upload re-checks the session state AND item registration under the...", async (t) => {
-  t.teardown(async () => {
-    try {
-      await box.cleanup();
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  const box = await makeTmpBox();
-  const session = await createStagingSession({
-    boxRoot: box.root, targetSessionId: "chat-1", createdBy: null, kind: "bulk",
-    contextDir: "", expectedItems: [{ id: "a", name: "x.bin" }],
-  });
-
-  // Seal (as a concurrent finalize would), then attempt the commit.
-  await setStagingState({ boxRoot: box.root, id: session.id, state: "sealed" });
-  const sealedResult = await streamOrThrow(box.root, { id: session.id, filename: "s-a.bin", itemId: "a" });
-  const after = await readStagingSession({ boxRoot: box.root, id: session.id });
-  assert.ok(after);
-  t.check(sealedResult, "StagingSessionNotOpenError");
-  t.check(after.files, []);
-  t.checkText(await box.list(`_tmp/capture-staging/${session.id}`), `_tmp/capture-staging/${session.id}/session.json`);
-
-  // An unregistered `itemId` is likewise rejected under the lock (registration is
-  // the record of what may arrive):
-
-  const openBox = await createStagingSession({
-    boxRoot: box.root, targetSessionId: "chat-1", createdBy: null, kind: "bulk",
-    contextDir: "", expectedItems: [{ id: "a", name: "x.bin" }],
-  });
-  const ghostResult = await streamOrThrow(box.root, { id: openBox.id, filename: "s-g.bin", itemId: "ghost" });
-  t.check(ghostResult, "StagingItemNotRegisteredError");
-
-  // Registration itself is frozen by the seal — appending an item to a sealed
-  // session throws rather than mutating the frozen registry:
-
-  let registerResult = "ok";
-  try {
-    await registerBulkItems({ boxRoot: box.root, id: session.id, items: [{ id: "late", name: "late.bin" }] });
-  } catch (error) {
-    registerResult = errorName(error);
-  }
-  const registerOutcome = registerResult;
-  t.check(registerOutcome, "StagingSessionNotOpenError");
 });
 
 // ## Reading an unknown session returns null

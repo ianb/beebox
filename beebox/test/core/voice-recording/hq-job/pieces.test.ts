@@ -87,16 +87,16 @@ void test("A half below the floor becomes the floor once", async (t) => {
 
 // ## Each service starts at the smallest of its length limits
 //
-// The Whisper family can go through OpenRouter, whose 300 s JSON-body limit is
+// The OpenAI models can go through OpenRouter, whose 300 s JSON-body limit is
 // smaller than OpenAI's direct 25 MB upload (781 s of WAV). MAI is OpenRouter
 // only, sent as Ogg Opus, 30 minutes to a piece (plan:mai-compressed-pieces).
 // Voxtral is Mistral direct: 60 minutes (plan:transcription-length-limits).
 // Gemini is direct, sent as Ogg Opus, 30 minutes (plan:gemini-transcribe-hq).
 void test("Each service starts at the smallest of its length limits", async (t) => {
   t.check(HQ_TRANSCRIPTION_SERVICES.map((service) => [service, hqPieceSeconds(service)]), [
+    ["gpt-transcribe", 300],
+    ["gpt-diarized", 300],
     ["whisper", 300],
-    ["whisper-llm", 300],
-    ["whisper-llm-mini", 300],
     ["voxtral", 3600],
     ["voxtral-diarized", 3600],
     ["mai", 1800],

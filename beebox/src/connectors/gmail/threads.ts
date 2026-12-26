@@ -22,7 +22,6 @@ export interface WriteThreadsResult {
   created: string[];
   updated: string[];
   notes: ThreadNote[];
-  seenMessageIds: string[];
 }
 
 interface ExistingMessages {
@@ -129,10 +128,6 @@ async function writeMessage(opts: {
   const messageAttachDir = path.join(opts.attachDir, `${basename}.attach`);
   await fs.mkdir(messageAttachDir, { recursive: true });
   const cardPath = path.join(opts.attachDir, ref);
-  await fs.writeFile(
-    cardPath,
-    createEmailMessageTemplate(messageTemplateOptions(message, bodyFilename)),
-  );
   const bodyPath = path.join(messageAttachDir, bodyFilename);
   await fs.writeFile(bodyPath, message.textBody);
   const paths = [path.relative(opts.boxRoot, cardPath), path.relative(opts.boxRoot, bodyPath)];
@@ -145,6 +140,12 @@ async function writeMessage(opts: {
       paths.push(path.relative(opts.boxRoot, attachmentPath));
     }
   }
+  // The card goes last: it marks the message as imported, so a sync cut short
+  // before it writes the whole message again.
+  await fs.writeFile(
+    cardPath,
+    createEmailMessageTemplate(messageTemplateOptions(message, bodyFilename)),
+  );
   return { paths, ref };
 }
 
@@ -222,7 +223,6 @@ async function writeOneThread(opts: {
     const refs = [...existing.refs];
     let newMessageCount = 0;
     for (const message of opts.messages) {
-      opts.result.seenMessageIds.push(message.messageId);
       if (existing.ids.has(message.messageId)) continue;
       newMessageCount += 1;
       const written = await writeMessage({
@@ -266,7 +266,7 @@ export async function writeThreadCards(opts: {
   // by name, so an ignored asset makes `git add` fail with the message already
   // on disk.
   await assertAnnexBox(opts.boxRoot, "Gmail thread sync");
-  const result: WriteThreadsResult = { created: [], updated: [], notes: [], seenMessageIds: [] };
+  const result: WriteThreadsResult = { created: [], updated: [], notes: [] };
   const tracked = await findTrackedGmailThreads(opts.boxRoot);
   for (const [threadId, messages] of groupByThread(opts.messages)) {
     const existing = tracked.get(threadId);

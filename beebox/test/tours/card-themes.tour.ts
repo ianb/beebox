@@ -5,6 +5,7 @@
  * and the explicit stack experiment become richer as those surfaces land.
  */
 
+import { openAppearanceChange, settleButton, waitForAppearance, waitForCardFront } from "./properties-face.js";
 import { tour, type TourContext } from "./tour-lib/registry.js";
 
 const CARD = "/views/_content/theme-tour/";
@@ -64,12 +65,12 @@ tour(
     // The swatch picker is on the card's back. Exercise a real save, then
     // reopen Properties to prove the choice survives the card refresh.
     await clickVisibleButton(t, "Properties");
+    await waitForAppearance(t);
     await t.checkpoint("properties");
     await t.expect.heading("Properties", { level: 2 });
     await t.expect.custom("Properties names the appearance and folds the pickers under Change", (snapshot) =>
       snapshot.includes("Appearance") && snapshot.includes("Change") && !snapshot.includes("Choose card appearance"));
-    // The swatch grid sits under a closed <summary>, which has no button role to click by.
-    await t.eval('document.querySelector("[data-card-section=appearance] details")?.setAttribute("open", "")');
+    await openAppearanceChange(t);
     await t.expect.custom("Change opens the swatches and reset", (snapshot) =>
       snapshot.includes("Choose card appearance") && snapshot.includes("Use default"));
     await clickVisibleButton(t, "Sticky note — yellow");
@@ -77,19 +78,22 @@ tour(
     await t.expect.custom("saved stock is reflected in the card surface", (snapshot) => snapshot.includes("post-it") || snapshot.includes("yellow"));
     await clickVisibleButton(t, "Back to card");
     await clickVisibleButton(t, "Properties");
+    await waitForAppearance(t);
     await t.expect.custom("saved stock persists after returning to Properties", (snapshot) => snapshot.includes("Sticky note yellow"));
     await t.expect.custom("Change is closed again on reopening Properties", (snapshot) => !snapshot.includes("Choose card appearance"));
-    await t.eval('document.querySelector("[data-card-section=appearance] details")?.setAttribute("open", "")');
+    await openAppearanceChange(t);
     await clickVisibleButton(t, "Use default");
     await t.checkpoint("use-default");
     await t.expect.custom("Use default returns to the resolved fallback", (snapshot) => snapshot.includes("Following the box, card type, and system theme defaults."));
     // Choosing a view turns the card over, so the person sees the view they chose.
     await clickVisibleButton(t, "Original text");
+    await waitForCardFront(t);
     await t.checkpoint("chose-original-text");
     await t.expect.custom("choosing a view returns to the card front", (snapshot) =>
       !snapshot.includes("Back to card") && snapshot.includes("title: One note, three stocks"));
     await clickVisibleButton(t, "Properties");
     await clickVisibleButton(t, "Use preferred view");
+    await waitForCardFront(t);
     await t.expect.custom("Use preferred view also returns to the card front", (snapshot) =>
       !snapshot.includes("Back to card") && snapshot.includes("clay samples"));
     await t.expect.noPageErrors();
@@ -111,6 +115,7 @@ tour(
     await t.expect.heading("Lantern inventory", { level: 2 });
     await t.expect.custom("structured fields stay off the front", (snapshot) => !snapshot.includes("matching lamps"));
     await clickVisibleButton(t, "Properties");
+    await waitForAppearance(t);
     await t.expect.custom("structured fields show under Properties", (snapshot) => snapshot.includes("Fields") && snapshot.includes("matching lamps"));
     await clickVisibleButton(t, "Back to card");
     await t.expect.noPageErrors();
@@ -130,10 +135,6 @@ tour(
 );
 
 async function clickVisibleButton(t: TourContext, name: string): Promise<void> {
-  await t.eval(`(() => {
-    const button = [...document.querySelectorAll("button")].find((item) =>
-      (item.getAttribute("aria-label") ?? item.textContent.trim()) === ${JSON.stringify(name)});
-    button?.scrollIntoView({ block: "center", behavior: "instant" });
-  })()`);
+  await settleButton(t, name);
   await t.click({ role: "button", name });
 }

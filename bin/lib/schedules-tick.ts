@@ -18,7 +18,7 @@ import {
   updateStoreState,
 } from "./schedules-store.js";
 import { raiseAlert, type RunnerDeps } from "./schedules-alerts.js";
-import { migrateAlerts, resolveConditions } from "./schedules-alert-lifecycle.js";
+import { resolveConditions } from "./schedules-alert-lifecycle.js";
 import { digestIfDue } from "./schedules-digest.js";
 import { isDue, runSchedule, type RunReport } from "./schedules-runner.js";
 
@@ -117,19 +117,6 @@ export async function tick(deps: RunnerDeps): Promise<TickResult> {
     await releaseLock(deps.storeRoot, TICK_LOCK_NAME);
     const message = e instanceof Error ? e.message : String(e);
     await notifyStoreFailure(deps, message);
-    return { exitCode: 1, reports: [], invalid: [], heartbeatError: message };
-  }
-
-  // Records from before conditions are rewritten before anything reads them:
-  // every reader below is strict on the new shape. Idempotent, so this is a
-  // directory scan on every tick after the first.
-  try {
-    const migrated = await migrateAlerts(deps.storeRoot, startedAt.toISOString());
-    if (migrated > 0) process.stdout.write(`schedules: migrated ${String(migrated)} alert record(s) to the condition shape\n`);
-  } catch (e) {
-    await releaseLock(deps.storeRoot, TICK_LOCK_NAME);
-    const message = e instanceof Error ? e.message : String(e);
-    await notifyStoreFailure(deps, `alert migration failed: ${message}`);
     return { exitCode: 1, reports: [], invalid: [], heartbeatError: message };
   }
 

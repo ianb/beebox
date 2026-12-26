@@ -43,7 +43,7 @@ const ENGINE_LABELS = { claude: "Claude Code", codex: "Codex", pi: "pi" } as con
 
 export function summarizeAgentEngine(config: BoxConfig): AdminSectionStatus {
   const engine = ENGINE_LABELS[config.agentEngine];
-  if (config.agentModel === null) return ready(`${engine}, harness default model`, "neutral");
+  if (config.agentModel === null) return ready(`${engine}, no default model set`, "neutral");
   const parsed = parseChatAgentEngine(config.agentEngine);
   const option = parsed === null ? undefined : chatModelOptions(parsed, config.openrouterModels).find(o => o.model === config.agentModel);
   return ready(`${engine}, default model ${option?.label ?? config.agentModel}`, "neutral");
@@ -119,19 +119,6 @@ export function summarizeCloudflare(connections: RouterOutput["cloudflarePublish
 
 export function summarizeTailscale(result: Admin["tailscaleBaseUrl"]): AdminSectionStatus {
   return result.baseUrl === null ? ready("Set up on the host", "neutral") : ready(result.baseUrl.replace(/^https?:\/\//, ""), "success");
-}
-
-export function summarizeBackup(result: Admin["backupStatus"]): AdminSectionStatus {
-  const repo = result.repo;
-  if (repo === null) return ready("Not a git repository", "danger");
-  if (repo.remote === null) return ready("No remote: only on this host", "danger");
-  const issues: string[] = [];
-  if (!repo.remote.offsite) issues.push("Remote on this machine");
-  if (repo.upstream.state === "none") issues.push("No tracking branch");
-  if (repo.upstream.state === "stale") issues.push("Upstream never fetched");
-  if (repo.upstream.state === "tracked" && repo.upstream.ahead > 0) issues.push(plural(repo.upstream.ahead, "unpushed commit"));
-  if (repo.assetRisk !== null) issues.push(`${plural(repo.assetRisk.fileCount, "file")} only here`);
-  return issues.length === 0 ? ready("Pushed to remote", "success") : ready(issues.join(" · "), "warning");
 }
 
 export function summarizeEncryptedBackup(result: Admin["encryptedBackupStatus"]): AdminSectionStatus {

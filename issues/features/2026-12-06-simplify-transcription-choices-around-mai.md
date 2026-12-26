@@ -9,8 +9,8 @@ discovered-in: main session — after the switch to MAI-Transcribe 2.5 (2026-12-
 ---
 
 The box offers seven after-the-fact (HQ) transcription services
-(`beebox/src/shared/transcription-services.ts`: `whisper`, `whisper-llm`,
-`whisper-llm-mini`, `voxtral`, `voxtral-diarized`, `mai`, `mai-diarized`) and
+(`beebox/src/shared/transcription-services.ts`: `gpt-transcribe`, `gpt-diarized`,
+`whisper`, `voxtral`, `voxtral-diarized`, `mai`, `mai-diarized`, `gemini`) and
 several live-text services, besides the browser's on-device recognizer. Most
 of these choices are not ones a person can judge, and each carries code,
 settings UI, limits, and error handling.
@@ -82,3 +82,81 @@ Ogg Opus. About $0.22 per audio hour measured with word timing. Diarization
 (`diarization_mode: "speaker"`) worked on a two-voice clip but is not wired.
 The live model is not added: its sessions end at 10 minutes. Details:
 `beebox/docs/implemented-plans/gemini-transcribe-hq.md`.
+
+## Choose by key (boxholder, 2026-12-23)
+
+The goal is that a person does not need accounts with several payment
+services. So the unit of choice is a key, and each key should bring a complete
+set. Some of the services here were added when they were ahead of the rest; now
+several do the same job. The boxholder remembers poor voice latency through
+OpenRouter and asked whether that is still true.
+
+People more often hold an OpenAI key than a Mistral one (boxholder, 2026-12-23).
+
+**Proposed sets**
+
+| The box has | Live text | Final transcript | Spoken replies |
+|---|---|---|---|
+| No key | on the device | on the device (iOS); live text (web) | none |
+| OpenAI | on the device, or OpenAI realtime | GPT Transcribe; the diarizing model for speaker labels | OpenAI |
+| OpenRouter | on the device | MAI 2.5, speaker labels on request | Gemini 3.8 Flash-Lite |
+
+Either key is enough alone, and OpenAI's is the only one of the two with live
+text. Both also serve search embeddings. The Mistral, Deepgram and direct Gemini
+voice routes would go, though 6 boxes select Voxtral and 2 select Deepgram for
+live text today. No box selects OpenAI realtime, so it must be tried on real
+speech before the others go. The box uses `gpt-realtime-whisper` there; the key
+also lists the newer `gpt-live-transcribe`.
+
+**Measured 2026-12-23** from a laptop, synthetic speech, 8 calls each, three
+requests at a time. Median seconds, with the slowest in parentheses.
+
+| Transcript | 7 s clip | 20 s clip |
+|---|---|---|
+| Whisper, OpenAI direct (today's default) | 1.90 (2.95) | 3.07 (9.32) |
+| Whisper, OpenRouter | 1.93 (2.94) | 3.49 (14.40) |
+| MAI 2.5, OpenRouter | 0.78 (1.07) | 1.28 (1.82) |
+| GPT Transcribe, OpenAI direct (measured separately) | 0.84 (8.41) | not measured |
+| Gemini Transcribe 1, direct | 1.34 (1.65) | 1.89 (2.27) |
+| Voxtral mini, Mistral direct | 0.69 (0.84) | 1.16 (1.50) |
+| Voxtral mini 3.1, OpenRouter | 0.84 (1.08) | 1.43 (2.16) |
+
+| Speech, one 20-word reply | First audio | Whole clip |
+|---|---|---|
+| gpt-4o-mini-tts, OpenAI direct (today's default) | 0.55 (0.84) | 1.40 (1.70) |
+| Gemini 3.8 Flash-Lite, OpenRouter | 0.57 (0.60) | 1.53 (1.61) |
+| Inworld TTS 2 Flash, OpenRouter | 0.27 (0.50) | 0.67 (0.78) |
+| ElevenLabs Flash 2.5, OpenRouter | 0.37 (0.51) | 0.51 (0.68) |
+
+Gemini's figure is for raw PCM, before the MP3 encoder. The production server
+was not measured.
+
+**OpenRouter's audio API has changed, and code comments are out of date**
+
+- Speech takes `instructions`. With "whisper very quietly", Gemini 3.8 through
+  OpenRouter fell from -18 to -30 dB and did not read the direction aloud. Its
+  absence is why `core/tts/resolve.ts` refuses this route.
+- Transcription takes `prompt`, `keyterms` and `diarize`. MAI 2.5 accepted all
+  three and returned speaker labels. Whether `prompt` changes MAI's text was not
+  tested; the API reference says many providers ignore it.
+  `core/openrouter.ts` and `dispatch/openrouter.ts` say the parameter does not
+  exist.
+- There is still no live (websocket) transcription, so live text needs the
+  device or a second key.
+
+**What people use** (messages in production transcripts, 2026-10-27 to
+2026-12-23): 507 spoken and 687 typed. Of the 212 spoken messages that name
+where their text came from, 146 came from Apple's on-device recognizer, 62 from a
+box service and 4 from live text alone.
+
+**Still open:** whether MAI is good enough on real speech in the languages used;
+what a box with only an OpenAI or Gemini key gets; whether two boxes on Deepgram
+have a reason to stay.
+
+## GPT Transcribe is the default (2026-12-23)
+
+The boxholder agreed to use GPT Transcribe. It is now the default HQ service and
+replaces the two `whisper-llm` services; a stored choice of either reads as
+`gpt-transcribe`. It works with an OpenAI key or an OpenRouter key, so the "no
+OpenRouter key" tension above is gone for boxes with an OpenAI key. `whisper`
+stays for word timings.

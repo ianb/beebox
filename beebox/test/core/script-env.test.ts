@@ -255,13 +255,13 @@ void test("PATH launcher contract", async (t) => {
 
 // ## buildToolingScriptEnv — the `bbx`-tooling profile adds the store's path
 //
-// Spawning the box's own tooling (`bbx wakeup`, `bbx finalize`, scheduled `runs:`
+// Spawning the box's own tooling (`bbx wakeup`, `bbx engine finalize`, scheduled `runs:`
 // commands) means spawning the process that runs the connectors. What that profile
 // adds is the way to FIND the machine secret store, not the credentials in it —
 // the connectors resolve their own, under the box's grants. Everything the agent
 // profile withholds stays withheld, and connector keys that happen to be exported
 // are not inherited by either profile.
-void test("Spawning the box's own tooling (bbx wakeup, bbx finalize, scheduled runs: com...", async (t) => {
+void test("Spawning the box's own tooling (bbx wakeup, bbx engine finalize, scheduled runs: com...", async (t) => {
   t.teardown(async () => {
     try {
       await box.cleanup();

@@ -35,7 +35,7 @@ export function StudioNav() {
     </Menu>
     <Menu align="right" trigger={({ toggle, ariaProps }) => (
       <VoiceChipButtonFace label="Voice — taking turns, answers aloud, transcribing — voice notice" onClick={toggle} ariaProps={ariaProps}>
-        <VoiceChipFace muted={false} narrationEnabled={false} hqInFlight alert />
+        <VoiceChipFace muted={false} hqInFlight alert />
       </VoiceChipButtonFace>
     )}>
       <MenuItem id="bbx-studio-menu-voice" onClick={noop}>Mute speech</MenuItem>

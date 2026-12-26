@@ -18,12 +18,12 @@ import {
   type RawScanAnalysis,
   type ScanPageAnalysis,
   type BatchUsage,
-} from "../../describe-images/gemini.js";
+} from "../../describe-images/analysis.js";
 import { ScanVisionBatchError, type ScanVisionService } from "../../../services/scan-vision.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 
-export { buildScanPrompt } from "../../describe-images/gemini.js";
-export type { ScanPageAnalysis, BatchUsage } from "../../describe-images/gemini.js";
+export { buildScanPrompt } from "../../describe-images/analysis.js";
+export type { ScanPageAnalysis, BatchUsage } from "../../describe-images/analysis.js";
 export {
   resolveScanPages,
   bundleResolvedPages,
@@ -97,7 +97,7 @@ export interface RunScanBatchesResult {
  * Re-encode every archived page once before batch planning: honor EXIF
  * orientation, bound the long edge, and emit JPEG. The originals remain in
  * the archive for card emission; only these scratch files cross the service
- * boundary to Claude or Gemini.
+ * boundary to Claude.
  */
 async function normalizeScanImages(
   imagePaths: string[],
@@ -333,7 +333,7 @@ async function handleBatchFailure(
   return splitAndRerun(args);
 }
 
-/** Last-ditch retry of a single page (Gemini: thinking off; Claude: fresh sample). */
+/** Last-ditch retry of a single page (a fresh sample). */
 async function retrySingletonLastResort(
   args: RunOneBatchArgs,
   batchPaths: string[]

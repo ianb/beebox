@@ -16,7 +16,7 @@ referenced by a `comments: { ref }` field, rendered by `AttachedComments.tsx`,
 and described to box agents in `core/box/skills-content.ts:317,323`.
 
 The dev-repo document-comments work
-([document-comments](../../beebox/docs/plans/document-comments.md)) writes
+([document-comments](../../beebox/docs/implemented-plans/document-comments.md)) writes
 boxholder-authored comments as `<basename>.comments.yaml`. The two are one
 extension apart and are different things: Drive's are upstream-derived,
 threaded, read-only, and per-card; the dev-repo's are boxholder-authored, flat,

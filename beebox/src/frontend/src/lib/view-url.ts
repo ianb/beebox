@@ -295,8 +295,8 @@ function classifyControlHref(href: string): ControlHref | { kind: "external" } {
  * below, which would otherwise send it down the `external` branch and render a
  * dead `<a href="control:…">`.
  *
- * `box-browser:` is the box's Browser page, written by the agent after `bbx
- * browser ask` (plan:shared-browser-ask.subplan). The agent cannot
+ * `box-browser:` is the box's Browser page, written by the agent when it asks
+ * the person to do a step there (the `browser` skill). The agent cannot
  * know the page's address under a dev router's outer prefix, and a root-absolute
  * path would be read as a box file.
  *

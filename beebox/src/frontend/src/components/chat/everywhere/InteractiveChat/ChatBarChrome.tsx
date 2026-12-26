@@ -47,8 +47,6 @@ export interface ChatBarChromeProps {
   onZoomView: OnZoomView;
   muted: boolean;
   onToggleMute: () => void;
-  narrationEnabled: boolean;
-  onToggleNarration: () => void;
   hqInFlight: boolean;
   onNewSession: () => void;
   selectedModel: string | null;
@@ -78,8 +76,7 @@ export interface ChatBarChromeProps {
 export function ChatBarChrome(props: ChatBarChromeProps) {
   const {
     contextDir, boxSlug, sessionLabel, messages, onZoomView,
-    muted, onToggleMute, narrationEnabled, onToggleNarration,
-    hqInFlight,
+    muted, onToggleMute, hqInFlight,
     onNewSession, selectedModel, modelInForce, boxDefault, canPin, canChooseEngine, enabledEngines,
     boxEngine, onChooseStart, onPinModel, onOpenModelPanel,
     agentEngine, onSelectModel, onStopProcess, onRestartProcess, onCompactSession,
@@ -147,8 +144,6 @@ export function ChatBarChrome(props: ChatBarChromeProps) {
         canManageDefaults={canPin}
         muted={muted}
         onToggleMute={onToggleMute}
-        narrationEnabled={narrationEnabled}
-        onToggleNarration={onToggleNarration}
         hqInFlight={hqInFlight}
       />
     </>

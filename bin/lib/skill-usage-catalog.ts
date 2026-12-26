@@ -14,9 +14,8 @@ import * as path from "node:path";
 import { git } from "./git.js";
 
 export type SkillCategory = "repo" | "retired" | "user" | "harness" | "other";
-/** The ways a briefing can name a skill, in the report's column order. */
-export const MENTION_FORMS = ["bare", "slash", "dollar", "path"] as const;
-export type MentionForm = (typeof MENTION_FORMS)[number];
+/** The ways a briefing can name a skill. */
+export type MentionForm = "bare" | "slash" | "dollar" | "path";
 
 /** Harness skills seen in this repo's sessions. Unknown names (box guidance skills, plugins) are "other". */
 const HARNESS_SKILLS = [

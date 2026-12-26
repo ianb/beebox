@@ -19,7 +19,6 @@ import { z } from "zod";
 import { errnoCode } from "../shared/error-guards.js";
 import { fileExists } from "./file-exists.js";
 import { isRecord } from "../shared/is-record.js";
-import { LEGACY_BOX_MARKER, LEGACY_PACKAGE_NAME } from "./state-migration.js";
 import {
   BoxShapeError,
   MissingShapeRecordError,
@@ -40,7 +39,7 @@ const MIN_KNOWN_SHAPE_VERSION = 3;
 const MAX_KNOWN_SHAPE_VERSION = 3;
 
 /** The `beebox` block in a box's `package.json`. */
-export const shapeBlockSchema = z.object({ shapeVersion: z.number().int(), created: z.string() });
+const shapeBlockSchema = z.object({ shapeVersion: z.number().int(), created: z.string() });
 type ShapeBlock = z.infer<typeof shapeBlockSchema>;
 
 const markerSchema = z.object({ shapeVersion: z.number().optional(), created: z.string().optional() });
@@ -91,10 +90,10 @@ async function readBoxPackageJson(dir: string): Promise<PackageJson | null> {
   }
 }
 
-/** Whether `pkg` declares `beebox` (or the retired package name) as a dependency. */
+/** Whether `pkg` declares `beebox` as a dependency. */
 function declaresBeeBox(pkg: PackageJson): boolean {
   const deps = { ...pkg.devDependencies, ...pkg.dependencies };
-  return "beebox" in deps || LEGACY_PACKAGE_NAME in deps;
+  return "beebox" in deps;
 }
 
 /**
@@ -195,18 +194,9 @@ export async function diagnoseStrayMarker(dir: string): Promise<void> {
  * One level of upward box discovery (`findBoxRoot`). Returns true when `dir`
  * is a box root, false when there is nothing box-like here.
  *
- * A retired-name marker alone counts, so `requireBoxRoot` can still reach the
- * state migration that moves it; its shape version is checked as before.
- *
  * @throws BoxShapeError when `dir` is box-like but its shape is not one this build can open
  */
 export async function probeBoxLevel(dir: string): Promise<boolean> {
-  const hasMarker = await fileExists(path.join(dir, BOX_MARKER));
-  if (!hasMarker && (await fileExists(path.join(dir, LEGACY_BOX_MARKER)))) {
-    const legacy = await readMarker(path.join(dir, LEGACY_BOX_MARKER));
-    checkRange(dir, legacy?.shapeVersion);
-    return true;
-  }
   await refuseV2(dir);
   if (!(await isBoxRoot(dir))) {
     await diagnoseStrayMarker(dir);

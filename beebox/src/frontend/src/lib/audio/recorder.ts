@@ -36,11 +36,6 @@ export class ChunkedRecorder {
     this.timesliceMs = options.timesliceMs ?? DEFAULT_CHUNK_INTERVAL_MS;
   }
 
-  static async getAudioDevices(): Promise<MediaDeviceInfo[]> {
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    return devices.filter((d) => d.kind === "audioinput");
-  }
-
   async start(): Promise<void> {
     const audioConstraints: MediaTrackConstraints = this.deviceId
       ? { deviceId: { exact: this.deviceId } }

@@ -28,8 +28,6 @@ element from the snapshot or its geometry, then target that selector. A bare
 `scroll` can report success while leaving an inner pane at the same position
 when the document itself has no scroll range.
 
-**`BROWSE_BASE_URL`** overrides the router-derived base for a driver that owns its own server instead of going through the shared dev router (beebox's field-test harness starts a dedicated `bbx serve` on a free port). It moves both the `/`-leading path rewrite and the browse-key cookie's host, so `BROWSE_BASE_URL=http://127.0.0.1:4711/box bin/browse open /` drives that server's box and authenticates it with the short-lived cookie in this worktree's isolated profile. Unset (normal use) changes nothing.
-
 ### `runtime-lint:` lines
 
 After a page command (and before `open`, `reload`, `back`, `forward`, `close`, which leave the page), `bin/browse` takes the app page's runtime-lint buffer and prints each record to stderr as `runtime-lint: <check> k=v …`, plus `runtime-lint: <n> dropped` if the buffer overflowed. They report a broken runtime invariant the app detected (for example a card body replaced while shown); see [client debug log](../beebox/docs/client-debug-log.md). Nothing prints when the app has no lint installed, the page is off this worktree's origin, or the browser did not answer. The drain does not change the exit code.
@@ -38,22 +36,5 @@ After a page command (and before `open`, `reload`, `back`, `forward`, `close`, w
 
 ```
 src/                                  CLI entry, worktree detection, screenshot enhancement
-packages/agent-browser-typed/         Typed TS interface to the upstream CLI surface
-  src/commands/                       One typed function per upstream subcommand
-  help/                               Checked-in `agent-browser <cmd> --help` snapshots
-  src/scripts/verify-help.ts          Diffs captured vs current; reports drift
-```
-
-## Adding a typed command
-
-1. Add `packages/agent-browser-typed/src/commands/<cmd>.ts` with a single exported function.
-2. Re-export from `packages/agent-browser-typed/src/exports/agent-browser-typed.ts`.
-3. Capture the help snapshot: `node_modules/agent-browser/bin/agent-browser-darwin-arm64 <cmd> --help > packages/agent-browser-typed/help/<cmd>.txt`.
-4. `pnpm verify-help` to confirm it matches.
-
-## Verifying upstream hasn't drifted
-
-```bash
-pnpm verify-help              # diff captured vs current; exits non-zero on drift
-pnpm verify-help -- --update  # rewrite snapshots (do this only after also updating types)
+packages/agent-browser-typed/         Runs the upstream binary, with timeouts and readable errors
 ```

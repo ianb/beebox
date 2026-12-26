@@ -35,7 +35,6 @@ export type {
 } from "../types.js";
 
 export {
-  COMMIT_NUDGE_PROMPT,
   captureBaseline,
   ensureAgentCommitted,
   type EnsureCommittedOptions,
@@ -87,6 +86,8 @@ export function createClaudeAgent(options: {
   /** If true, first invoke() resumes the given sessionId. */
   resume?: boolean;
   onOutput?: (text: string) => void;
+  /** See `RunAgentOptions.keepSystemPrompt`. */
+  keepSystemPrompt?: boolean;
 }): Agent {
   let sessionId: string | null = options.sessionId ?? null;
   let invocationCount = options.resume ? 1 : 0;
@@ -95,13 +96,17 @@ export function createClaudeAgent(options: {
   // reuse the last explicit one, so a resumed session keeps both.
   const modelCarrier = createCarrier();
   const systemPromptCarrier = createCarrier();
+  // The one the session itself has: set when a run reports its session, so a dry
+  // run or a run that never started does not count.
+  let sentSystemPrompt: string | null = null;
 
-  const onSessionId = (boxRoot: string): ((id: string) => void) =>
+  const onSessionId = ({ boxRoot, systemPrompt }: { boxRoot: string; systemPrompt: string }): ((id: string) => void) =>
     makeSessionIdHandler({
       name: options.name,
       boxRoot,
       setSessionId: (id) => {
         sessionId = id;
+        sentSystemPrompt = systemPrompt;
       },
       isManifestWritten: () => manifestWritten,
       markManifestWritten: () => {
@@ -113,11 +118,15 @@ export function createClaudeAgent(options: {
     const isResume = invocationCount > 0;
     invocationCount++;
     const model = modelCarrier.resolve(opts.model);
+    const systemPrompt = systemPromptCarrier.resolve(opts.systemPrompt) ?? "";
+    const systemPromptSent = isResume && systemPrompt === sentSystemPrompt;
     return {
       boxRoot: opts.boxRoot,
       env: opts.env,
       signal: opts.signal,
-      systemPrompt: systemPromptCarrier.resolve(opts.systemPrompt) ?? "",
+      systemPrompt,
+      systemPromptSent,
+      keepSystemPrompt: options.keepSystemPrompt,
       prompt: opts.prompt,
       onOutput: options.onOutput,
       model,
@@ -132,7 +141,7 @@ export function createClaudeAgent(options: {
       // Fresh session with a pre-minted id → create-with-id, so the id the
       // caller stored is the id the SDK actually creates.
       sessionId: !isResume && sessionId !== null ? sessionId : undefined,
-      onSessionId: onSessionId(opts.boxRoot),
+      onSessionId: onSessionId({ boxRoot: opts.boxRoot, systemPrompt }),
     };
   };
 

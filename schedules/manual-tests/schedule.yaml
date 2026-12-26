@@ -3,7 +3,6 @@ cadence: 7d
 workstream:
   agent: claude
   model: sonnet
-  worktree: true
   # Nothing carries between weeks: each run triages its own failures, and the
   # issue queue is the memory.
   session: fresh

@@ -1,27 +1,25 @@
 /**
  * Who each `bbx` verb is for — the whole classification, as data.
  *
- * The rule (boxholder, 2026-09-14): `bbx` carries only what a box agent can
- * run, whether from chat, a scheduled script, or a procedure. A verb an agent
- * can never call — the hub spawns it, systemd starts it, deploy runs it, or it
- * opens a browser for a person — does not belong in `bbx` at all. Until those
- * verbs can leave the binary
+ * The rule (boxholder, 2026-09-14 and 2026-12-23): `bbx` carries what a box
+ * agent has a reason to run, whether from chat or a scheduled script. A verb
+ * only our own code runs, or only a person — the hub or the reactor spawns it,
+ * a stock procedure's checks call it, systemd starts it, deploy runs it, or a
+ * developer types it — does not belong in `bbx`. Until those verbs can leave
+ * the binary
  * (`issues/code-quality/2026-08-08-extract-bbx-serve-from-the-box-cli.md`),
  * they live under `bbx engine`, and this table is the list that extraction
  * takes.
  *
- * "Can an agent call it", not "would an agent usually call it". `validate`
- * runs from a git hook, `finalize` from the reactor, and `docs refresh` from
- * `deploy.sh` — all three are still things an agent may run on its own box, so
- * all three stay. The verbs that leave are the ones with no agent-reachable
- * form at all.
+ * Rare use is still a reason: an agent runs `tick` to start a schedule now, so
+ * it stays.
  *
  * No `Command` objects here. `surface-build.ts` is the only module that maps a
  * name to a registration, so a test can import this table without loading the
  * CLI (`test/cli/entry.surface.test.ts`).
  */
 
-/** Who can invoke a verb: the box agent, or only a person or a unit file. */
+/** Who a verb is for: the box agent, or our own code, a person or a unit file. */
 export type Audience = "agent" | "engine";
 
 /**
@@ -65,23 +63,17 @@ export const SURFACE: readonly SurfaceEntry[] = [
   { name: "query", audience: "agent", smoke: { run: ["query", "todos"] } },
   { name: "validate", audience: "agent", smoke: { run: ["validate"] } },
   { name: "refresh-maps", audience: "agent", smoke: MUTATES },
-  { name: "extfile", audience: "agent", smoke: MUTATES },
   { name: "attachments", audience: "agent", smoke: { run: ["attachments", "verify"] } },
   { name: "pdf", audience: "agent", smoke: { skip: "needs an existing pdf card to re-extract" } },
   { name: "relink", audience: "agent", smoke: MUTATES },
-  { name: "migrate-view-links", audience: "agent", smoke: MUTATES },
-  { name: "migrate-fields", audience: "agent", smoke: MUTATES },
 
   // ---- Questions and jobs ----------------------------------------------
   { name: "answer", audience: "agent", smoke: MUTATES },
-  { name: "dismiss", audience: "agent", smoke: MUTATES },
   { name: "question", audience: "agent", smoke: MUTATES },
   { name: "finish", audience: "agent", smoke: { skip: "deletes the job card it is given" } },
   { name: "intake", audience: "agent", smoke: MUTATES },
   { name: "triage", audience: "agent", smoke: { run: ["triage", "decisions", "--json"] } },
   { name: "handle", audience: "agent", smoke: MUTATES },
-  { name: "reactor", audience: "agent", smoke: MUTATES },
-  { name: "finalize", audience: "agent", smoke: MUTATES },
   { name: "procedure", audience: "agent", smoke: { run: ["procedure", "list"] } },
   { name: "trick", audience: "agent", smoke: { run: ["trick"] } },
   // Installed plugins, active or not, and the stubs an active one still lacks.
@@ -108,13 +100,11 @@ export const SURFACE: readonly SurfaceEntry[] = [
   // sends nothing but still needs a card to read, which a smoke box lacks.
   { name: "judge", audience: "agent", smoke: { skip: "needs a judgment card fixture; test/cli/commands/judge/command.test.ts runs --dry-run" } },
   { name: "session", audience: "agent", smoke: { run: ["session", "--list"] } },
-  { name: "usage", audience: "agent", smoke: { run: ["usage", "--schema"] } },
   { name: "docs", audience: "agent", smoke: { skip: "`refresh` rewrites generated docs and commits" } },
   { name: "agent-context", audience: "agent", smoke: { run: ["agent-context"] } },
   { name: "location", audience: "agent", smoke: { run: ["location", "get"] } },
   { name: "view", audience: "agent", smoke: { run: ["view", "check"] } },
   { name: "figure", audience: "agent", smoke: { run: ["figure", "run"] } },
-  { name: "retro", audience: "agent", smoke: { run: ["retro", "status"] } },
   { name: "doctor", audience: "agent", smoke: { skip: "repairs box configuration by default" } },
 
   // ---- Talking to the boxholder ----------------------------------------
@@ -122,7 +112,6 @@ export const SURFACE: readonly SurfaceEntry[] = [
   { name: "notify", audience: "agent", smoke: { skip: "sends a notification; `--check` exits 1 on a box with no channel" } },
   // Sets a check-in or writes a reminder card; `--help` is the read-only form.
   { name: "remind", audience: "agent", smoke: { run: ["remind", "--help"] } },
-  { name: "pairing", audience: "agent", smoke: MUTATES },
 
   // ---- Credentialed: these delegate to the box's server under the agent
   //      profile (`cli/lib/credentialed-verb.ts`), which is exactly what the
@@ -166,12 +155,12 @@ export const SURFACE: readonly SurfaceEntry[] = [
   },
   {
     name: "secrets",
-    subcommands: ["set", "rm", "grant", "revoke", "list", "copy-grants", "export-box", "migrate"],
+    subcommands: ["set", "rm", "grant", "revoke", "list", "copy-grants", "export-box"],
     audience: "engine",
     reason: "mutations refuse an agent session without --agent-confirmed; `list` and `copy-grants` span the machine",
   },
 
-  // ---- Engine: no agent-reachable form ----------------------------------
+  // ---- Engine: run by our own code, a person or a unit file --------------
   { name: "backup", audience: "engine", reason: "operator-configured encrypted snapshots and restore of machine-owned box state" },
   { name: "maintenance", audience: "engine", reason: "deploy holds box ownership across activation; runs as root and spans the fleet" },
   { name: "serve", audience: "engine", reason: "the hub spawns one per box (src/hub/supervisor/core.ts:441)" },
@@ -205,5 +194,13 @@ export const SURFACE: readonly SurfaceEntry[] = [
     audience: "engine",
     reason: "the stock refresh-intentions procedure's precheck and validate; `verify` writes the review record, and the agent's side is the brief `check` prints",
   },
-  { name: "field-test", audience: "engine", reason: "the agent field-test harness, run by a developer in this repo" },
+  {
+    name: "retro",
+    audience: "engine",
+    reason: "the stock process-retrospective procedure's precheck and scan; the agent's side is the reports it writes",
+  },
+  { name: "reactor", audience: "engine", reason: "wakeup processes jobs in-process; the verb serves the user-story journeys" },
+  { name: "finalize", audience: "engine", reason: "the reactor spawns it after its last cycle (src/core/reactor/engine/subprocess.ts)" },
+  { name: "usage", audience: "engine", reason: "a token report for a person; no agent task reads it" },
+  { name: "pairing", audience: "engine", reason: "registers a stand-in phone for a developer testing push (docs/notifications.md)" },
 ];

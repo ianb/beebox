@@ -26,7 +26,7 @@ import { isCardFile, isMarkdownFile } from "../../../lib/paths/core.js";
 import { stageAndCommitPaths } from "../../../lib/git/core/operations.js";
 import { stageablePaths } from "../../../lib/git/check-ignore.js";
 import { invariant } from "../../../shared/invariant.js";
-import { moveDir, moveOne, type MoveOneResult } from "./operations.js";
+import { moveDir, moveOne, type MoveOneResult } from "./operations/core.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 import { BoxPathArgError, resolveCliTargetPath } from "../../../cli/lib/cli-target-path.js";
 import { findReservedNestedSegment, reservedNestedSegmentMessage } from "../../../lib/box-reserved-segments.js";

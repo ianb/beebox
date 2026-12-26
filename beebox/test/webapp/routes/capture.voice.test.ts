@@ -438,7 +438,7 @@ void test("The manifest's hqRequest records the resolved service and the emissio
   t.check(({ emissionId, sessionId: hqSessionId, service }), {
     emissionId: "e1",
     sessionId: "chat-voice",
-    service: "whisper",
+    service: "gpt-transcribe",
   });
 
   // Let the credential-less job settle before cleanup closes the event bus.

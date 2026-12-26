@@ -6,6 +6,9 @@ issues: []
 ---
 # Comments on exhibit pages, typed or spoken
 
+> **Removed 2026-12-23** together with document comments, which the boxholder did
+> not use. The text below is design history.
+
 A person reading an exhibit selects some text, or nothing, and leaves a remark,
 typed or dictated. The remark goes to the same comment store that holds document
 comments, addressed to the exhibit's workstream, so the agent finds it with the

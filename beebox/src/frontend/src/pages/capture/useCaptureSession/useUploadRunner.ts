@@ -56,7 +56,6 @@ export interface UploadRunner {
   clearPending: () => void;
   /** Re-arm the abort scope so a retry after an abort can actually run. */
   rearm: () => void;
-  clearActive: () => void;
 }
 
 export function useUploadRunner(): UploadRunner {
@@ -126,8 +125,6 @@ export function useUploadRunner(): UploadRunner {
     pending.current = [];
   }, []);
 
-  const clearActive = useCallback(() => setActiveUpload(null), []);
-
   // Abort on unmount. The overlay can go away without Done or Cancel — a route
   // change, or a parent dropping it — and a multi-minute XHR would otherwise
   // keep running with its watchdog interval and listeners attached, pushing
@@ -137,7 +134,7 @@ export function useUploadRunner(): UploadRunner {
   // would abort nothing.
   useEffect(() => () => abortRef.current.abort(), []);
 
-  return { activeUpload, enqueue, awaitPending, abortPending, clearPending, rearm, clearActive };
+  return { activeUpload, enqueue, awaitPending, abortPending, clearPending, rearm };
 }
 
 /**

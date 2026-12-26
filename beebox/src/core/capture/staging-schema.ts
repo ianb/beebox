@@ -11,7 +11,7 @@ import * as path from "node:path";
 import { z } from "zod";
 import { boxTmpDir } from "../../lib/box-tmp.js";
 import { assertNever } from "../../shared/invariant.js";
-import { HQ_TRANSCRIPTION_SERVICES } from "../../shared/transcription-services.js";
+import { currentHqServiceName, HQ_TRANSCRIPTION_SERVICES } from "../../shared/transcription-services.js";
 import { CaptureAudioFormatSchema } from "./audio-format.js";
 
 /**
@@ -44,34 +44,20 @@ const StagingPhotoSchema = z.object({
 });
 export type StagingPhoto = z.infer<typeof StagingPhotoSchema>;
 
-/**
- * A disk-uploaded file. `itemId` links the file back to a predeclared bulk
- * registry item (`expectedItems`) — set on bulk-upload sessions so finalize can
- * tell a received item from one that never arrived. Absent on capture-mode file
- * uploads, which have no predeclared registry.
- *
- * `size`/`sha256` are server-computed while the body streams to disk (bulk
- * streaming uploads, `addFileStreamed`), so limit-enforcement and the batch
- * manifest never trust a client-claimed size. Absent on capture's buffered
- * photo/audio/file writes.
- */
+/** A disk-uploaded file. */
 const StagingFileSchema = z.object({
   filename: z.string(), uploadedAt: z.string(), originalName: z.string(), mimeType: z.string(),
-  itemId: z.string().optional(),
-  size: z.number().optional(), sha256: z.string().optional(),
 });
 export type StagingFile = z.infer<typeof StagingFileSchema>;
 
 /**
  * Which pipeline owns a staging session. `capture` (default) is the recorded
- * photo/voice-memo batch that becomes a capture-session card; `bulk` is a bulk
- * file-upload batch (`plan:bulk-file-upload`) that becomes an
- * `upload-batch` card; `voice` is a chat voice recording
+ * photo/voice-memo batch that becomes a capture-session card; `voice` is a chat voice recording
  * (`plan:resilient-voice-recording`) staged as raw PCM chunks and
  * transcribed by the HQ job. Old manifests predate the field and parse as
  * `capture`.
  */
-const StagingSessionKindSchema = z.enum(["capture", "bulk", "voice"]);
+const StagingSessionKindSchema = z.enum(["capture", "voice"]);
 export type StagingSessionKind = z.infer<typeof StagingSessionKindSchema>;
 
 /**
@@ -159,7 +145,7 @@ export type VoiceHandoff = z.infer<typeof VoiceHandoffSchema>;
  */
 const VoiceHqRequestSchema = z.object({
   requestedAt: z.string(),
-  service: z.enum(HQ_TRANSCRIPTION_SERVICES),
+  service: z.preprocess(currentHqServiceName, z.enum(HQ_TRANSCRIPTION_SERVICES)),
   /** Null for a call recording: no composer message waits on it (plan:chat-calls, Track F). */
   emissionId: z.string().nullable(),
   sessionId: z.string().nullable(),
@@ -212,34 +198,6 @@ const StagingVoiceSchema = z.object({
 export type StagingVoice = z.infer<typeof StagingVoiceSchema>;
 
 /**
- * A predeclared bulk-upload item: a stable client-generated `id` plus the
- * client-claimed `name`/`size`/`mimetype`. Registered up front (and appended
- * while the picker streams) so finalize can compute a truthful
- * received/missing/failed split even after a tab dies mid-batch — the registry
- * is the only record of what was *supposed* to arrive. Bulk sessions only.
- */
-const StagingBulkItemSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  size: z.number().optional(),
-  mimetype: z.string().optional(),
-});
-export type StagingBulkItem = z.infer<typeof StagingBulkItemSchema>;
-
-/**
- * An item the uploader reported as failed at finalize, persisted onto the bulk
- * session (before the seal) so a crash-and-resume rebuilds the batch card with
- * the same `failed` list rather than silently re-classifying those items as
- * merely missing. `id` links back to a registry item when the uploader knows it.
- */
-const StagingBulkFailedItemSchema = z.object({
-  id: z.string().optional(),
-  name: z.string(),
-  reason: z.string(),
-});
-export type StagingBulkFailedItem = z.infer<typeof StagingBulkFailedItemSchema>;
-
-/**
  * `createdBy` is the identifier (email) of the authenticated user who started
  * the capture, or `null` when unauthenticated (auth-disabled dev). The resume
  * query filters on this so one box user can never resume/submit another's
@@ -263,31 +221,6 @@ const StagingSessionBaseSchema = z.object({
   kind: StagingSessionKindSchema.default("capture"),
   state: StagingSessionStateSchema,
   segments: z.array(StagingSegmentSchema), photos: z.array(StagingPhotoSchema), files: z.array(StagingFileSchema),
-  /** Predeclared bulk-upload item registry (bulk sessions only). */
-  expectedItems: z.array(StagingBulkItemSchema).optional(),
-  /**
-   * Box-relative context dir of the target chat, captured at bulk-session
-   * creation so preparation places `tmp-upload/<slug>/` under the same chat the
-   * overlay launched from — durable across a restart (bulk sessions only).
-   */
-  contextDir: z.string().optional(),
-  /** Uploader-reported failed items, recorded at finalize (bulk sessions only). */
-  failedItems: z.array(StagingBulkFailedItemSchema).optional(),
-  /**
-   * The user's introduction for this batch — verbatim composer text at the
-   * moment they submitted it — recorded at finalize (bulk sessions only). Rides
-   * IN the seal alongside `failedItems` so a resume rebuilds the same batch with
-   * the same introduction. Absent when the composer was empty; an
-   * introduction-less batch is what makes the agent ask before filing
-   * (`src/schemas/upload-batch.tsx` duty 1).
-   */
-  note: z.string().optional(),
-  /**
-   * Set once the sweep has surfaced this batch to the chat agent as
-   * sealed-but-undelivered, so the hand-off fires exactly once rather than every
-   * sweep cycle (bulk sessions only).
-   */
-  strandedNotifiedAt: z.string().optional(),
   totalBytes: z.number().optional(), partial: z.boolean().optional(),
   /** The voice-recording manifest object. Voice sessions only — see {@link StagingVoiceSchema}. */
   voice: StagingVoiceSchema.optional(),
@@ -297,7 +230,7 @@ const StagingSessionBaseSchema = z.object({
  * `voice` is present if and only if `kind === "voice"` — checked once here so
  * every reader can trust the invariant rather than re-verifying it. A manifest
  * that violates this (hand-edited, or a future bug) fails to parse rather than
- * silently exposing a `voice` object on a capture/bulk session or an
+ * silently exposing a `voice` object on a capture session or an
  * `undefined` one on a voice session.
  */
 export const StagingSessionSchema = StagingSessionBaseSchema.superRefine((session, ctx) => {
@@ -320,22 +253,6 @@ export function isCaptureSession(session: StagingSession): boolean {
   switch (session.kind) {
     case "capture":
       return true;
-    case "bulk":
-      return false;
-    case "voice":
-      return false;
-    default:
-      return assertNever(session.kind);
-  }
-}
-
-/** True for a bulk-upload-pipeline session (the complement of {@link isCaptureSession} and {@link isVoiceSession}). */
-export function isBulkSession(session: StagingSession): boolean {
-  switch (session.kind) {
-    case "capture":
-      return false;
-    case "bulk":
-      return true;
     case "voice":
       return false;
     default:
@@ -346,14 +263,12 @@ export function isBulkSession(session: StagingSession): boolean {
 /**
  * True for a voice-recording-pipeline session (`plan:resilient-voice-recording`).
  * Written as an exhaustive switch for the same reason as {@link isCaptureSession}
- * — a future fourth kind must fail to compile here until this decides how it
+ * — a future third kind must fail to compile here until this decides how it
  * is filtered.
  */
 export function isVoiceSession(session: StagingSession): boolean {
   switch (session.kind) {
     case "capture":
-      return false;
-    case "bulk":
       return false;
     case "voice":
       return true;

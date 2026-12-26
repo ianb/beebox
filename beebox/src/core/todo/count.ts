@@ -104,7 +104,7 @@ export interface PlateTodoCounts {
 
 /**
  * Both plate counts in one pass over {@link gatherBoxholderTodos} — the same
- * predicate `countOnPlateTodos` used to apply inline, so the dot the nav
+ * predicate the badge counts by, so the dot the nav
  * shows next to the badge can never disagree with the number inside it.
  */
 export async function countPlateTodos(boxRoot: string): Promise<PlateTodoCounts> {
@@ -123,12 +123,4 @@ export async function countPlateTodos(boxRoot: string): Promise<PlateTodoCounts>
     }
   }
   return { onPlate, escalated, later };
-}
-
-/**
- * Number of open todos on the plate right now (`escalated` + `on-plate`)
- * across every card in the box.
- */
-export async function countOnPlateTodos(boxRoot: string): Promise<number> {
-  return (await countPlateTodos(boxRoot)).onPlate;
 }

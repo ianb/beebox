@@ -72,19 +72,14 @@ function stripInjected(text: string): string {
 }
 
 /**
- * Count the skills a briefing names. A sigil (`/finish`, `$finish`) in an
- * agent-written briefing is a repo-rule violation, since some harnesses treat
- * it as an invocation; the human's own first message is exempt.
+ * Count the skills a briefing names.
  */
 export function recordBriefing(ctx: ScanContext, ev: { text: string; source: Source; session: string; ts: string; via: BriefingVia }): void {
   const mentions = findMentions(stripInjected(ev.text), ctx.mentionNames);
-  let sigil = false;
   for (const [skill, forms] of mentions) {
     ctx.stats.record({ source: ev.source, skill, kind: "briefing", session: ev.session, ts: ev.ts });
     const s = ctx.stats.skill(skill, ev.source);
     s.via[ev.via]++;
     for (const form of forms) s.forms[form]++;
-    if (forms.has("slash") || forms.has("dollar")) sigil = true;
   }
-  if (sigil && ev.via !== "human-first") ctx.stats.sigilBriefings[ev.source].add(ev.session);
 }

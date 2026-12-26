@@ -193,37 +193,6 @@ function neverProbe(verdict: never): never {
 // ── the router's own view of a generation ───────────────────────────────────
 
 /**
- * A worktree's state in `GET /__router/status`. Only the fields this tier
- * reads; the router publishes more.
- */
-export type WorktreeState = "cold" | "starting" | "ready" | "failed" | "unknown";
-
-/**
- * What the router says about one worktree.
- *
- * `unknown` covers both "the router has never heard of this name" and a state
- * string a newer router introduced — the caller treats both as "not running",
- * which is the safe reading for a tier whose next move is to start it.
- */
-export function worktreeState(statusJson: unknown, name: string): WorktreeState {
-  if (!isRecord(statusJson)) return "unknown";
-  const worktrees = statusJson["worktrees"];
-  if (!isRecord(worktrees)) return "unknown";
-  const entry = worktrees[name];
-  if (!isRecord(entry)) return "unknown";
-  const state = entry["state"];
-  switch (state) {
-    case "cold":
-    case "starting":
-    case "ready":
-    case "failed":
-      return state;
-    default:
-      return "unknown";
-  }
-}
-
-/**
  * When the running generation started, per the router; null unless it is up.
  *
  * This is how the tier proves it is looking at the code that is about to land

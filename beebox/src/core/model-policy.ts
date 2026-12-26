@@ -3,13 +3,13 @@
  *
  * Two levels resolve here and nowhere else: a per-chat choice (an explicit
  * model, or `follow` — the chat inherits) and the box's pinned model. Chat
- * reads it at subprocess spawn; the reactor reads it once per run. Keeping the
+ * reads it at subprocess spawn; a background job reads it once per run. Keeping the
  * ladder in one place is what stops the two levels from drifting into two
  * slightly different fallback orders.
  */
 
 import { isChatModelAllowed, isOpenRouterModelId, runsAddedModels, type AddedModel } from "../shared/chat-models.js";
-import { hasProcedureTiers, modelTier, procedureTier, providerOf, resolveProcedureModel, type AgentEngine, type ProcedureModelName } from "../shared/agent-models.js";
+import { hasProcedureTiers, modelTier, procedureTier, providerOf, resolveProcedureModel, type AgentEngine, type ProcedureModelName, type ProcedureModelTier } from "../shared/agent-models.js";
 import { normalizeModelId } from "../shared/model-ids.js";
 import { loadAddedModels, loadAgentEngine, loadBoxModel, loadSmallModel } from "./box/config.js";
 import { piModelMissing } from "./provider-env/openrouter-chat.js";
@@ -67,7 +67,7 @@ export function resolveBoxModelForEngine(
   if (!hasProcedureTiers(engine)) return null;
   const tier = modelTier(model);
   if (tier === null) return null;
-  return resolveProcedureModel({ engine, model: tier, provider: providerOf(model) });
+  return resolveProcedureModel({ engine, model: tier });
 }
 
 /**
@@ -138,14 +138,54 @@ export function liveModelState(
   return { model: resolved, source: resolved === explicit ? "explicit" : "default" };
 }
 
-/**
- * The box's pinned model as the box's own engine can run it, or null when no
- * policy is set. The form agent runs outside chat want: one read, one answer,
- * resolved once at the top of a run so nothing changes model midway.
- */
-export async function loadEffectiveBoxModel(boxRoot: string): Promise<string | null> {
+/** The box's pinned model as the box's own engine can run it, or null when it has none. */
+async function loadEffectiveBoxModel(boxRoot: string): Promise<string | null> {
   const engine = await loadAgentEngine(boxRoot);
   return resolveBoxModelForEngine(engine, { pinned: await loadBoxModel(boxRoot), added: await loadAddedModels(boxRoot) });
+}
+
+/**
+ * The tier each kind of background job runs on when the box pinned no model and
+ * the job named no tier, by engine. The harness never chooses: its default can
+ * be the most expensive model, and it differs between machines.
+ *
+ * Move a row down only by the rule in Track 5 of plan:fast-cheap-box: five
+ * paired runs of each case, at least five cases, no critical check lost, and
+ * the other checks passing no less often.
+ * "Bench" is `pnpm replay-bench run --job background`.
+ */
+const UNPINNED_JOB_TIERS = {
+  // Claude, bench 2026-12-25: all three models passed every check in five cases of
+  // ten runs. Two judges then found Sonnet level with a second Opus run, and Haiku
+  // worse (28 and 25 losses in 70 pairs, over both rows of this bench). Not
+  // measured: the retrospective and source procedures, and a box's own. Codex is not
+  // measured on any background job, so it keeps the reference tier.
+  "procedure-step": { claude: "balanced", codex: UNPINNED_DEFAULT_TIER },
+  // Claude, bench 2026-12-25, two cases: Haiku filed a payment and left it out of
+  // the budget in 6 of 10 runs; Sonnet and Opus never did. Sonnet also
+  // passed 40 of 40 runs of eight mail cases (Track 6 bench). Codex: as above.
+  "reactor-batch": { claude: "balanced", codex: UNPINNED_DEFAULT_TIER },
+  // Not measured. These three keep the tier an unpinned chat runs on: each is
+  // rare, and a mistake lasts (filing rules, or the box's own cards).
+  "triage-compile": { claude: UNPINNED_DEFAULT_TIER, codex: UNPINNED_DEFAULT_TIER },
+  "triage-research": { claude: UNPINNED_DEFAULT_TIER, codex: UNPINNED_DEFAULT_TIER },
+  "migration-repair": { claude: UNPINNED_DEFAULT_TIER, codex: UNPINNED_DEFAULT_TIER },
+} as const satisfies Record<string, Record<Exclude<AgentEngine, "pi">, ProcedureModelTier>>;
+export type JobKind = keyof typeof UNPINNED_JOB_TIERS;
+
+/**
+ * The model a background job runs on when it names none: the box's pin, else
+ * the job's own tier. Read once at the top of a run, so that nothing changes
+ * model midway.
+ *
+ * `null` only on a pi box with no default. pi has no tiers, and its runner
+ * refuses such a run with the setup error.
+ */
+export async function loadJobModel(boxRoot: string, job: JobKind): Promise<string | null> {
+  const pinned = await loadEffectiveBoxModel(boxRoot);
+  if (pinned !== null) return pinned;
+  const engine = await loadAgentEngine(boxRoot);
+  return engine === "pi" ? null : resolveProcedureModel({ engine, model: UNPINNED_JOB_TIERS[job][engine] });
 }
 
 /**
@@ -173,28 +213,21 @@ export function resolveSmallModelForEngine(params: {
   engine: AgentEngine;
   pinned: string | null;
   added: readonly AddedModel[];
-  /** The box's effective default model — picks the efficient tier's provider when `pinned` is null. */
+  /** The box's effective default model — the answer when the engine has no efficient tier. */
   boxDefault: string | null;
 }): string | null {
   const chosen = resolveBoxModelForEngine(params.engine, { pinned: params.pinned, added: params.added });
   if (chosen !== null) return chosen;
   if (!hasProcedureTiers(params.engine)) return params.boxDefault;
   if (params.boxDefault !== null && providerOf(params.boxDefault) === "openrouter") return params.boxDefault;
-  // No pinned small model: take the engine's efficient tier on the provider
-  // the box's own default runs, so a GLM-defaulted box's cheap passes stay GLM
-  // instead of silently billing first-party Haiku.
-  return resolveProcedureModel({
-    engine: params.engine,
-    model: "efficient",
-    ...(params.boxDefault === null ? {} : { provider: providerOf(params.boxDefault) }),
-  });
+  // No pinned small model: take the engine's efficient tier.
+  return resolveProcedureModel({ engine: params.engine, model: "efficient" });
 }
 
 /**
  * The concrete model a procedure tier runs on this box.
  *
- * A first-party, GLM, or Codex box reads the tier table on its default's
- * provider. An OpenRouter default has no tier column, so the box's two slots
+ * A first-party or Codex box reads its engine's tier table. An OpenRouter default has no tier column, so the box's two slots
  * stand in: `efficient` and `balanced` take the small model, `strong` and
  * `strongest` the default (boxholder, 2026-10-15). `small` is the resolved
  * small model, which is itself the default when the slot is unpinned.
@@ -208,14 +241,13 @@ export function resolveTierModel(params: {
   boxDefault: string | null;
   small: string | null;
 }): string | null {
-  const provider = providerOf(params.boxDefault ?? "");
   const slots = !hasProcedureTiers(params.engine)
-    || (params.engine === "claude" && params.boxDefault !== null && provider === "openrouter");
+    || (params.engine === "claude" && params.boxDefault !== null && providerOf(params.boxDefault) === "openrouter");
   if (slots) {
     const tier = procedureTier(params.name);
     return tier === "efficient" || tier === "balanced" ? params.small : params.boxDefault;
   }
-  return resolveProcedureModel({ engine: params.engine, model: params.name, provider });
+  return resolveProcedureModel({ engine: params.engine, model: params.name });
 }
 
 async function loadSmallSlot(boxRoot: string): Promise<string | null> {

@@ -203,7 +203,7 @@ const MIXED_DELIVERED_ENTRY: SessionEntry = {
   timestamp: "2026-08-06T12:00:00Z",
   content: [{
     type: "text",
-    text: '<chat-app narration="off" prose="on" local-time="Thursday 2026-08-06 07:00 CDT"/>\n' +
+    text: '<chat-app prose="on" local-time="Thursday 2026-08-06 07:00 CDT"/>\n' +
       "Keep these with the project.\n\n" +
       DELIVERED_CAPTURE_WRAPPER +
       '\n\n<upload doc="tmp-upload/reference/Batch.upload-batch.card" files="3" bytes="2 KB">\n' +

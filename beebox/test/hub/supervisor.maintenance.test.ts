@@ -19,7 +19,7 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Supervisor } from "../../src/hub/supervisor/core.js";
 import { defaultSpawnChild, type ChildProc } from "../../src/hub/supervisor/child-spawn.js";
-import { waitForHttp } from "../../src/hub/child-process-utils.js";
+import { waitForHttp } from "../../src/hub/supervisor/child-process-utils.js";
 import { acquireBoxWork, boxMaintenanceStatus } from "../../src/lib/box-maintenance/admission.js";
 import { makeTmpBox } from "../helpers/test-helpers.js";
 
@@ -41,7 +41,7 @@ void test("line 26", async (t) => {
   const children: ChildProc[] = [];
   const readiness: Array<{ phase: string | null; code: number | null }> = [];
   const supervisor = new Supervisor({
-    config: { boxes: { fixture: { path: box.root } }, configPath: box.path("hub.json"), port: undefined, host: undefined, lazy: false, idleMs: 300_000, keepRecent: 0 },
+    config: { boxes: { fixture: { path: box.root } }, configPath: box.path("hub.json"), port: undefined, host: undefined, lazy: false, idleMs: 300_000 },
     hubSecret: "disposable-fixture-hub-secret",
     async checkReady(params) {
       await waitForHttp({ port: params.port, reqPath: "/api/build-info", timeoutMs: 120_000, label: params.label });

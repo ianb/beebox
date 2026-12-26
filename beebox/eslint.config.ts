@@ -145,57 +145,6 @@ export default [
     },
   },
   {
-    // A workflow script is handed to a runtime that parses plain JavaScript and
-    // gives it no filesystem and no module resolution, so it cannot import — which
-    // means it cannot be split into modules, the one remedy `max-lines` assumes.
-    // Roughly 40% of each file is prompt prose handed to subagents, and shortening
-    // that changes what the agents are asked.
-    //
-    // Carved out rather than weakened project-wide, and deliberately still bounded:
-    // 400 is above today's largest (discover, 381) with little room, so a workflow
-    // that keeps growing still has to answer for it. Every other rule applies in
-    // full — the six generic-Error throws these files used to carry were fixed, not
-    // exempted (boxholder decision, 2026-08-24).
-    //
-    // `@typescript-eslint/no-misused-promises` used to crash ESLint outright on
-    // these files (`Non-null Assertion Failed: Expected node to have a parent`,
-    // in its `checkReturnStatement`) instead of reporting a normal finding. Every
-    // workflow ends in a literal top-level `return` (see workflow-globals.d.ts —
-    // the runtime wraps the body in an async function, so TS's grammar error
-    // TS1108 is silenced with `@ts-expect-error` on that one line); that return
-    // has no enclosing function in the AST, and the rule dereferenced one
-    // unconditionally.
-    //
-    // This was NOT a long-standing crash the fold merely surfaced: before the
-    // fold, personal-vibe-check's type-aware block is hard-scoped to
-    // `src/**/*.{ts,tsx}` (see preset.ts), and these files lived under
-    // `user-stories/`, outside that glob — `tsconfig.user-stories.json` fed
-    // `typecheck:user-stories`'s plain `tsc`, never ESLint. So the rule never
-    // ran with type information against them at all (confirmed: `git show
-    // 14d93deb0:beebox/src/scripts/user-stories/discover.workflow.ts` lints clean
-    // under that commit's config, and typescript-eslint's own debug log shows
-    // it parsing "without type information"). The fold moved the files under
-    // `src/`, which put them in the type-aware program for the first time and
-    // exposed the crash.
-    //
-    // The crash itself is an upstream bug, fixed in
-    // https://github.com/typescript-eslint/typescript-eslint/pull/12912
-    // (issue #12911), merged 2026-09-22 but not yet in a stable release as of
-    // 2026-09-27 (latest is 8.70.1; the fix only exists in canary prereleases,
-    // which the workspace's 7-day `minimumReleaseAge` gate rightly refuses to
-    // install). Rather than adopt an unvetted prerelease or carve out the
-    // rule, `patches/@typescript-eslint__eslint-plugin@8.59.4.patch` applies
-    // that exact upstream diff to the installed package (pnpm's
-    // `patchedDependencies` in `pnpm-workspace.yaml`), so the rule stays fully
-    // enabled — including type information — for these files. Drop that patch
-    // once a released `@typescript-eslint/eslint-plugin` version already
-    // contains the fix.
-    files: ["src/scripts/user-stories/*.workflow.ts"],
-    rules: {
-      "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }],
-    },
-  },
-  {
     // A list component reads its schema for TYPES and renders; a value import
     // from the schemas/core/cards trees would put backend modules in the
     // client bundle. `src/shared/` and `src/frontend/` stay value-legal.
@@ -352,6 +301,19 @@ export default [
           property: "tmpdir",
           message:
             "Box-request handlers must not use host os.tmpdir(). Use ensureBoxTmpDir(boxRoot) / boxTmpDir(boxRoot) from src/lib/box-tmp.ts — the box-scoped, swept <boxRoot>/tmp/.",
+        },
+      ],
+      // The named-import form of the same ban. The base rule is separate from
+      // `@typescript-eslint/no-restricted-imports`, so those restrictions stay.
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: ["node:os", "os"].map((name) => ({
+            name,
+            importNames: ["tmpdir"],
+            message:
+              "Box-request handlers must not use host os.tmpdir(). Use ensureBoxTmpDir(boxRoot) / boxTmpDir(boxRoot) from src/lib/box-tmp.ts — the box-scoped, swept <boxRoot>/tmp/.",
+          })),
         },
       ],
     },

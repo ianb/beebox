@@ -59,11 +59,11 @@ void test("updateFeaturesForSession creates the entry if it doesn't exist yet.",
   const box = await makeTmpBox();
   await updateFeaturesForSession(box.root, {
     sessionId: "sess-1",
-    updates: { narration: "on" },
+    updates: { prose: "off" },
     engine: "claude",
   });
   t.check(await getFeaturesForSession(box.root, "sess-1"), {
-    narration: "on",
+    prose: "off",
   });
 });
 
@@ -82,7 +82,7 @@ void test("Only the keys passed to updateFeaturesForSession change; existing key
   const box = await makeTmpBox();
   await updateFeaturesForSession(box.root, {
     sessionId: "sess-1",
-    updates: { narration: "on", prose: "off" },
+    updates: { prose: "off", strip: "dismissed" },
     engine: "claude",
   });
   await updateFeaturesForSession(box.root, {
@@ -91,8 +91,8 @@ void test("Only the keys passed to updateFeaturesForSession change; existing key
     engine: "claude",
   });
   t.check(await getFeaturesForSession(box.root, "sess-1"), {
-    narration: "on",
     prose: "on",
+    strip: "dismissed",
   });
 });
 
@@ -112,7 +112,7 @@ void test("Existing sessions added via appendHistory keep their contextDir — u
   await appendHistory(box.root, { sessionId: "sess-1", contextDir: "_content/recipes" });
   await updateFeaturesForSession(box.root, {
     sessionId: "sess-1",
-    updates: { narration: "on" },
+    updates: { prose: "off" },
     engine: "claude",
   });
   const entries = await loadHistoryEntries(box.root);
@@ -121,7 +121,7 @@ void test("Existing sessions added via appendHistory keep their contextDir — u
     engine: "claude",
     contextDir: "_content/recipes",
     features: {
-      narration: "on",
+      prose: "off",
     },
   });
 });
@@ -167,11 +167,11 @@ void test("Creating an entry writes an engine, and this function cannot know whi
 
   const engine = (await resolveRecordedChatEngine(box.root, { sessionId: coined }))
     ?? (await loadAgentEngine(box.root));
-  await updateFeaturesForSession(box.root, { sessionId: coined, updates: { narration: "on" }, engine });
+  await updateFeaturesForSession(box.root, { sessionId: coined, updates: { prose: "off" }, engine });
 
   t.check(
     { recordedAfter: await resolveRecordedChatEngine(box.root, { sessionId: coined }), featuresKept: await getFeaturesForSession(box.root, coined) },
-    { recordedAfter: "claude", featuresKept: { narration: "on" } },
+    { recordedAfter: "claude", featuresKept: { prose: "off" } },
   );
 });
 
@@ -201,10 +201,10 @@ void test("FeatureStore.persist is the other way a row gets created, and it is n
     onChange: () => {},
   });
 
-  await store.set("narration", "on");
+  await store.set("prose", "off");
   t.check(
     { inMemory: store.get(), written: await getFeaturesForSession(box.root, "77777777-7777-4777-8777-777777777777") },
-    { inMemory: { narration: "on", prose: "on", strip: "none" }, written: null },
+    { inMemory: { prose: "off", strip: "none" }, written: null },
   );
 
   // A recorded session persists as it always did:
@@ -216,10 +216,10 @@ void test("FeatureStore.persist is the other way a row gets created, and it is n
     getSessionId: () => recorded,
     onChange: () => {},
   });
-  await recordedStore.set("narration", "on");
+  await recordedStore.set("prose", "off");
   t.check(
     { written: await getFeaturesForSession(box.root, recorded), history: await loadHistoryEntries(box.root) },
-    { written: { narration: "on" }, history: [{ id: recorded, engine: "codex", features: { narration: "on" } }] },
+    { written: { prose: "off" }, history: [{ id: recorded, engine: "codex", features: { prose: "off" } }] },
   );
 });
 
@@ -246,7 +246,7 @@ void test("A reserved chat's pre-start toggles fold into its feature seed, and t
   });
   const box = await makeTmpBox();
   const sessionId = "55555555-5555-4555-8555-555555555555";
-  const seed = { narration: "on" };
+  const seed = { prose: "off" };
   const handoff = createReservationFeatureHandoff(seed);
   const store = new FeatureStore({
     boxRoot: box.root,
@@ -258,12 +258,12 @@ void test("A reserved chat's pre-start toggles fold into its feature seed, and t
   await store.ensureLoaded();
 
   const started = recordSessionStart(box.root, { sessionId, seedFeatures: seed, engine: "claude", onSeedTaken: handoff.close });
-  while ((await getFeaturesForSession(box.root, sessionId))?.narration !== "on") {
+  while ((await getFeaturesForSession(box.root, sessionId))?.prose !== "off") {
     await new Promise((resolve) => setImmediate(resolve));
   }
-  await store.set("narration", "off");
+  await store.set("prose", "on");
   await started;
   t.check(await getFeaturesForSession(box.root, sessionId), {
-    narration: "off",
+    prose: "on",
   });
 });

@@ -18,7 +18,7 @@ async function residentSupervisor(t: Test, opts: { pidBase: number; checkReady: 
   const fixture = await makeTmpBox({ git: true });
   const children: FakeChild[] = [];
   const supervisor = new Supervisor({
-    config: { port: undefined, host: undefined, boxes: { fixture: { path: fixture.root } }, configPath: fixture.path("hub.json"), lazy: false, idleMs: 300_000, keepRecent: 0 },
+    config: { port: undefined, host: undefined, boxes: { fixture: { path: fixture.root } }, configPath: fixture.path("hub.json"), lazy: false, idleMs: 300_000 },
     hubSecret: "test-hub-secret",
     spawnChild() {
       const child = makeFakeChild(opts.pidBase + children.length);

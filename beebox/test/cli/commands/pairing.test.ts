@@ -1,4 +1,4 @@
-// # `bbx pairing register-fake-push`: an APNs audience with no iPhone
+// # `bbx engine pairing register-fake-push`: an APNs audience with no iPhone
 //
 // Pairs a stand-in phone with a fake `sandbox` APNs token so the `apns` channel
 // has someone to send to on a dev box. It refuses where a fake device could reach
@@ -19,7 +19,7 @@ import {
   registerDevicePush,
 } from "../../../src/core/mobile/pairing.js";
 
-const ENV = ["BBX_NOTIFY_FAKE", "BBX_PUSH_FAKE", "BBX_APNS_KEY_PATH", "BBX_APNS_KEY_ID", "BBX_APNS_TEAM_ID", "BBX_APNS_BUNDLE_ID"];
+const ENV = ["BBX_NOTIFY_FAKE", "BBX_APNS_KEY_PATH", "BBX_APNS_KEY_ID", "BBX_APNS_TEAM_ID", "BBX_APNS_BUNDLE_ID"];
 for (const name of ENV) delete process.env[name];
 const KEYS = { BBX_APNS_KEY_PATH: "/keys/AuthKey.p8", BBX_APNS_KEY_ID: "KEY", BBX_APNS_TEAM_ID: "TEAM", BBX_APNS_BUNDLE_ID: "app.example" };
 

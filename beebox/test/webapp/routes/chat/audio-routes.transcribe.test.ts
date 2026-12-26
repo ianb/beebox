@@ -1,6 +1,6 @@
 // # The HQ transcription route: a permanent failure says so
 //
-// `POST /api/chat/transcribe-audio` is narration mode's checkpoint pass. When it
+// `POST /api/chat/transcribe-audio` is the HQ pass over one recorded message. When it
 // fails, the client falls back to the realtime transcript — right for a bad
 // network moment, wrong for a misconfiguration that will fail every single time.
 // The route therefore hands the client what the error already knows: whether

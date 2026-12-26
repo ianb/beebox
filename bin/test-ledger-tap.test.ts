@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { classifyFailure, packageRelative, parseTapFiles, repoRelative } from "./test-ledger-lib.js";
+import { packageRelative, parseTapFiles, repoRelative } from "./test-ledger-lib.js";
 
 // Roots mirror the `include` globs of beebox/.taprc; see TEST_FILE_ROOTS.
 
@@ -28,12 +28,10 @@ test("rejects top-level lines that are not under a test root", () => {
   assert.deepEqual(parseTapFiles(raw), []);
 });
 
-test("graph paths and tap names convert both ways, so frontend and bin failures classify", () => {
+test("graph paths and tap names convert both ways, for frontend and bin files", () => {
   assert.equal(packageRelative("beebox/src/frontend/test/a.test.ts"), "src/frontend/test/a.test.ts");
   assert.equal(packageRelative("bin/test/lib/c.test.ts"), "../bin/test/lib/c.test.ts");
   for (const path of ["beebox/src/frontend/test/a.test.ts", "bin/test/lib/c.test.ts", "beebox/test/a.test.ts"]) {
     assert.equal(repoRelative(packageRelative(path)), path);
   }
-  const implicated = new Set(["src/frontend/test/a.test.ts"]);
-  assert.equal(classifyFailure({ file: "src/frontend/test/a.test.ts", implicated }), "attached");
 });

@@ -19,7 +19,7 @@ export function VoiceChipButtonFace({ label, onClick, ariaProps, children }: {
       type="button"
       id="bbx-nav-voice"
       data-bbx-reveal
-      data-bbx-does="opens the voice menu — mute, narration mode, transcription services"
+      data-bbx-does="opens the voice menu — mute, transcription services"
       onClick={onClick}
       className="min-h-[40px] px-2 sm:px-[11px] flex items-center justify-center rounded-full bg-white/10 border border-white/15 hover:bg-white/20 text-white/80 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
       title={label}

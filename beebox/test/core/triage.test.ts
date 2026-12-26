@@ -8,10 +8,11 @@
 // See `docs/triage.md` §Triage (stage 2).
 
 import { test } from "tap";
+import { toJSONSchema } from "zod";
 import "@ianbicking/tap-check/tap";
 import { isoDate, str } from "@ianbicking/tap-check/check";
 import { compileTriageInstructions } from "../../src/core/triage/instructions.js";
-import { runTriage } from "../../src/core/triage/run/core.js";
+import { runTriage, TriageResponseSchema } from "../../src/core/triage/run/core.js";
 import { makeTmpBox } from "../helpers/test-helpers.js";
 
 // ## Compile instructions from landmarks
@@ -290,4 +291,45 @@ void test("Empty staged is a no-op", async (t) => {
     empty: true,
     decisions: [],
   });
+});
+
+// ## The attach scope goes with its card
+//
+// Routed and held cards both keep their attachments; a bucket that already
+// holds the attach scope stops the move before either part has moved.
+void test("A moved card takes its attach scope along", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  await box.write("_content/bills/Bills.landmark.card", "---\ndestinations:\n  - for: [triage]\n    rules: Bills.\n---\n");
+  const stage = async (name: string): Promise<void> => {
+    await box.write(`_content/inbox/staged/${name}.doc.card`, `---\ntitle: ${name}\n---\n`);
+    await box.write(`_content/inbox/staged/${name}.attach/scan.txt`, `scan of ${name}`);
+  };
+  // Only the mystery has no category.
+  const triage = () => runTriage({
+    boxRoot: box.root,
+    decide: async (items) => ({ decisions: items.map(({ file }) => file.startsWith("Mystery")
+      ? { file, category: null, confidence: "guess", reason: "Test." }
+      : { file, category: "bills", confidence: "confident", reason: "Test." }) }),
+  });
+  await stage("Water");
+  await stage("Mystery");
+  await triage();
+  t.check(await box.read("_content/inbox/triaged/bills/Water.attach/scan.txt"), "scan of Water");
+  t.check(await box.read("_content/inbox/triaged/_unsure/Mystery.attach/scan.txt"), "scan of Mystery");
+
+  await stage("Taken");
+  await box.write("_content/inbox/triaged/bills/Taken.attach/scan.txt", "an earlier scan");
+  await t.checkThrows(triage, "TriageDestinationConflictError: triage destination already has a file named Taken.attach");
+  t.check(await box.read("_content/inbox/staged/Taken.attach/scan.txt"), "scan of Taken");
+  t.check(await box.read("_content/inbox/staged/Taken.doc.card"), "---\ntitle: Taken\n---\n");
+});
+
+// ## Every engine accepts the response schema
+//
+// Codex refuses a structured-output schema unless every property is required.
+void test("The triage response schema lists every property as required", (t) => {
+  const items = toJSONSchema(TriageResponseSchema.shape.decisions.element);
+  t.check(items.required?.toSorted(), Object.keys(items.properties ?? {}).toSorted());
+  t.end();
 });

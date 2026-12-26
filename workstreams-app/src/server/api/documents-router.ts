@@ -1,8 +1,8 @@
 // The general browser's read side (`plan:general-browser`).
 //
 // Split out of api/router.ts to keep that file under the 300-line ceiling, and
-// because these five procedures are one surface: an address space, its listing,
-// and the two directions of the workstream lens.
+// because these procedures are one surface: an address space, its listing, and
+// what changed in it.
 //
 // Refusals are TYPED rather than generic, so the browser can say which rule
 // refused. A path that escapes the checkout is BAD_REQUEST; a path that simply
@@ -17,7 +17,6 @@ import {
   documentSchema,
   pathIndexSchema,
   recentFeedSchema,
-  workstreamChangesSchema,
 } from "../../shared/documents.js";
 import { DocumentNotFoundError, InvalidDocumentPathError, UnknownWorkstreamError } from "../document-read.js";
 import { procedure, router } from "./trpc.js";
@@ -70,10 +69,5 @@ export const documentsRouter = router({
   recent: procedure
     .output(recentFeedSchema)
     .query(async ({ ctx }) => ctx.services.documents.recentFiles()),
-  /** One workstream's changed paths — the lens read the other way round. */
-  changedFiles: procedure
-    .input(z.object({ workstream: workstreamName }))
-    .output(workstreamChangesSchema)
-    .query(async ({ input, ctx }) => ctx.services.documents.changedFiles(input.workstream)),
 });
 

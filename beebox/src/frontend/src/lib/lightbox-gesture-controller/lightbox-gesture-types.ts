@@ -52,8 +52,7 @@ export type GestureEvent =
     }
   | { type: "pointercancel"; pointerId: number; time: number }
   | { type: "springdone" }
-  | { type: "click"; detail: number; time: number }
-  | { type: "reset" };
+  | { type: "click"; detail: number; time: number };
 
 export type GestureAction =
   | { type: "capturePointer"; pointerId: number }

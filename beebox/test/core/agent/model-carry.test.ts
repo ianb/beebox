@@ -11,15 +11,15 @@ import { createCarrier } from "../../../src/core/agent/model-carry.js";
 // ## Omitted models ride the first explicit one
 void test("Omitted models ride the first explicit one", async (t) => {
   const carrier = createCarrier();
-  carrier.resolve("glm-5.3");
-  t.check(carrier.resolve(undefined), "glm-5.3");
+  carrier.resolve("moonshotai/kimi-k2");
+  t.check(carrier.resolve(undefined), "moonshotai/kimi-k2");
 
   // ## An explicit model replaces the carried one
   //
   // A caller naming a model still wins — the carry only fills absences.
 
-  carrier.resolve("glm-5.3-flash");
-  t.check(carrier.resolve(undefined), "glm-5.3-flash");
+  carrier.resolve("qwen/qwen3-coder");
+  t.check(carrier.resolve(undefined), "qwen/qwen3-coder");
 });
 
 // ## Never-carried instances pass undefined through

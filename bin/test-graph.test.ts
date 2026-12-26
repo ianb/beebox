@@ -89,7 +89,7 @@ test("an ambiguous specifier yields BOTH candidates as edges", async () => {
     (graph) => {
       assert.ok(graph.ambiguousEdges > 0, "expected the ambiguity to be counted");
       // Asserting only `universe` is what let a real bug through: extras were
-      // in `universe` (so `isAccounted` said yes) but in no test's deps (so
+      // in `universe` but in no test's deps (so
       // `implicatedTests` selected nothing) — a change to the extra candidate
       // would have looked understood and run almost nothing. Assert BOTH, and
       // assert implication, which is what actually gets used.
@@ -136,10 +136,9 @@ test("the @shared alias resolves, and only the configured prefix does", async ()
 
 // ── scope ───────────────────────────────────────────────────────────────────
 
-test("paths outside beebox cannot make a change unaccounted", () => {
+test("paths outside beebox are out of scope", () => {
   // /finish routes bin/, issues/, ios-app/ etc. to their own verification.
-  // Treating them as unaccounted here would send almost every branch to the
-  // full suite for reasons that have nothing to do with this suite.
+  // They have nothing to do with this suite.
   assert.deepEqual(
     scopedChanges([
       "bin/test-graph.ts",
@@ -153,7 +152,6 @@ test("paths outside beebox cannot make a change unaccounted", () => {
 });
 
 test("prose markdown is out of scope, but a test file is not", () => {
-  // Load-bearing: counting prose drops the accounted rate from 63% to 27%.
   // Safe only because no test reads the repo's own prose — doc-check does,
   // and it is a pre-commit hook outside tap.
   assert.deepEqual(

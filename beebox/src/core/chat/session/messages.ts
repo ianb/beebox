@@ -311,7 +311,7 @@ export function adaptSdkMessage(msg: SDKMessage): ChatMessage | null {
  * Adapt either Claude SDK events or a provider-normalized backend event, for a
  * run on `model`.
  *
- * A run on a third-party model (GLM, an added OpenRouter model) loses its
+ * A run on a third-party model (an added OpenRouter model) loses its
  * `total_cost_usd`: the SDK prices every turn as Claude, which overstated
  * OpenRouter spend 5–20× when measured (`plan:openrouter-chat-models`,
  * Track 1 (h)). No figure is better than a wrong one; the real spend is the

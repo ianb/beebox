@@ -142,7 +142,7 @@ interface InteractiveChatProps {
    * fresh chat (and until bootstrap settles); the chip then reads "New chat".
    */
   sessionLabel: string | null;
-  /** Announce a backend-assigned id before the fresh-chat URL is rewritten. */
+  /** Announce a backend-assigned id to the box shell, which adopts it. */
   onSessionAssignment?: (sessionId: string, assignment?: { clientConversationId: string; contextDir: string }) => void;
 }
 
@@ -217,7 +217,8 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
   // Put the turn in the tab title, so a chat left in a background tab says
   // whether the box is still working on it. The deps are one boolean, so this
   // publishes once per turn rather than once per streamed token.
-  useWorking(isStreaming);
+  // A history refetch is not the agent working; only a streaming turn marks the tab.
+  useWorking(snapshot.matches("streaming"));
   const currentUser = useCurrentUser();
   const backgroundTasks = useBackgroundTasks(sessionId); const audioOverlayStore = useMemo(() => createAudioOverlayStore(), []); // see audio-overlay-store.ts
   // Composer text lives outside React state, so keystrokes re-render only its textareas.
@@ -238,7 +239,7 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
   const groups = useMemo(() => groupMessages(messages), [messages]);
 
   const logicalConversation = pool.conversationIdentity(target);
-  const model = useChatModelFeatures({ conversationKey: logicalConversation, sessionId, contextDir: effectiveContextDir, groupCount: groups.length, send, startEngine, startModel });
+  const model = useChatModelFeatures({ conversationKey: logicalConversation, sessionId, contextDir: effectiveContextDir, groupCount: groups.length, startEngine, startModel });
   const mute = useChatMute(); const tabs = useWorkspace();
   invariant(tabs, "InteractiveChat requires WorkspaceProvider");
   const { activeView } = tabs;
@@ -248,7 +249,6 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
   const queuedCount = pendingMessages.filter((entry) => entry.pending === true && entry.undelivered !== true).length;
   usePendingMessagePoll({ pendingCount: queuedCount, sessionId, send });
   const showAgentWorking = useProcessingStatusPoll({ processBusy: Boolean(processBusy), snapshot, sessionId, send });
-  const catchingUp = useChatCatchUp({ snapshot, send });
 
   // The one user-send funnel: every send site builds an Emission and lands
   // in dispatchEmission (plan:input-extraction chunk 1); assembly
@@ -271,7 +271,7 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
   });
   const voice = useChatVoice({
     conversationKey: logicalConversation,
-    snapshot, sessionId, narrationEnabled: model.narrationEnabled,
+    snapshot, sessionId,
     selections: selections.selections, resetSelections: selections.resetSelections,
     emissionStore, resetAttachments: attach.resetAttachments,
     clearDraftRef, inputStore, captureEmissionDispatch, nativeComposer: usesNativeComposer,
@@ -279,7 +279,7 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
   });
   useNativeBridges({
     enabled: usesNativeShell, dispatchEmission: dispatchNativeEmission, boxSlug, sessionId,
-    narrationEnabled: model.narrationEnabled, responseActive: snapshot.value === "streaming",
+    responseActive: snapshot.value === "streaming",
     speechPlaying: voice.speechPlayback.isPlaying, stopSpeech: voice.handleStopSpeech });
   useEnsureComposerVisible({ ensureComposerVisibleRef, isTranscribing: voice.isTranscribing, setTypingMode, textareaRef });
   useReportDictating(voice.isTranscribing);
@@ -291,7 +291,6 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
     boxSlug,
     transcript: voice.transcription.transcript,
     isTranscribing: voice.isTranscribing,
-    narrationEnabled: model.narrationEnabled,
     hqInFlight: voice.hqInFlight,
     sessionId,
     sendVoiceSegment,
@@ -302,17 +301,17 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
     dismissExpiredAttachments,
   });
 
-  useChatWs({
-    sessionId, sessionInput, boxSlug, currentUser, isStreaming, send,
+  const { connected: socketConnected } = useChatWs({
+    sessionId, currentUser, isStreaming, send,
     fetchSchedules: schedules.fetchSchedules, setChatFeatures: model.setChatFeatures,
     onTaskEvent: backgroundTasks.onTaskEvent,
     onTaskLevel: backgroundTasks.onTaskLevel,
     resyncTasks: backgroundTasks.resync,
     onCaptureStatus: applyCaptureStatus,
     onScreenshotRequest: screenshots.onScreenshotRequest, onOpenCardRequest: useOpenCardRequests(sessionId, tabs),
-    shellManaged: true,
     audioOverlayStore,
   });
+  const catchingUp = useChatCatchUp({ snapshot, send, connected: socketConnected });
   const actions = useChatActions({
     send, sessionId, boxSlug, effectiveContextDir, messages, totalEntries, loadingOlder, setLoadingOlder,
     inputStore, emissionStore,

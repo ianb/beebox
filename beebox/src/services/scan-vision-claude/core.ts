@@ -26,7 +26,7 @@ import {
   ScanBatchMisalignedError,
   type BatchUsage,
   type RawScanAnalysis,
-} from "../../core/describe-images/gemini.js";
+} from "../../core/describe-images/analysis.js";
 import {
   runClaudeQuery,
   toBatchUsage,

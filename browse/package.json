@@ -4,10 +4,9 @@
   "private": true,
   "license": "GPL-3.0-or-later",
   "type": "module",
-  "description": "Worktree-aware browser CLI for this monorepo. Wraps agent-browser with URL translation, screenshot metadata, and a typed sub-package for the upstream CLI surface. Access point: bin/browse at the monorepo root.",
+  "description": "Worktree-aware browser CLI for this monorepo. Wraps agent-browser with URL translation, screenshot metadata, and a sub-package that runs the upstream CLI. Access point: bin/browse at the monorepo root.",
   "scripts": {
     "cli": "node src/cli.ts",
-    "verify-help": "tsx packages/agent-browser-typed/src/scripts/verify-help.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "tap"

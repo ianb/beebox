@@ -190,15 +190,6 @@ function setViewport(state: WorkspaceState, action: Action<"setViewport">): Work
   return { state: { ...next, mobileView: { kind: "chat", returnPath } }, effect: NO_WORKSPACE_FOCUS };
 }
 
-function restoreSnapshot(action: Action<"restoreSnapshot">): WorkspaceTransition {
-  const state = normalizeWorkspaceState(action.state);
-  const projection = projectWorkspace(state, action.viewport);
-  const path = projection.foregroundPath;
-  const pane = path === null ? null : paneForPath(state, path);
-  if (path !== null && pane !== null) return { state, effect: { kind: "card-panel", pane, path } };
-  return { state, effect: { kind: "conversation", pane: projection.transcript ?? "full" } };
-}
-
 export function reduceWorkspace(state: WorkspaceState, action: WorkspaceAction): WorkspaceTransition {
   switch (action.type) {
     case "openCard": return openCard(state, action);
@@ -219,6 +210,5 @@ export function reduceWorkspace(state: WorkspaceState, action: WorkspaceAction):
     case "showChat": return showChat(state, action);
     case "restoreCards": return restoreCards(state, action);
     case "setViewport": return setViewport(state, action);
-    case "restoreSnapshot": return restoreSnapshot(action);
   }
 }

@@ -10,5 +10,5 @@ import type { RendererEntry } from "../file-type-registry";
 
 export const webpageRenderer: RendererEntry = {
   selector: { type: "webpage" },
-  renderer: { name: "Webpage", Component: lazyComponent(() => import("../components/WebpageView"), (m) => m.WebpageView), priority: 100 },
+  renderer: { name: "Webpage", Component: lazyComponent(() => import("../components/WebpageView/view"), (m) => m.WebpageView), priority: 100 },
 };

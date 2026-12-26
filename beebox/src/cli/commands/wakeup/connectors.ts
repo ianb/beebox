@@ -83,7 +83,7 @@ export async function runConnectors(
 
   if (options.connector && toRun.length === 0) {
     // An unknown `--connector` name is an orchestration error, but it must
-    // not abort the cycle: earlier phases (preprocessing, housekeeping) have
+    // not abort the cycle: earlier phases (housekeeping, wakeup scripts) have
     // already run, and later ones (stale-job cleanup, intake, reactor, push)
     // still need to. Fold it into the same errorCount the caller turns into
     // a nonzero exit code once the whole cycle finishes.

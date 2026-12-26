@@ -57,12 +57,11 @@ Part of `beebox/docs/implemented-plans/dapple-scene.md`, Stage 0. Paths below ar
 
 - Production `script-src 'self'`; development adds `'unsafe-inline'
   'unsafe-eval'` (`src/lib/csp.ts:53-64`). `worker-src 'self'`.
-- The policy is report-only today; only `frame-ancestors` is enforced
-  (`src/webapp/document-security-headers.ts:31`).
+- The policy is enforced (since 2026-12-23).
 - No `'wasm-unsafe-eval'` anywhere. `docs/content-security-policy.md:58-62`:
   features that need eval or WebAssembly should be iframe-isolated, "not to
   loosen the app-wide policy". So **CanvasKit (WebAssembly) would need a
-  policy decision** before the policy is enforced.
+  policy decision**.
 - WebGL and WebGPU contexts, and shader source (GLSL, WGSL), are not governed
   by the policy.
 

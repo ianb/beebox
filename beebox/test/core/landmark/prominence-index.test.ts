@@ -192,8 +192,8 @@ void test("Deeper/ has no landmark card, but its ancestor BG/ is a background la
 //
 // `ordinary` lists every `ordinary`-level card the walk reached, with its file
 // mtime, for the place page's "Also here" group. A briefing is ordinary: the
-// person reads it as their own page. Chat husks, capture sessions and upload
-// batches are `background` by type, so they are not listed; neither is a card
+// person reads it as their own page. Chat husks and capture sessions
+// are `background` by type, so they are not listed; neither is a card
 // inside a nested place.
 void test("ordinary lists every ordinary-level card the walk reached, with its file mtim...", async (t) => {
   t.teardown(async () => {
@@ -208,7 +208,6 @@ void test("ordinary lists every ordinary-level card the walk reached, with its f
   await box.write("_content/Box.briefing.card", "---\n---\nAbout this box.\n");
   await box.write("_content/chat/web/Hello.chat.card", "---\nsession: s1\n---\n");
   await box.write("_content/tmp-capture/Walk.capture-session.card", "---\n---\n");
-  await box.write("_content/tmp-upload/Batch.upload-batch.card", "---\n---\n");
   await box.write("_content/Sub/Sub.landmark.card", "---\nnavigation:\n  label: Sub\n---\n");
   await box.write("_content/Sub/Nested.doc.card", "---\n---\n");
   await utimes(box.path("_content/Groceries.doc.card"), 1_700_000_000, 1_700_000_000);
@@ -223,7 +222,6 @@ void test("ordinary lists every ordinary-level card the walk reached, with its f
   t.check(entries, unordered([
     { boxPath: "/_content/Sub/Sub.landmark.card", level: "background", kind: "landmark" },
     { boxPath: "/_content/tmp-capture/Walk.capture-session.card", level: "background", kind: "card" },
-    { boxPath: "/_content/tmp-upload/Batch.upload-batch.card", level: "background", kind: "card" },
     { boxPath: "/_content/chat/web/Hello.chat.card", level: "background", kind: "card" },
   ]));
 });

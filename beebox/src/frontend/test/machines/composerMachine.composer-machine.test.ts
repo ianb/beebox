@@ -2,7 +2,7 @@
 //
 // `composerMachine` is the coordination overlay for the chat composer's speech ↔
 // mic interplay: the `voice` region (`idle | speaking | pausedForSpeech`), the
-// narration `hq` region, and the mobile `keyboard` region. Whether the mic is
+// `hq` region, and the mobile `keyboard` region. Whether the mic is
 // recording lives in the transcription machine and is mirrored in as the
 // `recording` flag. The machine commands the real mic/TTS devices through named
 // action seams; here we replace those seams with spies and assert the
@@ -14,7 +14,7 @@ import { createActor } from "xstate";
 import { composerMachine, type ComposerEvent } from "../../src/machines/composerMachine.js";
 
 // Build a started actor that records the device commands it emits into `calls`.
-function mk(input?: { narration?: boolean; muted?: boolean }) {
+function mk(input?: { muted?: boolean }) {
   const calls: string[] = [];
   const actor = createActor(composerMachine, { input: input ?? {} });
   actor.on("command", ({ command }) => { calls.push(command.type); });

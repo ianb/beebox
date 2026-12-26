@@ -880,13 +880,8 @@ queue_step "Reconciling box package installs..."
 queue_remote stdin bash -s /var/lib/beebox /opt/beebox/beebox \
   < "$CHECKOUT/beebox/deploy/server-bin/bbx-box-install"
 
-# Refresh the retired-command tombstone (beebox/bin/cb) from the tree we just
-# synced. Every server predates it, and the symlink it replaces points into the
-# retired install path, which no longer exists — so without this a stale call
-# gets command-not-found instead of the migration message.
-# INSTALL_DIR is the locally configured remote deployment path.
-# shellcheck disable=SC2029
-queue_remote command ln -sf "$INSTALL_DIR/beebox/bin/cb" /usr/local/bin/cb
+# Remove the /usr/local/bin/cb link an earlier deploy made: its target is gone.
+queue_remote command rm -f /usr/local/bin/cb
 # Every unit's ExecStart is /usr/local/bin/bbx, the installed engine's CLI. The
 # old provisioner made that link once; a host from hetzner/cloud-init.yaml and
 # provision.sh has none until its first deploy, so the deploy owns it (found on

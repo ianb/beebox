@@ -19,7 +19,6 @@ import { composeSendSnapshot, type HealthGate } from "../../../session-context.j
 import { advanceForSend, renderActivityHint } from "../../../activity/cursor.js";
 import {
   chatSystemPrompt,
-  NARRATION_OVERLAY,
   buildLandmarkSessionNote,
 } from "../prompts.js";
 import {
@@ -30,9 +29,9 @@ import {
 import type { FeatureStore } from "./features.js";
 import type { ChatBackendStartOptions, ChatContentBlock } from "../../../../services/claude-chat/core.js";
 import type { ChatSessionOptions } from "../options.js";
-import { buildLandmarkBoxContext } from "../landmark-context.js";
-import { UnsafeAgentContextIncludeError } from "../../../agent-context-includes.js";
+import { loadBoxInstructions } from "../../../agent/box-instructions.js";
 import { pendingRunEndedNote } from "../ended-note.js";
+import { pendingLeftFiles } from "../../turn-marker.js";
 import { countPersonTurn, triggersHint } from "../../../triggers/hint.js";
 
 const log = makeLog("ChatSession");
@@ -63,18 +62,14 @@ interface StartContext {
 /**
  * Resolve the system prompt for a new run. Uses the options override
  * if provided; otherwise falls back to the main-chat default
- * (chatSystemPrompt() + tzContext + NARRATION_OVERLAY).
- *
- * NARRATION_OVERLAY is always included — its rules are gated in the
- * prose on what the agent reads in the per-turn <chat-app> snapshot,
- * so toggling narration mid-session works without a subprocess restart.
+ * (chatSystemPrompt() + tzContext).
  */
 async function resolveSystemPrompt(ctx: StartContext): Promise<string> {
   if (ctx.options.systemPrompt !== undefined) {
     return ctx.options.systemPrompt(ctx.boxRoot);
   }
   const tzContext = await buildTimezoneContext(ctx.boxRoot);
-  return chatSystemPrompt() + tzContext + NARRATION_OVERLAY;
+  return chatSystemPrompt() + tzContext;
 }
 
 /**
@@ -111,21 +106,6 @@ async function pickContextDir(ctx: StartContext): Promise<string | null> {
 }
 
 /**
- * The landmark chat's box context, or "" when one of the root's includes
- * escapes the box. Any other failure still fails the start. The chat still starts, as it did before box
- * context existed, without the guide and briefing; the log names why.
- */
-async function landmarkBoxContextOrEmpty(boxRoot: string): Promise<string> {
-  try {
-    return await buildLandmarkBoxContext(boxRoot);
-  } catch (e) {
-    if (!(e instanceof UnsafeAgentContextIncludeError)) throw e;
-    log("start", `Landmark box context unavailable, starting without it: ${e.message} (${e.specifier})`);
-    return "";
-  }
-}
-
-/**
  * Compute the `ChatBackendStartOptions` for a fresh run (no resume id, no
  * model override) and the landmark binding it resolved to. The caller
  * stores `resolvedContextDir` back on the instance cache.
@@ -140,13 +120,7 @@ export async function buildBackendStartOptions(
     sessionId: ctx.sessionId,
     requested: ctx.options.engine ?? null,
   });
-  // A Claude landmark chat starts below the box root, where the root's `@`
-  // includes (agent guide, briefing) do not load, so they ride the system
-  // prompt. Codex already gets them: the Codex chat backend appends the root's includes.
-  const landmarkBoxContext = contextDir && engine === "claude" ? await landmarkBoxContextOrEmpty(ctx.boxRoot) : "";
-  const systemPrompt = contextDir
-    ? baseSystemPrompt + landmarkBoxContext + buildLandmarkSessionNote(contextDir)
-    : baseSystemPrompt;
+  const boxInstructions = engine === "claude" ? await loadBoxInstructions(ctx.boxRoot) : null;
   const baseEnv = await buildScriptEnv(ctx.boxRoot, {
     CLAUDECODE: undefined,
     // Only when a real id exists — a pending-new session must not advertise a
@@ -164,7 +138,8 @@ export async function buildBackendStartOptions(
   const startOpts: ChatBackendStartOptions = {
     engine,
     cwd,
-    systemPrompt,
+    systemPrompt: baseSystemPrompt,
+    ...(boxInstructions !== null && { boxInstructions }),
     includePartialMessages: ctx.options.includePartialMessages === true,
     env,
   };
@@ -194,10 +169,12 @@ export async function buildBackendStartOptions(
  */
 export async function composeTurnContent(
   boxRoot: string,
-  { rawInput, features, sessionStart, healthGate, sessionId, chatId }: {
+  { rawInput, features, sessionStart, landmarkDir, healthGate, sessionId, chatId }: {
     rawInput: ChatSendInput;
     features: FeatureStore;
     sessionStart: boolean;
+    /** The landmark directory the chat belongs to. Every turn says so, which survives condensing; in the system prompt the note would cost each landmark its own cached copy. */
+    landmarkDir: string | null;
     healthGate?: HealthGate;
     /** Whose run-ended note (`../ended-note.ts`) to carry; it rides inside the snapshot so the person's message stays clean. */
     sessionId: string | null;
@@ -217,7 +194,9 @@ export async function composeTurnContent(
   if (rawInput.activityTurn !== undefined && chatId !== null) await countPersonTurn(boxRoot, chatId);
   const activityHint = await activityHintFor(boxRoot, { rawInput, chatId });
   const triggers = chatId === null ? { element: "", noticed: () => Promise.resolve() } : await triggersHint(boxRoot, chatId);
-  const activityChildren = [activityHint, triggers.element, runEnded.element ?? ""].filter((child) => child !== "").join("\n");
+  const uncommitted = await pendingLeftFiles(boxRoot, chatId);
+  const landmark = landmarkDir !== null ? `<landmark>\n${buildLandmarkSessionNote(landmarkDir).trim()}\n</landmark>` : "";
+  const activityChildren = [landmark, activityHint, triggers.element, runEnded.element ?? "", uncommitted.element].filter((child) => child !== "").join("\n");
   const snapshot = await composeSendSnapshot(boxRoot, {
     features: features.snapshot(),
     ...(rawInput.viewContext !== undefined ? { viewContext: rawInput.viewContext } : {}),
@@ -236,6 +215,7 @@ export async function composeTurnContent(
   log("send", `Sending message (${input.text.length} chars, ${imgCount} image(s), ${content.length} block(s))`);
   const dispatched = (): void => {
     runEnded.clear();
+    uncommitted.named();
     void triggers.noticed().catch((e: unknown) => { console.warn("[chat] could not mark expired triggers as noticed:", e); });
   };
   return { content: toBackendContent(content), dispatched };

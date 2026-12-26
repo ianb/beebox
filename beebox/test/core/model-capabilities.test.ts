@@ -51,7 +51,7 @@ void test("No grants at all — nothing is usable", async (t) => {
     ],
   });
 
-  t.check(caps.hq["whisper-llm"], {
+  t.check(caps.hq["gpt-transcribe"], {
     usable: false,
     needs: [
       "openai-thinking",
@@ -59,13 +59,7 @@ void test("No grants at all — nothing is usable", async (t) => {
     ],
   });
 
-  t.check(caps.hq["whisper-llm-mini"], {
-    usable: false,
-    needs: [
-      "openai-thinking",
-      "openrouter",
-    ],
-  });
+  t.check(caps.hq["gpt-diarized"], { usable: false, needs: ["openai-thinking"] });
 
   t.check(caps.hq.voxtral, {
     usable: false,
@@ -129,6 +123,8 @@ void test("MAI has no direct arm, and the Whisper family falls back to OpenRoute
   t.check(caps.hq.gemini.usable, false);
 
   t.check(caps.hq.whisper.usable, true);
+  t.check(caps.hq["gpt-transcribe"].usable, true);
+  t.check(caps.hq["gpt-diarized"].usable, false);
 
   t.check(caps.tts.gemini.usable, false);
 

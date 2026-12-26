@@ -29,7 +29,7 @@ feature flag plus some prose, not a class hierarchy"
 ## Composition over new infrastructure
 
 Build new infrastructure only when basic building blocks don't solve the
-problem. Want prompted journaling? Compose it (narration behavior + custom
+problem. Want prompted journaling? Compose it (silent collecting + custom
 prompts), don't build it. Small additions — an `AGENTS.md` file with custom
 prompts — beat elaborate new structures. Introduce a new building block only
 when it unlocks reusable capability across multiple features. The payoff is
@@ -44,10 +44,10 @@ The old vision named composable interaction modes (Narration Mode, Factual
 Mode) plus "chat instructions" as a triage-extension concept. Where that
 landed (ruling 19):
 
-- **Modes don't surface to users** as a framework. (2026-10: the UI does use
-  the words "narration mode" for the voice toggle and "Capture mode" for
-  composer capture.) Narration shipped as three features plus a system-prompt overlay;
-  the mode-container framework (Activities) was removed.
+- **Modes don't surface to users** as a framework. (The UI does say
+  "Capture mode" for composer capture.) Narration shipped as a toggle and was
+  removed in 2026-12, because nobody turned it on: the agent now judges from the
+  message whether to speak. The mode-container framework (Activities) was removed.
 - The concept is **half-true as a design instinct** — mode-shaped ideas keep
   arriving (e.g. a Listening Mode idea the boxholder likes) and ship as
   composed features, which is the intended path.

@@ -1,6 +1,6 @@
 // # Question nudge and alert latch only what was sent
 //
-// `bbx finalize` sends the question nudge (`question-aging.ts`) and the
+// `bbx engine finalize` sends the question nudge (`question-aging.ts`) and the
 // question alert (`question-alert.ts`) through a `NotifySender`, the box server
 // from a tooling child. A send that throws, comes back `failed`, or is skipped
 // `unconfigured` leaves no latch entry, so the next finalize sends again; a

@@ -74,7 +74,6 @@ export interface FixtureOptions {
   /** Body of the `run` script; omitted means no `run` file at all. */
   run?: string;
   runMode?: number;
-  local?: string;
   prompt?: string;
 }
 
@@ -89,7 +88,6 @@ export async function makeSchedule(name: string, options: FixtureOptions): Promi
     await fs.writeFile(script, options.run, "utf8");
     await fs.chmod(script, options.runMode ?? 0o755);
   }
-  if (options.local !== undefined) await fs.writeFile(path.join(dir, "local.yaml"), options.local, "utf8");
   if (options.prompt !== undefined) await fs.writeFile(path.join(dir, "prompt.md"), options.prompt, "utf8");
   return { schedulesRoot, dir };
 }
@@ -169,7 +167,7 @@ export const HANDOFF_RUN = [
   "",
 ].join("\n");
 
-export function workstreamYaml(fields: string): string {
+export function workstreamYaml(): string {
   return [
     'description: "a schedule with an agent"',
     "cadence: 1d",
@@ -178,7 +176,6 @@ export function workstreamYaml(fields: string): string {
     "  model: opus",
     "  session: fresh",
     "  permissionMode: bypassPermissions",
-    fields,
     "",
   ].join("\n");
 }

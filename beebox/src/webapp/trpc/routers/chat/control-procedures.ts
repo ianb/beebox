@@ -14,7 +14,6 @@ import { chatModelFileForSession, loadCurrentModel } from "../../../../core/chat
 import { boxDefaultModel, liveModelState, resolveEffectiveModel, type ModelSource } from "../../../../core/model-policy.js";
 import { PiDefaultModelRequiredError, updateBoxConfigFields } from "../../../box-config-write.js";
 import { resolveChatEngine, resolveRecordedChatEngine } from "../../../../core/chat/session/engine.js";
-import { glmKeyUsable } from "../../../../core/glm-key.js";
 import { loadAddedModels, loadAgentEngine, loadBoxModel, loadEnabledEngines, type AgentEngine } from "../../../../core/box/config.js";
 import { AGENT_ENGINES } from "../../../../shared/agent-models.js";
 import { isChatModelAllowed, type AddedModel } from "../../../../shared/chat-models.js";
@@ -95,12 +94,10 @@ export interface ChatSessionStatus {
   /** Engines this box may offer a NEW chat, and which of them it defaults to. */
   enabledEngines: AgentEngine[];
   boxEngine: AgentEngine;
-  /** A usable `glm` key exists for this box — gates the picker's GLM rows. */
-  glmAvailable: boolean;
   /**
    * The OpenRouter models the owner added in admin, or none when the box has
    * no usable `openrouter` key — rows whose every run would refuse are noise.
-   * A courtesy like `glmAvailable`; the spawn is the gate.
+   * The filtering is a courtesy; the spawn is the gate.
    */
   addedModels: AddedModel[];
 }
@@ -147,7 +144,6 @@ export async function readSessionStatus(boxRoot: string, sessionId: string | nul
     engine,
     enabledEngines: await loadEnabledEngines(boxRoot),
     boxEngine: await loadAgentEngine(boxRoot),
-    glmAvailable: await glmKeyUsable(boxRoot),
     addedModels: added.length > 0 && (await openRouterKeyUsable(boxRoot)) ? added : [],
   };
 }
@@ -256,25 +252,6 @@ export const chatControlProcedures = {
   // Session status (running/busy/model).
   status: publicProcedure.input(z.object({ session: z.string().optional() })).query(({ input, ctx }) => readSessionStatus(ctx.boxRoot, input.session ?? null)),
 
-  /**
-   * Every live session's running/busy state at once — the box-wide idle signal
-   * `status` cannot give (it reports on one id, and reports *idle* for an id it
-   * has never heard of, so an outside process cannot tell "quiet" from
-   * "unknown"). The field-test harness polls this for its quiescence gate
-   * (`plan:agent-field-tests`, Track 2) with the diagnostic key, which
-   * is why it is on the diag whitelist in `webapp/auth.ts`.
-   *
-   * A box whose chat runtime was never initialized reports `initialized: false`
-   * and no sessions rather than throwing: "there is no chat here" is a
-   * legitimate idle answer to the only question this query is asked.
-   */
-  statusAll: publicProcedure.query(({ ctx }) => {
-    const runtime = getChatRuntime(ctx.boxRoot);
-    if (!runtime) return { initialized: false, busy: false, sessions: [] };
-    const sessions = runtime.registry.snapshotAll();
-    return { initialized: true, busy: sessions.some((s) => s.busy), sessions };
-  }),
-
   // Change a session's active model. getOrCreate re-registers an evicted session
   // rather than 404'ing; the live subprocess is restarted so the next turn picks
   // up the new model (a live `set_model` control request isn't honored).
@@ -379,7 +356,7 @@ export const chatControlProcedures = {
   // Kill the subprocess (preserving session id + queue).
   /**
    * Accept a client-coined chat id, so a brand-new chat is addressable before
-   * its first message — capture, bulk upload, and a second quick send all name
+   * its first message — capture and a second quick send all name
    * the same chat instead of racing to create one
    * (`core/chat/session/reserve.ts`).
    *

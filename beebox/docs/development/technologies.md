@@ -30,12 +30,13 @@ each is configured by the person running the box. Keys live in a machine-level
 secrets store; a box gets access only when granted. The store and its grants are
 documented in [secrets.md](../secrets.md).
 
-Transcription has four backends: OpenAI Whisper, Mistral's Voxtral, Deepgram,
+Transcription has four backends: OpenAI (GPT Transcribe, or Whisper where word
+timings are needed), Mistral's Voxtral, Deepgram,
 and Microsoft's diarized service, the last reachable only through OpenRouter.
 Text to speech uses OpenAI, or Gemini on Google's own API (OpenRouter proved too
 slow and unreliable as a proxy for it, and drops speaking style). Search embeddings use
-OpenAI. Scan and image understanding defaults to Claude, with a Gemini backend
-available, and Gemini also handles audio questions. Google OAuth and
+OpenAI. Scan and image understanding uses Claude, and Gemini handles audio
+questions. Google OAuth and
 an R2 publish target are connector credentials rather than model services. The
 repository configures image generation only for its own architecture
 illustrations; it is not a product feature.

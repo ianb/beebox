@@ -25,10 +25,9 @@ const OTHER = "other";
 
 type FormatHints = RouterOutput["secrets"]["formatHints"];
 
-/** Guides for names a box can hold. A key ending in "/" is a family entry:
- *  explanatory, not a secret anyone pastes. */
+/** Guides for names the box does not hold yet. */
 function connectableGuides(guides: SecretGuideEntry[], grantedNames: string[]): SecretGuideEntry[] {
-  return guides.filter((guide) => !guide.key.endsWith("/") && !grantedNames.includes(guide.key));
+  return guides.filter((guide) => !grantedNames.includes(guide.key));
 }
 
 export function ConnectServiceSection({

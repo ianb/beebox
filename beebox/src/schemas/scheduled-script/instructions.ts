@@ -21,7 +21,7 @@ Scheduled scripts define a command to run, or a notification to send, on a sched
 
 ## Frontmatter Fields
 - **not-before**: Minimum time since last run. Prevents running more often than this interval even if the schedule says otherwise. Use duration strings: \`5m\`, \`1h\`, \`4h\`, \`1d\`.
-- **on-wakeup**: If \`true\`, also run opportunistically during \`bbx wakeup\`, subject to not-before.
+- **on-wakeup**: If \`true\`, also run opportunistically during each wakeup, subject to not-before.
 - **once**: If \`true\`, the card is deleted after successful execution.
 - **until**: ISO datetime after which this schedule expires.
 - **enabled**: Set to \`false\` to disable without deleting. This is per-box state, not part of the shipped definition — a disabled schedule still receives upstream definition updates (new cron/runs/description) while staying disabled.

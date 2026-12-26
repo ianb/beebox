@@ -40,7 +40,6 @@ export const parseDocument = lazy("parseDocument");
 export const stringify = lazy("stringify");
 export const isMap = lazy("isMap");
 export const isSeq = lazy("isSeq");
-export const isScalar = lazy("isScalar");
 
 /** `new Document(value)`: a document to edit and render. */
 export function createDocument(value?: unknown): Yaml.Document {

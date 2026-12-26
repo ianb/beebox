@@ -14,7 +14,7 @@ import path from "node:path";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 
 import { DOC_FILE, MANIFEST_FILE, type ExhibitBoot } from "../../../shared/exhibits.js";
-import { exhibitsApiPlugin, type ExhibitsApiOptions, type FocusRunner } from "./api.js";
+import { exhibitsApiPlugin, type CAPTURE_EXTENSIONS, type FocusRunner } from "./api.js";
 import type { ExhibitsAssets } from "../assets.js";
 import { registerExhibitsAuth } from "./auth.js";
 import {
@@ -38,7 +38,8 @@ import {
   renderWorkstreamList,
 } from "./pages.js";
 
-const CONTENT_TYPES: Record<string, string> = {
+/** Every kind a page may capture has a type here, so a capture plays or shows in the page. */
+const CONTENT_TYPES: Readonly<Record<string, string>> = {
   ".css": "text/css; charset=utf-8",
   ".csv": "text/csv; charset=utf-8",
   ".gif": "image/gif",
@@ -50,6 +51,8 @@ const CONTENT_TYPES: Record<string, string> = {
   ".jsonl": "application/jsonl",
   ".md": "text/markdown; charset=utf-8",
   ".mp3": "audio/mpeg",
+  ".mp4": "video/mp4",
+  ".ogg": "audio/ogg",
   ".pdf": "application/pdf",
   ".png": "image/png",
   ".svg": "image/svg+xml",
@@ -57,7 +60,7 @@ const CONTENT_TYPES: Record<string, string> = {
   ".wav": "audio/wav",
   ".webm": "video/webm",
   ".webp": "image/webp",
-};
+} satisfies Record<`.${(typeof CAPTURE_EXTENSIONS)[number]}`, string> & Record<string, string>;
 
 /** Page source is a build input, not content: the sibling route never hands it back. */
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".jsx"]);
@@ -71,9 +74,6 @@ export interface BuildExhibitsAppOptions {
   port: number;
   /** Runs `bin/workstreams focus` for the page's "Reply in the session" button. */
   runFocus: FocusRunner;
-  /** The page's comment panel writes through these (api-comments.ts). */
-  comments: ExhibitsApiOptions["comments"];
-  transcribe: ExhibitsApiOptions["transcribe"];
   createAssets(server: http.Server): Promise<ExhibitsAssets>;
   logger?: boolean | undefined;
 }
@@ -219,8 +219,6 @@ export async function buildExhibitsApp(options: BuildExhibitsAppOptions): Promis
     prefix: "/api",
     storeRoot: options.storeRoot,
     runFocus: options.runFocus,
-    comments: options.comments,
-    transcribe: options.transcribe,
   });
 
   /** Every store route fails closed on an unmarked root (marker discipline). */

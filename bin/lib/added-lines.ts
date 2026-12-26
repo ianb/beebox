@@ -1,13 +1,14 @@
 /**
  * The lines a patch adds, by path and new line number, for checks that judge
- * only what a commit introduces (`bin/american-spelling.ts check`).
+ * only what a commit introduces (`bin/american-spelling.ts check` and
+ * `bin/commit-blocklist-check.ts`).
  *
  * The patch must come from `git diff` with `--src-prefix=a/ --dst-prefix=b/`
  * and `-c core.quotePath=false`, so headers parse the same whatever the
  * user's diff settings. File headers are read only between hunks, using the
  * hunk's line counts, so an added line that starts with `++` is content.
  * A file whose new side is a symlink (mode 120000) or a submodule (160000)
- * adds no text lines.
+ * adds no text lines, unless the caller asks for `linkContent`.
  */
 
 export interface AddedLine {
@@ -43,7 +44,8 @@ export function decodeGitPath(raw: string): string {
 }
 
 function newSidePath(header: string): string | null {
-  const raw = header.slice(4);
+  // Git ends a bare path that has a space with a tab; a tab inside a path is quoted.
+  const raw = header.slice(4).replace(/\t$/u, "");
   if (raw === "/dev/null") return null;
   const path = decodeGitPath(raw);
   return path.startsWith("b/") ? path.slice(2) : path;
@@ -51,8 +53,9 @@ function newSidePath(header: string): string | null {
 
 const HUNK = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/u;
 
-/** Every added line of a unified diff. */
-export function parseAddedLines(patch: string): AddedLine[] {
+/** Every added line of a unified diff. `linkContent` includes symlink targets and submodule commits. */
+export function parseAddedLines(patch: string, options?: { linkContent: boolean }): AddedLine[] {
+  const linkContent = options?.linkContent ?? false;
   const added: AddedLine[] = [];
   let path: string | null = null;
   let textFile = true;
@@ -75,7 +78,7 @@ export function parseAddedLines(patch: string): AddedLine[] {
       path = null;
       textFile = true;
     } else if (/^(?:new file mode|new mode) 1[26]0000$/u.test(line)) {
-      textFile = false;
+      textFile = linkContent;
     } else if (line.startsWith("+++ ")) {
       path = newSidePath(line);
     } else {

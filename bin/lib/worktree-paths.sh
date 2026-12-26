@@ -33,7 +33,7 @@
 # the exact harm the issue above describes — lifecycle hooks operating on a tree
 # that isn't the one in play — and it is invisible when it happens.
 
-WT_STATE_DIR="${BBX_STATE_DIR:-$HOME/.cache/beebox}"
+export WT_STATE_DIR="${BBX_STATE_DIR:-$HOME/.cache/beebox}"
 
 # wt_paths_init [<path-inside-a-checkout>]
 #
@@ -77,17 +77,11 @@ wt_paths_init() {
   WT_ROOT="${BBX_WORKTREE_ROOT:-$WT_PARENT/beebox-worktrees}"
   WT_BOX_ROOT="${BBX_BOX_ROOT:-$WT_PARENT/box-worktrees}"
   WT_BOX_SRC="${BBX_BOX_SRC:-$WT_PARENT/boxes/test1}"
-  WT_EXHIBITS_ROOT="${BBX_EXHIBITS_ROOT:-$WT_PARENT/workstream-exhibits}"
-  # Document comments (docs/plans/document-comments.md). Unlike the exhibits
-  # root this is NOT per-workstream — one store, mounted whole into every
-  # checkout — and the override name matches what bin/lib/comments-store.ts
-  # reads, so the shell and TypeScript halves cannot disagree about where the
-  # store is.
-  WT_COMMENTS_ROOT="${BBX_COMMENTS_ROOT:-$WT_PARENT/dev-comments}"
+  export WT_EXHIBITS_ROOT="${BBX_EXHIBITS_ROOT:-$WT_PARENT/workstream-exhibits}"
   # Scheduled runs (beebox/docs/plans/scheduled-workstreams.md). Same
   # store-beside-checkout shape and the same override name bin/lib/schedules.ts
   # reads, so the shell and TypeScript halves cannot disagree.
-  WT_SCHEDULES_ROOT="${BBX_SCHEDULES_ROOT:-$WT_PARENT/schedule-runs}"
+  export WT_SCHEDULES_ROOT="${BBX_SCHEDULES_ROOT:-$WT_PARENT/schedule-runs}"
 
   # The roots feed paths that get deleted, so an override must not be able to
   # aim them at data that is not a worktree's to lose. The source box is the

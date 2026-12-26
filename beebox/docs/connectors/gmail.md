@@ -23,7 +23,7 @@ bbx connector gmail track THREAD_ID
 ```
 
 This creates one `*.email-thread.card` plus its attach scope and commits them.
-The command is idempotent. Regular `bbx wakeup --connector gmail` runs refresh
+The command is idempotent. Regular `bbx engine wakeup --connector gmail` runs refresh
 every live email-thread card wherever it has been moved in the box.
 
 Card existence is the tracking registry. Deleting or trashing the thread card

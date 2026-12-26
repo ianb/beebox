@@ -8,14 +8,14 @@ import type { SDKUserMessage, SDKResultMessage } from "@anthropic-ai/claude-agen
 import type { query as ClaudeQuery } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import { resolveClaudeCodeBinary } from "../../core/sdk-binary-path.js";
-import { boxSessionSettings } from "../../core/agent/box-session-settings.js";
+import { BOX_SESSION_ENV, boxSessionSettings } from "../../core/agent/box-session-settings.js";
 import { buildScriptEnv } from "../../core/script-env/core.js";
 import { providerEnvAdditions } from "../../core/provider-env/core.js";
 import { dropUndefined } from "../../lib/drop-undefined.js";
 import { errorMessage } from "../../shared/error-guards.js";
 import { isRecord } from "../../shared/is-record.js";
 import type { ScanVisionImageInput } from "../../core/describe-images/image-input.js";
-import type { BatchUsage } from "../../core/describe-images/gemini.js";
+import type { BatchUsage } from "../../core/describe-images/analysis.js";
 import { ScanVisionBatchError } from "../scan-vision.js";
 
 const MAX_TURNS = 8;
@@ -124,9 +124,8 @@ export async function runClaudeQuery({
         model,
         maxTurns: MAX_TURNS,
         cwd: boxRoot,
-        env,
-        tools: [],
-        ...boxSessionSettings({ boxRoot, loadBoxContext: false }),
+        env: { ...env, ...BOX_SESSION_ENV },
+        ...boxSessionSettings({ boxRoot, loadBoxContext: false, tools: [] }),
         // Composed by beebox; the CLI must not expand `@path` mentions in it.
         verbatimPrompts: true,
         systemPrompt: { type: "preset", preset: "claude_code" },

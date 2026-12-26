@@ -1,0 +1,292 @@
+[
+ {
+  "family": "Live dictation",
+  "note": "On-device dictation is the default where the language pack is installed, so real use of the box services may be lower than the settings suggest. 507 messages were spoken and 687 typed from 2026-10-27 to 2026-12-23.",
+  "options": [
+   {
+    "name": "voxtral",
+    "use": "6 boxes",
+    "state": "in use"
+   },
+   {
+    "name": "deepgram",
+    "use": "2 boxes",
+    "state": "in use"
+   },
+   {
+    "name": "openai-realtime",
+    "use": "no box",
+    "state": "candidate"
+   },
+   {
+    "name": "whisper",
+    "use": "no box; the picker does not offer it",
+    "state": "candidate"
+   },
+   {
+    "name": "on-device (Chrome)",
+    "use": "chosen per device, not logged",
+    "state": "unknown"
+   }
+  ]
+ },
+ {
+  "family": "High-quality transcription",
+  "note": "Counted in sent messages, 2026-10-27 to 2026-12-23: Apple on the device 146, mai-diarized 36, whisper-llm 20, voxtral-diarized 6. 295 more name no service.",
+  "options": [
+   {
+    "name": "whisper",
+    "use": "default where nothing is set",
+    "state": "in use"
+   },
+   {
+    "name": "voxtral-diarized",
+    "use": "2 boxes",
+    "state": "in use"
+   },
+   {
+    "name": "mai-diarized",
+    "use": "1 box",
+    "state": "in use"
+   },
+   {
+    "name": "whisper-llm",
+    "use": "1 box",
+    "state": "in use"
+   },
+   {
+    "name": "whisper-llm-mini",
+    "use": "no box",
+    "state": "candidate"
+   },
+   {
+    "name": "voxtral",
+    "use": "no box",
+    "state": "candidate"
+   },
+   {
+    "name": "mai",
+    "use": "no box",
+    "state": "candidate"
+   },
+   {
+    "name": "gemini",
+    "use": "no box; added 2026-12-12",
+    "state": "candidate"
+   }
+  ]
+ },
+ {
+  "family": "Spoken replies",
+  "note": "239 replies contained speech from 2026-10-27 to 2026-12-23. Only 4 speech requests reached the server in the last 15 days. Whether the rest were played is not known.",
+  "options": [
+   {
+    "name": "openai",
+    "use": "default, 6 boxes",
+    "state": "in use"
+   },
+   {
+    "name": "gemini",
+    "use": "2 boxes",
+    "state": "in use"
+   }
+  ]
+ },
+ {
+  "family": "Speaking voice",
+  "note": "Counts are of personality cards. Guidance calls marin the default while the template sets nova. Voices are names in a list, so removing them saves almost nothing.",
+  "options": [
+   {
+    "name": "nova",
+    "use": "6 cards, and the template default",
+    "state": "in use"
+   },
+   {
+    "name": "alloy",
+    "use": "1 card",
+    "state": "in use"
+   },
+   {
+    "name": "cedar",
+    "use": "1 card",
+    "state": "in use"
+   },
+   {
+    "name": "echo",
+    "use": "1 card",
+    "state": "in use"
+   },
+   {
+    "name": "9 more OpenAI voices",
+    "use": "no personality card names them",
+    "state": "candidate"
+   },
+   {
+    "name": "30 Gemini voices",
+    "use": "the voice used is not logged",
+    "state": "unknown"
+   }
+  ]
+ },
+ {
+  "family": "Spoken commands",
+  "note": "Counted in sent messages, 2026-10-27 to 2026-12-23. Phrases that send nothing leave no record.",
+  "options": [
+   {
+    "name": "send",
+    "use": "121 messages",
+    "state": "in use"
+   },
+   {
+    "name": "clean up and send",
+    "use": "now does the same as send",
+    "state": "candidate"
+   },
+   {
+    "name": "send and close",
+    "use": "58 messages",
+    "state": "in use"
+   },
+   {
+    "name": "checkpoint",
+    "use": "26 messages",
+    "state": "in use"
+   },
+   {
+    "name": "cancel",
+    "use": "not logged",
+    "state": "unknown"
+   },
+   {
+    "name": "mic off",
+    "use": "not logged",
+    "state": "unknown"
+   },
+   {
+    "name": "erase",
+    "use": "not logged",
+    "state": "unknown"
+   }
+  ]
+ },
+ {
+  "family": "Box theme",
+  "note": "No card picks its own theme.",
+  "options": [
+   {
+    "name": "plain (default)",
+    "use": "4 boxes",
+    "state": "in use"
+   },
+   {
+    "name": "rose-trellis",
+    "use": "1 box",
+    "state": "in use"
+   },
+   {
+    "name": "paper",
+    "use": "1 box",
+    "state": "in use"
+   },
+   {
+    "name": "overprint",
+    "use": "1 box",
+    "state": "in use"
+   },
+   {
+    "name": "veil",
+    "use": "1 box",
+    "state": "in use"
+   },
+   {
+    "name": "spectrum",
+    "use": "1 landmark",
+    "state": "in use"
+   },
+   {
+    "name": "the other 14",
+    "use": "no box",
+    "state": "candidate"
+   }
+  ]
+ },
+ {
+  "family": "Agent engine",
+  "note": "No Pi session file exists in any box. By sessions in two months: about 1,300 Claude, 74 Codex, 0 Pi. One session can count under several models.",
+  "options": [
+   {
+    "name": "claude",
+    "use": "all 8 boxes",
+    "state": "in use"
+   },
+   {
+    "name": "codex",
+    "use": "3 boxes",
+    "state": "in use"
+   },
+   {
+    "name": "pi",
+    "use": "no session",
+    "state": "candidate"
+   }
+  ]
+ },
+ {
+  "family": "Figure library",
+  "note": "Removing a library breaks the cards that use it.",
+  "options": [
+   {
+    "name": "dapple",
+    "use": "8 cards in 3 boxes; 31 local",
+    "state": "in use"
+   },
+   {
+    "name": "d3",
+    "use": "5 cards; 4 local",
+    "state": "in use"
+   },
+   {
+    "name": "p5js",
+    "use": "4 cards",
+    "state": "in use"
+   },
+   {
+    "name": "three",
+    "use": "no card",
+    "state": "candidate"
+   }
+  ]
+ },
+ {
+  "family": "Triage engine",
+  "note": "All in one box, in two months. Not settled.",
+  "options": [
+   {
+    "name": "agent",
+    "use": "plain command, 4 runs",
+    "state": "in use"
+   },
+   {
+    "name": "jev",
+    "use": "its judge tool, 4 runs",
+    "state": "in use"
+   }
+  ]
+ },
+ {
+  "family": "Scanned page reader",
+  "note": "Chosen by a machine variable.",
+  "options": [
+   {
+    "name": "claude",
+    "use": "default",
+    "state": "in use"
+   },
+   {
+    "name": "gemini",
+    "use": "no service file sets it",
+    "state": "candidate"
+   }
+  ]
+ }
+]

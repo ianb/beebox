@@ -29,7 +29,6 @@ function useRecoveredDictation(opts: {
   boxSlug: string | undefined;
   transcript: string;
   isTranscribing: boolean;
-  narrationEnabled: boolean;
   hqInFlight: boolean;
   sessionId: string | null;
   sendVoiceSegment: (text: string) => void;
@@ -38,7 +37,7 @@ function useRecoveredDictation(opts: {
   clearDraftRef: MutableRefObject<() => void>;
 }) {
   const {
-    boxSlug, transcript, isTranscribing, narrationEnabled, hqInFlight,
+    boxSlug, transcript, isTranscribing, hqInFlight,
     sessionId, sendVoiceSegment, inputStore, startVoice, clearDraftRef,
   } = opts;
 
@@ -46,7 +45,6 @@ function useRecoveredDictation(opts: {
     boxSlug,
     transcript,
     isTranscribing,
-    narrationEnabled,
   });
   useEffect(() => { clearDraftRef.current = clearDraft; });
 
@@ -61,8 +59,7 @@ function useRecoveredDictation(opts: {
   const handleRecoverSend = useCallback(() => {
     if (!recoveredDraft) return;
     // No audio survives a drop, so the realtime text stands in for the HQ pass
-    // (the design's documented HQ-failure fallback). Sent as a narration
-    // <speech> message; the session's narration flag re-syncs from the server.
+    // (the design's documented HQ-failure fallback). Sent as a <speech> message.
     sendVoiceSegment(recoveredDraft.text);
     clearDraft();
   }, [recoveredDraft, sendVoiceSegment, clearDraft]);
@@ -107,7 +104,6 @@ export function useRecoveryWidgets(opts: {
   boxSlug: string | undefined;
   transcript: string;
   isTranscribing: boolean;
-  narrationEnabled: boolean;
   hqInFlight: boolean;
   sessionId: string | null;
   sendVoiceSegment: (text: string) => void;

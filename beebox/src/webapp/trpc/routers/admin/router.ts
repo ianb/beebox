@@ -114,8 +114,8 @@ export const adminRouter = router({
           /**
            * `null` clears the box's model policy. A model no engine offers is
            * refused here rather than saved: the resolver would drop it on every
-           * read, so the box would report "Saved" and then quietly run the
-           * harness default forever. An added OpenRouter model is checked in
+           * read, so the box would report "Saved" and then quietly run
+           * another model forever. An added OpenRouter model is checked in
            * the mutation, which can read the box's list.
            */
           agentModel: z.string().nullable().optional(),

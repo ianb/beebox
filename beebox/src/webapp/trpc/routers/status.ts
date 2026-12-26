@@ -4,7 +4,6 @@ import * as path from "node:path";
 import { TRPCError } from "@trpc/server";
 import { router, publicProcedure } from "../procedures.js";
 import { getSystemState } from "../../../core/state.js";
-import { generateContext } from "../../context.js";
 import { loadCardFrontmatter } from "../../../core/frontmatter-field.js";
 import { parseCardName } from "../../../lib/paths/core.js";
 import { boxRelativePath } from "../../../shared/box-path.js";
@@ -222,11 +221,6 @@ export const statusRouter = router({
     };
   }),
 
-  inbox: publicProcedure.query(async ({ ctx }) => {
-    const state = await getSystemState(ctx.boxRoot);
-    return { items: state.inbox };
-  }),
-
   questions: publicProcedure.query(async ({ ctx }) => {
     const state = await getSystemState(ctx.boxRoot);
     const schemas = await createCardSchemaMap(ctx.boxRoot);
@@ -254,10 +248,6 @@ export const statusRouter = router({
       }),
     );
     return { items };
-  }),
-
-  context: publicProcedure.query(async ({ ctx }) => {
-    return generateContext(ctx.boxRoot);
   }),
 
   activity: publicProcedure

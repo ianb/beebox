@@ -1,12 +1,17 @@
 // The British-spelling matcher (bin/lib/british-spellings.ts): which subwords
-// it rewrites, the case it keeps, the American words and kept literals it
-// leaves, and that a second pass changes nothing.
+// it reports, the case the American form keeps, and the American words and kept
+// literals it leaves.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decodeGitPath, newAgainstEveryParent, parseAddedLines } from "./lib/added-lines.js";
-import { americanize, BRITISH_TO_AMERICAN, findBritish, isExemptPath } from "./lib/british-spellings.js";
+import { BRITISH_TO_AMERICAN, findBritish, isExemptPath } from "./lib/british-spellings.js";
 
-const rewrite = (line: string): string => americanize(line).text;
+/** The line with each hit's American form put in its place, so a case reads as one string. */
+const rewrite = (line: string): string =>
+  findBritish(line).toReversed().reduce(
+    (text, hit) => hit.replacement === null ? text : text.slice(0, hit.column) + hit.replacement + text.slice(hit.column + hit.found.length),
+    line,
+  );
 
 test("subword boundaries: camelCase, snake, kebab, dotted, acronym-to-word", () => {
   assert.equal(rewrite("floorColour"), "floorColor");
@@ -18,12 +23,10 @@ test("subword boundaries: camelCase, snake, kebab, dotted, acronym-to-word", () 
   assert.equal(rewrite("a.colour.b"), "a.color.b");
 });
 
-test("case is kept: lower, Title, UPPER; mixed case is reported, not rewritten", () => {
+test("case is kept: lower, Title, UPPER; mixed case is reported without a form", () => {
   assert.equal(rewrite("colour Colour COLOUR"), "color Color COLOR");
   assert.equal(rewrite("Centred, CENTRE, centring"), "Centered, CENTER, centering");
-  const mixed = americanize("cOLOUR");
-  assert.equal(mixed.text, "cOLOUR");
-  assert.deepEqual(mixed.mixedCase.map((h) => h.found), ["cOLOUR"]);
+  assert.deepEqual(findBritish("cOLOUR"), [{ column: 0, found: "cOLOUR", replacement: null }]);
 });
 
 test("observed compounds are listed forms", () => {
@@ -39,12 +42,6 @@ test("American words and accepted spellings stay", () => {
 test("kept literals and URLs stay", () => {
   const line = "const a: AnalyserNode = ctx.createAnalyser(); see https://example.com/colour MITRE; this.analyser = a;";
   assert.equal(rewrite(line), "const a: AnalyserNode = ctx.createAnalyser(); see https://example.com/colour MITRE; this.analyzer = a;");
-});
-
-test("a second pass changes nothing", () => {
-  const once = rewrite("The colourful centre of the neighbourhood, normalised and greyed.");
-  assert.equal(once, "The colorful center of the neighborhood, normalized and grayed.");
-  assert.equal(americanize(once).changed, 0);
 });
 
 test("no American form is itself a British form", () => {
@@ -96,6 +93,11 @@ test("added lines: quoted paths decode; deleted files and symlinks add nothing",
     "diff --git a/link b/link", "new mode 120000", "--- a/link", "+++ b/link", "@@ -1 +1 @@", "-target", "+colour-target",
   ]);
   assert.deepEqual(parseAddedLines(p), [{ path: "sp\u00E9c.md", line: 1, text: "colour" }]);
+});
+
+test("added lines: the tab git puts after a path with a space is not part of the path", () => {
+  const p = patch(["diff --git a/a b.md b/a b.md", "--- a/a b.md\t", "+++ b/a b.md\t", "@@ -0,0 +1 @@", "+text"]);
+  assert.deepEqual(parseAddedLines(p), [{ path: "a b.md", line: 1, text: "text" }]);
 });
 
 test("in a merge, only lines new against every parent count", () => {

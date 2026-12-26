@@ -18,7 +18,6 @@ import type { SessionEntry } from "../../../../api";
 import { serializeViewUrl } from "../../../../lib/view-url";
 import { refreshLocationIfStale } from "../../../../lib/location-share";
 import { createVoiceEmission, type Emission } from "../../../../input/emission";
-import { markVoiceAudioAbsent } from "../../../../lib/audio/last-audio";
 import type { ChatWitness } from "../../../../input/targets/chat-assemble";
 import type { Receipt } from "../../../../input/targets/receipts";
 import type { EmissionStore } from "../../../../input/emission-store";
@@ -99,9 +98,6 @@ export function useEmissionDispatch(opts: {
   const sendVoiceSegment = useCallback(
     (text: string) => {
       const emission = createVoiceEmission({ text, selections: [], diarized: false });
-      // No recording exists for this voice send — tombstone it so
-      // get-last-audio answers none, not an older message's recording.
-      markVoiceAudioAbsent(emission.id);
       // dispatchEmission's own .then already handles the "rejected"
       // disposition (restores the composer); the promise settles from
       // in-memory machine bookkeeping (expectReceipt), not I/O, so there's
@@ -144,8 +140,6 @@ export function useEmissionDispatch(opts: {
         // aligner tolerates (fail-open per word).
         words: voice.words,
       });
-      // Same tombstone as sendVoiceSegment: this path carries no recording.
-      markVoiceAudioAbsent(emission.id);
       try { void dispatchCaptured(emission).catch((error: unknown) => toastError("Voice message kept for recovery", { cause: error })); }
       catch (error) {
         dispatchCaptured.release();

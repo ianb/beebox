@@ -14,7 +14,7 @@
  *   }
  */
 
-import { cp, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, rm, symlink } from "node:fs/promises";
 import { rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
@@ -345,18 +345,6 @@ export async function createTwoBoxTestServer(opts?: TwoBoxTestServerOptions): Pr
       ]);
     },
   };
-}
-
-/**
- * Write a card file into the test box at the given relative path.
- * Creates parent directories as needed.
- */
-export async function seedCard(opts: { boxRoot: string; relativePath: string; content: string }): Promise<void> {
-  const fullPath = join(opts.boxRoot, opts.relativePath);
-
-  await mkdir(dirname(fullPath), { recursive: true });
-
-  await writeFile(fullPath, opts.content);
 }
 
 /**

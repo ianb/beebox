@@ -31,7 +31,7 @@ import { clearBoxConfigCache } from "../../../../src/core/box/config.js";
 process.env.TZ = "Asia/Tokyo";
 process.env.BBX_TIME = "2026-10-18T14:00:00Z";
 process.env.BBX_PUSH_STORE_DIR = path.join(os.tmpdir(), `bbx-remind-cli-${process.pid}-${Date.now()}`);
-for (const name of ["BBX_SERVER_URL", "BBX_BOX_NAME", "BBX_AGENT_TOKEN", "BBX_VAPID_PUBLIC_KEY", "BBX_VAPID_PRIVATE_KEY", "BBX_PUSH_FAKE", "BBX_APNS_KEY_PATH", "BBX_APNS_KEY_ID", "BBX_APNS_TEAM_ID", "BBX_APNS_BUNDLE_ID"]) delete process.env[name];
+for (const name of ["BBX_SERVER_URL", "BBX_BOX_NAME", "BBX_AGENT_TOKEN", "BBX_VAPID_PUBLIC_KEY", "BBX_VAPID_PRIVATE_KEY", "BBX_APNS_KEY_PATH", "BBX_APNS_KEY_ID", "BBX_APNS_TEAM_ID", "BBX_APNS_BUNDLE_ID"]) delete process.env[name];
 process.env.BBX_NOTIFY_FAKE = "1";
 
 async function chicagoBox() {

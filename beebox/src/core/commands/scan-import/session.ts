@@ -21,14 +21,8 @@ import {
   SUPPORTED_IMAGE_EXTENSIONS,
 } from "../../upload-helpers.js";
 import { resolveScanGuideContext } from "./guide-context.js";
-import {
-  createGeminiScanVision,
-  selectScanVisionBackend,
-  type ScanVisionService,
-} from "../../../services/scan-vision.js";
+import type { ScanVisionService } from "../../../services/scan-vision.js";
 import { createClaudeScanVision } from "../../../services/scan-vision-claude/core.js";
-import { getGeminiApiKey } from "../../gemini-key.js";
-import { routeVia } from "../../openrouter.js";
 import { checkClaudeAuth, ClaudeAuthError } from "../../agent/auth-preflight.js";
 import { ScanVisionBatchError } from "../../../services/scan-vision.js";
 import { runScanBatches, type RunScanBatchesResult } from "./helpers.js";
@@ -36,14 +30,6 @@ import { BOX_DIRS } from "../../../lib/paths/core.js";
 
 export interface SessionLayout {
   sessionId: string;
-  /** Basename of the session card (e.g. `scan-20260310T1924-abc12345`). */
-  sessionBasename: string;
-  /** Inbox-relative dir holding the session card. */
-  inboxRelDir: string;
-  /** Absolute path to the directory that holds the session card. */
-  inboxAbsDir: string;
-  /** Filename of the session card itself. */
-  sessionCardFilename: string;
   /** Absolute path to the session card. */
   sessionCardAbsPath: string;
   /** Inbox-relative path to the session card. */
@@ -147,28 +133,13 @@ export async function resolveScanInputs(
  * logging which sources contributed and surfacing deprecation warnings.
  */
 /**
- * Build the photo-analysis backend from the environment (default: Claude via
- * the agent SDK — no extra credential; `BBX_SCAN_VISION=gemini` opts into the
- * Gemini backend when its key is present). The Claude path preflights auth
- * here, before any files are staged, so an unauthed host fails with the
- * actionable login message instead of mid-run.
+ * Build the photo-analysis backend: Claude via the agent SDK, no extra
+ * credential. Auth is preflighted here, before any files are staged, so an
+ * unauthed host fails with the actionable login message instead of mid-run.
  */
 export async function resolveScanVision(
   boxRoot: string
 ): Promise<{ vision: ScanVisionService } | { error: string }> {
-  const selection = selectScanVisionBackend(
-    process.env,
-    await routeVia({
-      boxRoot,
-      purpose: "gemini-vision",
-      directKey: await getGeminiApiKey(boxRoot, { purpose: "gemini-vision", observe: true }),
-      observe: true,
-    }),
-  );
-  if (!selection.ok) return { error: selection.error };
-  if (selection.value.backend === "gemini") {
-    return { vision: createGeminiScanVision({ route: selection.value.route }) };
-  }
   try {
     await checkClaudeAuth({ boxRoot });
   } catch (e) {
@@ -219,10 +190,6 @@ export async function createSessionLayout(ctx: CommandContext): Promise<SessionL
   await fs.mkdir(sessionAttachAbsDir, { recursive: true });
   return {
     sessionId,
-    sessionBasename,
-    inboxRelDir,
-    inboxAbsDir,
-    sessionCardFilename,
     sessionCardAbsPath: path.join(inboxAbsDir, sessionCardFilename),
     sessionCardRelPath: `${inboxRelDir}/${sessionCardFilename}`,
     sessionAttachRelDir,

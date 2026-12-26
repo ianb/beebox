@@ -224,6 +224,8 @@ After:
 And whenever it comes up:
 
 - **What I wanted and could not find.**
+- **Anything that looked broken**: text cut off, things on top of each other, a part
+  with no styling. Name the screenshot that shows it.
 - **What I wish I had** — material, information, a thing that should have existed.
 
 Write like yourself, not like a report. Half-formed reactions are fine and often the most useful

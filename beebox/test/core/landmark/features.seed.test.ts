@@ -4,8 +4,7 @@
 // mapping. When a chat is started from a landmark, those defaults seed the
 // session's features; the user can still toggle afterward.
 //
-// See `src/core/landmark/features.ts` for the readers and
-// `plan:narration-mode` for the design.
+// See `src/core/landmark/features.ts` for the readers.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
@@ -19,9 +18,8 @@ import { makeTmpBox } from "../../helpers/test-helpers.js";
 
 // ## readLandmarkFeatures — read from a navigation role
 void test("readLandmarkFeatures — read from a navigation role", async (t) => {
-  const navigation = { label: "Daily dump", "chat-app": { narration: "on", prose: "off" } } as const;
+  const navigation = { label: "Daily dump", "chat-app": { prose: "off" } } as const;
   t.check(readLandmarkFeatures(navigation), {
-    narration: "on",
     prose: "off",
   });
 });
@@ -37,10 +35,10 @@ void test("A navigation without a chat-app mapping returns an empty map.", async
 void test("Unknown features and invalid values are dropped silently (defense in depth —...", async (t) => {
   // Hand-edited card values that bypass schema validation, so they cannot satisfy the parsed type.
   const navigation: LandmarkNavigationData = JSON.parse(
-    '{"label":"x","chat-app":{"narration":"on","bogus":"yes","prose":"maybe"}}',
+    '{"label":"x","chat-app":{"narration":"on","bogus":"yes","prose":"off"}}',
   );
   t.check(readLandmarkFeatures(navigation), {
-    narration: "on",
+    prose: "off",
   });
 });
 
@@ -56,10 +54,10 @@ void test("readLandmarkFeaturesForDir — find the landmark in a directory", asy
   const box = await makeTmpBox();
   await box.write(
     "_content/store/dump/Daily.landmark.card",
-    "---\nsymbol:\n  glyph: 🎙️\nnavigation:\n  label: Daily dump\n  chat-app:\n    narration: on\n---\n",
+    "---\nsymbol:\n  glyph: 🎙️\nnavigation:\n  label: Daily dump\n  chat-app:\n    prose: off\n---\n",
   );
   t.check(await readLandmarkFeaturesForDir(box.root, "_content/store/dump"), {
-    narration: "on",
+    prose: "off",
   });
 });
 
@@ -67,9 +65,8 @@ void test("readLandmarkFeaturesForDir — find the landmark in a directory", asy
 //
 // The shared resolver applies root-landmark values, then explicit chat values.
 // Root landmarks use the empty context directory rather than being silently
-// skipped by one creation path. A retired `hq-dictation` key on an older card
-// (every dictated message gets the HQ pass now, plan:hq-always) and a
-// stale `hqDictation` in `box.json` are ignored.
+// skipped by one creation path. A retired `hq-dictation` or `narration` key on
+// an older card (plan:hq-always, plan:retire-narration-mode) and a stale `hqDictation` in `box.json` are ignored.
 void test("The shared resolver applies root-landmark values, then explicit chat values.", async (t) => {
   t.teardown(async () => {
     try {
@@ -82,22 +79,22 @@ void test("The shared resolver applies root-landmark values, then explicit chat 
   await box.write("_config/box.json", JSON.stringify({ hqDictation: "on" }));
   await box.write(
     "_content/Home.landmark.card",
-    "---\nnavigation:\n  label: Home\n  chat-app:\n    narration: on\n    hq-dictation: off\n---\n",
+    "---\nnavigation:\n  label: Home\n  chat-app:\n    narration: on\n    prose: off\n    hq-dictation: off\n---\n",
   );
   t.check(await seedFeaturesForNewChat({ boxRoot: box.root, contextDir: null }), {});
 
   t.check(await seedFeaturesForNewChat({ boxRoot: box.root, contextDir: "" }), {
-    narration: "on",
+    prose: "off",
   });
 
   t.check(
     await seedFeaturesForNewChat({
       boxRoot: box.root,
       contextDir: "",
-      request: { narration: "off", "hq-dictation": "on" },
+      request: { prose: "on", "hq-dictation": "on" },
     }),
     {
-    narration: "off",
+    prose: "on",
   },
   );
 });
@@ -151,7 +148,7 @@ void test("A contextDir that would resolve outside the box fails closed:", async
   const box = await makeTmpBox();
   await box.write(
     "../outside-marker.landmark.card",
-    "---\nnavigation:\n  label: Outside\n  chat-app:\n    narration: on\n---\n",
+    "---\nnavigation:\n  label: Outside\n  chat-app:\n    prose: off\n---\n",
   );
   t.check(await readLandmarkFeaturesForDir(box.root, "../"), null);
 });

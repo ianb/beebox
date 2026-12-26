@@ -19,11 +19,12 @@ box. Chat is the everyday way you talk to it.
 - Lets you quote a passage out of any card into what you're typing.
 - Lets you point at part of a document open beside the chat. Select mode, in
   the chat's top row, outlines a block as you hover (on desktop) and attaches
-  it to your draft when you click; on a touch screen a tap outlines the block
-  and the `+` beside it attaches it. The attached block shows as a removable
-  mark in the draft, and you can type or dictate around it. It applies to
-  rendered document cards, not to PDFs or images, and selecting does not
-  authorize the agent to act.
+  it to your draft with one click or, on a touch screen, one tap. The attached
+  block shows as a removable mark in the draft, and you can type or dictate
+  around it. It applies to rendered document cards, not to PDFs or images, and
+  selecting does not authorize the agent to act. In an interactive figure you
+  can pick a spot: the message carries the spot and the state the figure was
+  in, so the agent can see what you mean.
 - Can open a card beside the chat itself, at a section if it names one, when
   the conversation is about to use it, such as the next exercise in a lesson. A
   row in the reply says which card it opened and why. It changes no data and
@@ -100,6 +101,12 @@ box. Chat is the everyday way you talk to it.
   the name above it.
 - Keeps an image you paste or upload as a file the agent can use (crop it,
   read text from it, file it into a card), as well as showing it to the agent.
+- Takes large attachments, such as a long video, up to 1 GB in the web chat.
+  Above 50 MB it asks before uploading, and an upload carries on after a
+  dropped connection. If you press Send first, the chat says what it is
+  waiting for and lets you take the message back. An attachment sits in a
+  temporary area that is cleared after about a week unless the agent files it.
+  The iPhone app stops at 50 MB.
 - Lets you pick the model for one chat, from the engines the box has enabled
   or a model the owner added through OpenRouter, and marks a chat running
   above or below the box default.
@@ -199,5 +206,5 @@ the page, and it runs on the server, so it cannot act in your browser.
 [../reference/cards/chat.md](../reference/cards/chat.md),
 [../reference/cards/chat-thread.md](../reference/cards/chat-thread.md) (history only),
 [../reference/chat-voice.md](../reference/chat-voice.md),
-[../reference/narration-mode.md](../reference/narration-mode.md),
+[../reference/dictation.md](../reference/dictation.md),
 [voice.md](voice.md)

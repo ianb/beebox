@@ -21,8 +21,10 @@ export interface AgentInvokeOptions {
   /** Per-invocation subprocess additions, without changing the parent environment. */
   env?: Record<string, string> | undefined;
   /**
-   * System prompt, sent on every run including resumes. A later invoke that
-   * omits it reuses the agent's last explicit one.
+   * The run's standing instructions. Codex and pi get them as system prompt on
+   * every run, resumes included; a later invoke that omits them reuses the
+   * agent's last explicit ones. Claude gets them in the first message when the
+   * run loads box context (`invoke/run-text.ts`).
    */
   systemPrompt?: string;
   /** User prompt for this invocation. */
@@ -42,8 +44,8 @@ export interface AgentInvokeOptions {
    */
   loadBoxContext?: boolean;
   /**
-   * The built-in tools this run may use. Omitted means the harness default
-   * (every built-in). `[]` gives a pass that works only from its prompt.
+   * The built-in tools this run may use. Omitted means the harness default; on
+   * Claude, the sets in `box-session-settings.ts`. `[]` gives a pass that works only from its prompt.
    * On Claude it has no tools, so it cannot read or change the box. On Codex,
    * which cannot list tools, `[]` runs the `read-only` sandbox with web search
    * off: the pass cannot change the box or reach the network, but it CAN still

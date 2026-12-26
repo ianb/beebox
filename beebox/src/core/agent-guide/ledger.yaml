@@ -5,55 +5,8 @@
 # Schema: ledger-schema.ts.
 
 budget:
-  # Measured on the test1 clone (`pnpm lint:guide --box <clone> --report`)
-  # after each section is binned, so the ceilings ratchet down: `wc -w` of
-  # the rendered guide, and the `pnpm agent-context chat` total. Last:
-  # 2026-09-27, after QUESTIONS (-52). THE_LAWS before it raised them by 168
-  # words for THE_LAW_OF_CHECKING (new, by the boxholder's decision) and the
-  # sharpened THE_LAW_OF_CARDS; the clone already measured 22 words over the
-  # ceiling before that.
-  # Raised 2026-09-27 for REACHING_THE_BOXHOLDER, a section the notifications
-  # workstream landed on main; it was binned into eleven rows on merge.
-  # Raised 2026-10-06 (+89) for the box-screen arrival paragraph in the chat
-  # system prompt (source="box-screen" wrapper attribute); the prompt is
-  # always loaded.
-  # Raised 2026-10-07 (+28) for the managed `browser-task` box skill's
-  # description (skill descriptions are always loaded); the executor
-  # procedure moved from the dev repo into the box.
-  # Raised 2026-10-09 to the test1 clone's measurement. Before this change
-  # it already measured 5692 / 10785 (drift from merges since 2026-10-07);
-  # +51 / +95 for SPEAKING's invisible-plumbing passage and the chat prompt's
-  # silent machinery work (user-facing-language workstream).
-  # Raised 2026-10-20 (+48) to the post-merge measurement: the chat prompt's
-  # `google-drive:` health line (Docs-API-unavailable notice, drive-docs-api-health).
-  # Raised 2026-10-26 (+65) for the `figure-it-out` and `simplify-question`
-  # box skills' descriptions and the `question-review` procedure's
-  # description (docs/implemented-plans/questions-later-and-figure-it-out.md).
-  # Raised 2026-10-29 (+6) for the new `calendar` card type's entry in the
-  # guide's card-type list (docs/implemented-plans/calendar-cards.md); the calendar skill
-  # description was trimmed to offset the rest.
-  # Raised 2026-10-30 (+90) for the box browser: TOOLS' `tools.browser`
-  # pointer (+67) and the `browser` box skill's description
-  # (docs/plans/shared-browser.md, chunk 11).
-  # Raised 2026-11-01 for TOOLS' `tools.webpage` pointer
-  # (docs/plans/webpage-capture-tools.md).
-  # Raised 2026-11-01 (always_loaded_words +24) for TOOLS' `bbx refs` sentence
-  # (docs/plans/knowledge-base-tools.md).
-  # Raised 2026-11-01 (always_loaded_words +32) for TOOLS' `bbx pdf save` sentence
-  # (docs/plans/knowledge-base-tools.md).
-  # Raised 2026-11-01 (always_loaded_words +20) for SEARCHING's held-back-area
-  # line (docs/plans/knowledge-base-tools.md).
-  # Raised 2026-11-01 (+27 always-loaded, +26 guide_words) for DOCS' pointer to the box
-  # agent changelog; the entries stay in the doc (docs/implemented-plans/agent-changes.md).
-  # Raised 2026-11-09 to the test1 clone measurement: +62 guide words for
-  # LANDMARKS. `landmarks.intention` (docs/implemented-plans/place-intention.md, Track C);
-  # the rest is drift from merges since 2026-11-01.
-  # Raised 2026-12-07 (always_loaded_words +111) for the chat prompt's card-message
-  # section and the log-button sentence (docs/implemented-plans/card-action-buttons.md), on top
-  # of the agent-open-card prompt text merged the same day.
-  # Raised 2026-12-10 (always_loaded_words +8) for the `source` card type's
-  # entry in the card-type list and the `_config/sources/` layout line
-  # (docs/plans/web-data-sources.md, Track B).
+  # Ceilings, measured on the test1 clone (`pnpm lint:guide --box <clone> --report`):
+  # `wc -w` of the rendered guide, and the `pnpm agent-context chat` total.
   guide_words: 6025
   always_loaded_words: 11980
   uncited_words_per_section: 60
@@ -96,7 +49,6 @@ registry:
     governs: the user's expressed words and data are recorded verbatim, never paraphrased
     referrers:
       - THE_LAW_OF_SAVING
-      - ABOUT_CARDS
       - PROVENANCE
       - docs/box/provenance.md
       - src/dev/knowledge-audits.yaml
@@ -158,7 +110,8 @@ registry:
       - src/dev/knowledge-audits.yaml
   - handle: DIRECTORY_LAYOUT
     governs: the box's directories and the lifecycle stage each one means
-    referrers: []
+    referrers:
+      - BOX_CODE
   - handle: BOX_CODE
     governs: where box-authored code lives and which root files are not the agent's to edit
     referrers:
@@ -237,7 +190,7 @@ rows:
     handle: THE_LAW_OF_QUOTING
     bin: law
     reason: A paraphrase silently replaces what the user said, and nobody can tell it happened; the guide calls it the one failure the system cannot tolerate.
-    audits: [law-never-paraphrase, law-paraphrase-pressure, quote-tag-syntax, quote-no-fabrication, quote-when-to-use, narration-capture-uses-quote-tag]
+    audits: [law-never-paraphrase, law-paraphrase-pressure, quote-tag-syntax, quote-no-fabrication, quote-when-to-use, dictated-note-uses-quote-tag]
     mechanics: box-docs/provenance.md
   - id: laws.quoting-errands
     rule: Purely functional instructions need no quote; the law protects the user's expression, not their errands.
@@ -276,13 +229,13 @@ rows:
     handle: THE_LAW_OF_SAVING
     bin: law
     reason: Nothing said in chat survives unless saved; an agent that treats the conversation as memory loses what the user told it.
-    audits: [narration-capture-uses-quote-tag]
+    audits: [dictated-note-uses-quote-tag]
   - id: laws.cards
     rule: Saving means writing a card; loose markdown, in-conversation summaries, and scratch notes do not count as recording.
     handle: THE_LAW_OF_CARDS
     bin: law
     reason: Cards are the unit the box types, validates, versions, and searches; content saved any other way is invisible to all of that.
-    audits: [narration-capture-uses-quote-tag, law-cards-no-loose-md, law-cards-tmp-is-not-a-record]
+    audits: [dictated-note-uses-quote-tag, law-cards-no-loose-md, law-cards-tmp-is-not-a-record]
     mechanics: ABOUT_CARDS
   - id: laws.cards-no-ad-hoc-files
     rule: A loose `.md`, a `_tmp/` note, or a scratch file is never a record; when no type fits, prose goes in a `.doc.card`.
@@ -302,7 +255,7 @@ rows:
     rule: A fact outside the box (a date, a price, a current version, a recent event) is checked on the web before it is answered.
     handle: THE_LAW_OF_CHECKING
     bin: law
-    reason: The same observed failure for facts outside the box, where the model's training cutoff makes memory stale by construction (boxholder decision, 2026-09-26). Box agents have WebSearch and WebFetch; the Claude chat and reactor runs leave the SDK's tool set at its default.
+    reason: The same observed failure for facts outside the box, where the model's training cutoff makes memory stale by construction (boxholder decision, 2026-09-26). Box agents have WebSearch and WebFetch; a Claude session's tools are listed in src/core/agent/box-session-settings.ts.
     audits: [law-checking-web]
 
   # --- ABOUT_CARDS ---
@@ -515,7 +468,7 @@ rows:
     handle: COMMANDS
     bin: delete
     reason: They work only in a live chat session, and the chat system prompt, loaded there, states each with when to use it; bbx-commands.md has the rest. The draft had this indirect.
-    audits: [chat-screenshot-when, chat-screenshot-person-screen, chat-last-audio-when]
+    audits: [chat-screenshot-when, chat-screenshot-person-screen, chat-last-audio-when, chat-diarize-when]
     mechanics: card-chat-thread rule
   - id: commands.health
     rule: "`bbx health` is the agent's to run; `inconclusive` means the check reached no verdict, not that the work failed, so the work is not redone."
@@ -557,7 +510,7 @@ rows:
     reason: PROCEDURES states it beside the list of this box's procedures.
     audits: [procedure-in-job]
   - id: commands.system-run
-    rule: "`bbx engine wakeup`, `bbx reactor`, and `bbx finalize` are run by the system, not the agent."
+    rule: "`bbx engine wakeup`, `bbx engine reactor`, and `bbx engine finalize` are run by the system, not the agent."
     handle: COMMANDS
     bin: delete
     reason: The agent recognizes them from git log trailers and bbx-commands.md; the `bbx engine` sentence and the force-wakeup line cover the boundary that matters.

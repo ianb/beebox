@@ -9,7 +9,7 @@ import { trpc } from "../../../lib/trpc/client";
 import type { AdminSectionId } from "../sections";
 import { useIsLoopback } from "../TailscaleSection";
 import {
-  claudeEnabled, fromQuery, ready, summarizeAgentEngine, summarizeAllowedUsers, summarizeBackup, summarizeClaude,
+  claudeEnabled, fromQuery, ready, summarizeAgentEngine, summarizeAllowedUsers, summarizeClaude,
   summarizeCloudflare, summarizeCodex, summarizeEncryptedBackup, summarizeGmailFilters, summarizeGoogle, summarizeOpenRouter, summarizeSecrets,
   summarizeNotifications, summarizeTailscale, type AdminSectionStatus,
 } from "./admin-overview-summaries";
@@ -30,7 +30,6 @@ export function useAdminOverview(): Record<AdminSectionId, AdminSectionStatus> {
   // Same gate as the Tailscale section: the exposure question is about this host, asked from it.
   const loopback = useIsLoopback();
   const tailscale = trpc.admin.tailscaleBaseUrl.useQuery(undefined, { enabled: loopback });
-  const backup = trpc.admin.backupStatus.useQuery();
   const encryptedBackup = trpc.admin.encryptedBackupStatus.useQuery();
   const devices = trpc.pairing.devices.useQuery();
   const subscribers = trpc.push.subscriberCount.useQuery();
@@ -51,7 +50,6 @@ export function useAdminOverview(): Record<AdminSectionId, AdminSectionStatus> {
     "secrets": fromQuery(secrets, summarizeSecrets),
     "cloudflare-publishing": fromQuery(cloudflare, summarizeCloudflare),
     "tailscale": loopback ? fromQuery(tailscale, summarizeTailscale) : ready("Managed on the host", "neutral"),
-    "backup": fromQuery(backup, summarizeBackup),
     "encrypted-backups": fromQuery(encryptedBackup, summarizeEncryptedBackup),
     "notifications": fromQuery(devices, data => fromQuery(subscribers, ({ count }) => summarizeNotifications({ devices: data.devices, browsers: count }))),
   };

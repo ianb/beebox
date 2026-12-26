@@ -17,7 +17,7 @@ export const ROOT = PACKAGE_ROOT;
 
 // Output paths of report emitters. Their contents quote other files verbatim,
 // so extracting references from them would falsely inflate incoming counts.
-const EMITTER_OUTPUTS = new Set(["docs/doc-graph.md", "docs/doc-graph.html", "docs/prompts.md"]);
+const EMITTER_OUTPUTS = new Set(["docs/doc-graph.md", "docs/prompts.md"]);
 
 // `box-docs` is the engine's generated reference docs for boxes (gitignored;
 // src/core/docs-gen/package-docs/core.ts), full of illustrative example links.

@@ -326,7 +326,7 @@ on a commit with the same tree as the merged tip).
     files). The branch's last run is 2026-12-07T05:39Z; `e4b356233` merged
     2026-12-09T17:23Z. This is the third window with this pattern on this
     branch. `e4b356233` is the merge that turned the hourly full suite red
-    (`issues/bugs/2026-12-09-full-suite-red-canvas-brushes-e4b35623.md`),
+    (`issues/closed/bugs/2026-12-09-full-suite-red-canvas-brushes-e4b35623.md`),
     but that failure is in `bin/test/doc-lifecycle-check.test.ts`, which a
     walk cannot see.
   - `worktree-mirrors-cleanup` second merge (`6b418ddc7`, `lazy-component.tsx`,
@@ -388,6 +388,42 @@ eighth window. A landing counts as code when `touchesDeployedPath` in
   (`ChatComposerSection.tsx`), `0cbe8e4d9` (`TourCard/view.tsx`).
 - `worktree-sdk-update` accounts for 6 of the 13 misses. Schedules account
   for 9.
+
+No bug filed in this window is traced to an unwalked landing that a walk
+would have seen. The hourly full-suite run caught no regressions on `main`.
+
+## Evidence, tenth window (2026-12-23 review)
+
+Window 2026-12-16T22:26Z to 2026-12-23T22:37Z. The method is the same as the
+ninth window.
+
+- 54 first-parent landings; 27 code landings; 13 walked; 14 not walked. The
+  walked share is 48%. The ten recorded windows are 72%, 73%, 80%, 76%, 73%,
+  62%, 50%, 50%, 43%, 48%.
+- The smoke log has 17 runs in the window, on 11 branches. 1 is red: `restart`
+  on `worktree-claude-5-6-models` (`9fb9689f5`, 2026-12-21T21:26Z), because the
+  dev router was not running. The same commit was green at
+  2026-12-22T04:07Z, before its merge. It shows no app fault.
+- Schedule landings with no walk: 9.
+  - `worktree-sdk-update` 4 times (`cfc091f99`, `ae730c355`, `4413b678f`,
+    `5afc16ef3`), each `beebox/package.json` + `pnpm-lock.yaml`.
+  - `worktree-agent-changes` twice (`65dd18d54`, `e5d5bd8e9`,
+    `beebox/docs/box/agent-changes.md` only).
+  - `worktree-knip-sweep` once (`0bf3514e5`, 6 files in
+    `beebox/src/frontend`).
+  - `worktree-mirrors-sweep` once (`65cc9678b`, 3 files in
+    `beebox/src/core/transcription` and `beebox/src/shared`).
+  - `worktree-retrospective` once (`9af1f39dc`,
+    `beebox/src/dev/layout/check/cli/main.ts`).
+- Interactive merges with no walk: 2 of 15. `6d7f24cd1`
+  (`worktree-web-data-sources`, 58 deployed files) merged 2026-12-17; the
+  branch's last run is 2026-12-12. `a70940479`
+  (`worktree-dapple-update-dec20`, 215 deployed files, including `FigureView`)
+  has no run on its branch. Every interactive merge with deployed files from
+  2026-12-21 on was walked.
+- Direct commits on `main` with no walk: 3. `7298bea6a` (`bbx chat open`) and
+  `b1d73fda4` (chat catch-up and socket code) change the chat shell in
+  `beebox/src/frontend`. `0dd26ceb7` changes `beebox/src/core/capture`.
 
 No bug filed in this window is traced to an unwalked landing that a walk
 would have seen. The hourly full-suite run caught no regressions on `main`.

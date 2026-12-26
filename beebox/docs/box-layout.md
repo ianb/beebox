@@ -150,17 +150,6 @@ them out — `tmp-capture/` must not accumulate. Flow reference:
 `docs/implemented-plans/capture-mode.md`; agent duties:
 `node_modules/beebox/box-docs/card-capture-session.md`.
 
-A bulk file-upload batch (dozens of items / ~100 MB dropped at once — camera-roll
-batches, document folders) lands the same way, as a sibling `tmp-upload/`
-directory inside the target chat's context area: an `upload-batch` card + attach
-scope, delivered to chat as a first-class `<upload doc="..." files="N" bytes="..."
-failed="M">` message. The chat agent files each item out (destination card attach
-scope, or `_content/inbox/`) and deletes the card + attach dir once
-everything is placed — there is no terminal "filed" status, deletion *is* the
-completion signal, and `tmp-upload/` must not accumulate either. Plan:
-`docs/implemented-plans/bulk-file-upload.md`; agent duties:
-`node_modules/beebox/box-docs/card-upload-batch.md`.
-
 ## Marker and runtime files (root)
 
 | File | Purpose |
@@ -192,7 +181,7 @@ is state** — a card's directory determines its lifecycle stage. From
 | `_content/drive/` | Google Drive sync (spreadsheets as JSON, docs as markdown). |
 | `_content/calendar/` | `.ics` files for two-way Google Calendar sync. |
 | `_content/chat/` | Chat-thread cards, one directory per connector/thread (`_content/chat/<connector>/<slug>/`); web chat sessions live under `_content/chat/web/`. |
-| `_content/reviews/retro/` | Retrospective run reports (`<runId>.md`): what sessions were examined, what was observed, what belief edits were made. Written by `bbx retro scan`, finalized by the `process-retrospective` procedure. Committed — this is the boxholder's audit trail for retrospective learning. |
+| `_content/reviews/retro/` | Retrospective run reports (`<runId>.md`): what sessions were examined, what was observed, what belief edits were made. Written by `bbx engine retro scan`, finalized by the `process-retrospective` procedure. Committed — this is the boxholder's audit trail for retrospective learning. |
 | `_content/people/` | Person cards — referenced from briefings, useful for relationship-aware processing. |
 | `_content/places/` | Place cards — named locations (Home, Office) the box recognizes; `bbx location get` names the place the boxholder is in, `bbx location mark` stamps a place's coordinates. |
 
@@ -204,14 +193,14 @@ user content.
 | Directory | Purpose |
 |-----------|---------|
 | `_bookkeeping/jobs/` | Pending job cards for the reactor. Filename pattern: `<timestamp>.<type>.job.card`. |
-| `_bookkeeping/output/` | Outbound cards staged for delivery (push notifications, replies). Flushed by `bbx finalize`. |
+| `_bookkeeping/output/` | Outbound cards staged for delivery (push notifications, replies). Flushed by `bbx engine finalize`. |
 | `_bookkeeping/resources/` | Connector-synced external state that doesn't belong in the inbox. |
 | `_bookkeeping/questions/` | Open questions awaiting a user answer. |
 | `_bookkeeping/archive/done/` | Completed items archived after a successful pipeline run. |
 | `_bookkeeping/archive/failed/` | Items that errored and were moved out of the working set. |
 | `_bookkeeping/archive/processed/` | Items consumed by a procedure step (e.g., raw inputs after digestion). |
 | `_bookkeeping/trash/` | Soft-deleted items (`bbx rm` moves here, not to `/dev/null`). |
-| `_bookkeeping/usage/` | Usage tracking output — session manifest (`session-manifest.jsonl`) mapping agent sessions to tasks, read by `bbx usage`. |
+| `_bookkeeping/usage/` | Usage tracking output — session manifest (`session-manifest.jsonl`) mapping agent sessions to tasks, read by `bbx engine usage`. |
 | `_bookkeeping/procedure/runs/` | Procedure run state. A recent cache, not an archive — no-op runs never persist and `bbx procedure gc` deletes expired runs (git history retains everything). |
 | `_bookkeeping/connectors/` | Per-connector sync state (`<name>.state.json`) — machine-owned, split from `_config/connectors/` (which keeps `<name>.json` config and the gitignored `<name>.secret.json`). |
 
@@ -271,7 +260,8 @@ Generated and managed by beebox itself; not hand-edited. Most contents are gitig
 | `memory/` | The serve process's memory samples and threshold heap profiles, size-capped. See `docs/server/operations.md` (Memory probe). |
 | `box-growth-health.json` | Latest box file/directory/Git measurement, acknowledged size baseline, and explicit ongoing-rate expectations used by the growth health warning. Machine-written and schema-validated; use the dashboard actions instead of editing or deleting it. |
 | `scheduler.jsonl` | One JSONL line per scheduler tick. Records which scripts ran/skipped/errored. |
-| `usage.db` | Token-usage tracking database. |
+| `usage.db` | Token-usage and list-price cost database, rebuilt from the agents' own logs by `bbx engine usage`. |
+| `turns.jsonl` | One line per attempt to answer a chat message: times, tokens, model, list-price cost estimate, outcome. No message text. Written by `src/core/chat/session/run/turn-record.ts`. |
 | `chat-session-history.json`, `chat-session-id.json` | Active chat session state. |
 | `chat-sessions.json`, `chat-thread-sessions.json` | Left by the retired Telegram thread sessions; read only by the retrospective walker to attribute old transcripts. |
 | `chat-models/<sessionId>.json` | One chat's own model choice. Absent means the chat follows the box default (`docs/model-policy.md`). |

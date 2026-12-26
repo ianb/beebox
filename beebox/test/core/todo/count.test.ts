@@ -1,6 +1,6 @@
 // # The plate badge counts the boxholder's todos (`core/todo/count.ts`)
 //
-// `countOnPlateTodos` is the number behind the nav's plate badge. It counts open
+// `countPlateTodos(...).onPlate` is the number behind the nav's plate badge. It counts open
 // todos that are on the plate now — past `due`, or started, or undated — and
 // only the ones the boxholder owns. An `assigned="agent"` todo is the agent's
 // own follow-up: real work with a real owner, but not the person's, so it never
@@ -8,7 +8,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { countOnPlateTodos } from "../../../src/core/todo/count.js";
+import { countPlateTodos } from "../../../src/core/todo/count.js";
 import { runTodoQuery } from "../../../src/core/todo/query.js";
 import { isBoxholderTodo, TODO_AGENT } from "../../../src/shared/todo-model.js";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
@@ -53,7 +53,7 @@ Decide whether to keep the old kiln notes
 {% /todo %}
 `));
 
-  t.check(await countOnPlateTodos(box.root), 2);
+  t.check((await countPlateTodos(box.root)).onPlate, 2);
 
   // All three are still collected and still on the plate; the count is the only
   // thing that discriminates.
@@ -117,7 +117,7 @@ Re-check the frozen snapshot
 {% /todo %}
 `));
 
-  t.check(await countOnPlateTodos(box.root), 2);
+  t.check((await countPlateTodos(box.root)).onPlate, 2);
 
   // A boxholder todo past due does count, and reads as escalated:
 
@@ -125,7 +125,7 @@ Re-check the frozen snapshot
 {% todo due="2026-07-02" %}Renew the parking permit{% /todo %}
 `));
 
-  t.check(await countOnPlateTodos(box.root), 3);
+  t.check((await countPlateTodos(box.root)).onPlate, 3);
 
   // Ordering follows card path, so `Late.doc.card` precedes `Overdue.doc.card`:
 
@@ -177,7 +177,7 @@ Agent's own follow-up, escalated
 {% /todo %}
 `));
 
-  const badge = await countOnPlateTodos(scopeBox.root);
+  const badge = (await countPlateTodos(scopeBox.root)).onPlate;
   const plate = await runTodoQuery(scopeBox.root, {
     query: { here: "", params: { status: ["open", "done", "dropped", "parked"], scope: "boxholder" } },
     since: null,
@@ -212,7 +212,7 @@ void test("The badge counts what the boxholder owes.", async (t) => {
 {% todo assigned="user" %}Water the ferns{% /todo %}
 `));
 
-  t.check(await countOnPlateTodos(othersBox.root), 2);
+  t.check((await countPlateTodos(othersBox.root)).onPlate, 2);
 
   t.check((await collectTodos(othersBox.root)).todos.map((todo) => todo.assigned ?? null), [
     null,

@@ -433,7 +433,7 @@ the contract.
   | side | anchor |
   |---|---|
   | native payload | `ios-app/BeeBox/Models/NativeComposerContract.swift` — `NativeEmissionV3`, `NativeEmissionV2`, `NativeEmissionFile`, `NativeEmissionSelection`; `ios-app/BeeBox/Views/ChatWebView.swift` — `NativeChatEmission` |
-  | web parse | `src/frontend/src/components/chat/everywhere/InteractiveChat/native-emission.ts` — `parseNativeEmissionDetail`, `nativeEmissionFromDetail`; `src/frontend/src/components/chat/everywhere/InteractiveChat/use-native-bridge.ts` — `useNativeEmissionBridge`, `drainNativeEmissionQueue` |
+  | web parse | `src/frontend/src/components/chat/everywhere/InteractiveChat/native-emission.ts` — `parseNativeEmissionDetail`; `src/frontend/src/components/chat/everywhere/InteractiveChat/use-native-bridge.ts` — `useNativeEmissionBridge`, `drainNativeEmissionQueue` |
 - **Drift:** LOUD for V2 (a rejected receipt carries the validation reason); legacy coercion remains
   SILENT except when no usable text or image survives.
 
@@ -532,15 +532,8 @@ mint them independently; the ids are per-emission and per-kind.
   | web handle | `src/frontend/src/components/chat/everywhere/InteractiveChat/use-native-bridge.ts` — `useNativeLocationBridge`, `handleNativeLocationRequest` (→ `captureAndStore(boxSlug, Date.now())`), `postNativeLocationResult`, `drainNativeLocationQueue` |
 - **Drift:** request → SILENT→LOUD (15s native timeout); result → LOUD (status message shown).
 
-### 4.4 Narration state (web → native)
+### 4.4 Spoken keywords (each side detects its own, no wire)
 
-- **Wire shape:** `{ enabled: boolean }` on `beeboxNarrationState`.
-- **Semantics:** the web chat posts the current session's narration flag whenever it changes.
-  Native decodes it but no longer acts on it: narration once chose the HQ pass for native voice
-  sends, and every conversation voice send now gets that pass (§4.4a).
-- **Anchors:** web `use-native-bridge.ts` — `useNativeNarrationBridge`; native
-  `Views/ChatWebView.swift` — `receiveNarrationState`.
-- **Drift:** none observable — native ignores the value.
 - **Keyword detection is per-side, not bridged.** Each surface detects spoken keywords over its own
   transcript (`Services/SpeechKeywords.swift` natively; `lib/audio/speech-keywords.ts` +
   `input/voice-intent.ts` on web) and only the resulting tagged text crosses the bridge as ordinary
@@ -573,9 +566,9 @@ mint them independently; the ids are per-emission and per-kind.
   `hqService` with the thought, or its live transcript when the pass does not run. Web always posts
   `enabled: true`; current native ignores `enabled` and reads only `diarized`. Builds from before
   this change read `enabled` and so keep running HQ.
-- **Cost:** one HQ call per dictated minute when the box pass runs — about $0.006/min on `whisper`
-  or `whisper-llm`, $0.003/min on `whisper-llm-mini` (OpenAI list prices). The on-device pass
-  costs nothing.
+- **Cost:** one HQ call per dictated minute when the box pass runs — about $0.0045/min on
+  `gpt-transcribe` (the default; billed through OpenRouter, 2026-12-23), $0.006/min on `whisper`.
+  The on-device pass costs nothing.
 - **On-device HQ pass (iOS 26+):** the preparation first runs Apple's `SpeechTranscriber` over the
   recording (`Services/OnDeviceHqTranscriber.swift`). When it returns text, that is the HQ result:
   the emission carries `hqText:true`, `hqService:"apple-speech-transcriber"`, `diarized:false`,
@@ -793,7 +786,7 @@ The relay that lets a box agent retranscribe a message dictated in the **native*
 `docs/implemented-plans/ios-audio-retranscription.md`.
 
 - **Why it exists:** `bbx chat retranscribe --message <id>` is answered by whoever holds the
-  recording. Web tabs answer from an in-memory store keyed by emission id
+  recording. The box holds web recordings itself; a web tab relayed a request answers `{"none": true}`
   (`src/frontend/src/lib/audio/last-audio.ts`). A natively-dictated recording never enters the page,
   so without this relay the phone's recordings are unreachable and every such message answers
   `no-audio`.
@@ -823,10 +816,9 @@ The relay that lets a box agent retranscribe a message dictated in the **native*
   echoed `messageId` does not match the target is ignored without settling, so a phone holding a
   different recording cannot win. A `404` back to the phone is the ordinary multi-answerer outcome
   (another answer won, or the request timed out) and is not an error.
-- **Both answer.** In a native shell the tab relays AND answers from its own store: a recording made
-  by the *web* composer inside the same webview is legitimately the page's.
+- **Both answer.** In a native shell the tab relays the request AND answers `none` itself.
 - **Retention:** native keeps the last five recordings per box on disk, keyed by emission id
-  (`Storage/VoiceAudioRetentionStore.swift`) — the same bound as the web store (§8), but durable
+  (`Storage/VoiceAudioRetentionStore.swift`, bound in §8), durable
   across app relaunch and the WKWebView content-process reload. Unpairing a box drops its
   recordings.
 - **Anchors:**
@@ -1054,91 +1046,10 @@ See §1.3 (full request/response/errors).
   | box handler | `src/webapp/routes/chat/send-routes.ts`; `src/webapp/routes/chat/helpers.ts` — `sendBodySchema`, `validateImages` |
 - **Drift:** LOUD (400) / SILENT dedup.
 
-### 5.6 Bulk file-upload batch (`/api/bulk/...`)
+### 5.6 Bulk file-upload batch (removed)
 
-- **Direction:** native → box (also driven by the web overlay). The server contract is
-  uploader-agnostic and carries bearer auth like every other native call; there are now two
-  implementations of these rows — the web overlay and the iOS uploader
-  (`docs/plans/chat-photo-batch-upload.md`, the Track 3 that
-  `docs/implemented-plans/bulk-file-upload.md` §4 deferred). Neither may assume it is the only
-  client. Auth: cookie OR `Authorization: Bearer
-  <token>`, owner-scoped per session (same `authorizeCaptureSessionOwner` ownership as capture).
-- **Endpoints:**
-  - `POST /api/bulk/sessions` — create a batch. Req `{ targetSessionId: string /* required */,
-    items?: BulkItem[] }` where `BulkItem = { id: string, name: string, size?:
-    number, mimetype?: string }`. Res `{ sessionId, startedAt, capabilities: { acceptedUploadEncodings:
-    ["raw-body-v1"] } }`. A missing/empty `targetSessionId` is **400** (a batch with no chat to
-    deliver into is invalid at creation). The batch's context dir is derived **server-side** from
-    `targetSessionId` (via the session→directory history binding) — the client never supplies a box
-    path (a client-supplied dir would be a path-traversal vector), and any `contextDir` in the body is
-    ignored. Item id/name/mimetype are length-capped (512); a duplicate id in the request, or more
-    than 500 items, is **400**.
-  - `POST /api/bulk/sessions/:id/items` — append to the item registry. Req `{ items: BulkItem[] }`.
-    Res `{ registered: number }`. A duplicate id in the request, a new id colliding with one already
-    registered, or exceeding the 500-item registry cap is **400**. **409** once the session is sealed
-    (finalize froze the registry). Re-sending an existing id is idempotent.
-  - `POST /api/bulk/sessions/:id/items/:itemId/upload` — stream one item's bytes. `Content-Type:
-    application/octet-stream` (raw body, **streamed** to disk — never multipart); headers
-    `X-Upload-Filename` (required; the staged idempotency key), `X-Upload-Original-Name`,
-    `X-Upload-Mime-Type`, `X-Upload-Uploaded-At`. Res `{ success, filename, itemId, size, sha256 }`
-    (size + sha256 **server-computed** while streaming). An unregistered `itemId` is **400**; a byte
-    over the staging cap **413**; a same-filename/different-bytes retry **409**; a commit that races
-    finalize (session sealed under the lock, or an item unregistered under the lock) **409**; a second
-    concurrent stream for the same item, or more than 8 concurrent streams for the session, **409**
-    (retry shortly).
-  - `GET /api/bulk/sessions/:id` — resume/status: `{ sessionId, state, targetSessionId, registered:
-    BulkItem[], received: [{ itemId, name, size }] }`.
-  - `DELETE /api/bulk/sessions/:id` — cancel and discard the batch. Accepted only while the batch is
-    `open` (still uploading) or `failed:*` (dead, retryable); **409** once finalize has sealed it,
-    because the background worker owns it from then on and deleting the staging directory under that
-    worker makes it read `null` and silently return — no `<upload>` message, while the client that
-    already saw finalize succeed reports success. The state check and the delete run together under
-    the staging lock, so a cancel cannot race the seal. Uploaders must disable their cancel/close
-    affordances once finalize is in flight.
-  - `POST /api/bulk/sessions/:id/finalize` — seal + fire the background prepare→deliver worker. Req
-    `{ failedItems?: [{ id?, name, reason }], note?: string }`. Res `{ sessionId, staged: true }`.
-    **503** if the box has no chat runtime. Returns immediately; the batch lands an `upload-batch`
-    card under the chat's `tmp-upload/` (`_content/tmp-upload/` for a chat scoped to the whole box)
-    and an `<upload>` message is injected.
-    A HEIC item is stored as WebP, and the card's `received` entry names the `.webp` with
-    `mimetype: image/webp`.
-    **A 200 here means SEALED, not DELIVERED** — prepare→deliver runs in the background afterwards
-    and can still fail (`failed:prepare` / `failed:deliver`).
-    **The seal is the hand-off.** Before it, the uploader is the only thing that can recover the
-    batch, so a failed finalize means the uploader keeps the user's text and lets them retry. After
-    it, the box holds both the bytes and the `note`, and owns recovery: a batch that ends `failed:*`
-    sends the boxholder a `quiet` notification to the target chat at once (`markBulkPreparationFailed`),
-    and is surfaced to its chat agent by the sweep (`core/bulk-upload/sweep.ts`, `notifyStranded`) with
-    the introduction and the received/failed/registered counts, so the agent can tell the boxholder
-    and offer to place the files. An uploader therefore **MUST NOT** mount its own retry for a sealed
-    batch — two recovery paths for one batch is how it gets delivered twice — and MAY release its
-    local copies and the composer text once finalize returns 200.
-    Polling `GET /sessions/:id` after the seal is for UX only (reporting success promptly), not
-    correctness. Terminal reads: `delivered`, `delivering` (queued to a busy agent), or **404**
-    (staging is torn down only after delivery) all mean delivered; `failed:*` means the box could not
-    add the batch to the chat and will hand it to the agent. An uploader **MUST** show `failed:*` as a
-    failure, not as "still processing" — the person otherwise believes the upload worked — while still
-    mounting no retry of its own.
-    `note` is the batch's **introduction** — the uploader sends the composer text the user submitted
-    the files with, verbatim. **Read it at finalize time, not when the batch starts.** A large batch
-    takes minutes and the natural way to caption one is to pick the files and then write about them,
-    so an uploader that snapshots the composer up front can only ever carry text typed *before* the
-    picker opened — which is how the first prod run shipped with no note at all (2026-07-31). For the
-    same reason an uploader **must not lock its text surface while a batch uploads**; gate the send
-    action, not typing. It rides in the same atomic seal as `failedItems`, lands in the card's
-    `note` frontmatter, and renders as the first paragraph of the `<upload>` message body (above the
-    generated summary, separated by a blank line). Capped at 10,000 chars (**400** over); a
-    whitespace-only note is stored as absent, and a batch with no note produces an `<upload>` message
-    byte-identical to the pre-`note` form. **An uploader that has composer text MUST send it** —
-    without it every batch is "unintroduced" and the agent asks what the files are instead of filing
-    them (`src/schemas/upload-batch.tsx` duty 1).
-- **Anchors:**
-  | side | anchor |
-  |---|---|
-  | box handler | `src/webapp/routes/bulk-upload/register.ts` — `registerBulkUploadRoutes`; streaming write in `src/core/capture/staging-stream.ts` — `addFileStreamed` |
-  | native caller | `Services/BulkUploadAPI.swift` — request shaping; `Services/BulkUploadCoordinator.swift` — bounded queue (3 in flight), per-item retry, resume via `GET /sessions/:id` |
-- **Drift:** LOUD (400/409/413/404 all surface; incomplete uploads leave the item in the registry's
-  missing list, which finalize reports).
+`/api/bulk/...` was removed 2026-12-23. Photos past the inline limit are files on the message (§8).
+An iOS build from before that date gets a **404** when it starts a batch and keeps the text.
 
 ### 5.7 `POST /api/trpc/debugLog.submit` — native log forwarding
 
@@ -1488,9 +1399,7 @@ source; a shared URL is the doc's `sources` entry, and a clipping is a quoted
 `## Clipping` section of the body. An image is an image card in the attach
 scope; a recording is `recording.audio.card` there, which holds the
 transcript or transcription error. Its `via.channel` is `microphone` for an
-`apple-voice-recording` capture and the capture source otherwise. Reconciliation that finds a leftover
-`.memo.card` source (a box whose retire-memo migration has not run) fails with
-`migration-pending` (conflict) instead of treating the source as deleted. Source
+`apple-voice-recording` capture and the capture source otherwise. Source
 materialization (and its commit, in `_content/captures/`) precedes dispatch.
 Stored source refs are resolved through the shared containment helper and checked
 against the box's real path before source reads or transcription updates; an
@@ -1580,7 +1489,7 @@ query-param-driven — there is **no user-agent gating** anywhere.
 | `src/core/mobile/pairing.ts` (whole module) | device store, tokens | source of truth |
 
 - **`User-Agent: BeeBox-iOS/0.1`** is sent on every native HTTP call from the app: each request
-  shaped by `BoxRequest.apply` (`ChatAPI`, `CaptureAPI`, `BulkUploadAPI`, `LogForwarder`,
+  shaped by `BoxRequest.apply` (`ChatAPI`, `CaptureAPI`, `LogForwarder`,
   `PushRegistrar`, `QuickChatAPI`), `ChatAPI`'s directly built requests, and the pairing redeem.
   The share extension sends `BeeBox-iOS-Share/0.1`. The server never branches on either —
   informational / for logs only.
@@ -1613,7 +1522,6 @@ symbol; drift is LOUD or SILENT (§Drift legend).
 | B6 | Composer command acknowledgement | native→web | accepted `{version:1,id,accepted:true}` or rejected `{version:1,id,accepted:false,reason}` via `beeboxNativeComposerCommandAck`, queue + `beebox:native-composer-command-ack` event | `Models/NativeComposerContract.swift` · `NativeComposerCommandAcknowledgement`; `Views/ChatWebView.swift` · `deliverComposerCommandAcknowledgements` | `native-composer-command.ts` · `nativeComposerCommandAcknowledgementFromDetail`; `use-native-composer-commands.ts` | LOUD |
 | B11 | Speech control (barge-in) | native→web | V1 `{version:1,action:"stop"}` via `beeboxNativeSpeechCommand`, queue `beeboxNativeSpeechCommandQueue`, event `beebox:native-speech-command`; no ack — §4.5 `{playing:false}` reports the stop | `Models/NativeComposerContract.swift` · `NativeSpeechCommand`; `Services/SpeechDictation.swift` · `NativeVoiceTurnState`; `Views/ChatWebView.swift` · `deliverSpeechStopRequest` | `native-speech-command.ts` · `nativeSpeechCommandFromDetail`; `use-native-bridge.ts` · `useNativeSpeechCommandBridge` | SILENT-degraded (speech plays into an open mic) |
 | B10 | Last-audio request relay | web→native | V1 `{version:1,requestId,messageId,sessionId\|null}` via `beeboxLastAudioRequest`; answered by H6, not by an ack | `Models/NativeComposerContract.swift` · `NativeLastAudioRequest`; `Views/ChatWebView.swift` · `receiveLastAudioRequest`; `Views/RootView.swift` · `answerLastAudioRequest` | `native-last-audio-request.ts`; `lib/audio/last-audio.ts` · `fulfillLastAudioRequest` | QUIET (asleep phone is indistinguishable) |
-| B7 | Narration state | web→native | `{enabled}` via `beeboxNarrationState` | `Views/ChatWebView.swift` · `receiveNarrationState`; `Views/NativeComposerView.swift` · `sendKeywordIntent` | `use-native-bridge.ts` · `useNativeNarrationBridge` | fail-local |
 | B14 | HQ dictation state | web→native | `{enabled:true,diarized}` via `beeboxHqDictationState`; native reads only `diarized`, which keeps the HQ pass off the device | `Views/ChatWebView.swift` · `receiveHqDictationState`; `Views/NativeComposerView.swift` · `send`, `sendKeywordIntent`, `transcribeOnDevice` | `use-native-bridge.ts` · `useNativeHqDictationBridge` | fail-local |
 | B8 | Speech playback state | web→native | `{playing}` via `beeboxSpeechPlaybackState` | `Views/ChatWebView.swift` · `receiveSpeechPlaybackState`; `Views/NativeComposerView.swift` · `applyVoiceTurn` | `use-native-bridge.ts` · `useNativeSpeechPlaybackBridge` | fail-local |
 | B9 | Response generation state | web→native | `{active}` via `beeboxResponseState` | `Views/ChatWebView.swift` · `receiveResponseState`; `Services/NativeEarcons.swift` · `NativeEarconState` | `use-native-bridge.ts` · `useNativeResponseBridge` | fail-local |
@@ -1637,12 +1545,6 @@ symbol; drift is LOUD or SILENT (§Drift legend).
 | Q2 | Quick capture (§5.12) | native/extension→box | one complete multipart POST plus owner-scoped tRPC capabilities/list/detail/retry/choose/delete | `Storage/QuickCaptureStore.swift`; `Services/QuickCaptureAPI.swift`; `Services/QuickCaptureUploadCoordinator.swift`; `Intents/CaptureThoughtIntent.swift`; `Intents/VoiceNoteIntents.swift` | `shared/quick-capture.ts`; `routes/quick-capture/`; `trpc/routers/quick-capture.ts`; `core/quick-capture/` | LOUD; local source retained |
 | W3 | Box screen navigation (§3.5) | web→native | main-frame navigation to `<baseURL>/box`, cancelled by native | `Views/ChatWebView.swift` · `isBoxScreenURL`, `Coordinator.mainFramePolicy(for:)` | the `/<box>/box` route; the landmark menu's box row | SILENT-degraded |
 | M1 | Hub mobile-auth wall | box internal | full verification of bearer or `bbx_mobile` for the request's slug | — | `hub-server.ts` · `hasMobileAuth` → `core/mobile/request-auth.ts` · `verifyMobileRequest` | LOUD |
-| U1 | `POST /api/bulk/sessions` | native/web→box | req `{targetSessionId,items?}` (context dir derived server-side from `targetSessionId`); res `{sessionId,startedAt,capabilities}` | — (deferred) | `routes/bulk-upload.ts` · `registerBulkUploadRoutes` | LOUD (400 no target) |
-| U2 | `POST /api/bulk/sessions/:id/items` | native/web→box | req `{items:BulkItem[]}`; res `{registered}` | — (deferred) | `routes/bulk-upload.ts` | LOUD |
-| U3 | `POST /api/bulk/sessions/:id/items/:itemId/upload` | native/web→box | octet-stream body, `X-Upload-Filename` + `X-Upload-Original-Name`/`-Mime-Type`; res `{success,filename,itemId,size,sha256}` | — (deferred) | `routes/bulk-upload.ts`; `core/capture/staging-stream.ts` · `addFileStreamed` | LOUD (400/409/413) |
-| U4 | `GET /api/bulk/sessions/:id` | native/web→box | res `{sessionId,state,targetSessionId,registered,received}` | — (deferred) | `routes/bulk-upload.ts` | LOUD |
-| U5 | `DELETE /api/bulk/sessions/:id` | native/web→box | res `{success}` | — (deferred) | `routes/bulk-upload.ts` | LOUD |
-| U6 | `POST /api/bulk/sessions/:id/finalize` | native/web→box | req `{failedItems?}`; res `{sessionId,staged}` | — (deferred) | `routes/bulk-upload.ts`; `core/bulk-upload/worker.ts` · `prepareAndDeliverBulkBatch` | LOUD (503 no runtime) |
 
 ---
 
@@ -1688,16 +1590,14 @@ without the other is a contract break.
 - **Last-audio request V1** `{version,requestId,messageId,sessionId}` —
   `Models/NativeComposerContract.swift` · `NativeLastAudioRequest` ↔
   `native-last-audio-request.ts`. Its answer's multipart field names
-  (`file`,`recordedAt`,`text`,`messageId`,`sessionId`) are mirrored a THIRD time, by the web
-  answerer — `Services/ChatAPI.swift` · `multipartLastAudioBody` ↔
-  `lib/audio/last-audio.ts` · `fulfillLastAudioRequest` ↔ `routes/chat-last-audio-routes.ts`.
+  (`file`,`recordedAt`,`text`,`messageId`,`sessionId`) are read by the box —
+  `Services/ChatAPI.swift` · `multipartLastAudioBody` ↔ `routes/chat-last-audio-routes.ts`.
 - **Retained-recording record** `{emissionID,recordedAt,text,sessionID?}` — device-local, so it is
   not a wire shape, but `sessionID` and `text` both leave the device on the answer and must keep
   meaning what §4.9 says: the session dictated into, and the transcript the message committed with.
 - **Voice-recording retention bound** 5, and the answer's transcript cap 1500 characters —
   `Storage/VoiceAudioRetentionStore.swift` · `defaultCapacity` / `Services/ChatAPI.swift` ·
-  `maximumAnswerTextCharacters` ↔ `lib/audio/last-audio.ts` · `RETENTION_CAPACITY` /
-  `MAX_TEXT_CHARS` ↔ `routes/chat-last-audio-routes.ts` · `MAX_TEXT_HEADER_CHARS`.
+  `maximumAnswerTextCharacters` ↔ `routes/chat-last-audio-routes.ts` · `MAX_TEXT_HEADER_CHARS`.
 - **`debugLog.submit` wire keys** `{source?,entries:[{level,message,at?}]}`, `level` closed to
   `error|warn|log|info`, `source` slug `^[a-z][a-z0-9-]{0,15}$` (iOS always sends `"ios"`), `at` an
   offset datetime — `Services/LogForwarder.swift` ↔
@@ -1727,8 +1627,7 @@ without the other is a contract break.
   native-authored startup script in `Views/ChatWebView.swift` ↔ `use-native-bridge.ts` /
   `use-native-composer-commands.ts` / `native-control-scan.ts`.
 - **Script-message channel names** `beeboxSession` / `beeboxEmissionReceipt` /
-  `beeboxLocationResult` / `beeboxLocationState` / `beeboxNarrationState` /
-  `beeboxHqDictationState` /
+  `beeboxLocationResult` / `beeboxLocationState` / `beeboxHqDictationState` /
   `beeboxSpeechPlaybackState` / `beeboxResponseState` /
   `beeboxComposerCommand` / `beeboxLastAudioRequest` / `beeboxComposerBinding` /
   `beeboxCallState` —
@@ -1738,11 +1637,11 @@ without the other is a contract break.
   startup script in `Views/ChatWebView.swift` ↔ `native-post.ts` · `postNativeMessage` (with the
   legacy `webkit.messageHandlers` object-form fallback for pre-neutral shells).
 - **Upload limit** `50 * 1024 * 1024` bytes per file — `shared/chat-upload-limit.ts` ·
-  `CHAT_UPLOAD_MAX_BYTES` ↔ `Services/ChatAPI.swift` · `ChatUploadLimits.maximumFileBytes`. The web
-  composer stops 16 KB short of it, because nginx's `client_max_body_size 50m` counts the multipart
-  framing too.
+  `CHAT_UPLOAD_MAX_BYTES`. Both composers stop 16 KB short of it (`CHAT_UPLOAD_CLIENT_MAX_BYTES` ↔
+  `Services/ChatAPI.swift` · `ChatUploadLimits.maximumFileBytes`), because nginx's
+  `client_max_body_size 50m` counts the multipart framing too.
 - **Inline photo limit** `3` — `components/chat/file-routing.ts` · `INLINE_PHOTO_LIMIT` /
-  `routeAddedFiles` ↔ the iOS composer's mirrored constant. **The most photos that may ride
+  `routeAddedFiles` ↔ `Models/InlinePhotoLimit.swift` · `InlinePhotoLimit`. **The most photos that may ride
   inline (base64) in one chat message.**
 
   Routing chooses how each file is **represented in the message the user is writing** — never
@@ -1765,7 +1664,10 @@ without the other is a contract break.
   A file's token goes in the moment it is picked, before its bytes move, so the user keeps writing
   around it; the surface shows the upload's progress and offers a retry on failure. **A send waits
   until no upload is in flight**, and refuses (leaving everything in place to retry) if one failed
-  — a token that references a path never written is worse than a delayed send. When the photos
+  — a token that references a path never written is worse than a delayed send. On iOS one check
+  (`ComposerSendBlocker`) answers for a tapped and a spoken send, and also waits for a picked
+  photo or file that is still being read and has no token yet. The iOS composer uploads a draft's file again when its upload
+  is over 6 days old, because the box deletes an unsent draft's files after 7. When the photos
   don't fit, the *whole* selection takes the upload representation rather than scattering one act
   across two.
 
@@ -1782,14 +1684,6 @@ without the other is a contract break.
   surface that raises or ignores it reintroduces the bug. A surface that applies it to *files*, or
   spends a photo slot on one, makes "attach a couple of documents" impossible — the regression
   `issues/closed/bugs/2026-09-06-add-files-cannot-attach-a-couple-of-files-inline.md` reports.
-
-  A surface that instead hands a selection to the **bulk-upload batch** (§5.6) — as the native
-  composer still does for a camera roll — MUST send the composer text as that batch's `note`,
-  and folds the composer's already-inline photos into it so one act keeps one destination.
-
-  An uploader that routes a selection this way MUST send the composer text as the batch's `note`
-  (§5.6) — otherwise the batch is unintroduced and the agent asks what the files are instead of
-  filing them.
 
 ---
 
@@ -1909,8 +1803,6 @@ beebox/src/webapp/routes/pairing.ts
 beebox/src/webapp/routes/chat/audio-routes.ts
 beebox/src/webapp/routes/chat/last-audio-routes.ts
 beebox/src/webapp/routes/chat/uploads.ts
-beebox/src/webapp/routes/bulk-upload/register.ts
-beebox/src/core/capture/staging-stream.ts
 beebox/src/webapp/trpc/routers/debug-log.ts
 beebox/src/webapp/trpc/routers/quick-chat.ts
 beebox/src/core/chat/routing/quick-chat-record.ts

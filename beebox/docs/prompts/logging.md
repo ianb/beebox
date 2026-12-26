@@ -4,7 +4,7 @@ Capturing the full API traffic of an agent run, and confirming which generated d
 
 ## What it is
 
-When agents run in a beebox (via `bbx wakeup`, `bbx reactor`, procedures, etc.), you can capture the full API traffic — including system prompts, instruction-file (`AGENTS.md`) content, and all context that Claude Code sends to the API.
+When agents run in a beebox (via `bbx engine wakeup`, `bbx engine reactor`, procedures, etc.), you can capture the full API traffic — including system prompts, instruction-file (`AGENTS.md`) content, and all context that Claude Code sends to the API.
 
 This is useful for:
 - Verifying that generated documentation (`agent-guide.md`, card rules) is actually loaded
@@ -17,12 +17,12 @@ Set `BBX_LOG_PROMPTS=1` before running any agent command:
 
 ```bash
 # For a single command
-BBX_LOG_PROMPTS=1 bbx wakeup
+BBX_LOG_PROMPTS=1 bbx engine wakeup
 
 # Or export for a whole session
 export BBX_LOG_PROMPTS=1
-bbx wakeup
-bbx reactor
+bbx engine wakeup
+bbx engine reactor
 ```
 
 Logs are written to `.beebox/logs/<session-id>.log` (gitignored).
@@ -134,7 +134,7 @@ agent reads one through a file tool whose call already names the path.
 
 ```bash
 # Run an agent with logging
-BBX_LOG_PROMPTS=1 bbx wakeup
+BBX_LOG_PROMPTS=1 bbx engine wakeup
 
 # Check which generated docs made it into the prompt
 LATEST=$(ls -t .beebox/logs/*.log | head -1)

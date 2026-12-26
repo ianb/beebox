@@ -9,6 +9,7 @@
 
 import type { AgentEngine } from "../../box/config.js";
 import type { ChatBackend } from "../../../services/claude-chat/core.js";
+import type { ContextReport } from "./context-size.js";
 
 /** A chat run's pre-start step, given the box root; see `ChatSessionOptions.bootstrap`. */
 export type ChatBootstrap = (boxRoot: string) => Promise<void>;
@@ -44,7 +45,7 @@ export interface ChatSessionOptions {
   /** Called once when the SDK assigns a new session ID. Used for per-session bookkeeping. */
   onSessionIdAssigned?: (sessionId: string) => Promise<void> | void;
   /**
-   * Initial chat-feature flags for this session (e.g. `{ narration: "on" }`).
+   * Initial chat-feature flags for this session (e.g. `{ prose: "off" }`).
    * Used by landmark seeding: when a chat is opened from a landmark that
    * declares feature defaults, those defaults seed the session. The values
    * land in the in-memory feature map immediately so the first user message's
@@ -83,6 +84,13 @@ export interface ChatSessionOptions {
    * module does not import the docs generator; absent means no step.
    */
   bootstrap?: ChatBootstrap | undefined;
+  /** A model call, or a compaction, left the model holding this much of the chat. */
+  onContext?: ((sessionId: string, report: ContextReport) => void) | undefined;
+  /**
+   * Awaited before a run resumes this engine session. Ends whatever else has the
+   * session open and settles when its process has exited. Must not reject.
+   */
+  releaseSession?: ((sessionId: string) => Promise<void>) | undefined;
   /**
    * If true, forward `stream_event` partial-assistant messages from the
    * SDK out through the `message` event. Off by default — turn on when

@@ -127,14 +127,6 @@ interface TailItemsInput {
 }
 
 /**
- * Build the interleaved data array: settled items, then the tail (pending
- * voice messages, capture bubbles, the streaming turn). Pure given its inputs.
- */
-export function buildDataItems(opts: SettledItemsInput & Omit<TailItemsInput, "groupCount">): DataItem[] {
-  return [...buildSettledItems(opts), ...buildTailItems({ ...opts, groupCount: opts.groups.length })];
-}
-
-/**
  * The settled items: groups + chronological markers, with `<ack>` tags hung
  * off the preceding user message and assistant groups with no visible content
  * (or a no-response-only ack) suppressed. Built apart from the tail so a

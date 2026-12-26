@@ -19,7 +19,7 @@ The reactor is the main orchestration loop that turns pending job cards into com
   │     │  d. Agent processing (batch)             │ │
   │     │  e. Count processed among those sent     │ │
   │     └──────────────────────────────────────────┘ │
-  │  3. bbx finalize (flush outbound)                 │
+  │  3. bbx engine finalize (flush outbound)                 │
   │  4. Release lock                                 │
   │  5. Optionally poll (sleep → recurse)            │
   └─────────────────────────────────────────────────┘
@@ -57,13 +57,13 @@ Low-priority jobs come after every normal one, so while normal work fills every 
    ```
 2. **Discovery:** `findJobCards()` scans the directory, extracts priority and connector, and sorts normal-priority first.
 3. **Processing:** The agent does the work, commits changes, and calls `bbx finish <path>` to delete the job file.
-4. **Finalize:** After all cycles, `bbx finalize` flushes any outbound cards created during processing.
+4. **Finalize:** After all cycles, `bbx engine finalize` flushes any outbound cards created during processing.
 
 ## Connector Filter
 
-`runReactor` accepts a `connectorFilter` option. When set, jobs whose `connector:` frontmatter field does not match are skipped — left in `_bookkeeping/jobs/` for a later run that does match them. This is how `bbx wakeup --connector X` keeps a partial sync from draining unrelated work: the gmail tick processes only `connector: gmail` jobs, even if calendar or other jobs are also pending.
+`runReactor` accepts a `connectorFilter` option. When set, jobs whose `connector:` frontmatter field does not match are skipped — left in `_bookkeeping/jobs/` for a later run that does match them. This is how `bbx engine wakeup --connector X` keeps a partial sync from draining unrelated work: the gmail tick processes only `connector: gmail` jobs, even if calendar or other jobs are also pending.
 
-Jobs with no `connector` (question follow-ups, contains backfill, full-wakeup and scan intake) match no filter, so they only run when the reactor is invoked with no filter (a full `bbx wakeup`, or `bbx reactor` directly). Every scheduled wakeup is scoped, so the scheduler pass's job check starts the full wakeup: when an unscoped normal-priority job is committed and due and no wakeup is running, it starts one with `--max-cycles 3` (`src/core/schedule/job-check/core.ts`; [scheduler](../../../docs/scheduler.md#the-job-check)). Low-priority unscoped jobs ride along with any full wakeup.
+Jobs with no `connector` (question follow-ups, contains backfill, full-wakeup and scan intake) match no filter, so they only run when the reactor is invoked with no filter (a full `bbx engine wakeup`, or `bbx engine reactor` directly). Every scheduled wakeup is scoped, so the scheduler pass's job check starts the full wakeup: when an unscoped normal-priority job is committed and due and no wakeup is running, it starts one with `--max-cycles 3` (`src/core/schedule/job-check/core.ts`; [scheduler](../../../docs/scheduler.md#the-job-check)). Low-priority unscoped jobs ride along with any full wakeup.
 
 ## Prompt Construction
 
@@ -91,9 +91,9 @@ With `--poll N`, the reactor sleeps N seconds after completing a cycle, then rec
 
 After each agent invocation, `ensureAgentCommitted()` checks whether the agent left uncommitted changes. If so, it first asks the agent to commit (giving it a chance to write a meaningful message), then falls back to a generic commit if that doesn't work. This prevents half-finished work from being lost if the agent runs out of turns or hits an error.
 
-## Subprocess Calls (bbx wakeup, bbx finalize)
+## Subprocess Calls (bbx wakeup, bbx engine finalize)
 
-Sync and finalize are delegated to `bbx wakeup` and `bbx finalize` as subprocesses rather than calling the functions directly. This ensures they run with the same CLI setup (config loading, connector registration) that manual invocation gets. Their stdout/stderr is streamed to the reactor's log callback.
+Sync and finalize are delegated to `bbx engine wakeup` and `bbx engine finalize` as subprocesses rather than calling the functions directly. This ensures they run with the same CLI setup (config loading, connector registration) that manual invocation gets. Their stdout/stderr is streamed to the reactor's log callback.
 
 On boxes with no connectors configured (like test boxes), both commands gracefully no-op.
 
@@ -105,6 +105,6 @@ On boxes with no connectors configured (like test boxes), both commands graceful
 
 - **Finalize runs unconditionally** after all cycles, even if no outbound items were created. This is cheap (just scans `box/output/`) but could be skipped if no agent work happened.
 
-- **Job priority** is limited to "normal" and "low". The `--skip-low-priority` flag lets scheduled runs skip low-priority jobs (e.g., digest summaries) while still processing urgent items — `bbx wakeup` always sets it, so an idle box doesn't spend an agent turn every tick on optional filler. Skipping is bounded: a low-priority job pending longer than 24h earns a cycle of its own (oldest first, at most five per cycle), because "may wait" must not mean "may wait forever". Age comes from the job filename's timestamp prefix; see `discoverStage` in `cycle.ts`.
+- **Job priority** is limited to "normal" and "low". The `--skip-low-priority` flag lets scheduled runs skip low-priority jobs (e.g., digest summaries) while still processing urgent items — `bbx engine wakeup` always sets it, so an idle box doesn't spend an agent turn every tick on optional filler. Skipping is bounded: a low-priority job pending longer than 24h earns a cycle of its own (oldest first, at most five per cycle), because "may wait" must not mean "may wait forever". Age comes from the job filename's timestamp prefix; see `discoverStage` in `cycle.ts`.
 
 - **Error handling** is optimistic — a failed agent invocation doesn't prevent subsequent jobs from being processed in the next cycle.

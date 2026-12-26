@@ -2,7 +2,7 @@ import Foundation
 
 /// The one place a request to a paired box is authenticated.
 ///
-/// `ChatAPI`, `CaptureAPI`, `BulkUploadAPI`, and `LogForwarder` all talk to the
+/// `ChatAPI`, `CaptureAPI`, and `LogForwarder` all talk to the
 /// same box over the same credential; before this existed the shaping was
 /// copied three times and had already drifted (chat sent only the bearer
 /// token). The `User-Agent` is informational — the box never gates on it — so

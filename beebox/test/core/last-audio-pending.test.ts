@@ -601,7 +601,7 @@ void test("A tab that doesn't hold the requested recording answers {none:true} �
   const res = await longPoll;
   t.check(
     { answer: answer.body, status: res.statusCode, body: JSON.parse(res.payload) },
-    { answer: { ok: true }, status: 404, body: { error: "no-audio", message: "No recording is cached for this message — it was typed, or its audio predates the chat tab's current load. This is about this one message, not the box: other messages in this conversation may still have audio, so try again on a later one rather than giving up." } },
+    { answer: { ok: true }, status: 404, body: { error: "no-audio", message: "No recording is cached for this message — it was typed, or its audio is no longer kept. This is about this one message, not the box: other messages in this conversation may still have audio, so try again on a later one rather than giving up." } },
   );
 });
 

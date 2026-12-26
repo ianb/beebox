@@ -72,7 +72,7 @@ export interface TodoReduction {
  * the person's words — `escalated` reads "Overdue" like its date chip, and
  * `quiet` reads "Later" like the todo page's headline and the start chip.
  */
-const PLATE_GROUPS: ReadonlyArray<{ state: TodoPlateState; label: string }> = [
+export const PLATE_GROUPS: ReadonlyArray<{ state: TodoPlateState; label: string }> = [
   { state: "escalated", label: "Overdue" },
   { state: "on-plate", label: "Now" },
   { state: "quiet", label: "Later" },

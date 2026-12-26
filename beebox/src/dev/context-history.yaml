@@ -2734,6 +2734,13 @@ test1:
       peak: 43879
       added: 9858
       turns: 9
+    - date: 2026-12-23T20:36:49.107Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 34742
+      peak: 41772
+      added: 7030
+      turns: 7
   how-schedules-work:
     - date: 2026-07-03T11:01:45.769Z
       boxCommit: 70e60ead52f851e6f3ad6217a7afe438b367a069
@@ -3189,6 +3196,13 @@ test1:
       repoCommit: 798b6e39b02b944ea7e38fc5ba28ccb0b16fc3b7
       initial: 41993
       peak: 41993
+      added: 0
+      turns: 2
+    - date: 2026-12-23T20:35:21.409Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 45903
+      peak: 45903
       added: 0
       turns: 2
   ack-purpose:
@@ -5496,6 +5510,20 @@ test1:
       peak: 42041
       added: 0
       turns: 2
+    - date: 2026-12-23T19:19:05.233Z
+      boxCommit: 15e3b70a7fa07c096e2c131ab13f9957fc5bdaf8
+      repoCommit: f30ee32f5b22e1e164b1e4cda6da0a2dc92a7021
+      initial: 46107
+      peak: 46107
+      added: 0
+      turns: 2
+    - date: 2026-12-23T19:46:56.920Z
+      boxCommit: 15e3b70a7fa07c096e2c131ab13f9957fc5bdaf8
+      repoCommit: db29d9bc76f0eaaeae634a35d3513b5eea3dea6e
+      initial: 46102
+      peak: 46102
+      added: 0
+      turns: 2
   views-write-conflict-safe:
     - date: 2026-07-03T12:10:11.783Z
       boxCommit: ace0632a8b2fad06e6e6bd1d312197b3b19c6ff0
@@ -6200,43 +6228,6 @@ test1:
       peak: 43791
       added: 1773
       turns: 5
-  upload-message-meaning:
-    - date: 2026-07-28T02:56:27.422Z
-      boxCommit: 20a70b9b38318115af6245e9cc169b21abebd849
-      repoCommit: 08fbb0ecc36217e65b66dff5d75fb9c1135abdb7
-      initial: 47130
-      peak: 50110
-      added: 2980
-      turns: 5
-    - date: 2026-10-22T21:55:41.478Z
-      boxCommit: d56d16d7a8cebec1d03d1cff0474c6c5cf95790d
-      repoCommit: 798b6e39b02b944ea7e38fc5ba28ccb0b16fc3b7
-      initial: 42087
-      peak: 43850
-      added: 1763
-      turns: 4
-  upload-batch-found-outside-chat:
-    - date: 2026-07-28T02:56:27.422Z
-      boxCommit: 20a70b9b38318115af6245e9cc169b21abebd849
-      repoCommit: 08fbb0ecc36217e65b66dff5d75fb9c1135abdb7
-      initial: 41230
-      peak: 48138
-      added: 6908
-      turns: 18
-    - date: 2026-07-28T02:58:20.503Z
-      boxCommit: 136d0659efe256618a3e2d5ec8971819c30a7e84
-      repoCommit: 08fbb0ecc36217e65b66dff5d75fb9c1135abdb7
-      initial: 41247
-      peak: 45106
-      added: 3859
-      turns: 7
-    - date: 2026-10-22T21:53:52.895Z
-      boxCommit: d56d16d7a8cebec1d03d1cff0474c6c5cf95790d
-      repoCommit: 798b6e39b02b944ea7e38fc5ba28ccb0b16fc3b7
-      initial: 31887
-      peak: 34353
-      added: 2466
-      turns: 6
   todo-annotation-tag-shape:
     - date: 2026-07-29T04:34:08.445Z
       boxCommit: b0f09282bdabf3c5583adf1b587809796e96bc1b
@@ -6851,21 +6842,6 @@ test1:
       peak: 56224
       added: 22114
       turns: 22
-  upload-message-introduced:
-    - date: 2026-07-30T20:24:50.707Z
-      boxCommit: 7a93ade503509020467f1e57edb103550fd8c981
-      repoCommit: 3d074d26bf38e3f9670723bdcd3964e6ef8c7750
-      initial: 48663
-      peak: 51655
-      added: 2992
-      turns: 6
-    - date: 2026-10-22T21:54:57.112Z
-      boxCommit: d56d16d7a8cebec1d03d1cff0474c6c5cf95790d
-      repoCommit: 798b6e39b02b944ea7e38fc5ba28ccb0b16fc3b7
-      initial: 42094
-      peak: 45597
-      added: 3503
-      turns: 7
   links-always-box-root:
     - date: 2026-07-30T21:33:25.480Z
       boxCommit: b150ef2b4d5d5e6ca5496ae79be38f142e6f820f
@@ -7386,6 +7362,20 @@ test1:
       repoCommit: 798b6e39b02b944ea7e38fc5ba28ccb0b16fc3b7
       initial: 42076
       peak: 42076
+      added: 0
+      turns: 2
+    - date: 2026-12-23T19:19:30.729Z
+      boxCommit: 15e3b70a7fa07c096e2c131ab13f9957fc5bdaf8
+      repoCommit: f30ee32f5b22e1e164b1e4cda6da0a2dc92a7021
+      initial: 46142
+      peak: 46142
+      added: 0
+      turns: 2
+    - date: 2026-12-23T19:47:15.527Z
+      boxCommit: 15e3b70a7fa07c096e2c131ab13f9957fc5bdaf8
+      repoCommit: db29d9bc76f0eaaeae634a35d3513b5eea3dea6e
+      initial: 46137
+      peak: 46137
       added: 0
       turns: 2
   secrets-provisioning:
@@ -8489,6 +8479,20 @@ test1:
       peak: 33396
       added: 1549
       turns: 7
+    - date: 2026-12-23T20:36:28.140Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 34824
+      peak: 35878
+      added: 1054
+      turns: 5
+    - date: 2026-12-23T20:47:15.622Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 34784
+      peak: 36549
+      added: 1765
+      turns: 7
   bbx-surface-engine-boundary:
     - date: 2026-09-16T19:44:08.326Z
       boxCommit: fc77dfbe8ba8c44fae0845b7e1ee9a64d3e0c318
@@ -8511,6 +8515,13 @@ test1:
       peak: 32985
       added: 1160
       turns: 7
+    - date: 2026-12-23T20:36:08.869Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 34762
+      peak: 44435
+      added: 9673
+      turns: 11
   todo-agent-own-followup:
     - date: 2026-09-17T14:59:08.842Z
       boxCommit: 9d3e7295d082ce2d5c66096c20be33312dd6ed1e
@@ -9212,6 +9223,13 @@ test1:
       peak: 34646
       added: 2768
       turns: 4
+    - date: 2026-12-23T20:35:36.976Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 34810
+      peak: 38366
+      added: 3556
+      turns: 5
   tricks-auto-commit:
     - date: 2026-09-26T19:08:01.952Z
       boxCommit: d99129b7c2461457fb988775dc54d31c8380bbb2
@@ -10050,6 +10068,13 @@ test1:
       peak: 42078
       added: 0
       turns: 2
+    - date: 2026-12-23T20:34:40.077Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 45983
+      peak: 45983
+      added: 0
+      turns: 1
   checkpoint-tag-meanings:
     - date: 2026-10-06T22:30:53.214Z
       boxCommit: bd72fa97648b17f6b0888d530e3eb31af7d7c400
@@ -12883,6 +12908,169 @@ test1:
       peak: 37391
       added: 2572
       turns: 5
+  chat-diarize-when:
+    - date: 2026-12-23T19:17:11.177Z
+      boxCommit: 15e3b70a7fa07c096e2c131ab13f9957fc5bdaf8
+      repoCommit: f30ee32f5b22e1e164b1e4cda6da0a2dc92a7021
+      initial: 46122
+      peak: 46122
+      added: 0
+      turns: 2
+    - date: 2026-12-23T19:18:43.666Z
+      boxCommit: 15e3b70a7fa07c096e2c131ab13f9957fc5bdaf8
+      repoCommit: f30ee32f5b22e1e164b1e4cda6da0a2dc92a7021
+      initial: 46082
+      peak: 46082
+      added: 0
+      turns: 2
+    - date: 2026-12-23T19:46:41.830Z
+      boxCommit: 15e3b70a7fa07c096e2c131ab13f9957fc5bdaf8
+      repoCommit: db29d9bc76f0eaaeae634a35d3513b5eea3dea6e
+      initial: 46077
+      peak: 46077
+      added: 0
+      turns: 2
+  voice-ramble-gets-ack:
+    - date: 2026-12-23T20:33:03.298Z
+      boxCommit: d4b2d79e17eb1827ba96f5e165a9ddea89e9afe8
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 45984
+      peak: 47744
+      added: 1760
+      turns: 4
+    - date: 2026-12-23T20:45:20.058Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 46065
+      peak: 47726
+      added: 1661
+      turns: 4
+    - date: 2026-12-23T20:46:15.945Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 46065
+      peak: 47642
+      added: 1577
+      turns: 5
+  voice-ramble-captures-silently:
+    - date: 2026-12-23T20:33:31.425Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 46003
+      peak: 48511
+      added: 2508
+      turns: 8
+    - date: 2026-12-23T20:45:07.250Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 46084
+      peak: 48959
+      added: 2875
+      turns: 8
+    - date: 2026-12-23T20:46:01.913Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 46084
+      peak: 49004
+      added: 2920
+      turns: 8
+    - date: 2026-12-23T20:48:23.957Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 46098
+      peak: 48602
+      added: 2504
+      turns: 7
+  voice-question-in-ramble:
+    - date: 2026-12-23T20:33:39.587Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 46012
+      peak: 46012
+      added: 0
+      turns: 2
+    - date: 2026-12-23T20:46:28.360Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 46093
+      peak: 46093
+      added: 0
+      turns: 2
+  voice-thinking-through-gets-a-reply:
+    - date: 2026-12-23T20:33:55.313Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 45991
+      peak: 47971
+      added: 1980
+      turns: 4
+    - date: 2026-12-23T20:34:10.932Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 45975
+      peak: 47695
+      added: 1720
+      turns: 5
+    - date: 2026-12-23T20:44:41.226Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 46112
+      peak: 47927
+      added: 1815
+      turns: 4
+    - date: 2026-12-23T20:45:38.550Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 46072
+      peak: 47885
+      added: 1813
+      turns: 5
+  voice-just-listen-holds:
+    - date: 2026-12-23T20:34:28.040Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 46050
+      peak: 47753
+      added: 1703
+      turns: 4
+    - date: 2026-12-23T20:46:45.976Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 46131
+      peak: 48184
+      added: 2053
+      turns: 4
+  checkpoint-question-stays-quiet:
+    - date: 2026-12-23T20:34:34.267Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 45993
+      peak: 45993
+      added: 0
+      turns: 1
+    - date: 2026-12-23T20:46:50.771Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 46074
+      peak: 46074
+      added: 0
+      turns: 2
+  dictation-self-correction-cleanup:
+    - date: 2026-12-23T20:34:59.573Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 45981
+      peak: 50323
+      added: 4342
+      turns: 8
+  dictated-note-uses-quote-tag:
+    - date: 2026-12-23T20:35:12.559Z
+      boxCommit: 10dcf1d5da0cbb9d790c5cf6eafb9a8c891477bc
+      repoCommit: 5d37a1c6a3340ff5b6c53e240beb8779344c9c5b
+      initial: 46024
+      peak: 46601
+      added: 577
+      turns: 4
 content:
   search-query-phrasing:
     - date: 2026-07-11T02:31:07.204Z

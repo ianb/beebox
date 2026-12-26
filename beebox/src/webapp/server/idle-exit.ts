@@ -33,11 +33,13 @@ export interface IdleSignals {
   liveRuns: number;
   /** Unfired chat schedules on disk, overdue ones included: they fire from this process. */
   pendingSchedules: number;
+  /** A large chat went quiet within the hour and may still be condensed, which happens after 50 minutes. */
+  condenseWaiting: boolean;
 }
 
 export type IdleDecision =
   | { exit: true }
-  | { exit: false; keptBy: "recent-activity" | "in-flight" | "open-sockets" | "live-runs" | "pending-schedules" };
+  | { exit: false; keptBy: "recent-activity" | "in-flight" | "open-sockets" | "live-runs" | "pending-schedules" | "condense-waiting" };
 
 /** The one rule. Exported so a test can drive it without a server or a clock. */
 export function decideIdle(signals: IdleSignals, clock: { now: number; idleMs: number }): IdleDecision {
@@ -45,6 +47,7 @@ export function decideIdle(signals: IdleSignals, clock: { now: number; idleMs: n
   if (signals.openSockets > 0) return { exit: false, keptBy: "open-sockets" };
   if (signals.liveRuns > 0) return { exit: false, keptBy: "live-runs" };
   if (signals.pendingSchedules > 0) return { exit: false, keptBy: "pending-schedules" };
+  if (signals.condenseWaiting) return { exit: false, keptBy: "condense-waiting" };
   if (clock.now - signals.lastActivityAt < clock.idleMs) return { exit: false, keptBy: "recent-activity" };
   return { exit: true };
 }
@@ -90,12 +93,14 @@ export class ActivityLedger {
   signals(): IdleSignals {
     let liveRuns = (localBackupCommandActive() ? 1 : 0) + liveWakeups();
     let pendingSchedules = 0;
+    let condenseWaiting = false;
     for (const box of this.boxes) {
       const runtime = getChatRuntime(box.boxRoot);
+      condenseWaiting ||= runtime?.registry.condenser.hasWork() ?? false;
       if (runtime) liveRuns += runtime.registry.snapshotAll().filter((session) => session.running || session.busy).length;
       pendingSchedules += loadChatSchedules({ boxRoot: box.boxRoot }).length;
     }
-    return { lastActivityAt: this.lastActivityAt, inFlight: this.inFlight, openSockets: this.openSockets, liveRuns, pendingSchedules };
+    return { lastActivityAt: this.lastActivityAt, inFlight: this.inFlight, openSockets: this.openSockets, liveRuns, pendingSchedules, condenseWaiting };
   }
 }
 

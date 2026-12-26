@@ -50,7 +50,7 @@ import {
 } from "./deploy-status-lib.js";
 import { renderText } from "./deploy-status-render.js";
 import { errnoCode } from "../beebox/src/shared/error-guards.js";
-import { pidAlive } from "../beebox/src/hub/child-process-utils.js";
+import { pidAlive } from "../beebox/src/hub/supervisor/child-process-utils.js";
 import { gitOrNull } from "./lib/git.js";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "..");

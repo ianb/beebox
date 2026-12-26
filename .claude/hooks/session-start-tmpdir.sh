@@ -11,4 +11,4 @@ set -u
 before="${TMPDIR:-}"
 dev_tmp_export || exit 0
 [[ "${TMPDIR:-}" != "$before" ]] || exit 0
-printf 'export BBX_OS_TMPDIR=%q TMPDIR=%q TMP=%q TEMP=%q\n' "$BBX_OS_TMPDIR" "$TMPDIR" "$TMP" "$TEMP" >> "$CLAUDE_ENV_FILE"
+printf 'export TMPDIR=%q TMP=%q TEMP=%q\n' "$TMPDIR" "$TMP" "$TEMP" >> "$CLAUDE_ENV_FILE"

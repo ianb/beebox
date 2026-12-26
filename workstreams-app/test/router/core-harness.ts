@@ -277,7 +277,7 @@ export interface Harness {
   cleanup(): Promise<void>;
 }
 
-export async function makeHarness(options?: { devNoHub?: boolean; boxes?: string[]; testBoxes?: string[]; maxWorkHoldMs?: number }): Promise<Harness> {
+export async function makeHarness(options?: { boxes?: string[]; testBoxes?: string[]; maxWorkHoldMs?: number }): Promise<Harness> {
   const hubConfigs: Harness["hubConfigs"] = [];
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "router-core-test-"));
   const clock = new FakeClock();
@@ -359,10 +359,6 @@ export async function makeHarness(options?: { devNoHub?: boolean; boxes?: string
       logStreams.push(stream);
       return stream;
     },
-    // Current-layout candidates always "exist" so tests exercise the same
-    // spawn args as production's normal (non-fallback) path; backend-entry
-    // resolution itself is unit-tested in backend-entry.test.ts.
-    pathExists: () => Promise.resolve(true),
     sourceToken: () => Promise.resolve(sourceToken.value),
     workHold: (backendPort, probeKey) => {
       workHoldCalls.push({ backendPort, probeKey });
@@ -377,7 +373,6 @@ export async function makeHarness(options?: { devNoHub?: boolean; boxes?: string
     killGraceMs: 2_000,
     logDir: path.join(tmp, "logs"),
     browseDir: path.join(tmp, "browse"),
-    devNoHub: options?.devNoHub === true,
     routerPid: 4242,
     appOrigin: "http://localhost:3210",
     log: (m) => {

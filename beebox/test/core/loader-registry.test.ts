@@ -2,16 +2,12 @@
 //
 // Produces `FileSummary` values for files. A card's summary belongs to its card
 // type: the registry builds the standard base and hands it to the schema's
-// `summarize` hook. Non-card files go through path loaders registered here.
+// `summarize` hook. Non-card files keep the base summary.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import {
-  registerPathLoader,
-  resetLoaderRegistry,
-  summarize,
-} from "../../src/core/loader-registry.js";
-import { summaryText, type FileLoader } from "../../src/core/file-summary.js";
+import { summarize } from "../../src/core/loader-registry.js";
+import { summaryText } from "../../src/core/file-summary.js";
 import { cardSchema, body, type CardSchema } from "../../src/cards/schema.js";
 import { z } from "zod";
 
@@ -26,7 +22,6 @@ const NO_SCHEMAS = new Map<string, CardSchema>();
 //
 // A file with no card type gets the filename, cleaned up.
 void test("A file with no card type gets the filename, cleaned up.", async (t) => {
-  resetLoaderRegistry();
   t.check(summarize({ path: "_content/inbox/Meeting_Notes.doc.card" }, NO_SCHEMAS), {
     path: "_content/inbox/Meeting_Notes.doc.card",
     title: "Meeting Notes",
@@ -94,7 +89,6 @@ void test("A file with no card type gets the filename, cleaned up.", async (t) =
 
 // ## A card type with no `summarize` gets the base
 void test("A card type with no `summarize` gets the base", async (t) => {
-  resetLoaderRegistry();
   const PlainSchema = cardSchema("plain", { fields: { note: z.string() } });
   const s = summarize(
     { path: "_content/notes/Old_Name.plain.card", type: "plain", fields: { type: "plain", note: "hi", title: "New Name" } },
@@ -111,7 +105,6 @@ void test("A card type with no `summarize` gets the base", async (t) => {
 //
 // The common case. The type keeps the standard title and adds a second line.
 void test("The common case.", async (t) => {
-  resetLoaderRegistry();
   const TaskSchema = cardSchema("task", {
     fields: { state: z.enum(["open", "done"]), owner: z.string().optional() },
     summarize: (card, base) => ({ ...base, detail: card.owner === undefined ? card.state : `${card.state} · ${card.owner}` }),
@@ -143,7 +136,6 @@ void test("The common case.", async (t) => {
 // A type whose title is not its filename replaces it, and hands its list
 // component a typed payload.
 void test("A type whose title is not its filename replaces it, and hands its list compon...", async (t) => {
-  resetLoaderRegistry();
   interface QuoteAttrs { length: number }
   const QuoteSchema = cardSchema("quote", {
     fields: { said: z.string(), body: body(z.string()) },
@@ -185,7 +177,6 @@ void test("A type whose title is not its filename replaces it, and hands its lis
 // The fields are checked against the schema before the hook is called, and a bag
 // that fails keeps the base summary.
 void test("A summarize hook is typed as receiving this type's validated fields, and it i...", async (t) => {
-  resetLoaderRegistry();
   const calls: string[] = [];
   const ImageSchema = cardSchema("image", {
     fields: { status: z.enum(["draft", "published"]) },
@@ -233,7 +224,6 @@ void test("A summarize hook is typed as receiving this type's validated fields, 
 
 // ## A `summarize` that throws is a bug in that schema, not a lost row
 void test("A `summarize` that throws is a bug in that schema, not a lost row", async (t) => {
-  resetLoaderRegistry();
   const BadSchema = cardSchema("bad", {
     fields: { n: z.number() },
     summarize: () => { throw new Error("schema author's bug"); },
@@ -252,7 +242,6 @@ void test("A `summarize` that throws is a bug in that schema, not a lost row", a
 //
 // A blank title renders a blank row; the base title always says something.
 void test("A blank title renders a blank row; the base title always says something.", async (t) => {
-  resetLoaderRegistry();
   const EmptySchema = cardSchema("empty", {
     fields: { n: z.number() },
     summarize: (_card, base) => ({ ...base, title: "   ", detail: "still here" }),
@@ -266,33 +255,6 @@ void test("A blank title renders a blank row; the base title always says somethi
   });
 });
 
-// ## Path loaders still answer for non-card files
-//
-// Cards never reach these — their type's schema answers for them.
-void test("Cards never reach these — their type's schema answers for them.", async (t) => {
-  resetLoaderRegistry();
-  registerPathLoader<Record<string, never>>(
-    (p: string) => p.endsWith(".md"),
-    (raw) => ({ path: raw.path, title: `md:${raw.path}`, attrs: {} }),
-  );
-  t.check(summarize({ path: "store/notes/todo.md" }, NO_SCHEMAS), { path: "store/notes/todo.md", title: "md:store/notes/todo.md", attrs: {} });
-
-  // A path loader's own title wins over the filename — it computed it on purpose.
-  // Two matching loaders is a registration mistake: the first wins, loudly.
-
-  const warnings: string[] = [];
-  const original = console.warn;
-  console.warn = (msg: string) => { warnings.push(msg); };
-  const second: FileLoader<Record<string, never>> = (raw) => ({ path: raw.path, title: "second", attrs: {} });
-  registerPathLoader((p: string) => p.endsWith(".md"), second);
-  const s = summarize({ path: "store/notes/todo.md" }, NO_SCHEMAS);
-  console.warn = original;
-  t.check([s, warnings], [
-    { path: "store/notes/todo.md", title: "md:store/notes/todo.md", attrs: {} },
-    ['Path loader collision for "store/notes/todo.md": 2 matches; using first registered'],
-  ]);
-});
-
 // ## A landmark is listed under its place's name
 //
 // A landmark card stands for its place, so its summary title is the
@@ -300,13 +262,6 @@ void test("Cards never reach these — their type's schema answers for them.", a
 // workspace tab above the place page agrees with them. A landmark with no label
 // keeps its filename.
 void test("A landmark card stands for its place, so its summary title is the navigation....", async (t) => {
-  t.teardown(async () => {
-    try {
-      resetLoaderRegistry();
-    } catch (error) {
-      t.error(error);
-    }
-  });
   const { LandmarkSchema } = await import("../../src/schemas/landmark.js");
   const landmarks = schemaMap(LandmarkSchema);
   t.check([

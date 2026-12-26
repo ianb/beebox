@@ -38,11 +38,9 @@ const samples = {
   "open-card-request": { requestId: "req-3", session: "s1", target: "Lesson.doc.card#intro", expiresAt: TS },
   "trigger-changed": { sessionId: "s1" },
   "card-created": { path: "Voice.doc.card", template: "doc", timestamp: TS, audioPath: "attach/a.webm" },
-  "command-complete": { command: "wakeup", success: true, timestamp: TS },
   "question-answered": { path: "Q.question.card", answer: "yes", selectedId: "opt-1", timestamp: TS },
   "question-dismissed": { path: "Q.question.card", timestamp: TS },
   "question-expired": { path: "Q.question.card", timestamp: TS },
-  "cards-changed": { source: "gmail" },
   "chat-user-message": { sessionId: "s1", message: "hi", user: { email: "a@example.com", name: "Rosa" }, timestamp: TS, messageId: "m1", hadImages: true },
   "chat-user-message-undelivered": { sessionId: "s1", messageId: "m1", timestamp: TS },
   "chat-user-message-discarded": { sessionId: "s1", messageId: "m1", timestamp: TS },
@@ -130,13 +128,13 @@ void test("readSince(afterId) answers \"what have I missed\", which needs a curs
   });
   const box2 = await makeTmpBox();
   const bus2 = createEventBus(box2.root);
-  for (const source of ["a", "b", "c", "d"]) bus2.emit("cards-changed", { source });
+  for (const sessionId of ["a", "b", "c", "d"]) bus2.emit("chat-session-assigned", { sessionId });
   bus2.emit("chat-complete", { sessionId: "s-1", timestamp: TS });
 
-  t.check(bus2.readRecent({ event: "cards-changed", limit: 3 }), [
-    { id: 2, event: "cards-changed", data: { source: "b" }, createdAt },
-    { id: 3, event: "cards-changed", data: { source: "c" }, createdAt },
-    { id: 4, event: "cards-changed", data: { source: "d" }, createdAt },
+  t.check(bus2.readRecent({ event: "chat-session-assigned", limit: 3 }), [
+    { id: 2, event: "chat-session-assigned", data: { sessionId: "b" }, createdAt },
+    { id: 3, event: "chat-session-assigned", data: { sessionId: "c" }, createdAt },
+    { id: 4, event: "chat-session-assigned", data: { sessionId: "d" }, createdAt },
   ]);
 
   // It answers about one type only — a busier neighboring event stream cannot
@@ -167,16 +165,16 @@ void test("Emit one valid row, then hand-write three broken ones directly into S
   });
   const box = await makeTmpBox();
   const bus = createEventBus(box.root);
-  bus.emit("cards-changed", { source: "gmail" });
+  bus.emit("chat-session-assigned", { sessionId: "gmail" });
 
   const dbPath = join(box.root, ".beebox/events.db");
   const raw = new DatabaseSync(dbPath);
   const ins = raw.prepare("INSERT INTO events (event, data) VALUES (?, ?)");
   ins.run("card-created", JSON.stringify({ path: 123 }));   // schema mismatch
-  ins.run("cards-changed", "{not json");                     // syntax-level failure
+  ins.run("chat-session-assigned", "{not json");                     // syntax-level failure
   ins.run("mystery-event", JSON.stringify({ x: 1 }));        // unknown event name
   // SQLite stores a BLOB in a TEXT column; node:sqlite reads it back as bytes.
-  raw.exec("INSERT INTO events (event, data) VALUES ('cards-changed', x'ff')");
+  raw.exec("INSERT INTO events (event, data) VALUES ('chat-session-assigned', x'ff')");
   raw.close();
 
   const warnings = consoleLines(t, "warn");
@@ -210,16 +208,16 @@ void test("Emit one valid row, then hand-write three broken ones directly into S
     "message": "Invalid input: expected string, received undefined"
   }
 ] (count=1). ${surfaced}`,
-    str`[EventBus] Row id=3 event="cards-changed" failed read validation: JSON parse failed: SyntaxError: ${any(String)} (count=2). ${surfaced}`,
+    str`[EventBus] Row id=3 event="chat-session-assigned" failed read validation: JSON parse failed: SyntaxError: ${any(String)} (count=2). ${surfaced}`,
     `[EventBus] Row id=4 event="mystery-event" failed read validation: unknown event name "mystery-event" (count=3). ${surfaced}`,
-    `[EventBus] Row id=5 event="cards-changed" failed read validation: a stored column is not text (count=4). ${surfaced}`,
+    `[EventBus] Row id=5 event="chat-session-assigned" failed read validation: a stored column is not text (count=4). ${surfaced}`,
   ]);
   t.check(rows, [
-    { id: 1, event: "cards-changed", data: { source: "gmail" }, createdAt },
+    { id: 1, event: "chat-session-assigned", data: { sessionId: "gmail" }, createdAt },
     { id: 2, event: "unknown", data: { originalEvent: "card-created", raw: { path: 123 }, error: any(String) }, createdAt },
-    { id: 3, event: "unknown", data: { originalEvent: "cards-changed", raw: "{not json", error: any(String).startsWith("JSON parse failed: SyntaxError") }, createdAt },
+    { id: 3, event: "unknown", data: { originalEvent: "chat-session-assigned", raw: "{not json", error: any(String).startsWith("JSON parse failed: SyntaxError") }, createdAt },
     { id: 4, event: "unknown", data: { originalEvent: "mystery-event", raw: { x: 1 }, error: 'unknown event name "mystery-event"' }, createdAt },
-    { id: 5, event: "unknown", data: { originalEvent: "cards-changed", raw: "x'ff'", error: "a stored column is not text" }, createdAt },
+    { id: 5, event: "unknown", data: { originalEvent: "chat-session-assigned", raw: "x'ff'", error: "a stored column is not text" }, createdAt },
   ]);
 
   // The valid sibling keeps its real payload; a sentinel carries the original event
@@ -243,11 +241,11 @@ void test("Persist two rows, then simulate a deploy that bumped the schema gener
   });
   const box = await makeTmpBox();
   const bus1 = createEventBus(box.root);
-  bus1.emit("cards-changed", { source: "a" });
-  bus1.emit("cards-changed", { source: "b" });
+  bus1.emit("chat-session-assigned", { sessionId: "a" });
+  bus1.emit("chat-session-assigned", { sessionId: "b" });
   t.check(bus1.readSince(0), [
-    { id: 1, event: "cards-changed", data: { source: "a" }, createdAt },
-    { id: 2, event: "cards-changed", data: { source: "b" }, createdAt },
+    { id: 1, event: "chat-session-assigned", data: { sessionId: "a" }, createdAt },
+    { id: 2, event: "chat-session-assigned", data: { sessionId: "b" }, createdAt },
   ]);
 
   bus1.close();
@@ -280,7 +278,7 @@ void test("Two engine checkouts can serve one box. When the stored generation is
   const box = await makeTmpBox();
   const dbPath = join(box.root, ".beebox/events.db");
   const bus1 = createEventBus(box.root);
-  bus1.emit("cards-changed", { source: "a" });
+  bus1.emit("chat-session-assigned", { sessionId: "a" });
   bus1.close();
 
   const raw = new DatabaseSync(dbPath);
@@ -303,7 +301,7 @@ void test("Two engine checkouts can serve one box. When the stored generation is
   const after = new DatabaseSync(dbPath, { readOnly: true });
   t.check(after.prepare("SELECT schema_generation AS gen FROM event_meta").all(), [{ gen: EVENT_SCHEMA_GENERATION + 1 }]);
   t.check(after.prepare("SELECT id, event, data FROM events").all(), [
-    { id: 1, event: "cards-changed", data: JSON.stringify({ source: "a" }) },
+    { id: 1, event: "chat-session-assigned", data: JSON.stringify({ sessionId: "a" }) },
   ]);
   after.close();
 });
@@ -324,12 +322,12 @@ void test("The read-only check passes, and a second open replays what the first 
   // No events.db yet: nothing to refuse.
   assertEventSchemaNotNewer(box.root);
   const bus1 = createEventBus(box.root);
-  bus1.emit("cards-changed", { source: "a" });
+  bus1.emit("chat-session-assigned", { sessionId: "a" });
   bus1.close();
 
   assertEventSchemaNotNewer(box.root);
   const bus2 = createEventBus(box.root);
-  t.check(bus2.readSince(0), [{ id: 1, event: "cards-changed", data: { source: "a" }, createdAt }]);
+  t.check(bus2.readSince(0), [{ id: 1, event: "chat-session-assigned", data: { sessionId: "a" }, createdAt }]);
 });
 
 // ## A legacy DB (no meta row) drops its pre-generation rows on first open
@@ -351,7 +349,7 @@ void test("A box upgraded from before generation stamping has an events table fu
   await box.write(".beebox/.keep", "");
   const legacy = new DatabaseSync(join(legacyPath, "events.db"));
   legacy.exec("CREATE TABLE events (id INTEGER PRIMARY KEY AUTOINCREMENT, event TEXT NOT NULL, data TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')))");
-  legacy.prepare("INSERT INTO events (event, data) VALUES (?, ?)").run("cards-changed", JSON.stringify({ source: "old" }));
+  legacy.prepare("INSERT INTO events (event, data) VALUES (?, ?)").run("chat-session-assigned", JSON.stringify({ sessionId: "old" }));
   legacy.close();
 
   const warnings = consoleLines(t, "warn");

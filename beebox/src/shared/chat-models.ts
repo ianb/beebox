@@ -28,8 +28,8 @@ export const ADDED_MODEL_LABEL_MAX = 60;
 const OPENROUTER_ID = /^[\d._a-z-]+\/[\d._a-z-]+(?::[\d._a-z-]+)?$/;
 
 /**
- * True for an id shaped like an OpenRouter model. No first-party, Codex, or
- * GLM id contains a slash, so the slash alone identifies the provider;
+ * True for an id shaped like an OpenRouter model. No first-party or Codex
+ * id contains a slash, so the slash alone identifies the provider;
  * `providerOf` applies the same rule, and this stricter form validates input.
  */
 export function isOpenRouterModelId(model: string): boolean {
@@ -49,10 +49,6 @@ const OPTIONS: Record<ChatAgentEngine, readonly ChatModelOption[]> = {
     { label: "Default (Opus)", model: null },
     { label: "Fable 5.2", model: MODEL_ID.fable },
     { label: "Opus 5.6", model: MODEL_ID.opus },
-    // GLM rides the claude engine via Z.ai's Anthropic-compatible endpoint;
-    // a box without a granted `glm` key fails the turn with the setup refusal.
-    { label: "GLM 5.3", model: MODEL_ID.glm },
-    { label: "GLM 5.3 Flash", model: MODEL_ID.glmFlash },
     { label: "Sonnet 5.6", model: MODEL_ID.sonnet },
     { label: "Haiku 5.5", model: MODEL_ID.haiku },
   ],

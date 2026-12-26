@@ -9,7 +9,7 @@ the shape of a day. Terms are in [the glossary](concepts/glossary.md).
 
 **Overnight and morning.** The engine is idle until something happens. A
 **wakeup** is one full sync-and-process pass, started by a schedule or by
-hand: it preprocesses new inbox items, runs housekeeping, runs
+hand: it runs housekeeping, runs
 **connectors** (the code that syncs an external service such as Gmail or
 Calendar into the box), creates job cards for what arrived, hands those jobs
 to the agent, and pushes the box's git history to your remote if you

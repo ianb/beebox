@@ -31,7 +31,7 @@ was applied. Not merged. A follow-on on the same branch adds commenting with
 dictation to the page: [exhibit comments](exhibit-comments.md).
 
 **Issues addressed:** none filed directly. Related, not addressed:
-[orphaned comment namespaces after a cull](../../../issues/features/2026-08-22-orphaned-comment-namespaces-after-a-cull.md)
+[orphaned comment namespaces after a cull](../../../issues/closed/features/2026-08-22-orphaned-comment-namespaces-after-a-cull.md)
 cites the exhibits store's orphan report as precedent; it is untouched here.
 Searched `issues/` for `exhibit`, `ask queue`, `disposition`: the only hits on
 the ask mechanism are closed

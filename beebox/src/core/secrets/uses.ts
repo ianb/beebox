@@ -25,11 +25,9 @@
  * description. A separate list of declared reasons existed until 2026-12-18
  * and was removed (`plan:secrets-add-grant`, Track D): nothing read it.
  *
- * Keyed like the probe and format registries — exact name, or a `family/`
- * prefix for per-box instances — through the shared `name-match.ts` lookup.
+ * Keyed by exact store name, like the probe and format registries.
  */
 
-import { lookupByName } from "./name-match.js";
 
 /**
  * What the engine's readers spend each secret on. Every entry is checkable
@@ -37,9 +35,6 @@ import { lookupByName } from "./name-match.js";
  * has no built-in reasons rather than a guessed one.
  */
 const builtinUses: Record<string, string[]> = {
-  glm: [
-    "agent turns on GLM models — chat, reactor jobs, and procedure steps (the Claude engine via Z.ai's endpoint)",
-  ],
   mistral: [
     "audio transcription (Voxtral — recordings and live chat dictation)",
     "Mistral API calls from box views, through the server-side adapter",
@@ -55,7 +50,6 @@ const builtinUses: Record<string, string[]> = {
   ],
   gemini: [
     "answering questions about a voice recording (`bbx chat ask-about-audio`)",
-    "describing scanned images, when scan import is set to the Gemini vision backend",
     "speech generation for chat, when the box's TTS backend is set to Gemini",
     "the Gemini Transcribe high-quality transcription pass, when the box's HQ service is set to it",
   ],
@@ -80,7 +74,7 @@ const builtinUses: Record<string, string[]> = {
     "chat and agent turns on OpenRouter models the owner added in admin (never without that step) — the full conversation, sent to hosts your OpenRouter privacy settings allow",
     "choosing a conversation for Quick chat with TypeSafe Jev",
     "embeddings for semantic and hybrid card search, when the box has no OpenAI key",
-    "answering questions about recordings, and describing scanned images when the Gemini scan backend is selected, when the box has no Gemini key",
+    "answering questions about recordings, when the box has no Gemini key",
     "the Whisper high-quality transcription pass, when the box has no OpenAI key",
     "the MAI-Transcribe high-quality transcription pass, which is reachable no other way",
     "OpenRouter API calls from box views, through the server-side adapter",
@@ -103,9 +97,7 @@ export interface SecretUses {
 
 /**
  * Every name the engine has a built-in reason for — the closed list the guide
- * registry must cover, and the one the add form offers. Family prefixes
- * (a name ending in `/`) are included; callers that want typeable names filter on
- * the trailing slash.
+ * registry must cover, and the one the add form offers.
  */
 export function builtinSecretNames(): string[] {
   return Object.keys(builtinUses);
@@ -113,7 +105,7 @@ export function builtinSecretNames(): string[] {
 
 /** The built-in reasons for a name, or an empty list. */
 export function builtinSecretUses(name: string): string[] {
-  return lookupByName(builtinUses, name)?.entry ?? [];
+  return builtinUses[name] ?? [];
 }
 
 /** Everything known about what one secret is spent on. */

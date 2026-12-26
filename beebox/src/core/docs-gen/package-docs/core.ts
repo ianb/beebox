@@ -31,7 +31,7 @@ import { cardSchemas } from "../../../schemas.js";
 import { getBuiltinTemplates } from "../../../templates-registry.js";
 import { generateViewsDoc } from "../../views/doc/core.js";
 import { generateChatVoiceDoc } from "../../chat/voice-doc.js";
-import { generateNarrationModeDoc } from "./narration-mode-doc.js";
+import { generateDictationDoc } from "./dictation-doc.js";
 import { generateReducingInstructionFileDoc } from "./reducing-instruction-file-doc.js";
 import { generateMigrationRepairDoc } from "../../migration-repair-policy.js";
 import { generatePythonToolsDoc } from "./python-tools-doc.js";
@@ -74,7 +74,7 @@ const STATIC_DOCS: readonly StaticDoc[] = [
   { filename: "procedures.md", readWhen: "Writing or modifying a procedure card, or debugging a procedure run.", generate: generateProcedureGuide },
   { filename: "triage.md", readWhen: "Working the intake → triage → handle pipeline, deciding where an inbox item belongs, or telling a reactor job from a triaged item.", generate: generateTriageGuide },
   { filename: "chat-voice.md", readWhen: "Adjusting how a spoken chat reply is delivered (voice, pacing, emphasis), or speaking as a named role in a chat reply, typed or spoken (`<persona>`).", generate: generateChatVoiceDoc },
-  { filename: "narration-mode.md", readWhen: "The chat snapshot reports narration=\"on\" — the user is dictating, not chatting.", generate: generateNarrationModeDoc },
+  { filename: "dictation.md", readWhen: "Before writing down what someone dictated: keeping their words, self-corrections, mishears, and the tags that end a voice message.", generate: generateDictationDoc },
   { filename: "reducing-instruction-file.md", readWhen: "The box's AGENTS.md is flagged as too large.", generate: generateReducingInstructionFileDoc },
   { filename: "python-tools.md", readWhen: "Reaching for a box-specific Python CLI.", generate: generatePythonToolsDoc },
   { filename: "dapple.md", readWhen: "Writing a dapple figure: one complete figure, the run loop, and an index of the topic files (`dapple-<topic>.md`) for the contract, input, styles, text, layout, symbols, regions, sound, motion, brushes, effects and lighting.", generate: generateDappleDoc },

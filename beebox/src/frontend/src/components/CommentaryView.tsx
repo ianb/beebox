@@ -2,8 +2,8 @@
  * CommentaryView — renderer for a `commentary` card opened on its own.
  *
  * Commentary is **attach-only**: it lives in a host card's `.attach/` scope and
- * its bare `{% source %}` anchors target the containing card (an extfile /
- * webpage / doc), which surfaces the remarks inline (see `AttachedCommentary`).
+ * its bare `{% source %}` anchors target the containing card (a webpage
+ * or doc), which surfaces the remarks inline (see `AttachedCommentary`).
  * Opened directly, a commentary card shows its remarks body plus any
  * captured-page metadata header; a source chip falls back to opening the frozen
  * snapshot (when the card carries one) at the quote — there is no live target

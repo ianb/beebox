@@ -6,7 +6,7 @@
  * analysis; the chat agent working the parent capture card fills in
  * description/OCR/rotation/document metadata itself (via subagents reading
  * the image file) as part of annotating that capture. `bbx scan-import` runs
- * its own Gemini analysis at import time instead, so its image cards can
+ * its own vision analysis at import time instead, so its image cards can
  * arrive with a `description` already.
  *
  * Layout: `photo-001.image.card` next to `photo-001.attach/photo-001.jpg`.
@@ -169,7 +169,7 @@ job: OCR any text and write a description via a subagent that reads
 the actual image file (don't infer content from the transcript
 alone), then fill in the fields above.
 For an image dropped by \`bbx scan-import\`, analysis already ran
-(Gemini) at import time — treat those fields as authoritative unless
+(a vision pass) at import time — treat those fields as authoritative unless
 something looks wrong. An image with no \`description:\` has not
 been analyzed yet.`,
   // What the image LOOKS like is its title; the attached file travels as

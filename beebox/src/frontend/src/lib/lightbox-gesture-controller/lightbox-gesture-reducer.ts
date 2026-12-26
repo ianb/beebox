@@ -22,7 +22,7 @@ import {
   type Point,
   type PointerSample,
 } from "../lightbox-gesture-math.js";
-import { initialGestureState, type GestureAction, type GestureEvent, type GestureResult, type GestureState, type TrackedPointer } from "./lightbox-gesture-types.js";
+import { type GestureAction, type GestureEvent, type GestureResult, type GestureState, type TrackedPointer } from "./lightbox-gesture-types.js";
 
 export {
   initialGestureState,
@@ -292,7 +292,5 @@ export function reduceGesture(state: GestureState, event: GestureEvent): Gesture
         : result(state, []);
     case "click":
       return onClick(state, event);
-    case "reset":
-      return result(initialGestureState, [{ type: "cancelSpring" }]);
   }
 }

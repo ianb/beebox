@@ -15,7 +15,7 @@ import { spawnSync } from "node:child_process";
 import { makeTmpBox } from "../helpers/test-helpers.js";
 import { runUnignore } from "../../src/core/attachments-gitignore.js";
 import type { CommandContext } from "../../src/core/command-runner.js";
-import { assetGitignorePatterns } from "../../src/lib/asset-extensions.js";
+import { assetGitignorePatterns } from "../helpers/legacy-ignore-block.js";
 import { appendFile } from "node:fs/promises";
 import { join } from "node:path";
 

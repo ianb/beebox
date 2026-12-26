@@ -4,7 +4,6 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { parseInventoryCardState } from "../../src/lib/inventory-card-state.js";
 import { adminArrivalKey, adminArrivalReceipt, adminArrivalViewState, adminTabViewState, clearAdminArrivalState, parseAdminCardState, shouldAcknowledgeAdminArrival, shouldConsumeAdminArrival } from "../../src/lib/admin-card-state.js";
-import { boxRouteSurface } from "../../src/lib/box-route-layout.js";
 import { captureModeForRequest } from "../../src/lib/capture-intent.js";
 
 void test("line 10", async (t) => {
@@ -115,17 +114,6 @@ void test("A hidden retained Admin card and an in-flight status request cannot c
   t.check(shouldConsumeAdminArrival({ arrival, visible: true, loading: false, alreadyProcessed: key !== null }), false);
 
   t.check(shouldAcknowledgeAdminArrival({ arrival, visible: true, loading: false }), true);
-});
-
-// Dev fixtures are the only box paths classified outside product runtime.
-void test("Dev fixtures are the only box paths classified outside product runtime.", async (t) => {
-  t.check([boxRouteSurface("/dev/speech"), boxRouteSurface("/dev/capture-mode"), boxRouteSurface("/dev/theme-studio"), boxRouteSurface("/views/_config/interface/admin.card"), boxRouteSurface("/unknown")], [
-    "dev-harness",
-    "dev-harness",
-    "dev-harness",
-    "product",
-    "product",
-  ]);
 });
 
 // A later capture request reopens a retained chat runtime; absence of a request

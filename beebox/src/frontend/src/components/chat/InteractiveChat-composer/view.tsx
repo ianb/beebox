@@ -196,7 +196,7 @@ export function ChatInputArea({
   onKeyboard, onVoice, onStopForEdit, editStatus, onVoiceSegmentSend,
   voicePaused, onUnpause, hideMobile,
   onPaste, onDrop, onAddFiles, addFiles, onEnterCapture, captureEnabled, captureDisabledReason,
-  narrationEnabled, includeControlIds, label,
+  includeControlIds, label,
 }: ComposerRowProps & {
   textareaRef: React.RefObject<HTMLTextAreaElement>;
   handleKeyDown: (e: React.KeyboardEvent) => void;
@@ -215,7 +215,6 @@ export function ChatInputArea({
   captureEnabled: boolean;
   /** When set, the capture affordance renders disabled with this tooltip (X1). */
   captureDisabledReason?: string | undefined;
-  narrationEnabled: boolean;
   /** Omit authored addresses when rendered repeatedly in a development gallery. */
   includeControlIds?: boolean;
   /** The landmark's name; a gallery showing several composers names each one. */
@@ -276,7 +275,7 @@ export function ChatInputArea({
               {captureDisabledReason !== undefined ? `Capture… (${captureDisabledReason.toLowerCase()})` : "Capture…"}
             </MenuItem>
           ) : null}
-          {/* One file entry: where the files land (inline vs. bulk batch) is
+          {/* One file entry: how the files travel (inline or uploaded) is
               decided by `file-routing.ts`, not by the user picking a menu item
               (issues/closed/features/2026-08-03-attach-vs-upload-menu-confusing.md). */}
           <MenuItem id={hasControlIds ? "bbx-composer-add-files" : undefined} onClick={onAddFiles}>Add files…</MenuItem>
@@ -343,7 +342,6 @@ export function ChatInputArea({
         <VoiceToggleButton
           voicePaused={voicePaused}
           isTranscribing={isTranscribing}
-          narrationEnabled={narrationEnabled}
           onStopForEdit={onStopForEdit}
           onUnpause={onUnpause}
           onVoice={onVoice}

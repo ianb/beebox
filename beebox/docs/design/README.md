@@ -20,7 +20,7 @@ code doesn't fill yet — don't read it as description.
 - [`representation.md`](representation.md) — the anchor principle: the representation mirrors the shape of the idea (Engelbart); strict validation with deliberate, scarce escape valves; cards that aren't domain ideas (husks, landmarks) are still ideas; the box acts forward only where the kept record can undo it.
 - [`identity.md`](identity.md) — what this is: OS as the ambition, shared boxes (one sharing granularity each), web UI as the privileged surface, documents as the record, runs on a full computer only (local or remote), never serverless.
 - [`interaction-model.md`](interaction-model.md) — idle-by-default background engine AND definitely also a chatbot; proactivity as active ambition; connectors as the external-service boundary; sync-as-event.
-- [`processing.md`](processing.md) — what `bbx wakeup` and the reactor actually do (verified against code), what "processing" an item means, the question loop, sessions.
+- [`processing.md`](processing.md) — what `bbx engine wakeup` and the reactor actually do (verified against code), what "processing" an item means, the question loop, sessions.
 - [`durability-and-provenance.md`](durability-and-provenance.md) — committing makes it durable and real (with the chat-messages exception); the filesystem is the index; provenance as aspiration with `{% source %}`/`{% quote %}` as the current attempts.
 - [`trust.md`](trust.md) — two axes: trust to act (question → confirmation → automatic, question rules) and trust to keep (nothing thrown away; quick chat as a documented compromise); paperwork lives on as schema process-fields; the confidence vocabularies.
 - [`privacy-and-egress.md`](privacy-and-egress.md) — one box, one circle of sharing; nothing leaves the box without a grant; box content stays out of the public repo.
@@ -39,6 +39,6 @@ and [`../chat/schedules.md`](../chat/schedules.md).
 Moved verbatim to [`../implemented-plans/design-md-retired-sections.md`](../implemented-plans/design-md-retired-sections.md):
 
 - **§3 File formats and envelopes** — taught the XML envelope; cards are YAML frontmatter + markdown ([`../cards/format.md`](../cards/format.md)).
-- **§9 Commands as files** — command cards are removed; actions flow through reactor jobs + `bbx finalize`. The paperwork idea survives as schema process-fields (see `trust.md`).
+- **§9 Commands as files** — command cards are removed; actions flow through reactor jobs + `bbx engine finalize`. The paperwork idea survives as schema process-fields (see `trust.md`).
 - **§10 Untrusted-content tokenization** — deferred idea, never picked up.
 - **§11 Sidecars / agent-hidden JSON** — deferred idea, never picked up.

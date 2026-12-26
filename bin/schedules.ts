@@ -18,12 +18,11 @@
  *   alerts --json                 the alert records, for the browser
  *   ack <alert-id>                stop showing an alert
  *   resolve [--condition <c>]…    "these conditions cleared" (called BY `run`)
- *   migrate-alerts                rewrite pre-condition alert records
  *   file-standing                 file week-old conditions as private issues
  *   lint [--json]                 every schedule, checked without running it
  *   install | uninstall           the launchd tick
  *
- * THIS CLI IS THE ONLY WRITER of the store, the `bin/comments` precedent.
+ * THIS CLI IS THE ONLY WRITER of the store.
  *
  * Design: plan:scheduled-workstreams
  * Schema/records: bin/lib/schedules.ts · Store: bin/lib/schedules-store.ts
@@ -53,7 +52,6 @@ import {
   isDue,
   isOverdue,
   nextDueAtMs,
-  refuseRunHere,
   replayRun,
   runSchedule,
 } from "./lib/schedules-runner.js";
@@ -69,7 +67,6 @@ import {
   commandDone,
   commandFileStanding,
   commandHandoff,
-  commandMigrateAlerts,
   commandResolve,
 } from "./lib/schedules-cli-report.js";
 import { formatAgoMs } from "../beebox/src/shared/relative-time.js";
@@ -112,8 +109,6 @@ const USAGE = `usage: bin/schedules <command>
   resolve [--condition <c>]… | [--except <c>]…
                                   Close this schedule's open conditions (all,
                                   only these, or all but these).
-  migrate-alerts                  Rewrite alert records from before conditions
-                                  (the tick also does this).
   file-standing                   File conditions open for a week as private
                                   issues (run by schedules/alert-filing).
   lint [--json]                   Check every schedule without running it:
@@ -219,11 +214,6 @@ async function commandRun(context: Context, args: string[]): Promise<number> {
   }
   const schedule = await requireSchedule(context, name);
   const dryRun = args.includes("--dry-run");
-  const refusal = refuseRunHere({ schedule, repoRoot: context.repoRoot, mainRoot: context.mainRoot, dryRun });
-  if (refusal !== null) {
-    process.stderr.write(`schedules run: ${refusal}\n`);
-    return 2;
-  }
   const deps = runnerDeps(context);
 
   const replayOf = flags(args).get("replay");
@@ -321,7 +311,6 @@ async function dispatch(): Promise<number> {
   if (command === "alerts") return commandAlerts(context, args);
   if (command === "ack") return commandAck(context, args);
   if (command === "resolve") return commandResolve(context, args);
-  if (command === "migrate-alerts") return commandMigrateAlerts(context);
   if (command === "file-standing") return commandFileStanding(context);
   if (command === "lint") return commandLint(context, args);
   if (command === "install") return installTick({ repoRoot: context.repoRoot });

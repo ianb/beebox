@@ -352,7 +352,7 @@ void test("Recorded wholly while live text was paused, a segment has no realtime
 // a real keyword-fire. When the HQ pass finds no keyword in its own result
 // either, the fallback-tag restoration must NOT fire — there's no trigger
 // phrase to restore, and an empty `<send-message phrase="" />` would be
-// meaningless control markup with no narration-mode guidance to explain it.
+// meaningless control markup that nothing the user said explains.
 void test("A manual stop-and-send (docs/implemented-plans/hq-dictation-switch.md, chunk...", async (t) => {
   const manualIntent = {
     kind: "submit" as const,

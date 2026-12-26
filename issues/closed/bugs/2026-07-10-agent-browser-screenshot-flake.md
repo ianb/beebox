@@ -188,3 +188,10 @@ pressure at level 1 (normal). The 2026-09-15 close blamed contention, and the
 2026-11-12 note said to reopen if it repeated on a quiet host; it now has. Left in `closed/` by the sdk-update schedule only because moving
 it repoints links in docs that schedule does not edit.
 The failing call is the card screenshot of `#bbx-workspace-panel-… > article`.
+
+## Re-encountered 2026-12-26: three failures in three runs
+
+The same test failed with the same error in the full suite and twice alone
+(about 35 seconds each), on `agent-browser` 0.39.2. Load was under 11 before the
+suite, and memory pressure was at level 1. It passed in the 2026-12-24 and
+2026-12-25 suite runs. The reopen recommendation above still stands.

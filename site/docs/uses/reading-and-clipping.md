@@ -50,5 +50,4 @@ capture date.
 
 **Read next.** [Webpage](../reference/cards/webpage.md),
 [commentary](../reference/cards/commentary.md),
-[extfile](../reference/cards/extfile.md),
 [tab-arrangement](../reference/cards/tab-arrangement.md).

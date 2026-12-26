@@ -188,7 +188,7 @@
 
 - source: beebox/docs/development/workflow.md
   publish: dev/development-workflow.md
-  description: "Workstreams in their own worktrees and sessions, the issue queue, planning, recurring work, document comments, and exhibits."
+  description: "Workstreams in their own worktrees and sessions, the issue queue, planning, recurring work, and exhibits."
 
 - source: beebox/docs/development/technologies.md
   publish: dev/technologies.md
@@ -237,10 +237,6 @@
 - source: beebox/docs/testing/smoke.md
   publish: dev/testing/smoke.md
   description: "The smoke walk: a real box boots and is walked before a merge."
-
-- source: beebox/docs/testing/field-testing.md
-  publish: dev/testing/field-testing.md
-  description: "Field tests: a persona operator drives a disposable real box through the real UI."
 
 - source: beebox/docs/engineering-principles.md
   publish: dev/engineering-principles.md

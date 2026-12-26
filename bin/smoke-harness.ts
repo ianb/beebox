@@ -35,9 +35,7 @@ import {
 } from "./smoke-probe.js";
 import {
   formatSmokeReport,
-  mergeSmokeLogs,
   smokeLogPath,
-  smokeLogReadPaths,
   summarizeSmokeLog,
   type SmokeRunRecord,
   type SmokeSummary,
@@ -120,16 +118,13 @@ export function record(entry: SmokeRunRecord): void {
 }
 
 function logSummary(): SmokeSummary {
-  const texts = smokeLogReadPaths(gitCommonDir(REPO_ROOT)).map((path) => {
-    try {
-      return readFileSync(path, "utf-8");
-    } catch (_e) {
-      // No log yet is a legitimate state, and summarize says so; a retired
-      // name is absent on any machine that never ran under it.
-      return "";
-    }
-  });
-  return summarizeSmokeLog(mergeSmokeLogs(texts));
+  let text = "";
+  try {
+    text = readFileSync(smokeLogPath(gitCommonDir(REPO_ROOT)), "utf-8");
+  } catch (_e) {
+    // No log yet is a legitimate state, and summarize says so.
+  }
+  return summarizeSmokeLog(text.split("\n"));
 }
 
 export function report(): number {

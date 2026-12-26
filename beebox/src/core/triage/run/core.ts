@@ -77,16 +77,20 @@ const DecisionSchema = z.object({
   category: z.string().nullable(),
   confidence: z.enum(["confident", "probable", "guess"]),
   reason: z.string(),
-  todo: z.boolean().optional(),
+  // Null, not absent: Codex refuses a schema whose object leaves any property out of `required`.
+  todo: z.boolean().nullable(),
 });
 
-const TriageResponseSchema = z.object({
+/** What the triage agent returns. Exported for the test that every engine accepts it. */
+export const TriageResponseSchema = z.object({
   decisions: z.array(DecisionSchema),
 });
 
-type TriageResponse = z.infer<typeof TriageResponseSchema>;
+interface TriageResponse {
+  decisions: TriageDecision[];
+}
 
-export function buildTriageSystemPrompt(instructions: CompiledTriageInstructions): string {
+function buildTriageSystemPrompt(instructions: CompiledTriageInstructions): string {
   return [
     "You are the triage agent for a Bee Box.",
     "",
@@ -96,7 +100,7 @@ export function buildTriageSystemPrompt(instructions: CompiledTriageInstructions
     "- `confident` — the rules clearly say this item belongs in the chosen category. No further review needed.",
     "- `probable` — the rules likely fit, but it's a judgment call worth flagging for review.",
     "- `guess` — you don't have enough signal to commit. Set `category` to null. The boxholder will be asked.",
-    "For a chosen category with a todo question, answer its question for this item and include `todo: true` or `todo: false` in that decision. Omit `todo` when the chosen category has no todo question.",
+    "For a chosen category with a todo question, answer its question for this item and include `todo: true` or `todo: false` in that decision. Return `todo: null` when the chosen category has no todo question.",
     "",
     "Return ONE decision per item, in the same order as the input list. Do not invent categories — only the names listed below are valid.",
     "",
@@ -117,7 +121,7 @@ function userPrompt(items: StagedItem[]): string {
     lines.push("");
   }
   lines.push(
-    "Return a JSON object `{ decisions: [...] }` with one decision per item, in input order. A decision is `{file, category, confidence, reason, todo?}`.",
+    "Return a JSON object `{ decisions: [...] }` with one decision per item, in input order. A decision is `{file, category, confidence, reason, todo}`.",
   );
   return lines.join("\n");
 }
@@ -159,11 +163,12 @@ async function liveDecide(
     // Its instructions are compiled into the system prompt above; nothing it
     // classifies comes from the box's own agent context.
     loadBoxContext: false,
+    tools: [],
   });
   if (!result.success) {
     throw new TriageAgentFailedError(result.error);
   }
-  return result.data;
+  return { decisions: result.data.decisions.map(({ todo, ...decision }) => ({ ...decision, ...(todo === null ? {} : { todo }) })) };
 }
 
 /**

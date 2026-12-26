@@ -4,11 +4,11 @@
  *
  * One list, several renderings. It previously lived in
  * `core/commands/attachments-gitignore.ts`, which made it look like a
- * gitignore detail; it is really the definition of asset identity, and it now
- * feeds both the `.gitignore` patterns and the git-annex `annex.largefiles`
- * expression. Keeping the renderers together is the point: a split between
- * "what git skips" and "what gets annexed" is exactly the drift that let 41 MB
- * `page.frozen` snapshots into box history before 2026-07-19.
+ * gitignore detail; it is really the definition of asset identity, and it feeds
+ * the git-annex `annex.largefiles` expression and attributes. Keeping the
+ * renderers together is the point: a split between lists of asset extensions is
+ * the drift that let 41 MB `page.frozen` snapshots into box history before
+ * 2026-07-19.
  */
 
 /**
@@ -71,11 +71,6 @@ export const ASSET_EXTENSIONS = [
   "epub",
 ];
 
-/** The `.gitignore` lines for {@link ASSET_EXTENSIONS}. */
-export function assetGitignorePatterns(): string {
-  return ASSET_EXTENSIONS.map((ext) => `**/*.attach/**/*.${ext}`).join("\n");
-}
-
 /**
  * {@link ASSET_EXTENSIONS} as a git-annex `annex.largefiles` expression — which
  * files `git add` routes into the annex instead of committing their bytes.
@@ -137,11 +132,12 @@ function anyCaseGlob(ext: string): string {
 }
 
 /**
- * A bulk-upload batch's attach scope — the one place a NON-asset extension
- * still belongs in the annex.
+ * An old bulk-upload batch's attach scope — the one place a NON-asset extension
+ * still belongs in the annex. Bulk upload was removed 2026-12-23; the pattern
+ * stays while boxes hold such folders, in trash included.
  *
- * A batch lands whatever the boxholder picked (`.zip`, `.csv`, extensionless),
- * so `core/bulk-upload/prepare.ts` writes a batch-local `.gitattributes` setting
+ * A batch held whatever the boxholder picked (`.zip`, `.csv`, extensionless),
+ * so it carries a batch-local `.gitattributes` setting
  * `* annex.largefiles=anything` over the scope. That override is inert on its
  * own: `annex.largefiles` is only consulted for a path the filter-process
  * actually sees, and the extension lines above were the whole of what it saw.
@@ -151,7 +147,7 @@ function anyCaseGlob(ext: string): string {
  * override reachable.
  *
  * Unanchored for the same reason as {@link CAPTURE_STAGING_IGNORE_PATTERN}: a
- * batch lands under `<contextDir>/tmp-upload/`, not only the box root.
+ * batch landed under `<contextDir>/tmp-upload/`, not only the box root.
  */
 export const BULK_BATCH_ATTACH_PATTERN = "**/upload-*.attach/**";
 

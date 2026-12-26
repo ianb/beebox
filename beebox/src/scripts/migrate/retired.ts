@@ -4,7 +4,7 @@
  *
  * The manifest (`_config/migrations.jsonl`) is append-only and keyed by name,
  * so a retired migration keeps its `MIGRATIONS` entry and points here. As of
- * 2026-10-08 every fleet box has applied every migration registered then; the
+ * 2026-12-23 every fleet box has applied every migration registered then; the
  * migrators that did the work are in git history.
  *
  * Invoked as `<boxRoot> --apply` like any migrator, with the entry's name in
@@ -15,8 +15,8 @@
 
 const name = process.env["BBX_MIGRATION_NAME"] ?? "this migration";
 console.error(
-  `Migration ${name} was retired on 2026-10-08 because every fleet box had applied it, and this box never did. ` +
-  "Restore its migrator from git history (retirement commit 81c647230; see \"Retired migrations\" in beebox/docs/cards/migrations.md), " +
+  `Migration ${name} was retired because every fleet box had applied it, and this box never did. ` +
+  "Restore its migrator from git history (see \"Retired migrations\" in beebox/docs/cards/migrations.md), " +
   `run it by hand, then record ${name} in the manifest.`,
 );
 process.exitCode = 1;

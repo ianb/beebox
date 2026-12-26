@@ -132,7 +132,7 @@ pending ──answer──> answered
   recording what the person said in a conversation, and writes no follow-up
   job (see "The answer round-trip").
 - **`dismissed`** (`dismissed-at`) — put away for now: the person chose
-  "Later" (`bbx dismiss` / `actions.dismiss`) or "Decide for me"
+  "Later" (`actions.dismiss`) or "Decide for me"
   (`actions.figureOut`). Only a `pending` question can be dismissed.
   Dismissed questions **remain answerable**, and the daily question review
   brings each one back (`bbx question reraise`, which sets `asked-at` to now)
@@ -155,12 +155,12 @@ see "The decision rule for agents" below.
 ### Aging: nudge, then expire — never auto-answer
 
 Implemented in `src/core/question-aging.ts` (`ageQuestions`), run from the
-same `bbx finalize` call site as the pending-question notification sweep
+same `bbx engine finalize` call site as the pending-question notification sweep
 (`checkPendingQuestionsAndNotify`, `src/core/question-alert.ts`) — both ride
-`bbx finalize`'s existing per-wakeup cadence.
+`bbx engine finalize`'s existing per-wakeup cadence.
 
 - **Nudge at 7 days pending** (default: `DEFAULT_NUDGE_AFTER_MS`). One
-  re-notification, sent through the box server from `bbx finalize`, latched
+  re-notification, sent through the box server from `bbx engine finalize`, latched
   (`.beebox/notified-questions.json`, the `nudged` map) once it was sent, so
   it fires once per question; a nudge that did not go out is tried again at
   the next finalize ([notifications](notifications.md#sources)).
@@ -192,7 +192,7 @@ transition helper: `withQuestionTransition` in
 
 **Why a guard, not just `withCardLock`.** `withCardLock`
 (`src/lib/card-lock.ts`) only serializes read-modify-write within one Node
-process; CLI answer, web answer, `bbx finalize`, and the scheduler are
+process; CLI answer, web answer, `bbx engine finalize`, and the scheduler are
 different processes. `withQuestionTransition` composes two locks:
 
 1. The cross-process file lock (`src/lib/file-lock.ts`, one lock file per

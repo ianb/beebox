@@ -22,8 +22,8 @@ import { resolveSecret } from "../secrets/resolve.js";
 const OPENROUTER_ANTHROPIC_BASE_URL = "https://openrouter.ai/api";
 
 /**
- * A slow first token otherwise reads as a hang; the same allowance GLM gets
- * (`core/glm-key.ts`).
+ * A slow first token can lag far past the CLI's default API timeout, and a
+ * mid-turn timeout reads as a hang.
  */
 const OPENROUTER_API_TIMEOUT_MS = "3000000";
 
@@ -58,7 +58,7 @@ export function openRouterChatEnv(params: { key: string; model: string }): Recor
 /** The model is not added for this box, or the box has no usable key. */
 class OpenRouterSetupError extends ProviderSetupError {
   constructor(message: string) {
-    super("openrouter", message);
+    super(message);
     this.name = "OpenRouterSetupError";
   }
 }

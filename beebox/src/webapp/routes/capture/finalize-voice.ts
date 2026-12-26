@@ -33,7 +33,7 @@ import { pcmChunkFilename } from "../../../core/capture/audio-format.js";
 import { loadTranscriptionConfig } from "../../../core/transcription/dispatch/core.js";
 import { getBoxTimeISO } from "../../../lib/time.js";
 import type { StagingSession } from "../../../core/capture/staging-store/core.js";
-import type { HqTranscriptionService } from "../../../shared/transcription-services.js";
+import { wordTimedHqService } from "../../../shared/transcription-services.js";
 import { sealVoiceSession, VoiceTransitionRefusedError } from "../../../core/voice-recording/voice-staging/core.js";
 import { runHqJob } from "../../../core/voice-recording/hq-job/core.js";
 import { withoutBoxWork } from "../../../lib/box-maintenance/admission.js";
@@ -47,16 +47,12 @@ export const VoiceFinalizeBodySchema = z.object({
 });
 type VoiceFinalizeBody = z.infer<typeof VoiceFinalizeBodySchema>;
 
-/** A call recording needs word timing; the whisper-llm variants never return it. */
-function callRecordingService(service: HqTranscriptionService): HqTranscriptionService {
-  return service === "whisper-llm" || service === "whisper-llm-mini" ? "whisper" : service;
-}
-
 async function hqRequestFor(boxRoot: string, { hq, call }: Pick<VoiceFinalizeBody, "hq" | "call">) {
   if (hq === null && call === undefined) return null;
   const { hqService } = await loadTranscriptionConfig(boxRoot);
   const requestedAt = getBoxTimeISO(boxRoot);
-  if (hq === null) return { emissionId: null, sessionId: null, service: callRecordingService(hqService), requestedAt };
+  // A call recording needs word timings.
+  if (hq === null) return { emissionId: null, sessionId: null, service: wordTimedHqService(hqService), requestedAt };
   return { emissionId: hq.emissionId, sessionId: hq.sessionId, service: hqService, requestedAt };
 }
 

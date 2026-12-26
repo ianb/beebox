@@ -1,6 +1,6 @@
 // # routedSender: finalize's sweeps send through the box server
 //
-// `bbx finalize` runs as a tooling child that holds the box environment
+// `bbx engine finalize` runs as a tooling child that holds the box environment
 // (`BBX_SERVER_URL`, `BBX_BOX_NAME`, `BBX_AGENT_TOKEN`) and none of the channel
 // keys. `routedSender` sends through the server's `notifications.send` when all
 // three are set, and in this process when one is missing. See plan:on-demand-job-triggers, Track A.
@@ -23,7 +23,7 @@ import { makeTestServer, TEST_SLUG } from "../../helpers/test-route-server.js";
 const storeDir = path.join(os.tmpdir(), `bbx-notify-route-${process.pid}-${Date.now()}`);
 process.env.BBX_PUSH_STORE_DIR = storeDir;
 const ENV = ["BBX_SERVER_URL", "BBX_BOX_NAME", "BBX_AGENT_TOKEN"] as const;
-for (const name of [...ENV, "BBX_VAPID_PUBLIC_KEY", "BBX_VAPID_PRIVATE_KEY", "BBX_NOTIFY_FAKE", "BBX_PUSH_FAKE", "BBX_APNS_KEY_PATH", "BBX_PUBLIC_URL", "PUBLIC_URL"]) delete process.env[name];
+for (const name of [...ENV, "BBX_VAPID_PUBLIC_KEY", "BBX_VAPID_PRIVATE_KEY", "BBX_NOTIFY_FAKE", "BBX_APNS_KEY_PATH", "BBX_PUBLIC_URL", "PUBLIC_URL"]) delete process.env[name];
 
 const INTENT = { title: "Reminder", body: "A question is waiting", target: parseTarget("dashboard"), loudness: "quiet", source: "question-nudge" } as const;
 

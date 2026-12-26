@@ -81,18 +81,6 @@ const hubConfigFileSchema = z.strictObject({
    *  when `lazy: true`. Defaults to 5 minutes, matching the dev router's
    *  `IDLE_TIMEOUT_MS`. */
   idleMs: z.number().int().positive().optional(),
-  /**
-   * Keep the N most-recently-used boxes alive in lazy mode instead of
-   * idle-stopping every box (boxholder directive, 2026-07-11): most boxes
-   * still idle-stop after `idleMs`, but the `keepRecent` most-recently-active
-   * running boxes stay resident, and a hub restart pre-starts that set rather
-   * than everything or nothing. Recency is persisted in `hub-state.json`, a
-   * sibling of this config file — see `src/hub/supervisor/state.ts`. Only meaningful
-   * with `lazy: true`; a positive value on a resident hub is a config error
-   * (every box already stays up, so there's nothing to keep alive). Defaults
-   * to 0 — no box is exempt, pure idle-stop, the prior behavior.
-   */
-  keepRecent: z.number().int().min(0).optional(),
 });
 
 export type BoxEntry = z.infer<typeof boxEntrySchema>;
@@ -123,11 +111,6 @@ export interface HubConfig {
   /** Always populated (falls back to `DEFAULT_IDLE_MS`), even when `lazy` is false, so
    *  callers never need to know the default separately. */
   idleMs: number;
-  /** Number of most-recently-used boxes a lazy hub keeps resident (and
-   *  pre-starts on restart) rather than idle-stopping. Always populated
-   *  (falls back to 0). Only meaningful when `lazy` is true — a positive
-   *  value with `lazy: false` is rejected at load. */
-  keepRecent: number;
 }
 
 /**
@@ -303,7 +286,7 @@ export async function parseHubConfig(json: unknown, configPath: string): Promise
     );
   }
   if (unitHost) {
-    const owned = (["lazy", "idleMs", "keepRecent"] as const).filter((key) => result.data[key] !== undefined);
+    const owned = (["lazy", "idleMs"] as const).filter((key) => result.data[key] !== undefined);
     if (owned.length > 0) {
       throw new HubConfigError(
         `Hub config at ${configPath}: ${owned.join(", ")} cannot be set when boxes name sockets. ` +
@@ -314,16 +297,6 @@ export async function parseHubConfig(json: unknown, configPath: string): Promise
   }
 
   const lazy = result.data.lazy ?? false;
-  const keepRecent = result.data.keepRecent ?? 0;
-  if (keepRecent > 0 && !lazy) {
-    throw new HubConfigError(
-      `Hub config at ${configPath}: keepRecent (${keepRecent}) requires lazy: true. It keeps ` +
-        "the most-recently-used boxes alive in an otherwise idle-stopping lazy hub, which is " +
-        "meaningless for a resident (non-lazy) hub where every box already stays up. Set " +
-        "lazy: true, or remove keepRecent."
-    );
-  }
-
   return {
     port: result.data.port,
     host: result.data.host,
@@ -331,6 +304,5 @@ export async function parseHubConfig(json: unknown, configPath: string): Promise
     configPath: path.resolve(configPath),
     lazy,
     idleMs: result.data.idleMs ?? DEFAULT_IDLE_MS,
-    keepRecent,
   };
 }

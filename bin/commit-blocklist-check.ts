@@ -41,6 +41,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { errnoCode, errorMessage } from "../beebox/src/shared/error-guards.js";
+import { parseAddedLines } from "./lib/added-lines.js";
 import { gitCommonDir, gitTopLevel } from "./lib/git.js";
 
 /** Thrown when the blocklist file is unparseable — surfaced as a fail-closed error. */
@@ -175,35 +176,11 @@ export interface AddedLine {
 }
 
 /**
- * Parse `git diff --cached -U0 --no-color` into the added (`+`) lines with their
- * new-file line numbers. Deletions and headers are ignored; binaries produce no
- * `+` lines and so are skipped naturally.
+ * Every line the staged diff adds, symlink targets included: a private name in
+ * a link target is as public as one in a file.
  */
-export function parseAddedLines(diff: string): AddedLine[] {
-  const added: AddedLine[] = [];
-  let file = "";
-  let lineno = 0;
-  for (const line of diff.split("\n")) {
-    if (line.startsWith("+++ ")) {
-      const p = line.slice(4);
-      file = p === "/dev/null" ? "" : p.replace(/^b\//, "");
-      continue;
-    }
-    if (line.startsWith("--- ")) continue;
-    if (line.startsWith("@@")) {
-      const m = line.match(/^@@ -\d+(?:,\d+)? \+(\d+)/);
-      lineno = m ? Number(m[1]) : 0;
-      continue;
-    }
-    if (line.startsWith("+")) {
-      if (file !== "") added.push({ file, lineno, text: line.slice(1) });
-      lineno++;
-      continue;
-    }
-    // Deletions ('-') don't advance the new-file line number; everything else
-    // ("diff --git", "index", "Binary files … differ") is ignored.
-  }
-  return added;
+export function stagedAdditions(diff: string): AddedLine[] {
+  return parseAddedLines(diff, { linkContent: true }).map(({ path: file, line, text }) => ({ file, lineno: line, text }));
 }
 
 export interface Hit {
@@ -350,13 +327,18 @@ function main(): void {
     process.exit(1);
   }
 
-  const diff = execFileSync("git", ["diff", "--cached", "-U0", "--no-color"], {
+  const diff = execFileSync("git", [
+    // Fixed prefixes and no external or textconv output, so the parser reads the
+    // real content whatever the user's diff settings are.
+    "-c", "core.quotePath=false", "diff", "--cached", "-U0", "--no-color", "--no-ext-diff", "--no-textconv",
+    "--src-prefix=a/", "--dst-prefix=b/",
+  ], {
     cwd: repoRoot,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
   });
 
-  const hits = findBlocked(parseAddedLines(diff), entries);
+  const hits = findBlocked(stagedAdditions(diff), entries);
   if (hits.length > 0) {
     console.error("commit-blocklist-check failed — staged changes add blocklisted content:");
     for (const h of hits) console.error(`  ${h.file}:${h.lineno} (matches ${blocklistPath} line ${h.entry})`);

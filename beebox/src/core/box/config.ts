@@ -43,7 +43,7 @@ export interface BoxConfig {
   /**
    * The box's pinned model — a concrete id from one engine's registry. Chats
    * that made no choice of their own follow it, and the reactor runs on it.
-   * Missing means no policy: every run takes its harness's own default.
+   * Missing means `core/model-policy.ts` chooses: a chat and each kind of job have their own tier.
    */
   agentModel?: string;
   /**
@@ -52,6 +52,12 @@ export interface BoxConfig {
    * engine the invocation runs on.
    */
   smallModel?: string;
+  /**
+   * Who files routine mail before the intake agent sees it: the small model on
+   * the box's own login, or Jev with the box's OpenRouter key. Missing means
+   * nobody, so the agent takes all of it (`docs/triage.md`, "Routine mail").
+   */
+  routineMail?: "small" | "jev";
   /**
    * OpenRouter models the owner added in admin. The only way one becomes
    * selectable: they bill per use, and holding an `openrouter` key enables
@@ -76,14 +82,6 @@ export interface BoxConfig {
    * Example: { calendar: true, gmail: false, drive: false }
    */
   googleServices?: Partial<Record<"calendar" | "gmail" | "drive", boolean>>;
-  /**
-   * Extra filesystem roots this box's commentary cards may resolve `file:`
-   * hrefs under (the dev-only `/api/external` route — see
-   * `core/external-ref.ts`). The box's own root is always allowed implicitly;
-   * these are additional roots, e.g. a package source tree the box reviews.
-   * Absolute paths, with leading `~` expanded to the home directory.
-   */
-  externalRoots?: string[];
   /**
    * Agent browsing acts as the box owner. Set on boxes BUILT for agent-driven
    * testing (test1 and its clones); absent, the browse key clears the wall and
@@ -264,6 +262,15 @@ export async function loadAgentEngine(boxRoot: string): Promise<AgentEngine> {
   return engine;
 }
 
+/** The routine-mail judge the box chose, or null. A value that names none is reported and ignored. */
+export async function loadRoutineMail(boxRoot: string): Promise<"small" | "jev" | null> {
+  const value: unknown = (await loadBoxConfig(boxRoot)).routineMail;
+  if (value === undefined) return null;
+  if (value === "small" || value === "jev") return value;
+  console.warn(`Box config routineMail ${JSON.stringify(value)} is not "small" or "jev" — ignoring it.`);
+  return null;
+}
+
 /** Why a `plugins` entry activates nothing; worded by `describeInvalidPluginEntries` (`core/plugins/active.ts`). */
 export type PluginConfigProblem =
   | { kind: "unknown-name"; name: string }
@@ -299,8 +306,8 @@ export async function activePluginNames(boxRoot: string): Promise<{ active: stri
  *
  * A hand-edited value that no engine offers is rejected here rather than
  * carried to a spawn boundary that would silently drop it: the warning fires
- * once per config load (the loader caches by mtime), and the box falls back to
- * the harness default instead of failing.
+ * once per config load (the loader caches by mtime), and the box reads as one
+ * with no pin instead of failing.
  */
 export async function loadBoxModel(boxRoot: string): Promise<string | null> {
   return readConfiguredModel(boxRoot, "agentModel");
@@ -320,7 +327,7 @@ export async function loadSmallModel(boxRoot: string): Promise<string | null> {
  *
  * The rejection happens here rather than at a spawn boundary because that is
  * where it would go silent: `isChatModelAllowed` would drop the value and the
- * box would run a harness default while its config claimed otherwise. The
+ * box would run another model while its config claimed otherwise. The
  * loader caches by mtime, so the warning fires once per config load.
  */
 async function readConfiguredModel(

@@ -181,7 +181,7 @@ function rankedSubtrees(subtrees: Map<string, MutableSubtree>): SubtreeCounts[] 
 async function scanTree(
   boxRoot: string,
   options: { deadline: number; findCommand: string },
-): Promise<Pick<GrowthMeasurement, "complete" | "filesystemError" | "counts" | "skippedDirectories" | "largestSubtrees">> {
+): Promise<Pick<GrowthMeasurement, "complete" | "filesystemError" | "counts" | "largestSubtrees">> {
   const accumulator: TreeAccumulator = { directories: 0, files: 0, subtrees: new Map() };
   const child = spawn(options.findCommand, findArguments(boxRoot), { stdio: ["ignore", "pipe", "pipe"] });
   const deadlineState = { timedOut: false };
@@ -216,7 +216,6 @@ async function scanTree(
       complete: filesystemError === null,
       filesystemError,
       counts: { directories: accumulator.directories, files: accumulator.files },
-      skippedDirectories: 0,
       largestSubtrees: rankedSubtrees(accumulator.subtrees),
     };
   } finally {

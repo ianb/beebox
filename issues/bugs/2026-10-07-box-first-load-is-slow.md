@@ -43,7 +43,7 @@ Contributors:
   about 640 ms. `bbx engine serve` takes about 560 ms from spawn to listen.
   About 490 ms of that is loading `dist/cli.mjs`, and
   `--enable-source-maps` adds about 100 ms of it. The hub then polls
-  readiness every 150 ms (`src/hub/child-process-utils.ts`), which adds
+  readiness every 150 ms (`src/hub/supervisor/child-process-utils.ts`), which adds
   0–150 ms.
 - **tRPC.** The initial queries are fast on a warm box (all < 70 ms except
   `voice.capabilities` at about 300 ms). They are not on the composer's

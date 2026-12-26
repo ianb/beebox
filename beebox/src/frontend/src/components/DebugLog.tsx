@@ -57,8 +57,7 @@ function truncateForServer(message: string): string {
 function isNetworkNoise(message: string): boolean {
   return /\bapi\/events\b/.test(message) ||
     /\bERR_QUIC_PROTOCOL_ERROR\b/.test(message) ||
-    /\bapi\/debug-log\b/.test(message) ||
-    /\b\[sse] Diagnostic fetch\b/.test(message);
+    /\bapi\/debug-log\b/.test(message);
 }
 
 function queueForServer(level: LogEntry["level"], message: string) {

@@ -50,7 +50,7 @@ Boxes live outside this repository. A box is one package and operational root wi
 
 ## Key Concepts
 
-`bbx wakeup` preprocesses intake, runs housekeeping and wakeup scripts, syncs connectors, runs the reactor over pending jobs, finalizes outbound work, and pushes the box. Recurrence belongs to `bbx tick`; see the [scheduler](docs/scheduler.md). Services wrap external dependencies behind typed real and fake implementations. Connectors implement filesystem synchronization. Procedures are YAML-frontmatter workflows under a box's configuration; see the [procedure guide](docs/procedure-implementation.md).
+`bbx wakeup` runs housekeeping and wakeup scripts, syncs connectors, runs the reactor over pending jobs, finalizes outbound work, and pushes the box. Recurrence belongs to `bbx tick`; see the [scheduler](docs/scheduler.md). Services wrap external dependencies behind typed real and fake implementations. Connectors implement filesystem synchronization. Procedures are YAML-frontmatter workflows under a box's configuration; see the [procedure guide](docs/procedure-implementation.md).
 
 ## Behavioral Notes
 

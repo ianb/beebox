@@ -31,8 +31,6 @@ paths:
 # Doc rules
 `);
 await writeFile(join(root, "node_modules/beebox/plugins/beebox-codex/hooks/hooks.json"), "{}");
-await mkdir(join(root, ".agents/skills/callback-box-rule-card-doc"), { recursive: true });
-await writeFile(join(root, ".agents/skills/callback-box-rule-card-doc/SKILL.md"), "retired mirror\n");
 await generateAgentContextMirrors(root);
 
 // The editable files are symlinked, including nested context:
@@ -99,5 +97,4 @@ Applies to: **/*.doc.card
 # Doc rules`,
   );
 
-  t.check(await readFile(join(root, ".agents/skills/callback-box-rule-card-doc/SKILL.md"), "utf8").then(() => false, () => true), true);
 });

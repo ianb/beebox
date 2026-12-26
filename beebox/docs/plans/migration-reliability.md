@@ -179,7 +179,7 @@ Evidence for the existing pieces and gaps:
   precedes the chat-active lock. Admission must cover preparation too.
 - `beebox/src/lib/file-lock.ts:140`: “budget runs out — a loud failure, never a silent unserialized run.”
   supplies fail-closed serialization; the fail-open Git lock is not suitable.
-- `beebox/src/hub/child-process-utils.ts:45`: `export async function waitForExit(pids: number[], timeoutMs: number): Promise<number[]> {`
+- `beebox/src/hub/supervisor/child-process-utils.ts:45`: `export async function waitForExit(pids: number[], timeoutMs: number): Promise<number[]> {`
   checks process groups when waiting for shutdown. Preserve that protection.
 - `beebox/deploy/deploy.sh:811`: `systemctl restart beebox-hub beebox-scheduler`
   replaces both services. Ownership cannot reside only in a dying service.

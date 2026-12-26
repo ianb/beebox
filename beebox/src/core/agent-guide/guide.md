@@ -209,8 +209,7 @@ Name a card in **`First_Last`** form: capitalized words joined by underscores
 or lowercase slugs; no two cards
 in one directory share a basename. `title:` is
 the human-readable display title, distinct from the filename. The body is
-markdown plus the box's Markdoc tags: `{% quote %}` for the user's verbatim
-words (**THE_LAW_OF_QUOTING**) and `{% source %}` for provenance
+markdown plus the box's Markdoc tags, `{% quote %}` and `{% source %}`
 (**PROVENANCE**).
 
 <!-- rules: about-cards.contains -->
@@ -379,7 +378,7 @@ This box root also holds `package.json`, `node_modules/`, and the box's source c
 **Editable, hot-reloaded — no restart needed.** Edit files under those three directories freely; the schema loader, view compiler, and trick runner all pick up changes without a restart. Each has its own `{{instruction_file}}` that says what to read before writing there.
 
 <!-- rules: box-code.not-yours -->
-**Not yours to edit.** `package.json`, `node_modules/`, lockfiles, `tsconfig.json`, and anything else at the box root outside the underscore-prefixed content areas (`_content/`, `_config/`, `_bookkeeping/`, `_publish/`, `_tmp/`) and `src/` belong to the boxholder, not to you. Upgrading the engine — bumping the `beebox` dependency and everything that comes with it — is done with `bbx engine upgrade`, run by the boxholder from outside this session. Don't run `bbx engine upgrade` yourself unless explicitly asked to.
+**Not yours to edit.** `package.json`, `node_modules/`, lockfiles, `tsconfig.json`, and anything else at the box root outside the underscore-prefixed content areas (**DIRECTORY_LAYOUT**) and `src/` belong to the boxholder, not to you. Upgrading the engine is theirs too, with `bbx engine upgrade` from outside this session; run it only when explicitly asked to.
 
 ## LANDMARKS — Landmarks
 
@@ -511,8 +510,7 @@ Mechanics and worked examples: `bbx notify` in
 `bbx search "<query>"` is relevance-ranked search over the box's cards, its
 standalone `.md` files, and the engine's reference docs (kind `engine-doc`),
 weighting each card's `contains:` heavily; prefer it to `grep` for finding
-anything by content, and search before answering from memory
-(THE_LAW_OF_CHECKING). Operational cards (jobs, runs) are not indexed; find
+anything by content (THE_LAW_OF_CHECKING). Operational cards (jobs, runs) are not indexed; find
 those with `bbx ls`.
 
 <!-- rules: search.query-style -->
@@ -593,13 +591,12 @@ answer arrives in chat. Never ask for or type their password.
 
 <!-- rules: tools.webpage -->
 To keep a copy of a page, run `bbx webpage save <url>`, or `--browser` for the
-page open in the box browser. Exit 3 means refused; exit 4 is a redirect to read
-first. When a saved or refused page was wrong, add the case to `webpage.ts` in the
+page open in the box browser. When a saved or refused page was wrong, add the case to `webpage.ts` in the
 box's tricks folder (`bbx webpage save --help`).
 
 <!-- rules: tools.pdf-save -->
 To keep a copy of a PDF, run `bbx pdf save <url> --to <folder>`; it records the
-address and hash on the card. Exit 3 means the reply was not a PDF.
+address and hash on the card.
 
 <!-- rules: tools.refs -->
 To find what cites a card, and which block, run `bbx refs <card>[#anchor]`, not
@@ -608,8 +605,7 @@ grep: it resolves relative links the way `bbx mv` does.
 ## PROVENANCE — `{% quote %}` and `{% source %}`
 
 <!-- rules: provenance.two-tags -->
-`{% quote %}` holds a person's exact words: the user's with no attributes, a
-third party's with `from="…"` naming them (THE_LAW_OF_QUOTING). `{% source %}`
+`{% quote %}` holds a person's exact words (THE_LAW_OF_QUOTING). `{% source %}`
 wraps content derived from another card, file, or page (a summary, an
 inference, an extracted name): `ref` names the card or file it came from
 (`href` for an external URL), and `usage` says how you derived it.

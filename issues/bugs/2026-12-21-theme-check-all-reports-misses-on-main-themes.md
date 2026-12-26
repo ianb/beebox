@@ -35,3 +35,16 @@ none of the selectors below.
 
 The same run also exits 2 before it finishes on this machine; see
 [theme-check --all saturates the dev machine](../code-quality/2026-11-17-theme-check-all-saturates-the-dev-machine.md).
+
+## 2026-12-25: finish agents sort these misses by hand
+
+Three landings on two workstreams ran `bin/theme-check --all` and had to separate
+the misses above from their own. One of those branches only deleted CSS. The
+entries ask for a recorded baseline of misses from main, so that the script
+reports only new ones. `.claude/agents/finish.md` now points here: a miss listed
+above with a measured value, and no worse than it, does not block a landing. Keep the list current, and remove an entry when
+it is fixed.
+
+- `focus-callouts-tab-arrows/20261222T215925Z-landed.md`
+- `code-accounting-survey/20261223T232418Z-landed.md`
+- `code-accounting-survey/20261224T024411Z-landed.md`

@@ -83,7 +83,6 @@ const CAPTURE_FAILURES = {
   "deleted-parent": { code: "gone", message: "The original capture was deleted." },
   "invalid-source-ref": { code: "invalid", message: "The saved source reference is invalid." },
   "duplicate-source": { code: "conflict", message: "The source capture ID appears on more than one saved source." },
-  "migration-pending": { code: "conflict", message: "The saved source is waiting for a box data migration. Retry after the box is migrated." },
   "missing-source": { code: "gone", message: "The saved source was deleted." },
   "different-owner": { code: "forbidden", message: "This capture belongs to another user." },
   "context-without-parent": { code: "invalid", message: "Context needs an original capture." },

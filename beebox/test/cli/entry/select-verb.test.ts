@@ -16,7 +16,7 @@ const surfaces = { agent: new Set(["ls", "agentContext", "scheduler", "remind"])
 // A verb's key is its name in camelCase, the form layout rule 4 gives a
 // hyphenated module file.
 void test("A verb's registry key is its name in camelCase", async (t) => {
-  t.check(["ls", "agent-context", "migrate-view-links"].map(verbRegistryKey), ["ls", "agentContext", "migrateViewLinks"]);
+  t.check(["ls", "agent-context", "question-review"].map(verbRegistryKey), ["ls", "agentContext", "questionReview"]);
 });
 
 // The cases, each argv as typed after `bbx`.

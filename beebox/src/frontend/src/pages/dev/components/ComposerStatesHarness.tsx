@@ -11,7 +11,7 @@
  *
  * It does NOT hand-pick states — it declares the axes and renders the
  * cross-product, filtering the impossible combos (showing why):
- *   - button bar:  mode × narration × muted × streaming
+ *   - button bar:  mode × muted × streaming
  *   - mobile keyboard: typingMode (unlocked / locked) × input (empty / typed)
  * `?state=<key>` isolates one combo for a clean capture; omit it for the whole
  * exploded grid + the impossible list.
@@ -50,7 +50,6 @@ type Keyboard = "closed" | "unlocked" | "locked";
 
 interface Combo {
   mode: Mode;
-  narration: boolean;
   muted: boolean;
   streaming: boolean;
   keyboard: Keyboard;
@@ -71,42 +70,40 @@ function impossibleReason(c: Combo): string | null {
 
 function comboKey(c: Combo): string {
   const kb = c.keyboard === "unlocked" ? "keyboard" : c.keyboard === "locked" ? "keyboard-locked" : "";
-  return [c.mode, c.emptyTranscript === true ? "empty" : "", c.narration ? "narration" : "", c.muted ? "muted" : "", c.streaming ? "streaming" : "", kb]
+  return [c.mode, c.emptyTranscript === true ? "empty" : "", c.muted ? "muted" : "", c.streaming ? "streaming" : "", kb]
     .filter(Boolean)
     .join("-");
 }
 
 function comboLabel(c: Combo): string {
   const kb = c.keyboard === "unlocked" ? "keyboard (unlocked)" : c.keyboard === "locked" ? "keyboard (locked)" : "";
-  const tags = [c.emptyTranscript === true ? "no words yet" : "", c.narration ? "narration" : "", c.muted ? "muted" : "", c.streaming ? "streaming" : "", kb].filter(Boolean);
+  const tags = [c.emptyTranscript === true ? "no words yet" : "", c.muted ? "muted" : "", c.streaming ? "streaming" : "", kb].filter(Boolean);
   return MODE_LABEL[c.mode] + (tags.length > 0 ? ` · ${tags.join(" · ")}` : "");
 }
 
 /**
  * The realizable axis cross-product, in two families:
- *   - button bar (keyboard closed): mode × narration × muted × streaming
+ *   - button bar (keyboard closed): mode × muted × streaming
  *   - mobile keyboard (open): the bar is hidden, so only the textarea row +
- *     lock/close show — narration/muted/streaming/voice don't affect it. Only
+ *     lock/close show — muted/streaming/voice don't affect it. Only
  *     input-present (idle vs typing) and the lock matter.
  */
 function allCombos(): Combo[] {
   const out: Combo[] = [];
   for (const mode of MODES) {
-    for (const narration of [false, true]) {
-      for (const muted of [false, true]) {
-        for (const streaming of [false, true]) {
-          out.push({ mode, narration, muted, streaming, keyboard: "closed" });
-        }
+    for (const muted of [false, true]) {
+      for (const streaming of [false, true]) {
+        out.push({ mode, muted, streaming, keyboard: "closed" });
       }
     }
   }
   for (const keyboard of ["unlocked", "locked"] as const) {
     for (const mode of ["idle", "typing"] as const) {
-      out.push({ mode, narration: false, muted: false, streaming: false, keyboard });
+      out.push({ mode, muted: false, streaming: false, keyboard });
     }
   }
   // Recording before any words ("Listening…") — Send is disabled here.
-  out.push({ mode: "recording", narration: false, muted: false, streaming: false, keyboard: "closed", emptyTranscript: true });
+  out.push({ mode: "recording", muted: false, streaming: false, keyboard: "closed", emptyTranscript: true });
   return out;
 }
 
@@ -119,8 +116,6 @@ function specFor(c: Combo) {
     speechPlaying: c.mode === "paused" || c.mode === "speaking",
     voicePaused: c.mode === "paused",
     isStreaming: c.streaming,
-    narrationEnabled: c.narration,
-    badge: c.narration,
     muted: c.muted,
     typingMode: c.keyboard !== "closed",
     typingLocked: c.keyboard === "locked",
@@ -169,7 +164,6 @@ export function ComposerSpecimen({ spec, includeControlIds, showHeader, material
       addFiles={() => Promise.resolve({ added: 0 })}
       onEnterCapture={noop}
       captureEnabled
-      narrationEnabled={spec.narrationEnabled}
       includeControlIds={includeControlIds}
       label={label}
     />
@@ -207,7 +201,7 @@ export function ComposerSpecimen({ spec, includeControlIds, showHeader, material
       {showHeader !== false && <header className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-accent via-coral to-primary">
         <h1 className="text-sm font-semibold text-white tracking-wide">Chat</h1>
         <div className="flex-1" />
-        <VoiceChipFace muted={spec.muted} narrationEnabled={spec.badge} hqInFlight={false} />
+        <VoiceChipFace muted={spec.muted} hqInFlight={false} />
       </header>}
       {targetStrip}
       <ChatComposerSection
@@ -256,7 +250,7 @@ export function ComposerStatesHarness() {
     <div className="min-h-dvh bg-gradient-to-b from-warm-50 to-warm-200 py-4">
       <div className="max-w-5xl mx-auto px-4 pb-2 text-sm text-warm-700">
         <strong>{realizable.length}</strong> realizable combinations (button bar:
-        mode × narration × muted × streaming; plus mobile keyboard: open ×
+        mode × muted × streaming; plus mobile keyboard: open ×
         lock × input). <strong>{impossible.length}</strong> filtered as impossible
         (below). Mobile-only states (recording row, keyboard block) need a phone-width viewport.
       </div>

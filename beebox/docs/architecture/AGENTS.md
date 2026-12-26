@@ -23,26 +23,11 @@ Illustrations use a primitive crayon/outsider-art style (configured in `image-ge
 **Image prompt format in markdown:**
 - Portraits: `![type:character Name | prompt text](images/name-portrait.png)`
 - Scenes: `![Name1 Name2 | prompt text](images/scene-name.png)` — names reference character portraits for visual consistency
-- Diagrams: `![type:diagram | annotation text](images/diagram-name.png)` — uses Mermaid→restyle pipeline when a `.mmd` file exists, otherwise text-only fallback
+- Diagrams: `![type:diagram | annotation text](images/diagram-name.png)`
 
-**Diagram pipeline (Mermaid→restyle):**
-1. Create a `.mmd` file next to the PNG (e.g., `images/card-anatomy-diagram.mmd`)
-2. The `.mmd` is rendered to PNG by `mmdc` (install: `npm install -g @mermaid-js/mermaid-cli`)
-3. The Mermaid render is passed to Gemini as a reference image with the `diagramStyle` and annotation
-4. Gemini restyles it to match the hand-drawn aesthetic while preserving text/layout
-5. The Mermaid render is saved as `.mermaid.bak.png` for inspection
-
-The annotation text (after the `|` in the markdown) gives the model extra layout/style hints — it doesn't need to describe the full diagram since that's in the `.mmd` file. Emoji in Mermaid nodes are useful for icons.
-
-Each image has a `-prompt.json` sidecar file that caches the prompt hash. If the prompt, style, or `.mmd` source changes, the image regenerates; if the hash matches, it's skipped. Existing images are backed up as `.N.bak.png` before regeneration.
-
-**To generate/regenerate images:**
-```bash
-pnpm generate:doc-images           # all images in architecture docs
-pnpm generate:doc-images --file diana  # just Diana's portrait
-```
-
-Requires `SKE_GEMINI_API_KEY` env var. Uses `gemini-2.5-flash-image` model via the REST helper in `src/services/gemini-rest.ts`.
+The images are finished files. To make another, use `bin/gen-image` with the
+style text from `image-gen.yaml`; pass the character portraits as reference
+images so people look the same. The `.mmd` files are the sources of the diagrams.
 
 ## Writing guidelines
 

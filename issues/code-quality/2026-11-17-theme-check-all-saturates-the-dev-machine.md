@@ -153,3 +153,12 @@ near 10. The cause is not established. A crash saves no `last-run.json`, so
 `--failed` cannot resume. Running each catalog case as its own invocation
 (`--system`, `--system-stock`, `--card`, `--card-stock`) completed all 25 with
 no retry; rule coverage then has to be combined across the 25 outputs by hand.
+
+## Re-encounter 2026-12-22 and 2026-12-24
+
+Two more `--all` runs exited 2: one with `theme studio did not render` for the
+last theme, which passed when run alone, and one with `net::ERR_ADDRESS_INVALID`.
+One entry asks theme-check to retry a failed navigation.
+
+- `focus-callouts-tab-arrows/20261222T215925Z-landed.md`
+- `code-accounting-survey/20261224T024411Z-landed.md`

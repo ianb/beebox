@@ -91,7 +91,6 @@ enum NativeBridgeChannel: String, CaseIterable {
     case emissionReceipt = "beeboxEmissionReceipt"
     case locationResult = "beeboxLocationResult"
     case locationState = "beeboxLocationState"
-    case narrationState = "beeboxNarrationState"
     case hqDictationState = "beeboxHqDictationState"
     case speechPlaybackState = "beeboxSpeechPlaybackState"
     case responseState = "beeboxResponseState"
@@ -153,7 +152,6 @@ struct ChatWebView: UIViewRepresentable {
     var onEmissionReceipt: (NativeEmissionReceipt) -> Void
     var onLocationShareResult: (NativeLocationShareResult) -> Void
     var onLocationSharingStateChange: (Bool) -> Void
-    var onNarrationStateChange: (Bool) -> Void
     var onHqDictationStateChange: (NativeHqDictationState) -> Void
     var onSpeechPlaybackStateChange: (Bool) -> Void
     var onResponseStateChange: (Bool) -> Void
@@ -190,7 +188,6 @@ struct ChatWebView: UIViewRepresentable {
         onEmissionReceipt: @escaping (NativeEmissionReceipt) -> Void = { _ in },
         onLocationShareResult: @escaping (NativeLocationShareResult) -> Void = { _ in },
         onLocationSharingStateChange: @escaping (Bool) -> Void = { _ in },
-        onNarrationStateChange: @escaping (Bool) -> Void = { _ in },
         onHqDictationStateChange: @escaping (NativeHqDictationState) -> Void = { _ in },
         onSpeechPlaybackStateChange: @escaping (Bool) -> Void = { _ in },
         onResponseStateChange: @escaping (Bool) -> Void = { _ in },
@@ -223,7 +220,6 @@ struct ChatWebView: UIViewRepresentable {
         self.onEmissionReceipt = onEmissionReceipt
         self.onLocationShareResult = onLocationShareResult
         self.onLocationSharingStateChange = onLocationSharingStateChange
-        self.onNarrationStateChange = onNarrationStateChange
         self.onHqDictationStateChange = onHqDictationStateChange
         self.onSpeechPlaybackStateChange = onSpeechPlaybackStateChange
         self.onResponseStateChange = onResponseStateChange
@@ -275,7 +271,6 @@ struct ChatWebView: UIViewRepresentable {
         context.coordinator.onEmissionReceipt = onEmissionReceipt
         context.coordinator.onLocationShareResult = onLocationShareResult
         context.coordinator.onLocationSharingStateChange = onLocationSharingStateChange
-        context.coordinator.onNarrationStateChange = onNarrationStateChange
         context.coordinator.onHqDictationStateChange = onHqDictationStateChange
         context.coordinator.onSpeechPlaybackStateChange = onSpeechPlaybackStateChange
         context.coordinator.onResponseStateChange = onResponseStateChange
@@ -329,7 +324,6 @@ struct ChatWebView: UIViewRepresentable {
             onEmissionReceipt: onEmissionReceipt,
             onLocationShareResult: onLocationShareResult,
             onLocationSharingStateChange: onLocationSharingStateChange,
-            onNarrationStateChange: onNarrationStateChange,
             onHqDictationStateChange: onHqDictationStateChange,
             onSpeechPlaybackStateChange: onSpeechPlaybackStateChange,
             onResponseStateChange: onResponseStateChange,
@@ -357,7 +351,6 @@ struct ChatWebView: UIViewRepresentable {
         var onEmissionReceipt: (NativeEmissionReceipt) -> Void
         var onLocationShareResult: (NativeLocationShareResult) -> Void
         var onLocationSharingStateChange: (Bool) -> Void
-        var onNarrationStateChange: (Bool) -> Void
         var onHqDictationStateChange: (NativeHqDictationState) -> Void
         var onSpeechPlaybackStateChange: (Bool) -> Void
         var onResponseStateChange: (Bool) -> Void
@@ -425,7 +418,6 @@ struct ChatWebView: UIViewRepresentable {
             onEmissionReceipt: @escaping (NativeEmissionReceipt) -> Void,
             onLocationShareResult: @escaping (NativeLocationShareResult) -> Void,
             onLocationSharingStateChange: @escaping (Bool) -> Void,
-            onNarrationStateChange: @escaping (Bool) -> Void,
             onHqDictationStateChange: @escaping (NativeHqDictationState) -> Void = { _ in },
             onSpeechPlaybackStateChange: @escaping (Bool) -> Void,
             onResponseStateChange: @escaping (Bool) -> Void,
@@ -456,7 +448,6 @@ struct ChatWebView: UIViewRepresentable {
             self.onEmissionReceipt = onEmissionReceipt
             self.onLocationShareResult = onLocationShareResult
             self.onLocationSharingStateChange = onLocationSharingStateChange
-            self.onNarrationStateChange = onNarrationStateChange
             self.onHqDictationStateChange = onHqDictationStateChange
             self.onSpeechPlaybackStateChange = onSpeechPlaybackStateChange
             self.onResponseStateChange = onResponseStateChange
@@ -712,8 +703,6 @@ struct ChatWebView: UIViewRepresentable {
                 receiveLocationResult(body)
             case .locationState:
                 receiveLocationState(body)
-            case .narrationState:
-                receiveNarrationState(body)
             case .hqDictationState:
                 receiveHqDictationState(body)
             case .speechPlaybackState:
@@ -928,13 +917,6 @@ struct ChatWebView: UIViewRepresentable {
                 return
             }
             onLocationSharingStateChange(enabled)
-        }
-
-        private func receiveNarrationState(_ body: Any) {
-            guard let enabled = ChatWebView.narrationEnabled(from: body) else {
-                return
-            }
-            onNarrationStateChange(enabled)
         }
 
         private func receiveHqDictationState(_ body: Any) {
@@ -1213,10 +1195,6 @@ struct ChatWebView: UIViewRepresentable {
     }
 
     static func locationSharingEnabled(from body: Any) -> Bool? {
-        dictionaryPayload(from: body)?["enabled"] as? Bool
-    }
-
-    static func narrationEnabled(from body: Any) -> Bool? {
         dictionaryPayload(from: body)?["enabled"] as? Bool
     }
 

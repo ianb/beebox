@@ -1,7 +1,7 @@
-// # `bbx finalize`: questions are aged before they are announced
+// # `bbx engine finalize`: questions are aged before they are announced
 //
 // `finalizeQuestions(boxRoot, services)` (`src/cli/commands/finalize.ts`) is the
-// question step of `bbx finalize`. It ages pending questions first (nudge, then
+// question step of `bbx engine finalize`. It ages pending questions first (nudge, then
 // expire; `src/core/question-aging.ts`) and then notifies about the questions
 // still pending (`src/core/question-alert.ts`). In the other order, an old box's
 // first finalize announced every old question and then expired them all.

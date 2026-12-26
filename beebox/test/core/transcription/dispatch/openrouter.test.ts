@@ -5,7 +5,7 @@
 // one normalized shape. These tests cover the translation into the result every
 // transcription caller already handles — no network, just the shaper.
 //
-// Two kinds of service arrive here: the Whisper family, for which OpenRouter is a
+// Two kinds of service arrive here: `whisper` and `gpt-transcribe`, for which OpenRouter is a
 // fallback, and MAI-Transcribe-2 (`mai`, `mai-diarized`), which has no other route
 // at all. Voxtral is deliberately absent — measured against the live API,
 // OpenRouter's `voxtral-mini-transcribe` refuses `verbose_json` and cannot
@@ -20,16 +20,17 @@ import {
   hqRoutesThroughOpenRouter,
   isMaiHqService,
 } from "../../../../src/core/transcription/dispatch/core.js";
-import { AUDIO_CONTENT_TYPES } from "../../../../src/core/transcription/dispatch/whisper.js";
+import { AUDIO_CONTENT_TYPES } from "../../../../src/core/transcription/audio-content-type.js";
 import { classifyHqError } from "../../../../src/core/voice-recording/classify.js";
 
 // ## Which HQ services route here at all
 //
-// Voxtral stays on Mistral and Gemini on its own key; everything else reaches
+// Voxtral stays on Mistral, Gemini on its own key, and OpenAI's speaker-labeling
+// model on the direct route; everything else reaches
 // OpenRouter one way or another.
 void test("Voxtral stays on Mistral; everything else reaches OpenRouter one way or another.", async (t) => {
   const routable = HQ_TRANSCRIPTION_SERVICES.filter(hqRoutesThroughOpenRouter);
-  t.check(routable.join(","), "whisper,whisper-llm,whisper-llm-mini,mai,mai-diarized");
+  t.check(routable.join(","), "gpt-transcribe,whisper,mai,mai-diarized");
 });
 
 // The MAI pair is not a fallback but a requirement — those two have no direct arm,
@@ -44,7 +45,7 @@ void test("The MAI pair is not a fallback but a requirement — those two have n
 //
 // OpenRouter wants a bare format token, not a MIME type, and derives nothing from
 // a filename it is never sent. An unrecognized or absent extension falls back to
-// `webm` — the same guess the direct Whisper arm's `getContentType` makes, so one
+// `webm` — the same guess `audioContentType` makes for the direct Whisper arm, so one
 // recording cannot be read as two different formats depending on the route.
 void test("OpenRouter wants a bare format token, not a MIME type, and derives nothing fr...", async (t) => {
   const tokens = ["voice.wav", "voice.MP3", "voice.mpga", "voice"].map(audioFormatToken);
@@ -288,4 +289,9 @@ void test("An error carried in a 200 response is read as its status", async (t) 
     input: { status: 524, body: '{"message":"Provider returned 524","code":524}', permanent: false },
     classification: "transient",
   });
+});
+
+void test("GPT Transcribe's plain text is kept as it is, so an address is not split", async (t) => {
+  const body = { text: "Open example.com. Then stop." };
+  t.check(shapeOpenRouterResult(body, { diarization: false, wordTimestamps: false, segmented: false }).text, "Open example.com. Then stop.");
 });

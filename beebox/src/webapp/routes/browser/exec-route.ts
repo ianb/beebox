@@ -12,9 +12,6 @@
  * the per-box agent bearer. People reach the same browser through the
  * Web browser item in the profile menu, and a page with the person's cookie must
  * not be able to drive it.
- *
- * `POST /<slug>/api/browser/ask` is `bbx browser ask`, under the same rule
- * (plan:shared-browser-ask.subplan).
  */
 
 import type { FastifyInstance } from "fastify";
@@ -27,7 +24,6 @@ import { BrowserHostFailedError, BrowserNotInstalledError, ensureBrowserHost } f
 import { BrowserPathTooLongError } from "../../../core/browser/paths.js";
 import { PAGE_READ_ARGS, parsePageRead } from "../../../core/browser/page-read.js";
 import { READ_REQUEST, READ_RESULT } from "../../../core/browser/reader.js";
-import { ASK_BODY, askBrowserQuestion } from "../../../core/browser/question.js";
 import type { Services } from "../../../services/container.js";
 
 export interface BrowserExecRouteContext {
@@ -119,26 +115,4 @@ export function registerBrowserExecRoute(ctx: BrowserExecRouteContext): void {
     }
   });
 
-  // `bbx browser ask`: save a question for the person, with the page it is about.
-  server.post<{ Body: unknown }>("/api/browser/ask", async (request, reply) => {
-    if (!verifyAgentBearer(boxRoot, request.headers["authorization"])) {
-      return reply.status(403).send({ error: "The browser ask route is for the box's agent (bbx browser ask)" });
-    }
-    const body = ASK_BODY.safeParse(request.body);
-    if (!body.success) {
-      return reply.status(400).send({ error: `bbx browser ask: ${z.prettifyError(body.error)}` });
-    }
-    try {
-      const host = await ensureHost({ boxRoot });
-      const page = await sendBrowserCommand(host.paths.cliSocket, ["get", "url"]);
-      if (page.exitCode !== 0) {
-        return reply.status(502).send({ error: `bbx browser ask: could not read the current page: ${page.stderr.trim() || `exit code ${String(page.exitCode)}`}` });
-      }
-      return reply.status(200).send(askBrowserQuestion(host.paths.root, { ...body.data, pageUrl: page.stdout.trim(), now: new Date() }));
-    } catch (e) {
-      const failure = hostFailure(e);
-      if (failure === null) throw e;
-      return reply.status(failure.status).send({ error: failure.error });
-    }
-  });
 }

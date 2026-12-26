@@ -69,12 +69,6 @@ that repeats becomes an edit to tracked guidance or an issue, committed on the
 `worktree-retrospective` branch. The branch is not landed. A `confirm` exhibit
 holds the digest: the boxholder lands the branch or vetoes an edit.
 
-## Document comments
-
-The maintainer leaves remarks on a document in the browser, and they wait in a
-store outside git. An agent lists them at pickup with `bin/comments`, reads
-those on a document it opens, and clears them after acting.
-
 ## Planning
 
 Non-trivial work gets a plan before it is built. Plans live in

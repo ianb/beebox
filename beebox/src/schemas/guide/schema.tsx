@@ -136,8 +136,6 @@ Don't remove rules just because one interaction got a "meh" rating. Look for pat
 /** Standalone object schema for parsing a guide's frontmatter directly. */
 export const GuideObject = z.object(guideFields);
 export type GuideFields = z.infer<typeof GuideObject>;
-/** Back-compat alias for the guide fields type. */
-export type Guide = GuideFields;
 
 // ============================================
 // Parsed guide

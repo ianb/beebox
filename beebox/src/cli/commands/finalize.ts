@@ -1,5 +1,5 @@
 /**
- * bbx finalize - Post-processing phase for outbound connectors.
+ * bbx engine finalize - Post-processing phase for outbound connectors.
  *
  * Symmetric counterpart to `bbx wakeup`. Runs after job processing
  * to flush outbound cards (e.g. Gmail drafts, Calendar and Drive pushes).
@@ -28,7 +28,7 @@ import { routedSender } from "../lib/notify-route.js";
  * announced: an old box's first finalize would otherwise send a notice for
  * questions it expires a moment later. Aging never depends on a notification
  * channel; only the nudge's delivery does. `push` is injected in tests;
- * `sender` is where both go out from (the box server, from `bbx finalize`).
+ * `sender` is where both go out from (the box server, from `bbx engine finalize`).
  */
 export async function finalizeQuestions(boxRoot: string, services: { push?: PushService; sender?: NotifySender }): Promise<void> {
   try {
@@ -91,7 +91,7 @@ export const finalizeCommand = new Command("finalize")
     let totalErrors = 0;
 
     for (const connector of toRun) {
-      connector.triggeredBy = "bbx finalize";
+      connector.triggeredBy = "bbx engine finalize";
       console.log(`Syncing ${connector.name}...`);
 
       try {

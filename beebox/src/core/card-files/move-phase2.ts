@@ -18,6 +18,7 @@ import * as path from "node:path";
 import { randomUUID } from "node:crypto";
 import { attachDirFor } from "../../shared/attach-path.js";
 import { errnoCode } from "../../shared/error-guards.js";
+import { pathExistsStrict } from "../../lib/file-exists.js";
 import { isCardFile } from "../../lib/paths/core.js";
 import { isWithin } from "../../lib/box-containment.js";
 
@@ -151,32 +152,41 @@ export async function inNewDestination<T>(destPath: string, move: () => Promise<
   }
 }
 
+/** Move the attach directory after its card; when that fails, both go back and the error is thrown. */
+async function moveAttachOrUndo({ card, attach }: Record<"card" | "attach", { from: string; to: string }>): Promise<void> {
+  try {
+    await movePathPreservingAnnexSymlink(attach.from, attach.to);
+  } catch (cause) {
+    try {
+      // Already renamed when only the repair of a link inside it failed.
+      if (!(await pathExistsStrict(attach.from, { followLinks: false }))) await movePathPreservingAnnexSymlink(attach.to, attach.from);
+      await movePathPreservingAnnexSymlink(card.to, card.from);
+    } catch (error) {
+      console.error(`Card and attachments are apart: could not undo the move ${card.from} → ${card.to}:`, error);
+    }
+    throw new AttachDirRenameError({ ...attach, cause });
+  }
+}
+
 /**
  * Rename a file and (if present) its sibling `<basename>.attach/`
  * directory in separate renames — the Phase-2 analogue of what cardworks'
- * `loader.move()` does for XML cards. Returns the list of moved
- * file paths in the same `{from, to}` shape cardworks emits.
+ * `loader.move()` does for XML cards. When the second rename fails, the first
+ * is undone, so the card stays whole at its old place. Returns the list of
+ * moved file paths in the same `{from, to}` shape cardworks emits.
  */
 export async function movePhase2CardFiles(
   sourcePath: string,
   destPath: string,
 ): Promise<Array<{ from: string; to: string }>> {
-  const moved: Array<{ from: string; to: string }> = [];
-  await inNewDestination(destPath, () => movePathPreservingAnnexSymlink(sourcePath, destPath));
-  moved.push({ from: sourcePath, to: destPath });
+  const card = { from: sourcePath, to: destPath };
+  const attach = { from: attachDirFor(sourcePath), to: attachDirFor(destPath) };
   // Only a card has an attach scope; a plain `.md` file moves alone.
-  if (!isCardFile(sourcePath)) return moved;
-  const oldAttach = attachDirFor(sourcePath);
-  const newAttach = attachDirFor(destPath);
-  if (oldAttach !== newAttach) {
-    try {
-      await fs.lstat(oldAttach);
-      await movePathPreservingAnnexSymlink(oldAttach, newAttach);
-      moved.push({ from: oldAttach, to: newAttach });
-    } catch (e) {
-      if (errnoCode(e) !== "ENOENT") throw new AttachDirRenameError({ from: oldAttach, to: newAttach, cause: e });
-      // No attach dir to move; fine.
-    }
-  }
-  return moved;
+  const hasAttach = isCardFile(sourcePath) && attach.from !== attach.to && await pathExistsStrict(attach.from, { followLinks: false });
+  return inNewDestination(destPath, async () => {
+    await movePathPreservingAnnexSymlink(sourcePath, destPath);
+    if (!hasAttach) return [card];
+    await moveAttachOrUndo({ card, attach });
+    return [card, attach];
+  });
 }

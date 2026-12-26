@@ -59,27 +59,17 @@ all (every production box is a socket unit, below); the spawning path stays
 because the dev router runs on it, so do not retire it as server-only
 leftovers.
 
-`keepRecent: N` (lazy-only; a positive value on a resident hub is a config
-error) keeps the N most-recently-used boxes alive instead of idle-stopping
-them: when a box's idle timer fires, it re-arms instead of stopping if it's
-among the `keepRecent` most-recently-active running boxes (`keepSetSlugs()`),
-so it only stops once displaced by more-recently-used boxes. Recency is
-persisted to `hub-state.json` (a sibling of the loaded config file — see
-`supervisor/state.ts`): `touch()` records per-slug activity, `stopAll()` flushes it,
-and a lazy `startAll()` pre-starts the top-`keepRecent` slugs by persisted
-recency so a hub restart (every deploy restarts it) resumes the working set
-rather than everything or nothing. Defaults to 0 (pure idle-stop). The
-idle-fire decision is factored into `evaluateIdle(slug)` so it's testable
-without real timers; the clock is injectable (`SupervisorOptions.now`).
+The idle-fire decision is factored into `evaluateIdle(slug)` so it is testable
+without real timers.
 
 **Chat schedules override idle-stop.** A box holding pending chat `<schedule>`
 timers must stay running — they live in its `bbx serve` process and a missed
 alarm is unacceptable. `evaluateIdle` checks the box's on-disk
 `chat-schedules.json` (via `supervisor/pending-schedules.ts`, reusing the same loader
 `bbx serve` re-arms from) and keeps a schedule-holding box alive
-(`kept-schedule`) even outside the keep-set, re-checking each idle cycle until
+(`kept-schedule`), re-checking each idle cycle until
 the file empties. `startAll` also pre-starts every schedule-holding box at
-boot, independent of `keepRecent`, so schedules fire on time after a restart.
+boot, so schedules fire on time after a restart.
 
 ## A unit host: the hub only routes
 
@@ -89,8 +79,8 @@ and `bbx engine hub` builds a `SocketProvider` (`socket-provider.ts`) instead of
 the `Supervisor`. It polls `systemctl list-units beebox-box@*` every two seconds
 into a map; `get()` answers from the map (a WebSocket reconnect never wakes a
 box), `ensureRunning()` connects to the socket, which starts the unit, and waits
-for readiness; a failed unit's last journal line rides the 503. `lazy`, `idleMs`
-and `keepRecent` are config errors there: the engine exits itself when idle
+for readiness; a failed unit's last journal line rides the 503. `lazy` and `idleMs`
+are config errors there: the engine exits itself when idle
 (`bbx engine serve --idle-exit`, in the unit).
 
 The hub runs as `beebox`, in no box group, and reads one file per box:

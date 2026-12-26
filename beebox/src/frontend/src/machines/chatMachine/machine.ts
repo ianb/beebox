@@ -36,7 +36,6 @@ import {
   prependOlderMessages,
   promoteLastToPending,
   applyStreamError,
-  untrackLastSend,
   clearInterrupt, markTurnRefresh, sendInterrupt,
   reconcilePendingWithDiagnostics, adoptSession, applyRefreshedHistory,
 } from "./chat-actions";
@@ -128,14 +127,6 @@ export const chatMachine = setup({
     // prependOlderMessages).
     PREPEND_MESSAGES: {
       actions: assign(prependOlderMessages),
-    },
-    // Global handler: record a pre-session chat-feature choice (e.g. narration
-    // toggled on in a brand-new chat) to fold into the first send. Only while
-    // still "new"; once an id is assigned, toggles go through the server.
-    SET_SEED_FEATURE: {
-      actions: assign(({ context, event }) => context.sessionId === null
-        ? { seedFeatures: { ...context.seedFeatures, [event.feature]: event.value } }
-        : {}),
     },
     // Global handler: backend assigned an id to a session that started as
     // "new" (the turn stream's `system/init`). Adopt it so we don't
@@ -261,7 +252,6 @@ export const chatMachine = setup({
             ...(context.sessionInput === "new" && context.contextDir !== undefined
               ? { contextDir: context.contextDir }
               : {}),
-            ...(context.sessionInput === "new" && context.seedFeatures ? { seedFeatures: context.seedFeatures } : {}),
             ...(context.sessionInput === "new" && context.startEngine !== undefined ? { engine: context.startEngine } : {}),
             ...(context.sessionInput === "new" && context.startModel !== undefined ? { model: context.startModel } : {}),
             ...(context.sessionInput === "new" && context.pendingChat !== undefined ? { pendingChat: context.pendingChat } : {}),
@@ -303,13 +293,6 @@ export const chatMachine = setup({
             streamTools: [...context.streamTools, { ...event.tool, streamTextOffset: context.streamText.length }],
             streamNeedsSeparator: context.streamText.length > 0,
           })),
-        },
-        STREAM_BUSY: {
-          target: "idle",
-          actions: [
-            assign(untrackLastSend),
-            assign({ error: "Agent is busy with another request" }),
-          ],
         },
         STREAM_QUEUED: {
           target: "idle",

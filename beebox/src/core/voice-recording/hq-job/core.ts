@@ -20,26 +20,19 @@ import { errorMessage, errnoCode } from "../../../shared/error-guards.js";
 import { getBoxTime } from "../../../lib/time.js";
 import { startAwakeTimeout } from "../../../shared/awake-timeout.js";
 import { jitteredBackoff } from "../../../shared/backoff.js";
-import { buildWavHeader } from "../../../shared/wav.js";
 import type { EventBus } from "../../event-bus/core.js";
-import {
-  findLastSpeakerLetter,
-  nextSpeakerLetter,
-  relabelDiarizedSpeakers,
-} from "../../transcription/voxtral/core.js";
-import { readSessionLogTail } from "../../chat/session/log-tail.js";
-import { transcribeAudioHq, extractHqErrorInput, type WordTimestamp } from "../../transcription/dispatch/core.js";
-import { isMaiHqService, type HqTranscriptionService } from "../../../shared/transcription-services.js";
+import { transcribeAudioHq, extractHqErrorInput } from "../../transcription/dispatch/core.js";
+import type { HqTranscriptionService } from "../../../shared/transcription-services.js";
 import {
   readStagingSession,
   resolveStagedFile,
   type StagingSession,
 } from "../../capture/staging-store/core.js";
-import type { HqFailure, VoiceHqResult } from "../../capture/staging-schema.js";
+import type { HqFailure } from "../../capture/staging-schema.js";
 import { applyVoiceEvent } from "../voice-staging/core.js";
-import { planPieces, shorterPieceSeconds, joinPieceWords, hqPieceSeconds, PCM_BYTES_PER_SECOND } from "./pieces.js";
+import { planPieces, shorterPieceSeconds, hqPieceSeconds, PCM_BYTES_PER_SECOND } from "./pieces.js";
 import { classifyHqError } from "../classify.js";
-import { encodePcmToOggOpus } from "../../transcription/opus-encoder.js";
+import { encodePiece, joinPieceResults, type PieceTranscription } from "./piece-files.js";
 import * as fs from "node:fs/promises";
 
 /** How long the job keeps retrying a transient/piece-too-long failure before giving up. */
@@ -47,13 +40,6 @@ const HQ_RETRY_BOUND_MS = 24 * 60 * 60 * 1000; // 24h
 
 /** Backoff shape for a transient piece failure — shared idiom, box-specific bounds. */
 const HQ_BACKOFF = { baseMs: 5_000, capMs: 5 * 60_000 };
-
-/** One transcribed piece, before joining. `words` are timed from the piece's own start. */
-interface PieceTranscription {
-  text: string;
-  diarized?: boolean;
-  words?: WordTimestamp[];
-}
 
 /** The injectable clock + wait seam (inert in prod — real clock, real sleep-immune wait). */
 export interface HqJobClock {
@@ -83,28 +69,6 @@ async function realTranscribePiece(
     ...(result.diarized !== undefined && { diarized: result.diarized }),
     ...(opts.wordTimestamps && "words" in result && { words: result.words }),
   };
-}
-
-/**
- * One piece as the file the service is sent. MAI gets Ogg Opus: about a twelfth
- * of the WAV's size, so a 30-minute piece fits OpenRouter's request body with
- * room to spare, at no measured cost in accuracy (`plan:mai-compressed-pieces`).
- * Gemini gets Ogg Opus too: a 30-minute piece is 7.4 MB of JSON, under its
- * documented 20 MB request size (`plan:gemini-transcribe-hq`). Every other
- * service gets WAV, as before. Inside the attempt's `try`, so an
- * encoder failure is classified and recorded like any other.
- */
-async function encodePiece(opts: {
-  service: HqTranscriptionService;
-  pcm: Buffer;
-  pieceNumber: number;
-}): Promise<{ audioBuffer: Buffer; filename: string }> {
-  const { service, pcm, pieceNumber } = opts;
-  if (isMaiHqService(service) || service === "gemini") {
-    return { audioBuffer: await encodePcmToOggOpus(pcm), filename: `piece-${String(pieceNumber)}.ogg` };
-  }
-  const header = buildWavHeader({ sampleRate: 16_000, channels: 1, byteLength: pcm.length });
-  return { audioBuffer: Buffer.concat([Buffer.from(header), pcm]), filename: `piece-${String(pieceNumber)}.wav` };
 }
 
 export interface RunHqJobDeps {
@@ -174,50 +138,6 @@ function buildFailure(opts: { error: unknown; input: { status?: number; body?: s
     ...(input.status !== undefined && { upstreamStatus: input.status }),
     ...(input.body !== undefined && { upstreamBody: input.body }),
   };
-}
-
-/**
- * Join every piece's text into one `VoiceHqResult`. Non-diarized pieces join
- * with a blank line (matching the multi-clip join the existing HQ route
- * uses elsewhere). Diarized pieces each get the NEXT speaker letter — seeded
- * from the target session's log tail, exactly as the narration-mode HQ route
- * does for a single recording (boxholder decision 2) — and, when there is
- * more than one piece, a `— part N of M —` marker precedes each. With no
- * session yet (the first message of a new chat) there is no prior letter,
- * so lettering starts fresh.
- */
-async function joinPieceResults(opts: {
-  pieces: (PieceTranscription & { startByte: number })[];
-  boxRoot: string;
-  targetSessionId: string | null;
-  service: string;
-}): Promise<VoiceHqResult> {
-  const result = await joinPieceTexts(opts);
-  const timed = opts.pieces.flatMap(({ startByte, words }) => (words === undefined ? [] : [{ startByte, words }]));
-  // Words only when every piece has them: a partial timeline would misplace the untimed pieces' speech.
-  return timed.length === opts.pieces.length && timed.length > 0 ? { ...result, words: joinPieceWords(timed) } : result;
-}
-
-async function joinPieceTexts(opts: {
-  pieces: PieceTranscription[];
-  boxRoot: string;
-  targetSessionId: string | null;
-  service: string;
-}): Promise<VoiceHqResult> {
-  const { pieces, boxRoot, targetSessionId, service } = opts;
-  const diarized = pieces.some((p) => p.diarized === true);
-  if (!diarized) {
-    return { text: pieces.map((p) => p.text).join("\n\n"), diarized: false, service, pieces: pieces.length };
-  }
-  const priorText = targetSessionId === null ? "" : await readSessionLogTail(boxRoot, targetSessionId);
-  let letter = nextSpeakerLetter(findLastSpeakerLetter(priorText));
-  const parts: string[] = [];
-  for (const [index, piece] of pieces.entries()) {
-    const relabeled = relabelDiarizedSpeakers(piece.text, letter);
-    parts.push(pieces.length > 1 ? `— part ${String(index + 1)} of ${String(pieces.length)} —\n${relabeled}` : relabeled);
-    letter = nextSpeakerLetter(letter);
-  }
-  return { text: parts.join("\n\n"), diarized: true, service, pieces: pieces.length };
 }
 
 async function runHqJobInner(deps: RunHqJobDeps): Promise<void> {

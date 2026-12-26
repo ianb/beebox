@@ -3,7 +3,7 @@
  *
  * A new chat used to have no identity until the harness assigned one part-way
  * through its first run, so anything that wanted to put something into that
- * chat (a capture, a bulk upload, a second quick send) had to either wait or
+ * chat (a capture, a second quick send) had to either wait or
  * create a session of its own — and two paths that both created ended up with
  * two chats. A reservation closes that window: the client coins a UUID, the box
  * reserves it, and the harness is told to use exactly that id
@@ -50,7 +50,7 @@ export interface ChatReservation {
    * landmark unlabelled until its first turn.
    */
   contextDir: string | null;
-  /** Pre-session chat-feature choices (landmark defaults, narration, …). */
+  /** Pre-session chat-feature choices (landmark defaults, prose, …). */
   seedFeatures: Record<string, string>;
   createdAt: number;
 }
@@ -163,13 +163,6 @@ export class ChatReservationStore {
       if (newest === null || record.createdAt > newest.createdAt) newest = record;
     }
     return newest === null ? null : newest.sessionId;
-  }
-
-  /** Reserved ids, newest first — the per-chat prewarm's candidate list. */
-  ids(): string[] {
-    return [...this.records.values()]
-      .toSorted((a, b) => b.createdAt - a.createdAt)
-      .map((record) => record.sessionId);
   }
 }
 

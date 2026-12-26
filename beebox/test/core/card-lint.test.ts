@@ -18,7 +18,6 @@ import { makeTmpBox } from "../helpers/test-helpers.js";
 import { lintCardsDispatch } from "../../src/core/card-lint/core/lint-cards.js";
 import type { LoadCardContext } from "../../src/core/card-io.js";
 import { CommentarySchema } from "../../src/schemas/commentary.js";
-import { ExtfileSchema } from "../../src/schemas/extfile.js";
 import { LandmarkSchema } from "../../src/schemas/landmark.js";
 import { consoleLines } from "../helpers/console-lines.js";
 import { FigureSchema } from "../../src/schemas/figure.js";
@@ -87,7 +86,6 @@ const ctx: LoadCardContext = {
     ["email-thread", threadSchema],
     ["doc", docSchema],
     ["commentary", CommentarySchema],
-    ["extfile", ExtfileSchema],
     ["gadget", gadgetSchema],
     ["wares", waresSchema],
     ["landmark", LandmarkSchema],

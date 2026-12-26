@@ -80,6 +80,7 @@ void test("The supervised-reload boundary resolves after a session actually clos
   const delayed = {
     getSessionId: () => "delayed-session",
     isRunning: () => true,
+    whenLeftoversSettled: () => Promise.resolve(),
     whenStarted: () => Promise.resolve(),
     once: (_event: "close", listener: () => void) => { closeListener = listener; },
     stop: () => {},
@@ -100,6 +101,25 @@ void test("The supervised-reload boundary resolves after a session actually clos
   ]);
 });
 
+// The commit of a finished turn's files can start only when the session stops.
+// The process must not exit in the middle of it:
+void test("Shutdown waits for the commit of what a finished turn left", async (t) => {
+  let committed = (): void => {};
+  const committing = {
+    getSessionId: () => "committing-session",
+    isRunning: () => false,
+    whenLeftoversSettled: () => new Promise<void>((resolve) => { committed = resolve; }),
+    whenStarted: () => Promise.resolve(),
+    once: () => {},
+    stop: () => {},
+  };
+  t.check(await stopChatSessionsAndWait([committing], { timeoutMs: 5, periodMs: 1 }), ["committing-session"]);
+  const shutdown = stopChatSessionsAndWait([committing], { timeoutMs: 1_000, periodMs: 1 });
+  await new Promise((resolve) => setImmediate(resolve));
+  committed();
+  t.check(await shutdown, []);
+});
+
 // A session still starting is not running yet, but its start (the bootstrap docs
 // commit, then the backend spawn) would finish after the box was torn down.
 // Shutdown waits for the start, then stops the run it opened:
@@ -111,6 +131,7 @@ void test("A session still starting is not running yet, but its start (the boots
   const starting = {
     getSessionId: () => "starting-session",
     isRunning: () => running,
+    whenLeftoversSettled: () => Promise.resolve(),
     whenStarted: () => new Promise<void>((resolve) => { finishStart = () => { running = true; resolve(); }; }),
     once: (_event: "close", listener: () => void) => { onClose = listener; },
     stop: () => { stopped = true; onClose(); },
@@ -138,6 +159,7 @@ void test("A session still starting is not running yet, but its start (the boots
   const live = {
     getSessionId: () => "live-session",
     isRunning: () => !liveStopped,
+    whenLeftoversSettled: () => Promise.resolve(),
     whenStarted: () => Promise.resolve(),
     once: (_event: "close", listener: () => void) => { liveOnClose = listener; },
     stop: () => { liveStopped = true; liveOnClose(); },
@@ -395,14 +417,14 @@ closeWarmCount: 1`);
   // accepted start choice; a feature toggle cannot mint a competing history row.
   clock += 7 * 60 * 60 * 1_000;
   const reservationAfterExpiry = codexRegistry.getReservation(coined);
-  await coinedSession.setFeature("narration", "on");
+  await coinedSession.setFeature("prose", "off");
   await coinedSession.send("hi");
   await tick();
   const { loadHistoryEntries } = await import("../../../../src/core/chat/session/history.js");
   const { findChatHuskEntry } = await import("../../../../src/core/chat/husk-read.js");
   await waitFor(async () => {
     const entry = (await loadHistoryEntries(codexBox.root)).find((candidate) => candidate.id === coined);
-    return entry?.features?.narration === "on"
+    return entry?.features?.prose === "off"
       && (await findChatHuskEntry(codexBox.root, coined))?.engine === "claude";
   });
   const historyEntry = (await loadHistoryEntries(codexBox.root)).find((entry) => entry.id === coined);
@@ -420,7 +442,7 @@ closeWarmCount: 1`);
       origin: here.id,
       originName: here.name,
     },
-    history: { id: coined, engine: "claude", features: { narration: "on" } },
+    history: { id: coined, engine: "claude", features: { prose: "off" } },
   });
 
   await codexRegistry.shutdown();

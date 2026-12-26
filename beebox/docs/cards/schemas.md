@@ -120,9 +120,8 @@ export const MyThingSchema: CardSchema = cardSchema("my-thing", {
 - It returns `LintIssue[]` (`type: "validation"`, `severity: "error"`
   for blocking rules). Return `[]` when the card is fine.
 - Keep the error/helper functions **module-private** (don't export them — knip
-  flags unused exports); only the `validate` reference uses them. `extfile.tsx`
-  and `commentary.tsx` are worked examples (a `file:`-URL refinement and a
-  Markdoc body check, respectively).
+  flags unused exports); only the `validate` reference uses them. `commentary.tsx`
+  is a worked example (a Markdoc body check).
 
 There is intentionally **no box-aware validate variant** today — if you find
 yourself wanting one (resolve a ref, inspect another card), raise it rather than
@@ -311,9 +310,8 @@ there, and readers expect it to mean something. Before adding one:
    and gives box-local schemas a `box-schema-fields` health warning. Each
    message says what to write instead. The one allowed redeclaration is
    `title: z.string()`, which makes the title required.
-   A box moves its cards off a reserved name with a field map and
-   `bbx migrate-fields` (`src/core/card-fields/map.ts`; the box schema doc
-   shows the map format).
+   A box moves its cards off a reserved name by editing them along with the
+   schema (the box schema doc).
 3. **Record the fact itself, not a lifecycle.** The result (`transcript`), the
    failure (`transcription-error`), or a named boolean (`archived: true`),
    not an enum a writer has to remember to move.
@@ -358,7 +356,7 @@ For typed reads, use `parseCardText({content, source, schemas: createCardSchemaM
 
 ## How Agent Discovery Works
 
-1. `bbx init` or `bbx wakeup` calls `generateDocs(boxRoot)`
+1. `bbx init` or `bbx engine wakeup` calls `generateDocs(boxRoot)`
 2. `generateDocs()` reads `cardSchemas` from `registry.ts` (and a box's own schemas through `loadBoxSchemas`)
 3. For each schema with an `instructions` string, it writes `card-<type>.md` — to `node_modules/beebox/box-docs/` for a built-in schema, to `_content/docs/generated/` for a box-local one
 4. The agent guide (`.beebox/agent-guide.md`) lists all card types and links to their docs
