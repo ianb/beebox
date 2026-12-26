@@ -1,0 +1,45 @@
+{
+  "decided": [
+    {
+      "date": "2026-12-25",
+      "text": "Older chats from two of your boxes may be replayed, on copies of those boxes."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "A separate agent sets aside the last 30 days and a third of the knowledge checks for a final test. The agents making the changes see only the scores."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "Test runs may use up to 10% of one week's Claude plan allowance. Use before that day's reset does not count."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "Claude and Codex models, and models reached through OpenRouter, may see older chats from those two boxes."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "Chats stay on Opus."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "Background jobs that name no model may run on Sonnet."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "Routine mail may be filed by the small model. It is tried on one box first."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "These changes may be merged and go live on your boxes."
+    }
+  ],
+  "open": [
+    {
+      "question": "May this page's made-up jobs and their dollar figures become public?",
+      "why": "The page is part of the code. The next push to GitHub would publish it. It holds no real chats and nothing from your boxes.",
+      "ifYes": "The page goes out with the next push.",
+      "ifNo": "The figures are taken out of the code before that push. Older commits would hold them too, so say so before you push.",
+      "lean": "Yes."
+    }
+  ]
+}

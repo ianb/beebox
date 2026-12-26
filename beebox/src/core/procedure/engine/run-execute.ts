@@ -4,7 +4,7 @@ import * as path from "node:path";
 import { createAgent as realCreateAgent, type AgentInvokeOptions } from "../../agent/invoke/core.js";
 import { invariant } from "../../../shared/invariant.js";
 import { MEMORY_ENV } from "../../schedule/memory.js";
-import { loadEffectiveBoxModel, loadTierResolver } from "../../model-policy.js";
+import { loadJobModel, loadTierResolver } from "../../model-policy.js";
 import type { ProcedureModelName } from "../../../shared/agent-models.js";
 import type { ExecuteStepParams } from "./step.js";
 import {
@@ -82,11 +82,11 @@ function failedAgentOutcome(
 /**
  * The model one run agent uses. A tier resolves through the box policy, so an
  * OpenRouter-defaulted box keeps the step on its own provider. A step
- * that names no model takes the box default, as the admin's Default model
- * says; only an unpinned box leaves it to the harness.
+ * that names no model takes the box's pinned model, or the policy's tier for a
+ * step. Undefined only on a pi box with no default, whose runner refuses.
  */
 async function stepModel(boxRoot: string, name: ProcedureModelName | undefined): Promise<string | undefined> {
-  if (name === undefined) return (await loadEffectiveBoxModel(boxRoot)) ?? undefined;
+  if (name === undefined) return (await loadJobModel(boxRoot, "procedure-step")) ?? undefined;
   return (await loadTierResolver(boxRoot))(name);
 }
 
@@ -153,9 +153,8 @@ export async function runRunAgents(params: RunPhaseParams): Promise<RunAgentOutc
   for (const agentDef of step.run.agents) {
     const maxTurns = agentDef.maxTurns ?? DEFAULT_MAX_TURNS;
     const modelId = await stepModel(boxRoot, agentDef.model);
-    ctx.writeLine(
-      `  Running agent${modelId === undefined ? "" : ` (${agentDef.model ?? "box default"} → ${modelId})`}...`,
-    );
+    const modelNote = [agentDef.model, modelId].filter((part) => part !== undefined).join(" → ");
+    ctx.writeLine(`  Running agent${modelNote === "" ? "" : ` (${modelNote})`}...`);
     const agent = agentFactory({
       name: `procedure-${procedure.name}-${step.id}`,
       onOutput: (text) => ctx.write(text),
@@ -163,7 +162,7 @@ export async function runRunAgents(params: RunPhaseParams): Promise<RunAgentOutc
     const result = await agent.invoke({
       boxRoot,
       systemPrompt: await runAgentSystemPrompt(params, agentDef.prompt),
-      prompt: `Execute the ${step.id} step of the ${procedure.name} procedure. Follow the instructions in your system prompt.`,
+      prompt: `Execute the ${step.id} step of the ${procedure.name} procedure. Follow the instructions you were given for it.`,
       maxTurns,
       ...(modelId !== undefined && { model: modelId }),
     });

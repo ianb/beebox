@@ -1,0 +1,14 @@
+---
+navigation:
+  label: School
+  expand:
+    - query: "*.doc.card"
+destinations:
+  - for: [triage]
+    rules: >-
+      Anything from Greenhollow School or a teacher there about Juniper or Wren:
+      trips, term dates, permission slips, class news, parents' evenings.
+symbol:
+  glyph: 🎒
+---
+Greenhollow School, for Juni and Wren.

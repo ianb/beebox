@@ -29,15 +29,12 @@ import {
   assertDrainHeld, captureAssignedSessionId, notifyAssigned, drainSessionQueue, deleteSessionFile,
   loadCurrentModel, loadSessionId, saveCurrentModel,
 } from "../state.js";
-import { pumpSessionRun } from "./consume.js";
+import { pumpSessionRun } from "./consume.js"; import { createTurnRecorder, type TurnRecorder } from "./turn-record.js"; import { createLeftovers, type Leftovers } from "./leftovers.js";
 import { resolveSessionModel } from "../model.js";
 import { preflightChatBackend } from "../../../agent/auth-preflight.js";
 import { sendReadiness } from "./start-refusal.js";
 import { createRunLockHolder, withChatRunAdmission } from "./lock.js";
-import {
-  buildBackendStartOptions as computeBackendStartOptions,
-  composeTurnContent,
-} from "./start.js";
+import { buildBackendStartOptions as computeBackendStartOptions, composeTurnContent } from "./start.js";
 import type { ChatSessionOptions } from "../options.js";
 import { createHealthGate } from "../../../session-context.js";
 import { createLiveTasks, endRun, END_CAUSES, maintenanceCause, type EndCause } from "./live-tasks.js";
@@ -63,7 +60,7 @@ export class ChatSession extends EventEmitter {
   private messageQueue: ChatSendInput[] = []; private preparingTurn = false; private draining: ChatSendInput[] | null = null;
   private readonly opening = new Set<Promise<unknown>>(); // sends opening a turn; see `whenStarted`
   private readonly liveTasks: ReturnType<typeof createLiveTasks>;
-  private maintenancePaused = false;
+  private maintenancePaused = false; private readonly turns: TurnRecorder; private readonly leftovers: Leftovers;
   private readonly options: ChatSessionOptions;
   private readonly sessionFile: string | null;
   private modelFile: string | null;
@@ -92,7 +89,7 @@ export class ChatSession extends EventEmitter {
     options = options ?? {};
     this.boxRoot = boxRoot;
     this.options = options;
-    this.liveTasks = createLiveTasks(options.now ?? Date.now, { boxRoot, sessionId: () => this.sessionId });
+    this.liveTasks = createLiveTasks(options.now ?? Date.now, { boxRoot, sessionId: () => this.sessionId }); this.turns = createTurnRecorder({ boxRoot, sessionId: () => this.sessionId, now: options.now ?? Date.now, proseHidden: () => this.features.snapshot()["prose"] === "off" }); this.leftovers = createLeftovers({ boxRoot, sessionId: () => this.sessionId });
     this.coined = createCoinedRunState(options);
     this.sessionFile = options.sessionFile === undefined ? DEFAULT_SESSION_FILE : options.sessionFile;
     this.modelFile = options.modelFile ?? null;
@@ -168,7 +165,7 @@ export class ChatSession extends EventEmitter {
     // the provider env from it. Fakes skip the preflight.
     const preview = await this.buildBackendStartOptions();
     // Cold start is the only place the box default is read.
-    this.resolvedModel = (await resolveSessionModel(this.boxRoot, { engine: preview.engine ?? "claude", explicit: this.explicitModel })).model;
+    this.resolvedModel = (await resolveSessionModel(this.boxRoot, { engine: preview.engine ?? "claude", explicit: this.explicitModel })).model; this.turns.setRun({ engine: preview.engine, model: this.resolvedModel });
     if (!(await preflightChatBackend({ backend: this.backend, session: this, engine: preview.engine, model: this.resolvedModel ?? undefined, boxRoot: this.boxRoot }))) return false;
     this.transition({ phase: "starting" });
 
@@ -178,8 +175,9 @@ export class ChatSession extends EventEmitter {
     const run = await openChatRun({
       backend: this.backend,
       boxRoot: this.boxRoot,
-      bootstrap: this.options.bootstrap,
-      startOptions: preview,
+      bootstrap: this.options.bootstrap, releaseSession: this.options.releaseSession,
+      // Not `preview`: the bootstrap may just have rewritten the box's instructions.
+      startOptions: () => this.buildBackendStartOptions(),
       // A coined id names a conversation with nothing to resume; the run
       // creates it under that id via `startOptions.coinedSessionId` instead.
       resumeSessionId: this.coined.pending ? undefined : this.sessionId ?? undefined,
@@ -228,9 +226,9 @@ export class ChatSession extends EventEmitter {
   private consumeMessages(run: ChatBackendRun): Promise<void> {
     return pumpSessionRun(run, {
       durability: this.durability,
-      boxRoot: this.boxRoot, model: this.resolvedModel,
+      boxRoot: this.boxRoot, model: this.resolvedModel, turns: this.turns, onContext: this.options.onContext,
       getSessionId: () => this.sessionId,
-      noteRunMessage: () => { this.liveTasks.noteRunMessage(); },
+      noteRunMessage: () => { this.liveTasks.noteRunMessage(); }, leftovers: this.leftovers, isQuiet: () => this.messageQueue.length === 0 && this.draining === null && this.opening.size === 0, isMidTurn: () => lifecycleBusy(this.state),
       recordTurnMarker: (sessionId) => recordTurnMarkerForSession(this.boxRoot, sessionId),
       handleMessage: (msg) => this.handleMessage(msg),
       isStopping: () => this.state.phase === "stopping",
@@ -292,7 +290,7 @@ export class ChatSession extends EventEmitter {
   enqueue(message: string | ChatSendInput): void {
     const input: ChatSendInput = typeof message === "string" ? { text: message } : message;
     log("enqueue", `Queued message (${input.text.length} chars, ${(input.images ?? []).length} image(s), queue size: ${this.messageQueue.length + 1})`);
-    this.messageQueue.push(input);
+    this.messageQueue.push(input); this.turns.noteQueued(input);
   }
 
   /**
@@ -304,7 +302,7 @@ export class ChatSession extends EventEmitter {
   private drainQueue(): void {
     drainSessionQueue({ queue: this.messageQueue, paused: this.maintenancePaused,
       // Checked at admission (no run started for a taken drain) and again at dispatch, after the awaits between; once dispatched, a stop no longer marks them.
-      send: async (input, queued) => { this.draining = queued; try { return await this.send(input, { independent: true, onAdmitted: () => { assertDrainHeld(queued); }, onDispatch: () => { assertDrainHeld(queued); this.draining = null; } }); } finally { this.draining = null; } },
+      send: async (input, queued) => { this.draining = queued; try { return await this.send(input, { independent: true, onAdmitted: () => { assertDrainHeld(queued); this.turns.takeQueued(queued); }, onDispatch: () => { assertDrainHeld(queued); this.draining = null; } }); } finally { this.draining = null; } },
       // A queued drain often has no "error" listener, and an unheard "error" throws (see start-refusal.ts); the drain has already logged it.
       onError: (error) => { if (this.listenerCount("error") > 0) this.emit("error", error); } });
   }
@@ -319,23 +317,27 @@ export class ChatSession extends EventEmitter {
    * `onDispatch` runs synchronously just before the content goes to the run, with no await between; a throw abandons it too.
    */
   async send(message: string | ChatSendInput, options?: { independent?: boolean; onAdmitted?: () => void; onDispatch?: () => void; onRefused?: (reason: string) => void }): Promise<boolean> {
+    const enteredAt = (this.options.now ?? Date.now)(); let sent = false;
     const opening = (async () => {
       const work = await acquireBoxWork(this.boxRoot, { reason: "chat send", ...(options?.independent === true ? { inherited: null } : {}) });
-      try { return await work.run(() => this.sendAdmitted(message, options ?? {})); }
+      try { return await work.run(() => this.sendAdmitted(message, { ...options, enteredAt })); }
       finally { await work.release(); }
     })();
     this.opening.add(opening);
-    try { return await opening; } finally { this.opening.delete(opening); }
+    try { sent = await opening; return sent; } finally { this.opening.delete(opening); if (!sent) this.settleLeftovers(); }
   }
 
-  private async sendAdmitted(message: string | ChatSendInput, { onAdmitted, onDispatch, onRefused }: NonNullable<Parameters<ChatSession["send"]>[1]>): Promise<boolean> {
+  /** Commit what finished turns left, when the turn they waited for will not come. A turn in flight, or one opening, does it at its own end. */
+  private settleLeftovers(): void { if (this.opening.size === 0 && !lifecycleBusy(this.state)) this.leftovers.abandoned(); }
+
+  private async sendAdmitted(message: string | ChatSendInput, { onAdmitted, onDispatch, onRefused, enteredAt }: NonNullable<Parameters<ChatSession["send"]>[1]> & { enteredAt: number }): Promise<boolean> {
     if (this.isBusy()) { log("send", "Rejected — busy"); return false; }
     // A run that cannot start, or a live one whose provider setup is gone, is refused before admission (see start-refusal.ts); the awaits let a concurrent send in.
     const live = this.liveRun() !== null;
     if (!(await sendReadiness({ boxRoot: this.boxRoot, backend: this.backend, explicitModel: this.explicitModel, liveModel: live ? this.resolvedModel : null, startOptions: live ? null : await this.buildBackendStartOptions(), session: this, onRefused }))) { if (live) this.restart({ cause: END_CAUSES.providerChanged }); return false; }
     if (this.isBusy()) { log("send", "Rejected — busy"); return false; }
 
-    const rawInput: ChatSendInput = typeof message === "string" ? { text: message } : message; this.preparingTurn = true; try { onAdmitted?.();
+    const rawInput: ChatSendInput = typeof message === "string" ? { text: message } : message; this.preparingTurn = true; try { onAdmitted?.(); this.turns.open(enteredAt);
 
     // Composed BEFORE the run starts (it does filesystem I/O), and awaited
     // before run creation: observers of "a run exists" (drain-path tests,
@@ -347,7 +349,7 @@ export class ChatSession extends EventEmitter {
       // "First message of this conversation", not "no id yet": a coined chat
       // has its id from mount, and its first turn still deserves the
       // first-message-only context (last activity, calendar, health).
-      sessionStart: this.sessionId === null || this.coined.pending,
+      sessionStart: this.sessionId === null || this.coined.pending, landmarkDir: this.resolvedContextDir ?? null,
       healthGate: this.healthGate,
       chatId: this.sessionId, sessionId: this.liveTasks.ending() ? null : this.sessionId, // a run still closing has not finished its note
     });
@@ -375,9 +377,9 @@ export class ChatSession extends EventEmitter {
       log("send", `Dispatch failed, turn abandoned: ${errorMessage(e)}`);
       throw e;
     }
-    dispatched();
+    dispatched(); this.turns.dispatched();
     return true;
-    } finally { this.preparingTurn = false; }
+    } finally { this.preparingTurn = false; this.turns.sendEnded(); }
   }
 
   /** Close an idle subprocess for maintenance without discarding its queued input; `reason` names the owner. */
@@ -393,7 +395,7 @@ export class ChatSession extends EventEmitter {
   interrupt(): void {
     const run = this.liveRun();
     if (run === null) { log("interrupt", "No run to interrupt"); return; }
-    log("interrupt", "Sending interrupt");
+    log("interrupt", "Sending interrupt"); this.turns.interrupt();
     void run.interrupt().catch((e: unknown) => {
       log("interrupt", `Interrupt failed: ${e instanceof Error ? e.message : String(e)}`);
     });
@@ -441,7 +443,8 @@ export class ChatSession extends EventEmitter {
     return loadSessionHistory(this.boxRoot, { sessionId: this.sessionId, slice, fresh: opts?.fresh ?? false });
   }
 
-  getSessionId(): string | null { return this.sessionId; }
+  /** `whenLeftoversSettled`: no commit of a finished turn's leftover files is under way (`./leftovers.ts`). */
+  getSessionId(): string | null { return this.sessionId; } whenLeftoversSettled(): Promise<void> { return this.leftovers.settled(); }
 
   isRunning(): boolean { return this.liveRun() !== null; }
 
@@ -465,7 +468,7 @@ export class ChatSession extends EventEmitter {
    * as "queue-dropped", which the route layer records as undelivered. An
    * in-flight drain may still deliver; the client reconciles that case.
    */
-  stop(cause?: EndCause): void {
+  stop(cause?: EndCause): void { this.turns.interrupt();
     const dropped = [...(this.draining?.splice(0) ?? []), ...this.messageQueue]; this.messageQueue = []; // the splice empties the drain's own list
     const run = this.liveRun();
     if (run !== null && (this.state.phase === "ready" || this.state.phase === "streaming")) {
@@ -476,6 +479,7 @@ export class ChatSession extends EventEmitter {
       endRun(run, { tasks: this.liveTasks, sessionId: this.sessionId, cause });
     }
     if (dropped.length > 0) this.emit("queue-dropped", dropped);
+    this.settleLeftovers(); // the dropped queue may be the turn they waited for
   }
 
   /**
@@ -492,7 +496,7 @@ export class ChatSession extends EventEmitter {
     }
     // Leave the phase as-is (ready/streaming): the close handler sees it's not
     // "stopping" and drains the queue into a fresh run.
-    log("restart", "Closing run — close handler will drain any queued messages");
+    log("restart", "Closing run — close handler will drain any queued messages"); this.turns.interrupt();
     endRun(run, { tasks: this.liveTasks, sessionId: this.sessionId, cause: opts?.cause });
   }
 

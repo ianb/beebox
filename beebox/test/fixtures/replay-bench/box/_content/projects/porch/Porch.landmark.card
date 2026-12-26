@@ -1,0 +1,14 @@
+---
+navigation:
+  label: Porch repair
+  expand:
+    - query: "*.doc.card"
+destinations:
+  - for: [triage]
+    rules: >-
+      Anything about the porch repair: bids, builders, the permit, timber,
+      dates for the work.
+symbol:
+  glyph: 🔨
+---
+Replacing the rotten boards and two posts on the back porch before the winter.

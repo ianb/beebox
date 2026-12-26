@@ -2,8 +2,8 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { createAgent } from "../agent/invoke/core.js";
-import { loadEffectiveBoxModel } from "../model-policy.js";
+import { createAgent as realCreateAgent } from "../agent/invoke/core.js";
+import { loadJobModel } from "../model-policy.js";
 import { withBoxGitLock } from "../../lib/git-lock.js";
 import { stageAndCommitPaths } from "../../lib/git/core/operations.js";
 import { getBoxTimeISO } from "../../lib/time.js";
@@ -31,8 +31,9 @@ const PROMPT = [
   "Do not edit any file. Return only the structured result.",
 ].join("\n");
 
-const defaultCompileAgent: CompileAgent = async ({ boxRoot, snapshotFile }) => {
-  const model = await loadEffectiveBoxModel(boxRoot);
+/** The real pass. `createAgent` is the agent factory; tests pass a fake. */
+export const createCompileAgent = (createAgent: typeof realCreateAgent): CompileAgent => async ({ boxRoot, snapshotFile }) => {
+  const model = await loadJobModel(boxRoot, "triage-compile");
   const result = await createAgent({ name: "triage-compile" }).invokeStructured(compileOutputSchema, {
     // The snapshot file carries the rules; box context would only add cost. Cards are read with tools.
     boxRoot, maxTurns: 8, maxBudgetUsd: 1, loadBoxContext: false, ...(model !== null && { model }),
@@ -150,7 +151,7 @@ export async function compileTriageInstructions(options: { boxRoot: string; agen
   try {
     const snapshotFile = path.join(temporary, "instructions.json");
     await fs.writeFile(snapshotFile, JSON.stringify(raw, null, 1));
-    result = await (options.agent ?? defaultCompileAgent)({ boxRoot, snapshotFile });
+    result = await (options.agent ?? createCompileAgent(realCreateAgent))({ boxRoot, snapshotFile });
   } finally { await fs.rm(temporary, { recursive: true, force: true }); }
   if (!result.success) return { status: "failed", error: result.error };
   const output = result.data;

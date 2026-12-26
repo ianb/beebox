@@ -40,7 +40,7 @@ function sdkAccess(agent: FakeAgent | undefined) {
   invariant(opts.maxTurns !== undefined, "the invocation set maxTurns");
   const sdk = buildQueryOptions(
     { ...opts, systemPrompt: opts.systemPrompt ?? "" },
-    { env: {}, maxTurns: opts.maxTurns, binaryPath: null, appendedSystem: "" },
+    { env: {}, maxTurns: opts.maxTurns, binaryPath: null, text: { system: "", instructions: null } },
   );
   return { tools: sdk.tools, settingSources: sdk.settingSources, maxTurns: sdk.maxTurns };
 }
@@ -80,12 +80,11 @@ void test("The full review writes contains and the account from the same prompt-
   });
 });
 
-// A run that does not pass `tools` keeps the harness default: the SDK options
-// carry no `tools` key.
-void test("A run that does not pass tools keeps the harness default:", async (t) => {
+// A run that does not pass `tools` gets the box's usual set.
+void test("A run that does not pass tools gets the box's usual set", async (t) => {
   const options = buildQueryOptions(
     { boxRoot: "/box", systemPrompt: "", prompt: "hi" },
-    { env: {}, maxTurns: 4, binaryPath: null, appendedSystem: "" },
+    { env: {}, maxTurns: 4, binaryPath: null, text: { system: "", instructions: null } },
   );
   t.check(Object.keys(options).toSorted(), [
     "cwd",
@@ -98,6 +97,7 @@ void test("A run that does not pass tools keeps the harness default:", async (t)
     "settingSources",
     "settings",
     "settingsDelivery",
+    "tools",
     "verbatimPrompts",
   ]);
 });

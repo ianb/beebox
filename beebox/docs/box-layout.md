@@ -260,7 +260,8 @@ Generated and managed by beebox itself; not hand-edited. Most contents are gitig
 | `memory/` | The serve process's memory samples and threshold heap profiles, size-capped. See `docs/server/operations.md` (Memory probe). |
 | `box-growth-health.json` | Latest box file/directory/Git measurement, acknowledged size baseline, and explicit ongoing-rate expectations used by the growth health warning. Machine-written and schema-validated; use the dashboard actions instead of editing or deleting it. |
 | `scheduler.jsonl` | One JSONL line per scheduler tick. Records which scripts ran/skipped/errored. |
-| `usage.db` | Token-usage tracking database. |
+| `usage.db` | Token-usage and list-price cost database, rebuilt from the agents' own logs by `bbx engine usage`. |
+| `turns.jsonl` | One line per attempt to answer a chat message: times, tokens, model, list-price cost estimate, outcome. No message text. Written by `src/core/chat/session/run/turn-record.ts`. |
 | `chat-session-history.json`, `chat-session-id.json` | Active chat session state. |
 | `chat-sessions.json`, `chat-thread-sessions.json` | Left by the retired Telegram thread sessions; read only by the retrospective walker to attribute old transcripts. |
 | `chat-models/<sessionId>.json` | One chat's own model choice. Absent means the chat follows the box default (`docs/model-policy.md`). |

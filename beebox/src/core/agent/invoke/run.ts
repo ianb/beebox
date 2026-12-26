@@ -7,7 +7,7 @@
  * and translates the outcome into the public `AgentResult` shape.
  */
 
-import { buildAgentTimeContext } from "./simulated-clock.js";
+import { composeRunText, type RunText } from "./run-text.js";
 import { buildScriptEnv } from "../../script-env/core.js";
 import { gitMvNudgeHook } from "../../sdk-hooks.js";
 import { resolveClaudeCodeBinary } from "../../sdk-binary-path.js";
@@ -20,7 +20,7 @@ import { checkClaudeAuth, ClaudeAuthError } from "../auth-preflight.js";
 import { dropUndefined } from "../../../lib/drop-undefined.js";
 import { normalizeModelId } from "../../../shared/model-ids.js";
 import { resolveHarnessPluginPath } from "../plugin-paths.js";
-import { boxSessionSettings } from "../box-session-settings.js";
+import { BOX_SESSION_ENV, boxSessionSettings, FRESH_INSTRUCTIONS } from "../box-session-settings.js";
 import type { AgentResult, AgentResultBase } from "../types.js";
 import type { Options } from "@anthropic-ai/claude-agent-sdk";
 import { applyEngineUnavailability } from "../engine-unavailability-apply.js";
@@ -31,6 +31,10 @@ export interface RunAgentOptions {
   /** Per-invocation subprocess additions, without changing the parent environment. */
   env?: Record<string, string> | undefined;
   systemPrompt: string;
+  /** Keep `systemPrompt` in the system prompt of a run with box context (`run-text.ts`). For an audit that stands in for a chat. */
+  keepSystemPrompt?: boolean | undefined;
+  /** The resumed session already has this exact `systemPrompt` in an earlier message. */
+  systemPromptSent?: boolean | undefined;
   prompt: string;
   onOutput?: ((text: string) => void) | undefined;
   dryRun?: boolean | undefined;
@@ -39,7 +43,7 @@ export interface RunAgentOptions {
   model?: string | undefined;
   /** See {@link AgentInvokeOptions.loadBoxContext}. Defaults to true. */
   loadBoxContext?: boolean | undefined;
-  /** See {@link AgentInvokeOptions.tools}. Omitted means every built-in. */
+  /** See {@link AgentInvokeOptions.tools}. */
   tools?: string[] | undefined;
   /** Resume an existing session by id. */
   resumeSessionId?: string | undefined;
@@ -68,7 +72,20 @@ interface RunContext {
   env: Record<string, string>;
   maxTurns: number;
   binaryPath: string | null;
-  appendedSystem: string;
+  text: Pick<RunText, "system" | "instructions">;
+}
+
+/**
+ * The system prompt is worth an hour in the cache, because the box's next job
+ * reads it. The rest of a run is read only by the run itself, and five minutes
+ * costs less to write. The settings file has one lifetime for both.
+ */
+const MESSAGE_CACHE_ENV = { CLAUDE_CODE_MESSAGES_PROMPT_CACHE_TTL: "5m" };
+
+/** A pass with no tools does not need Claude Code's own prompt, which is about using them. */
+function systemPromptOption({ system, instructions }: RunContext["text"], tools: string[] | undefined): NonNullable<Options["systemPrompt"]> {
+  if (tools?.length === 0) return system;
+  return { type: "preset", preset: "claude_code", append: system, ...(instructions !== null && FRESH_INSTRUCTIONS) };
 }
 
 /**
@@ -78,17 +95,17 @@ export function buildQueryOptions(
   options: RunAgentOptions,
   context: RunContext,
 ): Options {
-  const { env, maxTurns, binaryPath, appendedSystem } = context;
+  const { env, maxTurns, binaryPath, text } = context;
+  const loadBoxContext = options.loadBoxContext !== false;
   return {
     cwd: options.cwd ?? options.boxRoot,
-    env,
+    env: { ...env, ...BOX_SESSION_ENV, ...(loadBoxContext && MESSAGE_CACHE_ENV) },
     permissionMode: "bypassPermissions",
     // A run's one prompt is composed by beebox and often embeds card content
     // from outside (inbox items, chat threads), so the CLI must not expand
     // `@path` mentions in it or treat a leading `/` as a command.
     verbatimPrompts: true,
     maxTurns,
-    ...(options.tools !== undefined && { tools: options.tools }),
     ...(binaryPath !== null && { pathToClaudeCodeExecutable: binaryPath }),
     ...(options.maxBudgetUsd !== undefined && { maxBudgetUsd: options.maxBudgetUsd }),
     ...(options.model !== undefined && { model: normalizeModelId(options.model) }),
@@ -113,14 +130,8 @@ export function buildQueryOptions(
     // connectors. `loadBoxContext: false` drops the box's settings too; safe
     // only because those passes emit structured output and touch no files, so
     // the box hooks that ride `.claude/settings.json` have nothing to guard.
-    ...boxSessionSettings({ boxRoot: options.boxRoot, loadBoxContext: options.loadBoxContext !== false }),
-    ...(appendedSystem !== "" && {
-      systemPrompt: {
-        type: "preset" as const,
-        preset: "claude_code" as const,
-        append: appendedSystem,
-      },
-    }),
+    ...boxSessionSettings({ boxRoot: options.boxRoot, loadBoxContext, instructions: text.instructions, tools: options.tools }),
+    ...(text.system !== "" && { systemPrompt: systemPromptOption(text, options.tools) }),
   };
 }
 
@@ -184,19 +195,21 @@ function buildAgentResult(outcome: RunStreamOutcome, resumeSessionId: string | u
  */
 function emitRunBanner(
   options: RunAgentOptions,
-  context: { isResume: boolean; maxTurns: number; systemPrompt: string; tzContext: string },
+  context: { isResume: boolean; maxTurns: number; text: RunText },
 ): void {
   const { onOutput } = options;
-  const { isResume, maxTurns, systemPrompt, tzContext } = context;
+  const { isResume, maxTurns, text } = context;
   onOutput?.(
     "$ claude-agent-sdk query" +
       ` (model=${options.model ?? "default"} maxTurns=${maxTurns}${isResume ? ` resume=${options.resumeSessionId}` : ""})` +
       "\n",
   );
-  if (systemPrompt || tzContext) {
-    onOutput?.(`\nSystem prompt:\n${"─".repeat(40)}\n${systemPrompt}${tzContext}\n${"─".repeat(40)}\n\n`);
+  // The box's instructions are the same on every run and fill pages, so the banner only says they are there.
+  const system = text.instructions === null ? text.system : text.system.replace(text.instructions, "(the box's instructions)");
+  if (system !== "") {
+    onOutput?.(`\nSystem prompt:\n${"─".repeat(40)}\n${system}\n${"─".repeat(40)}\n\n`);
   }
-  onOutput?.(`User prompt:\n${"─".repeat(40)}\n${options.prompt}\n${"─".repeat(40)}\n\n`);
+  onOutput?.(`User prompt:\n${"─".repeat(40)}\n${text.prompt}\n${"─".repeat(40)}\n\n`);
 }
 
 /**
@@ -248,13 +261,9 @@ async function setupRunEnv(
  */
 export async function runAgent(options: RunAgentOptions): Promise<AgentResult> {
   options.signal?.throwIfAborted();
-  const { boxRoot, systemPrompt, prompt, dryRun = false, maxTurns = 20 } = options;
+  const { boxRoot, prompt, dryRun = false, maxTurns = 20 } = options;
 
   const isResume = options.resumeSessionId !== undefined;
-  // Sent on resume too: a resumed session must not depend on the SDK having
-  // recorded the first run's append.
-  const tzContext = await buildAgentTimeContext(boxRoot);
-
   if (dryRun) {
     return {
       success: true,
@@ -295,16 +304,16 @@ export async function runAgent(options: RunAgentOptions): Promise<AgentResult> {
   const filenameHint = `${new Date().toISOString().replace(/[.:]/g, "-")}-${Math.random().toString(36).slice(2, 8)}`;
   const { logger, env } = await setupRunEnv(options, filenameHint);
 
-  emitRunBanner(options, { isResume, maxTurns, systemPrompt, tzContext });
+  const text = await composeRunText(options);
+  emitRunBanner(options, { isResume, maxTurns, text });
 
-  const appendedSystem = systemPrompt + tzContext;
   const binaryPath = resolveClaudeCodeBinary();
 
   const queryOptions = buildQueryOptions(options, {
     env,
     maxTurns,
     binaryPath,
-    appendedSystem,
+    text,
   });
   const controller = new AbortController();
   const onAbort = (): void => controller.abort(options.signal?.reason);
@@ -313,7 +322,7 @@ export async function runAgent(options: RunAgentOptions): Promise<AgentResult> {
   let outcome: RunStreamOutcome;
   try {
     outcome = await consumeAgentStream({
-      prompt: options.prompt, queryOptions: { ...queryOptions, abortController: controller },
+      prompt: text.prompt, queryOptions: { ...queryOptions, abortController: controller },
       onOutput: options.onOutput, onSessionId: options.onSessionId, logger,
     });
   } finally {

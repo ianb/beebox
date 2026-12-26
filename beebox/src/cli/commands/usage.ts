@@ -2,7 +2,7 @@
  * bbx engine usage — Token usage tracking and reporting.
  *
  * Syncs Claude Code session logs into a SQLite database for querying.
- * Data comes from two sources:
+ * Costs are list-price estimates. Data comes from two sources:
  *   - Session manifest (_bookkeeping/usage/session-manifest.jsonl) — maps sessions to tasks
  *   - Claude Code session logs (~/.claude/projects/...) — raw token counts
  */
@@ -36,6 +36,12 @@ function printTable(rows: Array<Record<string, unknown>>): void {
   for (const row of rows) {
     console.log(formatRow(keys.map((k) => String(row[k] ?? ""))));
   }
+}
+
+/** Point at rows kept from before costs were recorded; the summary leaves them out because their counts are too high. */
+function noteOldRows(boxRoot: string): void {
+  if (queryUsage(boxRoot, "SELECT 1 FROM sqlite_master WHERE name = 'usage_before_v1'").length === 0) return;
+  console.log("Older totals, which count too high, are in the usage_before_v1 table; read them with --sql.");
 }
 
 export const usageCommand = new Command("usage")
@@ -81,9 +87,12 @@ export const usageCommand = new Command("usage")
         SUM(input_tokens) as input,
         SUM(output_tokens) as output,
         SUM(cache_write_tokens) as cache_write,
+        SUM(cache_write_1h_tokens) as cache_write_1h,
         SUM(cache_read_tokens) as cache_read,
         SUM(message_count) as messages,
-        COUNT(DISTINCT session_id) as sessions
+        COUNT(DISTINCT session_id) as sessions,
+        ROUND(SUM(cost_usd), 2) as est_usd,
+        SUM(cost_usd IS NULL) as unpriced_rows
       FROM usage
       GROUP BY task, model
       ORDER BY output DESC
@@ -91,7 +100,10 @@ export const usageCommand = new Command("usage")
     const rows = queryUsage(boxRoot, defaultQuery);
     if (rows.length === 0) {
       console.log("No usage data yet. Run some agents first.");
+      noteOldRows(boxRoot);
       return;
     }
     printTable(rows.filter(isRecord));
+    console.log("\nest_usd is a list-price estimate; a flat plan is not billed it. It leaves out unpriced_rows.");
+    noteOldRows(boxRoot);
   });

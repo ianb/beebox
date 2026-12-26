@@ -30,6 +30,7 @@ steps:
 
             GIT: Do NOT add Co-Authored-By to commits. The system adds the
             appropriate trailers automatically.
+          model: strong
           max-turns: 20
     validate:
       shells:

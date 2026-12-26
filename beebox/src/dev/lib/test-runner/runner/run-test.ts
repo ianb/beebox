@@ -13,7 +13,6 @@ import type { AgentInvokeOptions } from "../../../../core/agent/types.js";
 import type { PiSessionDeps } from "../../../../core/agent/pi-run/session/core.js";
 import { loadAgentEngine, type AgentEngine } from "../../../../core/box/config.js";
 import { chatSystemPrompt } from "../../../../core/chat/session/run/core.js";
-import { buildLandmarkBoxContext } from "../../../../core/chat/session/landmark-context.js";
 import { buildLandmarkSessionNote } from "../../../../core/chat/session/prompts.js";
 import type { ContextStats } from "../../context-usage.js";
 import { createAuditAgent } from "./audit-agent.js";
@@ -145,18 +144,15 @@ export async function runTest(options: RunTestOptions): Promise<TestResult> {
     }
     const cardsBefore = test.cards_contain || test.cards_not_under ? await snapshotCardFiles(boxRoot) : new Map();
     // In chat mode, mirror what ChatSession.resolveSystemPrompt builds. A
-    // landmark audit (context_dir) also carries the box context and landmark
-    // note a Claude landmark chat gets (chat/session/run/start.ts).
-    const basePrompt = test.chat_mode
+    // landmark audit (context_dir) gets the landmark note in its message, as a
+    // landmark chat does (chat/session/run/start.ts).
+    const systemPrompt = test.chat_mode
       ? `${chatSystemPrompt()}\n\nWORKING DIRECTORY: ${boxRoot}`
       : `WORKING DIRECTORY: ${boxRoot}`;
-    const systemPrompt = test.context_dir && engine === "claude"
-      ? basePrompt + await buildLandmarkBoxContext(boxRoot) + buildLandmarkSessionNote(test.context_dir)
-      : basePrompt;
     const invokeOpts: AgentInvokeOptions = {
       boxRoot,
       systemPrompt,
-      prompt,
+      prompt: test.context_dir ? `${buildLandmarkSessionNote(test.context_dir).trim()}\n\n${prompt}` : prompt,
       maxTurns: test.max_turns ?? 10,
     };
     if (test.context_dir) {

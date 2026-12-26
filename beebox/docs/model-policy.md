@@ -10,8 +10,8 @@ effect.
 
 | Field | What it decides |
 |---|---|
-| `agentModel` | The box default model — what chat and the reactor use when nothing more specific applies. |
-| `smallModel` | The model for the cheap structured passes (chat review, retro observation, triage). Missing means the `efficient` tier for whichever engine runs the pass, or the box default when that is an OpenRouter model. There is no admin control; set it in the file or ask the box agent. |
+| `agentModel` | The box default model — what chat and background jobs use when nothing more specific applies. |
+| `smallModel` | The model for the cheap structured passes (chat review, retro observation, triage, routine mail). Missing means the `efficient` tier for whichever engine runs the pass, or the box default when that is an OpenRouter model. There is no admin control; set it in the file or ask the box agent. |
 | `engines` | Which harnesses a new chat may be started on. Missing means only `agentEngine`; the default engine can never be disabled. |
 
 A pi box has no tier table. It runs only added OpenRouter models and must
@@ -21,7 +21,7 @@ pin one as its default; see [the pi engine](pi-engine.md).
 
 **The box default** is `agentModel` in `_config/box.json`, beside `agentEngine`.
 It holds a concrete model id (`claude-sonnet-5-6`, `gpt-5.6-terra`, …). Missing
-means the **`strong` tier for the box's engine** — Opus on Claude, Sol on Codex
+means, for a chat, the **`strong` tier for the box's engine** — Opus on Claude, Sol on Codex
 — not "whatever the harness picks". A box always has a default it can name, so
 the chat UI can say what a follower will run and the model dial has something to
 compare against; deferring to the harness left both blank on every unpinned box
@@ -38,10 +38,10 @@ default changes what every unopinionated chat starts on.
 | Reader | Which setting | When it resolves |
 |---|---|---|
 | A chat | `agentModel` | When its subprocess starts (cold start or restart). |
-| The reactor | `agentModel` | Once per run, before its agents are created. |
-| A procedure step with no `model:`, triage research, migration repair | `agentModel` | Per agent run. An unpinned box leaves these to the harness default. |
+| A reactor batch | `agentModel`, else the job's tier (below) | Once per batch. |
+| A procedure step with no `model:`, triage compile, triage research, migration repair | `agentModel`, else the job's tier (below) | Per agent run. |
 | A procedure step with a tier, the procedure review judge | the tier table, or both slots on an OpenRouter box (below) | Per agent run. |
-| Chat review, retro observation, triage | `smallModel` | Per run. |
+| Chat review, retro observation, triage, routine mail when `routineMail` is `"small"` | `smallModel` | Per run. |
 
 A caller that names a concrete model still gets that model. The policy is read
 at the call sites above, not inside `createAgent`. (Why:
@@ -51,6 +51,21 @@ The small passes used to name `"haiku"`, a Claude nickname the Codex harness
 forwarded to the Codex SDK verbatim. Nothing names a model as a bare string any
 more: every value passes through the resolver, which cannot produce a name the
 running engine does not know.
+
+## Background jobs with no model
+
+When a box pins no default and a job names no tier, `loadJobModel` in
+`src/core/model-policy.ts` answers with a tier for that kind of job, so no
+background run is left to the harness's own default. The table there,
+`UNPINNED_JOB_TIERS`, is the current list; each row says what it rests on.
+Procedure steps and reactor batches run on `balanced` on Claude, and on `strong` on
+Codex, which has not been measured on background work. Triage compile, triage
+research and migration repair run on `strong`. A pinned default or a tier named
+in a procedure always wins. A pi box has no tiers, so with no default its runs
+refuse, as before.
+
+`pnpm replay-bench run --job background` measures procedure steps and
+reactor batches on each model.
 
 ## Resolution
 
@@ -105,13 +120,26 @@ only reachable before the first message.
 
 ## How much context a run gets
 
-The same question — what does *this* invocation get — covers context, and it has
-one lever: `loadBoxContext`. The SDK loads the box's `AGENTS.md`, generated agent
-guide and `.claude/rules/` by default, which is right for the reactor, procedure
-runs and chat. The four small structured passes set it false: measured on the
-test box that context is ~9,700 words on every invocation, and a pass emitting a
-title or a verdict cannot use it. It is an opt-out, never a default, and it is
-Claude-only — the Codex harness has no equivalent.
+What a run is sent is paid for on its first call, at the cache's write price, and
+on each later call at a small fraction of that. Three things set the size on
+Claude; the code is `src/core/agent/box-session-settings.ts`.
+
+- **Box context** (`loadBoxContext`): the box's `AGENTS.md`, agent guide, rules
+  and skills. On for the reactor, procedure runs and chat. The structured passes
+  (chat review, retro observation, triage, triage compile, the procedure judge)
+  and scan reading set it false, because a title or a verdict cannot use it.
+- **Tools** (`tools`): a chat or run gets a fixed list. A pass whose input is all
+  in its prompt passes `[]`, and then gets its own instructions as the whole
+  system prompt.
+- **Order**: the box's instructions go in the system prompt, the same bytes for
+  every chat of the box and the same for every job
+  (`src/core/agent/box-instructions.ts`). What belongs to one job goes in its
+  message (`src/core/agent/invoke/run-text.ts`). A second chat or job within the
+  hour then reads the prompt for a twentieth of the input price on Opus. A date,
+  path or count added to the system prompt undoes that for every job after it.
+
+Codex and pi take `loadBoxContext` and pi takes `tools`; their system prompts are
+composed elsewhere and keep the job's instructions.
 
 ## Where the controls are
 

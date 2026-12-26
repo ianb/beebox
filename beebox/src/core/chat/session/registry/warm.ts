@@ -17,6 +17,9 @@ import type { ChatBackend, ChatBackendStartOptions } from "../../../../services/
 import { resolveSessionModel } from "../model.js";
 import { providerEnvAdditions } from "../../../provider-env/core.js";
 import type { AgentEngine } from "../../../box/config.js";
+import { checkClaudeAuth, ClaudeAuthError } from "../../../agent/auth-preflight.js";
+import { isThirdPartyModel } from "../../../../shared/agent-models.js";
+import type { ClaudeCliService } from "../../../../services/claude-cli.js";
 
 const log = makeLog("ChatSessionRegistry");
 
@@ -97,6 +100,24 @@ export function prewarmReservedChat(opts: {
 }
 
 /**
+ * Ask Claude Code about its login now, so the answer is cached when the first
+ * message is sent. `claude auth status` starts a process of its own, and the
+ * person would wait for it. A missing login is the send's to report.
+ */
+async function confirmLoginEarly(
+  { backend, boxRoot, claudeCli }: { backend: ChatBackend; boxRoot: string; claudeCli?: ClaudeCliService | undefined },
+  start: ChatBackendStartOptions,
+): Promise<void> {
+  if (backend.requiresClaudeAuth !== true || (start.engine ?? "claude") !== "claude" || isThirdPartyModel(start.model)) return;
+  try {
+    await checkClaudeAuth({ boxRoot, claudeCli });
+  } catch (e) {
+    if (!(e instanceof ClaudeAuthError)) throw e;
+    log("prewarm", "No Claude login yet; the next send checks again");
+  }
+}
+
+/**
  * Pre-warm a subprocess. Best-effort: a failure is logged and the next send
  * falls back to a cold spawn. `signal` is the registry's lifetime: the probe
  * awaits box files first, and a registry shut down meanwhile must not spawn a
@@ -111,12 +132,14 @@ export async function prewarmBackend(opts: {
   engine?: AgentEngine | undefined;
   model?: string | undefined;
   signal: AbortSignal;
+  /** Tests inject a fake; omit in production. */
+  claudeCli?: ClaudeCliService | undefined;
 }): Promise<void> {
   if (opts.backend.prewarm === undefined) return;
   try {
     const start = await probeStartOptions(opts);
     if (opts.signal.aborted) return;
-    await opts.backend.prewarm(start);
+    await Promise.all([opts.backend.prewarm(start), confirmLoginEarly(opts, start)]);
   } catch (e) {
     log("prewarm", `Prewarm failed: ${e instanceof Error ? e.message : String(e)}`);
   }

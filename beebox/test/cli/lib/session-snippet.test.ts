@@ -77,8 +77,8 @@ void test("The first real user turn is the snippet", async (t) => {
 
 // ## The machine's own traffic in the user position is skipped
 //
-// Tool-result plumbing, SDK meta prompts, post-compaction summaries, and
-// self-notes all arrive as `type: "user"` but were never typed by a person. A
+// Tool-result plumbing, SDK meta prompts, post-compaction summaries, the lines
+// of the command that condenses a quiet chat, and self-notes all arrive as `type: "user"` but were never typed by a person. A
 // chat named after one of them reads as gibberish in the list.
 void test("Tool-result plumbing, SDK meta prompts, post-compaction summaries, and self-n...", async (t) => {
   t.teardown(async () => {
@@ -93,6 +93,8 @@ void test("Tool-result plumbing, SDK meta prompts, post-compaction summaries, an
     user("Tool loaded."),
     user("<system-reminder>housekeeping</system-reminder>", { isMeta: true }),
     user("This session is being continued from a previous conversation that ran out of context. Here is a summary."),
+    user("<command-name>/compact</command-name>\n            <command-message>compact</command-message>\n            <command-args></command-args>"),
+    user("<local-command-stdout>Compacted </local-command-stdout>"),
     user("<self-note>remember the lentils</self-note>"),
     user("ok so about that recipe"),
   ]);

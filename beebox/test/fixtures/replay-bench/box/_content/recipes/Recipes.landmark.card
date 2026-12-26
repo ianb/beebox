@@ -1,0 +1,10 @@
+---
+navigation:
+  label: Recipes
+  expand:
+    - query: "*.doc.card"
+      order: alphabetical
+symbol:
+  glyph: 🍲
+---
+What we cook. Each card says who it came from and what we changed.

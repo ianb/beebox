@@ -15,6 +15,7 @@ import type {
   ChatBackendStartOptions,
   ChatBackendSendOptions,
   ChatContentBlock,
+  CompactionOutcome,
 } from "../claude-chat-types.js";
 
 /**
@@ -62,7 +63,17 @@ export interface FakeChatBackendRun extends ChatBackendRun {
   aborted: boolean;
 }
 
+/** One `compact()` call. Stopping it does not finish it: the test decides when its process is gone. */
+interface FakeCompaction {
+  startOptions: ChatBackendStartOptions;
+  sessionId: string;
+  stopped: boolean;
+  finish(outcome: CompactionOutcome): void;
+}
+
 export interface FakeChatBackend extends ChatBackend {
+  /** Every compaction started, in order. */
+  compactions: FakeCompaction[];
   /** All runs the fake has produced, in order. */
   runs: FakeChatBackendRun[];
   /** Session ids whose per-chat warm slot was released, in order. */
@@ -109,8 +120,16 @@ export function createFakeChatBackend(): FakeChatBackend {
   let warmEpoch = 0;
   // Epoch captured at the start of each in-flight prewarm awaiting settleWarm().
   const pendingWarms: number[] = [];
+  const compactions: FakeCompaction[] = [];
   const backend: FakeChatBackend = {
     runs,
+    compactions,
+    compact(startOptions, sessionId) {
+      const compaction: FakeCompaction = { startOptions, sessionId, stopped: false, finish: () => {} };
+      const finished = new Promise<CompactionOutcome>((resolve) => { compaction.finish = resolve; });
+      compactions.push(compaction);
+      return { finished, stop() { compaction.stopped = true; } };
+    },
     prewarmCount: 0,
     closeWarmCount: 0,
     autoSettleWarm: true,

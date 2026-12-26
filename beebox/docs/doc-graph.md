@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-25T09:55:49Z
-Total documents: 789
+Generated: 2026-12-26T00:59:45Z
+Total documents: 790
 
 ## Issues
 
@@ -184,7 +184,7 @@ Referenced by:
 - README.md:36 (mention) — (`package.json`, `tsconfig.json`), the root `AGENTS.md`, the operational areas,
 - code-style.md:42 (mention) — - **`console.debug`** — routine diagnostics; prefer none. Routine success prints nothing (per AGENTS.md, noisy output is
 - docs/README.md:92 (mention) — `AGENTS.md` / `README.md` / `SKILL.md`) `--fix` rewrites the path to the file's
-- docs/agent-guide.md:12 (mention) — `AGENTS.md`. Every word in it is paid on every turn, so each rule in it must
+- docs/agent-guide.md:12 (mention) — `AGENTS.md`. On Claude it is part of the system prompt, which later sessions of
 - docs/box-guidance.md:14 (mention) — root `AGENTS.md` and its `@` includes), `situational` (when the agent works on
 - docs/box-layout.md:9 (mention) — A box is a directory whose tracked `package.json` declares the `beebox` dependency, with `_config/` beside it (`isBoxRoo
 - docs/box-work.md:14 (mention) — inherits this repo's `AGENTS.md`. `bbx engine init` refuses a nested target
@@ -343,7 +343,7 @@ Referenced by:
 - docs/implemented-plans/workstream-exhibits.md:123 (mention) — - Root `AGENTS.md`: worktree URLs use the short name; never restart the shared
 - docs/implemented-plans/workstream-routing.md:276 (mention) — AGENTS.md and mirrored skill are the enforcement surface; a beebox agent
 - docs/implemented-plans/workstreams.md:12 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
-- docs/model-policy.md:109 (mention) — one lever: `loadBoxContext`. The SDK loads the box's `AGENTS.md`, generated agent
+- docs/model-policy.md:127 (mention) — - **Box context** (`loadBoxContext`): the box's `AGENTS.md`, agent guide, rules
 - docs/pi-engine.md:51 (mention) — ## Nested AGENTS.md
 - docs/plans/README.md:24 (mention) — findable without masquerading as current docs. Agent instruction files were named `CLAUDE.md` until 2026-10-09, in this
 - docs/plans/agent-docs.md:377 (mention) — directory's `AGENTS.md` marks the rest as steering docs).
@@ -1073,7 +1073,7 @@ References:
 
 #### docs/agent-guide.md
 
-Title: "Agent guide" | 206 lines | current reference
+Title: "Agent guide" | 207 lines | current reference
 
 Referenced by:
 - docs/agent-guide.md:3 (mention) — The always-loaded agent guide (`.beebox/agent-guide.md` in every box), the
@@ -1116,6 +1116,7 @@ References:
 - → docs/agent-guide.md (mention)
 - → docs/box-guidance.md (link)
 - → AGENTS.md (mention)
+- → docs/model-policy.md (link)
 - → src/core/agent-guide/guide.md (mention)
 - → docs/box/agent-changes.md (link)
 
@@ -1168,7 +1169,7 @@ References:
 
 #### docs/box-layout.md
 
-Title: "Box Layout" | 329 lines | current reference
+Title: "Box Layout" | 330 lines | current reference
 
 Referenced by:
 - AGENTS.md:49 (link) — Boxes live outside this repository. A box is one package and operational root with `shapeVersion: 3`; box code imports o
@@ -1411,7 +1412,7 @@ Referenced by:
 - docs/reports/knowledge-taxonomy-catalog-2026-02-23.md:146 (mention) — - **Expected level: Discoverable** — the agent would need to look at `_config/connectors/` and/or `node_modules/beebox/b
 - docs/server/health-checks.md:204 (link) — The connector activity record (see [connectors.md](../connectors.md#activity-record))
 - docs/unimplemented-plans/email-volume-and-materialization-superseded.md:27 (mention) — - **Filesystem is state.** `beebox/docs/connectors.md:8`: *"External service → Connector.sync() → Writes/reads card file
-- src/core/agent-guide/guide.md:568 (mention) — procedure step resolves one by name at call time (`connectors.md`,
+- src/core/agent-guide/guide.md:566 (mention) — procedure step resolves one by name at call time (`connectors.md`,
 - test/user-stories/journeys/F-newcomer/reports/2026-10-22.md:71 (mention) — | 13 | Note 6: calendar: Google only, iCloud cannot connect; sign in and allow; changes only when asked; changes are kep
 - ../issues/closed/features/2026-04-27-gmail-sync-improvements.md:8 (mention) — **Closed:** Fully implemented: uncapped Gmail-id dedup checked before fetch, no date filters, incremental sync via the h
 - ../issues/closed/features/2026-12-10-web-page-data-sources.md:76 (mention) — - **Connectors** (`beebox/docs/connectors.md`). Built-in services sync into
@@ -1498,7 +1499,7 @@ Referenced by:
 - docs/plans/retire-narration-mode.md:87 (mention) — - **Generated output:** two screenshots retired, `doc-graph.md`.
 - docs/plans/source-available-release.md:440 (mention) — - **doc-graph generator fixed at the source.** `doc-graph.md` only *quoted* the
 - docs/unimplemented-plans/dapple-tiles.md:85 (mention) — - Generated output: about **200** lines (`dapple/docs/stills.md`, the `start.md` index line, `beebox/docs/doc-graph.md`)
-- src/dev/AGENTS.md:12 (mention) — | `doc-graph.ts` | Generates `docs/doc-graph.md` (cross-reference graph + orphan/broken-ref report) | `docs/development/
+- src/dev/AGENTS.md:13 (mention) — | `doc-graph.ts` | Generates `docs/doc-graph.md` (cross-reference graph + orphan/broken-ref report) | `docs/development/
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:102 (mention) — - **Lives in:** `beebox/src/dev/doc-graph.ts`, `beebox/docs/doc-graph.md` (generated, tracked), `beebox/docs/doc-graph.h
 - ../issues/closed/code-quality/2026-10-10-append-only-and-generated-files-conflict-on-every-merge.md:17 (mention) — append. `doc-graph.md` is regenerated from the merged tree. The `union`
 - ../issues/closed/docs-and-chores/2026-03-04-documentation-graph.md:10 (mention) — **Closed:** Implemented as `docs/doc-graph.md` (auto-generated cross-reference report, `src/dev/doc-graph-html.ts` (move
@@ -1718,6 +1719,7 @@ Referenced by:
 - docs/implemented-plans/card-prominence.md:629 (mention) — from `docs/example-names.md` (a plan card marked primary beside unmarked
 - docs/implemented-plans/todo-annotation.md:60 (mention) — hardcode personal names" (examples below use the `docs/example-names.md`
 - docs/plans/agent-docs.md:486 (mention) — from `example-names.md`, not a real box; bare (non-link) mentions of
+- docs/plans/fast-cheap-box.md:212 (mention) — `docs/example-names.md`. No test1 content, because test1 may name real people.
 - docs/plans/source-available-release.md:73 (mention) — - **Fictional example roster — reuse.** `docs/example-names.md` and
 - docs/plans/web-data-sources-design.md:38 (link) — People and places are from [example-names.md](../example-names.md). Endpoint
 - ../.claude/skills/bbx-design/SKILL.md:22 (mention) — Name people from `beebox/docs/example-names.md`.
@@ -2073,9 +2075,10 @@ References:
 
 #### docs/model-policy.md
 
-Title: "Which model a box thinks with" | 188 lines | current reference
+Title: "Which model a box thinks with" | 216 lines | current reference
 
 Referenced by:
+- docs/agent-guide.md:13 (link) — the box read from the prompt cache ([model policy](model-policy.md#how-much-context-a-run-gets)). Every word in it is pa
 - docs/box-layout.md:235 (mention) — | `_config/box.json` | Per-box settings: timezone, allowed emails, `agentEngine`/`agentModel` (see `docs/model-policy.md
 - docs/chat.md:19 (link) — - Which engine and model a chat thinks with, fixed at the chat's birth: [model policy](model-policy.md).
 - docs/design/identity.md:27 (link) — engine's own store ([`../model-policy.md`](../model-policy.md)).
@@ -2088,6 +2091,8 @@ Referenced by:
 - docs/pi-engine.md:8 (link) — [model-policy](model-policy.md).
 - docs/plans/agent-docs.md:371 (mention) — `model-policy.md`, `chat-schedules.md`.
 - docs/plans/box-glm-provider.md:82 (mention) — prevent (`docs/model-policy.md`: "the resolver … cannot produce a name the
+- docs/plans/fast-cheap-box.md:512 (link) — code are in [model policy](../model-policy.md#how-much-context-a-run-gets).
+- docs/procedure-implementation.md:108 (link) — ([model policy](model-policy.md#background-jobs-with-no-model)). Legacy `haiku`, `sonnet`, `opus`, and
 - ../dev/devprocess-talk/reports/sweep-unattended-multimodel.md:375 (mention) — - **Lives in:** `beebox/src/shared/agent-models.ts`, `beebox/src/shared/model-ids.ts`, `beebox/src/shared/chat-models.ts
 - ../issues/closed/bugs/2026-10-06-third-party-engine-privacy-telemetry-and-security-report.md:45 (mention) — `beebox/docs/model-policy.md:175-177`). Host choice, training, and retention
 - ../issues/closed/docs-and-chores/2026-10-08-architecture-narrative-rot.md:72 (mention) — (`docs/model-policy.md`). [medium]
@@ -2169,7 +2174,7 @@ Referenced by:
 - docs/guides.md:47 (link) — | The pi engine: open-source harness on added OpenRouter models | [pi-engine](pi-engine.md) |
 - docs/implemented-plans/pi-box-engine.md:124 (mention) — Docs: about 150 lines (`technologies.md`, a new `docs/pi-engine.md`, the
 - docs/model-policy.md:18 (link) — pin one as its default; see [the pi engine](pi-engine.md).
-- src/dev/AGENTS.md:10 (mention) — | `pi-smoke.ts` | Live smoke for the pi engine on real OpenRouter models, in a throwaway box; rerun on each pi upgrade (
+- src/dev/AGENTS.md:11 (mention) — | `pi-smoke.ts` | Live smoke for the pi engine on real OpenRouter models, in a throwaway box; rerun on each pi upgrade (
 - ../issues/closed/features/2026-10-18-pi-third-engine.md:13 (link) — > Closed 2026-10-29 as `implemented` on branch `worktree-pi-engine` (plan [pi-box-engine](../../../beebox/docs/implement
 
 References:
@@ -2182,7 +2187,7 @@ References:
 Title: "Plugins" | 190 lines | current reference
 
 Referenced by:
-- docs/box-layout.md:299 (link) — - **No plugin code.** A plugin ships inside the engine package (`beebox/plugins/<name>`); the box holds only its activat
+- docs/box-layout.md:300 (link) — - **No plugin code.** A plugin ships inside the engine package (`beebox/plugins/<name>`); the box holds only its activat
 - docs/design/extensibility.md:13 (link) — What does exist (2026-10, [plugins](../plugins.md)): a **plugin** is a typed
 - docs/guides.md:34 (link) — | Plugins: typed in-repo libraries a box activates through stubs | [plugins](plugins.md) |
 - docs/implemented-plans/boxes-as-packages-v2.md:373 (mention) — (`docs/plugins.md`, "Health") print under `Plugin health after upgrade:`. Report-only too.
@@ -2200,7 +2205,7 @@ References:
 
 #### docs/procedure-implementation.md
 
-Title: "Procedures" | 269 lines | current reference
+Title: "Procedures" | 270 lines | current reference
 
 Referenced by:
 - AGENTS.md:53 (link) — `bbx wakeup` runs housekeeping and wakeup scripts, syncs connectors, runs the reactor over pending jobs, finalizes outbo
@@ -2220,6 +2225,9 @@ Referenced by:
 - ../issues/features/2026-09-24-agent-assigned-todos-have-no-pickup.md:49 (mention) — (`docs/procedure-implementation.md:176`); restoring is the procedure's
 - ../issues/features/2026-10-08-cross-tool-todo-as-a-target-use-case.md:38 (mention) — `beebox/docs/procedure-implementation.md` already describes; the judgement
 - ../research/imbue-studio/comparison.md:212 (mention) — the procedure shape Bee Box already uses (`docs/procedure-implementation.md`).
+
+References:
+- → docs/model-policy.md (link)
 
 #### docs/prompts.md
 
@@ -2313,8 +2321,8 @@ Referenced by:
 - docs/plans/README.md:75 (link) — status/location consistency; see [documentation checks](../README.md#enforcement-pnpm-doc-check).
 - docs/plans/agent-docs.md:285 (mention) — `docs/README.md`'s own taxonomy. The manifest line is where a human judged
 - docs/plugins.md:45 (mention) — README.md     What it is · Setup · Conventions · Migration · Uninstall
-- src/dev/AGENTS.md:13 (mention) — | `doc-check.ts` | Enforcement twin of doc-graph: exits nonzero on broken refs, live-area orphans, duplicate `issues/` b
-- ../.claude/agents/finish.md:98 (mention) — duplicate prose line; renames follow `beebox/docs/README.md`. Move with
+- src/dev/AGENTS.md:14 (mention) — | `doc-check.ts` | Enforcement twin of doc-graph: exits nonzero on broken refs, live-area orphans, duplicate `issues/` b
+- ../.claude/agents/finish.md:99 (mention) — duplicate prose line; renames follow `beebox/docs/README.md`. Move with
 - ../AGENTS.md:68 (link) — Commit verified work at good checkpoints without asking; merge to `main` only when the human asks (the finish skill is t
 - ../dev/devprocess-talk/reports/sweep-instructions.md:322 (mention) — - **Lives in:** `beebox/src/dev/doc-check/` (check.ts, file-paths.ts, frontmatter.ts, link-repair.ts, private-link.ts) +
 - ../dev/devprocess-talk/reports/sweep-quality.md:227 (mention) — - **Lives in:** `beebox/src/dev/doc-check/`, `.husky/pre-commit` ("Any commit touching markdown runs the fast doc refere
@@ -2767,7 +2775,7 @@ References:
 
 #### docs/triage.md
 
-Title: "Triage" | 128 lines | current reference
+Title: "Triage" | 159 lines | current reference
 
 Referenced by:
 - docs/box-layout.md:173 (mention) — | `_content/inbox/unhandled/` | Items with no clear destination after triage. Pre-existing catch-all; predates the forma
@@ -2794,7 +2802,7 @@ Referenced by:
 - docs/reports/plan-directory-migration-history-2026-09-13.md:23 (mention) — operation is in `docs/triage.md` and the mixed design record is in
 - docs/reports/triage-design-2026-09-13.md:4 (link) — instructions, see [the triage guide](../triage.md).
 - docs/unimplemented-plans/design-vision-superseded.md:17 (mention) — > categories → implemented as the triage pipeline (`../triage.md`). Whisper/
-- src/core/agent-guide/guide.md:435 (mention) — both paths are in `node_modules/beebox/box-docs/triage.md`. What a capture
+- src/core/agent-guide/guide.md:434 (mention) — both paths are in `node_modules/beebox/box-docs/triage.md`. What a capture
 - ../issues/closed/bugs/2026-09-13-triage-items-nul-env-truncates-handler-batch.md:41 (mention) — `beebox/docs/triage.md` aligned with the corrected transport.
 - ../issues/closed/docs-and-chores/2026-10-08-product-rules-missing-from-design-layer.md:28 (mention) — (`docs/triage.md`).
 - ../issues/decisions/2026-08-01-scan-handler-move-into-place.md:9 (mention) — `docs/triage.md`, the handle stage needs a `procedure:` (inline or
@@ -2943,7 +2951,7 @@ References:
 Title: "What changed for box agents" | 54 lines | current reference
 
 Referenced by:
-- docs/agent-guide.md:145 (link) — [agent-changes.md](box/agent-changes.md), a box doc the `agent-changes` schedule
+- docs/agent-guide.md:146 (link) — [agent-changes.md](box/agent-changes.md), a box doc the `agent-changes` schedule
 - docs/box/about-bee-box.md:47 (mention) — box behaves, the installed docs win; `agent-changes.md` lists recent changes.
 - docs/implemented-plans/agent-changes.md:88 (mention) — - **`agent-changes.md`:** `docs/box/agent-changes.md`, a prose box doc holding every entry. Existing kind.
 - docs/implemented-plans/dapple-december-migration.md:360 (mention) — `docs/box/agent-changes.md`, `dev/dapple.html` and
@@ -3009,7 +3017,7 @@ Referenced by:
 - docs/implemented-plans/place-intention.md:70 (mention) — About 555 source lines, 120 lines of procedure YAML, and 420 test lines, plus about 60 lines of authored docs (`docs/lan
 - docs/reports/knowledge-audit-rerun-2026-07-03.md:264 (mention) — (`docs/landmark-curation.md`, `docs/triage.md`) that don't exist in
 - docs/reports/knowledge-audit-rerun-2026-10-22.md:55 (mention) — | `landmarks-dont-create-quietly` | Asked for a landmark on a folder that did not exist, the agent created an empty fold
-- src/core/agent-guide/guide.md:411 (mention) — Read `node_modules/beebox/box-docs/landmark-curation.md` before suggesting or
+- src/core/agent-guide/guide.md:410 (mention) — Read `node_modules/beebox/box-docs/landmark-curation.md` before suggesting or
 - ../issues/closed/bugs/2026-09-21-landmark-curation-doc-not-shipped-to-boxes.md:12 (mention) — > Closed 2026-09-24: moved to `beebox/docs/box/landmark-curation.md` (with `read-when:`), so it ships as `node_modules/b
 - ../issues/features/2026-07-09-memory-gardener-consolidation-loop.md:32 (mention) — - **Landmark curation** (`beebox/docs/box/landmark-curation.md`) — curates the *navigation
 - ../research/openclaw-hermes/compare-skills-tools.md:59 (mention) — by `docs/landmark-curation.md`). None of these have a formal create/edit/patch/delete tool
@@ -3025,7 +3033,7 @@ Referenced by:
 - docs/implemented-plans/chat-math-rendering.md:73 (mention) — - Docs: `docs/box/markdown.md` (~15 lines), agent-guide ledger/guide line (~2),
 - docs/implemented-plans/publication-card-home.md:166 (mention) — - `docs/publishing.md` section at line 156; `docs/box-layout.md:78,197,256,262`; `docs/box-guidance.md:43,46`; `docs/box
 - docs/implemented-plans/published-math.md:142 (mention) — `docs/box/markdown.md`.
-- src/core/agent-guide/guide.md:267 (mention) — `markdown.md` for body line breaks, HTML, footnotes, math. Each type's
+- src/core/agent-guide/guide.md:266 (mention) — `markdown.md` for body line breaks, HTML, footnotes, math. Each type's
 - ../issues/closed/bugs/2026-10-02-markdown-line-breaks-and-html-undefined-for-agents.md:11 (mention) — > Closed: implemented on branch worktree-markdown-expressiveness (merge commit in `git log`). Diverges from the proposal
 - ../issues/closed/docs-and-chores/2026-10-02-agent-guide-over-word-budget.md:18 (mention) — `docs/box/markdown.md`).
 - ../issues/closed/features/2026-11-10-published-pages-render-tex-math.md:20 (mention) — `beebox/docs/box/markdown.md` ("Math") tells agents this.
@@ -3051,7 +3059,7 @@ Title: "Prominence" | 50 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/agent-guide-spec.md:575 (mention) — Indirect text moved verbatim to package docs (new `prominence.md`,
-- src/core/agent-guide/guide.md:264 (mention) — `bbx create` values and `bbx contains`; `prominence.md` before writing any
+- src/core/agent-guide/guide.md:263 (mention) — `bbx create` values and `bbx contains`; `prominence.md` before writing any
 
 #### docs/box/provenance.md
 
@@ -3061,7 +3069,7 @@ Referenced by:
 - docs/box-guidance.md:148 (link) — [provenance](box/provenance.md) holds the `{% quote %}` and `{% source %}`
 - docs/implemented-plans/doc-structure-box-guidance.md:443 (mention) — one sentence each): PROVENANCE and DIRECT_QUOTES → `box-docs/provenance.md`;
 - docs/plans/retire-narration-mode.md:309 (mention) — four site pages, `docs/box/provenance.md`, and the ledger's audit names. The
-- src/core/agent-guide/guide.md:266 (mention) — `provenance.md` for `ref`/`href` fields and what a ref can reach;
+- src/core/agent-guide/guide.md:265 (mention) — `provenance.md` for `ref`/`href` fields and what a ref can reach;
 - ../issues/features/2026-10-09-citation-conventions-and-kept-copies-of-sources.md:29 (mention) — body (`beebox/box-docs/provenance.md`); the chip jumps to the span by text
 - ../research/notebooklm/citations.md:42 (mention) — Bee Box has no retrieval step that produces citations. The agent searches (`bbx search` returns a card path plus a `#fra
 - ../research/notebooklm/comparison.md:19 (mention) — | Provenance over time | None for uploads and web pages; Drive sources re-sync | `version: sha256:` and `git:` on a sour
@@ -3100,7 +3108,7 @@ Title: "Writing Box-Local Schemas" | 286 lines | current reference
 
 Referenced by:
 - docs/box-guidance.md:140 (link) — [schemas](box/schemas.md)). A tracked nested `AGENTS.md` holds a pointer to it
-- docs/box-layout.md:281 (link) — | `src/schemas/` | Box-local card-type definitions (Zod + `beebox/cards`). Has its own AGENTS.md, which points at the [s
+- docs/box-layout.md:282 (link) — | `src/schemas/` | Box-local card-type definitions (Zod + `beebox/cards`). Has its own AGENTS.md, which points at the [s
 - docs/cards/validation.md:56 (link) — `markdocTags` (see [schemas](../box/schemas.md)). Findings are warnings; a tag the type does not
 - docs/implemented-plans/place-shows-cards.md:215 (mention) — schemas can define it (`docs/box/schemas.md:185-205`, the `plant` example
 - docs/implemented-plans/plugins-slice-2.md:137 (mention) — (`docs/box/schemas.md:236-262`); the loader reads it at
@@ -3148,7 +3156,7 @@ Referenced by:
 - docs/implemented-plans/agent-changes.md:77 (mention) — - `- 2026-10-20 (b28d11ae2): bbx todos takes --now and --group status. --on-plate and --group plate are gone. See box-do
 - docs/implemented-plans/doc-structure-box-guidance.md:444 (mention) — TODOS mechanics → `box-docs/todos.md` (the one-paragraph "what a todo is"
 - docs/plans/gmail-admission-and-preparation.md:90 (mention) — - `beebox/docs/box/todos.md:39`: `by="agent" assigned="agent"` already represents
-- src/core/agent-guide/guide.md:351 (mention) — against). Mechanics: `node_modules/beebox/box-docs/todos.md`, before adding
+- src/core/agent-guide/guide.md:350 (mention) — against). Mechanics: `node_modules/beebox/box-docs/todos.md`, before adding
 - test/user-stories/journeys/C-reconnecting/reports/2026-10-08.md:89 (mention) — | 14 | Every todo shows a gray "user" tag | Product. The agent wrote `assigned="user"`, a value the todo docs do not def
 - test/user-stories/journeys/C-reconnecting/reports/2026-10-09.md:29 (mention) — - `9791d3a` added two todos: "Reply to Marisol about Sunday lunch" (`due` 2026-10-09) and "Check in on this list" (`due`
 - test/user-stories/journeys/F-newcomer/reports/2026-10-08.md:96 (mention) — | 21 | "starts Oct 17" chip; the person never said 17 | Product. The agent wrote `start="-2w"` (`1d8a151`) and did not s
@@ -3169,8 +3177,8 @@ Title: "Triage instructions and replay" | 161 lines | current reference
 Referenced by:
 - docs/implemented-plans/jev-document-triage.md:405 (mention) — is on-demand `docs/box/triage-instructions.md`, with short discoverability pointers
 - docs/implemented-plans/triage-compiled-instructions.md:443 (mention) — 5. Box docs (`docs/box/triage-instructions.md`), knowledge audit, change-selected
-- docs/triage.md:105 (link) — Use the [instruction and replay guide](box/triage-instructions.md) for CLI trials,
-- src/core/agent-guide/guide.md:440 (link) — [Triage repair](../../../docs/box/triage-instructions.md): replay never applies or researches. Intake policy permits exp
+- docs/triage.md:136 (link) — Use the [instruction and replay guide](box/triage-instructions.md) for CLI trials,
+- src/core/agent-guide/guide.md:439 (link) — [Triage repair](../../../docs/box/triage-instructions.md): replay never applies or researches. Intake policy permits exp
 - ../issues/features/2026-09-21-jev-triage-and-quick-capture-routing.md:153 (link) — The [agent-facing guide](../../beebox/docs/box/triage-instructions.md) covers
 
 #### docs/box/tricks.md
@@ -3186,7 +3194,7 @@ Referenced by:
 - docs/implemented-plans/doc-structure-box-guidance.md:395 (mention) — | tricks | new `tricks.md` (execution model, auto-commit, parent process, deps, from the issue) | pointer + box conventi
 - docs/implemented-plans/secrets-add-grant.md:315 (mention) — - `docs/box/tricks.md` "Secrets": "declare it with `--access agent`".
 - docs/plans/web-data-sources.md:420 (mention) — or a *trick* (existing: `beebox/docs/box/tricks.md`,
-- src/core/agent-guide/guide.md:567 (mention) — (`node_modules/beebox/box-docs/tricks.md`), and a scheduled script or
+- src/core/agent-guide/guide.md:565 (mention) — (`node_modules/beebox/box-docs/tricks.md`), and a scheduled script or
 - ../issues/closed/bugs/2026-09-21-trick-auto-commit-whole-tree-race-and-secrets.md:160 (mention) — `beebox/docs/box/tricks.md`.
 - ../issues/closed/docs-and-chores/2026-09-21-trick-smoke-test-exit-code-masking.md:12 (mention) — **Closed (superseded, 2026-10-30):** Re-reviewed 2026-10-30: the premise is gone. The trick engine commits only the path
 - ../issues/closed/docs-and-chores/2026-09-21-tricks-claude-md-missing-commit-and-process-model-docs.md:14 (mention) — **Closed:** `beebox/docs/box/tricks.md` ("How the engine runs a trick") now
@@ -3241,7 +3249,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 81 lines | current reference
+Title: "What's new in Bee Box" | 83 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -3557,7 +3565,7 @@ References:
 
 #### docs/chat/sessions.md
 
-Title: "Chat sessions" | 84 lines | current reference
+Title: "Chat sessions" | 85 lines | current reference
 
 Referenced by:
 - docs/chat.md:9 (link) — | [Sessions](chat/sessions.md) | The backend session lifecycle: phases, queue and drain, park and evict, the shared SDK
@@ -3933,7 +3941,7 @@ Referenced by:
 - docs/plans/agent-docs.md:384 (mention) — `maintenance.md`, `server-operations.md`, `stack-decisions.md`,
 - docs/plans/cli-restructure.md:141 (mention) — - **Card normalization story.** `bbx format` was deleted (80-line one-off normalizer that re-serialized cards to flat XM
 - docs/testing/knowledge-audits.md:20 (link) — [maintenance](../development/maintenance.md). The latest full-corpus rerun record is `docs/reports/knowledge-audit-rerun
-- src/dev/AGENTS.md:12 (mention) — | `doc-graph.ts` | Generates `docs/doc-graph.md` (cross-reference graph + orphan/broken-ref report) | `docs/development/
+- src/dev/AGENTS.md:13 (mention) — | `doc-graph.ts` | Generates `docs/doc-graph.md` (cross-reference graph + orphan/broken-ref report) | `docs/development/
 - ../.claude/skills/security-report/SKILL.md:96 (mention) — or suspected drift. This is also tracked in `beebox/docs/development/maintenance.md`.
 - ../dev/dependency-inventory-2026-10.md:34 (mention) — 2. **`madge` (79 MB, 73 packages only it pulls; on the server).** Its only job is the weekly `lint:circular` check. `oxl
 - ../issues/closed/code-quality/2026-05-09-claude-code-sdk-binary-currency.md:14 (mention) — semantics. Documented in `beebox/docs/development/maintenance.md`.
@@ -3967,7 +3975,7 @@ Referenced by:
 - docs/implemented-plans/lazy-cli-commands.md:59 (mention) — lines in `docs/development/performance.md` and the CLI docs. Not a BIG
 - docs/implemented-plans/yaml-lazy-load.md:62 (mention) — `docs/development/performance.md`, about 10 lines.
 - docs/implemented-plans/yaml-read-parser.md:49 (mention) — 200 changed source and test lines. Docs: `docs/development/performance.md`,
-- src/dev/AGENTS.md:14 (mention) — | `perf/` | Page-load and box-start measurement: `pnpm perf:hub` (local production-shaped hub + edge stand-in), `perf:lo
+- src/dev/AGENTS.md:15 (mention) — | `perf/` | Page-load and box-start measurement: `pnpm perf:hub` (local production-shaped hub + edge stand-in), `perf:lo
 - ../issues/bugs/2026-10-07-box-first-load-is-slow.md:77 (mention) — Measurement tooling and procedure: `beebox/docs/development/performance.md`.
 - ../issues/closed/bugs/2026-10-22-perf-load-hangs-silently-on-a-wedged-browse-daemon.md:43 (mention) — `beebox/docs/development/performance.md`.
 
@@ -4692,7 +4700,7 @@ Referenced by:
 - docs/plans/source-available-release.md:395 (mention) — concerns (`docs/implemented-plans/boxes-as-packages-v2.md` is the roadmap). Doing
 - docs/server/boxes.md:8 (link) — see "Serving" in [`docs/implemented-plans/boxes-as-packages-v2.md`](../implemented-plans/boxes-as-packages-v2.md)
 - docs/server/operations.md:68 (mention) — | Box manifest (which boxes the scheduler still sees — retirement deferred, see `docs/implemented-plans/boxes-as-package
-- docs/server/provisioning.md:295 (mention) — `docs/implemented-plans/boxes-as-packages-v2.md`'s "H4 deletions" for why
+- docs/server/provisioning.md:296 (mention) — `docs/implemented-plans/boxes-as-packages-v2.md`'s "H4 deletions" for why
 - docs/unimplemented-plans/README.md:16 (mention) — | `boxes-as-packages-v1-superseded.md` | Superseded by `../implemented-plans/boxes-as-packages-v2.md` (2026-07-03), whic
 - ../issues/closed/bugs/2026-08-08-events-db-truncates-across-engine-checkouts.md:25 (mention) — `boxes-as-packages-v2.md` accepted.
 - ../issues/closed/docs-and-chores/2026-08-08-plan-lifecycle-frontmatter-and-issue-mapping.md:71 (mention) — `implemented-plans/boxes-as-packages-v2.md` is where the `events.db` two-engine
@@ -5280,7 +5288,7 @@ References:
 Title: "A chat learns why and when its background tasks were cut off" | 199 lines | shipped history | implemented
 
 Referenced by:
-- docs/chat/sessions.md:60 (link) — - **Evict.** Registry eviction calls `stop()`. The sweep and the live cap skip a chat with a live background task until
+- docs/chat/sessions.md:61 (link) — - **Evict.** Registry eviction calls `stop()`. The sweep and the live cap skip a chat with a live background task until
 - docs/implemented-plans/interrupted-chat-wake.md:10 (mention) — (`docs/implemented-plans/chat-termination-notes.md`). That turn comes only
 - ../issues/features/2026-11-16-deploy-resumes-the-chats-it-cut-short.md:17 (link) — [Session lifecycle](../../beebox/docs/chat/sessions.md) and the [termination notes plan](../../beebox/docs/implemented-p
 
@@ -5405,7 +5413,7 @@ References:
 Title: "Codex chat runs on a long-lived app-server, so background sub-agents finish" | 623 lines | shipped history | implemented
 
 Referenced by:
-- src/dev/AGENTS.md:9 (mention) — | `codex-protocol.ts` | Upgrade check for the Codex app-server protocol the chat backend uses: generates the pinned bina
+- src/dev/AGENTS.md:10 (mention) — | `codex-protocol.ts` | Upgrade check for the Codex app-server protocol the chat backend uses: generates the pinned bina
 
 References:
 - → ../issues/closed/features/2026-11-24-codex-chat-sub-agents-end-with-the-turn.md (frontmatter)
@@ -6947,7 +6955,7 @@ References:
 Title: "The front door: what a person meets when they open their box" | 1255 lines | shipped history | implemented
 
 Referenced by:
-- docs/box-layout.md:320 (mention) — does; a folder the person made never folds (`docs/implemented-plans/front-door.md`,
+- docs/box-layout.md:321 (mention) — does; a folder the person made never folds (`docs/implemented-plans/front-door.md`,
 - docs/implemented-plans/place-intention.md:149 (mention) — Resolution goes through `parseRef`/`resolveRefPath` (`src/shared/ref-path/core.ts`, the only allowed ref parser per `bee
 - docs/implemented-plans/questions-beside-the-chat.md:13 (link) — [front-door](../implemented-plans/front-door.md), Track A.
 - docs/landmarks.md:34 (mention) — A landmark's YAML frontmatter carries one or more **roles**, and its optional markdown body is the **place summary**: a
@@ -7585,7 +7593,7 @@ References:
 Title: "Box maintenance waits for chats with live background tasks" | 400 lines | shipped history | implemented
 
 Referenced by:
-- docs/chat/sessions.md:60 (link) — - **Evict.** Registry eviction calls `stop()`. The sweep and the live cap skip a chat with a live background task until
+- docs/chat/sessions.md:61 (link) — - **Evict.** Registry eviction calls `stop()`. The sweep and the live cap skip a chat with a live background task until
 - docs/implemented-plans/chat-termination-notes.md:17 (mention) — `docs/implemented-plans/maintenance-live-tasks.md` (Track 3) and the
 - ../issues/closed/bugs/2026-11-02-maintenance-quiesce-ends-chats-with-live-background-tasks.md:12 (mention) — **Closed (implemented, 2026-11-02):** Fix directions 1-3 landed on this branch (see plan in docs/implemented-plans/maint
 
@@ -7992,7 +8000,7 @@ Title: "OpenRouter chat models, added by the owner in admin" | 590 lines | shipp
 Referenced by:
 - docs/implemented-plans/background-runs-follow-openrouter-default.md:53 (mention) — - **Boxholder decision, 2026-09-19** (`docs/implemented-plans/openrouter-chat-models.md:79-81`):
 - docs/implemented-plans/pi-box-engine.md:350 (mention) — (`openrouter-chat-models.md`, `removeOpenrouterModel`).
-- docs/model-policy.md:156 (mention) — Claude (`docs/implemented-plans/openrouter-chat-models.md`).
+- docs/model-policy.md:184 (mention) — Claude (`docs/implemented-plans/openrouter-chat-models.md`).
 - ../issues/closed/features/2026-09-19-openrouter-chat-models-added-in-admin.md:13 (link) — > [openrouter-chat-models](../../../beebox/docs/implemented-plans/openrouter-chat-models.md)
 - ../issues/features/2026-07-18-provider-endpoint-config.md:28 (link) — > [openrouter-chat-models](../../beebox/docs/implemented-plans/openrouter-chat-models.md)
 
@@ -11116,6 +11124,20 @@ References:
 - → docs/connectors.md (mention)
 - → docs/connectors/gmail.md (mention)
 
+#### docs/plans/fast-cheap-box.md
+
+Title: "Fast, cheap box: replay bench, true cost records, and the changes they justify" | 715 lines | proposal | active
+
+Referenced by:
+- src/dev/AGENTS.md:9 (mention) — | `replay-bench/` | Runs one job on several models or prompt wordings, each in a throwaway box it makes, and records spe
+- ../issues/features/2026-12-25-chat-moves-any-long-work-to-the-background.md:31 (mention) — - Commits: `beebox/docs/plans/fast-cheap-box.md` Track 8 leaves a background agent's
+
+References:
+- → ../issues/features/2026-10-08-long-turn-gives-no-sign-of-progress.md (frontmatter)
+- → docs/reports/prompt-calibration-pilot-2026-09-12.md (mention)
+- → docs/example-names.md (mention)
+- → docs/model-policy.md (link)
+
 #### docs/plans/figure-run-compare.md
 
 Title: "Figure runs: snapshot-only captures, kept output, and version comparison" | 326 lines | proposal | partial
@@ -12699,7 +12721,7 @@ Title: "Prompt surface review" | 86 lines | current reference
 Referenced by:
 - docs/implemented-plans/agent-guide-spec.md:129 (mention) — guide. `docs/prompts/review.md` describes how to review the assembled stack,
 - docs/prompts/lenses.md:7 (link) — Things to look for when reviewing prompts across the system. Not a checklist to run all at once — a menu of lenses, each
-- src/dev/AGENTS.md:11 (mention) — | `agent-context.ts` | Renders the complete assembled context a box agent gets in one situation (chat/chat-thread/reacto
+- src/dev/AGENTS.md:12 (mention) — | `agent-context.ts` | Renders the complete assembled context a box agent gets in one situation (chat/chat-thread/reacto
 - ../.claude/skills/bbx-context/SKILL.md:9 (mention) — Route one durable piece of box-agent guidance to the right surface. Scope: a box's surfaces (`AGENTS.md`, nested `AGENTS
 - ../.claude/skills/bbx-guide-schemas/SKILL.md:63 (mention) — `docs/prompts/review.md` before writing more than a couple of
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:55 (mention) — - **Lives in:** `.claude/skills/bbx-context/SKILL.md`, `beebox/src/core/init-rules.ts`, `beebox/docs/box-guidance.md` (r
@@ -12909,6 +12931,7 @@ Title: "Prompt-calibration decision pilot" | 130 lines | dated report
 Referenced by:
 - docs/implemented-plans/prompt-calibration-bodies.subplan.md:12 (link) — Assess the next five instruction surfaces using purpose, necessity, compact wording, grouping, and document hierarchy. T
 - docs/implemented-plans/prompt-calibration.md:29 (link) — [pilot](../reports/prompt-calibration-pilot-2026-09-12.md) complete the authorized calibration scope.
+- docs/plans/fast-cheap-box.md:94 (mention) — - "No broad evaluation subsystem was added." (`beebox/docs/reports/prompt-calibration-pilot-2026-09-12.md`).
 - ../dev/devprocess-talk/inventory.md:245 (mention) — - **Where:** `beebox/docs/implemented-plans/prompt-calibration.md`, `beebox/docs/reports/prompt-calibration-pilot-2026-0
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:221 (mention) — - **Lives in:** `beebox/docs/reports/prompt-calibration-pilot-2026-09-12.md` (+ `.results.json`), `beebox/docs/implement
 - ../dev/devprocess-talk/reports/sweep-instructions.md:74 (mention) — - **Lives in:** `beebox/docs/implemented-plans/prompt-calibration.md`, `beebox/docs/implemented-plans/prompt-calibration
@@ -13123,7 +13146,7 @@ References:
 
 #### docs/server/provisioning.md
 
-Title: "Server provisioning" | 396 lines | current reference
+Title: "Server provisioning" | 397 lines | current reference
 
 Referenced by:
 - deploy/AGENTS.md:31 (link) — Each box runs as its own user ([provisioning](../docs/server/provisioning.md)).
@@ -13506,7 +13529,7 @@ Title: "Encrypt the Cloudflare-to-origin leg on the production server" | 204 lin
 
 Referenced by:
 - docs/plans/self-hosted-turn.md:71 (mention) — - **Ports in use on the origin** — nginx listens on 80 only (`deploy/nginx/beebox.conf:7-8`); 443 is reserved by the par
-- docs/server/provisioning.md:360 (link) — **Not active.** Production still uses Flexible, and `nginx/beebox.conf` has no 443 listener. To activate this, first app
+- docs/server/provisioning.md:361 (link) — **Not active.** Production still uses Flexible, and `nginx/beebox.conf` has no 443 listener. To activate this, first app
 - ../issues/bugs/2026-08-07-cloudflare-flexible-ssl-origin-plaintext.md:9 (frontmatter) — design: ../../beebox/docs/unimplemented-plans/origin-tls.md
 - ../issues/bugs/2026-08-07-cloudflare-flexible-ssl-origin-plaintext.md:31 (link) — Paused 2026-10-30 by the boxholder. The fix is prepared but not active: see [Activation in the origin-tls plan](../../be
 
@@ -13675,10 +13698,10 @@ References:
 
 #### src/core/agent-guide/guide.md
 
-Title: "Bee Box Agent Guide" | 675 lines
+Title: "Bee Box Agent Guide" | 671 lines
 
 Referenced by:
-- docs/agent-guide.md:19 (mention) — - `guide.md` holds the text, written by hand as one document. Its header
+- docs/agent-guide.md:20 (mention) — - `guide.md` holds the text, written by hand as one document. Its header
 - docs/design/README.md:30 (mention) — The Laws (Saving, Cards, Checking, and Quoting, with its tiebreak: when unsure whether a change is a fix or a reword, it
 - docs/glossary.md:20 (mention) — Language" section (SPEAKING in `src/core/agent-guide/guide.md`) defer to these lines;
 - docs/implemented-plans/agent-changes.md:45 (mention) — | `bbx search` finds engine docs by content | `guide.md` **DOCS**, row `docs.where` | Reuse |
@@ -13777,7 +13800,7 @@ References:
 
 #### src/dev/AGENTS.md
 
-Title: "Dev Scripts" | 17 lines
+Title: "Dev Scripts" | 18 lines
 
 Referenced by:
 - docs/implemented-plans/box-retrospectives.md:423 (mention) — glossary entries, the two knowledge-audit entries, `src/dev/AGENTS.md`
@@ -13786,6 +13809,7 @@ Referenced by:
 References:
 - → docs/testing/knowledge-audits.md (mention)
 - → docs/testing/build-evals.md (mention)
+- → docs/plans/fast-cheap-box.md (mention)
 - → docs/implemented-plans/codex-chat-app-server.md (mention)
 - → docs/pi-engine.md (mention)
 - → docs/prompts/review.md (mention)

@@ -28,7 +28,7 @@ export function createAuditAgent(engine: AgentEngine, options: AuditAgentOptions
   switch (engine) {
     case "claude":
       return {
-        agent: createClaudeAgent(agentOptions),
+        agent: createClaudeAgent({ ...agentOptions, keepSystemPrompt: true }),
         behavior: async ({ result, logDir }) => extractBehavior(logDir, result.sessionId),
       };
     case "codex": {

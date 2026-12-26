@@ -1,0 +1,12 @@
+---
+navigation:
+  label: Home
+  links:
+    - ref: /_content/todos/Errands_This_Week.doc.card
+      label: This week's errands
+    - ref: /_content/todos/Errands_Later.doc.card
+      label: Later errands
+symbol:
+  glyph: 🏠
+---
+The house in Rivermouth: errands, meals, school, bills and repairs.

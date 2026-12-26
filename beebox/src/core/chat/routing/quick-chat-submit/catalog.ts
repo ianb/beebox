@@ -6,7 +6,7 @@ import { z } from "zod";
 import { errnoCode } from "../../../../shared/error-guards.js";
 import type { SessionEntry } from "../../../../cli/lib/session-entry.js";
 import { isRealUserMessage } from "../../../../cli/lib/session-real-user.js";
-import { isCompactionSummary, isPlumbingMessage, stripSpeechWrappers } from "../../../../cli/lib/session-text.js";
+import { isCompactCommand, isCompactionSummary, isPlumbingMessage, stripSpeechWrappers } from "../../../../cli/lib/session-text.js";
 import { parseRef, resolveRefPath } from "../../../../shared/ref-path/core.js";
 import { loadLandmarkSummaries, type LandmarkSummary } from "../../../landmark/summaries.js";
 import { loadAllSessions, type ChatSessionRow } from "../../session/list/core.js";
@@ -186,7 +186,7 @@ function routingConversationEntries(entries: SessionEntry[]): SessionEntry[] {
   const realUsers = entries.filter(isRealUserMessage);
   // Older and some provider transcripts lack typed/speech tags; retain their user text while excluding known injected entries.
   const legacyUsers = entries.filter(entry => entry.type === "user" && routingEntryText(entry)
-    && !isPlumbingMessage(routingEntryText(entry)) && !isCompactionSummary(routingEntryText(entry)));
+    && !isPlumbingMessage(routingEntryText(entry)) && !isCompactionSummary(routingEntryText(entry)) && !isCompactCommand(routingEntryText(entry)));
   const userEntries = realUsers.length > 0 ? realUsers : legacyUsers;
   return entries.filter(entry => entry.type === "assistant" || userEntries.includes(entry));
 }

@@ -17,7 +17,7 @@ test("queryUsage reads, refuses writes, and refuses statements without rows", as
   await t.checkThrows(() => queryUsage(box.root, "ATTACH DATABASE ':memory:' AS aux"), "SqliteNoRowsStatementError: This statement does not return data");
   // A write that does return rows still fails: the connection is query_only.
   await t.checkThrows(
-    () => queryUsage(box.root, "INSERT INTO sync_state (session_id, file_size) VALUES ('x', 1) RETURNING session_id"),
+    () => queryUsage(box.root, "INSERT INTO sync_state (session_id, stamp) VALUES ('x', 'y') RETURNING session_id"),
     "Error: attempt to write a readonly database",
   );
   t.check(queryUsage(box.root, "SELECT COUNT(*) AS n FROM sync_state"), [{ n: 0 }]);

@@ -28,11 +28,13 @@ import { createReservationFeatureHandoff, reserveAndWarm, sweepExpiredReservatio
 import { recordSessionStart } from "./start-record.js";
 import { prewarmBackend } from "./warm.js";
 import { enforceLiveCap, evictIdleEntries } from "./cap.js";
+import type { QuietChatCondenser } from "../condense/core.js";
+import { condenserHooks, createRegistryCondenser } from "./condense.js";
 import { pinEntry, pinSessionObject } from "./pins.js";
 import type { ChatSessionRegistryOptions, RegistryEntry } from "./options.js";
 import { stopChatSessionsAndWait } from "./shutdown.js";
 
-export { END_CAUSES } from "../ended-note.js";
+export { END_CAUSES } from "../ended-note.js"; export { prewarmBackend } from "./warm.js";
 
 export { SessionDeletingError } from "../delete/deletion-state.js"; export type { ChatSessionRegistryOptions } from "./options.js";
 
@@ -92,7 +94,10 @@ export class ChatSessionRegistry extends EventEmitter {
       this.pending.delete(session);
       this.pendingPins.delete(session);
     },
+    endCondense: (sessionId) => this.condenser.end(sessionId),
   });
+  /** Outside `entries`, which are gone long before a chat has been quiet for 50 minutes. */
+  readonly condenser: QuietChatCondenser;
 
   constructor(boxRoot: string, options?: ChatSessionRegistryOptions) {
     super();
@@ -105,6 +110,7 @@ export class ChatSessionRegistry extends EventEmitter {
     this.backend = options.backend ?? createChatBackend();
     this.now = options.now ?? Date.now;
     this.lastUse = this.now();
+    this.condenser = createRegistryCondenser({ boxRoot, backend: this.backend, entries: this.entries, deletion: this.deletion, now: this.now, sessionOptions: this.buildSessionOptions });
   }
 
   /**
@@ -239,7 +245,7 @@ export class ChatSessionRegistry extends EventEmitter {
       existing.lastActivity = this.now();
       return existing.session;
     }
-    const baseOpts = { ...this.buildSessionOptions(sessionId), now: this.now };
+    const baseOpts = { ...this.buildSessionOptions(sessionId), now: this.now, ...condenserHooks(this.condenser) };
     // A reserved id names a conversation the harness has not created yet: the
     // run is told to *use* this id, and the landmark binding and feature seeds
     // captured at reserve time ride with it (nothing else carries them — the
@@ -315,7 +321,7 @@ export class ChatSessionRegistry extends EventEmitter {
     opts = opts ?? {};
     this.noteActivity();
     const { contextDir, seedFeatures, engine, model } = opts;
-    const baseOpts = { ...this.buildSessionOptions(null), now: this.now };
+    const baseOpts = { ...this.buildSessionOptions(null), now: this.now, ...condenserHooks(this.condenser) };
     const session = new ChatSession(this.boxRoot, {
       ...baseOpts,
       backend: baseOpts.backend ?? this.backend,
@@ -464,6 +470,7 @@ export class ChatSessionRegistry extends EventEmitter {
    * cleanup timer and tests (with an injected `now`) share one code path.
    */
   sweepIdle(): void {
+    this.condenser.sweep();
     evictIdleEntries(this.entries, this.now() - this.idleTimeoutMs);
     sweepExpiredReservations({ store: this.reservations, backend: this.backend });
     // Reap the warm slot once chat has gone quiet, so an idle box doesn't hold
@@ -476,7 +483,7 @@ export class ChatSessionRegistry extends EventEmitter {
 
   /** Preserve entries/queued input while closing idle SDK runs for maintenance.
    *  closeWarm never rejects (see ChatBackend.closeWarm); quiescing does not wait on it. */
-  quiesceForMaintenance(reason: string): void { this.maintenance.paused = true; this.stopCleanup(); void this.backend.closeWarm?.();
+  quiesceForMaintenance(reason: string): void { this.maintenance.paused = true; this.stopCleanup(); void this.backend.closeWarm?.(); void this.condenser.endAll();
     for (const session of [...this.entries.values()].map((entry) => entry.session).concat([...this.pending])) session.pauseForMaintenance(reason); }
 
   resumeAfterMaintenance(): void { this.maintenance.paused = false; for (const session of [...this.entries.values()].map((entry) => entry.session).concat([...this.pending])) session.resumeAfterMaintenance(); this.startCleanup(); }
@@ -485,7 +492,7 @@ export class ChatSessionRegistry extends EventEmitter {
    *  Call on server shutdown. */
   async shutdown(): Promise<void> {
     // Waits for an in-flight warm-up to abort, so none outlives the server.
-    this.lifetime.abort(); this.stopCleanup(); await this.backend.closeWarm?.();
+    this.lifetime.abort(); this.stopCleanup(); await Promise.all([this.backend.closeWarm?.(), this.condenser.endAll()]);
     const sessions = [...this.entries.values()].map((entry) => entry.session).concat([...this.pending]);
     this.entries.clear();
     this.pending.clear();

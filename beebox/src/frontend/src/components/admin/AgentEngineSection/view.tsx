@@ -70,7 +70,7 @@ function modelOptions(engine: string, { current, added }: { current: string | nu
   const unknown = current !== null && !known.some((o) => o.value === current)
     ? [{ value: current, label: `${current} (not available for this engine)` }]
     : [];
-  return [{ value: "", label: "No default — use the harness default" }, ...known, ...unknown];
+  return [{ value: "", label: "No default" }, ...known, ...unknown];
 }
 
 export function AgentEngineSection() {
@@ -146,7 +146,7 @@ export function AgentEngineSection() {
           <SelectField
             id="bbx-admin-agent-model"
             label="Default model"
-            helper="New chats and unpinned agent work — wakeups, procedures without an explicit model — use this model. A chat can still pick its own."
+            helper="New chats and most background work, such as handling new items and running scheduled reviews, use this model. A chat can still pick its own. With no default, new chats use Opus on Claude Code or Sol on Codex, and handling new items and running scheduled reviews use Sonnet on Claude Code or Sol on Codex."
             value={model ?? ""}
             options={modelOptions(engine, { current: model, added: config.data.openrouterModels })}
             disabled={update.isPending}

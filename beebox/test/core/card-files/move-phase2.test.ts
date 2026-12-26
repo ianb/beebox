@@ -102,6 +102,18 @@ void test("Cards without attachments still move normally.", async (t) => {
   );
 });
 
+// The attachments' place is taken, so the second rename fails after the first.
+void test("A card whose attachments cannot move goes back to them", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  await box.write("_content/inbox/Note.doc.card", "card");
+  await box.write("_content/inbox/Note.attach/a.txt", "words");
+  await box.write("_content/filed/Note.attach/other.txt", "other");
+  await t.checkThrows(() => movePhase2CardFiles(box.path("_content/inbox/Note.doc.card"), box.path("_content/filed/Note.doc.card")), "AttachDirRenameError");
+  t.check([await box.read("_content/inbox/Note.doc.card"), await box.read("_content/inbox/Note.attach/a.txt")], ["card", "words"]);
+  t.check([await fs.readdir(box.path("_content/filed")), await box.read("_content/filed/Note.attach/other.txt")], [["Note.attach"], "other"]);
+});
+
 // A failed move leaves no empty directories at its destination.
 void test("A failed move removes the directories made for it and no others", async (t) => {
   const box = await makeTmpBox();
