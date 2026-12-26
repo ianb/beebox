@@ -24,6 +24,7 @@ void test("a child whose port is taken on 127.0.0.1 fails to start", async (t) =
   const spawn: SpawnChildFn = (params) => {
     serveArgs = params.args;
     const child = defaultSpawnChild({ ...params, bbxBinary: process.execPath, args: ["-e", ""] });
+    // The stand-in child exits at once; the teardown settles this promise.
     child.catch(() => {});
     return child;
   };
