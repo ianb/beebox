@@ -27,7 +27,7 @@ async function setup(t: Test, { status, recoverMoved }: { status: number; recove
       card: { get: { useQuery: () => ({ data: undefined, error: null, isLoading: false, isLoadingError: false, isRefetchError: false }) } },
       files: { movedTo: { useQuery: (input: { path: string }, { enabled }: { enabled: boolean }) => {
         if (enabled) asked.push(input.path);
-        return { data: enabled ? { path: NEW } : undefined };
+        return { data: enabled ? { path: NEW } : undefined, isSuccess: enabled, isFetching: false };
       } } },
       useUtils: () => ({ card: { get: noop }, files: { movedTo: noop } }),
     } },

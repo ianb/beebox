@@ -230,14 +230,18 @@ final class SpeechKeywordsTests: XCTestCase {
     /// "stop microphone" across the two. The typed words must stay.
     @MainActor
     func testDiscardedKeywordNeverDeletesTextThePersonAlreadyHad() throws {
-        let cases: [(seed: String, spoken: String, kept: String)] = [
-            ("Meet at the bus stop", "microphone", "Meet at the bus stop"),
-            ("Buy milk", "and eggs stop microphone", "Buy milk and eggs"),
+        let cases: [(seed: String, partials: [String], kept: String)] = [
+            ("Meet at the bus stop", ["microphone"], "Meet at the bus stop"),
+            ("Meet at the bus stop", ["the", "the microphone"], "Meet at the bus stop"),
+            ("Meet at the bus stop", ["microphone and wait"], "Meet at the bus stop and wait"),
+            ("Buy milk", ["and eggs stop microphone"], "Buy milk and eggs"),
         ]
         for testCase in cases {
             let dictation = SpeechDictation()
             dictation.seedDictationForTesting(testCase.seed)
-            dictation.ingestRecognizedSpeechForTesting(testCase.spoken)
+            for partial in testCase.partials {
+                dictation.ingestRecognizedSpeechForTesting(partial)
+            }
             XCTAssertEqual(try XCTUnwrap(dictation.keywordIntent).action, .micOff)
 
             dictation.discardKeywordSubstitution()

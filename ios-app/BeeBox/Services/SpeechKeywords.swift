@@ -38,6 +38,8 @@ struct SpeechKeywordResult: Equatable {
     /// The transcript with the command words taken out: what the composer
     /// keeps when the command writes no tag.
     var transcriptWithoutCommand: String
+    /// The words after the command.
+    var textAfterCommand: String
     var matchedPhrase: String
 }
 
@@ -237,6 +239,7 @@ enum SpeechKeywords {
             processedTranscript: match.replaceTrimmed(with: keywordTag(action: action, phrase: match.capturedTextTrimmed))
                 .trimmingCharacters(in: .whitespacesAndNewlines),
             transcriptWithoutCommand: match.textWithoutCaptured,
+            textAfterCommand: InputMatch.join(match.remaining).trimmingCharacters(in: .whitespacesAndNewlines),
             matchedPhrase: match.capturedTextTrimmed
         )
     }

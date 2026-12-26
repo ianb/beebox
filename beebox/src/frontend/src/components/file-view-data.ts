@@ -131,8 +131,9 @@ export function useFileData(path: string, options?: { recoverMoved?: boolean }):
   // `card.get` says where a moved card went; for a text file, ask on a 404. Not
   // while a new read runs: the file may be back at this path.
   const textMissing = fetchText && !textQuery.isFetching && textQuery.error instanceof FileNotFoundError;
-  const movedQuery = trpc.files.movedTo.useQuery({ path }, { enabled: recoverMoved && textMissing });
-  const textMovedTo = textMissing ? movedQuery.data?.path : undefined;
+  const movedQuery = trpc.files.movedTo.useQuery({ path }, { enabled: recoverMoved && textMissing, staleTime: 0 });
+  // Only this 404's own answer: a cached one may name a place the file has left since.
+  const textMovedTo = textMissing && movedQuery.isSuccess && !movedQuery.isFetching ? movedQuery.data?.path : undefined;
 
   // Live reload via the box event stream: resync this file's data on a matching
   // `file-change` and on a reconnect (`useLiveRefresh`).

@@ -197,9 +197,10 @@ async function askHub(url: URL, opts: { key: string; wait: HubWait }): Promise<{
       return { ok: response.ok, body: await response.json() };
     } catch (error) {
       // fetch reports a refused or dropped connection as a TypeError, bad JSON as a SyntaxError, and the timeout as a DOMException.
-      if (!(error instanceof TypeError) || opts.wait.remainingMs <= 0) throw error;
+      if (!(error instanceof TypeError)) throw error;
+      opts.wait.remainingMs -= performance.now() - startedMs + HUB_RETRY_MS;
+      if (opts.wait.remainingMs < 0) throw error;
       await sleep(HUB_RETRY_MS);
-      opts.wait.remainingMs -= performance.now() - startedMs;
     }
   }
 }

@@ -191,8 +191,7 @@ final class SpeechDictation: ObservableObject {
     /// A detected keyword, whose tag-substituted transcript is withheld from
     /// `transcript` until the composer accepts the command.
     private var heldKeyword: SpeechKeywordResult?
-    /// What the composer keeps if the held keyword is discarded; nil keeps
-    /// the published text as it is.
+    /// What the composer keeps if the held keyword is discarded.
     private var heldTextWithoutCommand: String?
     private var interruptionObserver: NSObjectProtocol?
     private var tapInstalled = false
@@ -566,7 +565,7 @@ final class SpeechDictation: ObservableObject {
                 // the composer can still refuse it. The composer commits or
                 // discards it below.
                 heldKeyword = keyword
-                heldTextWithoutCommand = textWithoutCommand(spoken)
+                heldTextWithoutCommand = textWithoutCommand(spoken, matched: keyword)
                 hasDictatedText = transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
                 VoiceCompositionReducer.reduce(&state, .keywordDetected)
                 keywordIntent = keyword
@@ -580,11 +579,10 @@ final class SpeechDictation: ObservableObject {
 
     /// The draft with the command words taken out of the spoken part only. The
     /// seed is text the person already had: a match that needs its words
-    /// ("bus stop", then "microphone") must not delete them, so it returns nil.
-    private func textWithoutCommand(_ spoken: String) -> String? {
-        guard let kept = SpeechKeywords.detect(spoken)?.transcriptWithoutCommand else {
-            return nil
-        }
+    /// ("bus stop", then "the microphone") must not delete them, so that one
+    /// keeps the whole seed and what was spoken after the command.
+    private func textWithoutCommand(_ spoken: String, matched: SpeechKeywordResult) -> String {
+        let kept = SpeechKeywords.detect(spoken)?.transcriptWithoutCommand ?? matched.textAfterCommand
         return [seedText, kept].filter { $0.isEmpty == false }.joined(separator: " ")
     }
 

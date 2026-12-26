@@ -11,8 +11,8 @@ const CLOSES = /^[^a-z]*\//i;
 const SELF_CLOSES = /\/\s*>$/;
 
 /**
- * The text with every speech tag inside a hidden span blanked by spaces of the
- * same length, so positions found in the result hold in the original. An
+ * The text with every speech tag inside a hidden span, and every self-closing
+ * one, blanked by spaces of the same length, so positions found in the result hold in the original. An
  * unclosed span hides through the end. A span opened inside a speech chunk
  * hides part of that chunk only; the parser strips it (`stripRedacted`).
  */
@@ -25,8 +25,9 @@ export function maskHiddenSpeech(text: string): string {
       if (!inSpeech) hiddenDepth = Math.max(0, hiddenDepth + (closes ? -1 : 1));
       return tag;
     }
-    if (hiddenDepth > 0) return " ".repeat(tag.length);
-    inSpeech = !closes && !SELF_CLOSES.test(tag);
+    // `<speech />` holds nothing to say; left in, it would open a chunk.
+    if (hiddenDepth > 0 || SELF_CLOSES.test(tag)) return " ".repeat(tag.length);
+    inSpeech = !closes;
     return tag;
   });
 }

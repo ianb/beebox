@@ -53,7 +53,7 @@ void test("line 26", async (t) => {
       const info = statSync(identityFile, { bigint: true });
       const child = defaultSpawnChild({
         bbxBinary: process.execPath,
-        args: ["--import", "tsx", join(import.meta.dirname, "../helpers/maintenance-server-child.ts"), box.root, ...params.args.slice(-1)],
+        args: ["--import", "tsx", join(import.meta.dirname, "../helpers/maintenance-server-child.ts"), box.root, params.args[params.args.indexOf("--port") + 1] ?? ""],
         cwd: join(import.meta.dirname, "../.."),
         env: { ...params.env, BBX_DEV_BUNDLE_PATH: identityFile, BBX_DEV_BUNDLE_ID: `${info.dev}:${info.ino}:${info.size}:${info.mtimeNs}` },
       });

@@ -85,3 +85,8 @@ What remains:
   also applies, so the effect is only a backup some hours later.
 - `core/usage.ts` and `core/pi-sessions.ts` count usage by UTC day. A change to box
   days must rebuild the stored rows.
+- `connectors/google-calendar/utils.ts` (`expandRecurring`) places an all-day event
+  by the server's own date. Where the server and the reader are in different zones, a
+  repeating all-day event can show a day late: on a UTC server, a Chicago reader's
+  December 26 returns the December 27 occurrence (found in review, 2026-12-26). A fix
+  passes the reader's date bounds in beside the instants.
