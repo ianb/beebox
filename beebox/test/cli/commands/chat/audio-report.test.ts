@@ -207,7 +207,7 @@ void test("`buildConsultedReport`: present ids build the report; absent ones ski
 // (issues/closed/bugs/2026-11-09-retranscribe-prints-garbled-text-as-success.md).
 // A service that reports no language (`""`, voxtral's `"unknown"`) gets no line.
 void test("The retranscribe footer names the resolved service and the detected language", (t) => {
-  const base = { diarized: false, sidecarPath: null, recordedAt: "2026-11-09T10:00:00Z", realtimeTranscript: "hello there" };
+  const base = { newText: "hello there", diarized: false, sidecarPath: null, recordedAt: "2026-11-09T10:00:00Z", realtimeTranscript: "hello there" };
   t.check(
     {
       detected: retranscriptionFooter({ ...base, service: "whisper-1", language: "japanese" }),
@@ -218,5 +218,22 @@ void test("The retranscribe footer names the resolved service and the detected l
       none: ["--", "service: voxtral", "recorded-at: 2026-11-09T10:00:00Z", "realtime-transcript: hello there"],
     },
   );
+  t.end();
+});
+
+// The recording in the issue came back as Japanese script and Polish-looking words
+// while the realtime transcript was English, and nothing said it was garbled. A
+// name in another script, or two transcripts in one script, is no sign of that.
+void test("The retranscribe footer warns when the two transcripts are in different scripts", (t) => {
+  const warned = (newText: string, realtimeTranscript: string | null) =>
+    retranscriptionFooter({ newText, realtimeTranscript, service: "s", language: "", diarized: false, sidecarPath: null, recordedAt: null })
+      .some((line) => line.startsWith("warning: "));
+  t.check([
+    warned("ご視聴ありがとうございました dziękuję", "can you add the photosynthesis section"),
+    warned("Can you call 太郎 about the photosynthesis section", "can you call taro about the photosynthesis section"),
+    warned("Dziękuję bardzo", "thank you very much"),
+    warned("ご視聴ありがとうございました", "ご視聴ありがとう"),
+    warned("ご視聴ありがとうございました", null),
+  ], [true, false, false, false, false]);
   t.end();
 });

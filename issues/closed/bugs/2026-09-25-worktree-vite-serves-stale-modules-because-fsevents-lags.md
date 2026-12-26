@@ -33,7 +33,7 @@ Two possible fixes: make the router notice a worktree whose Vite has stopped
 emitting updates for files that changed on disk and restart it, or at least
 log a watcher failure so the dashboard can show it.
 
-Related: [box watcher ceiling](../../bugs/2026-09-07-box-watcher-ceiling-leaves-attach-scopes-unwatched.md).
+Related: [box watcher ceiling](2026-09-07-box-watcher-ceiling-leaves-attach-scopes-unwatched.md).
 
 ## Research (2026-09-25)
 

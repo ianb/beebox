@@ -23,13 +23,9 @@ covers the web view without unloading it; the app reports that with
 (`docs/mobile-contract.md`, B15), and the person is present nowhere.
 
 The client joins once these have held for one second and leaves as soon as
-one stops. tRPC's adapter drops a stop that arrives before the subscription
-registers, which leaves the watcher in the room until the socket closes
-(`issues/bugs/2026-11-12-trpc-ws-drops-early-subscription-stop.md`). The
-delay keeps ordinary churn (a focus flicker, a quick chat switch) out of that
-window. It remains reachable when a reconnect resends the start and the
-person leaves within the milliseconds the server takes to resolve the new
-socket's context.
+one stops, so a focus flicker or a quick chat switch does not show the person
+in a chat they only passed through. A stop that follows its start at once also
+takes effect (`test/webapp/server-box-scope.ws-early-stop.test.ts`).
 When the client leaves, the server removes the person. A closed tab or a dead connection ends it too: tRPC aborts
 the subscription when the WebSocket closes, and the server's keep-alive drops
 an unresponsive socket within about 35 seconds.

@@ -74,7 +74,7 @@ Filed: [stall-recovery-polls-rotated-session-id](../bugs/2026-10-23-stall-recove
 [browser-storage-keys-and-reads-inconsistent](2026-10-23-browser-storage-keys-and-reads-inconsistent.md),
 [frontend-visual-near-duplicates](2026-10-23-frontend-visual-near-duplicates.md),
 [frontend-smaller-near-duplicates](../../code-quality/2026-10-23-frontend-smaller-near-duplicates.md),
-and a note on [browse-list-live-refresh-not-firing](../../bugs/2026-07-31-browse-list-live-refresh-not-firing.md).
+and a note on [browse-list-live-refresh-not-firing](../bugs/2026-07-31-browse-list-live-refresh-not-firing.md).
 
 Not duplication: clock-style m:ss formats, arrow-key list navigation (three
 different rules), global hotkeys (one each), scroll-to-bottom one-liners,

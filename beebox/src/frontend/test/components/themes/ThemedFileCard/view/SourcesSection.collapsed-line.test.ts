@@ -16,7 +16,7 @@ import { sourceChips } from "../../../../../src/lib/source-chips.js";
 globalThis.React = React;
 
 function render(sources: unknown): string {
-  const chips = sourceChips(sources, "_content/house/Deed.record.card");
+  const chips = sourceChips(sources, { basePath: "_content/house/Deed.record.card" });
   return renderToStaticMarkup(React.createElement(SourcesSection, { chips, onNavigate: () => {} }));
 }
 

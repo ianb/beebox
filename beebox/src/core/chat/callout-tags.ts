@@ -8,11 +8,14 @@
  * loudness (else `dot`), and it targets the chat session, tagged with the
  * session id so a later turn replaces it rather than stacking. A callout
  * without a `context` or a body is not a callout, as in the frontend's
- * `parseCallouts`. While a web session is present the callout is on screen,
+ * `parseCallouts`; nor is one inside hidden text, whose words must not reach a
+ * lock screen. While a web session is present the callout is on screen,
  * so a `quiet` or `loud` one is not pushed (`onScreen`); a `dot` still badges
  * the phone. See plan:notifications (Track E).
  */
 
+import { calloutSpans } from "../../shared/callout-spans.js";
+import { elideHidden } from "../../shared/hidden-spans.js";
 import { parseAttrs } from "../../shared/parse-attrs.js";
 import { flattenPersonaTags } from "../../shared/persona-tags.js";
 import { LOUDNESS, type Loudness } from "../notification/intent.js";
@@ -38,10 +41,10 @@ function isLoudness(value: string): value is Loudness {
  */
 export function parseCalloutTags(text: string): ParsedCalloutTag[] {
   const results: ParsedCalloutTag[] = [];
-  for (const match of text.matchAll(/<callout\b([^>]*)>([\S\s]*?)<\/callout\s*>/gi)) {
-    const attrs = parseAttrs(match[1] ?? "");
+  for (const span of calloutSpans(text)) {
+    const attrs = parseAttrs(span.attrs);
     const context = attrs["context"]?.trim() ?? "";
-    const body = (match[2] ?? "").trim();
+    const body = span.body.trim();
     if (context.length === 0 || body.length === 0) {
       console.debug(`[callouts] ignoring a <callout> with no ${context.length === 0 ? "context" : "body"}`);
       continue;
@@ -85,7 +88,7 @@ export async function notifyTurnCallouts(
     intent: {
       title: titleFor(first),
       // A persona block inside the callout reads as `Name: text` on a phone.
-      body: flattenPersonaTags(first.body),
+      body: flattenPersonaTags(elideHidden(first.body)),
       target: { kind: "chat", sessionId: opts.sessionId },
       loudness: loudest(callouts),
       tag: opts.sessionId,

@@ -83,7 +83,7 @@ const DOMAIN_SEEDS: Record<string, GuideSeed> = {
       {
         name: "Create Event",
         when: "User asks to add a new event to their calendar",
-        instructions: "Write a new .ics file in the target calendar's attach folder (_content/calendar/<Name>.attach/, beside <Name>.calendar.card) with proper ICS format including VTIMEZONE and TZID. The folder decides the calendar. The event will be pushed to Google Calendar on next sync.",
+        instructions: "Write a new .ics file in the target calendar's attach folder (_content/calendar/<Name>.attach/, beside <Name>.calendar.card) with proper ICS format including VTIMEZONE and TZID. The folder decides the calendar. If Google Calendar is connected (`bbx calendar calendars` lists it), the event is pushed on the next sync. If not, it stays in this box: tell the user.",
       },
       {
         name: "Edit Event",

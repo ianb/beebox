@@ -36,7 +36,9 @@ outlining what a reader would struggle with, each labelled:
 - a material token pair below AA (`ink on sheet 2.7:1`), even when the studio
   does not show that pair;
 - text on a panel the theme did not declare that flips the paper's light or
-  dark side (`surface #ffffff`), such as a white app panel in a dark card.
+  dark side (`surface #ffffff`), such as a bare `bg-white` box in a dark card.
+  A plain `Card` resets the material tokens (`.bbx-app-panel` in
+  `themes/materials.css`), so it is its own material and is skipped;
 - text in a card colored by an app palette utility (`app ink text-warm-700`)
   instead of one of the card's inks, on any theme. It reads on this theme only
   by chance; a dark theme will show it. Text on an app panel inside the card
@@ -78,7 +80,10 @@ run directories after saving any evidence you need, when no run is using them.
 
 The runner waits for the studio on a cold open. Existing uncommitted edits
 are allowed, but edits during a run or a studio reload stop it with exit 2;
-restart after edits settle. `--jobs 1` limits the run to one browser session.
+restart after edits settle. A case that fails for another reason, such as a
+page that did not load in 30 seconds, runs again in a new browser session; if it
+fails twice it is listed as `NOT CHECKED`, counts as a miss, and the pass goes
+on. The third such case ends the run with exit 2. `--jobs 1` limits the run to one browser session.
 
 Edit `beebox/src/frontend/src/pages/dev/theme-studio-draft.css`; Vite refreshes
 it. Unknown names render base styles until CSS matches. Existing studies are

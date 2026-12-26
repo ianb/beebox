@@ -24,7 +24,7 @@ description: Work with the box's calendar — view, create, edit, or delete Goog
 
 # Calendar
 
-Each synced calendar is a card, \`_content/calendar/<Name>.calendar.card\`, and its events are \`.ics\` files in the card's attach folder, \`<Name>.attach/\`, named \`{date}_{title}_{id}.ics\`. Sync with Google Calendar is **two-way**:
+Each synced calendar is a card, \`_content/calendar/<Name>.calendar.card\`, and its events are \`.ics\` files in the card's attach folder, \`<Name>.attach/\`, named \`{date}_{title}_{id}.ics\`. When Google Calendar is connected, sync is **two-way**. \`bbx calendar calendars\` refuses when it is not; an event file then stays in this box, so tell the user that instead of saying it will reach their calendar:
 
 - **View events:** \`bbx calendar\` shows upcoming events (\`bbx calendar today\`, \`bbx calendar 2w\`, …).
 - **Create an event:** write a new \`.ics\` file in the attach folder of the calendar it belongs to; the folder decides the calendar. Any file name works; the sync renames it once Google has the event. A file directly in \`_content/calendar/\` is not pushed.

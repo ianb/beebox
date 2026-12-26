@@ -1711,7 +1711,7 @@ Found and not fixed:
 
 - A procedure card's misspelled `maxTurns` is ignored and a step cut off at
   its turn limit is marked completed
-  (`issues/bugs/2026-12-10-procedure-agent-unknown-key-and-max-turns-completion.md`).
+  (`issues/closed/bugs/2026-12-10-procedure-agent-unknown-key-and-max-turns-completion.md`).
   The first builds here were cut off at 20 turns by this; the results above
   are from runs with `max-turns: 100` (30 to 44 turns used) or builds that
   finished inside 20.

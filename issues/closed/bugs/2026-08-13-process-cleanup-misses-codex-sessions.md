@@ -19,7 +19,7 @@ reaping a superseded orphan otherwise rests on the socket dir's pidfiles alone.
 Covered by `beebox/test/dev/process-cleanup-liveness.doctest.md` (moved to `bin/test/process-cleanup.liveness.doctest.md`).
 
 The sibling hole in the same matcher —
-[a hand-launched Chrome for Testing is unreapable](../../bugs/2026-08-14-hand-launched-chrome-for-testing-unreapable.md)
+[a hand-launched Chrome for Testing is unreapable](2026-08-14-hand-launched-chrome-for-testing-unreapable.md)
 — stays open, deliberately. The two point in opposite directions: this one
 reclaimed a resource it should have spared, that one spares a resource it should
 reclaim. Landing them together would mean shipping a widened kill matcher in the

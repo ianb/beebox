@@ -191,6 +191,12 @@ steps:
               observation points at — sinkRef when given, else the obvious guide
               from the candidates listed in the precheck. Follow that guide's own
               schema conventions.
+              No candidate covers the domain? A lesson that passed STEP 2 is
+              never skipped or forced into a guide of another domain for that
+              reason. Create a question card that quotes the evidence and asks
+              where the rule belongs (a new guide, or a named existing one),
+              with learning: {sink: guide, proposal: the rule} and no ref. If an
+              open question already asks this, add the evidence there instead.
             - briefing: NEVER edit the briefing body. A proposed standing briefing
               instruction becomes a question card quoting the evidence, with
               learning: {sink: briefing, ref: root briefing, proposal: ...}.

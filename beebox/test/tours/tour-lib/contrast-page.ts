@@ -219,6 +219,17 @@ export const COLLECT_SCRIPT = String.raw`JSON.stringify((() => {
     }
     return { below, group: above < 1 && bg !== null ? { opacity: above, bg } : null, overImage: above < 1 && overImage };
   };
+  // Only a plain box with no text, fill, frame or pseudo-element of its own
+  // is known to paint nothing; its children are hit on their own.
+  const paints = (el) => {
+    if (!/^(DIV|SPAN|SECTION|ARTICLE|UL|OL|LI|P)$/.test(el.tagName)) return true;
+    if ([...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== "")) return true;
+    const cs = getComputedStyle(el);
+    if (parse(cs.backgroundColor) !== null || cs.backgroundImage !== "none" || cs.boxShadow !== "none") return true;
+    if (cs.borderImageSource !== "none" || cs.backdropFilter !== "none" || cs.filter !== "none") return true;
+    if (["Top", "Right", "Bottom", "Left"].some((side) => Number.parseFloat(cs["border" + side + "Width"]) > 0 && parse(cs["border" + side + "Color"]) !== null)) return true;
+    return ["::before", "::after"].some((pseudo) => getComputedStyle(el, pseudo).content !== "none");
+  };
   const visible = (el, r) => {
     let [l, t, ri, b] = [r.left, r.top, r.right, r.bottom];
     // An element that clips its own overflow (a truncated label) clips its text too.
@@ -254,11 +265,15 @@ export const COLLECT_SCRIPT = String.raw`JSON.stringify((() => {
     // Hit testing on a line snaps a point near a text edge to the adjacent
     // inline (the next word's span) even when that box lies beside the point,
     // so a hit counts as cover only when its box contains the point.
+    // A layout box that paints nothing hides nothing, so look through it.
     const covered = probes.filter(([x, y]) => {
-      const hit = document.elementFromPoint(x, y);
-      if (hit === null || hit === el || el.contains(hit) || hit.contains(el)) return false;
-      const box = hit.getBoundingClientRect();
-      return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+      for (const hit of document.elementsFromPoint(x, y)) {
+        if (hit === el || el.contains(hit) || hit.contains(el)) return false;
+        const box = hit.getBoundingClientRect();
+        if (x < box.left || x > box.right || y < box.top || y > box.bottom) continue;
+        if (paints(hit)) return true;
+      }
+      return false;
     }).length;
     if (covered === probes.length) return null;
     return { x: l, y: t, w: ri - l, h: b - t, partial: covered > 0 };

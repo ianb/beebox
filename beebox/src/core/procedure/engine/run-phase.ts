@@ -102,7 +102,7 @@ interface CutOffTracker {
 async function runAndValidatePasses(
   params: ExecuteStepParams & { precheckOutput: string | undefined; cutOff: CutOffTracker }
 ): Promise<RunAndValidateResult> {
-  const { ctx, boxRoot, step, procedure, cutOff } = params;
+  const { ctx, boxRoot, step, procedure, cutOff, commitRunWork } = params;
 
   // Baseline ref before the run phase — start of the step's diff range, so
   // instruction validation judges the whole step (all commits), not just the last.
@@ -116,7 +116,7 @@ async function runAndValidatePasses(
     // shells and validation would only produce a second, misleading error,
     // and a review-retry into a dead engine cannot succeed.
     const gitRefNow = await ensureGitClean({
-      boxRoot,
+      commitRunWork,
       stepId: step.id,
       procedureName: procedure.name,
       ...(sessionId && { sessionId }),
@@ -132,7 +132,7 @@ async function runAndValidatePasses(
   }
   const { runStdout, runFailure } = await runRunShells(params);
   let gitRef = await ensureGitClean({
-    boxRoot,
+    commitRunWork,
     stepId: step.id,
     procedureName: procedure.name,
     ...(sessionId && { sessionId }),
@@ -236,7 +236,7 @@ async function runAndValidatePasses(
       };
     }
     gitRef = await ensureGitClean({
-      boxRoot,
+      commitRunWork,
       stepId: step.id,
       procedureName: procedure.name,
       ...(sessionId && { sessionId }),

@@ -18,7 +18,8 @@ import { auditBackdrops, describeBackdropFailure } from "./tour-lib/backdrop.js"
 import { auditContrast, describeContrastFailure, mergeContrastSteps, type ContrastStep } from "./tour-lib/contrast.js";
 import { collectRules, describeUncoveredRule, matchRules, ruleTargets, type RuleExemption, type RuleTarget } from "./tour-lib/rules.js";
 import { checkFocusedStudio } from "./theme-check-focus.js";
-import { jobKey, loadLastRun, retryJobs, runId, saveLastRun, sourceFingerprint, ThemeCheckError, validateLastRun, type ThemeJob } from "./theme-check-run.js";
+import { runJobPool, ThemeCheckStopError } from "./theme-check-jobs.js";
+import { loadLastRun, retryJobs, runId, saveLastRun, sourceFingerprint, ThemeCheckError, validateLastRun, type ThemeJob } from "./theme-check-run.js";
 
 /**
  * Theme rules the studio cannot show, by a part of their selector. Each needs
@@ -78,13 +79,12 @@ const GEOMETRY_SCRIPT = `JSON.stringify((() => {
   return { scroll: s.scrollHeight, client: s.clientHeight };
 })())`;
 
-/** Scroll positions that show the whole studio, one screen apart less the overlap. */
-async function scrollSteps(session: BrowseSession): Promise<number[]> {
+/** How far the studio scrolls now, and the distance between audits: one screen less the overlap. */
+async function scrollExtent(session: BrowseSession): Promise<{ last: number; step: number }> {
   const once: unknown = JSON.parse((await session.eval(GEOMETRY_SCRIPT)).trim());
   // eslint-disable-next-line no-restricted-syntax -- parse boundary: GEOMETRY_SCRIPT builds exactly this shape in the page
   const { scroll, client } = (typeof once === "string" ? JSON.parse(once) : once) as { scroll: number; client: number };
-  const step = client - STEP_OVERLAP;
-  return Array.from({ length: 1 + Math.max(0, Math.ceil((scroll - client) / step)) }, (_, i) => i * step);
+  return { last: scroll - client, step: client - STEP_OVERLAP };
 }
 
 function caseName(c: StudioCase): string {
@@ -126,23 +126,30 @@ async function openStudio(session: BrowseSession, { c, marker }: { c: StudioCase
 
 async function checkMarker(session: BrowseSession, marker: string): Promise<void> {
   const actual = (await session.eval(`${SCROLLER}?.dataset.themeCheckRun ?? null`)).trim();
-  if (actual !== JSON.stringify(marker)) throw new ThemeCheckError(STUDIO_RELOADED);
+  if (actual !== JSON.stringify(marker)) throw new ThemeCheckStopError(STUDIO_RELOADED);
 }
 
 async function assertSourceUnchanged(fingerprint: string): Promise<void> {
   try {
-    if (await sourceFingerprint() !== fingerprint) throw new ThemeCheckError(SOURCE_CHANGED);
+    if (await sourceFingerprint() !== fingerprint) throw new ThemeCheckStopError(SOURCE_CHANGED);
   } catch (cause) {
-    throw new ThemeCheckError(SOURCE_CHANGED, { cause });
+    throw new ThemeCheckStopError(SOURCE_CHANGED, { cause });
   }
 }
 
 async function checkContrast(session: BrowseSession, { c, screen, outDir, marker }: { c: StudioCase; screen: Screen; outDir: string; marker: string }): Promise<number> {
   const steps: ContrastStep[] = [];
-  for (const [n, top] of (await scrollSteps(session)).entries()) {
+  let extent = await scrollExtent(session);
+  for (let top = 0; ; top += extent.step) {
+    const n = steps.length;
     const before = `${SCROLLER}.scrollTop = ${String(top)}; await new Promise((settle) => setTimeout(settle, ${String(SETTLE_MS)}));`;
     steps.push(await auditContrast(session, { outline: true, before }));
     await session.screenshot(path.join(outDir, `${caseName(c)}.${screen.name}.${String(n)}.png`));
+    if (top < extent.last) continue;
+    // Read the extent again at the end: a figure or image that loaded late
+    // made the studio taller, and its last lines would go unmeasured.
+    extent = await scrollExtent(session);
+    if (top >= extent.last) break;
   }
   const result = mergeContrastSteps(steps);
   const lines = result.failures.map((f) => `  ${describeContrastFailure(f)}\n`);
@@ -186,61 +193,40 @@ async function checkScreen(session: BrowseSession, { c, screen, coverage, marker
   return lines.length;
 }
 
-function reportCoverage(coverage: Coverage): number {
+function reportCoverage(coverage: Coverage, unchecked: number): number {
   // A member of a list in a selector that matches nothing is that selector's miss, reported once.
   const uncovered = [...coverage.all.values()].filter((t) => !coverage.matched.has(t.key) && (t.whole === null || coverage.matched.has(t.whole)));
   if (uncovered.length === 0) return 0;
   process.stdout.write(`${String(uncovered.length)} theme rules match nothing in the studio at any screen: render what they style in ThemeStudioHarness.tsx, delete them if no component renders it, or exempt them in theme-check.ts with a reason\n`);
   for (const target of uncovered) process.stdout.write(`  ${describeUncoveredRule(target, { unparsable: coverage.unparsable.has(target.key) })}\n`);
+  if (unchecked > 0) process.stdout.write(`  ${String(unchecked)} jobs were not checked; a rule above may match in one of them.\n`);
   return uncovered.length;
 }
 
-/** Run the jobs on `workers` browser sessions at once; each browse call mostly waits. */
-async function runJobs(jobs: readonly ThemeJob[], { workers, id, fingerprint, run }: { workers: number; id: string; fingerprint: string; run: (session: BrowseSession, options: { job: ThemeJob; marker: string }) => Promise<number> }): Promise<{ misses: number; failed: string[] }> {
-  let next = 0;
-  let misses = 0;
-  let stopped = false;
-  const failed: string[] = [];
-  const results = await Promise.allSettled(Array.from({ length: Math.min(workers, jobs.length) }, async (_, i) => {
-    const session = new BrowseSession(`theme-check-${id}-${String(i + 1)}`);
-    let viewport = "";
-    try {
-      while (!stopped) {
-        const index = next++;
-        const job = jobs[index];
-        if (job === undefined) break;
-        await assertSourceUnchanged(fingerprint);
-        const size = `${String(job.screen.width)}×${String(job.screen.height)}`;
-        if (size !== viewport) await session.setViewport(job.screen.width, job.screen.height);
-        viewport = size;
-        // From this job's own index: `next` moves while this worker awaits.
-        const marker = `${id}-${String(index + 1)}`;
-        try { await openStudio(session, { c: job.c, marker }); }
-        catch (error) { await assertSourceUnchanged(fingerprint); throw error; }
-        try {
-          const found = await run(session, { job, marker });
-          await assertSourceUnchanged(fingerprint);
-          misses += found;
-          if (found > 0) failed.push(jobKey(job));
-        } catch (error) {
-          await assertSourceUnchanged(fingerprint);
-          // A readable changed marker proves a reload. A dead browser cannot
-          // establish that: retain the original operation's diagnostic.
-          try { await checkMarker(session, marker); }
-          catch (markerError) { if (markerError instanceof ThemeCheckError) throw markerError; }
-          throw error;
-        }
-      }
-    } catch (error) {
-      stopped = true;
-      throw error;
-    } finally {
-      await session.close();
-    }
-  }));
-  const error = results.find((result) => result.status === "rejected");
-  if (error?.status === "rejected") throw error.reason;
-  return { misses, failed };
+/** The screen each session is set to. */
+const viewports = new WeakMap<BrowseSession, string>();
+
+/** Open the studio for one job and run its check, proving the source and the page held still throughout. */
+async function runJob(session: BrowseSession, { job, marker, fingerprint, run }: { job: ThemeJob; marker: string; fingerprint: string; run: (session: BrowseSession, options: { job: ThemeJob; marker: string }) => Promise<number> }): Promise<number> {
+  await assertSourceUnchanged(fingerprint);
+  try {
+    // A session keeps its viewport, and each browse call costs up to a second.
+    if (viewports.get(session) !== job.screen.name) await session.setViewport(job.screen.width, job.screen.height);
+    viewports.set(session, job.screen.name);
+    await openStudio(session, { c: job.c, marker });
+  } catch (error) { await assertSourceUnchanged(fingerprint); throw error; }
+  try {
+    const found = await run(session, { job, marker });
+    await assertSourceUnchanged(fingerprint);
+    return found;
+  } catch (error) {
+    await assertSourceUnchanged(fingerprint);
+    // A readable changed marker proves a reload. A dead browser cannot
+    // establish that: retain the original operation's diagnostic.
+    try { await checkMarker(session, marker); }
+    catch (markerError) { if (markerError instanceof ThemeCheckStopError) throw markerError; }
+    throw error;
+  }
 }
 
 function validateModes(all: boolean, failed: boolean): void {
@@ -288,12 +274,15 @@ async function main(): Promise<number> {
   ];
   const selected = last === null ? { jobs: available, completeCoverage: true } : retryJobs(last, available);
   const fingerprint = await sourceFingerprint();
-  const result = await runJobs(selected.jobs, {
-    workers, id, fingerprint,
-    run: (session, { job: { kind, screen, c }, marker }) => kind === "contrast" ? checkContrast(session, { c, screen, outDir, marker }) : checkFocusedStudio(session, { screen, name: caseName(c), check: (state) => checkScreen(session, { c, screen, coverage, marker, state }) }),
+  const run = (session: BrowseSession, { job: { kind, screen, c }, marker }: { job: ThemeJob; marker: string }): Promise<number> => kind === "contrast" ? checkContrast(session, { c, screen, outDir, marker }) : checkFocusedStudio(session, { screen, name: caseName(c), check: (state) => checkScreen(session, { c, screen, coverage, marker, state }) });
+  const result = await runJobPool(selected.jobs, {
+    workers,
+    open: (label) => new BrowseSession(`theme-check-${id}-${label}`),
+    report: (line) => { process.stdout.write(line); },
+    check: (session, { job, index }) => runJob(session, { job, marker: `${id}-${String(index + 1)}`, fingerprint, run }),
   });
   let misses = result.misses;
-  const coverageMisses = selected.completeCoverage ? reportCoverage(coverage) : 0;
+  const coverageMisses = selected.completeCoverage ? reportCoverage(coverage, result.unchecked) : 0;
   misses += coverageMisses;
   if (!selected.completeCoverage) process.stdout.write("Rule coverage not checked in this partial retry.\n");
   await saveLastRun(outRoot, { version: 1, fullCatalog: last?.fullCatalog ?? values.all, cases, failed: result.failed, coverageNeeded: coverageMisses > 0 });

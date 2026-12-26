@@ -6,6 +6,7 @@
 
 import type { SessionContentBlock } from "../../../api";
 import type { ActivityPart } from "../assistant-parts";
+import { elideHidden } from "@shared/hidden-spans";
 import { type KnownToolName, isKnownTool } from "@shared/known-tools";
 import { stripStructuredOutputTags } from "../../../lib/structured-output-parsing";
 import { stripSpeechTags } from "../message-parsing";
@@ -96,11 +97,11 @@ const HEADLINE_CHARS = 90;
 /**
  * A note's first line as plain text, for a summary: box markup tags, `*`
  * emphasis and code marks, and a list or heading marker removed; cut at a
- * word with "…" past `HEADLINE_CHARS`. Underscores stay: they are often in
+ * word with "…" past `HEADLINE_CHARS`. Hidden text shows as "…". Underscores stay: they are often in
  * names.
  */
 export function noteHeadline(text: string): string {
-  const line = stripStructuredOutputTags(stripSpeechTags(text)).split("\n").map((l) => l.trim()).find(Boolean) ?? "";
+  const line = stripStructuredOutputTags(stripSpeechTags(elideHidden(text))).split("\n").map((l) => l.trim()).find(Boolean) ?? "";
   const plain = line.replace(/^(?:#+|[*-]|\d+\.)\s+/, "").replace(/[*`]/g, "");
   if (plain.length <= HEADLINE_CHARS) return plain;
   const cut = plain.slice(0, HEADLINE_CHARS);

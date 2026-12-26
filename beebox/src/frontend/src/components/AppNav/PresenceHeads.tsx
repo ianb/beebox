@@ -59,11 +59,8 @@ function usePageActive(): boolean {
 }
 
 /**
- * Join only after the person has been in the chat this long. tRPC's WebSocket
- * adapter drops a `subscription.stop` that arrives before it has registered the
- * subscription, which would leave a watcher in the room until the socket
- * closes; a start that has held this long is registered before its stop
- * comes. Leaving is immediate.
+ * Join only after the person has been in the chat this long, so that a person
+ * who passes through a chat is not shown in it. Leaving is immediate.
  */
 const JOIN_AFTER_MS = 1000;
 

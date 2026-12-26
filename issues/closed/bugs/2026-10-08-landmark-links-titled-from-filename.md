@@ -33,5 +33,5 @@ can carry the title.
 
 ## Related
 
-[Apostrophes are lost in slugged filenames and the titles derived from them](../../bugs/2026-09-02-apostrophes-lost-in-slugs-and-titles.md)
+[Apostrophes are lost in slugged filenames and the titles derived from them](2026-09-02-apostrophes-lost-in-slugs-and-titles.md)
 (the same lossy filename-to-title path).

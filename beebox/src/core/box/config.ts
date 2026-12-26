@@ -38,6 +38,12 @@ export interface BoxConfig {
    * (`docs/security-report.md`, telemetry row).
    */
   codexTelemetry?: "on" | "off";
+  /**
+   * Whether this box's Codex agents get the services connected to the host's
+   * ChatGPT account as tools. Missing means off: the account is the person's,
+   * and every member of the box would act through it.
+   */
+  codexConnectedApps?: "on" | "off";
   /** Native agent harness used for new box jobs and chats. Missing means Claude. */
   agentEngine?: AgentEngine;
   /**
@@ -166,6 +172,14 @@ export async function loadCodexTelemetry(boxRoot: string): Promise<"on" | "off">
   const value: unknown = (await loadBoxConfig(boxRoot)).codexTelemetry;
   if (value === "on") return "on";
   if (value !== undefined && value !== "off") console.warn(`[box-config] Treating invalid codexTelemetry value as off: ${JSON.stringify(value)}`);
+  return "off";
+}
+
+/** Validated Codex connected-services setting. Only an explicit "on" turns them on. */
+export async function loadCodexConnectedApps(boxRoot: string): Promise<"on" | "off"> {
+  const value: unknown = (await loadBoxConfig(boxRoot)).codexConnectedApps;
+  if (value === "on") return "on";
+  if (value !== undefined && value !== "off") console.warn(`[box-config] Treating invalid codexConnectedApps value as off: ${JSON.stringify(value)}`);
   return "off";
 }
 

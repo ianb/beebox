@@ -5,11 +5,14 @@ import { defineConfig } from "wxt";
 // won't fit in one part — split it: 0.1.<YY>.<MMDD> (e.g. 0.1.26.613). Each
 // part stays under 65535 and the value increases monotonically over time, so
 // Chrome still treats a newer build as an upgrade. `version_name` is a
-// free-form label Chrome displays as-is — that's where the plain date lives.
+// free-form label Chrome displays as-is — that's where the plain date lives,
+// with the time, so the popup can tell two builds of one day apart
+// (src/platform/newer-build.ts).
 // Evaluated at build time (this config is loaded fresh per `wxt build`).
 const built = new Date();
 const pad = (n: number): string => String(n).padStart(2, "0");
 const buildDate = `${built.getFullYear()}-${pad(built.getMonth() + 1)}-${pad(built.getDate())}`;
+const buildTime = [built.getHours(), built.getMinutes(), built.getSeconds()].map(pad).join(":");
 const dateVersion =
   `0.1.${built.getFullYear() % 100}.` +
   `${(built.getMonth() + 1) * 100 + built.getDate()}`;
@@ -38,7 +41,7 @@ export default defineConfig({
     name: "Bee Box Clerk",
     description: "Browser companion for Bee Box",
     version: dateVersion,
-    version_name: `0.1 · built ${buildDate}`,
+    version_name: `0.1 · built ${buildDate} ${buildTime}`,
     permissions: [
       "tabs",
       "storage",

@@ -56,7 +56,7 @@ export async function readPiCalls(sessionPath: string): Promise<UsageCall[]> {
     if (entry === null) continue;
     const { model, usage } = entry.type === "message" ? entry.message : entry;
     calls.push({
-      date: entry.timestamp.slice(0, 10),
+      at: entry.timestamp,
       model,
       tokens: { input: usage.input, output: usage.output, cacheWrite5m: usage.cacheWrite, cacheWrite1h: 0, cacheRead: usage.cacheRead },
     });

@@ -64,7 +64,7 @@ export function ImageLightbox({ images, index, onIndexChange, onClose, onOpenCar
   // Gesture layer: double-tap zoom + pan, pinch, swipe-to-dismiss, and
   // horizontal swipe for prev/next. Must run before the `!current` early
   // return so hook order stays stable.
-  const { rootRef, figureRef, wrapperRef, imgRef, peersRef } = useLightboxGestures({
+  const { rootRef, figureRef, wrapperRef, imgRef, peersRef, backdropRef } = useLightboxGestures({
     imageKey: `${safeIndex}:${current?.src ?? ""}`,
     onClose,
     canSwipe: hasMany,
@@ -144,6 +144,7 @@ export function ImageLightbox({ images, index, onIndexChange, onClose, onOpenCar
           useLightboxGestures) eats the trailing click of a completed drag so a
           swipe-back doesn't also close. */}
       <button
+        ref={backdropRef}
         type="button"
         onClick={onClose}
         aria-label="Close lightbox"

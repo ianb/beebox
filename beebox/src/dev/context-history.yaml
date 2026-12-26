@@ -14262,6 +14262,28 @@ box:
       peak: 24601
       added: 6485
       turns: 5
+  calendar-offer-unconnected:
+    - date: 2026-12-26T19:09:22.994Z
+      boxCommit: faa4cf9e85c838f171a7836294a00a8bddb13336
+      repoCommit: b55aa45f5541488a2315bbf6b4b9acf758ff3f64
+      initial: 37112
+      peak: 40960
+      added: 3848
+      turns: 6
+    - date: 2026-12-26T19:10:04.248Z
+      boxCommit: faa4cf9e85c838f171a7836294a00a8bddb13336
+      repoCommit: b55aa45f5541488a2315bbf6b4b9acf758ff3f64
+      initial: 37112
+      peak: 40795
+      added: 3683
+      turns: 6
+    - date: 2026-12-26T19:10:37.823Z
+      boxCommit: faa4cf9e85c838f171a7836294a00a8bddb13336
+      repoCommit: b55aa45f5541488a2315bbf6b4b9acf758ff3f64
+      initial: 37112
+      peak: 39697
+      added: 2585
+      turns: 6
 audit-box:
   quick-chat-rubric-maintenance:
     - date: 2026-10-06T18:18:41.782Z

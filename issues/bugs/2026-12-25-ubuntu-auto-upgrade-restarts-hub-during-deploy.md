@@ -49,5 +49,23 @@ The recorded failure is fixed. `verifyHubBox` tries a refused or dropped connect
 
 Still open:
 
-- The deploy's own box canary (step 2 of the health check in `beebox/deploy/deploy.sh`) makes one request. A restart in that second still fails the deploy.
 - The daily restart still interrupts any chat running at that time.
+
+The deploy's own box canary now does the same: it tries a refused or dropped
+connection again for up to 30 seconds. An answer, or a request that times out, is
+still final.
+
+**Question for the boxholder (2026-12-26).** Ubuntu installs security updates on
+the production server every day at about 06:30 UTC. When an update replaces a
+library that Bee Box uses, Ubuntu also restarts the Bee Box services, and a chat
+that is answering at that moment is cut off. Should Ubuntu leave the Bee Box
+services running?
+
+- Leave them running: no chat is cut off by an update. Bee Box keeps the old
+  library, with its security hole, until the next deploy or restart.
+- Keep the restart: security fixes apply the same day. A chat that is running at
+  that time can be cut off, on days with such an update.
+
+Either way the change is small: one configuration file on the server. Lean: keep
+the restart. Deploys now survive it, the time is fixed and early, and the server
+faces the internet.

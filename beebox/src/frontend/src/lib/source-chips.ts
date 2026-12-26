@@ -2,8 +2,8 @@
  * The chips a card's header shows for its `sources:` entries
  * (`SourcesEntrySchema`, `src/cards/sources-entry.ts`), one per entry, in
  * order (plan:card-source-chips). Labels follow the in-body `{% source %}`
- * citation chip (`components/Markdown/Source.tsx`): `refLabel`, or
- * "chat, Oct 22" for a chat card.
+ * citation chip (`components/Markdown/Source.tsx`): the card's title, else
+ * `refLabel`, or "chat, Oct 22" for a chat card.
  */
 
 import { isRecord } from "@shared/is-record";
@@ -65,24 +65,27 @@ function webChip(href: string, { label, ...base }: EntryBase): SourceChip {
     : { kind: "web", text: label ?? host, title: base.note ?? href, target: null, href, ...base };
 }
 
-function refChip({ ref, basePath }: { ref: string; basePath: string }, { label, ...base }: EntryBase): SourceChip {
+/** Titles of cards by box path, as far as the caller knows them. */
+type CardTitles = ReadonlyMap<string, { title: string }>;
+
+function refChip({ ref, basePath, titles }: { ref: string; basePath: string; titles: CardTitles | undefined }, { label, ...base }: EntryBase): SourceChip {
   const path = parseRef(ref).path;
   const target = resolveContentTarget(basePath, ref);
   // The resolved path, so a relative ref or one with `?view=` still reads "chat, Oct 22".
-  const text = label ?? chatRefLabel(target?.path ?? path)?.label ?? refLabel(path);
+  const text = label ?? chatRefLabel(target?.path ?? path)?.label ?? titles?.get(target?.path ?? path)?.title ?? refLabel(path);
   if (target === null) return { kind: "text", text, title: `${base.note ?? ref} (outside the box)`, target: null, href: null, ...base };
   return { kind: path.endsWith(".card") ? "card" : "file", text, title: base.note ?? ref, target, href: null, ...base };
 }
 
 /** One chip per usable entry of a `sources:` value; an entry with nothing to show is skipped. */
-export function sourceChips(sources: unknown, basePath: string): SourceChip[] {
+export function sourceChips(sources: unknown, { basePath, titles }: { basePath: string; titles?: CardTitles }): SourceChip[] {
   if (!Array.isArray(sources)) return [];
   return sources.flatMap((entry: unknown): SourceChip[] => {
     if (!isRecord(entry)) return [];
     const base: EntryBase = { label: nonEmpty(entry["label"]), pos: nonEmpty(entry["pos"]), note: nonEmpty(entry["note"]) };
     const ref = nonEmpty(entry["ref"]);
     const href = nonEmpty(entry["href"]);
-    if (ref !== null) return [isUrlRef(ref) ? webChip(ref, base) : refChip({ ref, basePath }, base)];
+    if (ref !== null) return [isUrlRef(ref) ? webChip(ref, base) : refChip({ ref, basePath, titles }, base)];
     if (href !== null) return [webChip(href, base)];
     const { label, pos, note } = base;
     if (label !== null) return [{ kind: "text", text: label, title: note ?? label, target: null, href: null, pos, note }];

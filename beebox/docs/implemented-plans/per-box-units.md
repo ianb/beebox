@@ -24,7 +24,7 @@ that never re-runs.
 `deploy.sh` installs). Related, not resolved:
 [agent containment: allowed directories](../../../issues/features/2026-07-20-agent-containment-allowed-directories.md)
 (the write-side control inside a box; a per-box user does not replace it);
-[box first load is slow](../../../issues/bugs/2026-10-07-box-first-load-is-slow.md)
+[box first load is slow](../../../issues/closed/bugs/2026-10-07-box-first-load-is-slow.md)
 (a cold start stays a cold start; this plan changes who starts it);
 [sandboxed trick helpers](../../../issues/features/2026-09-16-sandboxed-trick-helpers.md)
 (a sandbox inside a box; `bwrap` is still absent on the host, verified

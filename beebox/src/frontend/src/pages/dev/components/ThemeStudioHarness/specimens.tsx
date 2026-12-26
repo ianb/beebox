@@ -6,6 +6,7 @@ import { CompositionFrame, CompositionReadError } from "../../../../components/M
 import { Accordion } from "../../../../components/ui/Accordion";
 import { Text } from "../../../../components/ui/Text";
 import { Hint } from "../../../../components/ui/Hint";
+import { Card } from "../../../../components/ui/Card";
 import { Button } from "../../../../components/ui/Button";
 import { Markdown } from "../../../../components/Markdown/body";
 
@@ -56,6 +57,17 @@ export function AccordionSpecimens() {
       <Button id="bbx-studio-material-ghost" intent="ghost" size="sm">Card action</Button>
     </Accordion>
   </div>;
+}
+
+/** An app panel (a `Card` without `material`) inside a card keeps app colors on any card theme. */
+export function AppPanelSpecimen() {
+  return <Card padding="sm" className="my-3">
+    <Accordion id="bbx-studio-app-panel-accordion" defaultOpen title={<Text size="sm">Details on an app panel</Text>}>
+      <Hint>A hint on a white panel inside the card.</Hint>
+      <Button id="bbx-studio-app-panel-ghost" intent="ghost" size="sm">Panel action</Button>
+      <Markdown prose="block" onNavigate={() => {}}>{"Prose with `code` and a [sample link](#before-saturday).\n\n- Bring **tape**"}</Markdown>
+    </Accordion>
+  </Card>;
 }
 
 /** The real editor frame in its failed-read state, without loading or saving a box document. */

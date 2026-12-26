@@ -40,3 +40,16 @@ Roam also keeps the last record on disk, so the answer survives a restart.
 **Direction (2026-12-22).** The developer wants some box-recovery problems solved
 by [a management agent above the boxes](../features/2026-12-22-management-agent-above-the-boxes.md).
 It would still need the server to report what it loaded.
+
+## Update 2026-12-26
+
+The server now finds a missed reload itself. When it uses its cached schemas, at
+most once every 5 seconds, it compares the content hashes that it loaded with the
+files on disk (`recheckSchemaFiles` in `beebox/src/schemas.ts`). On a difference
+it logs `[box-schemas] … reloading` and loads them again. The case in this issue,
+an edit that no watcher reported, now corrects itself.
+
+What remains: `bbx health` and `bbx status` still check their own process. A
+schema that fails to load only in the server shows in the dashboard and
+`/healthz`, but not to the agent that wrote it. The command for that is part of
+[the reload issue](../features/2026-12-21-agent-forces-schema-reload.md).

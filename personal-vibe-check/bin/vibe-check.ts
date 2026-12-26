@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
-import { execSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, resolve } from "node:path";
 
 /**
  * Narrow an unknown value to a plain object we can safely index. Used instead
@@ -13,7 +13,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * An error thrown by `execSync` carries the child process's captured
+ * An error thrown by `execSync` or `execFileSync` carries the child process's captured
  * stdout/stderr as extra (optional, untyped-by-Error) properties. We only
  * know it's an `Error` for certain, so read the rest defensively.
  */
@@ -29,8 +29,9 @@ function getExecOutput(error: unknown): { stdout: string; stderr: string } {
 
 const args = process.argv.slice(2);
 
-// vibe-check lint --hook: Claude Code PostToolUse hook mode
-// Reads JSON from stdin, extracts file_path, runs eslint, exits 2 on failure
+// vibe-check lint --hook: PostToolUse hook mode, for Claude Code and Codex.
+// Reads JSON from stdin, runs eslint on the edited files, and reports what it
+// finds as context for the model.
 if (args[0] === "lint" && args.includes("--hook")) {
   await runLintHook();
 } else {
@@ -53,47 +54,63 @@ async function runLintHook() {
     process.exit(0);
   }
 
-  const toolInput = isRecord(input) ? input.tool_input : undefined;
-  const filePath = isRecord(toolInput) ? toolInput.file_path : undefined;
-  if (typeof filePath !== "string" || filePath.length === 0) {
-    process.exit(0);
+  // Deleted and moved-away files are gone by now; there is nothing to lint.
+  const files = editedFiles(input).filter((file) => /\.tsx?$/.test(file) && existsSync(file));
+  const byPackage = new Map<string, string[]>();
+  for (const file of files) {
+    const root = packageRoot(file);
+    if (root !== null) byPackage.set(root, [...(byPackage.get(root) ?? []), file]);
   }
 
-  // Only lint TypeScript/TSX files
-  if (!filePath.endsWith(".ts") && !filePath.endsWith(".tsx")) {
-    process.exit(0);
-  }
-
-  // Walk up to find the nearest package.json (subproject root)
-  let dir = dirname(filePath);
-  while (dir !== "/") {
-    if (existsSync(`${dir}/package.json`)) {
-      break;
+  const reports: string[] = [];
+  for (const [root, packageFiles] of byPackage) {
+    const errors = lintFiles(root, packageFiles);
+    if (errors !== null) {
+      reports.push(`Lint errors in ${packageFiles.join(", ")} (edit was saved, fix before committing):\n${errors}`);
     }
-    dir = dirname(dir);
   }
-  if (dir === "/") {
-    process.exit(0);
-  }
+  if (reports.length === 0) return;
+  // JSON on stdout with exit 0, so the edit is not reverted. Lint is enforced
+  // at pre-commit time.
+  const hookOutput = JSON.stringify({
+    hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: reports.join("\n") },
+  });
+  process.stdout.write(hookOutput + "\n");
+}
 
-  // Run eslint on the specific file from the subproject root
+/**
+ * The files an edit touched. Claude Code's Edit and Write name one in
+ * `file_path`; Codex's `apply_patch` sends the patch text in `command`, which
+ * can name several, relative to `cwd`.
+ */
+function editedFiles(input: unknown): string[] {
+  const toolInput = isRecord(input) ? input.tool_input : undefined;
+  if (!isRecord(input) || !isRecord(toolInput)) return [];
+  const cwd = typeof input.cwd === "string" ? input.cwd : process.cwd();
+  if (typeof toolInput.file_path === "string" && toolInput.file_path !== "") {
+    return [resolve(cwd, toolInput.file_path)];
+  }
+  if (typeof toolInput.command !== "string") return [];
+  const named = toolInput.command.matchAll(/^\*\*\* (?:(?:Add|Update) File|Move to): (.+)$/gm);
+  return [...new Set([...named].map((match) => resolve(cwd, (match[1] ?? "").trim())))];
+}
+
+/** The nearest directory above `file` with a package.json (the subproject root). */
+function packageRoot(file: string): string | null {
+  for (let dir = dirname(file); dir !== dirname(dir); dir = dirname(dir)) {
+    if (existsSync(`${dir}/package.json`)) return dir;
+  }
+  return null;
+}
+
+/** eslint's output for the files, or null when they are clean. */
+function lintFiles(root: string, files: string[]): string | null {
   try {
-    execSync(`npx eslint --no-warn-ignored ${JSON.stringify(filePath)}`, {
-      cwd: dir,
-      stdio: ["pipe", "pipe", "pipe"],
-    });
+    execFileSync("npx", ["eslint", "--no-warn-ignored", ...files], { cwd: root, stdio: ["pipe", "pipe", "pipe"] });
+    return null;
   } catch (e) {
-    // eslint failed — output JSON so Claude sees the errors, but exit 0
-    // so the edit is not reverted. Lint is enforced at pre-commit time.
     const { stdout, stderr } = getExecOutput(e);
-    const lintErrors = [stdout, stderr].filter(Boolean).join("\n");
-    const hookOutput = JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PostToolUse",
-        additionalContext: `Lint errors in ${filePath} (edit was saved, fix before committing):\n${lintErrors}`,
-      },
-    });
-    process.stdout.write(hookOutput + "\n");
+    return [stdout, stderr].filter(Boolean).join("\n");
   }
 }
 

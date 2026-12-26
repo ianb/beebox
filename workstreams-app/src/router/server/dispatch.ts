@@ -31,6 +31,9 @@ import {
   worktreeRoot,
 } from "./config.js";
 
+/** What Vite's client sends when it asks whether its dev server is back. */
+const VITE_PING_ACCEPT = "text/x-vite-ping";
+
 /** The resident workstreams app, when the router is running one. */
 export interface WorkstreamsAppMount {
   supervisor: WorkstreamsAppSupervisor;
@@ -249,6 +252,15 @@ async function handleWorktreeRoutes(
   }
   if (afterName.startsWith("/site/")) {
     await serveSite({ name, rest: afterName, res, repoRoot: worktreeRoot(name) });
+    return;
+  }
+
+  // Vite's client pings over HTTP when its HMR socket closes. The idle stop
+  // closes that socket, so an open tab used to restart the worktree at once.
+  // Any HTTP answer, a 503 included, counts to Vite as "the server is back" and
+  // reloads the page, so the connection is dropped with no answer.
+  if (req.headers.accept === VITE_PING_ACCEPT && core.recentlyIdleStopped(name)) {
+    res.destroy();
     return;
   }
 

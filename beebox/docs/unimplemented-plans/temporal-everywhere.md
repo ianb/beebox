@@ -15,7 +15,7 @@ user-visible gain over a targeted fix. The boxholder's direction instead:
 store UTC; use the box's timezone mostly for display, or explicitly where a
 format carries a zone (for example `.ics`); avoid an async polyfill. The real
 date bugs this plan found are tracked in
-[date bugs found by the Temporal census](../../../issues/bugs/2026-11-12-date-bugs-found-by-temporal-census.md).
+[date bugs found by the Temporal census](../../../issues/closed/bugs/2026-11-12-date-bugs-found-by-temporal-census.md).
 
 
 This plan moves all date and time code from `Date` to `Temporal`: the beebox

@@ -6,6 +6,7 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { startProcedure, resumeProcedure } from "../../../src/core/procedure/engine/core.js";
 import { any, str } from "@ianbicking/tap-check/check";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
@@ -50,6 +51,9 @@ async function withBox<T>(cards: Record<string, string>, fn: (box: TmpBox) => Pr
     await box.cleanup();
   }
 }
+
+const git = (box: TmpBox, ...args: string[]) =>
+  execFileSync("git", args, { cwd: box.root, encoding: "utf-8" }).split("\n").filter((line) => line !== "");
 
 /** A procedure context whose output lines are collected in `lines`. */
 const contextFor = (box: TmpBox) => {
@@ -555,5 +559,32 @@ void test("Resume with no runs returns an error", async (t) => {
   t.check(none, {
     ok: false,
     error: "No procedure run found to resume.",
+  });
+});
+
+// ## Someone else's unfinished edit stays out of a run's commits
+//
+// The engine used to stage the whole box at every commit it made, so an edit
+// a person had not finished went in as "Start procedure" or "[procedure] ..."
+// (issue 2026-12-25-reactor-fallback-commit-takes-other-peoples-edits). What was
+// uncommitted before the run stays so, unless a step changed it too. The run's own
+// card is always committed.
+void test("A run leaves edits that were uncommitted before it started", async (t) => {
+  await withBox({ work: procedure("work", [
+    step("write", { run: "echo mine > _bookkeeping/output/made.txt; echo more >> _content/both.md; echo more >> _content/begun-both.md" }),
+  ]) }, async (box) => {
+    for (const name of ["theirs", "both"]) await box.write(`_content/${name}.md`, "one\n");
+    box.commitAll("notes");
+    for (const name of ["theirs", "both", "begun", "begun-both"]) await box.write(`_content/${name}.md`, "one\nhalf a tho");
+    const before = git(box, "rev-parse", "HEAD");
+    valueOf(await startProcedure({ ctx: contextFor(box).ctx, procedureNameOrPath: "work" }));
+    const committed = git(box, "log", "--name-only", "--format=", `${before[0]}..HEAD`);
+    t.check({
+      content: [...new Set(committed.filter((file) => !file.startsWith("_bookkeeping/procedure/")))].toSorted(),
+      left: git(box, "status", "--porcelain", "--untracked-files=all"),
+    }, {
+      content: ["_bookkeeping/output/made.txt", "_content/begun-both.md", "_content/both.md"],
+      left: [" M _content/theirs.md", "?? _content/begun.md"],
+    });
   });
 });

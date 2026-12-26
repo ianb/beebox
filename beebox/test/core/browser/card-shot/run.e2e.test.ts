@@ -20,6 +20,7 @@ import http from "node:http";
 import * as os from "node:os";
 import * as path from "node:path";
 import { promisify } from "node:util";
+import { holdDisplayOn } from "../../../../../bin/lib/display-wake.js";
 import { PACKAGE_ROOT } from "../../../../src/lib/package-root.js";
 import { ensureBrowserHost, stopBrowserHosts } from "../../../../src/core/browser/host/start.js";
 import { sendBrowserCommand, sendFullOutputCommand } from "../../../../src/core/browser/command-socket.js";
@@ -78,6 +79,7 @@ async function pixelFromBottom(imagePath: string, fromBottom: number): Promise<{
 
 void test("A card in a scrolling panel is captured whole at both widths; a card past the limit is partial", { skip: chrome === undefined ? "no Chrome for agent-browser (run `agent-browser install`)" : false }, async (t) => {
   process.env.AGENT_BROWSER_EXECUTABLE_PATH = chrome;
+  t.teardown(holdDisplayOn()); // Asleep, the display gives captures no frame: every recorded night run failed.
   const stateDir = await fs.mkdtemp("/tmp/bbxc-");
   const boxRoot = await fs.mkdtemp("/tmp/bbxcbox-");
   const site = http.createServer((req, res) => {

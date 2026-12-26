@@ -145,6 +145,16 @@ final class SpeechKeywordsTests: XCTestCase {
         )
     }
 
+    /// Text typed after a recording ended is not in the recording, so the HQ
+    /// text must not replace it. An attachment token is not typed text.
+    func testTypedTextAfterDictationCountsAsAnEdit() {
+        let spoken = "Remind me about the dentist"
+        XCTAssertFalse(SpeechDictation.sameWords("\(spoken) and the bank", spoken))
+        XCTAssertFalse(SpeechDictation.sameWords("Remind me about the bank", spoken))
+        XCTAssertTrue(SpeechDictation.sameWords(spoken, "\(spoken) "))
+        XCTAssertTrue(SpeechDictation.sameWords("Remind me [image#1] about the dentist [file#12]", spoken))
+    }
+
     @MainActor
     func testRefusedKeywordLeavesComposerTextUnchanged() throws {
         let dictation = SpeechDictation()

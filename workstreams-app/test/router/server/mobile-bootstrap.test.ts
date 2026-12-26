@@ -141,7 +141,7 @@ test("a plain-text refusal survives when the body is not JSON", async (t) => {
 });
 
 test("a 404 is transient, not a bad token — it means the wrong process is on the port", async (t) => {
-  // issues/bugs/2026-08-21-ipv4-ipv6-port-collision-serves-wrong-process.md:
+  // issues/closed/bugs/2026-08-21-ipv4-ipv6-port-collision-serves-wrong-process.md:
   // a box can be handed a port another process already holds. Retrying
   // re-resolves the generation, so this must not tell the device to re-pair.
   const port = await boxReplying(t, { status: 404, body: "Cannot POST /test1/api/pairing/session" });

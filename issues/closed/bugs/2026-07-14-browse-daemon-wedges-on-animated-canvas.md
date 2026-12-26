@@ -39,7 +39,7 @@ The same upstream error on a page with no canvas. In the [G-paperwork](../../../
 **Cause.** The daemon wedges when one CDP command never gets an answer. Upstream 0.27.0 has no recovery for that, and its client re-sends each read-only command five times at 30 s each, so every later command fails after about 152 s with the os error 35 text. A `bin/browse` call makes up to five upstream calls (cookie refresh, URL reads, ready wait, the command), so one wedged command cost several minutes. Two triggers reproduce it with bare agent-browser, outside the wrapper:
 
 - A tab that stops responding: `agent-browser eval 'setTimeout(()=>{while(true){}},50); 1'`, then any page command. Permanent until `close`.
-- A capture that never gets a frame: SIGSTOP the session Chrome's GPU process (a stand-in for an asleep display), then `screenshot`. The capture fails after 152 s while `eval` and `snapshot` keep working. This is the [screenshot hang](../../bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md).
+- A capture that never gets a frame: SIGSTOP the session Chrome's GPU process (a stand-in for an asleep display), then `screenshot`. The capture fails after 152 s while `eval` and `snapshot` keep working. This is the [screenshot hang](2026-09-20-browse-screenshot-hangs-while-snapshot-works.md).
 
 A continuously animating canvas, repeated `mouse wheel`, and `reload` on a 60 fps canvas page did not wedge it (5–6 tries each). The canvas was not the trigger.
 

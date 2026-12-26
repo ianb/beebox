@@ -25,6 +25,9 @@ export type Step =
   | { k: "wrapWidth"; px: number }
   /** Resize that wrapping transcript as a pane is shown or hidden. */
   | { k: "resizeWidth"; px: number }
+  /** A card takes the whole screen, so the transcript is `display: none`; then it is shown again. */
+  | { k: "hide" }
+  | { k: "show" }
   /** An existing message grows in place (an image finishing decode). */
   | { k: "imageDecode"; msgIndex: number; px: number }
   /** Mount a real lazy img without a source. Its intrinsic size is unknown. */

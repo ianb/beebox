@@ -12,16 +12,17 @@ import { dirname, join } from "node:path";
 import { appendHistory } from "../../src/core/chat/session/history.js";
 import { getSessionDir } from "../../src/core/chat/session/transcript-paths.js";
 import { openSqlite } from "../../src/core/sqlite.js";
+import { clearBoxConfigCache } from "../../src/core/box/config.js";
 import { queryUsage, syncUsage } from "../../src/core/usage.js";
 import { makeTmpBox } from "../helpers/test-helpers.js";
 
-interface Line { id?: string; model?: string; usage: Record<string, unknown> }
+interface Line { id?: string; model?: string; at?: string; usage: Record<string, unknown> }
 
 /** One assistant line as Claude Code writes it, cut to the fields the sync reads. */
-function assistantLine({ id, model, usage }: Line): string {
+function assistantLine({ id, model, at, usage }: Line): string {
   return `${JSON.stringify({
     type: "assistant",
-    timestamp: "2026-12-25T12:00:00.000Z",
+    timestamp: at ?? "2026-12-25T12:00:00.000Z",
     message: { ...(id === undefined ? {} : { id }), model: model ?? "claude-haiku-5-5", usage },
   })}\n`;
 }
@@ -118,6 +119,26 @@ void test("a change to a subagent's file alone is counted, once", async (t) => {
   t.check(await syncUsage(root), { sessionsProcessed: 1, sessionsSkipped: 0, sessionsMissing: 1 });
   t.check(await syncUsage(root), { sessionsProcessed: 0, sessionsSkipped: 1, sessionsMissing: 0 });
   t.check(queryUsage(root, COSTS), [{ model: "claude-haiku-5-5", cost_usd: 0.5005 }]);
+});
+
+// `bbx usage` shows the date as a day, so it is the box's day: 03:00Z on the
+// 26th is the evening of the 25th in Chicago (issue
+// 2026-11-12-date-bugs-found-by-temporal-census). A new timezone moves the rows
+// of a transcript that did not change.
+void test("a call counts on the day it was in the box's timezone", async (t) => {
+  const { root } = await boxWithSession(t, [
+    { id: "evening", at: "2026-12-26T03:00:00.000Z", usage: { input_tokens: 1 } },
+    { id: "morning", at: "2026-12-26T15:00:00.000Z", usage: { input_tokens: 2 } },
+  ]);
+  const daysIn = async (timezone: string): Promise<unknown[]> => {
+    await mkdir(join(root, "_config"), { recursive: true });
+    await writeFile(join(root, "_config/box.json"), JSON.stringify({ timezone }));
+    clearBoxConfigCache(root);
+    await syncUsage(root);
+    return queryUsage(root, "SELECT date, input_tokens FROM usage ORDER BY date");
+  };
+  t.check(await daysIn("America/Chicago"), [{ date: "2026-12-25", input_tokens: 1 }, { date: "2026-12-26", input_tokens: 2 }]);
+  t.check(await daysIn("Europe/Berlin"), [{ date: "2026-12-26", input_tokens: 3 }]);
 });
 
 // The manifest names agent runs; the chat history names web chats. Both can be

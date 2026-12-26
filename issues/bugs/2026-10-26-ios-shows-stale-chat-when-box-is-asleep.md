@@ -33,7 +33,7 @@ asleep, or the hub's idle box stopped), whether the hub wakes the box for the
 app's request or answers 503, and where the app's list comes from when the
 request fails (a native cache or the web view's last page).
 
-Related: [an unreachable box gives a blank screen](2026-09-12-ios-unreachable-box-shows-a-blank-screen.md),
+Related: [an unreachable box gives a blank screen](../closed/bugs/2026-09-12-ios-unreachable-box-shows-a-blank-screen.md),
 the other failure shape on the same path, and the closed
 [box-closed 503 rendering](../closed/bugs/2026-09-17-ios-app-503-box-closed-rendering-unverified.md).
 

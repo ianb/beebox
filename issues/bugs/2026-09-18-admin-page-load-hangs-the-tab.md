@@ -89,3 +89,9 @@ watchdog, or a breadcrumb that the next page load sends).
 
 Checked 2026-12-26: the probe is still in the code, and no local test box log
 holds a report. The production logs were not read.
+
+Tried again 2026-12-26: admin and settings were loaded 12 times at phone size in
+desktop Chromium. No load froze. The page was still within the first seconds: at
+most 4 page changes in 4 s, and no pause longer than 22 ms. So the trigger is not
+an ordinary load on a healthy box. The next step is still to read the probe's
+reports in the production logs.

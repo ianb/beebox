@@ -27,7 +27,7 @@ const GOOGLE_SERVICE_LABELS: Record<string, string> = {
   drive: "Drive",
 };
 
-const DESCRIPTION = "Google account connection is shared across all boxes. Enable specific services per box below.";
+const DESCRIPTION = "Connect a Google account, then turn on the services this box may use.";
 
 export function GoogleServicesSection({ arrival, arrivalReceipt, onArrivalConsumed }: { arrival: AdminArrivalState; arrivalReceipt: string; onArrivalConsumed: () => void }) {
   const {
@@ -86,7 +86,11 @@ export function GoogleServicesSection({ arrival, arrivalReceipt, onArrivalConsum
     return (
       <AdminSectionCard id="google-services" description={DESCRIPTION}>
         <ArrivalNotice arrival={notice} />
-        <p className="text-sm text-warm-700">Google OAuth is not configured on this host.</p>
+        <p className="text-sm text-warm-700">
+          Google is not set up for this box yet. It needs a Google OAuth client id and a client secret.
+          The person who runs this server adds both under Secrets, where each has a guide. Then you can
+          connect an account here.
+        </p>
       </AdminSectionCard>
     );
   }
@@ -159,15 +163,20 @@ export function GoogleServicesSection({ arrival, arrivalReceipt, onArrivalConsum
           </div>
         </>
       ) : (
-        <Button
-          id="bbx-admin-google-connect"
-          intent="primary"
-          onClick={handleAuthorize}
-          loading={connecting}
-          loadingLabel="Redirecting…"
-        >
-          Connect Google Account
-        </Button>
+        <>
+          <p className="mb-3 text-sm text-warm-700">
+            Google asks you to allow Calendar, Gmail and Drive together. The box uses only the services you turn on here.
+          </p>
+          <Button
+            id="bbx-admin-google-connect"
+            intent="primary"
+            onClick={handleAuthorize}
+            loading={connecting}
+            loadingLabel="Redirecting…"
+          >
+            Connect Google Account
+          </Button>
+        </>
       )}
 
       {error ? (

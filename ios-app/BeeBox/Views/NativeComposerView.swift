@@ -178,8 +178,12 @@ struct NativeComposerView: View {
         .onChange(of: draftStore.draft.text) { _, newValue in
             dictation.noteManualTextChange(newValue)
         }
-        .onChange(of: dictation.transcript) { _, newValue in
-            draftStore.setDictationTranscript(newValue)
+        .onChange(of: dictation.transcript) { oldValue, newValue in
+            // The last words can arrive after the recording ended. By then the
+            // person may have typed, and typed text is never replaced.
+            if dictation.isRecording || SpeechDictation.sameWords(draftStore.draft.text, oldValue) {
+                draftStore.setDictationTranscript(newValue)
+            }
             draftStore.setVoiceSelectionContext(transcript: newValue, active: dictation.isRecording)
             applyEarcon(.transcriptChanged(
                 hasText: newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
@@ -619,7 +623,9 @@ struct NativeComposerView: View {
                     accessibilityLabel: "Stop continuous dictation",
                     controlID: "bbx-composer-stop-dictation",
                     does: "ends the dictation turn and keeps what was heard in the composer",
-                    foregroundStyle: .red,
+                    // Solid red only while the phone listens, as on the web.
+                    foregroundStyle: isVoiceRecording ? .white : .red,
+                    backgroundStyle: isVoiceRecording ? .red : Color(uiColor: .tertiarySystemFill),
                     action: stopMicrophoneWithEarcon
                 )
                 .accessibilityHint(voiceKeywordAccessibilityHint)
@@ -663,6 +669,8 @@ struct NativeComposerView: View {
                 ? "tap to dictate continuously; say a send keyword to send hands-free"
                 : "tap to dictate into the text field",
             controlDisabled: callActive,
+            foregroundStyle: .white,
+            backgroundStyle: .accentColor,
             action: requestMicrophone
         )
         .disabled(callActive)
@@ -754,6 +762,11 @@ struct NativeComposerView: View {
         guard sendDisabled == false else {
             return
         }
+        // Words typed or changed after the recording ended are not in the
+        // recording, so its HQ text must not take their place: the text goes as
+        // it stands. The web composer has the same rule (`voice-edit.ts`).
+        let editedAfterDictation = isVoiceRecording == false
+            && SpeechDictation.sameWords(message, dictation.transcript) == false
         if voiceTurn.isActive || isVoiceRecording {
             stopMicrophoneWithEarcon()
         } else {
@@ -761,7 +774,7 @@ struct NativeComposerView: View {
         }
         let origin: NativeChatEmission.Origin = dictation.hasDictatedText ? .voice : .typed
         let audioURL = origin == .voice ? dictation.consumeRecordedAudioURL() : nil
-        if origin == .voice {
+        if origin == .voice, editedAfterDictation == false {
             submit(.voicePreparation(
                 liveTranscript: message,
                 priorInput: dictation.dictationSeedText(),

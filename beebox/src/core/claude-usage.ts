@@ -43,9 +43,9 @@ export function claudeCallTokens(usage: ClaudeUsage): CallTokens {
   };
 }
 
-/** One model call: the day it ended (YYYY-MM-DD, or "unknown"), its model and its tokens. */
+/** One model call: when it ended (an ISO instant, or "" when the line has none), its model and its tokens. */
 export interface UsageCall {
-  date: string;
+  at: string;
   model: string;
   tokens: CallTokens;
 }
@@ -120,16 +120,16 @@ export async function readClaudeCalls(files: string[]): Promise<UsageCall[]> {
     for await (const line of jsonlLines(fs.createReadStream(file, { encoding: "utf-8" }))) {
       const entry = parseUsageLine(line);
       if (entry === null) continue;
-      const date = (entry.timestamp ?? "").slice(0, 10) || "unknown";
+      const at = entry.timestamp ?? "";
       if (entry.type === "attachment") {
         const { sent, came } = entry.attachment;
         compactModel = sent?.model ?? compactModel;
-        if (came !== undefined) withoutId.push({ date, model: compactModel ?? "unknown", tokens: claudeCallTokens(came.usage) });
+        if (came !== undefined) withoutId.push({ at, model: compactModel ?? "unknown", tokens: claudeCallTokens(came.usage) });
         continue;
       }
       const { id, model, usage } = entry.message;
       if (model === SYNTHETIC_MODEL) continue;
-      const call: UsageCall = { date, model: model ?? "unknown", tokens: claudeCallTokens(usage) };
+      const call: UsageCall = { at, model: model ?? "unknown", tokens: claudeCallTokens(usage) };
       if (id === undefined) withoutId.push(call);
       else byId.set(id, call);
     }

@@ -78,7 +78,7 @@ or no change) is not confirmed.
 
 ## Related
 
-- [iOS unreachable box shows a blank screen](../../bugs/2026-09-12-ios-unreachable-box-shows-a-blank-screen.md):
+- [iOS unreachable box shows a blank screen](2026-09-12-ios-unreachable-box-shows-a-blank-screen.md):
   the same day's symptom on the phone.
 - [One-root migration per-file git mv is slow (closed)](../code-quality/2026-09-05-one-root-migration-per-file-git-mv-is-slow.md):
   an earlier case of a large annexed box making a migration slow.

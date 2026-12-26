@@ -46,3 +46,20 @@ does get their tools. With `-c features.apps=false` that server is absent, so th
 is a working switch for the setting. Not yet known: which of the tools only read,
 whether a sign-in lasts on the production server, and what the production account
 has connected.
+
+## Setting added 2026-12-26
+
+Each box now has `codexConnectedApps` in `_config/box.json`: `"on"` or `"off"`. The
+default is off, and a value that is neither counts as off. Every Codex process a box
+starts gets the matching `features.apps` value. With off, the app-server lists no
+`codex_apps` server. With on, it lists 370 tools.
+
+This stops the leak by default. It leaves these points open:
+
+- An agent can edit `_config/box.json`, so an agent could turn the setting on.
+- There is no control in Admin. That waits for the questions above: which tools only
+  read, whether a sign-in lasts on the server, and what the production account has
+  connected.
+- On the development Mac a box session still lists the host's `computer-use`,
+  `cua_repl` and `node_repl` tool servers. These do not come from connected services.
+  Whether a box session should have them was not examined.

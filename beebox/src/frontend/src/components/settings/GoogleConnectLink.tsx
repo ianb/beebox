@@ -29,20 +29,28 @@ export function GoogleConnectLink({ id, service }: { id: string; service: "Calen
 }
 
 /**
- * Why a Google section cannot load. FORBIDDEN is the box's `googleServices`
- * switch (`webapp/trpc/google-service.ts`); its server message is written for
- * the agent and names a config file, so the page says it in its own words.
- * Other refusals (no authorization yet) show the server's message.
+ * Why a Google section cannot load. The two refusals come from
+ * `webapp/trpc/google-service.ts`: FORBIDDEN is the box's `googleServices`
+ * switch, PRECONDITION_FAILED a missing Google connection. Their server
+ * messages are written for the agent and name config files, secret names and
+ * commands, so the page says each in its own words; the server log keeps the
+ * detail. Anything else (Google refused a request) shows its message.
  */
+export function googleProblemText(error: { message: string; data?: { code?: string } | null }, service: "Calendar" | "Drive"): string {
+  const code = error.data?.code;
+  if (code === "FORBIDDEN") return `${service} is turned off for this box. Turn it on under Google services in Admin.`;
+  if (code === "PRECONDITION_FAILED") return "This box is not connected to Google. Google services in Admin shows what is missing.";
+  return error.message;
+}
+
 export function GoogleServiceProblem({ error, id, service }: {
   error: { message: string; data?: { code?: string } | null };
   id: string;
   service: "Calendar" | "Drive";
 }) {
-  const off = error.data?.code === "FORBIDDEN";
   return (
     <>
-      <Notice tone="warning">{off ? `${service} is turned off for this box. Turn it on under Google services in Admin.` : error.message}</Notice>
+      <Notice tone="warning">{googleProblemText(error, service)}</Notice>
       <GoogleConnectLink id={id} service={service} />
     </>
   );

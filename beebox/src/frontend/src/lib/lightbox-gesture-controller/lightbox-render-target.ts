@@ -33,6 +33,8 @@ export interface LightboxElements {
   figure: HTMLElement;
   wrapper: HTMLElement;
   img: HTMLImageElement;
+  /** The full-screen close button behind the image. */
+  backdrop: HTMLElement;
   /**
    * The prev/next peer layer, translated alongside the figure during a swipe.
    * Resolved on every write rather than captured once: the layer is mounted

@@ -101,11 +101,9 @@ new registration; prepare several journeys first, then cold-start once. A failed
 leaves its evidence intact; it does not restart the shared router. No model turn is
 needed for this check.
 
-Screenshots need an awake display. With the Mac's display asleep (an
-unattended or overnight run), `bin/browse screenshot` hangs on
-`Page.captureScreenshot` while every other action works, and the walk comes back
-with no screenshots (the retired chemistry journey, 2026-10-09). Hold the display awake for the
-whole run before starting walkers.
+Screenshots need an awake display. `bin/browse screenshot` turns the Mac's display
+on for each capture. With the lid closed it may stay dark: every screenshot then
+fails after 30 s while other actions work (the retired chemistry journey, 2026-10-09).
 
 Timing joins the Claude transcripts of the box's root chat and place chats to the
 box's `.beebox/hub-child.log`. Per turn, `collect.ts` reports seconds from the hub's

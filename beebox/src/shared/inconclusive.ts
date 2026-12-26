@@ -80,7 +80,7 @@ export function describeInconclusiveReason(
  * `unknown` rather than being guessed into a category.
  */
 export function classifyInconclusiveReason(error: string): InconclusiveReason {
-  if (/error_max_turns|maximum number of turns/i.test(error)) return "max-turns";
+  if (/error_max_turns|maximum number of turns|reached its turn limit/i.test(error)) return "max-turns";
   if (/error_max_budget|cost ceiling|budget/i.test(error)) return "max-budget";
   if (/timed out|timeout/i.test(error)) return "timeout";
   if (/structured output/i.test(error)) return "no-structured-output";

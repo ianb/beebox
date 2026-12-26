@@ -98,3 +98,38 @@ A grant made on the master does not reach the box either. Only `deploy/add-box.s
 On a unit host the box UI therefore has no grant path. The CLI grant needs a manual re-export that nothing tells the operator to run.
 
 The `normal` priority may be stale after this report.
+
+## Update 2026-12-26
+
+Complaints 2 and 3 are fixed.
+
+- Complaint 2 was worse than section 2 says. The store keeps one value for each
+  name, so adding a name that another box uses did not make a second copy. It
+  replaced the key for every box, with no warning. The form now says which boxes
+  use the key and how to use the stored one, and the button reads "Replace the
+  key and verify".
+- Complaint 3: the grant form says in plain words what each access level lets
+  happen, and starts at the level that the box's agent asked for
+  (`beebox/src/frontend/src/components/admin/SecretsSection/access.tsx`).
+
+What remains is the 2026-11-13 report: on a server that runs each box as its own
+system user, a box's page cannot see or grant the keys that the server holds.
+The page now says this and names the two commands to run.
+
+**Question for the boxholder (2026-12-26).** The production server keeps one main
+list of keys, and each box has its own copy with only the keys it was given.
+Should there be a page where you give a box a key from the main list? On
+2026-10-24 you chose no page for now, "(b) if the operator's grant workflow turns
+out to need a page"
+([question 9](../../beebox/docs/implemented-plans/per-box-units.md)); the
+2026-11-13 report suggests that it does.
+
+- With the page: you open it on the server's own address, pick a key and a box,
+  and the box can use the key. It is a new part of the hub (the process in front
+  of all boxes), which would then be able to change every box's keys from the
+  web. That needs a security review.
+- Without it: you, or an agent with server access, run `bbx engine secrets grant`
+  and then `deploy/add-box.sh`. The box's page now says so.
+
+Lean: no page. Make `grant` refresh the box's copy itself, so that it is one
+command.

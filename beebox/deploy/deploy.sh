@@ -1121,10 +1121,20 @@ TOOLCHECK
 
     # (2) Canary: actively cold-start one box and confirm it answers its own
     # /healthz 200 (the route fetches the box's healthz server-side). Require
-    # BOTH HTTP 200 and body status:"ok".
-    ccode=$($CURL -o /tmp/canary.out -w '%{http_code}' \
-      -H "Authorization: Bearer $KEY" \
-      http://localhost:3210/healthz/canary 2>/dev/null || echo "000")
+    # BOTH HTTP 200 and body status:"ok". A refused or dropped connection is
+    # asked again for up to 30 s, as in the maintenance controller's
+    # verifyHubBox: the server's daily package upgrade can restart the hub for
+    # a few seconds here (the deploy of 2026-12-25). Any whole answer is final,
+    # and so is a timeout (curl exit 28).
+    canary_deadline=$((SECONDS + 30))
+    while true; do
+      curl_rc=0
+      ccode=$($CURL -o /tmp/canary.out -w '%{http_code}' \
+        -H "Authorization: Bearer $KEY" \
+        http://localhost:3210/healthz/canary 2>/dev/null) || curl_rc=$?
+      if [ "$curl_rc" -eq 0 ] || [ "$curl_rc" -eq 28 ] || (( SECONDS >= canary_deadline )); then break; fi
+      sleep 1
+    done
     cstatus=$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync("/tmp/canary.out","utf8")).status)' 2>/dev/null || echo "unparseable")
     # A host with no box yet (freshly provisioned; add-box.sh adds the first)
     # has nothing to cold-start: the hub says so, and only then is that a pass.

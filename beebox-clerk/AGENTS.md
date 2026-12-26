@@ -60,8 +60,9 @@ React, WXT, or chrome.*.
 `main`, the root post-commit/post-merge hooks run `build/auto-build.sh`,
 which rebuilds `dist/chrome-mv3/` in the background (log:
 `.last-build.log`). It's gated on `beebox-clerk/` actually changing, so
-box-only commits don't trigger it. Chrome picks up the refreshed unpacked
-build automatically the next time the extension reloads.
+box-only commits don't trigger it. Chrome keeps running the old build until
+the extension reloads; the popup compares the two (`src/platform/newer-build.ts`)
+and offers "Reload Clerk".
 
 ## Conventions
 

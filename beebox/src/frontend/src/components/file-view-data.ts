@@ -17,7 +17,8 @@ import { useLiveRefresh } from "../hooks/useLiveRefresh";
 import { isBinaryPath, pathExt } from "../lib/binary-files";
 import { RequestError } from "../lib/errors";
 import { resolveLoadState, type LoadFailure } from "../lib/file-load-state";
-import { fetchFromBox, MAX_RETRIES, retryDelayMs, unreachableCause } from "../lib/trpc/transient";
+import { boxRecovery, untilBoxAnswers } from "../lib/trpc/box-recovery";
+import { fetchFromBox } from "../lib/trpc/transient";
 import { fileChangeAt } from "../lib/live-refresh";
 import type { FileData } from "../file-type-registry";
 import { cardLoadRecovery, type CardLoadRecovery } from "../lib/moved-card-recovery";
@@ -111,22 +112,21 @@ export function useFileData(path: string, options?: { recoverMoved?: boolean }):
   const cardQuery = trpc.card.get.useQuery(cardInput, { enabled: isCard });
 
   // Text content via /api/files/* (managed by React Query). This fetch is not
-  // tRPC, so the link's retry does not reach it; it classifies the same way and
-  // retries on the same schedule here instead. React Query's count is 0-based.
+  // tRPC, so the link's retry does not reach it; `untilBoxAnswers` gives it the
+  // same one, and React Query's own retry stays off so the two do not multiply.
   const textQuery = useQuery({
     queryKey: ["file-text", path],
     enabled: fetchText,
     queryFn: async ({ signal }) => {
       noteRequestStart("raw-file", path);
-      const resp = await fetchFromBox(apiRawFileUrl(apiBase, path), { signal });
+      const resp = await untilBoxAnswers(() => fetchFromBox(apiRawFileUrl(apiBase, path), { signal }), { signal, recovery: boxRecovery });
       if (!resp.ok) {
         const message = `Failed to load: ${resp.status} ${resp.statusText}`;
         throw resp.status === 404 ? new FileNotFoundError(message) : new RequestError(message);
       }
       return resp.text();
     },
-    retry: (count, error) => count < MAX_RETRIES && unreachableCause(error) !== null,
-    retryDelay: (count) => retryDelayMs(count + 1),
+    retry: false,
   });
   // `card.get` says where a moved card went; for a text file, ask on a 404. Not
   // while a new read runs: the file may be back at this path.

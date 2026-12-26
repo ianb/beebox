@@ -36,4 +36,4 @@ folders adds a special case to generic walkers. One option is a shared
 "git-ignored paths are not box content" filter, as the unlisted-binary walk now
 uses (`beebox/src/lib/git/check-ignore.ts`).
 
-Related: [the watcher ceiling leaves attach scopes unwatched](../../bugs/2026-09-07-box-watcher-ceiling-leaves-attach-scopes-unwatched.md).
+Related: [the watcher ceiling leaves attach scopes unwatched](2026-09-07-box-watcher-ceiling-leaves-attach-scopes-unwatched.md).

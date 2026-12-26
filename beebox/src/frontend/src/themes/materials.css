@@ -58,6 +58,31 @@
   font-family: var(--bbx-font);
 }
 
+/* An app panel in a themed card (a `Card` without `material`) paints its own
+   light surface, so its content must not read the card's tokens: light ink on
+   a white panel. The colors are the app palette's; type and shape stay the
+   card's. */
+.bbx-card-theme .bbx-app-panel {
+  --bbx-paper: #fff;
+  --bbx-ink: #2e2720;
+  --bbx-ink-soft: #6b5d4b;
+  --bbx-pen: #455f87;
+  --bbx-danger: #9c1e3f;
+  --bbx-edge: #e8ddd0;
+  --bbx-underlay: #f7f0e6;
+  --bbx-rule: #e8ddd0;
+  --bbx-rule-strong: #b8a890;
+  --bbx-bullet: var(--bbx-pen);
+  --bbx-counter: var(--bbx-ink-soft);
+  --bbx-code-paper: #2e2720;
+  --bbx-code-ink: #fff;
+  --bbx-tint: #f7f0e6;
+  --bbx-sheet: #fff;
+  --bbx-quote-paper: transparent;
+  --bbx-quote-layer-paper: #fff;
+  --bbx-blockquote-paper: transparent;
+}
+
 /* Danger ink (the Tailwind `card-danger` role), for small error text. Each
    catalog theme sets its own red, at least 5:1 on its paper, sheet and tint.
    A theme without one gets the app's rose pulled toward its ink, which keeps

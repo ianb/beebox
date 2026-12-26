@@ -23,9 +23,11 @@ import { Stack } from "../../ui/Stack";
 import { Text } from "../../ui/Text";
 import { ErrorText } from "../../ui/ErrorText";
 import { Hint } from "../../ui/Hint";
+import { Notice } from "../../ui/Notice";
 import { TextField } from "../../ui/fields/field";
 import { GuidePanel, postSaveMessage, type SecretGuideEntry } from "./guide";
 import { GrantChoice, initialAccess } from "./access";
+import type { HeldElsewhere } from "./grant";
 
 type FormatHints = RouterOutput["secrets"]["formatHints"];
 
@@ -145,6 +147,24 @@ function ValueField({ id, entry, value, onChange }: { id?: string; entry: Format
   );
 }
 
+/**
+ * Said before a save that would replace a key other boxes use: the store holds
+ * one value per name, so typing a held name here is a machine-wide change, not
+ * a second copy (issues/bugs/2026-09-21-granting-an-existing-key-to-a-box-is-hidden-and-unguided.md).
+ */
+export function HeldNotice({ name, held }: { name: string; held: { boxes: string[]; grantable: boolean } }) {
+  return (
+    <Notice tone="warning" id="bbx-admin-secrets-add-held">
+      <p>
+        This machine already has a key named <Text mono size="sm">{name}</Text>
+        {held.boxes.length === 0 ? ". No box uses it yet." : `, used by ${held.boxes.join(", ")}.`}
+        {held.grantable ? " To use it in this box, choose it under “Grant a key this machine already has”." : " Another box owns it, so this box cannot use it."}
+      </p>
+      <p>Saving a value here replaces that key{held.boxes.length === 0 ? "" : " for every box that uses it"}.</p>
+    </Notice>
+  );
+}
+
 type SetValueResult = RouterOutput["secrets"]["setValue"];
 type SetValueInput = RouterInput["secrets"]["setValue"];
 type AccessLevel = NonNullable<SetValueInput["grant"]>["access"];
@@ -195,6 +215,7 @@ export function SecretValueForm({
   guides,
   grant,
   ids,
+  held,
   onSaved,
 }: {
   fixedName: string | null;
@@ -202,6 +223,8 @@ export function SecretValueForm({
   guides?: SecretGuideEntry[];
   grant?: SecretGrantTarget;
   ids?: SecretValueFormIds;
+  /** Set where the form adds a key: names a save would replace for other boxes. */
+  held?: HeldElsewhere;
   onSaved: () => void;
 }) {
   const [name, setName] = useState(fixedName ?? "");
@@ -214,6 +237,7 @@ export function SecretValueForm({
   const entry = formatHintFor(hints, effectiveName);
   const warnings = liveWarnings(entry, value);
   const guide = guides?.find((candidate) => candidate.key === effectiveName) ?? null;
+  const heldHere = held?.get(effectiveName);
   const uses = guide === null ? [] : guide.uses;
 
   const submit = async (event: FormEvent) => {
@@ -255,6 +279,7 @@ export function SecretValueForm({
           ) : (
             <Hint>For <Text mono>{fixedName}</Text></Hint>
           )}
+          {heldHere === undefined ? null : <HeldNotice name={effectiveName} held={heldHere} />}
           <ValueField id={ids?.value} entry={entry} value={value} onChange={setValue} />
           {fixedName === null ? (
             <TextField id={ids?.note} label="Note (optional)" value={note} onChange={setNote} placeholder="What it is and what it is for" />
@@ -273,7 +298,7 @@ export function SecretValueForm({
           <WarningList warnings={warnings} />
           <Row gap="sm" wrap>
             <Button id={ids?.submit} type="submit" intent="primary" loading={setValueMutation.isPending} loadingLabel="Saving…">
-              Save and verify
+              {heldHere === undefined ? "Save and verify" : "Replace the key and verify"}
             </Button>
           </Row>
           {saved ? <SavedStatus saved={saved} uses={uses} /> : null}

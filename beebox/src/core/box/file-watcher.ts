@@ -15,23 +15,31 @@
  * macOS's legacy per-process `OPEN_MAX` of 10240, past which *every* spawn in
  * the process fails with `EBADF` — so the chat agent could no longer start at
  * all (see issues/closed/bugs/2026-08-03-intermittent-spawn-ebadf-sdk-chat-run.md).
- * Watching the ~200 directories instead costs **zero** FDs on macOS (the kernel
- * serves them from FSEvents) and ~7x fewer inotify watches on Linux, while
- * still reporting every child add/change/unlink. Node's own
- * `fs.watch(root, { recursive: true })` would also be FD-free on macOS, but it
- * offers no per-path watch filter, so the high-churn trees below could not be
- * excluded. The directory-by-directory implementation also gives us an exact
- * cross-platform ceiling on the watcher handles this subsystem creates.
+ * Watching directories instead costs **zero** FDs on macOS (the kernel serves
+ * them from FSEvents) and ~7x fewer inotify watches on Linux, while still
+ * reporting every child add/change/unlink.
+ *
+ * **One recursive watch per root on macOS; one watch per directory elsewhere.**
+ * A box with an image card per photo has thousands of `.attach` directories, so
+ * a watch for each passes any reasonable ceiling
+ * (issues/closed/bugs/2026-09-07-box-watcher-ceiling-leaves-attach-scopes-unwatched.md).
+ * On macOS `fs.watch(root, { recursive: true })` is a single FSEvents stream and
+ * needs no ceiling. It cannot skip the high-churn trees below, so their events
+ * arrive and are dropped here; 20,000 of them cost about 25 ms (measured
+ * 2026-12-26). On Linux Node's recursive watch is one inotify watch per entry
+ * underneath, and loses a file replaced by rename, so the directory-by-directory
+ * walk and its ceiling stay there.
  */
 
 import * as fs from "node:fs";
 import * as fsp from "node:fs/promises";
 import * as path from "node:path";
 import type { EventBus } from "../event-bus/core.js";
+import { FileChangeThrottle } from "../../lib/file-change-throttle.js";
 import { BOX_DIRS } from "../../lib/paths/core.js";
 import { isPublicationBuildOutputPath } from "../../shared/attach-path.js";
 import { errnoCode } from "../../shared/error-guards.js";
-import { clearWatchLimit, recordWatchLimit } from "./watch-limit.js";
+import { clearWatchLimit, recordWatchLimit, resolveWatcherLimits, type BoxWatcherLimits, type ResolvedWatcherLimits } from "./watch-limit.js";
 
 const watchers = new Map<string, BoxWatcher>();
 
@@ -47,46 +55,6 @@ const DOT_SEGMENT = /(^|[/\\])\../;
  */
 const HIGH_CHURN_DIRS = [BOX_DIRS.procedureRuns, BOX_DIRS.trash, path.posix.dirname(BOX_DIRS.archiveDone)];
 
-/**
- * Absolute ceiling on live directory watches for one box. A watcher is a
- * convenience for UI freshness; crossing this boundary degrades live updates
- * instead of allowing an unusually large box to exhaust the server process.
- */
-export const MAX_WATCHED_DIRS = 1024;
-
-/** Ceiling for each kind of queued bookkeeping behind frontend freshness hints. */
-export const MAX_NOTIFICATION_WORK = 1024;
-
-/**
- * Throttle window for a given `(event, path)` pair. `fs.watch` is chattier than
- * chokidar was — a single write commonly surfaces as two `change` events — and
- * every consumer treats `file-change` as a hint to refetch, so a duplicate is
- * pure waste. Throttled leading-and-trailing, never merely deduplicated: a
- * second write inside the window still produces an event when the window
- * closes, so a consumer that refetched on the first one can't be left holding
- * stale content.
- */
-export const COALESCE_MS = 50;
-
-/**
- * A watcher's bounds. Production always takes the defaults; a caller supplies
- * them so the *shape* of a bound can be exercised without materializing its
- * production magnitude. Proving that a limit of 1,024 holds costs 1,024 real
- * `fs.watch` handles, and on macOS closing each one is a blocking round-trip to
- * libuv's single FSEvents run-loop thread — measured at ~6 s for 1,024 handles
- * on a loaded machine, and super-linear in the handle count. That expense
- * exercises the platform, not this module, so a caller that only needs the
- * boundary behavior configures a small limit instead.
- */
-export interface BoxWatcherLimits {
-  /** Live directory watches. Defaults to {@link MAX_WATCHED_DIRS}. */
-  maxWatchedDirs?: number | undefined;
-  /** Queued notification bookkeeping. Defaults to {@link MAX_NOTIFICATION_WORK}. */
-  maxNotificationWork?: number | undefined;
-  /** Per-`(event, path)` throttle window. Defaults to {@link COALESCE_MS}. */
-  coalesceMs?: number | undefined;
-}
-
 /** Watch one directory: `fs.watch` in production, reduced to what this module uses. */
 export type WatchDir = (dir: string, listener: (event: string, filename: string | Buffer | null) => void) => { close(): void; on(event: "error", listener: (error: Error) => void): unknown };
 
@@ -95,24 +63,10 @@ export interface EnsureBoxWatcherOptions extends BoxWatcherLimits {
   eventBus: EventBus;
   /** Additional authored-code directories outside `boxRoot` to watch. */
   additionalRoots?: Array<{ path: string; eventPathPrefix: string }>;
-  /** Replaces `fs.watch`; tests fire events on demand instead of awaiting the platform. */
+  /** Replaces the per-directory `fs.watch`, on every platform; tests fire events on demand instead of awaiting the platform. */
   watchDir?: WatchDir | undefined;
-}
-
-/** A watcher's resolved bounds — every field settled, none optional. */
-interface ResolvedLimits {
-  maxWatchedDirs: number;
-  maxNotificationWork: number;
-  coalesceMs: number;
-}
-
-/** Settle a caller's partial bounds against the production defaults. */
-function resolveLimits(limits: BoxWatcherLimits): ResolvedLimits {
-  return {
-    maxWatchedDirs: limits.maxWatchedDirs ?? MAX_WATCHED_DIRS,
-    maxNotificationWork: limits.maxNotificationWork ?? MAX_NOTIFICATION_WORK,
-    coalesceMs: limits.coalesceMs ?? COALESCE_MS,
-  };
+  /** Replaces the recursive `fs.watch` of a whole root, on every platform. Its `filename` is relative to that root. */
+  watchTree?: WatchDir | undefined;
 }
 
 /** A watched directory: its watcher, plus the inode it was watching. */
@@ -122,18 +76,11 @@ interface WatchedDir {
   ino: number;
 }
 
-/** Throttle state for one `(event, path)` key. */
-interface EmitWindow {
-  timer: ReturnType<typeof setTimeout>;
-  /** Another change arrived while the window was open. */
-  pending: boolean;
-}
-
 /** What {@link ensureBoxWatcher} hands back to a caller that wants to observe. */
 export interface BoxWatcherHandle {
   /** Resolves when the initial recursive walk has installed every watch. */
   ready: Promise<void>;
-  /** Box-relative paths of every watched directory, sorted (`.` is the root). */
+  /** Box-relative paths of every watched directory, sorted (`.` is the root). A recursive watch counts as its root alone. */
   watchedDirs(): string[];
   /** Resolves when every reconcile queued so far has finished. For tests. */
   settled(): Promise<void>;
@@ -144,10 +91,11 @@ class BoxWatcher implements BoxWatcherHandle {
   private readonly dirs = new Map<string, WatchedDir>();
   /** Directories with a reserved budget slot while their lstat/watch is pending. */
   private readonly pendingDirs = new Map<string, symbol>();
-  private readonly windows = new Map<string, EmitWindow>();
+  private readonly throttle: FileChangeThrottle;
+  /** Recursive watch only: directories whose contents were announced, by inode. */
+  private readonly announcedDirs = new Map<string, number>();
   private closed = false;
   private limitReported = false;
-  private notificationLimitReported = false;
   private pendingReconciles = 0;
   /**
    * Read `closed` through a call, not the field. Every check after an `await`
@@ -160,17 +108,64 @@ class BoxWatcher implements BoxWatcherHandle {
   /** Set by `ensureBoxWatcher` to the initial walk; resolved for a fresh instance. */
   ready: Promise<void> = Promise.resolve();
 
-  private readonly eventBus: EventBus;
-  private readonly limits: ResolvedLimits;
+  private readonly limits: ResolvedWatcherLimits;
   private readonly roots: Array<{ path: string; eventPathPrefix: string }>;
+  /** The recursive watch to use, or null for one watch per directory. */
+  private readonly watchTree: WatchDir | null;
 
   constructor(private readonly boxRoot: string, private readonly opts: EnsureBoxWatcherOptions) {
-    this.eventBus = opts.eventBus;
-    this.limits = resolveLimits(opts);
+    this.limits = resolveWatcherLimits(opts);
+    this.throttle = new FileChangeThrottle({
+      boxRoot,
+      eventBus: opts.eventBus,
+      maxWindows: this.limits.maxNotificationWork,
+      windowMs: this.limits.coalesceMs,
+    });
     this.roots = [
       { path: boxRoot, eventPathPrefix: "" },
       ...(opts.additionalRoots ?? []),
     ];
+    const platformTree: WatchDir | null = process.platform === "darwin" && opts.watchDir === undefined
+      ? (root, listener) => fs.watch(root, { recursive: true }, listener)
+      : null;
+    this.watchTree = opts.watchTree ?? platformTree;
+  }
+
+  /** Install every watch. Resolves when the box is covered, or as far as the ceiling allows. */
+  async start(): Promise<void> {
+    await Promise.all(this.roots.map(async (root) => {
+      if (this.watchTree === null) await this.addDir(root.path);
+      else this.watch(root.path, { using: this.watchTree, ino: 0 });
+    }));
+  }
+
+  /** Open one watch and record it, or report the refusal. `full`: the kernel allows no more watches; `skipped`: only this one failed. */
+  private watch(dir: string, opts: { using: WatchDir; ino: number }): "watching" | "full" | "skipped" {
+    let watcher: ReturnType<WatchDir>;
+    try {
+      watcher = opts.using(dir, (event, filename) => {
+        this.onEvent(dir, { event, filename });
+      });
+    } catch (e: unknown) {
+      const code = errnoCode(e);
+      if (code === "ENOSPC") {
+        // The kernel's per-user inotify limit, below our own ceiling.
+        this.reportWatchLimit(dir, this.dirs.size);
+        return "full";
+      }
+      if (code !== "ENOENT" && code !== "ENOTDIR") {
+        // ENOENT/ENOTDIR: the directory went away mid-walk. Anything else is
+        // worth seeing — a watch we silently dropped is a dead region of the UI.
+        console.warn(`[box-watcher] cannot watch ${path.relative(this.boxRoot, dir)}:`, e);
+      }
+      return "skipped";
+    }
+    watcher.on("error", (error) => {
+      console.error(`[box-watcher] watch error on ${path.relative(this.boxRoot, dir)}:`, error);
+      this.dropSubtree(dir);
+    });
+    this.dirs.set(dir, { watcher, ino: opts.ino });
+    return "watching";
   }
 
   private rootFor(absPath: string): { path: string; eventPathPrefix: string } | null {
@@ -196,7 +191,7 @@ class BoxWatcher implements BoxWatcherHandle {
   private reserveDir(dir: string, reservation: symbol): boolean {
     if (this.closed || this.dirs.has(dir) || this.pendingDirs.has(dir) || this.ignored(dir)) return false;
     if (this.dirs.size + this.pendingDirs.size >= this.limits.maxWatchedDirs) {
-      this.reportWatchLimit(dir);
+      this.reportWatchLimit(dir, this.limits.maxWatchedDirs);
       return false;
     }
     this.pendingDirs.set(dir, reservation);
@@ -204,15 +199,15 @@ class BoxWatcher implements BoxWatcherHandle {
   }
 
   /** Report directory-watch degradation once per watcher lifetime. */
-  private reportWatchLimit(dir: string): void {
+  private reportWatchLimit(dir: string, limit: number): void {
     if (this.limitReported) return;
     this.limitReported = true;
     recordWatchLimit(this.boxRoot, {
-      maxWatchedDirs: this.limits.maxWatchedDirs,
+      maxWatchedDirs: limit,
       belowPath: path.relative(this.boxRoot, dir),
     });
     console.error(
-      `[box-watcher] directory watch limit of ${this.limits.maxWatchedDirs.toLocaleString("en-US")} reached for ${this.boxRoot}; ` +
+      `[box-watcher] directory watch limit of ${limit.toLocaleString("en-US")} reached for ${this.boxRoot}; ` +
         `live updates below ${path.relative(this.boxRoot, dir)} are disabled`,
     );
   }
@@ -225,10 +220,9 @@ class BoxWatcher implements BoxWatcherHandle {
   /** Whether another entry can still consume useful bounded watcher state. */
   private entryBudgetExhausted(dir: string, emitDiscovered: boolean): boolean {
     const watchBudgetFull = this.dirs.size + this.pendingDirs.size >= this.limits.maxWatchedDirs;
-    const notificationBudgetFull =
-      emitDiscovered && this.windows.size >= this.limits.maxNotificationWork;
-    if (watchBudgetFull) this.reportWatchLimit(dir);
-    if (notificationBudgetFull) this.reportNotificationLimit();
+    const notificationBudgetFull = emitDiscovered && this.throttle.isFull();
+    if (watchBudgetFull) this.reportWatchLimit(dir, this.limits.maxWatchedDirs);
+    if (notificationBudgetFull) this.throttle.reportLimit();
     return watchBudgetFull || notificationBudgetFull;
   }
 
@@ -273,26 +267,10 @@ class BoxWatcher implements BoxWatcherHandle {
         const stat = this.usableReservedStat(current, { reservation, stat: foundStat });
         if (stat === null) continue;
 
-        let watcher: ReturnType<WatchDir>;
-        try {
-          watcher = (this.opts.watchDir ?? fs.watch)(current, (event, filename) => {
-            this.onEvent(current, { event, filename });
-          });
-        } catch (e: unknown) {
-          this.releaseReservation(current, reservation);
-          // ENOENT/ENOTDIR: the directory went away mid-walk. Anything else is
-          // worth seeing — a watch we silently dropped is a dead region of the UI.
-          if (errnoCode(e) !== "ENOENT" && errnoCode(e) !== "ENOTDIR") {
-            console.warn(`[box-watcher] cannot watch ${path.relative(this.boxRoot, current)}:`, e);
-          }
-          continue;
-        }
-        watcher.on("error", (error) => {
-          console.error(`[box-watcher] watch error on ${path.relative(this.boxRoot, current)}:`, error);
-          this.dropSubtree(current);
-        });
-        this.dirs.set(current, { watcher, ino: stat.ino });
+        const outcome = this.watch(current, { using: this.opts.watchDir ?? fs.watch, ino: stat.ino });
         this.releaseReservation(current, reservation);
+        if (outcome === "full") return;
+        if (outcome === "skipped") continue;
 
         try {
           const entries = await fsp.opendir(current);
@@ -370,13 +348,17 @@ class BoxWatcher implements BoxWatcherHandle {
    */
   private reconcile(absPath: string): void {
     if (this.pendingReconciles >= this.limits.maxNotificationWork) {
-      this.reportNotificationLimit();
+      this.throttle.reportLimit();
       return;
     }
     this.pendingReconciles++;
     this.reconciling = this.reconciling
       .then(async () => {
         if (this.isClosed()) return;
+        if (this.watchTree !== null) {
+          await this.announceArrived(absPath);
+          return;
+        }
         // `lstat`, not `stat`: a symlink must not be followed here either, or a
         // link planted at runtime would pull an arbitrary outside tree into the
         // watch set — the initial walk refuses them, and the two must agree.
@@ -405,57 +387,46 @@ class BoxWatcher implements BoxWatcherHandle {
       });
   }
 
-  /** Report bounded notification degradation once per watcher lifetime. */
-  private reportNotificationLimit(): void {
-    if (this.notificationLimitReported) return;
-    this.notificationLimitReported = true;
-    console.error(
-      `[box-watcher] notification work limit of ${this.limits.maxNotificationWork.toLocaleString("en-US")} reached for ${this.boxRoot}; ` +
-        "excess live-update hints are being dropped",
-    );
+  /**
+   * Recursive watch only: announce what a directory already held when it
+   * appeared. Moving a populated tree into the box is one event, for the tree's
+   * top; nothing else reports its files. A directory made and then filled does
+   * report them, and the throttle folds the repeats together. Bounded by the
+   * notification budget: entries past it could only be dropped.
+   */
+  private async announceArrived(absPath: string): Promise<void> {
+    if (this.announcedDirs.size >= this.limits.maxNotificationWork) this.announcedDirs.clear();
+    for (const queue = [absPath]; queue.length > 0;) {
+      const dir = queue.shift() ?? absPath;
+      // `lstat`: a symlink must not pull an outside tree in.
+      const stat = await fsp.lstat(dir).catch(() => null);
+      if (stat === null || !stat.isDirectory()) {
+        this.announcedDirs.delete(dir);
+        continue;
+      }
+      if (this.announcedDirs.get(dir) === stat.ino) continue;
+      this.announcedDirs.set(dir, stat.ino);
+      const entries = await fsp.readdir(dir, { withFileTypes: true }).catch(() => []);
+      for (const entry of entries) {
+        if (this.isClosed()) return;
+        const child = path.join(dir, entry.name);
+        if (this.ignored(child)) continue;
+        this.emit("rename", child);
+        if (this.throttle.isFull()) {
+          this.throttle.reportLimit();
+          return;
+        }
+        if (entry.isDirectory()) queue.push(child);
+      }
+    }
   }
 
-  /**
-   * Emit a `file-change`, throttled per `(event, path)`. The first event in a
-   * window goes out immediately; anything more inside the window is collapsed
-   * into a single further emission when the window closes, so repeated writes
-   * stay cheap without a consumer ever being left on stale content.
-   */
+  /** Emit a throttled `file-change` for `absPath`, under its root's event prefix. */
   private emit(event: string, absPath: string): void {
-    if (this.closed) return;
     const root = this.rootFor(absPath);
     if (root === null) return;
     const localPath = path.relative(root.path, absPath);
-    const rel = root.eventPathPrefix
-      ? path.join(root.eventPathPrefix, localPath)
-      : localPath;
-    const key = `${event}\0${rel}`;
-
-    const open = this.windows.get(key);
-    if (open) {
-      open.pending = true;
-      return;
-    }
-    if (this.windows.size >= this.limits.maxNotificationWork) {
-      this.reportNotificationLimit();
-      return;
-    }
-
-    this.eventBus.emitTransient("file-change", {
-      event,
-      path: rel,
-      timestamp: new Date().toISOString(),
-    });
-
-    const timer = setTimeout(() => {
-      const window = this.windows.get(key);
-      this.windows.delete(key);
-      // Trailing edge: a change we collapsed still needs to reach consumers.
-      if (window?.pending === true) this.emit(event, absPath);
-    }, this.limits.coalesceMs);
-    // The watcher must never be the reason a process stays alive.
-    timer.unref();
-    this.windows.set(key, { timer, pending: false });
+    this.throttle.emit(event, root.eventPathPrefix ? path.join(root.eventPathPrefix, localPath) : localPath);
   }
 
   /** Box-relative paths of every watched directory, sorted. For tests. */
@@ -473,8 +444,7 @@ class BoxWatcher implements BoxWatcherHandle {
     this.pendingDirs.clear();
     // Map iteration tolerates deletion: dirs a dropSubtree already removed are skipped.
     for (const dir of this.dirs.keys()) this.dropSubtree(dir);
-    for (const window of this.windows.values()) clearTimeout(window.timer);
-    this.windows.clear();
+    this.throttle.close();
   }
 }
 
@@ -497,10 +467,7 @@ export function ensureBoxWatcher(boxRoot: string, opts: EnsureBoxWatcherOptions)
   if (existing) return existing;
   const watcher = new BoxWatcher(boxRoot, opts);
   watchers.set(boxRoot, watcher);
-  watcher.ready = Promise.all([
-    watcher.addDir(boxRoot),
-    ...(opts.additionalRoots ?? []).map((root) => watcher.addDir(root.path)),
-  ]).then(() => {}).catch((e: unknown) => {
+  watcher.ready = watcher.start().catch((e: unknown) => {
     console.error(`[box-watcher] initial walk of ${boxRoot} failed:`, e);
   });
   return watcher;

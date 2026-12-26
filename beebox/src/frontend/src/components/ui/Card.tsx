@@ -44,11 +44,15 @@ const PADDING_CLASSES: Record<CardPadding, string> = {
   lg: "p-6",
 };
 
-/** An app surface brings its own ink: inside a dark card theme it would otherwise inherit light ink. */
+/**
+ * An app surface brings its own ink: inside a dark card theme it would
+ * otherwise inherit light ink. `bbx-app-panel` (themes/materials.css) resets
+ * the material tokens too, for content that reads them in CSS (prose, figures).
+ */
 const BACKGROUND_CLASSES: Record<CardBackground, string> = {
-  white: "bg-white text-warm-900",
-  warm: "bg-warm-50 text-warm-900",
-  info: "bg-info-50 text-warm-900",
+  white: "bbx-app-panel bg-white text-warm-900",
+  warm: "bbx-app-panel bg-warm-50 text-warm-900",
+  info: "bbx-app-panel bg-info-50 text-warm-900",
   transparent: "",
 };
 

@@ -15,12 +15,9 @@ import { any, containing, eventually, str } from "@ianbicking/tap-check/check";
 import {
   ensureBoxWatcher,
   closeBoxWatcher,
-  MAX_WATCHED_DIRS,
-  MAX_NOTIFICATION_WORK,
-  COALESCE_MS,
   type WatchDir,
 } from "../../../src/core/box/file-watcher.js";
-import { watchLimitStatus } from "../../../src/core/box/watch-limit.js";
+import { COALESCE_MS, MAX_NOTIFICATION_WORK, MAX_WATCHED_DIRS, watchLimitStatus } from "../../../src/core/box/watch-limit.js";
 import { watchLimitHealthChecks } from "../../../src/webapp/trpc/routers/health/checks/watch-limit.js";
 import { createEventBus, type BusEvent } from "../../../src/core/event-bus/core.js";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
@@ -716,20 +713,131 @@ void test("An unexpectedly large imported tree must degrade live updates instead
   t.check({ status: watchLimitStatus(box.root), checks: watchLimitHealthChecks(box.root) }, { status: null, checks: [] });
 });
 
+// ## A recursive watch covers a box of any size with one handle
+//
+// macOS takes one recursive watch per root. A box with 5,564 `.attach`
+// directories passed the per-directory ceiling and got no live updates in most
+// of its content (issues/closed/bugs/2026-09-07-box-watcher-ceiling-leaves-attach-scopes-unwatched.md).
+// The ceiling here is 1, so a watcher that still opened a watch per directory
+// would miss the deep file. The recursive watch cannot skip the high-churn
+// trees, so their events arrive and must be dropped.
+void test("A recursive watch reports a file at any depth and drops the excluded trees.", async (t) => {
+  t.teardown(async () => {
+    try {
+      await closeBoxWatcher(box.root);
+      bus.close();
+      await box.cleanup();
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const box = await makeTmpBox();
+  const bus = createEventBus(box.root, { pollInterval: 60_000 });
+  const seen: string[] = [];
+  bus.subscribe({ listener: (e) => { const changed = fileChangePath(e); if (changed !== undefined) seen.push(changed); } });
+
+  const fake = fakeWatch();
+  const watcher = ensureBoxWatcher(box.root, { eventBus: bus, maxWatchedDirs: 1, watchTree: fake.watchDir });
+  await watcher.ready;
+
+  for (const filename of [
+    "_content/trips/Beach.attach/Photo.attach/photo.png",
+    "_bookkeeping/procedure/runs/r1/log.txt",
+    "_bookkeeping/trash/old.md",
+    ".git/index",
+  ]) fake.fire({ dir: box.root, event: "change", filename });
+
+  t.check({ seen, watched: watcher.watchedDirs(), limit: watchLimitStatus(box.root) }, {
+    seen: ["_content/trips/Beach.attach/Photo.attach/photo.png"],
+    watched: ["."],
+    limit: null,
+  });
+});
+
+// ## Under a recursive watch, a tree moved in is announced too
+//
+// Moving a populated directory is one FSEvents notification, for its top
+// (measured on macOS 27.2, 2026-12-26), so the files inside it are announced by
+// a walk, as they are with one watch per directory. A second notification for
+// the same directory does not announce them again.
+void test("Under a recursive watch, a populated directory moved in announces its files once.", async (t) => {
+  t.teardown(async () => {
+    try {
+      await closeBoxWatcher(box.root);
+      bus.close();
+      await box.cleanup();
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const box = await makeTmpBox();
+  const bus = createEventBus(box.root, { pollInterval: 60_000 });
+  const seen: string[] = [];
+  bus.subscribe({ listener: (e) => { const changed = fileChangePath(e); if (changed !== undefined) seen.push(changed); } });
+  await box.write("store/Trip.attach/pages/one.md", "hi\n");
+
+  const fake = fakeWatch();
+  // No window: a repeat within one would be held back, and hide a second walk.
+  const watcher = ensureBoxWatcher(box.root, { eventBus: bus, coalesceMs: 0, watchTree: fake.watchDir });
+  await watcher.ready;
+  fake.fire({ dir: box.root, event: "rename", filename: "store/Trip.attach" });
+  await watcher.settled();
+  t.check(seen, ["store/Trip.attach", "store/Trip.attach/pages", "store/Trip.attach/pages/one.md"]);
+
+  await eventually(() => {
+    fake.fire({ dir: box.root, event: "rename", filename: "store/Trip.attach" });
+    return seen.length > 3;
+  }, { label: "the second notification", timeoutMs: 60_000 });
+  await watcher.settled();
+  t.check(seen.filter((changed) => changed.endsWith("one.md")), ["store/Trip.attach/pages/one.md"]);
+});
+
+// ## The kernel's own limit is reported like ours
+//
+// Linux refuses a watch with ENOSPC when the user's inotify watches run out,
+// which another process of that user can cause below our ceiling. The walk stops
+// there and says where, once, instead of warning for every directory left.
+void test("A watch refused with ENOSPC stops the walk and is reported once.", async (t) => {
+  t.teardown(async () => {
+    try {
+      await closeBoxWatcher(box.root);
+      bus.close();
+      await box.cleanup();
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const box = await makeTmpBox();
+  const bus = createEventBus(box.root, { pollInterval: 60_000 });
+  let refused = 0;
+  const fake = fakeWatch();
+  const watchDir: WatchDir = (dir, listener) => {
+    if (dir === box.root) return fake.watchDir(dir, listener);
+    refused++;
+    throw Object.assign(new Error("ENOSPC: System limit for number of file watchers reached"), { code: "ENOSPC" });
+  };
+  const logs: string[] = [];
+  const originalConsoleError = console.error;
+  console.error = (...args: unknown[]) => { logs.push(args.map(String).join(" ")); };
+  try {
+    await ensureBoxWatcher(box.root, { eventBus: bus, watchDir }).ready;
+  } finally {
+    console.error = originalConsoleError;
+  }
+  t.check({ refused, logs, limit: watchLimitStatus(box.root) }, {
+    refused: 1,
+    logs: [str`[box-watcher] directory watch limit of 1 reached for ${box.root}; live updates below ${any(String)} are disabled`],
+    limit: { maxWatchedDirs: 1, belowPath: any(String) },
+  });
+});
+
 // ## The production defaults are what the bounds tests scale down from
 //
-// Both bounds above are proved at 16 because their production magnitude of 1,024
-// buys nothing and costs a great deal. Materializing a 1,024-directory ceiling
-// means opening and then closing 1,024 real `fs.watch` handles, and on macOS each
-// `close()` is a blocking round-trip to libuv's single FSEvents run-loop thread —
-// measured at roughly six seconds for 1,024 handles on a loaded machine, and
-// super-linear in the count, against a fraction of a second idle. That is what
-// made this file take 8 seconds alone and expire past tap's 300-second per-file
-// limit under parallel suite load
-// (closed issue 2026-08-06, file-watcher suite timeout). The number
-// 1,024 is a capacity decision about a real server, not a behavior of this module,
-// so it is pinned here directly and the boundary logic is exercised where it is
-// cheap.
-void test("Both bounds above are proved at 16 because their production magnitude of 1,02...", async (t) => {
-  t.check({ dirs: MAX_WATCHED_DIRS, notifications: MAX_NOTIFICATION_WORK, coalesce: COALESCE_MS }, { dirs: 1024, notifications: 1024, coalesce: 50 });
+// The bounds above are proved at 16 because their production magnitude buys
+// nothing and costs a great deal: materializing thousands of real `fs.watch`
+// handles once made this file expire past tap's 300-second limit (closed issue
+// 2026-08-06, file-watcher suite timeout). The numbers are capacity decisions
+// about a real server, not behavior of this module, so they are pinned here.
+void test("The production bounds.", async (t) => {
+  t.check({ dirs: MAX_WATCHED_DIRS, notifications: MAX_NOTIFICATION_WORK, coalesce: COALESCE_MS }, { dirs: 8192, notifications: 1024, coalesce: 50 });
 });

@@ -12,6 +12,7 @@
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { holdDisplayOn } from "../../../../bin/lib/display-wake.js";
 import { runTour } from "./runner.js";
 import { clearRegistry, registeredTours } from "./registry.js";
 
@@ -71,6 +72,9 @@ async function main(): Promise<number> {
     return 0;
   }
 
+  // Every checkpoint takes a screenshot, and an unattended run aborted at its
+  // first one with the display asleep. The hold ends with this process.
+  holdDisplayOn();
   const baseUrl = detectBaseUrl();
 
   if (args.command === "all") {

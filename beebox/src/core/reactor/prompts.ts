@@ -32,6 +32,7 @@ For each job:
 
 - Process one job at a time
 - \`bbx finish\` only deletes the job file — make sure your work is committed first
+- A source can give a weekday and a date that do not match ("Saturday 27 December" when the 27th is a Sunday). Check each pair you act on with \`date\`; when they disagree, never state one as fact: say so wherever you write the date, and ask which is right
 - Do NOT add Co-Authored-By trailers to commits — the system adds appropriate trailers automatically`;
 }
 

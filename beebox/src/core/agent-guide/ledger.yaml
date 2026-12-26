@@ -537,11 +537,17 @@ rows:
     reason: Generated from the briefing schema so the guide and a new box's briefing cannot drift; the row is the decision to quote it.
     audits: [outbound-notifications]
   - id: reaching.check-before-promising
-    rule: Before promising a reminder or a watch, run bbx notify --check; if nothing can reach the person, say so.
+    rule: Before offering or promising a reminder or a watch, run bbx notify --check; if nothing can reach the person, say so.
     handle: REACHING_THE_BOXHOLDER
     bin: core
     reason: A promise the box cannot keep is the failure; the check is one command.
     audits: [remind-vs-schedule]
+  - id: reaching.check-calendar
+    rule: Before offering to put something on the person's calendar, run bbx calendar calendars; if it refuses, an event file stays in the box.
+    handle: REACHING_THE_BOXHOLDER
+    bin: core
+    reason: Agents offered calendar entries on boxes with no Google connection in five journey walks (2026-09-21 to 2026-10-22), and one wrote an .ics file and said it would sync. The offer comes before the calendar skill is loaded, so the skill alone cannot prevent it.
+    audits: [calendar-offer-unconnected]
   - id: reaching.person-enables
     rule: The agent cannot turn a notification channel on; the person does it in Admin, Host tab, Notifications, or pairs the iPhone app in Settings.
     handle: REACHING_THE_BOXHOLDER

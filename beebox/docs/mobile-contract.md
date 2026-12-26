@@ -297,6 +297,11 @@ the contract.
 - `ChatWebView.swift` — `decidePolicyFor`: main-frame loads off `allowedOrigin` (and not `about:`)
   are cancelled and handed to `UIApplication.shared.open` (external browser).
   `allowsBackForwardNavigationGestures = true`.
+- `isBoxUnavailable(_:)`: a main-frame answer of 502-504 or 520-530 is refused and covered by a
+  native view, which loads the same address again (`retryRequest(for:failedURL:)`, with
+  `Authorization`) on a tap, on return to the app, and every 60 seconds. HTML with `Retry-After`
+  is shown instead: that is the hub's "closed" page (`beebox/src/hub/server/box-unavailable.ts`),
+  which gives the reason and reloads itself.
 - On provisional nav start, inflight location/screenshot/composer-command state clears and
   `pageLoaded=false`. Inflight *emission* IDs clear later, on `didCommit` — the old document can
   still deliver a real receipt while a provisional navigation is pending — and `didFinish`

@@ -18,7 +18,7 @@ extension against live Chrome tabs.
 
 1. Build `beebox-clerk/dist/chrome-mv3/`, then reload that unpacked extension
    in Chrome. This avoids the separate
-   [stale unpacked-build bug](../bugs/2026-08-06-clerk-unpacked-build-silently-stale.md).
+   [stale unpacked-build bug](../closed/bugs/2026-08-06-clerk-unpacked-build-silently-stale.md).
 2. Share the current window to a selected box. Confirm the organizer opens in a
    normal browser tab.
 3. Have the box agent reorder tabs and mark at least one tab as deleted. Set the

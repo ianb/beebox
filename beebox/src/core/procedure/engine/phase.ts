@@ -6,11 +6,11 @@
 
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { getStatus, stageAll, commit, getHead, withBoxGitLock } from "../../../lib/git/core/operations.js";
 import { getRangeDiff } from "../../../lib/git-range.js";
 import { BOX_DIRS } from "../../../lib/paths/core.js";
 import { boxLocalDay } from "../../box/local-day.js";
 import { runShell, CHECK_SKIP_CODE } from "../shell.js";
+import type { CommitRunWork } from "./run-commit.js";
 import { evaluateInstructions } from "./validate-model.js";
 import { invariant, assertNever } from "../../../shared/invariant.js";
 import type { InconclusiveReason } from "../../../shared/inconclusive.js";
@@ -214,49 +214,27 @@ export async function executeValidation(
  * Parameters for ensureGitClean
  */
 export interface EnsureGitCleanParams {
-  boxRoot: string;
+  commitRunWork: CommitRunWork;
   stepId: string;
   procedureName: string;
   sessionId?: string;
 }
 
 /**
- * Ensure git is clean after a step's run phase.
- * If there are uncommitted changes, make a fallback commit.
+ * Ensure the run's work is committed after a step's run phase.
+ * If the step left uncommitted changes, make a fallback commit.
  * Returns the git ref of the step's work.
  */
 export async function ensureGitClean(params: EnsureGitCleanParams): Promise<string> {
-  const { boxRoot, stepId, procedureName, sessionId } = params;
-  // The status read decides whether to commit at all, so it belongs inside the
-  // lock with the commit it gates — read outside, another writer could commit
-  // between the check and the stage and we would attribute its work to this
-  // step (or report a stale HEAD as this step's ref).
-  return withBoxGitLock(boxRoot, async () => {
-    const gitStatus = await getStatus(boxRoot);
-    if (gitStatus.clean) {
-      // Git is clean — get the latest commit ref
-      return getHead(boxRoot);
-    }
-
-    // Fallback commit — the agent didn't commit its own work
-    await stageAll(boxRoot);
-    const trailers: Record<string, string> = {
+  const { commitRunWork, stepId, procedureName, sessionId } = params;
+  return commitRunWork({
+    message: (files) => `[procedure] ${stepId}: ${buildFallbackSummary(files)}`,
+    trailers: {
       Procedure: procedureName,
       Step: stepId,
       "Commit-Source": "procedure-fallback",
-    };
-    if (sessionId) {
-      trailers["Session"] = sessionId;
-    }
-
-    // Build a summary of what changed
-    const allFiles = [...gitStatus.staged, ...gitStatus.modified, ...gitStatus.untracked];
-    const summary = buildFallbackSummary(allFiles);
-
-    return commit(boxRoot, {
-      message: `[procedure] ${stepId}: ${summary}`,
-      trailers,
-    });
+      ...(sessionId && { Session: sessionId }),
+    },
   });
 }
 

@@ -10,6 +10,7 @@ import { Badge } from "../../../ui/Badge";
 import { InlineAction } from "../../../ui/InlineAction";
 import { List } from "../../../ui/List";
 import { cardShowsSourcesSection, sourceChips, sourcesHaveDetails, type SourceChip } from "../../../../lib/source-chips";
+import { useCardIdentities } from "../../../../hooks/useCardIdentities";
 import type { FileData } from "../../../../file-type-registry";
 import type { NavigateHint, ViewTarget } from "../../../../lib/view-url";
 
@@ -132,6 +133,8 @@ export function SourcesSection({ chips, onNavigate }: { chips: readonly SourceCh
 
 /** A card's Sources line, or nothing: no usable entry, or a type whose view draws its own (`cardShowsSourcesSection`). */
 export function CardSources({ data, onNavigate }: { data: FileData; onNavigate: Navigate }): ReactNode {
-  if (!cardShowsSourcesSection(data.type)) return null;
-  return <SourcesSection chips={sourceChips(data.frontmatter?.sources, data.path)} onNavigate={onNavigate} />;
+  const sources: unknown = cardShowsSourcesSection(data.type) ? data.frontmatter?.sources : undefined;
+  const cited = sourceChips(sources, { basePath: data.path }).flatMap((chip) => chip.kind === "card" && chip.target !== null ? [chip.target.path] : []);
+  const titles = useCardIdentities(cited);
+  return <SourcesSection chips={sourceChips(sources, { basePath: data.path, titles })} onNavigate={onNavigate} />;
 }

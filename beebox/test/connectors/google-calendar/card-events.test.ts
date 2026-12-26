@@ -37,3 +37,27 @@ void test("events in range, recurrence expanded, unreadable files named", async 
     unreadable: ["d.ics", "e.ics"],
   });
 });
+
+// The server's zone (UTC in production) is not the reader's. A reader in Chicago
+// asks for December 26 and 27: 06:00Z to 06:00Z. By the server's date, a birthday
+// on the 26th was already over at 06:00 and left out, and the 28th was listed (issue
+// 2026-11-12-date-bugs-found-by-temporal-census). All-day events go by the reader's days.
+void test("all-day events are placed by the reader's days", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  const zone = process.env.TZ;
+  t.teardown(() => { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone; });
+  process.env.TZ = "UTC";
+  const dir = "_content/calendar/Family.attach";
+  for (const day of ["25", "26", "27", "28"]) {
+    const next = String(Number(day) + 1);
+    await box.seed(`${dir}/once-${day}.ics`, ics(`Once ${day}`, `DTSTART;VALUE=DATE:202612${day}\r\nDTEND;VALUE=DATE:202612${next}\r\n`));
+    await box.seed(`${dir}/yearly-${day}.ics`, ics(`Yearly ${day}`, `DTSTART;VALUE=DATE:202412${day}\r\nDTEND;VALUE=DATE:202412${next}\r\nRRULE:FREQ=YEARLY\r\n`));
+  }
+  const { events } = await loadCardEvents(join(box.root, dir), {
+    from: new Date("2026-12-26T06:00:00Z"), to: new Date("2026-12-28T06:00:00Z"), days: { from: "2026-12-26", to: "2026-12-28" },
+  });
+  t.check(events.map((event) => `${event.start} ${event.summary}`), [
+    "2026-12-26 Once 26", "2026-12-26 Yearly 26", "2026-12-27 Once 27", "2026-12-27 Yearly 27",
+  ]);
+});

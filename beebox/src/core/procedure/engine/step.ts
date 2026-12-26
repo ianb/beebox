@@ -3,7 +3,6 @@
  * shells), validation, git-clean enforcement, and result recording.
  */
 
-import { stageAll, commit, withBoxGitLock } from "../../../lib/git/core/operations.js";
 import { getBoxTimeISO } from "../../../lib/time.js";
 import type { CommandContext } from "../../command-runner.js";
 import {
@@ -16,6 +15,7 @@ import {
 import { updateStepInRunCard } from "./run-card.js";
 import { executePhaseShells } from "./phase.js";
 import { CHECK_SKIP_CODE } from "../shell.js";
+import type { CommitRunWork } from "./run-commit.js";
 import { runAndValidate, type ValidateOutcome } from "./run-phase.js";
 import type { RunShellFailure } from "./run-execute.js";
 import { formatInconclusiveValidateError } from "../../../shared/inconclusive.js";
@@ -37,6 +37,7 @@ export interface ExecuteStepParams {
    * removed without leaving git history (see startProcedure).
    */
   ensureMaterialized: () => Promise<void>;
+  commitRunWork: CommitRunWork;
   directive?: string;
   createAgent?: AgentFactory;
 }
@@ -173,12 +174,9 @@ async function runPrecheck(params: ExecuteStepParams): Promise<PrecheckOutcome> 
         completedAt: getBoxTimeISO(boxRoot),
       },
     });
-    await withBoxGitLock(boxRoot, async () => {
-      await stageAll(boxRoot);
-      await commit(boxRoot, {
-        message: `[procedure] Failed step: ${step.id} (precheck)`,
-        trailers: { Procedure: procedure.name, Step: step.id },
-      });
+    await params.commitRunWork({
+      message: `[procedure] Failed step: ${step.id} (precheck)`,
+      trailers: { Procedure: procedure.name, Step: step.id },
     });
     ctx.writeLine("");
     return { outcome: "failed" };
@@ -205,12 +203,9 @@ async function recordNoRunPhase(params: ExecuteStepParams): Promise<void> {
       completedAt: getBoxTimeISO(boxRoot),
     },
   });
-  await withBoxGitLock(boxRoot, async () => {
-    await stageAll(boxRoot);
-    await commit(boxRoot, {
-      message: `[procedure] Complete step: ${step.id}`,
-      trailers: { Procedure: procedure.name, Step: step.id },
-    });
+  await params.commitRunWork({
+    message: `[procedure] Complete step: ${step.id}`,
+    trailers: { Procedure: procedure.name, Step: step.id },
   });
   ctx.writeLine("");
 }
@@ -369,12 +364,9 @@ async function recordStepResults(
   const succeeded = stepUpdate.status !== "failed";
 
   await updateStepInRunCard({ runCardPath, stepId: step.id, update: stepUpdate });
-  await withBoxGitLock(boxRoot, async () => {
-    await stageAll(boxRoot);
-    await commit(boxRoot, {
-      message: `[procedure] ${succeeded ? "Complete" : "Failed"} step: ${step.id}`,
-      trailers: { Procedure: procedure.name, Step: step.id },
-    });
+  await params.commitRunWork({
+    message: `[procedure] ${succeeded ? "Complete" : "Failed"} step: ${step.id}`,
+    trailers: { Procedure: procedure.name, Step: step.id },
   });
 
   const cutOffNote = cutOffAtTurns === undefined ? "" : ` (agent cut off at ${String(cutOffAtTurns)} turns)`;

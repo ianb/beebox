@@ -199,7 +199,7 @@ void test("A thread made by codex exec continues in the app-server backend", { s
   t.teardown(() => box.cleanup());
   const codeWord = `periwinkle-${String(randomInt(1000, 9999))}`;
   const env = { ...await buildScriptEnv(box.root), CODEX_HOME: realCodexHome };
-  const exec = createCodexSdkSession({ cwd: box.root, systemPrompt: SYSTEM_PROMPT, model: MODEL, env, turnTimeoutMs: TURN_MS, analytics: false });
+  const exec = createCodexSdkSession({ cwd: box.root, systemPrompt: SYSTEM_PROMPT, model: MODEL, env, turnTimeoutMs: TURN_MS, analytics: false, connectedApps: false });
   const first = await exec.run({ input: `Remember this: the code word is ${codeWord}. Reply only OK.` });
   t.check(first.status, "completed");
 

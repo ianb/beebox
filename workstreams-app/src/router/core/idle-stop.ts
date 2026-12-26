@@ -14,6 +14,17 @@ import { readyLifecycle, type WorktreeHandle, type TimerHandle } from "../lifecy
 import { errMessage, type RouterWorkHold } from "../effects.js";
 import { stopWorktree, type CoreState } from "./worktree-teardown.js";
 
+/** How long after an idle stop Vite's restart ping goes unanswered. A hidden
+ *  tab pings once, within milliseconds of its socket closing, then waits to be
+ *  shown. A visible tab pings every second, so it is only delayed this long. */
+export const IDLE_STOP_PING_QUIET_MS = 10_000;
+
+export function recentlyIdleStopped(state: CoreState, name: string): boolean {
+  if (state.worktrees.has(name)) return false;
+  const stoppedAt = state.idleStoppedAt.get(name);
+  return stoppedAt !== undefined && state.effects.now() - stoppedAt < IDLE_STOP_PING_QUIET_MS;
+}
+
 export type IdleStopVerdict = "stop" | "keep" | "stop-capped";
 
 /** The one rule, pure so a test can drive it. */
@@ -82,5 +93,7 @@ export async function onIdleTimer(state: CoreState, { handle, timer }: { handle:
       : hold.unanswered.length > 0 ? ` (no work answer from: ${hold.unanswered.join(", ")})` : "";
     log(`[${handle.name}] idle for ${idleFor}ms, shutting down${unanswered}`);
   }
+  // Before the stop: the page's ping arrives while the children are still being torn down.
+  state.idleStoppedAt.set(handle.name, now);
   await stopWorktree(state, handle.name);
 }

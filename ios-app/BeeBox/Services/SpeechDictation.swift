@@ -393,6 +393,18 @@ final class SpeechDictation: ObservableObject {
         keywordSeedText = ""
     }
 
+    /// Whether two composer texts hold the same words. Attachment tokens and
+    /// spacing do not count: adding a photo to a dictated message is not an
+    /// edit of what was said.
+    nonisolated static func sameWords(_ first: String, _ second: String) -> Bool {
+        words(first) == words(second)
+    }
+
+    private nonisolated static func words(_ text: String) -> [Substring] {
+        text.replacing(/\[(?:image|file|selection)#?\d+\]/, with: " ")
+            .split(whereSeparator: \.isWhitespace)
+    }
+
     func dictationSeedText() -> String {
         seedText
     }

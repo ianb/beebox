@@ -100,7 +100,7 @@ function StatusLines({ access, syncing }: { access: string | undefined; syncing:
 }
 
 function EventList({ path, window, onNavigate }: { path: string; window: Window } & Pick<RendererProps, "onNavigate">): ReactNode {
-  const query = trpc.calendar.cardEvents.useQuery({ path, from: window.from.toISOString(), to: window.to.toISOString() });
+  const query = trpc.calendar.cardEvents.useQuery({ path, from: window.from.toISOString(), to: window.to.toISOString(), days: { from: window.first, to: window.last } });
   if (query.isLoading) return <StatusMessage busy>Loading events…</StatusMessage>;
   if (query.error) return <Notice tone="error">Could not read this calendar's events: {query.error.message}</Notice>;
   const { events, unreadable } = query.data ?? { events: [], unreadable: [] };

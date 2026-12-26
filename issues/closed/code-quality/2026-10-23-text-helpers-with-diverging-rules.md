@@ -33,7 +33,7 @@ differ in output:
   functions named `sanitizeFilename` give different results
   (`beebox/src/shared/filename.ts:44`, `beebox/src/core/bulk-upload/batch-format.ts:16`,
   `beebox/src/webapp/routes/chat/uploads.ts:45`). See also
-  [apostrophes lost in slugs](../../bugs/2026-09-02-apostrophes-lost-in-slugs-and-titles.md).
+  [apostrophes lost in slugs](../bugs/2026-09-02-apostrophes-lost-in-slugs-and-titles.md).
 - **HTML escape.** `escapeHtml` (`beebox/src/lib/escape-html.ts`) escapes five
   characters. Copies escape four or three: `workstreams-app/src/server/exhibits/app/pages.ts:27`
   (no `'`), `beebox/src/dev/csp-report/report.ts:221`, `beebox/src/shared/favicon.ts:22`,

@@ -115,9 +115,10 @@ Neither action disables monitoring: a rate above the stored thresholds warns
 again.
 
 The directory count that degrades something is the file watcher's limit
-(`MAX_WATCHED_DIRS`, 1,024). The watcher skips dot-directories and high-churn
-trees, so the growth scan cannot predict it; the watcher records when it runs
-out instead, and the `box-watch-limit` check names the path below which live
+(`MAX_WATCHED_DIRS`, 8,192, or the kernel's own inotify limit when that is
+lower). On macOS one handle watches the whole box, so there is no limit. The
+watcher skips dot-directories and high-churn trees, so the growth scan cannot
+predict it; the watcher records when it runs out instead, and the `box-watch-limit` check names the path below which live
 updates are off. Only the server runs a watcher, so `bbx health` never shows
 this check.
 

@@ -61,6 +61,24 @@ export interface CalendarEvent {
   recurring?: boolean;
 }
 
+/** What span to list events for. */
+export interface EventRange {
+  from: Date;
+  to: Date;
+  /**
+   * The same span as the reader's calendar days (`YYYY-MM-DD`, `to` excluded).
+   * An all-day event is a date, not an instant, so when the reader may be in
+   * another zone than this process it is placed by these. Without them the
+   * process's own zone is the reader's.
+   */
+  days?: { from: string; to: string };
+}
+
+/** The calendar date of a local midnight, as ical.js gives an all-day DTSTART. */
+export function localDate(date: Date): string {
+  return `${String(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
 /**
  * Shared metadata extracted from a VEVENT component.
  */
@@ -103,7 +121,7 @@ function extractMeta(vevent: ICAL.Component): VeventMeta {
  */
 export function parseIcsContent(
   content: string,
-  opts: { filename: string; range?: { from: Date; to: Date } },
+  opts: { filename: string; range?: EventRange },
 ): CalendarEvent[] {
   const { filename, range } = opts;
   try {
@@ -156,12 +174,12 @@ export function parseIcsContent(
  */
 function expandRecurring(
   event: ICAL.Event,
-  opts: { meta: VeventMeta; filename: string; range: { from: Date; to: Date } },
+  opts: { meta: VeventMeta; filename: string; range: EventRange },
 ): CalendarEvent[] {
   const { meta, filename, range } = opts;
   const results: CalendarEvent[] = [];
-  const rangeStart = ICAL.Time.fromJSDate(range.from, false);
-  const rangeEnd = ICAL.Time.fromJSDate(range.to, false);
+  const rangeStart = range.days ? ICAL.Time.fromDateString(range.days.from) : ICAL.Time.fromJSDate(range.from, false);
+  const rangeEnd = range.days ? ICAL.Time.fromDateString(range.days.to) : ICAL.Time.fromJSDate(range.to, false);
 
   // Calculate duration from first occurrence for computing end times.
   // ical.js declares startDate/endDate as always-Time, but both getters fall
@@ -241,7 +259,7 @@ function expandRecurring(
  */
 export async function loadAllEvents(
   calendarDir: string,
-  range?: { from: Date; to: Date },
+  range?: EventRange,
 ): Promise<CalendarEvent[]> {
   let files: string[];
   try {
@@ -274,11 +292,15 @@ export async function loadAllEvents(
  */
 export function filterByDateRange(
   events: CalendarEvent[],
-  range: { from: Date; to: Date }
+  range: EventRange
 ): CalendarEvent[] {
-  return events.filter(
-    (e) => e.start < range.to && e.end > range.from
-  );
+  const { days } = range;
+  return events.filter((e) => {
+    if (!e.allDay || days === undefined) return e.start < range.to && e.end > range.from;
+    const start = localDate(e.start);
+    // An event with no end date lasts its one day.
+    return start < days.to && (start >= days.from || localDate(e.end) > days.from);
+  });
 }
 
 /**

@@ -8,9 +8,11 @@
 //   node --import tsx --test workstreams-app/test/router/core.idle-stop.test.ts
 
 import assert from "node:assert/strict";
+import http from "node:http";
 import { test } from "node:test";
 import { makeHarness, startReady, ticks } from "./core-harness.js";
-import { decideIdleStop } from "../../src/router/core/idle-stop.js";
+import { decideIdleStop, IDLE_STOP_PING_QUIET_MS } from "../../src/router/core/idle-stop.js";
+import { dispatchRouterRequest } from "../../src/router/server/dispatch.js";
 import { parseWorkHold } from "../../src/router/server/work-hold.js";
 import { readyLifecycle } from "../../src/router/lifecycle.js";
 import type { RouterWorkHold } from "../../src/router/effects.js";
@@ -156,4 +158,62 @@ test("the router reads only a well-formed work-hold answer", () => {
     ],
     [{ held: true, reasons: ["a: chat-turn"], unanswered: [] }, null, null, null, null],
   );
+});
+
+/** One request through the router's dispatch: its status, or the error code of a dropped connection. */
+async function ask(server: http.Server, accept: string): Promise<number | string | undefined> {
+  const address = server.address();
+  assert.ok(typeof address === "object" && address !== null);
+  const { port } = address;
+  return new Promise((resolve) => {
+    http.get({ host: "127.0.0.1", port, path: "/wt/", agent: false, headers: { accept } }, (res) => {
+      res.resume();
+      resolve(res.statusCode);
+    }).on("error", (error: NodeJS.ErrnoException) => { resolve(error.code); });
+  });
+}
+
+// The stop closes an open tab's HMR socket, and Vite's client answers with an
+// HTTP ping within milliseconds. That ping restarted the worktree every time.
+// Any HTTP answer makes Vite reload the page, so the connection is dropped.
+test("Vite's ping after an idle stop does not restart the worktree; other requests do", async () => {
+  const h = await makeHarness();
+  const server = http.createServer((req, res) => {
+    void dispatchRouterRequest(
+      { core: h.core, workstreamsApp: undefined },
+      { req, res, decision: { allow: true, route: { kind: "unauth-allowlist" } } },
+    );
+  });
+  try {
+    await new Promise<void>((resolve) => { server.listen(0, "127.0.0.1", resolve); });
+    await startReady(h, "wt");
+    h.clock.advance(IDLE);
+    await ticks(20);
+    // From here a request that reaches the start path answers 404, not a real cold start.
+    h.unknownNames.add("wt");
+    assert.equal(await ask(server, "text/x-vite-ping"), "ECONNRESET");
+    assert.equal(await ask(server, "text/html"), 404);
+    h.clock.advance(IDLE_STOP_PING_QUIET_MS);
+    assert.equal(await ask(server, "text/x-vite-ping"), 404);
+  } finally {
+    server.close();
+    await h.cleanup();
+  }
+});
+
+test("only an idle stop quiets the ping, and only while the worktree is cold", async () => {
+  const h = await makeHarness();
+  try {
+    await startReady(h, "wt");
+    await h.core.stopWorktree("wt");
+    assert.equal(h.core.recentlyIdleStopped("wt"), false);
+    await startReady(h, "wt");
+    h.clock.advance(IDLE);
+    await ticks(20);
+    assert.equal(h.core.recentlyIdleStopped("wt"), true);
+    await startReady(h, "wt");
+    assert.equal(h.core.recentlyIdleStopped("wt"), false);
+  } finally {
+    await h.cleanup();
+  }
 });

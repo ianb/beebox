@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { buildScriptEnv } from "../../script-env/core.js";
-import { buildTimezoneContext, loadCodexTelemetry } from "../../box/config.js";
+import { buildTimezoneContext, loadCodexConnectedApps, loadCodexTelemetry } from "../../box/config.js";
 import type { AgentResult } from "../types.js";
 import { ensureCodexPluginInstalled } from "../ensure-codex-plugin.js";
 import { checkCodexAuth } from "../auth-preflight.js";
@@ -81,6 +81,24 @@ function isPromptOnly(tools: string[] | undefined): boolean {
   return tools !== undefined && tools.length === 0;
 }
 
+/**
+ * Codex has no turn limit, so its tool calls are counted and the run is aborted
+ * past `max`. The abort reads as an interruption; `errorOf` says what it was, in
+ * the words callers tell a cut-off run by, which are pi's.
+ */
+function createTurnLimit(max: number, abort: () => void) {
+  let calls = 0;
+  return {
+    count(): void {
+      calls += 1;
+      if (calls > max) abort();
+    },
+    errorOf({ status, error }: { status: string; error: string | null }): string | null {
+      return status === "interrupted" && calls > max ? `Codex run reached its turn limit (${String(max)} tool calls)` : error;
+    },
+  };
+}
+
 /** Run one fresh or resumed Codex turn and map it to the existing Agent result. */
 export async function runCodexAgent(
   options: CodexRunOptions,
@@ -97,6 +115,7 @@ export async function runCodexAgent(
     };
   }
   const activity = { seen: false };
+  const turnLimit = createTurnLimit(options.maxTurns ?? 20, () => { controller.abort(); });
   let observedSessionId = options.resumeSessionId ?? "";
   try {
     await checkCodexAuth();
@@ -119,12 +138,12 @@ export async function runCodexAgent(
       resumeSessionId: options.resumeSessionId,
       additionalDirectories: options.additionalDirectories,
       analytics: (await loadCodexTelemetry(options.boxRoot)) === "on",
+      connectedApps: (await loadCodexConnectedApps(options.boxRoot)) === "on",
       loadProjectDocs: loadBoxContext,
       readOnly,
       turnTimeoutMs: CODEX_AGENT_TURN_TIMEOUT_MS,
     });
     const changedPaths = new Set<string>();
-    let toolCount = 0;
     const completed = await session.run({
       input: options.prompt,
       outputSchema: options.outputSchema,
@@ -145,10 +164,9 @@ export async function runCodexAgent(
         if (item.type === "file_change" && item.status === "completed") {
           for (const change of item.changes) changedPaths.add(change.path);
         }
-        if (normalizeCodexSdkToolItem(item) !== null) toolCount += 1;
+        if (normalizeCodexSdkToolItem(item) !== null) turnLimit.count();
         const rendered = renderCodexCommand(item);
         if (rendered !== "") options.onOutput?.(`${rendered}\n`);
-        if (toolCount > (options.maxTurns ?? 20)) controller.abort();
       },
     });
     observedSessionId = completed.sessionId;
@@ -195,6 +213,7 @@ export async function runCodexAgent(
     return await applyEngineUnavailability(
       resultFromCodexTurn({
         ...completed,
+        error: turnLimit.errorOf(completed),
         threadId: completed.sessionId,
         structuredOutput,
         hadAssistantActivity: activity.seen,

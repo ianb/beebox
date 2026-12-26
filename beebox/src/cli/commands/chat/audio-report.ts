@@ -61,12 +61,34 @@ export function buildRetranscriptionReport(opts: {
   };
 }
 
+const LETTERS = /\p{L}/gu;
+const LATIN_LETTERS = /\p{Script=Latin}/gu;
+/** A few words of another script can be a quoted name; a third of the letters is not. */
+const MOSTLY = 1 / 3;
+
+/** The share of a text's letters that are Latin, or null when it has none. */
+function latinShare(text: string): number | null {
+  const letters = text.match(LETTERS)?.length ?? 0;
+  return letters === 0 ? null : (text.match(LATIN_LETTERS)?.length ?? 0) / letters;
+}
+
+/**
+ * Whether one transcript is in Latin letters and the other is not. The two are of
+ * one recording, so one of them was decoded as a language nobody spoke. Which
+ * one cannot be told from here: a person may speak several languages.
+ */
+function scriptsDisagree(a: string, b: string): boolean {
+  const [first, second] = [latinShare(a), latinShare(b)];
+  return first !== null && second !== null && Math.abs(first - second) >= MOSTLY;
+}
+
 /**
  * The footer `bbx chat retranscribe` prints under the new text: what produced
  * it and the realtime transcript it replaces. `service` is the resolved name
  * from the result (the box default is never left unnamed); `language` is the
  * language the service detected, omitted when it reports none, so a reader
- * can see that a garbled result decoded the audio as another language.
+ * can see that a garbled result decoded the audio as another language. A
+ * `warning:` line comes first when the two transcripts are in different scripts.
  */
 export function retranscriptionFooter(opts: {
   service: string | undefined;
@@ -75,10 +97,13 @@ export function retranscriptionFooter(opts: {
   sidecarPath: string | null;
   recordedAt: string | null;
   realtimeTranscript: string | null;
+  newText: string;
 }): string[] {
   const language = opts.language.trim();
+  const garbled = opts.realtimeTranscript !== null && scriptsDisagree(opts.newText, opts.realtimeTranscript);
   return [
     "--",
+    ...(garbled ? ["warning: this text and the realtime transcript below are in different scripts, so one of them is garbled. Do not take this one as the correction without a check: run again with another --service, or ask the person."] : []),
     `service: ${opts.service ?? "(box default)"}`,
     ...(language === "" || language === "unknown" ? [] : [`language: ${language}`]),
     ...(opts.diarized ? ["diarized: true"] : []),

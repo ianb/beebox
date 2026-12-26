@@ -256,23 +256,19 @@ function runCommand(command: LintCommand): number {
 }
 
 /**
- * The eslint cache (`--cache-location` under node_modules/.cache/, gitignored
- * and per-worktree) is shared with the whole-tree scripts on purpose: a warm
- * cache from either run makes the other cheap. It keys on file content, so the
- * cross-file caveat above applies to it identically.
+ * The eslint cache is shared with the whole-tree scripts on purpose: a warm
+ * cache from either run makes the other cheap. `bin/eslint-cached.ts` starts a
+ * fresh one when any source file changes.
  */
 function eslintCommand(input: { cwd: string; cache: string; files: string[] }): LintCommand {
   return {
     label: `eslint ${input.files.length} file${input.files.length === 1 ? "" : "s"} in ${input.cwd}`,
     cwd: input.cwd,
     argv: [
-      "pnpm",
-      "exec",
-      "eslint",
-      "--cache",
-      "--cache-strategy",
-      "content",
-      "--cache-location",
+      "node",
+      "--import",
+      "tsx",
+      join(REPO_ROOT, "bin", "eslint-cached.ts"),
       input.cache,
       ...input.files,
     ],
@@ -286,7 +282,7 @@ function beeboxCommands(paths: string[]): LintCommand[] {
     commands.push(
       eslintCommand({
         cwd: "beebox",
-        cache: "node_modules/.cache/eslint/backend",
+        cache: "backend",
         files: backend,
       }),
     );
@@ -295,7 +291,7 @@ function beeboxCommands(paths: string[]): LintCommand[] {
     commands.push(
       eslintCommand({
         cwd: FRONTEND_DIR,
-        cache: "node_modules/.cache/eslint/frontend",
+        cache: "frontend",
         files: frontend,
       }),
     );

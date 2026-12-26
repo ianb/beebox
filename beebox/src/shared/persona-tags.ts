@@ -8,6 +8,7 @@
  * (notification body, `bbx session --dialogue-only`, call transcripts).
  */
 
+import { clearOfHidden, redactedRanges } from "./hidden-spans.js";
 import { parseAttrs } from "./parse-attrs.js";
 
 export type PersonaPart =
@@ -19,30 +20,6 @@ export type PersonaPart =
 const OPEN_SOURCE = "<persona(\\s(?:\"[^\"]*\"|[^>\"])*)?>";
 const CLOSE_SOURCE = "<\\/persona\\s*>";
 const SHELL = new RegExp(`${OPEN_SOURCE}|${CLOSE_SOURCE}`, "gi");
-
-// Markdoc `{% redacted %}…{% /redacted %}` renders as hidden-until-tap. An
-// unclosed open tag hides through the end of the text.
-const REDACTED_TAG = /{%\s*(\/?)\s*redacted\s*%}/gi;
-
-interface Range { start: number; end: number }
-
-/** Outermost hidden spans. Nested opens are counted, so a span ends at its own close. */
-function redactedRanges(text: string): Range[] {
-  const ranges: Range[] = [];
-  let depth = 0;
-  let start = 0;
-  for (const m of text.matchAll(REDACTED_TAG)) {
-    if (m[1] === "") {
-      if (depth === 0) start = m.index;
-      depth++;
-    } else if (depth > 0) {
-      depth--;
-      if (depth === 0) ranges.push({ start, end: m.index + m[0].length });
-    }
-  }
-  if (depth > 0) ranges.push({ start, end: text.length });
-  return ranges;
-}
 
 function unescapeAttr(value: string): string {
   return value.replace(/&quot;/g, "\"").replace(/&amp;/g, "&");
@@ -84,9 +61,7 @@ export function splitPersonaParts(text: string): PersonaPart[] {
     const innerEnd = closing === null ? text.length : closing.index;
     const spanEnd = closing === null ? text.length : closing.index + closing[0].length;
     const spanStart = m.index;
-    const safe = hidden.every((r) =>
-      (r.start >= innerStart && r.end <= innerEnd) || r.end <= spanStart || r.start >= spanEnd);
-    if (!safe) continue;
+    if (!clearOfHidden(hidden, { block: { start: spanStart, end: spanEnd }, inner: { start: innerStart, end: innerEnd } })) continue;
     pushPlain(text.slice(cursor, spanStart));
     const inner = text.slice(innerStart, innerEnd);
     if (inner.trim().length > 0) {

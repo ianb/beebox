@@ -70,3 +70,18 @@ Still present in the [A-lending walk](../../beebox/test/user-stories/journeys/A-
 Seen again in two walks, now through the go-to line. [A](../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-09.md) (row 37): "Go to Loans" replaced the conversation with a fresh, empty chat; the walker assumed the old one was "still somewhere". The building conversation has `contextDir: ""` (`.beebox/chat-session-history.json`), so the Loans place's own chat is a different conversation (`useOpenLandmarkChat`, landmark-arrival plan decision b). [B](../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-09.md) (row 59): switching place silently moved the walker to a different conversation and left them unsure which to ask from; answers were right from both. The priority may be stale given the repeat.
 
 Re-reviewed 2026-10-30: unchanged. The grouping is now at chat/router.ts byLandmark (~:190-240).
+
+## Question for the boxholder, 2026-12-26
+
+A place (a landmark, such as "Lent & Borrowed") lists only the chats that were started in
+it. A chat started at the top of the box that creates a place stays listed under "Box".
+Should a place's page also list the chat that created it?
+
+- **Yes:** the page shows that chat in its list, marked as started in Box. The chat stays
+  where it is, and "Go to" still opens the place's own chat. The box must record which chat
+  created each place, because its commits do not show that reliably today. Existing places
+  stay as they are. It is a new recorded field and one more row on the page.
+- **No:** a new place says "No chats here yet", and the person looks under Box for the
+  conversation that made it. Four walks have met this.
+
+Lean: yes. It answers the case seen in the walks and moves no transcript.

@@ -30,7 +30,8 @@ Any other uncommitted file was there before you started and is not yours: leave 
 
 /** What was uncommitted before an agent ran. */
 export interface CommitBaseline {
-  untracked: ReadonlySet<string>;
+  /** Untracked files, with a mark of each one's size and time: they can be large media, too much to read. */
+  untracked: ReadonlyMap<string, string | null>;
   /** Tracked files that differed from HEAD, with a hash of each one's content (null: deleted). */
   tracked: ReadonlyMap<string, string | null>;
 }
@@ -60,28 +61,42 @@ async function contentHash(file: string): Promise<string | null> {
   }
 }
 
+async function sizeAndTime(file: string): Promise<string | null> {
+  try {
+    const stat = await fs.lstat(file, { bigint: true });
+    return `${String(stat.mode)} ${String(stat.size)} ${String(stat.mtimeNs)}`;
+  } catch (e) {
+    if (errnoCode(e) === "ENOENT") return null;
+    throw e;
+  }
+}
+
 /** Record what is uncommitted before the agent runs, for `ensureAgentCommitted`. */
 export async function captureBaseline(boxRoot: string): Promise<CommitBaseline> {
   const changed = await changedFiles(boxRoot, ["."]);
-  const untracked = new Set((await getStatus(boxRoot)).untracked);
+  const untrackedNow = new Set((await getStatus(boxRoot)).untracked);
+  const untracked = new Map<string, string | null>();
   const tracked = new Map<string, string | null>();
   for (const file of changed) {
-    if (!untracked.has(file)) tracked.set(file, await contentHash(path.join(boxRoot, file)));
+    if (untrackedNow.has(file)) untracked.set(file, await sizeAndTime(path.join(boxRoot, file)));
+    else tracked.set(file, await contentHash(path.join(boxRoot, file)));
   }
   return { untracked, tracked };
 }
 
 /**
  * The uncommitted files that are the agent's: those not in the baseline, and
- * tracked ones whose content changed since. A file someone else was editing
- * and the agent edited too counts whole.
+ * those that changed since. A file someone else was editing and the agent
+ * edited too counts whole.
  */
-async function agentLeftovers(boxRoot: string, baseline: CommitBaseline): Promise<string[]> {
+export async function changedSince(boxRoot: string, baseline: CommitBaseline): Promise<string[]> {
   const left: string[] = [];
   for (const file of await changedFiles(boxRoot, ["."])) {
-    if (baseline.untracked.has(file)) continue;
-    const before = baseline.tracked.get(file);
-    if (before !== undefined && before === (await contentHash(path.join(boxRoot, file)))) continue;
+    const absolute = path.join(boxRoot, file);
+    const tracked = baseline.tracked.get(file);
+    if (tracked !== undefined && tracked === (await contentHash(absolute))) continue;
+    const untracked = baseline.untracked.get(file);
+    if (untracked !== undefined && untracked === (await sizeAndTime(absolute))) continue;
     left.push(file);
   }
   return left;
@@ -95,7 +110,7 @@ async function agentLeftovers(boxRoot: string, baseline: CommitBaseline): Promis
 export async function ensureAgentCommitted(options: EnsureCommittedOptions): Promise<void> {
   const { boxRoot, agent, baseline, fallbackMessage, fallbackTrailers, onOutput } = options;
 
-  const left = await agentLeftovers(boxRoot, baseline);
+  const left = await changedSince(boxRoot, baseline);
   if (left.length === 0) return;
 
   // Retry: resume the same session with a nudge to commit
@@ -106,7 +121,7 @@ export async function ensureAgentCommitted(options: EnsureCommittedOptions): Pro
     maxTurns: 5,
   });
 
-  if ((await agentLeftovers(boxRoot, baseline)).length === 0) {
+  if ((await changedSince(boxRoot, baseline)).length === 0) {
     onOutput?.("✓   Agent committed on retry\n");
     return;
   }
@@ -119,7 +134,7 @@ export async function ensureAgentCommitted(options: EnsureCommittedOptions): Pro
   // `withBoxGitLock` tells callers never to do.
   await withBoxGitLock(boxRoot, async () => {
     await stageAndCommitPaths(boxRoot, {
-      paths: await agentLeftovers(boxRoot, baseline),
+      paths: await changedSince(boxRoot, baseline),
       excludeOversized: true,
       message: fallbackMessage,
       trailers: { ...fallbackTrailers, Fallback: "true" },

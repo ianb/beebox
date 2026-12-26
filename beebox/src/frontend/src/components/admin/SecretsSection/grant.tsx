@@ -1,11 +1,8 @@
 /**
- * Grant an existing machine-level name to this box — the advanced case
- * (`plan:secret-entry-guidance`, Track 1): a grant is real machinery
- * (one store, many boxes), but for the box in front of the boxholder, pasting
- * a key and having it work (`SecretsSection-forms.tsx`'s `SecretValueForm`
- * with `grantBox` set) is the whole job. This form is what a second box
- * needs — borrowing a name already granted elsewhere — and it now lives
- * under a disclosure at the bottom of the "This box" tab.
+ * Grant an existing machine-level name to this box: one store, many boxes, so
+ * a second box borrows a key instead of getting a second copy of it. First in
+ * the "Add a key to this box" group (`view.tsx`). Also which names the machine
+ * already holds, for the warning in the add form (`forms.tsx`).
  */
 
 import { useState, type FormEvent } from "react";
@@ -27,12 +24,28 @@ function requestedHere(secret: MachineSecret | undefined, thisBox: string): Mach
 }
 
 /** The names another box holds that this box does not, filtered by shareability — shared
- *  by {@link GrantExistingForm} and the parent's decision whether to show the disclosure at all. */
+ *  by {@link GrantExistingForm} and the parent's decision whether to show the form at all. */
 export function grantableSecrets(machine: MachineView, grantedNames: string[]): MachineView["secrets"] {
   return machine.secrets.filter(
     (secret) =>
       !grantedNames.includes(secret.name) &&
       (secret.shareable !== false || secret.owningBox === machine.thisBox),
+  );
+}
+
+/**
+ * Names that already hold a value here but that this box has no grant for, with
+ * what the add form must say before it writes one of them: which boxes use it,
+ * and whether this box could be granted the stored value instead.
+ */
+export type HeldElsewhere = ReadonlyMap<string, { boxes: string[]; grantable: boolean }>;
+
+export function heldElsewhere(machine: MachineView, grantedNames: string[]): HeldElsewhere {
+  const grantable = new Set(grantableSecrets(machine, grantedNames).map((secret) => secret.name));
+  return new Map(
+    machine.secrets
+      .filter((secret) => secret.hasValue && !grantedNames.includes(secret.name))
+      .map((secret) => [secret.name, { boxes: Object.keys(secret.grants).toSorted(), grantable: grantable.has(secret.name) }]),
   );
 }
 

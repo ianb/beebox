@@ -16,7 +16,7 @@ differ in visible output or behavior. The boxholder asked to unify all five.
 This plan picks one rule per group and moves every caller onto it.
 
 **Issues addressed:** the five in frontmatter. Related, not closed by this
-plan: [browse-list-live-refresh-not-firing](../../../issues/bugs/2026-07-31-browse-list-live-refresh-not-firing.md)
+plan: [browse-list-live-refresh-not-firing](../../../issues/closed/bugs/2026-07-31-browse-list-live-refresh-not-firing.md)
 (Track 5 changes the code it names; see Failure modes). Searched the queue
 for "relative time", "formatBytes", "humanBytes", "display name", "storage
 key", "file-change": no other open duplicates.

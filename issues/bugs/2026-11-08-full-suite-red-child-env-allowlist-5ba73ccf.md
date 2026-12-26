@@ -111,3 +111,25 @@ stale") is wrong, and the landing in the title is not the cause.
 Not tried: `beebox/package.json` pins agent-browser 0.39.2, while `bin/browse`
 uses 0.41.0. Run this file about ten times on each version. If the newer one
 does not fail, the fix is the upgrade.
+
+## Note 2026-12-26, second pass
+
+Cause found: the display was asleep. A capture then gets no frame, and
+agent-browser's client gives up after 30 s with "os error 35".
+[The browse screenshot issue](../closed/bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md)
+has the mechanism.
+
+The test ledger was compared with the Mac's display log for 2026-12-19 to 12-26:
+
+| Display in the 40 minutes before the run ended | Passed | Failed |
+|---|---|---|
+| Off the whole time | 0 | 14 |
+| On the whole time | 4 | 0 |
+| Both | 10 | 4 |
+
+Load does not explain it: a run passed at a load average above 80. The
+agent-browser version does not either; 0.41.0 stalls the same way.
+
+The test now turns the display on and keeps it on while it runs, as `bin/tour`
+does. It passes with the display on. It has not yet run with the display asleep;
+the next nightly run settles that.

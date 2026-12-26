@@ -9,7 +9,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { parsesAsDatedEvent } from "./ics.js";
 import { listIcsFiles } from "./calendar-folders.js";
-import { filterByDateRange, parseIcsContent } from "./utils.js";
+import { filterByDateRange, localDate, parseIcsContent, type EventRange } from "./utils.js";
 
 export interface CardEvent {
   /**
@@ -25,12 +25,7 @@ export interface CardEvent {
   file: string;
 }
 
-/** The calendar date of a local midnight, as ical.js gives an all-day DTSTART. */
-function localDate(date: Date): string {
-  return `${String(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-export async function loadCardEvents(folder: string, range: { from: Date; to: Date }): Promise<{ events: CardEvent[]; unreadable: string[] }> {
+export async function loadCardEvents(folder: string, range: EventRange): Promise<{ events: CardEvent[]; unreadable: string[] }> {
   const unreadable: string[] = [];
   const events: Array<{ at: number; event: CardEvent }> = [];
   for (const file of await listIcsFiles(folder)) {

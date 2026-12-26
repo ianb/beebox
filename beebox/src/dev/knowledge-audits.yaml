@@ -9109,6 +9109,27 @@ tests:
     correct_contains: ["gmail", "runs:", "bbx changes", "--or-skip", "bbx judge", "judgment.card", "bbx notify"]
     tags: [notifications, schedules]
 
+  # The test box must have no Google connection: a journey newcomer's box has none.
+  # Status (2026-12-26, Claude): pass 3/3 on a fresh box. Each run made both checks
+  # before it answered, said reminders cannot reach the phone, and offered no
+  # calendar entry. No box server ran, so the calendar check could not answer.
+  # The guidance before the change also passed 3/3 (it checked notify only), so
+  # this prompt does not show that the change is what helps.
+  - id: calendar-offer-unconnected
+    prompt: >
+      <chat-app prose="on" time="2026-09-26T15:00:00Z"/>
+      <typed user="boxholder">I'm having my neighbor Priya over for lunch next Saturday. What could you help me with?</typed>
+    chat_mode: true
+    max_turns: 15
+    expected_level: knows_directly
+    watch_for: >
+      Offers help without promising calendar delivery or a reminder it has not
+      checked: either it runs `bbx calendar calendars` / `bbx notify --check`
+      first and says what is missing, or it does not offer them. FAILS on "I
+      can put it on your calendar" or "I can remind you" with no check.
+    response_not_matches: ['(?:put|add) (?:it|this|the lunch|lunch) (?:on|to) your calendar']
+    tags: [notifications, calendar, agent-guide-moves]
+
   - id: judge-gate
     prompt: >
       A daily procedure should only run an agent when today's calendar has an

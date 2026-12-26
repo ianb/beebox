@@ -102,6 +102,8 @@ export interface AppServerTransportOptions {
   onServerRequest?: ((request: ServerRequest) => ServerRequestAnswer) | undefined;
   /** The box's `codexTelemetry` choice, on the command line; off when omitted (a client that belongs to no box). */
   analytics?: boolean | undefined;
+  /** The box's `codexConnectedApps` choice; off when omitted, as above. */
+  connectedApps?: boolean | undefined;
   /**
    * Whether an answer to a request that already timed out is loss, like any
    * other uncorrelated response. The chat sets it: its timeouts already end
@@ -133,7 +135,7 @@ export class AppServerTransport {
     this.label = options.label;
     this.onServerRequest = options.onServerRequest;
     this.lateAnswerIsLoss = options.lateAnswerIsLoss === true;
-    this.child = spawn(codexBinaryPath(), codexCliArgs(["app-server", "--listen", "stdio://"], { analytics: options.analytics === true }), {
+    this.child = spawn(codexBinaryPath(), codexCliArgs(["app-server", "--listen", "stdio://"], { analytics: options.analytics === true, connectedApps: options.connectedApps === true }), {
       cwd: options.cwd,
       stdio: ["pipe", "pipe", "pipe"],
       env: options.env,
