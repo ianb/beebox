@@ -81,3 +81,48 @@ export function formatBriefing(params: Candidates & { previous: string; head: st
   }
   return `${lines.join("\n")}\n`;
 }
+
+/** Where every line that was ever in the list is kept, one file per month. */
+export const HISTORY_DIR = "beebox/docs/reports/agent-changes-history";
+/** How long an entry stays in the list; `doc-check` holds the same number. */
+export const WINDOW_DAYS = 30;
+
+const ENTRY = /^- (\d{4}-\d{2}-\d{2}) \([\da-f]{7,40}\): \S/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const entryDate = (line: string): string | undefined => ENTRY.exec(line)?.[1];
+
+/** The list without entries dated more than `days` before `today` (`YYYY-MM-DD`). */
+export function pruneOld(params: { text: string; today: string; days: number }): string {
+  const cutoff = new Date(Date.parse(`${params.today}T00:00:00.000Z`) - params.days * DAY_MS).toISOString().slice(0, 10);
+  return params.text
+    .split("\n")
+    .filter((line) => {
+      const date = entryDate(line);
+      return date === undefined || date >= cutoff;
+    })
+    .join("\n");
+}
+
+/**
+ * The month files that gain a line: each entry of `text` goes into the file of
+ * its month unless that file already holds the same line. Keys are `YYYY-MM`.
+ */
+export function addToHistory(params: { text: string; history: ReadonlyMap<string, string> }): Map<string, string> {
+  const added = new Map<string, string[]>();
+  for (const line of params.text.split("\n")) {
+    const month = entryDate(line)?.slice(0, 7);
+    if (month === undefined) continue;
+    const existing = (params.history.get(month) ?? "").split("\n");
+    const pending = added.get(month) ?? [];
+    if (existing.includes(line) || pending.includes(line)) continue;
+    added.set(month, [...pending, line]);
+  }
+  const changed = new Map<string, string>();
+  for (const [month, lines] of added) {
+    const kept = (params.history.get(month) ?? "").split("\n").filter((line) => entryDate(line) !== undefined);
+    const entries = [...lines, ...kept].toSorted((a, b) => (entryDate(b) ?? "").localeCompare(entryDate(a) ?? ""));
+    changed.set(month, [`# Changes for box agents, ${month}`, "", "Every line that was in `docs/box/agent-changes.md`, as written. Newest first.", "", ...entries, ""].join("\n"));
+  }
+  return changed;
+}
