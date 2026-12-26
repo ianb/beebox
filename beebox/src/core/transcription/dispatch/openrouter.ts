@@ -70,7 +70,8 @@ import type {
   WordTimestamp,
 } from "./core.js";
 import type { MaiHqService } from "./core.js";
-import { AUDIO_CONTENT_TYPES, type OpenAiHqService } from "./whisper.js";
+import { AUDIO_CONTENT_TYPES } from "../audio-content-type.js";
+import type { OpenAiHqService } from "./whisper.js";
 
 /**
  * OpenRouter answered, but not with a transcript. Permanent: a response
@@ -184,7 +185,7 @@ const AUDIO_FORMATS: ReadonlySet<string> = new Set(Object.keys(AUDIO_CONTENT_TYP
 
 /**
  * `memo.wav` → `wav`. An unrecognized or absent extension falls back to `webm`
- * — the same guess `getContentType` makes in `whisper.ts`, and the format the
+ * — the same guess `audioContentType` makes, and the format the
  * browser recorder actually produces.
  */
 export function audioFormatToken(filename: string): string {
