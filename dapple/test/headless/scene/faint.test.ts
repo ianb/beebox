@@ -15,6 +15,11 @@ test("a mark under 8% warns with its call, its strength and its line; one at 8% 
   assert.deepEqual(faintWarnings([{ call: "line", alpha: 0.01, line: "a.ts:3:5" }], state), [], "each line once per run");
 });
 
+test("a faint mark inside a clip says so, since the clip may be the cause", () => {
+  const [out] = faintWarnings([{ call: "line", alpha: 0.034, line: "a.ts:3:5", clipped: true }], faintState());
+  assert.match(out ?? "", /before shape or group fades\. The mark is inside a clip, which may show only its edge\. If the mark/);
+});
+
 test("a mark drawn in a symbol body names the symbol version, since a shared helper's line does not say which", () => {
   const [out] = faintWarnings([{ call: "line", alpha: 0.02, line: "tree.ts:9:5", symbol: 'symbol "wood-oak-2" [3]' }], faintState());
   assert.ok(out?.startsWith('faint mark (line in symbol "wood-oak-2" [3]): '), out);

@@ -51,7 +51,7 @@ export async function openOn(gpu: GPU, env: { colors: ColorParser; raster: MakeR
   const info = adapter.info;
   return {
     device,
-    atlasFormat: blendable ? "r32float" : "r16float",
+    atlasFormat: blendable ? "r32float" : "rgba16float",
     timestamps,
     colors: env.colors,
     raster: env.raster,

@@ -8,7 +8,9 @@ import type { RecorderNotes } from "./notes/record.js";
 import { inkBox } from "../bounds.js";
 import { CallSites } from "../call-site.js";
 import type { CallSite } from "../call-site.js";
-import type { Mat, ShapeNode } from "../nodes.js";
+import type { Style } from "../../core/tea.js";
+import { brushedEnds } from "./style.js";
+import type { Mat, ShapeNode, ShapeStyle } from "../nodes.js";
 import { OffCanvas } from "./off-canvas.js";
 import { TextChecks } from "./text-checks.js";
 import type { GlyphMissing } from "./text-checks.js";
@@ -30,6 +32,9 @@ export class Audit {
   /** Brushed marks whose strength the faint-mark check judges, with where the figure drew them. */
   readonly #marks = new WeakMap<ShapeNode, MarkSite>();
 
+  /** Brushes and line-end keys warned about this run: one style is often shared by many calls. */
+  readonly #ends = new Set<string>();
+
   constructor(canvas: { width: number; height: number }, o: { glyphMissing: GlyphMissing | undefined; fontKnown: ((family: string) => boolean) | undefined; warn: (once: string, a: { message: string; line: string | undefined }) => void }) {
     this.offCanvas = new OffCanvas(canvas);
     this.text = new TextChecks(o);
@@ -44,6 +49,16 @@ export class Audit {
   end(): void {
     this.offCanvas.end();
     this.text.end();
+  }
+
+  /** The warning for a brushed stroke given line ends or corners, which only a plain stroke has: once per run for each brush and set of keys. */
+  brushEnds(style: Style, at: { call: string; resolved: ShapeStyle }): string | undefined {
+    const found = brushedEnds(style, at.resolved);
+    if (found === undefined) return undefined;
+    const { keys, brush } = found;
+    if (this.#ends.has(`${brush} ${keys}`)) return undefined;
+    this.#ends.add(`${brush} ${keys}`);
+    return `${at.call}: a brushed stroke ignores ${keys}: the brush (${brush}) shapes its own ends and corners. Leave ${keys.includes("/") ? "them" : "it"} out, or leave out the brush for a plain stroke (docs/draw-styles.md#style)`;
   }
 
   /**

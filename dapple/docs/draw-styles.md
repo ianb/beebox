@@ -37,7 +37,7 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
 | `erase` | `true` removes pixels instead of adding them | `false` |
 | `strokeDasharray` | lengths on, off, on, … for a plain stroke (`[6, 4]`). All zeros draw solid. A brushed stroke cannot be dashed | solid |
 | `strokeDashoffset` | distance into the dash pattern at the start of each subpath, as SVG `stroke-dashoffset`. Increasing it moves the dashes backward along the path. Needs `strokeDasharray` | 0 |
-| `strokeLinecap`, `strokeLinejoin` | line ends and corners of a plain stroke, as SVG `stroke-linecap` and `stroke-linejoin` | `"butt"`, `"miter"` |
+| `strokeLinecap`, `strokeLinejoin` | line ends and corners of a plain stroke, as SVG `stroke-linecap` and `stroke-linejoin`. A brush shapes its own ends and corners: these and `strokeMiterlimit` do nothing on a brushed stroke, and headless runs warn | `"butt"`, `"miter"` |
 | `strokeMiterlimit` | how long a miter corner may grow, in stroke widths, before it is cut to a bevel, as SVG `stroke-miterlimit` | 4 |
 | `effects` | effects on this shape alone (see [effects.md](effects.md); your own WGSL per pixel: [Your own shader](effect-shader.md)) | none |
 | `material` | how the shape takes light inside a lit group (see [light.md](light.md)) | flat matte |

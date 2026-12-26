@@ -174,6 +174,8 @@ export class SceneRecorder extends PureHelpers implements DrawTools {
     const outline = captureGeom(call, args.geom);
     const geom = args.style.fillRule === undefined ? outline : withRule(outline, args.style.fillRule, `${call} fillRule`);
     const style = resolveStyle(args.style, { call, paper: DEFAULT_PAPER });
+    const ends = this.#audit?.brushEnds(args.style, { call, resolved: style });
+    if (ends !== undefined) this.#notes.warn(ends, ends);
     return this.#stamp({ kind: "shape", call, name: checkName(args.style.name, call), hitPad: checkHitPad(args.style.hitPad, call), geom, style }, call);
   }
   /** The frame's outputs, for a call that is not drawing: only while `draw` runs, and never in a symbol body. */

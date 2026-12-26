@@ -15,7 +15,7 @@
 // pool holds.
 
 /** The texture formats the renderer uses: layers, clip masks, the coverage atlas. */
-export type PoolFormat = "rgba8unorm" | "r8unorm" | "r32float" | "r16float";
+export type PoolFormat = "rgba8unorm" | "r8unorm" | "r32float" | "rgba16float";
 
 const ALL_USES = 0x10 | 0x04 | 0x01 | 0x02; // RENDER_ATTACHMENT | TEXTURE_BINDING | COPY_SRC | COPY_DST
 
@@ -24,7 +24,7 @@ const KEEP_FRAMES = 30;
 /** Bytes of textures unused in the last frame the pool keeps (a 1512×945 canvas's layer at pixel ratio 2 is 23 MB). */
 const IDLE_BYTES = 32 * 1024 * 1024;
 
-const texBytes = (...[t, key]: [GPUTexture, string]): number => t.width * t.height * (key.startsWith("rgba8") || key.startsWith("r32") ? 4 : key.startsWith("r16") ? 2 : 1);
+const texBytes = (...[t, key]: [GPUTexture, string]): number => t.width * t.height * (key.startsWith("r8") ? 1 : key.startsWith("rgba16") ? 8 : 4);
 
 const up64 = (n: number): number => Math.max(64, Math.ceil(n / 64) * 64);
 

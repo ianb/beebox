@@ -32,8 +32,8 @@ export type MakeRaster = (size: { width: number; height: number }) => RasterCtx;
 /** A device and what the renderer needs beside it. */
 export interface GpuHandle {
   readonly device: GPUDevice;
-  /** The coverage atlas format: r32float when the device can blend it, else r16float. */
-  readonly atlasFormat: "r32float" | "r16float";
+  /** The coverage atlas format: r32float when the device can blend it, else rgba16float (each area summed as four digits). */
+  readonly atlasFormat: "r32float" | "rgba16float";
   /** CSS colors, parsed as the runtime's 2D canvas parses them. */
   readonly colors: ColorParser;
   /** 2D contexts for the glyph atlas: the runtime's own text rasterizer. */

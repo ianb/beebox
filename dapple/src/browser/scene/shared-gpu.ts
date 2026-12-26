@@ -8,7 +8,7 @@ import { NoGpuAdapterError, NoWebGpuError } from "../../scene/errors.js";
 /** A figure's hold on the shared device; `release` is idempotent and drops its loss listener. */
 export interface GpuLease {
   readonly gpu: GpuHandle;
-  /** Call `listener` if the device is lost for any reason but its own destruction (one listener per lease; a later call replaces it). */
+  /** Call `listener` if the device is lost for any reason but its own destruction (one listener per lease; a later call replaces it). A device lost before the call is reported to `listener` right after it. */
   onLost(listener: (info: GPUDeviceLostInfo) => void): void;
   release(): void;
 }
@@ -23,6 +23,8 @@ interface Shared {
   users: number;
   /** Lost or destroyed: new leases open another device. */
   gone: boolean;
+  /** Set once the loss was reported to `listeners`: a listener added later hears it from `onLost`. */
+  lostInfo: GPUDeviceLostInfo | undefined;
   /** The live leases' loss listeners, removed when a lease ends so a torn-down figure is not kept reachable. */
   readonly listeners: Set<LostListener>;
 }
@@ -59,13 +61,14 @@ function open(): Shared {
     if (gpu === undefined) throw new NoGpuAdapterError({ browser: true });
     return gpu;
   });
-  const entry: Shared = { opening, users: 0, gone: false, listeners: new Set() };
+  const entry: Shared = { opening, users: 0, gone: false, lostInfo: undefined, listeners: new Set() };
   void opening.then(
     async (gpu) => {
       const info = await gpu.device.lost;
       const ours = entry.gone;
       entry.gone = true;
       if (ours) return;
+      entry.lostInfo = info;
       // Before the figures hear it, so the page turns shaders off even when no figure is listening.
       shaderLoss();
       console.warn(`dapple: the GPU device was lost (${info.reason}: ${info.message}); figures redraw when they next come into view (docs/embed-html.md#mountfigure)`);
@@ -100,8 +103,20 @@ export async function leaseGpu(): Promise<GpuLease> {
     gpu,
     onLost: (listener) => {
       if (mine !== undefined) entry.listeners.delete(mine);
-      mine = released ? undefined : listener;
-      if (mine !== undefined) entry.listeners.add(mine);
+      mine = undefined;
+      if (released) return;
+      // Each registration is its own function, so a late notice reaches only the last one, even for the same listener.
+      const own: LostListener = (i) => listener(i);
+      mine = own;
+      const info = entry.lostInfo;
+      if (info === undefined) {
+        entry.listeners.add(own);
+        return;
+      }
+      // The device was lost between this lease and this call. Later, not now: a surface listens from its constructor, before its host listens to it.
+      queueMicrotask(() => {
+        if (mine === own) own(info);
+      });
     },
     release: () => {
       if (released) return;

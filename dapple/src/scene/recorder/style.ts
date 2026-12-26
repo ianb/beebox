@@ -139,11 +139,21 @@ function copyDash(style: Style, call: string): readonly number[] | undefined {
   return [...strokeDasharray];
 }
 
+const ENDS = ["strokeLinecap", "strokeLinejoin", "strokeMiterlimit"] as const;
+
+/** The line-end and corner keys `style` sets on a stroke its brush draws, where they do nothing, and the brush by the name the figure gave it. */
+export function brushedEnds(style: Style, resolved: ShapeStyle): { keys: string; brush: string } | undefined {
+  const keys = ENDS.filter((k) => style[k] !== undefined).join("/");
+  if (resolved.brush === undefined || resolved.stroke === undefined || keys === "") return undefined;
+  const { brush } = style;
+  return { keys, brush: typeof brush === "string" ? brush : brush !== undefined && "preset" in brush ? brush.preset : resolved.brush.brush.kind };
+}
+
 /** A fading ink stroke is a union of round capsules: `strokeLinecap`, `strokeLinejoin` and `strokeMiterlimit` are refused on it. */
 function checkFadingInk(style: Style, at: { brush: BrushStroke | undefined; call: string }): void {
   const b = at.brush?.brush;
   if (b?.kind !== "ink" || !((b.opacityByPressure ?? 0) > 0)) return;
-  const given = (["strokeLinecap", "strokeLinejoin", "strokeMiterlimit"] as const).filter((k) => style[k] !== undefined);
+  const given = ENDS.filter((k) => style[k] !== undefined);
   if (given.length > 0) throw new SketchUsageError({ detail: `${at.call}: a fading ink stroke has round ends and corners; drop ${given.join("/")}` });
 }
 
