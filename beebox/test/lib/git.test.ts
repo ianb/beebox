@@ -9,7 +9,7 @@ import {
   initRepo, isRepo, getStatus, stageFiles, stageAll,
   commit, getLog, getLogPaginated, getDiff, getCommitDiff,
   hasCommits, getHead, clean, isNothingToCommitError,
-  stageAndCommitPaths,
+  stageAndCommitPaths, unstageFiles,
 } from "../../src/lib/git/core/operations.js";
 import { makeTmpBox } from "../helpers/test-helpers.js";
 import { rename } from "node:fs/promises";
@@ -456,4 +456,20 @@ index 0000000..6b295cc
 similarity index 100%
 rename from before.card
 rename to after.card`);
+
+  // Brackets in a folder name are not a pattern: the same file in `Bills1`
+  // stays out of the commit, and unstaging one leaves the other staged.
+
+  await box.write("Bills[1]/a.card", "one");
+  await box.write("Bills1/a.card", "one");
+  await box.commitAll("add bills");
+  await box.write("Bills[1]/a.card", "two");
+  await box.write("Bills1/a.card", "unfinished");
+  await stageAndCommitPaths(box.root, { paths: ["Bills[1]/a.card"], message: "File a bill" });
+  t.check(await getStatus(box.root), { staged: [], modified: ["Bills1/a.card"], untracked: [], clean: false });
+
+  await box.write("Bills[1]/a.card", "three");
+  await stageFiles(box.root, ["Bills[1]/a.card", "Bills1/a.card"]);
+  await unstageFiles(box.root, ["Bills[1]/a.card"]);
+  t.check((await getStatus(box.root)).staged, ["Bills1/a.card"]);
 });

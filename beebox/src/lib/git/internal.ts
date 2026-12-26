@@ -244,6 +244,16 @@ async function stagedBlobSizes(boxRoot: string, paths: string[]): Promise<Map<st
 }
 
 /**
+ * Paths as pathspecs that match only themselves. Git reads a bare path as a
+ * pattern: `Bills[1]/x.card` also matches `Bills1/x.card`. The prefix goes on
+ * each path, not as `--literal-pathspecs`, because Git hands that option on to
+ * the box's commit hooks.
+ */
+export function literalPathspecs(paths: string[]): string[] {
+  return paths.map((path) => `:(literal)${path}`);
+}
+
+/**
  * After a blind `add -A`, unstage any staged file whose object exceeds
  * MAX_AUTO_STAGE_BYTES; `paths` (boxRoot-relative) limits the check to them.
  * Best-effort: a failure in the size check must never break the commit, so it
@@ -252,7 +262,7 @@ async function stagedBlobSizes(boxRoot: string, paths: string[]): Promise<Map<st
 export async function unstageOversizedBlobs(boxRoot: string, paths?: string[]): Promise<void> {
   try {
     const git = boxGit(boxRoot);
-    const out = await git.raw(["diff", "--cached", "--name-only", "-z", "--", ...(paths ?? [])]);
+    const out = await git.raw(["diff", "--cached", "--name-only", "-z", "--", ...literalPathspecs(paths ?? [])]);
     const staged = out.split("\0").filter((p) => p.length > 0);
     const oversized: Array<{ path: string; bytes: number }> = [];
     for (const [path, bytes] of await stagedBlobSizes(boxRoot, staged)) {
@@ -263,9 +273,9 @@ export async function unstageOversizedBlobs(boxRoot: string, paths?: string[]): 
       // `restore --staged -- <path>` pathspec is interpreted relative to CWD
       // (`boxRoot`) — on a v2 box that's `content/`, so a bare repo-relative
       // path would resolve to `content/content/...` and match nothing, letting
-      // the oversized blob commit through. The `:/` magic prefix pins each
+      // the oversized blob commit through. The `top` magic word pins each
       // pathspec to the repo root, matching the diff's frame in both layouts.
-      await git.raw(["restore", "--staged", "--", ...oversized.map((o) => `:/${o.path}`)]);
+      await git.raw(["restore", "--staged", "--", ...oversized.map((o) => `:(top,literal)${o.path}`)]);
       const mb = (MAX_AUTO_STAGE_BYTES / (1024 * 1024)).toFixed(0);
       const list = oversized
         .map((o) => `${o.path} (${(o.bytes / (1024 * 1024)).toFixed(1)}MB)`)
