@@ -26,3 +26,16 @@ change, so build freshness and runtime freshness need separate signals.
 ## Audit 2026-10-22
 
 Part of the first option already exists: `beebox-clerk/build/auto-build.sh` rebuilds `dist/chrome-mv3/` when clerk sources land on `main` (commit `4d7b6088d`, run by `.husky/post-commit` and `.husky/post-merge`). It does not cover edits made in a worktree. The popup still shows no source revision or build identity.
+
+## Note 2026-12-26
+
+Still open, but smaller. `beebox-clerk/wxt.config.ts` puts the build date in the
+manifest (`version_name: "0.1 · built YYYY-MM-DD"`), so `chrome://extensions`
+shows the day the loaded copy was built, and `build/auto-build.sh` rebuilds when
+Clerk source lands on `main`. `BROWSE_CLERK=1 bin/browse` rebuilds its own test
+copy when the source is newer.
+
+What remains: Chrome keeps running the old copy until someone presses Reload.
+Nothing in Clerk says that a newer build exists or that a background build
+failed (the log is `beebox-clerk/.last-build.log`). The date also cannot tell
+two builds of one day apart.

@@ -58,11 +58,11 @@ export function watchPiValidation(session: AgentSession, cwd: string): PiValidat
     pending.delete(event.toolCallId);
     if (path === undefined || event.isError) return;
     changed.add(path);
-    const result = await validateHookPathsResult([path], session.sessionId);
+    const result = await validateHookPathsResult([path], { sessionId: session.sessionId });
     if (result.feedback !== null) await session.steer(steerText(path, { ...result, feedback: result.feedback }));
   });
   return {
-    settle: () => validateHookPathsResult([...changed], session.sessionId),
+    settle: () => validateHookPathsResult([...changed], { sessionId: session.sessionId }),
     dispose: unsubscribe,
   };
 }

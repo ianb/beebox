@@ -303,6 +303,24 @@ void test("A form setup with mismatched passwords redirects back with error=mism
   );
 });
 
+// ## The login page mentions the setup link only when startup printed one
+//
+// `maybeArmFirstRunSetup` prints no link when an owner is configured
+// (`BBX_OWNER_EMAIL`, an owner who signs in with Google), and the page used to
+// send that owner to look for it.
+void test("The login page mentions the setup link only when startup printed one", async (t) => {
+  t.teardown(() => { delete process.env.BBX_OWNER_EMAIL; });
+  await resetAuth();
+  const setupOffered = async () => {
+    const methods = await server.server.inject({ method: "GET", url: "/auth/methods" });
+    const page = await server.server.inject({ method: "GET", url: "/auth/login" });
+    return { methods: methods.json<{ setupRequired: boolean }>().setupRequired, page: page.payload.includes("Run the first-run setup") };
+  };
+  t.check(await setupOffered(), { methods: true, page: true });
+  process.env.BBX_OWNER_EMAIL = "owner@example.com";
+  t.check(await setupOffered(), { methods: false, page: false });
+});
+
 // ## A decoy content-type whose essence is JSON takes the JSON path (no form double-read)
 //
 // `isFormRequest` compares the exact MIME essence, not a substring — so

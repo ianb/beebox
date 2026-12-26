@@ -67,6 +67,16 @@ export function clearSetupToken(): void {
 }
 
 /**
+ * Whether this server waits for its first owner: no owner is configured or
+ * stored, and the credential store was never created. The setup link is printed
+ * only then, so the login page asks this too before it mentions the link.
+ * Throws `AuthStoreUnavailableError` when the store cannot be read.
+ */
+export function firstRunSetupOpen(): boolean {
+  return getOwnerEmail() === null && !isLocalAuthStoreInitialized();
+}
+
+/**
  * At listen time, when auth is required AND the server has no owner at all, arm
  * a setup token and print the claim link. No-op in open access (there's no
  * wall), once a local user exists, or when an owner is already established some
@@ -83,12 +93,9 @@ export function clearSetupToken(): void {
  */
 export function maybeArmFirstRunSetup({ publicUrl, openAccess }: { publicUrl: string; openAccess: boolean }): void {
   if (openAccess) return;
-  // An owner already exists (env override or a local owner account) — there is
-  // nothing to claim, so no token and no link.
-  if (getOwnerEmail() !== null) return;
-  let storeInitialized: boolean;
+  let open: boolean;
   try {
-    storeInitialized = isLocalAuthStoreInitialized();
+    open = firstRunSetupOpen();
   } catch (e) {
     if (e instanceof AuthStoreUnavailableError) {
       console.error("[auth] cannot check for first-run setup — credential store unavailable:", e);
@@ -96,7 +103,7 @@ export function maybeArmFirstRunSetup({ publicUrl, openAccess }: { publicUrl: st
     }
     throw e;
   }
-  if (storeInitialized) return;
+  if (!open) return;
   const token = armSetupToken({ now: Date.now() });
   console.log(`First-run setup: ${publicUrl}/auth/setup?token=${token}`);
 }

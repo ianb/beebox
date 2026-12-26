@@ -113,6 +113,7 @@ void test("Full ordered delete", async (t) => {
   const review = emptyReviewState();
   review.sessions[sessionId] = emptySessionState();
   await saveReviewState(box.root, review);
+  await box.write(`.beebox/activity-cursor/${sessionId}.json`, "{}\n");
   box.commitAll("seed chat");
 
   scheduleManager.addSchedule({
@@ -144,6 +145,7 @@ void test("Full ordered delete", async (t) => {
       active: await getMostActive(box.root),
       review: Object.keys((await loadReviewState(box.root)).sessions),
       schedules: scheduleManager.getActive().length,
+      activityCursor: await missing(join(box.root, `.beebox/activity-cursor/${sessionId}.json`)),
       card: await missing(join(box.root, fx.cardPath)),
       trash: await box.list("_bookkeeping/trash"),
     },
@@ -154,6 +156,7 @@ void test("Full ordered delete", async (t) => {
     active: null,
     review: [],
     schedules: 0,
+    activityCursor: true,
     card: true,
     trash: "_bookkeeping/trash/.gitkeep",
   },
@@ -220,6 +223,7 @@ void test("If the git commit fails after permanent storage deletion, a fresh reg
   });
   const fx = await chatFixture({ digit: "4", git: true, transcript: true, history: {} });
   const { box, sessionId, projectDir, registry, scheduleManager } = fx;
+  await box.write(`.beebox/activity-cursor/${sessionId}.json`, "{}\n");
   await box.commitAll("seed retry chat");
   const errors = loggedErrors(t);
   const first = await deleteChatSession({
@@ -234,7 +238,7 @@ void test("If the git commit fails after permanent storage deletion, a fresh reg
   registry.shutdown();
   const restartedRegistry = new ChatSessionRegistry(box.root, { backend: createFakeChatBackend() });
   const second = await deleteChatSession({ boxRoot: box.root, sessionId, runtime: { registry: restartedRegistry, scheduleManager } });
-  t.check({ first, second, cardGone: await missing(join(box.root, fx.cardPath)), latest: await import("simple-git").then(async ({ simpleGit }) => (await simpleGit(box.root).log()).latest?.message), trash: await box.list("_bookkeeping/trash") }, {
+  t.check({ first, second, cursorGone: await missing(join(box.root, `.beebox/activity-cursor/${sessionId}.json`)), cardGone: await missing(join(box.root, fx.cardPath)), latest: await import("simple-git").then(async ({ simpleGit }) => (await simpleGit(box.root).log()).latest?.message), trash: await box.list("_bookkeeping/trash") }, {
     first: {
       status: "cleanup-required",
       sessionId: "44444444-4444-4444-8444-444444444444",
@@ -246,6 +250,7 @@ void test("If the git commit fails after permanent storage deletion, a fresh reg
       sessionId: "44444444-4444-4444-8444-444444444444",
       schedulesCancelled: 0,
     },
+    cursorGone: true,
     cardGone: true,
     latest: "Delete chat conversation",
     trash: "_bookkeeping/trash/.gitkeep",

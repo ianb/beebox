@@ -2,25 +2,16 @@
  * Google Calendar ICS transformation — pure conversion between Google Calendar
  * API event objects and .ics file content. No API calls, no filesystem.
  * Recurring events are stored as compact masters with RRULEs; VTIMEZONE
- * components are built from the IANA name via the Intl API (current-year only).
+ * components come from `vtimezone.ts`.
  */
 
 // eslint-disable-next-line import-x/no-rename-default
 import ICAL from "ical.js";
 import { type CalendarEvent } from "../../services/google-calendar/core.js";
 import { asIcalTime } from "./utils.js";
+import { generateVtimezone, wallTimeIn } from "./vtimezone.js";
 
 export type GoogleCalendarEvent = CalendarEvent;
-
-/** Wall-clock time of `instant` in the IANA zone `timeZone`, as "2026-04-01T14:00:00". */
-function wallTimeIn(instant: Date, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", second: "2-digit",
-  }).formatToParts(instant);
-  const get = (type: Intl.DateTimeFormatPartTypes): string => parts.find((p) => p.type === type)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}:${get("second")}`;
-}
 
 /**
  * Wall-clock time in `timeZone` for an RFC 3339 dateTime such as
@@ -36,138 +27,6 @@ function wallTimeForDateTime(dateTime: string, timeZone: string): string | null 
   return match[2] ? wallTimeIn(new Date(dateTime), timeZone) : match[1];
 }
 
-/** Offset in minutes between a date's wall-clock time in tzid and UTC. */
-function getOffsetMinutes(date: Date, tzid: string): number {
-  const utcParts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "UTC",
-    year: "numeric", month: "numeric", day: "numeric",
-    hour: "numeric", minute: "numeric", hour12: false,
-  }).formatToParts(date);
-  const tzParts = new Intl.DateTimeFormat("en-US", {
-    timeZone: tzid,
-    year: "numeric", month: "numeric", day: "numeric",
-    hour: "numeric", minute: "numeric", hour12: false,
-  }).formatToParts(date);
-
-  function toMinutes(parts: Intl.DateTimeFormatPart[]): number {
-    const get = (type: string) => parseInt(parts.find((p) => p.type === type)?.value || "0", 10);
-    return ((get("year") * 365 + get("month") * 31 + get("day")) * 24 + get("hour")) * 60 + get("minute");
-  }
-  return toMinutes(tzParts) - toMinutes(utcParts);
-}
-
-/**
- * ical.js's utc-offset property type expects input in the colon-separated
- * form "+HH:MM" (it strips the colon on serialization via slice(0,3)+slice(4,6)).
- * Passing "+HHMM" without the colon produces a truncated "+HH0" in the .ics output.
- */
-function formatOffset(minutes: number): string {
-  const sign = minutes >= 0 ? "+" : "-";
-  const abs = Math.abs(minutes);
-  const h = String(Math.floor(abs / 60)).padStart(2, "0");
-  const m = String(abs % 60).padStart(2, "0");
-  return `${sign}${h}:${m}`;
-}
-
-/** Build a no-DST VTIMEZONE with a single STANDARD component. */
-function addStandardOnly(vtimezone: ICAL.Component, opts: { offset: number; name: string }): void {
-  const { offset, name } = opts;
-  const standard = new ICAL.Component("standard");
-  standard.updatePropertyWithValue("dtstart", ICAL.Time.fromDateTimeString("1970-01-01T00:00:00"));
-  standard.updatePropertyWithValue("tzoffsetfrom", formatOffset(offset));
-  standard.updatePropertyWithValue("tzoffsetto", formatOffset(offset));
-  standard.updatePropertyWithValue("tzname", name);
-  vtimezone.addSubcomponent(standard);
-}
-
-/** Build STANDARD + DAYLIGHT subcomponents for a DST-observing zone. */
-function addDstComponents(
-  vtimezone: ICAL.Component,
-  opts: { janOffset: number; julOffset: number; janName: string; julName: string },
-): void {
-  const { janOffset, julOffset, janName, julName } = opts;
-  const stdOffset = Math.min(janOffset, julOffset);
-  const dstOffset = Math.max(janOffset, julOffset);
-  const stdName = janOffset < julOffset ? janName : julName;
-  const dstName = janOffset < julOffset ? julName : janName;
-
-  // Northern hemisphere: standard starts in Nov, daylight in Mar. Southern: reversed.
-  const northernHemisphere = julOffset > janOffset;
-
-  const standard = new ICAL.Component("standard");
-  standard.updatePropertyWithValue("dtstart",
-    ICAL.Time.fromDateTimeString(northernHemisphere ? "1970-11-01T02:00:00" : "1970-04-01T03:00:00"));
-  standard.updatePropertyWithValue("rrule", ICAL.Recur.fromString(
-    northernHemisphere ? "FREQ=YEARLY;BYMONTH=11;BYDAY=1SU" : "FREQ=YEARLY;BYMONTH=4;BYDAY=1SU"));
-  standard.updatePropertyWithValue("tzoffsetfrom", formatOffset(dstOffset));
-  standard.updatePropertyWithValue("tzoffsetto", formatOffset(stdOffset));
-  standard.updatePropertyWithValue("tzname", stdName);
-  vtimezone.addSubcomponent(standard);
-
-  const daylight = new ICAL.Component("daylight");
-  daylight.updatePropertyWithValue("dtstart",
-    ICAL.Time.fromDateTimeString(northernHemisphere ? "1970-03-08T02:00:00" : "1970-10-04T02:00:00"));
-  daylight.updatePropertyWithValue("rrule", ICAL.Recur.fromString(
-    northernHemisphere ? "FREQ=YEARLY;BYMONTH=3;BYDAY=2SU" : "FREQ=YEARLY;BYMONTH=10;BYDAY=1SU"));
-  daylight.updatePropertyWithValue("tzoffsetfrom", formatOffset(stdOffset));
-  daylight.updatePropertyWithValue("tzoffsetto", formatOffset(dstOffset));
-  daylight.updatePropertyWithValue("tzname", dstName);
-  vtimezone.addSubcomponent(daylight);
-}
-
-/**
- * Generate a VTIMEZONE component for an IANA timezone name.
- * Uses Intl API to determine current-year offsets for STANDARD and DAYLIGHT.
- *
- * Note: ICAL.Time.fromDateTimeString requires ISO 8601 "extended" format
- * (YYYY-MM-DDTHH:MM:SS, 19+ chars) — it rejects the iCal "basic" format
- * (YYYYMMDDTHHMMSS). The serialized output in the .ics file still uses the
- * basic format per RFC 5545; only the parser input needs the separators.
- */
-function generateVtimezone(tzid: string): ICAL.Component {
-  const vtimezone = new ICAL.Component("vtimezone");
-  vtimezone.updatePropertyWithValue("tzid", tzid);
-
-  // Sample offsets at mid-January (standard) and mid-July (daylight) of current year
-  const year = new Date().getFullYear();
-  const jan = new Date(year, 0, 15, 12, 0, 0);
-  const jul = new Date(year, 6, 15, 12, 0, 0);
-
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    timeZone: tzid,
-    timeZoneName: "shortOffset",
-    hour: "numeric",
-  });
-
-  function getTzName(date: Date): string {
-    const parts = fmt.formatToParts(date);
-    const tzPart = parts.find((p) => p.type === "timeZoneName");
-    return tzPart?.value || tzid;
-  }
-
-  const janOffset = getOffsetMinutes(jan, tzid);
-  const julOffset = getOffsetMinutes(jul, tzid);
-  const janName = getTzName(jan);
-  const julName = getTzName(jul);
-
-  if (janOffset === julOffset) {
-    addStandardOnly(vtimezone, { offset: janOffset, name: janName });
-  } else {
-    addDstComponents(vtimezone, { janOffset, julOffset, janName, julName });
-  }
-
-  return vtimezone;
-}
-
-/**
- * Serialized VTIMEZONE block for an IANA timezone name — for embedding in
- * generated .ics examples (e.g. the box calendar skill), so an agent can copy
- * a correct block for the box's own zone instead of hand-writing DST rules.
- */
-export function vtimezoneBlock(tzid: string): string {
-  return generateVtimezone(tzid).toString();
-}
-
 /**
  * Set a datetime property with timezone on a VEVENT component: the wall time
  * of the dateTime's instant in `timeZone`, labeled with that TZID.
@@ -180,7 +39,7 @@ function setDateTimeWithTz(
   const wallTime = timeZone ? wallTimeForDateTime(dateTime, timeZone) : null;
   if (wallTime && timeZone) {
     // ISO 8601 extended form: fromDateTimeString rejects iCal basic format;
-    // see note in generateVtimezone above.
+    // see the note on addObservance in vtimezone.ts.
     const dt = ICAL.Time.fromDateTimeString(wallTime);
     const prop = vevent.updatePropertyWithValue(propName, dt);
     prop.setParameter("tzid", timeZone);

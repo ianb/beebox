@@ -39,15 +39,14 @@ queries).
 
 ## After the next iOS freeze
 
-The temporary field probe is committed as `225de6982` in `admin-hang-probe`;
-it is **not deployed yet**. Once it lands, the boxholder should load a fresh
-bundle, reproduce the freeze as usual, reopen the **same box** after the freeze,
-and tell the investigating agent. The agent should then read that box's log.
+The temporary field probe landed on `main` on 2026-09-25 (`c460478f5`). The
+next step is the boxholder's: after a freeze, reopen the **same box** and tell
+the investigating agent. The agent should then read that box's log.
 From the monorepo root, replacing `BOX_NAME` with the affected box's server
 directory name:
 
 ```bash
-beebox/deploy/prod-ssh "grep -F '[admin-hang-probe]' /home/beebox/boxes/BOX_NAME/.beebox/client-debug.log | tail -20"
+beebox/deploy/prod-ssh "grep -F '[admin-hang-probe]' /var/lib/beebox/BOX_NAME/box/.beebox/client-debug.log | tail -20"
 ```
 
 For a reproduction in this worktree's isolated local `test1` box instead:
@@ -88,6 +87,5 @@ send its own report, so the probe must either catch the loop before it locks
 up, or report from somewhere the main thread does not own (a Web Worker
 watchdog, or a breadcrumb that the next page load sends).
 
-Re-reviewed 2026-10-30: the field probe merged to main on 2026-09-25, so the 'not deployed yet' text is stale. No probe report in the local test box log.
-
-Out of date in the body above: Change 'The temporary field probe is committed as 225de6982 ... not deployed yet' to say it merged in 62c8ff444 and is live; the next step is the boxholder's next freeze plus the log grep.
+Checked 2026-12-26: the probe is still in the code, and no local test box log
+holds a report. The production logs were not read.

@@ -42,5 +42,5 @@ check.
 fallback does, unless the notice is clear. A version kept in memory is gone after
 a restart, which is when the person would see a change they did not make.
 
-Related: [views written from the shell skip a check](2026-11-23-view-body-text-check-skipped-for-shell-written-views.md).
+Related: [views written from the shell skip a check](../closed/bugs/2026-11-23-view-body-text-check-skipped-for-shell-written-views.md).
 Source: [Pi Roam comparison](../../research/pi-roam/comparison.md), item 3.

@@ -47,11 +47,13 @@ Directions:
   files change only when its owning card's directory is touched by the same
   write; a watch on the parent plus a targeted stat of the scope on each
   event covers the chat case without a watch per scope.
-- Either way, the ceiling breach should be visible in `bbx health` /
-  Admin, not only a stderr line.
 
-**2026-10-06:** the file watcher no longer watches `node_modules/` directories at any depth, so a project's dependency tree no longer counts toward the ceiling.
+Done since filing:
 
-Re-reviewed 2026-10-30: the ceiling and per-scope watches remain. Since filing, the archive is excluded (be5ef4164) and a box-watch-limit health check reports the breach (db57ccf95), which covers the third direction.
+- 2026-10-06: `node_modules/` directories are not watched at any depth.
+- 2026-10-27: the archive is not watched (`16c732e1b`).
+- The breach shows in `bbx health` and Admin
+  (`src/webapp/trpc/routers/health/checks/watch-limit.ts`).
 
-Out of date in the body above: Mark the 'visible in bbx health / Admin' direction done (db57ccf95, box-watch-limit check) and add the 2026-10-27 archive exclusion; the remaining directions are recursive fs.watch on macOS or parent-watching attach scopes.
+Checked 2026-12-26: `MAX_WATCHED_DIRS` is still 1,024, and each `.attach` scope
+outside the archive still costs one watch. The two directions above remain.

@@ -19,6 +19,7 @@ import { loadHistoryEntries, type SessionHistoryEntry } from "./session/history.
 import { localOrigin, type LocalOrigin } from "./session/origin.js";
 import { withCardLock } from "../../lib/card-lock.js";
 import { loadAgentEngine, type AgentEngine } from "../box/config.js";
+import { boxLocalDay } from "../box/local-day.js";
 import { extractSnippet } from "../../cli/lib/session-text.js";
 import { errnoCode } from "../../shared/error-guards.js";
 import { SESSION_STORES } from "./session/native-store.js";
@@ -38,9 +39,9 @@ import { parseFrontmatterObject } from "../../cards/frontmatter.js";
 /** Keep husk titles bookmark-sized, not transcript-sized. */
 const TITLE_MAX_LEN = 80;
 
-/** `2026-07-02_59fc20dd.chat.card` — date names the file, the suffix is a lookup hint. */
-function huskFileName(sessionId: string, date: Date): string {
-  return `${date.toISOString().slice(0, 10)}_${shortId(sessionId)}.chat.card`;
+/** `2026-07-02_59fc20dd.chat.card` — the day names the file, the suffix is a lookup hint. */
+function huskFileName(sessionId: string, day: string): string {
+  return `${day}_${shortId(sessionId)}.chat.card`;
 }
 
 /**
@@ -83,8 +84,8 @@ async function readFirstMessage(boxRoot: string, sessionId: string): Promise<str
  * Idempotent on the `session` field, not on the filename: a husk renamed to
  * something without the `_<shortid>` suffix is still found, so resuming a
  * renamed chat doesn't mint a second card pointing at the same session
- * (`plan:chat-session-identity`, Track 1). `date` names the file
- * (defaults to now; backfill passes the transcript mtime so old husks sort by
+ * (`plan:chat-session-identity`, Track 1). `date`, as a day in the box's
+ * timezone, names the file (defaults to now; backfill passes the transcript mtime so old husks sort by
  * when the chat happened).
  */
 export async function ensureChatHusk(boxRoot: string, opts: { sessionId: string; contextDir?: string; engine?: AgentEngine; date?: Date }): Promise<string> {
@@ -100,7 +101,7 @@ export async function ensureChatHusk(boxRoot: string, opts: { sessionId: string;
   // Same fallback as `appendHistory` (`session/history.ts`), not a second
   // default: an engine the caller didn't name is whatever the box runs now.
   const engine = opts.engine ?? await loadAgentEngine(boxRoot);
-  const relPath = `${CHAT_HUSK_DIR}/${huskFileName(opts.sessionId, opts.date ?? new Date())}`;
+  const relPath = `${CHAT_HUSK_DIR}/${huskFileName(opts.sessionId, await boxLocalDay(boxRoot, opts.date ?? new Date()))}`;
   const absPath = path.join(boxRoot, relPath);
   await fs.mkdir(path.dirname(absPath), { recursive: true });
   const content = createChatHuskTemplate({

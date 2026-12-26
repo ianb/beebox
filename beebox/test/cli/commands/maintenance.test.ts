@@ -168,3 +168,41 @@ void test("line 124", async (t) => {
   delete process.env.GIT_DIR;
   t.check(await boxMaintenanceStatus(box.root), null);
 });
+
+// # A hub that restarts during verification does not fail the deploy
+//
+// On 2026-12-25 the server's package upgrade restarted the hub while a deploy
+// verified its boxes, and each box checked in those seconds failed on
+// `fetch failed`. Here the hub drops its first connection and answers the next.
+void test("a dropped hub connection is tried again", async (t) => {
+  const previousKey = process.env.BBX_DIAG_API_KEY;
+  const configPath = defaultHubConfigPath();
+  const box = await makeTmpBox({ git: true });
+  let requests = 0;
+  const hub = createServer((request, response) => {
+    requests += 1;
+    if (requests === 1) { request.socket.destroy(); return; }
+    response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ status: "ok", slug: "one" }));
+  });
+  t.teardown(async () => {
+    await new Promise<void>((resolve) => hub.close(() => resolve()));
+    await rm(configPath, { force: true });
+    if (previousKey === undefined) delete process.env.BBX_DIAG_API_KEY;
+    else process.env.BBX_DIAG_API_KEY = previousKey;
+    await box.cleanup();
+  });
+  await box.write("input.txt", "draft");
+  box.commitAll("initial");
+  process.env.BBX_DIAG_API_KEY = "fixture-diag";
+  await mkdir(dirname(configPath), { recursive: true });
+  await writeFile(configPath, JSON.stringify({ boxes: { one: { path: box.root } } }));
+  hub.listen(0, "127.0.0.1");
+  await once(hub, "listening");
+  const address = hub.address();
+  assert.ok(address && typeof address !== "string");
+
+  const run = await maintain([box.root], { script: readyScript, verifyHub: `http://127.0.0.1:${address.port}` });
+  t.check({ code: run.code, requests }, { code: 0, requests: 2 });
+  await t.checkText(run.stderr, snapshotLines([await realpath(box.root)]));
+  t.check(await boxMaintenanceStatus(box.root), null);
+});

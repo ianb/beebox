@@ -8,6 +8,7 @@ import { MaterialContext } from "../../ui/material";
 import { Pre } from "../../ui/Pre";
 import type { SessionEntry } from "../../../api";
 import { hasAssistantSpeech, parseAllSpeechTags, splitSpeechParts, type SpeechSegment } from "../../../lib/audio/speech-parsing/parse";
+import { countSpeech } from "../../../lib/audio/hidden-speech";
 import { SpeechMenu } from "../SpeechMenu";
 import { SpeechChunk } from "../SpeechChunk";
 import { PersonaSpan } from "../PersonaSpan";
@@ -16,7 +17,7 @@ import { splitCalloutParts, type CalloutPart } from "../../../lib/structured-out
 import { CalloutBlock } from "../CalloutBlock";
 import { ActivityGroup } from "./activity-rendering";
 import { MarkdownContent, type OnZoomView } from "../markdown-rendering";
-import { countSpeech, type SelfNoteInfo } from "../message-parsing";
+import type { SelfNoteInfo } from "../message-parsing";
 import { groupIntoParts } from "../assistant-parts";
 import { CardOpenedRow } from "./CardOpenedRow";
 import type { SpeechSegmentState } from "../../../machines/speech-segment-states";
@@ -114,8 +115,8 @@ function AssistantSpeechText({ text, indexOffset, ...rest }: SpeechRunProps) {
 /**
  * One text group, with its callouts in the place the agent wrote them. Prose
  * between them renders through AssistantSpeechText; each prose part's speech
- * offset continues from the parts before it. With prose hidden, only the
- * callouts render.
+ * offset continues from the parts before it, counting speech inside a callout
+ * as playback does. With prose hidden, only the callouts render.
  */
 function AssistantTextGroup({
   text,
@@ -137,7 +138,7 @@ function AssistantTextGroup({
     let offset = indexOffset;
     for (const part of splitCalloutParts(text)) {
       out.push({ part, offset });
-      if (part.type === "text") offset += countSpeech(part.text);
+      offset += countSpeech(part.type === "text" ? part.text : part.callout.body);
     }
     return out;
   }, [text, indexOffset]);

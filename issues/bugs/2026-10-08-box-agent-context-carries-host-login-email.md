@@ -29,9 +29,10 @@ configuration. The SDK types expose no option for it.
 ## Open question
 
 Whether to ask for an SDK option, run box sessions under a login without a
-personal address, or accept it. Production uses a subscription login
-(`beebox/docs/server/configuration.md`), so its box agents likely see that
-account's address; the production host was not inspected.
+personal address, or accept it. On the development machine, box agents use the
+host's login and see its address. Production gives each box a long-lived token
+instead (`beebox/src/core/claude-oauth-token.ts`), which may carry no address;
+no production transcript was checked.
 
 ## Re-encounter 2026-10-09 (journey walks)
 
@@ -43,4 +44,6 @@ Still present in six of seven walks: `userEmail` is in `session_context` of the 
 
 Re-reviewed 2026-10-30: Production now runs each box as its own user with a setup-token in CLAUDE_CODE_OAUTH_TOKEN (beebox/src/core/claude-oauth-token.ts), so the email may no longer reach production box agents; local dev boxes still use the host login file. Not yet checked on a production transcript.
 
-Out of date in the body above: Update the 'Open question' paragraph: production no longer uses a shared subscription login but a per-box setup-token; record whether a production box transcript still carries userEmail, and narrow the issue to local/dev hosts if it does not.
+## Note 2026-12-26
+
+Still true on the development machine: all 54 box transcripts written since 2026-12-18 contain the line. To settle production, search one recent transcript under `/var/lib/beebox/<slug>/.claude/projects/` for "email address is". If it is absent, this issue covers development machines only.

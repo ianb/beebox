@@ -248,8 +248,10 @@ export function ScheduleOverview({ schedules, recentTicks, loading, error }: Sch
 
   const skippedCount = quietTickCount(recentTicks);
 
+  // No aria-label here: the Table is already a region named by this heading,
+  // and a second one with the same name fails axe landmark-unique.
   return (
-    <Card as="section" aria-label="Schedules" shadow border="none">
+    <Card as="section" shadow border="none">
       <h2 id={headingId} className="text-sm font-semibold text-warm-700 mb-3">Schedules</h2>
 
       <ScheduleTable schedules={schedules} labelledBy={headingId} />

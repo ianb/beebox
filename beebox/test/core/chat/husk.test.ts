@@ -36,6 +36,18 @@ const stamped = (husk: { path: string | ReturnType<typeof str>; session: string;
 /** A husk path named for today (the reconcile pass dates the file by the clock). */
 const today = (short: string) => str`_content/chat/web/${any(String).matches(/^\d{4}-\d{2}-\d{2}$/)}_${short}.chat.card`;
 
+// ## the file name carries the box's day
+//
+// 02:30 UTC on March 10 is the evening of March 9 in Chicago; an evening chat
+// used to be filed under the next day.
+void test("a husk is named for the day in the box's timezone", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  await box.write("_config/box.json", JSON.stringify({ timezone: "America/Chicago" }));
+  const path = await ensureChatHusk(box.root, { sessionId: "7a1b2c3d-fe6d-45cb-8f37-f1508a5a0869", date: new Date("2026-03-10T02:30:00Z") });
+  t.check(path, "_content/chat/web/2026-03-09_7a1b2c3d.chat.card");
+});
+
 // ## ensure creates the husk, named by date + short session id
 //
 // The `session` field carries the association; there is no activity state

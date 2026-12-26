@@ -279,5 +279,10 @@ export async function lintViewMarkdown(viewAbsPath: string, { root }: { root: st
     return `The Markdown check could not run: ${errorMessage(e)}`;
   }
   if (lines.length === 0) return null;
+  return viewMarkdownError(lines);
+}
+
+/** The problem lines under what is wrong, with the rule after them. */
+export function viewMarkdownError(lines: readonly string[]): string {
   return ["View renders Markdown by hand:", ...lines, VIEW_MARKDOWN_MESSAGE].join("\n");
 }

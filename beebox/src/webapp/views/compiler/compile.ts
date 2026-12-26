@@ -413,8 +413,7 @@ export async function compileView(
  * compiles, or a human-readable error message otherwise. Compile only — no
  * execution, no type-check (the deeper signal is `bbx view check`), and no
  * metadata import (a syntax-checking hook shouldn't pay for a subprocess
- * import). Shared by the shell `bbx validate --hook` and the in-process
- * `cardValidatorHook` so both surface the same error. Uses the default
+ * import). Called by `bbx validate --hook`. Uses the default
  * browser target — the exact compile the running app does.
  */
 export async function lintViewFile(viewPath: string): Promise<string | null> {

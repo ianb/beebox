@@ -8,6 +8,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { CameraCapture } from "../../../lib/camera";
 import { withBase } from "../../../api";
 import { loadDevicePrefs } from "../api";
+import { reportDeviceError } from "./device-error";
 
 interface CaptureCameraOptions {
   videoDeviceId: string | null;
@@ -44,21 +45,21 @@ export function useCaptureCamera(options: CaptureCameraOptions): CaptureCamera {
     camera.stop();
     if (videoDeviceId) {
       camera.startWithDeviceId(videoRef.current, videoDeviceId).catch((err: Error) => {
-        setError(`Camera switch failed: ${err.message}`);
+        setError(reportDeviceError("Camera switch failed", { error: err, device: videoDeviceId ? "saved" : "default" }));
         setCameraOn(false);
       });
     } else {
       camera.start(videoRef.current).catch((err: Error) => {
-        setError(`Camera switch failed: ${err.message}`);
+        setError(reportDeviceError("Camera switch failed", { error: err, device: videoDeviceId ? "saved" : "default" }));
         setCameraOn(false);
       });
     }
   }, [videoDeviceId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const startCamera = useCallback(async () => {
+    const prefs = loadDevicePrefs();
     try {
       if (videoRef.current) {
-        const prefs = loadDevicePrefs();
         if (prefs.videoDeviceId) {
           await cameraRef.current.startWithDeviceId(videoRef.current, prefs.videoDeviceId);
         } else {
@@ -68,7 +69,7 @@ export function useCaptureCamera(options: CaptureCameraOptions): CaptureCamera {
         refreshDevices();
       }
     } catch (err) {
-      setError(`Camera access failed: ${err instanceof Error ? err.message : "unknown"}`);
+      setError(reportDeviceError("Camera access failed", { error: err, device: prefs.videoDeviceId ? "saved" : "default" }));
     }
   }, [refreshDevices, setError]);
 
@@ -83,7 +84,7 @@ export function useCaptureCamera(options: CaptureCameraOptions): CaptureCamera {
       if (!isMobile && videoDevices.length > 1) { await cameraRef.current.cycleDevice(videoDevices); }
       else { await cameraRef.current.flip(); }
     } catch (err) {
-      setError(`Camera flip failed: ${err instanceof Error ? err.message : "unknown"}`);
+      setError(reportDeviceError("Camera flip failed", { error: err, device: "next" }));
     }
   }, [cameraOn, isMobile, videoDevices, setError]);
 

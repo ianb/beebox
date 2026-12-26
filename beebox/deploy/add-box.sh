@@ -276,7 +276,7 @@ if [[ -n "$DRY_RUN" ]]; then
   fi
   echo "[dry-run] Would then, on the server:"
   echo "  - create user $BOX_OWNER with home $BOX_HOME (0751), in group beebox-boxes"
-  echo "  - clone $REPO to $BOX_PATH (or pull, if it exists)"
+  echo "  - clone $REPO to $BOX_PATH (or pull as $BOX_OWNER, if it exists)"
   echo "  - run 'bbx engine init' in it as $BOX_OWNER"
   if [[ -n "$ALLOW_CSV" ]]; then
     echo "  - write _config/box.json with allowedEmails: $ALLOW_CSV (new boxes only)"
@@ -380,13 +380,23 @@ done
 # through the 0751 home.
 su - "$BOX_OWNER" -c 'umask 077; git config --global user.email beebox@box.example.com && git config --global user.name "Bee Box"'
 
-# Clone/pull as root (su drops the SSH agent socket, breaking agent
-# forwarding), then chown to the box's owner. The pull names the owner's
-# repository safe for this one command; root keeps no standing safe.directory
-# grant for a box (the deploy's controller no longer runs git in a box).
+# Clone as root: su drops the forwarded SSH agent, and a new box has no key of
+# its own yet. A box this script has set up before has its own key, and its
+# origin names the ssh alias only its owner has, so the owner pulls. A box whose
+# first run stopped before that step still has the plain origin, which root
+# pulls with the forwarded agent; that names the owner's repository safe for
+# this one command.
 if [[ -d "$BOX_PATH" ]]; then
   echo "Box already exists at $BOX_PATH, pulling latest..."
-  git -c "safe.directory=$BOX_PATH" -C "$BOX_PATH" pull --ff-only
+  origin=\$(su - "$BOX_OWNER" -c "git -C '$BOX_PATH' remote get-url origin")
+  if [[ "\$origin" == "git@$SSH_ALIAS:"* ]]; then
+    if ! su - "$BOX_OWNER" -c "umask 007; git -C '$BOX_PATH' pull --ff-only"; then
+      echo "The pull as $BOX_OWNER FAILED. If GitHub refused the key, register $KEY_PATH.pub as a deploy key on the repo and re-run this script."
+      exit 1
+    fi
+  else
+    git -c "safe.directory=$BOX_PATH" -C "$BOX_PATH" pull --ff-only
+  fi
 else
   echo "Cloning $REPO to $BOX_PATH..."
   mkdir -p "$(dirname "$BOX_PATH")"

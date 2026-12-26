@@ -29,6 +29,7 @@ import { requireBoxRoot } from "../../../lib/paths/core.js";
 import { getStatus, pushToRemote } from "../../../lib/git/core/operations.js";
 import { getBoxTime } from "../../../lib/time.js";
 import { runOnWakeupScripts } from "../../tick-utils.js";
+import { routedSender } from "../../lib/notify-route.js";
 import { runHousekeeping } from "./housekeeping.js";
 import { reportWakeupOutcome } from "../../wakeup-outcome.js";
 import { fileRoutineMail } from "./routine-mail.js";
@@ -176,7 +177,7 @@ async function runWakeupCycle(boxRoot: string, options: WakeupOptions): Promise<
   if (!options.connector) {
     console.log("[Running on-wakeup scripts]");
     const now = getBoxTime(boxRoot);
-    const scriptsRan = await runOnWakeupScripts(boxRoot, now);
+    const scriptsRan = await runOnWakeupScripts(boxRoot, { now, sender: routedSender(boxRoot) });
     if (scriptsRan > 0) {
       console.log(`  Ran ${scriptsRan} script(s)`);
     } else {

@@ -38,6 +38,7 @@ import {
 } from "../../../core/pending-browser-request.js";
 import { uiScanAnswerSchema, type UiScanPayload } from "../../../shared/ui-scan/core.js";
 import type { ChatRoutesContext } from "./context.js";
+import { BROWSER_UNANSWERED_STATUS } from "./helpers.js";
 
 const DEFAULT_TIMEOUT_MS = 20_000;
 /**
@@ -76,7 +77,7 @@ function respondToUiScanFulfillment(opts: {
   const { reply, fulfillment } = opts;
   switch (fulfillment.kind) {
     case "failed":
-      return reply.status(502).send({ error: "failed", reason: fulfillment.reason });
+      return reply.status(BROWSER_UNANSWERED_STATUS).send({ error: "failed", reason: fulfillment.reason });
     case "scan":
       return reply.status(200).send(fulfillment.payload);
     default:
@@ -91,12 +92,12 @@ function respondToUiScanOutcome(opts: {
   const { reply, outcomeResult } = opts;
   switch (outcomeResult.status) {
     case "no-client":
-      return reply.status(504).send({ error: "no-client" });
+      return reply.status(BROWSER_UNANSWERED_STATUS).send({ error: "no-client" });
     case "timeout":
-      return reply.status(504).send({ error: "timeout" });
+      return reply.status(BROWSER_UNANSWERED_STATUS).send({ error: "timeout" });
     case "none":
       // UI scans never call reportNone, so `none` cannot occur.
-      return reply.status(504).send({ error: "no-client" });
+      return reply.status(BROWSER_UNANSWERED_STATUS).send({ error: "no-client" });
     case "fulfilled":
       return respondToUiScanFulfillment({ reply, fulfillment: outcomeResult.fulfillment });
     default:

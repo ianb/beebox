@@ -208,3 +208,16 @@ With the error signature this collapses to one of the suspects above quickly.
 ## Audit 2026-10-22
 
 Code pointers moved: the login route is `beebox/src/webapp/routes/auth/google.ts` and the connector procedures are `beebox/src/webapp/trpc/routers/admin/google.ts`. The latent smells still hold. The login redirect URI at `auth/google.ts:42` still uses the raw `publicUrl` and skips `baseServerUrl()`. The connector at `admin/google.ts:73-86` still accepts a browser `origin` first; no caller passes one. `GOOGLE_SCOPES` (`beebox/src/google/auth.ts:21`) now uses the narrow calendar scopes, but `drive` and the Gmail scopes remain. The open decision (stay unverified) is unchanged.
+
+## Note 2026-12-26
+
+Both latent code problems are fixed. The login route now drops a trailing slash from the configured URL. It does not use `baseServerUrl()`, because that would remove a real path prefix; `BBX_PUBLIC_URL` is the server's own URL and holds no box slug. The connector setup no longer accepts a browser `origin`.
+
+Only the decision remains. Google shows a "Google hasn't verified this app" warning when a person connects Gmail, Calendar, or Drive to a box.
+
+**Question for the boxholder (2026-12-26):** Do we keep the Google app unverified and accept that warning?
+
+- Yes: each person clicks "Advanced", then "continue", when they connect a Google account. At most 100 accounts can ever connect (7 were used on 2026-07-28). There is no cost. This issue closes.
+- No: the warning goes away. Google requires a security assessment every year ($500 to $4,500 by the July research), a privacy policy, and a demo video.
+
+Lean: yes.

@@ -6,27 +6,25 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { parseHookFilePaths, validateHookPathsResult } from "../../../src/cli/validate-hook/command.js";
+import { parseHookEdits, validateHookPathsResult } from "../../../src/cli/validate-hook/command.js";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
 import { mkdir, writeFile } from "node:fs/promises";
 
 // ## Claude file tools
 void test("Claude file tools", async (t) => {
   t.check(
-    parseHookFilePaths({
+    parseHookEdits({
       tool_name: "Write",
       tool_input: { file_path: "/box/store/Note.doc.card", content: "..." },
     }),
-    [
-    "/box/store/Note.doc.card",
-  ],
+    [{ path: "/box/store/Note.doc.card", written: "..." }],
   );
 });
 
 // ## Codex apply_patch
 void test("Codex apply_patch", async (t) => {
   t.check(
-    parseHookFilePaths({
+    parseHookEdits({
       tool_name: "apply_patch",
       tool_input: {
         command: `*** Begin Patch
@@ -41,32 +39,30 @@ void test("Codex apply_patch", async (t) => {
       },
     }),
     [
-    "_content/One.doc.card",
-    "_content/Two.doc.card",
-    "_content/Old.doc.card",
-  ],
+      { path: "_content/One.doc.card", written: "new" },
+      { path: "_content/Two.doc.card", written: "new" },
+      { path: "_content/Old.doc.card", written: "" },
+    ],
   );
 });
 
 // Unknown and malformed tool inputs are ignored quietly:
 void test("Unknown and malformed tool inputs are ignored quietly:", async (t) => {
-  t.check(parseHookFilePaths({ tool_name: "Bash", tool_input: { command: "git status" } }), []);
+  t.check(parseHookEdits({ tool_name: "Bash", tool_input: { command: "git status" } }), []);
 
-  t.check(parseHookFilePaths(null), []);
+  t.check(parseHookEdits(null), []);
 });
 
 // Codex paths are resolved against the hook payload's cwd, not the hook
 // subprocess's potentially different cwd:
 void test("Codex paths are resolved against the hook payload's cwd, not the hook subproc...", async (t) => {
   t.check(
-    parseHookFilePaths({
+    parseHookEdits({
       cwd: "/box/content",
       tool_name: "apply_patch",
       tool_input: { command: "*** Begin Patch\n*** Update File: _content/One.doc.card\n*** End Patch" },
     }),
-    [
-    "/box/content/_content/One.doc.card",
-  ],
+    [{ path: "/box/content/_content/One.doc.card", written: "" }],
   );
 });
 

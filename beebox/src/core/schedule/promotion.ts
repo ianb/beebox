@@ -23,7 +23,7 @@ import { assertNever } from "../../shared/invariant.js";
 import type { ParsedScheduledScript } from "../../schemas/scheduled-script/schema.js";
 import { formatRetryAt } from "../agent/engine-unavailability.js";
 import type { Target } from "../notification/target.js";
-import { notifyBoxholder, type NotifyServices } from "../notify-boxholder.js";
+import { inProcessSender, type NotifySender, type NotifyServices } from "../notify-boxholder.js";
 import { OPENROUTER_SECRET_NAME } from "../openrouter.js";
 import { DEFER_REASON_TEXT } from "./defer-reason.js";
 import { scheduleCardForTask } from "./parked-templates.js";
@@ -73,6 +73,8 @@ export interface PromotionContext {
   now: Date;
   /** Injected channel services (tests); omitted ones come from the box. */
   services?: NotifyServices | undefined;
+  /** Delivers the notice; default this process, with `services`. */
+  sender?: NotifySender | undefined;
 }
 
 interface Promotion {
@@ -89,7 +91,7 @@ function requested(ctx: PromotionContext): boolean {
 async function promote(ctx: PromotionContext, promotion: Promotion): Promise<void> {
   const { boxRoot, scriptName, parsed, state, now } = ctx;
   try {
-    await notifyBoxholder(boxRoot, {
+    await (ctx.sender ?? inProcessSender(boxRoot, ctx.services)).send({
       intent: {
         title: `Your ${parsed.description ?? scriptName} could not run`,
         body: promotion.body,
@@ -99,7 +101,6 @@ async function promote(ctx: PromotionContext, promotion: Promotion): Promise<voi
         source: scheduleCardForTask(scriptName),
       },
       now,
-      services: ctx.services,
     });
   } catch (e) {
     console.error(`[promotion] could not tell the boxholder that ${scriptName} could not run: ${errorMessage(e)}`);

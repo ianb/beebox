@@ -53,4 +53,15 @@ without reading `share.ts` that anything is missing.
 
 ## Audit 2026-10-22
 
-Still true. The stub write is now at `beebox/src/webapp/trpc/routers/share/router.ts:50-62`. The template field is `url`, not `source`, and the title is escaped. A reader of `share-id` now exists only for captures saved with no words under `_content/captures/`: the intake job instructions (`beebox/src/schemas/intake-job.tsx:51`) tell the agent to read the page and fill the card. A shared URL saved to another destination still stays a bare link. The server-side capture feature stays open.
+Still true. The stub write is now at `beebox/src/webapp/trpc/routers/share/router.ts:50-62`. The template field is `url`, not `source`, and the title is escaped. A reader of `share-id` now exists only for captures saved with no words under `_content/captures/`: the intake job instructions (`beebox/src/schemas/intake-job.tsx:51`) tell the agent to read the page and fill the card. A shared URL saved to another destination still stays a bare link. The server-side capture feature was open then; it closed on 2026-10-31 (see below).
+
+## Checked 2026-12-26
+
+Still true: `saveTextual` writes a shared URL as a card that holds only a link (`beebox/src/webapp/trpc/routers/share/router.ts:40-62`). The tool that could fill it now exists. `bbx webpage save` makes or updates a webpage card from a URL (`beebox/src/core/webpage/`). Nothing calls it for a shared URL. Two facts limit the fix:
+
+- `bbx webpage save` runs in the agent's shell, so a URL can reach only what that shell can reach. A fetch inside the box server would need its own protection against addresses on the private network.
+- A repeated share with the same `share-id` is accepted only when the card text is unchanged. After the card is filled, a retry from the phone would be refused as a conflict.
+
+## Question for the boxholder (2026-12-26)
+
+When you share a web page from the phone straight into a folder, the box saves only the link. Who should fetch the page? **The agent, soon after:** the box starts a small job for each shared link and the agent saves the page text into the card. This costs one agent run per link, and the card shows only the link until the job runs. **The box server, at once:** the text is there within seconds with no agent run, but the server then opens any address that is shared, so it needs new safety checks, and pages that need a login fail. Lean: the agent, because the job and the save command exist and the server gains no new access.

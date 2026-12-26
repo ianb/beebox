@@ -49,14 +49,16 @@ interface FoundLink {
   match: string;
   linkText: string;
   href: string;
+  /** `![...](...)`: the `!` stays in place, so `fn` returns the bracket part only. */
+  isImage: boolean;
 }
 
 /**
- * Apply `fn` to every non-image `[text](href)` link outside fenced code
+ * Apply `fn` to every `[text](href)` link and image outside fenced code
  * blocks, rebuilding the string manually (rather than `String#replace`, whose
  * callback arity the codebase's `max-params` rule disallows).
  */
-function mapNonImageLinks(text: string, fn: (link: FoundLink) => string): string {
+function mapLinks(text: string, fn: (link: FoundLink) => string): string {
   // Fenced blocks and inline code spans are literal content: a `[label](path)`
   // shown as an example of link syntax is not a link to rewrite or count.
   return text
@@ -71,7 +73,7 @@ function mapNonImageLinks(text: string, fn: (link: FoundLink) => string): string
         const linkText = m[1] ?? "";
         const href = m[2] ?? "";
         out += part.slice(last, offset);
-        out += part[offset - 1] === "!" ? match : fn({ match, linkText, href });
+        out += fn({ match, linkText, href, isImage: part[offset - 1] === "!" });
         last = offset + match.length;
       }
       return out + part.slice(last);
@@ -93,8 +95,8 @@ export interface PromotedLinkContext {
 export function rewritePromotedLinks(body: string, ctx: PromotedLinkContext): string {
   const repoDir = path.posix.dirname(ctx.repoDocPath);
   const origin = docsOrigin(ctx.base);
-  return mapNonImageLinks(body, ({ match, linkText, href }) => {
-    if (classifyHref(href) !== "internal") return match;
+  return mapLinks(body, ({ match, linkText, href, isImage }) => {
+    if (isImage || classifyHref(href) !== "internal") return match;
     const { target, anchor } = splitAnchor(href);
     const resolved = path.posix.normalize(path.posix.join(repoDir, target));
     const publish = ctx.manifestByRepoPath.get(resolved);
@@ -149,8 +151,8 @@ export function rewriteAuthoredLinks(
 ): string {
   const dir = path.posix.dirname(ctx.publishPath);
   const origin = docsOrigin(ctx.base);
-  return mapNonImageLinks(body, ({ match, linkText, href }) => {
-    if (classifyHref(href) !== "internal") return match;
+  return mapLinks(body, ({ match, linkText, href, isImage }) => {
+    if (isImage || classifyHref(href) !== "internal") return match;
     const { target, anchor } = splitAnchor(href);
     const resolved = path.posix.normalize(path.posix.join(dir === "." ? "" : dir, target));
     if (!ctx.publishedPaths.has(resolved)) {
@@ -164,19 +166,22 @@ export function rewriteAuthoredLinks(
  * Rewrite links between generated engine docs to absolute URLs. Generated
  * docs link each other by bare filename in the flat export namespace (e.g.
  * `card-recipe.md`); a filename found in `publishPathByFilename` resolves to
- * its published path, everything else (external links, and any href that
+ * its published path. A picture the docs show resolves to the copy GitHub
+ * serves, as promoted images do. Everything else (external links, and any href that
  * isn't a known generated filename — the engine docs are not ours to edit
  * here) is left untouched and counted so the build can report it.
  */
 export function rewriteGeneratedLinks(
   body: string,
-  ctx: { publishPathByFilename: ReadonlyMap<string, string>; base: string },
+  ctx: { publishPathByFilename: ReadonlyMap<string, string>; imageSourceByFilename: ReadonlyMap<string, string>; base: string },
 ): { body: string; unresolvedCount: number } {
   const origin = docsOrigin(ctx.base);
   let unresolvedCount = 0;
-  const out = mapNonImageLinks(body, ({ match, linkText, href }) => {
+  const out = mapLinks(body, ({ match, linkText, href }) => {
     if (classifyHref(href) !== "internal") return match;
     const { target, anchor } = splitAnchor(href);
+    const image = ctx.imageSourceByFilename.get(target);
+    if (image !== undefined) return `[${linkText}](https://github.com/ianb/beebox/blob/main/${image}?raw=true)`;
     const publish = ctx.publishPathByFilename.get(target);
     if (publish === undefined) {
       unresolvedCount += 1;

@@ -17,6 +17,7 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { realpath, stat } from "node:fs/promises";
 import { createInterface } from "node:readline";
+import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 import { defaultHubConfigPath, loadHubConfig } from "../../../hub/config.js";
 import { maintenanceStatusIn, permitDirectory } from "../../../lib/box-maintenance/admission.js";
@@ -146,6 +147,7 @@ export async function runMaintenance(roots: string[], invocation: MaintenanceInv
     for (const holder of holders) Object.assign(permits, await holder.permits);
     code = await runCommand(invocation, { ...process.env, BBX_MAINTENANCE_PERMITS: JSON.stringify(permits) });
     const verified: string[] = [];
+    const wait: HubWait = { remainingMs: HUB_RESTART_WAIT_MS };
     for (const root of boxes) {
       try {
         // The holder named the box's maintenance directory in its permit; root reads
@@ -153,7 +155,7 @@ export async function runMaintenance(roots: string[], invocation: MaintenanceInv
         const permit = permits[root];
         invariant(permit !== undefined, `No holder permit for ${root}`);
         const ready = (await maintenanceStatusIn(permitDirectory(permit)))?.phase === "ready";
-        if (ready && (invocation.verifyHub ? await verifyHubBox(root, { origin: invocation.verifyHub, hubConfig: invocation.hubConfig }) : code === 0)) verified.push(root);
+        if (ready && (invocation.verifyHub ? await verifyHubBox(root, { origin: invocation.verifyHub, hubConfig: invocation.hubConfig, wait }) : code === 0)) verified.push(root);
         else { console.error(`Box not verified; it reopens with unfinished maintenance: ${root}`); code = 1; }
       } catch (error) {
         console.error(`Box verification failed for ${root}: ${errorMessage(error)}`);
@@ -175,8 +177,33 @@ export async function runMaintenance(roots: string[], invocation: MaintenanceInv
   return code;
 }
 
+/**
+ * How long, over all boxes of one deploy, verification waits for a hub that
+ * does not answer. The server's daily package upgrade can restart the hub for
+ * a few seconds in the middle of it (the deploy of 2026-12-25).
+ */
+const HUB_RESTART_WAIT_MS = 30_000;
+const HUB_RETRY_MS = 1000;
+
+/** What is left of {@link HUB_RESTART_WAIT_MS}, shared by the boxes so a dead hub costs it once. */
+interface HubWait { remainingMs: number }
+
+/** Fetch, and try again while the hub cannot be reached. An answer of any status, or a timeout, is final. */
+async function fetchFromHub(url: URL, opts: { key: string; wait: HubWait }): Promise<Response> {
+  for (;;) {
+    try {
+      return await fetch(url, { headers: { authorization: `Bearer ${opts.key}` }, signal: AbortSignal.timeout(45000) });
+    } catch (error) {
+      // fetch reports a refused or dropped connection as a TypeError, and the timeout as a DOMException.
+      if (!(error instanceof TypeError) || opts.wait.remainingMs <= 0) throw error;
+      opts.wait.remainingMs -= HUB_RETRY_MS;
+      await sleep(HUB_RETRY_MS);
+    }
+  }
+}
+
 /** Global deploy failure does not invalidate a separately verified ready box. */
-async function verifyHubBox(root: string, hub: { origin: string; hubConfig: string | undefined }): Promise<boolean> {
+async function verifyHubBox(root: string, hub: { origin: string; hubConfig: string | undefined; wait: HubWait }): Promise<boolean> {
   try {
     const key = process.env.BBX_DIAG_API_KEY;
     invariant(key, "Per-box deployment verification requires BBX_DIAG_API_KEY");
@@ -188,7 +215,7 @@ async function verifyHubBox(root: string, hub: { origin: string; hubConfig: stri
     invariant(slug, `No hub entry for maintenance box ${root}`);
     const url = new URL("/healthz/canary", hub.origin);
     url.searchParams.set("box", slug);
-    const response = await fetch(url, { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(45000) });
+    const response = await fetchFromHub(url, { key, wait: hub.wait });
     const result = z.object({ status: z.literal("ok"), slug: z.string() }).safeParse(await response.json());
     return response.ok && result.success && result.data.slug === slug;
   } catch (error) {

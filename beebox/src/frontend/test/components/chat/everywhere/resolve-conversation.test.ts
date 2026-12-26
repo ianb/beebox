@@ -245,6 +245,24 @@ void test("A matching receipt never makes taken mean success.", async (t) => {
   });
 });
 
+// The box refuses the receipt for good when its engine or model was turned off
+// after the chat was reserved. Retry would get the same refusal, so a new chat
+// on the box's engine replaces it in the same place, as when a chat is missing.
+void test("A receipt the box refuses is replaced by a new chat, not an error with Retry.", async (t) => {
+  const receipts = new ReservationReceipts(new MemoryStorage(), "paper-cards/test1");
+  receipts.put({ sessionId: "claude-was-on", contextDir: "papers", engine: "claude" });
+  const refusal = Object.assign(new Error("claude is not enabled for this box"), { data: { code: "BAD_REQUEST" } });
+  t.capture(console, "warn");
+  const utils = fakeUtils({ boxEngine: "codex", bootstraps: [unavailable("claude-was-on")] });
+  const result = await resolveConversation({ utils: utils.utils, reserve: async () => { throw refusal; }, receipts,
+    request: { kind: "session", sessionId: "claude-was-on" } });
+  const target = result.selection.kind === "ready" ? result.selection.target : null;
+  t.check({ kind: result.selection.kind, target: target?.kind, context: target?.contextDir,
+    engine: target?.kind === "start" ? target.engine : null, unstarted: result.unstarted }, {
+    kind: "ready", target: "start", context: "papers", engine: "codex", unstarted: true,
+  });
+});
+
 // If the retry proves the chat became real, normal bootstrap wins and its stale
 // receipt is removed.
 void test("If the retry proves the chat became real, normal bootstrap wins and its stale...", async (t) => {

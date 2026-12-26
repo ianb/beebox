@@ -38,3 +38,26 @@ issues/watch/2026-08-28-ws-upgrade-touches-worktree-activity.md.
 
 First step: log the `Accept` header of the request that wakes a cold worktree
 and confirm it is the ping.
+
+## Note 2026-12-26
+
+Still happens: `main` stopped and restarted about every 5 minutes through the
+night of 2026-12-26, and the router log holds 3,755 idle stops.
+
+The Vite cause is confirmed. In a test with a private Vite server and a real
+browser, the tab sent `Accept: text/x-vite-ping` 8 ms after the server stopped.
+When that connection was dropped, the tab did not reload; it asked again each
+second and reloaded once the server was back. Any HTTP answer counts as success
+to Vite, so the router must drop the connection, not send a 503. A hidden tab
+asks once and then waits until it is shown (`waitForSuccessfulPing`).
+
+There is a second cause, so a router change alone will not stop the loop.
+`wakeDevBox` (`beebox/src/frontend/src/lib/trpc/client.ts`) sends
+`HEAD api/keepalive` before each WebSocket reconnect, in hidden tabs too. The
+comment in `useDevWorktreeKeepalive.ts` says hidden tabs send nothing.
+
+A fix has both parts: the router drops a Vite ping for a few seconds after an
+idle stop, and `wakeDevBox` does nothing while the page is hidden. Then check
+that no other request from a hidden tab wakes the worktree (the debug-log submit
+and the recovery probe are candidates), with an isolated router and a short
+`ROUTER_IDLE_MS`.

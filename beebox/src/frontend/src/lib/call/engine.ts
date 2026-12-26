@@ -16,6 +16,7 @@ import { startCallRecording, type CallRecording } from "./recording";
 import { reportCallActive } from "./native-call-state";
 import { callReducer, clockOffset, IDLE, type CallEvent, type CallUiState, type InCall, type PresenceCall } from "../call-state";
 import { memberChanges } from "./negotiation";
+import { boxIceServers } from "./ice-servers";
 import { PeerLink, type SignalData } from "./peer-link";
 
 export interface CallSnapshot {
@@ -36,7 +37,9 @@ class CallEngine {
   private readonly links = new Map<string, PeerLink>();
   private readonly remote = new Map<string, MediaStream>();
   private sub: { unsubscribe: () => void } | null = null;
-  private iceServers: RTCIceServer[] = [];
+  private readonly ice = boxIceServers((servers) => {
+    for (const link of this.links.values()) link.setIceServers(servers);
+  });
   private recording: { trackId: string; pending: Promise<CallRecording | null> } | null = null;
   /** The mic track whose recording failed; not retried until transcription restarts or the track changes. */
   private recordingFailedFor: string | null = null;
@@ -98,9 +101,8 @@ class CallEngine {
     let clockOffsetMs = 0;
     try {
       const sentAtMs = Date.now();
-      const ice = await trpcClient.chatCall.iceServers.query();
+      const ice = await this.ice.load();
       clockOffsetMs = clockOffset({ sentAtMs, receivedAtMs: Date.now(), serverNowMs: ice.serverNowMs });
-      this.iceServers = ice.iceServers;
       relay = ice.relay;
     } catch (e) {
       toastError("Could not start the call.", { cause: e });
@@ -114,10 +116,10 @@ class CallEngine {
     this.unlistenPage = onPageExit(() => this.leave());
     const sub = trpcClient.chatCall.join.subscribe({ sessionId, callId }, {
       // The wire marks an `unknown` field optional; a signal's data is always sent.
-      onData: (frame) => {
+      onData: (frame) => this.ice.whenFresh(() => {
         if (this.sub === sub) this.onFrame(frame.t === "signal" ? { ...frame, data: frame.data } : frame);
         else if (frame.t === "joined") this.leaveOrphan({ sub, sessionId, frame });
-      },
+      }),
       onError: (err: { message: string }) => {
         if (this.sub !== sub) return;
         console.warn(`[call] call subscription failed: ${err.message}`);
@@ -179,7 +181,7 @@ class CallEngine {
     const self = this.inCall()?.selfPeerId;
     invariant(typeof self === "string", "call: a link needs this tab's peer id");
     const link = new PeerLink({
-      self, other, initiate, iceServers: this.iceServers, local: this.local,
+      self, other, initiate, iceServers: this.ice.servers, local: this.local,
       send: (data) => this.sendSignal(other, data),
       onReport: (report) => this.dispatch({ type: "link", peerId: other, report }),
       onRemote: (stream) => {

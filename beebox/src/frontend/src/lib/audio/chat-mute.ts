@@ -2,7 +2,7 @@
  * Whether the box's speech is muted on this device. There is one value per
  * page: the voice control shows it, the composer machine's mute guard follows
  * it synchronously, and the TTS client refuses every request while it is on
- * (issues/bugs/2026-11-13-speech-is-synthesized-while-the-chat-is-muted.md).
+ * (issues/closed/bugs/2026-11-13-speech-is-synthesized-while-the-chat-is-muted.md).
  *
  * The value is kept in `localStorage` as the `chat-muted` flag. A toggle flips
  * the current value, never a copy. Another tab's toggle arrives through the

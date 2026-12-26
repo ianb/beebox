@@ -34,3 +34,28 @@ If barge-in lands fully (speech stops when you talk/press), the paused state
 may become rarer but not gone — the pause still exists between reply
 streaming and playback start. The `voice-barge-in` dormant stream is the
 natural owner if it resumes; otherwise standalone.
+
+## Question for the boxholder (2026-12-26)
+
+Checked: still true. During the pause the native button shows the red stop
+square, the same as while it records (`trailingControl` in
+`ios-app/BeeBox/Views/NativeComposerView.swift`). The app already knows about
+the pause (`waitingForSpeech` in `NativeVoiceTurnState`,
+`ios-app/BeeBox/Services/SpeechDictation.swift`), but the button does not read
+it.
+
+The "paused look" is the button while the box speaks and the phone is not
+listening. The web app has one: a pulsing, half-strength microphone with a
+small pause mark, and a tap stops the speech and opens the microphone. Should
+the iOS button copy it, tap included?
+
+- Yes: you can see that the phone is not listening, and one tap lets you talk
+  over the box. To end the voice turn during the pause you tap twice: once to
+  open the microphone, once to stop.
+- Copy the look but keep today's tap: you see the pause, and one tap still ends
+  the voice turn. To talk over the box you tap twice, and iOS and web differ.
+
+Cost: about 40 lines of Swift and a device check. Lean: yes, copy both. The
+same change would give the recording button the web's solid red circle, which
+[the record button issue](2026-09-29-ios-record-button-does-not-show-mode-or-state.md)
+asks for.

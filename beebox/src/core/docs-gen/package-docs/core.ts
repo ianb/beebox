@@ -51,6 +51,8 @@ export interface EngineDoc {
 /** A picture an engine doc shows, written beside the docs. */
 export interface EngineDocImage {
   filename: string;
+  /** Repo-relative path the picture comes from; the public site links to it. */
+  source: string;
   bytes: Uint8Array;
 }
 

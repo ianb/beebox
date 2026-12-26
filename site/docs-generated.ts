@@ -6,6 +6,8 @@
 // box in an example (the plan notes `scheduler.md` and `box-docs/` already do).
 
 import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 import { z } from "zod";
 import { rewriteGeneratedLinks } from "./docs-links.js";
 import { scrubText } from "./docs-scrub.js";
@@ -27,6 +29,7 @@ const generatedOutputSchema = z.object({
       content: z.string(),
     }),
   ),
+  images: z.array(z.object({ filename: z.string().min(1), source: z.string().min(1) })),
 });
 
 export interface GeneratedCorpus {
@@ -68,11 +71,15 @@ export function loadGeneratedDocs(params: { beeboxDir: string; repoRoot: string;
     throw new DocsGeneratedError(`export-box-docs.ts produced unexpected output: ${parsed.error.message}`);
   }
   const publishPathByFilename = new Map(parsed.data.docs.map((d) => [d.filename, publishPathFor(d.filename)]));
+  const imageSourceByFilename = new Map(parsed.data.images.map((i) => [i.filename, i.source]));
+  for (const source of imageSourceByFilename.values()) {
+    if (!fs.existsSync(path.join(repoRoot, source))) throw new DocsGeneratedError(`engine docs show a missing image: ${source}`);
+  }
   let unresolvedLinks = 0;
   const docs: PublishedDoc[] = parsed.data.docs.map((d) => {
     const sourceLabel = `beebox/box-docs/${d.filename}`;
     scrubText(d.content, { sourceLabel, repoRoot, blocklist: false });
-    const { body, unresolvedCount } = rewriteGeneratedLinks(d.content, { publishPathByFilename, base });
+    const { body, unresolvedCount } = rewriteGeneratedLinks(d.content, { publishPathByFilename, imageSourceByFilename, base });
     unresolvedLinks += unresolvedCount;
     return { publishPath: publishPathFor(d.filename), kind: "generated", description: d.readWhen, body, sourceLabel };
   });

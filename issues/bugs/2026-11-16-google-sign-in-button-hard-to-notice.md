@@ -16,3 +16,14 @@ The button is `beebox/src/frontend/src/pages/login/components/GoogleSignInButton
 
 - Add the Google "G" logo. Google's sign-in branding guidelines specify the logo, colors, and text for this button, and people recognize the result.
 - Put the Google button above the password form when both methods are available. Or make the divider between the two methods more visible.
+
+## Note 2026-12-26
+
+There are two login pages. The one described above appears when a person follows a sign-in link inside the app. Opening `/auth/login` directly, or being sent there by the server, shows a plain page from `beebox/src/webapp/routes/auth/login-page.ts`. Google is only a text link there. A change should cover both.
+
+**Question for the boxholder (2026-12-26):** Where should "Sign in with Google" go on the login page?
+
+- Above the email form, as a full-width button with the Google logo: a person who uses Google sees it first. A person who uses a password looks one step lower.
+- Below the form, where it is now, but with the logo and a clearer divider: the password form stays first, and the button is easier to see than today.
+
+Either costs a small change to two files. Lean: above the form.

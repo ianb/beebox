@@ -104,3 +104,20 @@ this bug as a symptom of the live-update mechanism, not a Browse defect; see
 also [box-watcher-ceiling-leaves-attach-scopes-unwatched](2026-09-07-box-watcher-ceiling-leaves-attach-scopes-unwatched.md).
 
 Re-reviewed 2026-10-30: no change since the 2026-10-23 repro; the next check (whether the file-change event reaches the browser) has not been done.
+
+## Note 2026-12-26: does not reproduce
+
+Checked in a real browser on the `bug-burn-down` worktree's test1 clone. With
+Browse open on `_content/recipes`, and then on `_content/projects/porch-rebuild`
+(the directory of the 2026-10-23 repro), a card written to disk appeared in the
+list within 2 s, and a deleted card left it within 2 s. Four of four timed
+changes arrived, under heavy machine load. So the `file-change` event reaches the
+browser, and the list refetches.
+
+No commit was found that explains the change. One lead: the test that waits for a
+real watcher event also failed on this Mac in November and passes now
+([file-watcher path test](2026-11-12-file-watcher-path-test-never-sees-card-event.md)).
+macOS went to 27.2.1 on 2026-11-22, between the failures and these passes.
+
+To settle it: open Browse on a production box, ask the box to add a card to that
+directory, and see whether the card appears without a reload.

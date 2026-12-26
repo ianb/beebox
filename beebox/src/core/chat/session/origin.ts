@@ -59,11 +59,13 @@ function parseOriginId(raw: string, filePath: string): string {
 /**
  * The unmemoized read — mint on first run, otherwise read what is there.
  *
- * Create-exclusive (`wx`), not write-then-read: a rename over the target would
- * let two processes minting at the same moment each stamp their own UUID, and
- * whichever landed second would silently re-origin every husk the first had
- * already stamped. With `wx` exactly one creator wins and the loser reads the
- * winner's id, so concurrent first runs converge.
+ * Create-exclusive (a hard link to a finished file), not write-then-read: a
+ * rename over the target would let two processes minting at the same moment each
+ * stamp their own UUID, and whichever landed second would silently re-origin
+ * every husk the first had already stamped. With a link exactly one creator wins
+ * and the loser reads the winner's id, so concurrent first runs converge. The
+ * link also makes the id appear whole: opening the target itself with `wx` left
+ * it empty for a moment, and a reader in that moment saw a corrupt id.
  *
  * Exported for the test that runs two first calls at once — `localOrigin`
  * memoizes per path, so there is no other way to reach the race.
@@ -83,16 +85,17 @@ export async function readOrCreateOriginId(filePath: string): Promise<string> {
 /** Create the id file if nobody else has; return what the file ends up holding. */
 async function mintOriginId(filePath: string): Promise<string> {
   await fs.mkdir(path.dirname(filePath), { recursive: true });
-  let handle: fs.FileHandle | undefined;
+  const id = randomUUID();
+  const draft = `${filePath}.${id}.tmp`;
   try {
-    handle = await fs.open(filePath, "wx");
-    await handle.writeFile(`${randomUUID()}\n`);
+    await fs.writeFile(draft, `${id}\n`, { flag: "wx" });
+    await fs.link(draft, filePath);
   } catch (e) {
     // Lost the race: another process created the file between our read and our
-    // open. Its id is the one on disk, and the one on disk is the one that counts.
+    // link. Its id is the one on disk, and the one on disk is the one that counts.
     if (errnoCode(e) !== "EEXIST") throw e;
   } finally {
-    await handle?.close();
+    await fs.rm(draft, { force: true });
   }
   return fs.readFile(filePath, "utf-8");
 }

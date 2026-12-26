@@ -10,7 +10,7 @@ needs: [manual-testing]
 priority: normal
 ---
 
-> **⏳ Awaiting manual testing** — fix landed in `9e6caef8`. A capture now
+> **⏳ Awaiting manual testing** — fix landed in `4ac59bdbc`. A capture now
 > reports which step it is on and how long it has taken, and resolves in place
 > with a "delivered" face instead of the row vanishing. Only the developer
 > clears this.

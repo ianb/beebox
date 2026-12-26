@@ -9,7 +9,7 @@ discovered-by: Ian
 discovered-in: main — boxholder noticing the hint is missing on the phone
 ---
 
-> **Manual test failed (boxholder, 2026-09-24).** The native hint from `f48ae9256` shipped with three defects:
+> **Manual test failed (boxholder, 2026-09-24).** The native hint from `72e9963f9` shipped with three defects:
 >
 > 1. It overlaps the textarea. It could wrap, or sit above the textarea.
 > 2. It has no translucent background.
@@ -17,16 +17,16 @@ discovered-in: main — boxholder noticing the hint is missing on the phone
 >
 > The manual-testing gate was removed while the fix was pending; it is restored below for phone verification.
 
-> **⏳ Awaiting manual testing** — layout fix landed in `aa34a8cf9`. Confirm on a
+> **⏳ Awaiting manual testing** — layout fix landed in `3aaee768d` and `fed1f36ab`. Confirm on a
 > real iPhone that the hint sits above the mic button at the right, stays clear
 > of editor text, remains legible, and rotates during live dictation without
 > reserving space when dictation is off. Only the boxholder clears this gate.
 
-Earlier status: the native hint surface landed in `f48ae9256`; exercise the live iOS composer on a simulator or device to confirm its placement, rotation, and accessibility hint. The native list remains local to `SpeechKeywords.swift`, and the HQ phrase is still not represented.
+Earlier status: the native hint surface landed in `72e9963f9`; exercise the live iOS composer on a simulator or device to confirm its placement, rotation, and accessibility hint. The native list remains local to `SpeechKeywords.swift`, and the HQ phrase is still not represented.
 
 ## What is resolved
 
-Commit `f48ae9256` adds a rotating native hint beside the live microphone in
+Commit `72e9963f9` adds a rotating native hint beside the live microphone in
 `ios-app/BeeBox/Views/NativeComposerView.swift`. It uses native-owned phrase
 lists from `ios-app/BeeBox/Services/SpeechKeywords.swift`, shows only
 `"microphone off"` before text exists, and exposes the phrase list through the

@@ -22,3 +22,17 @@ is unlikely to help.
 Evidence: `jev-triage-trial/20261030T012000Z-landed.md`,
 `activity-triggers/20261114T225535Z-landed.md`,
 `live-text-default/20261128T223124Z-landed.md`.
+
+## Question 2026-12-26
+
+A "landed entry" is a short note the finish agent writes after it merges a
+branch, about what was slow or wrong. Only the retrospective reads it. From
+2026-12-02 to 2026-12-26, 65 of 125 landings on `main` have no landed entry
+within 90 minutes. Scheduled jobs account for 58 of them. The other 7 are normal
+workstreams, about one in ten of those landings.
+
+Is a missing note worth enforcing? If yes, the finish step reports a problem
+until the note exists: the retrospective sees every landing, and each finish
+gets one more way to stop. If no, this issue closes and the retrospective works
+from the notes that exist. Cost of yes: a small script change. Lean: no; the
+merge itself is recorded in git, and a forced note says little.

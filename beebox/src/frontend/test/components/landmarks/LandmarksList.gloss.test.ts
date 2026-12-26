@@ -50,3 +50,13 @@ void test("A box with one landmark card that did not parse still shows the page"
   );
   t.check(firstParagraph(html), "The places you jump to most.");
 });
+
+// The list sits inset from the card edge, on the card title's padding, so it
+// does not run to the edge or under the Properties tab.
+void test("The page is inset like the card title", async (t) => {
+  const html = await render(
+    { landmarks: [], problems: [] },
+    { landmarks: [], unassigned: { sessions: [], olderSessions: [], freshCount: 0, latestActivity: null, dead: [] }, freshCount: 0, problems: [] },
+  );
+  t.check(/^<div class="([^"]*)"/.exec(html)?.[1] ?? null, "px-[var(--bbx-content-padding,1rem)] py-3");
+});

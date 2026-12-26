@@ -23,8 +23,8 @@ const ID_RE = /^[\w-]{8,64}$/;
 /** A WebRTC offer with many candidates stays well under this. */
 const MAX_SIGNAL_BYTES = 64 * 1024;
 /**
- * Long enough for a long call. The page fetches ICE servers only when it joins,
- * so a relayed call that outlives this fails until someone leaves and rejoins.
+ * Long enough for most calls. A page still on the call near the end of this
+ * fetches again before it opens another connection (`lib/call/ice-servers.ts`).
  */
 const TURN_TTL_SECONDS = 3 * 60 * 60;
 const STUN_ONLY = [{ urls: ["stun:stun.cloudflare.com:3478"] }];
@@ -96,17 +96,20 @@ async function mintCloudflareTurn(ctx: TrpcContext): Promise<IceServer[] | null>
 export const chatCallRouter = router({
   /**
    * The servers a call's peer connections use. `relay` says whether a TURN relay
-   * is among them, so a failed connection can say why; `serverNowMs` lets the
+   * is among them, so a failed connection can say why; `ttlMs` is how long its
+   * credentials last, null with no relay; `serverNowMs` lets the
    * caller estimate its clock offset from the round trip.
    */
-  iceServers: authedProcedure.query(async ({ ctx }): Promise<{ iceServers: IceServer[]; relay: boolean; serverNowMs: number }> => {
+  iceServers: authedProcedure.query(async ({ ctx }): Promise<{ iceServers: IceServer[]; relay: boolean; serverNowMs: number; ttlMs: number | null }> => {
     requirePerson(ctx);
     const enteredAtMs = Date.now();
     const turn = await mintTurn(ctx);
     // Real clock at the middle of this request's own handling: the caller compares
     // it with the middle of its round trip, so a slow mint is not read as skew.
     const serverNowMs = Math.round((enteredAtMs + Date.now()) / 2);
-    return turn === null ? { iceServers: STUN_ONLY, relay: false, serverNowMs } : { iceServers: turn, relay: true, serverNowMs };
+    return turn === null
+      ? { iceServers: STUN_ONLY, relay: false, serverNowMs, ttlMs: null }
+      : { iceServers: turn, relay: true, serverNowMs, ttlMs: TURN_TTL_SECONDS * 1000 };
   }),
 
   /** Be on the chat's call, starting one when `callId` is null and there is none. */

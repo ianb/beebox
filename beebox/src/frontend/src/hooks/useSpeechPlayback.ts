@@ -45,6 +45,8 @@ export interface SpeechPlayback {
   replay: (options: ReplayOptions) => void;
   stop: () => void;
   markAsPlayed: (messageId: string) => void;
+  /** Another reply begins, or another chat shows: earlier automatic speech's failures no longer apply. */
+  replyStarted: () => void;
 }
 
 export interface SpeechPlaybackOptions {
@@ -112,6 +114,10 @@ export function useSpeechPlayback(options?: SpeechPlaybackOptions): SpeechPlayba
     playedMessagesRef.current.add(messageId);
   }, []);
 
+  const replyStarted = useCallback(() => {
+    send({ type: "REPLY_STARTED" });
+  }, [send]);
+
   // Stable object identity so consumers (and anything memoized on it, e.g. the
   // chat message list) don't re-render on unrelated parent renders. The inner
   // callbacks are already useCallback-stable; the scalars change only on actual
@@ -130,6 +136,7 @@ export function useSpeechPlayback(options?: SpeechPlaybackOptions): SpeechPlayba
       replay,
       stop,
       markAsPlayed,
+      replyStarted,
     }),
     [
       isPlaying,
@@ -144,6 +151,7 @@ export function useSpeechPlayback(options?: SpeechPlaybackOptions): SpeechPlayba
       replay,
       stop,
       markAsPlayed,
+      replyStarted,
     ],
   );
 }

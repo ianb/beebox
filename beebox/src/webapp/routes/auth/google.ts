@@ -37,7 +37,10 @@ export async function registerAuthRoutes(
   const creds = getLoginGoogleClientCreds();
   if (!creds) throw new MissingOAuthClientSecretError();
   const { clientId, clientSecret } = creds;
-  const publicUrl = getPublicUrl(options.publicUrlFallback ?? "http://localhost:3210");
+  // A trailing slash in the setting would send Google `host//auth/callback`, which
+  // matches no registered URI. Not `baseServerUrl`: this is the server's own URL,
+  // so a path in it is a prefix to keep, not a box slug to strip.
+  const publicUrl = getPublicUrl(options.publicUrlFallback ?? "http://localhost:3210").replace(/\/+$/, "");
   const redirectUri = `${publicUrl}/auth/callback`;
 
   const { OAuth2Client } = await import("google-auth-library");

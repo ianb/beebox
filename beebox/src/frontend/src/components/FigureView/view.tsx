@@ -20,7 +20,8 @@ import { getApiBase } from "../../api";
 import { resolveRelativePath } from "../../lib/view-url";
 import { useViewFileHelpers } from "../../hooks/useViewFileHelpers";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
-import { fileChangeAt } from "../../lib/live-refresh";
+import { attachDirFor } from "@shared/attach-path";
+import { fileChangeAt, fileChangeWithin } from "../../lib/live-refresh";
 import { coerceFigureParams, parseDeclaredParams } from "../../lib/figure-params";
 import { figureNotice, type FigureManifest, type FigureNotice as NoticeInfo } from "../../lib/figure-dapple";
 import { LatestLoad } from "../../lib/latest-load";
@@ -115,10 +116,13 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
   }, [loadModule]);
 
   // Live reload: recompile when the entry source changes on disk, or on a
-  // reconnect; for a dapple figure, also when its manifest does.
+  // reconnect; for a dapple figure, also when its manifest does. The entry can
+  // import helper modules and images, and read data files, from the card's
+  // attach scope, so a change to anything there counts too.
   const entryChanged = fileChangeAt(entryPath);
   const manifestChanged = runtime === "dapple" && entryPath !== "" ? fileChangeAt(manifestPathFor(entryPath)) : null;
-  useLiveRefresh({ when: (event) => entryChanged(event) || manifestChanged?.(event) === true, refresh: () => { void loadModule(); } });
+  const attachChanged = fileChangeWithin(attachDirFor(data.path));
+  useLiveRefresh({ when: (event) => entryChanged(event) || attachChanged(event) || manifestChanged?.(event) === true, refresh: () => { void loadModule(); } });
 
   const fileHelpers = useViewFileHelpers(apiBase);
   const report = useCardActivityReporter(data.path);
@@ -132,7 +136,7 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
     name, embed, host,
   }), [data.path, name, embed, host]);
   // Built inline (not memoized): FigureMount reads it via a ref and remounts on
-  // `paramsKey`, so a fresh object identity each render is harmless — and it
+  // `mountKey`, so a fresh object identity each render is harmless — and it
   // avoids a stale-deps disable.
   const figure: FigureContext = {
     params: figureParams,
@@ -140,6 +144,10 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
     meta: frontmatter,
     file: figureFileHelpers(fileHelpers),
   };
+
+  // The factory reads `figure` once, at mount: an edit to the card's own
+  // fields (`data`, any `meta`) must remount it, as a param change does.
+  const mountKey = `${paramsKey}\n${JSON.stringify(frontmatter)}`;
 
   const sketch = mod?.default;
   let slot: ReactNode;
@@ -154,7 +162,7 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
   } else {
     slot = (
       <ViewErrorBoundary onRetry={() => void loadModule()}>
-        <FigureMount key={paramsKey} runtime={runtime} sketch={sketch} figure={figure} onError={onFigureError} declaredParams={declared}
+        <FigureMount key={mountKey} runtime={runtime} sketch={sketch} figure={figure} onError={onFigureError} declaredParams={declared}
           report={report} module={mod} identity={identity} {...(mod.bbxFigureManifest === undefined ? {} : { manifest: mod.bbxFigureManifest })} />
       </ViewErrorBoundary>
     );

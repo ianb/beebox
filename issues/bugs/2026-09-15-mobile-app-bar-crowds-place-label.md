@@ -123,3 +123,27 @@ and on-plate todos so both counts show.
 ## Next-action check (2026-09-24)
 
 Reconfirmed 2026-09-24 with `bin/browse` at 375×800 on `test1` Browse with 39 question and 15 todo badges showing: still reproduces. The place pill renders 41.8px wide and shows only "B" for "Box"; the right-hand group takes 262px of the 375px row. The accessible name is intact. The 2026-09-20 fix (`c97f04dd9`, `23333c33e`, `114c6b367`) reduced the crowding but did not remove it. Chromium only; real-device rendering was not checked.
+
+## Still true, and one question (2026-12-26)
+
+The select-content button joined the right-hand group on 2026-11-04
+(`d2b3f27a6`), after the 2026-09-20 fix. In the theme studio at 375px, which
+draws the bar with every chip and badge at once, the right-hand group is 302px
+and the place name button is 12px wide with no visible label. With only the
+todo badge showing on `test1`, the label fits.
+
+Question: on a phone the top bar holds the chat button, the voice button, the
+select-content button (the arrow that lets you pick text or a part of a card to
+talk about), the counts (questions, todos, errors) and your profile button.
+Together they leave too little room for the place name (the button at the top
+left that says where you are and switches places). Should the select-content
+button leave the bar on phones and move into the profile menu?
+
+- Yes: the place name gets about 40px more and reads as a few letters or a
+  whole short word in the crowded case. Selecting content takes two taps
+  instead of one.
+- No: the bar keeps every button, and in the crowded case you see one letter or
+  a bare symbol and cannot tell where you are.
+
+Cost: small, under a day, with a phone check. Lean: yes. A long place name
+still truncates either way, and 320px screens may need more.

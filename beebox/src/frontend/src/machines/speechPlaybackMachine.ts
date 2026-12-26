@@ -25,6 +25,7 @@ import {
   hasFailures,
   onlyFailures,
   waitingStates,
+  withoutStreamFailures,
   withoutSegment,
   type SpeechSegmentState,
 } from "./speech-segment-states";
@@ -77,6 +78,7 @@ interface SpeechPlaybackContext {
 type SpeechPlaybackEvent =
   | { type: "PLAY"; messageId: string; segments: SpeechSegment[]; baseIndex: number; ttsClient: SpeechClient; requested: boolean }
   | { type: "SEGMENT_PLAYING"; index: number }
+  | { type: "REPLY_STARTED" }
   | { type: "STOP"; ttsClient: SpeechClient };
 
 function speechOptions(segment: SpeechSegment, requested: boolean) {
@@ -170,6 +172,7 @@ export const speechPlaybackMachine = setup({
   states: {
     idle: {
       on: {
+        REPLY_STARTED: { actions: assign(({ context }) => withoutStreamFailures(context)) },
         PLAY: {
           target: "playing",
           actions: assign(({ event }) => {
@@ -318,6 +321,7 @@ export const speechPlaybackMachine = setup({
             };
           }),
         },
+        REPLY_STARTED: { actions: assign(({ context }) => withoutStreamFailures(context)) },
         SEGMENT_PLAYING: {
           actions: assign(({ context, event }) => ({
             segmentStates: {

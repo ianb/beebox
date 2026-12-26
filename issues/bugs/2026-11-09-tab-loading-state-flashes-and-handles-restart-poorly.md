@@ -26,3 +26,20 @@ that the box is restarting, say so, and load the card when the box is back.
 Related: [box first load is slow](2026-10-07-box-first-load-is-slow.md),
 [status and error text ignore card material](../closed/bugs/2026-10-24-status-and-error-text-ignore-card-material.md),
 [motion in the app](../exploration/2026-10-08-motion-in-the-app.md).
+
+## Note 2026-12-26
+
+**The flash is fixed.** The loading text now shows only after 300 ms
+(`beebox/src/frontend/src/components/FileView/PendingFileView.tsx`).
+
+**The restart part is mostly answered.** A load that the box does not answer is
+retried for about 211 s, and a card's retry goes as soon as the box answers
+(`a35cbd012`, 2026-12-01, `beebox/src/frontend/src/lib/trpc/transient.ts`). So a
+card tab opened during a restart loads by itself. Two gaps remain:
+
+- During the wait the tab says only "Loading…". It does not say that the box is
+  restarting. The danger-colored error with "Try again" still comes after about
+  211 s.
+- A text file waits out each retry step, up to 30 s, because its fetch does not
+  use the early retry (`textQuery` in
+  `beebox/src/frontend/src/components/file-view-data.ts`).

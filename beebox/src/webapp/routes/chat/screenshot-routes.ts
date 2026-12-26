@@ -43,7 +43,7 @@ import {
   createPendingBrowserRequests,
   type PendingOutcome,
 } from "../../../core/pending-browser-request.js";
-import { MAX_IMAGE_BYTES } from "./helpers.js";
+import { BROWSER_UNANSWERED_STATUS, MAX_IMAGE_BYTES } from "./helpers.js";
 import type { ChatRoutesContext } from "./context.js";
 import { isWithin } from "../../../lib/box-containment.js";
 
@@ -145,12 +145,12 @@ async function respondToScreenshotOutcome(opts: {
   const { reply, boxRoot, requestId, outcomeResult } = opts;
   switch (outcomeResult.status) {
     case "no-client":
-      return reply.status(504).send({ error: "no-client" });
+      return reply.status(BROWSER_UNANSWERED_STATUS).send({ error: "no-client" });
     case "timeout":
-      return reply.status(504).send({ error: "timeout" });
+      return reply.status(BROWSER_UNANSWERED_STATUS).send({ error: "timeout" });
     case "none":
       // Screenshots never call reportNone, so `none` cannot occur.
-      return reply.status(504).send({ error: "no-client" });
+      return reply.status(BROWSER_UNANSWERED_STATUS).send({ error: "no-client" });
     case "fulfilled":
       return respondToScreenshotFulfillment({ reply, boxRoot, requestId, fulfillment: outcomeResult.fulfillment });
     default:
@@ -169,7 +169,7 @@ async function respondToScreenshotFulfillment(opts: {
     case "declined":
       return reply.status(409).send({ error: "declined" });
     case "failed":
-      return reply.status(502).send({ error: "failed", reason: fulfillment.reason });
+      return reply.status(BROWSER_UNANSWERED_STATUS).send({ error: "failed", reason: fulfillment.reason });
     case "image": {
       // Flat file directly under _tmp/ (not a _tmp/screenshots/ subdir) so the
       // housekeeping sweep — which only stat()s immediate children of _tmp/ and

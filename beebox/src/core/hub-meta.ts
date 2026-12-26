@@ -244,6 +244,13 @@ export function readHubMeta(boxRoot: string, now?: () => number): HubMeta | unde
   return meta;
 }
 
+/** Read again now, without waiting out the cache second. Opens the file only when its mtime changed. */
+export function recheckHubMeta(boxRoot: string): HubMeta | undefined {
+  const cached = cache.get(boxRoot);
+  if (cached !== undefined) cached.checkedAt = Number.NEGATIVE_INFINITY;
+  return readHubMeta(boxRoot);
+}
+
 /** Does `bearer` (an `Authorization` header) match one of `hashes`? Timing-safe on the hash. */
 export function bearerMatchesHashes(authorization: string | string[] | undefined, hashes: readonly string[]): boolean {
   if (typeof authorization !== "string") return false;

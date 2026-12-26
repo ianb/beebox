@@ -73,6 +73,7 @@ const codexToolItemSchema = z.discriminatedUnion("type", [
     query: z.string().optional(),
     action: z.unknown().optional(),
   }),
+  z.looseObject({ id: z.string(), type: z.literal("imageView"), path: z.string() }),
   z.looseObject({
     id: z.string(),
     type: z.literal("mcpToolCall"),
@@ -220,6 +221,8 @@ export function normalizeCodexToolItem(raw: unknown): CodexToolContent | null {
       input: { ...(query === "" ? {} : { query }), ...(item.action === undefined ? {} : { action: item.action }) },
     };
   }
+  // `view_image`: the model looked at a local image, as Claude does with Read.
+  if (item.type === "imageView") return { type: "tool_use", id: item.id, name: "Read", input: { file_path: item.path } };
   if (item.type === "subAgentActivity") {
     return {
       type: "tool_use",

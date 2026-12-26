@@ -120,6 +120,7 @@ void test("a box granted the host's relay gets its coturn servers", async (t) =>
     iceServers: [{ urls: ["stun:203.0.113.5:3478"] }, { urls, username: any(String), credential: any(String) }],
     relay: true,
     serverNowMs: any(Number),
+    ttlMs: 10_800_000,
   });
   const after = Math.floor(Date.now() / 1000);
   const relayServer = got.iceServers[1];
@@ -135,5 +136,5 @@ void test("a box granted the host's relay gets its coturn servers", async (t) =>
 void test("a box with no TURN key gets STUN only", async (t) => {
   // Tests run in order; the last one removes the shared box.
   t.teardown(() => box.cleanup());
-  t.check(await caller({ user: priya }).chatCall.iceServers(), { iceServers: [{ urls: ["stun:stun.cloudflare.com:3478"] }], relay: false, serverNowMs: any(Number) });
+  t.check(await caller({ user: priya }).chatCall.iceServers(), { iceServers: [{ urls: ["stun:stun.cloudflare.com:3478"] }], relay: false, serverNowMs: any(Number), ttlMs: null });
 });

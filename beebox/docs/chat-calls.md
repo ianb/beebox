@@ -57,8 +57,8 @@ credentials and STUN from one of two relays, never both:
 
 Secrets stay on the server; each mint is logged. Without either, calls connect
 where a direct path exists, and a failed connection names the missing relay.
-Credentials last three hours and the page fetches them when it joins, so a
-relayed call longer than that fails until someone rejoins.
+Credentials last three hours. The page fetches them when it joins, and again
+before it opens a connection near or after their expiry (`lib/call/ice-servers.ts`).
 
 To check the relay end to end, set `localStorage["bbx.call.forceRelay"] = "1"`
 in both pages: they then use only relay candidates, and

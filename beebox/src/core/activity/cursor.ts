@@ -67,6 +67,11 @@ async function writeCursor(boxRoot: string, to: { sessionId: string; cursor: Act
   await writeFileAtomic(cursorPath(boxRoot, to.sessionId), { content: `${JSON.stringify(to.cursor)}\n` });
 }
 
+/** Remove a deleted chat's cursor, under the log's lock so a send in flight cannot recreate it. */
+export async function removeCursor(boxRoot: string, sessionId: string): Promise<void> {
+  await withActivityLock(boxRoot, () => fsp.rm(cursorPath(boxRoot, sessionId), { force: true }));
+}
+
 /** The lines that belong to a session: `chat` is its id, or `pendingChat` is one of its cursor's keys. For the trigger runner. */
 export function entriesForSession(lines: readonly ActivityLine[], who: { sessionId: string; cursor: ActivityCursor | null }): ActivityLine[] {
   const keys = who.cursor?.pendingKeys ?? [];

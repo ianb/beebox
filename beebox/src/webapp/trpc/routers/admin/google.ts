@@ -68,7 +68,7 @@ export const googleAdminProcedures = {
   }),
 
   googleSetup: ownerProcedure
-    .input(z.object({ returnPath: z.string().optional(), origin: z.string().optional() }))
+    .input(z.object({ returnPath: z.string().optional() }))
     .mutation(async ({ input, ctx }) => {
       const creds = await getBoxGoogleClientCreds(ctx.boxRoot);
       if (!creds) {
@@ -78,9 +78,10 @@ export const googleAdminProcedures = {
             'Google OAuth not configured. Grant the "google-oauth-client-id" and "google-oauth-client-secret" secrets to this box.',
         });
       }
-      // Prefer the browser origin; fall back to box.json publicUrl, then env.
+      // The configured URL only (box.json publicUrl, then env): the callback
+      // route resolves the same one, and Google requires the two to match.
       const publicUrl =
-        input.origin || (await resolveBoxPublicUrl(ctx.boxRoot, { fallback: "http://localhost:3210" })) || "http://localhost:3210";
+        (await resolveBoxPublicUrl(ctx.boxRoot, { fallback: "http://localhost:3210" })) || "http://localhost:3210";
       const redirectUri = `${baseServerUrl(publicUrl)}/auth/google-services/callback`;
       const oauth2Client = await createOAuth2Client({ clientId: creds.clientId, clientSecret: creds.clientSecret, redirectUri });
       // Mint a one-time nonce (behind this owner wall) that the callback must

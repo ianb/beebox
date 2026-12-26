@@ -6,7 +6,7 @@
  */
 
 import { errorMessage } from "@shared/error-guards";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, type SetStateAction } from "react";
 import {
   getChatStatus,
   setChatModel,
@@ -53,9 +53,9 @@ export function useChatModelFeatures(opts: {
   const [boxEngine, setBoxEngine] = useState<ChatAgentEngine | null>(null);
   const [agentEngine, setAgentEngine] = useState<ChatAgentEngine | null>(null);
   const [modelMarkers, setModelMarkers] = useState<ModelMarker[]>([]);
-  const [chatFeatures, setChatFeatures] = useState<Record<string, string>>({});
+  const { chatFeatures, setChatFeatures, clearChatFeatures, resyncChatFeatures } = useChatFeatures(sessionId);
   const conversationKey = opts.conversationKey ?? sessionId ?? contextDir;
-  const resetConversation = useCallback(() => { setModelMarkers([]); setChatFeatures({}); setSelectedModel(null); setModelInForce(null); }, []);
+  const resetConversation = useCallback(() => { setModelMarkers([]); clearChatFeatures(); setSelectedModel(null); setModelInForce(null); }, [clearChatFeatures]);
   const { modelRequestIdRef, scopeGenerationRef } = useModelConversationScope(conversationKey, { sessionId, reset: resetConversation });
 
   useEffect(() => {
@@ -69,7 +69,7 @@ export function useChatModelFeatures(opts: {
         console.warn(`[chatfsm] get new-chat features failed: ${errorMessage(error)}`);
       });
     return () => { current = false; };
-  }, [sessionId, contextDir]);
+  }, [sessionId, contextDir, setChatFeatures]);
 
   /** Every model-state read lands the same way, whichever path asked. */
   const applyStatus = useCallback((status: ChatStatus) => {
@@ -109,19 +109,6 @@ export function useChatModelFeatures(opts: {
       });
     return () => { current = false; };
   }, [sessionId, applyStatus]);
-
-  // Chat-feature flags synced via /api/chat/features on mount, then kept
-  // fresh through chat-features-changed events on the global SSE stream.
-  useEffect(() => {
-    if (!sessionId) return;
-    let current = true;
-    getChatFeatures({ sessionId })
-      .then((res) => { if (current) setChatFeatures(res.features); })
-      .catch((e: unknown) => {
-        console.warn(`[chatfsm] get-features failed: ${errorMessage(e)}`);
-      });
-    return () => { current = false; };
-  }, [sessionId]);
 
   // Generation counter so an out-of-order completion (an older select
   // resolving after a newer one) cannot clobber state a later request set.
@@ -206,7 +193,7 @@ export function useChatModelFeatures(opts: {
     enabledEngines,
     boxEngine,
     handlePinModel, handleOpenModelPanel,
-    modelMarkers, chatFeatures, setChatFeatures,
+    modelMarkers, chatFeatures, setChatFeatures, resyncChatFeatures,
     handleSelectModel,
   };
 }
@@ -221,4 +208,44 @@ function useModelConversationScope(key: string | null, { sessionId, reset }: { s
   }, [key, sessionId]);
   useEffect(reset, [key, reset]);
   return { modelRequestIdRef, scopeGenerationRef };
+}
+
+/**
+ * The chat's settings, read when it opens and pushed on each change. Each read
+ * and each change takes the next number when it starts, and a read lands only
+ * if nothing that started later has landed.
+ */
+function useChatFeatures(sessionId: string | null) {
+  const [chatFeatures, setChatFeatures] = useState<Record<string, string>>({});
+  const orderRef = useRef({ last: 0, applied: 0 });
+  /** Apply a push or the person's own change; it outranks every read in flight. */
+  const changeChatFeatures = useCallback((next: SetStateAction<Record<string, string>>) => {
+    const order = orderRef.current;
+    order.applied = ++order.last;
+    setChatFeatures(next);
+  }, []);
+  /** Empty them for another conversation. Not a change: the new conversation's read is already in flight and must land. */
+  const clearChatFeatures = useCallback(() => { setChatFeatures({}); }, []);
+  /** Read them again. A `chat-features-changed` push sent while the socket was down is not replayed, so each connect calls this. */
+  const resyncChatFeatures = useCallback(() => {
+    if (!sessionId) return;
+    const order = orderRef.current;
+    const read = ++order.last;
+    getChatFeatures({ sessionId })
+      .then((res) => {
+        if (read < order.applied) return;
+        order.applied = read;
+        setChatFeatures(res.features);
+      })
+      .catch((e: unknown) => {
+        console.warn(`[chatfsm] get-features failed: ${errorMessage(e)}`);
+      });
+  }, [sessionId]);
+  useEffect(() => {
+    resyncChatFeatures();
+    const order = orderRef.current;
+    // Another conversation's reads must not land in this one.
+    return () => { order.applied = ++order.last; };
+  }, [resyncChatFeatures]);
+  return { chatFeatures, setChatFeatures: changeChatFeatures, clearChatFeatures, resyncChatFeatures };
 }

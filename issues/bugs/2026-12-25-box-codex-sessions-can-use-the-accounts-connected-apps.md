@@ -36,3 +36,13 @@ out whether a box can use them well before choosing what the setting offers.
 To find out first: which services a box session really lists, whether a sign-in
 lasts on the server, and whether an agent can limit itself to reading. One account
 serves every box on a host, so the setting is needed for each box.
+
+## Checked 2026-12-26
+
+On the development Mac, a Codex 0.180.0 app-server started in a test box with the
+arguments Bee Box uses lists a tool server named `codex_apps` with 370 tools. No
+model was called. So a box session on a host whose account has connected services
+does get their tools. With `-c features.apps=false` that server is absent, so this
+is a working switch for the setting. Not yet known: which of the tools only read,
+whether a sign-in lasts on the production server, and what the production account
+has connected.

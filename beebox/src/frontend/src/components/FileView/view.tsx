@@ -53,7 +53,7 @@ import { FRAGMENT_ROOT_ATTRIBUTE } from "../../lib/fragment-target";
 import { useFragmentJump } from "../../hooks/useFragmentJump";
 import { RuntimeLintViewScope } from "../../lib/runtime-lint/watched-content";
 import { usePointSelection } from "../point-selection-context";
-import { StatusMessage } from "../ui/StatusMessage";
+import { PendingFileView } from "./PendingFileView";
 import { useCardActivityReporter } from "../../lib/activity/scope";
 
 export type { FileViewMode } from "../file-view-types";
@@ -288,7 +288,7 @@ function FileViewContent({ path, mode: modeProp, workspacePdf, rendererName, onS
   }, [path, data, binding]);
 
   const pendingLabel = pendingFileViewLabel({ loading, followingMove });
-  if (pendingLabel !== null) return <StatusMessage variant="inline" busy className="p-4">{pendingLabel}</StatusMessage>;
+  if (pendingLabel !== null) return <PendingFileView label={pendingLabel} />;
   // A missing card is not an error state: it falls through to MissingCardState,
   // which offers to create or close it.
   if (error !== null && !isMissingCardFailure(path, error)) return <FileErrorState path={path} failure={error} onRetry={refresh} />;

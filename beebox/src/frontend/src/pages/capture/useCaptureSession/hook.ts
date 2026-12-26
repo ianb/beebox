@@ -8,6 +8,7 @@ import { useState, useEffect, useRef, useCallback, type Dispatch, type SetStateA
 import { ChunkedRecorder, type ChunkCallbackParams } from "../../../lib/audio/recorder";
 import { loadDevicePrefs, saveResumeSessionId, type UploadState } from "../api";
 import { useCaptureApi } from "../api-context";
+import { reportDeviceError } from "./device-error";
 import { useCaptureDevices } from "./useCaptureDevices";
 import { useCaptureUploads } from "./useCaptureUploads";
 import { useCaptureInputs } from "./useCaptureInputs";
@@ -145,8 +146,8 @@ export function useCaptureSession(opts: {
       setRecordingTime(0);
     } else {
       if (!sessionId) return;
+      const prefs = loadDevicePrefs();
       try {
-        const prefs = loadDevicePrefs();
         // A fresh recording start = a new segment; each segment gets its own
         // ChunkedRecorder (its own WebM header) and a stable id + index.
         const segmentIndex = segmentCountRef.current;
@@ -164,7 +165,7 @@ export function useCaptureSession(opts: {
         setRecording(true);
         refreshDevices();
       } catch (err) {
-        setError(`Microphone access failed: ${err instanceof Error ? err.message : "unknown"}`);
+        setError(reportDeviceError("Microphone access failed", { error: err, device: prefs.audioDeviceId === null ? "default" : "saved" }));
       }
     }
   }, [recording, finalizing, sessionId, handleChunk, refreshDevices]);

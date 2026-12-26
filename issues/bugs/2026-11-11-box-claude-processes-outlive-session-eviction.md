@@ -45,3 +45,21 @@ Evidence (on the server, previous boot): `journalctl -b -1 -k` around
 the boxholder knows which one ran the eval.
 
 2026-11-13 (retrospective 20261113-003305): no test or check followed this bug. Prevention to add with the fix: a test that starts a chat session whose run spawns child processes, evicts it as idle, and asserts no process from its tree remains.
+
+**2026-12-26:** Measured on a Mac with Agent SDK 0.3.358, outside Bee Box: one
+haiku turn started three background subagents, each running a `sleep`, and one
+background command. This narrows the first two questions.
+
+- Subagents do not run as their own Claude Code processes. The whole turn used
+  one `claude` process; its only children were the shells for the commands. So
+  background subagents alone do not explain 35 `claude` processes.
+- `Query.close()` with all of that running ended the whole tree. Everything was
+  gone within nine seconds. Bee Box takes this path when it ends a run with live
+  background tasks (`endRun` in
+  `beebox/src/core/chat/session/run/live-tasks.ts`).
+
+Not covered: Linux, the SDK version of 2026-11-11, MCP servers, and processes a
+command detaches. The turn was a large eval, so commands that each start their
+own `claude` are now the likelier source. The next step is the process list with
+parents on the server during such a turn. The test asked for above is still
+missing.

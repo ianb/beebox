@@ -92,6 +92,15 @@ export async function spawnBoxChild(args: {
       ...(args.secretsFile !== undefined && { BBX_SECRETS_FILE: args.secretsFile, BBX_SECRETS_STORE_ISOLATED: "1" }),
     },
   });
-  const child = args.spawn({ bbxBinary, args: ["engine", "serve", boxRoot, "--slug", args.slug, "--port", String(port)], cwd: shape.boxRoot, env });
+  // The address the hub dials (core.ts), named rather than the default
+  // `localhost`: with 127.0.0.1:<port> already taken, Fastify serves
+  // `localhost` on ::1 alone and reports success, and the hub then proxies to
+  // whatever holds the port. Named, the bind fails and the hub retries.
+  const child = args.spawn({
+    bbxBinary,
+    args: ["engine", "serve", boxRoot, "--slug", args.slug, "--port", String(port), "--host", "127.0.0.1"],
+    cwd: shape.boxRoot,
+    env,
+  });
   return { child, port, boxRoot };
 }

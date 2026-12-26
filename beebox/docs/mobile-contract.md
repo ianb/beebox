@@ -1721,8 +1721,8 @@ reproduction, proposed fixes) is in `docs/plans/ios-companion-review-2026-07-17.
 - **Duplicate deep-link handling (CLOSED 2026-10-17).** One inbox handler pairs, and the store
   skips a ticket it is redeeming or has redeemed (§1.1).
 - **Token-lifecycle gaps.** Device tokens never expire (`MobileDevice` has no `expiresAt`); pending
-  pairings live only in process memory (10-min TTL) and can be lost to a lazy 5-min box idle-stop
-  mid-flow.
+  pairings live only in process memory (10-min TTL), so a server restart loses them, and so does
+  the dev router's 5-min idle stop. A hosted box sleeps only after 30 minutes without a request.
 - **`mobileTokenFromUrl` duplicated 3×** — a security-relevant parser copied verbatim across
   `hub-server.ts` / `server-box-scope.ts` / `server-root/root-routes.ts`.
 - **Benign field drifts.** Redeem `{boxSlug,label,deviceId,deviceLabel}` ignored by iOS; receipt

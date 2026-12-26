@@ -153,10 +153,14 @@ branch merges to `main` and deploys.
    underscore, and with the name `api`) — both should fail immediately, before
    any SSH work.
 3. A real add: `./deploy/add-box.sh <repo> <name> --secrets-from <box>`. Expect
-   it to end with "Canary OK" and the box to load at
-   `https://box.example.com/<name>/`. Check that `content/config/connectors/`
-   in the new box has the copied secrets (not a stray package-root `config/`).
-4. Re-run the same command — expect a pull, both manifest steps reporting
-   already-present, and a second "Canary OK".
+   "Canary OK", then the box to load at `https://box.example.com/<name>/`. Its
+   Admin page lists the granted secrets.
+4. Register the printed deploy key on GitHub with write access. Then re-run the
+   same command. Expect a pull, both manifest steps reporting already-present,
+   and a second "Canary OK".
+
+Steps 3 and 4 were updated on 2026-12-26 for one user per box: secrets are
+grants now, not files copied into the box. Step 4 needs the re-run fix from
+[the later add-box issue](../closed/bugs/2026-10-28-add-box-new-box-has-no-claude-token-and-rerun-cannot-pull.md).
 
 Re-reviewed 2026-10-30: the script registers with the hub and no longer restarts beebox-serve. A real production add ran on 2026-10-28; its new defects are filed separately. The manual-testing steps here use pre-isolation commands (bbx hub add-box) and paths.

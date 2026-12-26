@@ -13,13 +13,14 @@ depend on the user's PATH.
 `bbx validate` checks all cards, a list of files, or `--staged`. Cards also
 validate on load (`src/core/card-io.ts`).
 
-Engine-spawned agent runs (wakeup, procedures, chat) get an in-process SDK
-callback instead of the settings-file hook: `cardValidatorHook`
-(`src/core/sdk-hooks.ts`) matches `PostToolUse` of `Write`/`Edit`/`MultiEdit`
-and, by file type, compiles a view file, rejects a trick script outside
-`tricks/scripts/<name>/`, lints a `.card` (`src/core/card-lint/core/lint-cards.ts`), warns on
-a connector-owned markdown file, or runs markdownlint on built-in markdown.
-Every result is injected as `additionalContext`; none blocks the edit.
+Engine-spawned agent runs (wakeup, procedures, chat) use the same command
+through the installed plugin (`plugins/beebox-claude/hooks/hooks.json`). By file
+type, `src/cli/validate-hook/command.ts` compiles a view file and checks that it
+renders card text with `Markdown`, rejects a trick script outside
+`tricks/scripts/<name>/`, lints a `.card` (`src/core/card-lint/core/lint-cards.ts`),
+or runs markdownlint. It also warns, without an error, on markdown a Drive
+connector owns, and on "the user" or "the boxholder" in the text just written to
+a card under `_content/` (a harness that reports only paths gets no such warning).
 
 Three hooks are installed per box:
 
@@ -37,7 +38,8 @@ Three hooks are installed per box:
   that include cards failing validation. That one invocation is the whole
   commit-time suite (it replaced three separate `bbx` calls, each of which
   paid the CLI startup cost — see `docs/plans/commit-performance.md`):
-  staged card/markdown validation (blocking, same as `--staged`); a
+  staged card/markdown validation (blocking, same as `--staged`); the trick
+  help and view `Markdown` rules on staged files (blocking); a
   box-wide broken-link scan (warn-only on stderr, and only when the staged
   diff deletes or renames a path — nothing else can dangle a link in a file
   that isn't staged); and the unlisted-binary guard, read from the index

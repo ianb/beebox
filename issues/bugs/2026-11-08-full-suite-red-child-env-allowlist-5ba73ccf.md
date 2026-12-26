@@ -92,3 +92,22 @@ Closed earlier today as not reproducible; that was wrong. In worktree-test-quiet
 ## Note 2026-11-24 (agent-work-idle)
 
 The hourly run went red again on this file at `2fd78f4c` and bisect blamed the agent-work-idle landing, which changes no browser code ([closed report](../closed/bugs/2026-11-24-full-suite-red-agent-work-idle-2fd78f4c.md), closed as superseded by this issue). Isolated re-run in that worktree failed the same way: the screenshot step got "Failed to read: Resource temporarily unavailable (os error 35)". The same file also failed in that worktree's change-selected run before the merge. The bisect blames whichever landing came last; the failure is intermittent and environmental.
+
+## Note 2026-12-26
+
+Still failing on `main`. The test ledger, full runs on a detached checkout:
+
+| Dates | Runs | Failed |
+|---|---|---|
+| 2026-11-24 to 11-30 | 42 | 22 |
+| 2026-12-01 to 12-17 | 41 | 18 |
+| 2026-12-18 to 12-26 | 13 | 11 |
+
+Failing runs take 34 to 40 s. Passing runs mostly take 5 to 12 s. One run by
+hand on 2026-12-26 passed in 35 s, with the load average between 80 and 130, so
+high load does not always make it fail. The first 2026-11-11 note ("Likely
+stale") is wrong, and the landing in the title is not the cause.
+
+Not tried: `beebox/package.json` pins agent-browser 0.39.2, while `bin/browse`
+uses 0.41.0. Run this file about ten times on each version. If the newer one
+does not fail, the fix is the upgrade.

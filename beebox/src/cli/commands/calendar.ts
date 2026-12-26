@@ -43,7 +43,7 @@ import {
   formatEvent,
   parseTimespan,
 } from "../../connectors/google-calendar/utils.js";
-import { vtimezoneBlock } from "../../connectors/google-calendar/ics.js";
+import { vtimezoneBlock } from "../../connectors/google-calendar/vtimezone.js";
 import { boxTimeZoneOrHost } from "../../core/box/config.js";
 
 /** The Calendar client for an in-process run; the two gates throw as one refusal. */
@@ -70,6 +70,9 @@ export const calendarCommand = new Command("calendar")
   .argument("[timespan]", 'Time range: "today", "3d" (days), "2w" (weeks), "1m" (months) (default: 7d)')
   .action(async (timespan?: string) => {
     const boxRoot = await requireBoxRoot();
+    // The day bounds, all-day events, and printed times below all use the
+    // process's zone. A server's is usually UTC, so make it the box's.
+    process.env.TZ = await boxTimeZoneOrHost(boxRoot);
     const now = new Date();
 
     let from: Date;

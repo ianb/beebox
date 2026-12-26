@@ -33,3 +33,20 @@ keep it and mark it "In the trash" with a restore control. The agent also did
 not say where the page went until the walker had watched it vanish.
 
 Re-reviewed 2026-10-30: Still true. The follow now happens through read-miss recovery (FileView/view.tsx useMovedCardRecovery, core/moved-card-recovery.ts, 0adddf91f) and WorkspaceCanvas/view.tsx:46; neither distinguishes a move into trash.
+
+## Decision needed (2026-12-26)
+
+Still true. Since 2026-12-26 an open text file follows a move as a card does, so
+it also follows into the trash.
+
+Question: when the box puts a page you have open into its trash folder, what
+should the open tab do?
+
+- **Close the tab.** The screen matches what the box did. You see the page
+  vanish, and to get it back you must ask the box. Cost: small.
+- **Keep the tab and mark it "In the trash", with a Restore button.** You can see
+  what happened, keep reading, and undo it. Cost: medium. No restore action
+  exists today, so it must be built.
+
+Lean: keep the tab and mark it. The mark can ship first, without the button. It
+fixes the silence, and a tab that closes by itself is a second surprise.

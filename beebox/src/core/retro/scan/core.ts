@@ -7,6 +7,7 @@
  * separate procedure step; the scan only looks and records.
  */
 
+import { glob } from "glob";
 import {
   discoverSessions,
   QUIESCENCE_MS,
@@ -42,6 +43,11 @@ function makeRunId(now: Date): string {
   return now.toISOString().replace(/[.:]/g, "-").slice(0, 19);
 }
 
+/** The box's guide cards, box-relative: the same `_config/*.guide.card` the integrate step lists. */
+async function listGuideCards(boxRoot: string): Promise<string[]> {
+  return (await glob("_config/*.guide.card", { cwd: boxRoot, posix: true })).toSorted();
+}
+
 interface ObservePassResult {
   entries: LedgerEntry[];
   duplicatesSkipped: number;
@@ -55,9 +61,10 @@ async function observeSession(
     runId: string;
     now: Date;
     seenHashes: Set<string>;
+    guideCards: readonly string[];
   }
 ): Promise<ObservePassResult> {
-  const { observer, runId, now, seenHashes } = args;
+  const { observer, runId, now, seenHashes, guideCards } = args;
 
   let transcript: string;
   try {
@@ -69,7 +76,7 @@ async function observeSession(
 
   let observations;
   try {
-    observations = await observer.observe({ sessionId: session.sessionId, transcript });
+    observations = await observer.observe({ sessionId: session.sessionId, guideCards, transcript });
   } catch (e) {
     console.warn(`retro: observer failed for session ${session.sessionId}:`, e);
     return { entries: [], duplicatesSkipped: 0, failed: true };
@@ -77,7 +84,11 @@ async function observeSession(
 
   const entries: LedgerEntry[] = [];
   let duplicatesSkipped = 0;
-  for (const observation of observations) {
+  for (const { sinkRef, ...observation } of observations) {
+    // The model can name a guide that does not exist, and the integrator then
+    // has nowhere to put the lesson. Without the ref it picks a guide itself.
+    const known = sinkRef !== undefined && guideCards.includes(sinkRef);
+    if (sinkRef !== undefined && !known) console.warn(`retro: session ${session.sessionId}: no guide card at "${sinkRef}"; keeping the observation without it`);
     const hash = evidenceHash(observation.evidence);
     if (seenHashes.has(hash)) {
       duplicatesSkipped += 1;
@@ -86,6 +97,7 @@ async function observeSession(
     seenHashes.add(hash);
     entries.push({
       ...observation,
+      ...(known && { sinkRef }),
       runId,
       sessionId: session.sessionId,
       threadRef: session.threadRef,
@@ -143,6 +155,7 @@ export async function runRetroScan(
   }
 
   const seenHashes = await loadEvidenceHashes(boxRoot);
+  const guideCards = await listGuideCards(boxRoot);
   const recorded: LedgerEntry[] = [];
   const examined: RetroRunReportData["examined"] = [];
   let duplicatesSkipped = 0;
@@ -150,7 +163,7 @@ export async function runRetroScan(
   let observed = 0;
 
   for (const session of planned) {
-    const result = await observeSession(session, { observer, runId, now, seenHashes });
+    const result = await observeSession(session, { observer, runId, now, seenHashes, guideCards });
     recordSessionState(state, { sessionId: session.sessionId, failed: result.failed, now });
     if (result.failed) {
       observerFailures += 1;

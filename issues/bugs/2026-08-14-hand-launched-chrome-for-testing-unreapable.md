@@ -92,3 +92,12 @@ That is documented, and this session's worker went around it anyway — probably
 because `--dump-dom` is the obvious one-liner for "just give me the HTML." If
 `bin/browse` has no equally short way to dump a page's DOM, that gap is the
 actual cause of the workaround, and closing it is worth more than a warning.
+
+## Note 2026-12-26
+
+The gap is still there: `discoverProjectProcs` and `reclaimWorktreeBrowsers` in
+`bin/process-cleanup.ts` match only `node_modules/agent-browser/`. The browser
+in the report still had a live parent shell, so "parent is process 1" would not
+have caught it. A temporary profile directory shows that a browser was launched
+by hand, but not that it is abandoned, so a fix also needs a rule for that, such
+as age. Why the page kept the renderer busy was not looked at.

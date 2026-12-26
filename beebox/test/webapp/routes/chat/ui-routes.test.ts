@@ -87,7 +87,7 @@ void test("The request route is agent-initiated, exactly like the screenshot req
   });
 });
 
-// ## Nobody attached: 504 no-client
+// ## Nobody attached: 409 no-client
 //
 // No client acks within the 2 s ack window. `timeoutMs` is clamped to a 3 s floor
 // kept above that window, so the two failures cannot collapse into one.
@@ -106,10 +106,10 @@ void test("No client acks within the 2 s ack window.", async (t) => {
     payload: { session: "s1", timeoutMs: 3000 },
     headers: agentAuth(ctx),
   });
-  t.check(res, { statusCode: 504, body: { error: "no-client" } });
+  t.check(res, { statusCode: 409, body: { error: "no-client" } });
 });
 
-// ## Seen but unanswered: 504 timeout
+// ## Seen but unanswered: 409 timeout
 //
 // The "browser" reads the server-minted id off the bus and acks. The ack cancels
 // the `no-client` window; with no scan following, the overall timeout fires — a
@@ -139,7 +139,7 @@ void test("The \"browser\" reads the server-minted id off the bus and acks.", as
   const res = await longPoll;
   t.check({ ackRes, res }, {
     ackRes: { statusCode: 200, body: { ok: true } },
-    res: { statusCode: 504, body: { error: "timeout" } },
+    res: { statusCode: 409, body: { error: "timeout" } },
   });
 });
 
@@ -170,7 +170,7 @@ void test("failed is an ordinary fulfillment, so the agent hears a reason instea
     payload: { failed: "document is not ready" },
   });
   const res = await longPoll;
-  t.check(res, { statusCode: 502, body: { error: "failed", reason: "document is not ready" } });
+  t.check(res, { statusCode: 409, body: { error: "failed", reason: "document is not ready" } });
 });
 
 // ## The full loop: a scan answers the long-poll

@@ -21,6 +21,7 @@ import type { AgentEngine } from "../../../../box/config.js";
 import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { chatModelFileForSession } from "../../state.js";
+import { removeCursor } from "../../../../activity/cursor.js";
 import { removeActivationFile } from "../../../../triggers/activation.js";
 import { deletePiSession, piSessionFiles } from "../../pi-transcript.js";
 import { assertNever } from "../../../../../shared/invariant.js";
@@ -151,6 +152,7 @@ async function retryMarkedHuskDeletion(options: { boxRoot: string; sessionId: st
     await rm(options.markerPath, { force: true });
     await rm(join(options.boxRoot, chatModelFileForSession(options.sessionId)), { force: true });
     await removeActivationFile({ boxRoot: options.boxRoot, sessionId: options.sessionId });
+    await removeCursor(options.boxRoot, options.sessionId);
     return { status: "deleted", sessionId: options.sessionId, schedulesCancelled: 0 };
   } finally {
     await releaseReview();
@@ -256,6 +258,7 @@ export async function deleteChatSession(options: DeleteChatOptions): Promise<Del
     }
     await rm(join(options.boxRoot, chatModelFileForSession(sessionId)), { force: true });
     await removeActivationFile({ boxRoot: options.boxRoot, sessionId });
+    await removeCursor(options.boxRoot, sessionId);
     logDeletePhase({ sessionId, phase: "husk", detail: { complete: true } });
     return { status: "deleted", sessionId, schedulesCancelled };
     } catch (error) {

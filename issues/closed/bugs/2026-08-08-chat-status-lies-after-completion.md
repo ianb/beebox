@@ -29,7 +29,7 @@ resolution: implemented
 > not cover WS upgrades
 > ([browse-key-ws-upgrade-headers](2026-08-09-browse-key-ws-upgrade-headers.md)).
 > Why the socket died in the field-test runs stays open in
-> [serve-multiminute-freeze](../../bugs/2026-08-08-serve-multiminute-freeze.md),
+> [serve-multiminute-freeze](2026-08-08-serve-multiminute-freeze.md),
 > now carrying candidate stall sites.
 >
 > Cross-model review round: the watchdog now freezes its poll target to the
@@ -61,5 +61,5 @@ events not reaching this client (WS subscription vs the browse-key cookie on
 the upgrade?), the streaming status never clearing when the SDK result arrives
 after a long tool phase, and why Recent files didn't show a committed card.
 May share a root cause with
-[serve-multiminute-freeze](../../bugs/2026-08-08-serve-multiminute-freeze.md) — same
+[serve-multiminute-freeze](2026-08-08-serve-multiminute-freeze.md) — same
 environment, same "server-side state not reaching the UI" smell.

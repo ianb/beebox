@@ -40,6 +40,7 @@ import {
 import { assertNever } from "../../../shared/invariant.js";
 import { findStagedVoiceAudio } from "../../../core/voice-recording/staged-audio.js";
 import type { ChatRoutesContext } from "./context.js";
+import { BROWSER_UNANSWERED_STATUS } from "./helpers.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const MIN_TIMEOUT_MS = 100;
@@ -125,7 +126,7 @@ export function registerChatLastAudioRoutes(ctx: ChatRoutesContext): void {
 
       const result = await outcome;
       if (result.status === "timeout") {
-        return reply.status(504).send({
+        return reply.status(BROWSER_UNANSWERED_STATUS).send({
           error: "no-client",
           message:
             "No chat tab answered — the chat may not be open in a browser right now. This is a transient condition, not a missing capability: the same request can succeed later once a tab is connected.",

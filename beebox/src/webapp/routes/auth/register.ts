@@ -32,7 +32,7 @@ import { readBasePrefix } from "../../base-prefix.js";
 import type { BoxSpec, GrantAccess } from "../../server-types.js";
 import { getLoginGoogleClientCreds } from "../../../google/auth.js";
 import { registerAuthRoutes } from "./google.js";
-import { listUsers } from "../../local-users.js";
+import { firstRunSetupOpen } from "../../setup-token.js";
 import { AuthStoreUnavailableError } from "../../local-users-errors.js";
 import {
   renderLoginPage,
@@ -110,12 +110,12 @@ function parseSetupError(raw: string | undefined): SetupErrorKind | null {
 }
 
 /** Whether the bare login page should show the first-run setup hint: auth is on
- *  and no account exists yet. A corrupt store degrades to "no hint" (login itself
+ *  and startup printed a setup link (`firstRunSetupOpen`). A corrupt store degrades to "no hint" (login itself
  *  surfaces the store problem per-request). */
 function computeSetupRequired(request: FastifyRequest): boolean {
   if (request.server.openAccess) return false;
   try {
-    return listUsers().length === 0;
+    return firstRunSetupOpen();
   } catch (e) {
     if (e instanceof AuthStoreUnavailableError) return false;
     throw e;
@@ -175,7 +175,7 @@ async function registerPasswordRoutes(server: FastifyInstance, options: AuthRout
     return {
       password: true,
       google: getLoginGoogleClientCreds() !== null,
-      setupRequired: !request.server.openAccess && listUsers().length === 0,
+      setupRequired: !request.server.openAccess && firstRunSetupOpen(),
     };
   });
 

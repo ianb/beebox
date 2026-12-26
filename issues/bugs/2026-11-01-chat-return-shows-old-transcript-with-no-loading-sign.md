@@ -9,6 +9,10 @@ discovered-by: Ian
 discovered-in: "main session — boxholder report, 2026-11-01"
 ---
 
+> **⏳ Awaiting manual testing** — fix landed in `82596df38` and `a727023ee`, and
+> was narrowed in `b1d73fda4`; follow "Manual testing" below on an iPhone. Only
+> the developer clears this.
+
 Steps the boxholder took:
 
 1. Send a message in a chat.
@@ -46,7 +50,13 @@ Related: [iOS chat list stale while the box is asleep](2026-10-26-ios-shows-stal
 
 ## What was done
 
-Branch `worktree-chat-catching-up` (not merged).
+On `main` since 2026-11-02.
+
+**Changed 2026-12-23 (`b1d73fda4`), checked 2026-12-26:** a return after 10
+seconds or more now refreshes only when the page may have missed something: its
+WebSocket was down, dropped while hidden, or drops within 30 seconds of the
+return. A hide of five minutes or more always refreshes. The rest of this list is
+as first landed.
 
 - On a return after the page was hidden for 10 seconds or more, a chat that
   has a session and is idle refreshes its history over HTTP at once instead of

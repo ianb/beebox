@@ -6,6 +6,7 @@
 
 import type { BusEventName } from "@backend/trpc/routers/events.js";
 import type { RealtimeEvent } from "../hooks/useBusSubscription";
+import { boxRelativePath } from "@shared/box-path";
 import { busEventData } from "./bus-events";
 import { fileChangeAffectsPath } from "./moved-card-recovery";
 
@@ -19,6 +20,15 @@ export function fileChangeAt(path: string): LiveRefreshMatcher {
   return (event) => {
     const change = busEventData(event, "file-change");
     return change !== null && fileChangeAffectsPath(change, path);
+  };
+}
+
+/** A `file-change` of anything inside the directory `dir`, compared box-relative. */
+export function fileChangeWithin(dir: string): LiveRefreshMatcher {
+  const prefix = `${boxRelativePath(dir)}/`;
+  return (event) => {
+    const change = busEventData(event, "file-change");
+    return change !== null && boxRelativePath(change.path).startsWith(prefix);
   };
 }
 

@@ -10,7 +10,7 @@ discovered-in: main — boxholder report
 
 > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory under the same base name, and `agent-doctest` is now `tap-check/` (`@ianbicking/tap-check`). See `beebox/docs/implemented-plans/retire-doctest.md`.
 
-> **⏳ Awaiting manual testing** — fix landed in `956ce3b2b` (secret-field-masking); set a machine secret in real Chrome and Safari with the built-in password manager on and confirm neither offers to save it. Only the developer clears this.
+> **⏳ Awaiting manual testing** — fix landed in `d1d4cab7a` (secret-field-masking); set a machine secret in real Chrome and Safari with the built-in password manager on and confirm neither offers to save it. Only the developer clears this.
 
 When the boxholder sets a secret in Admin, the browser offers to save the
 value as a password. A secret is a machine credential (an API key or token),
@@ -75,4 +75,4 @@ is logged in the existing access log; fresh sign-in is not required.
 
 ## Next-action note (2026-10-06)
 
-Checked "fixed?": fixed in code by merge 956ce3b2b (secret-field-masking): text input with the CSS mask and `autoComplete="off"` in `SecretsSection/forms.tsx`, owner-only Show refused under `navigator.webdriver`, the Cloudflare token field, a security-report entry, and doctests. Only the browser prompt check remains, which needs a real browser; set `needs: [manual-testing]`.
+Checked "fixed?": fixed in code by merge d1d4cab7a (secret-field-masking): text input with the CSS mask and `autoComplete="off"` in `SecretsSection/forms.tsx`, owner-only Show refused under `navigator.webdriver`, the Cloudflare token field, a security-report entry, and doctests. Only the browser prompt check remains, which needs a real browser; set `needs: [manual-testing]`.

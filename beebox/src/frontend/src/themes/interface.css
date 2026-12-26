@@ -34,13 +34,20 @@
   border-bottom: 3px solid transparent;
 }
 
-/* A narrow unpinned tab gives its width to the label: pin and close show
-   again on hover or keyboard focus, and always on the active tab. */
+/* A narrow unpinned tab gives its width to the label: close shows again on
+   hover, pin and close on keyboard focus, and both always on the active tab. */
 .bbx-interface-tab:not([data-pinned]) {
   container-type: inline-size;
 }
 @container (max-width: 8rem) {
   .bbx-interface-tab:not([data-active], [data-pinned], :hover, :focus-within) .bbx-interface-tab-action {
+    display: none;
+  }
+
+  /* The pin would sit over the middle of the tab, so a click meant to open it
+     pinned it. Hover alone does not offer it: opening the tab does, or keyboard
+     focus (not :focus-within, which a mouse press also sets, mid-click). */
+  .bbx-interface-tab:not([data-active], [data-pinned], :has(:focus-visible)) .bbx-interface-tab-pin-offer {
     display: none;
   }
 }

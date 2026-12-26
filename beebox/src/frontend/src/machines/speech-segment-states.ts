@@ -36,6 +36,29 @@ export function onlyFailures(
   );
 }
 
+interface PlaybackStatus {
+  playingMessageId: string | null;
+  statusMessageId: string | null;
+  segmentStates: Record<number, SpeechSegmentState>;
+  segmentFailures: Record<number, string>;
+}
+
+/**
+ * Drop the failures of automatic speech. Its `stream-…` id names no message,
+ * so the chat shows its status on the newest reply; once another reply starts
+ * they would show on that one. A replay's status names its own message and stays.
+ */
+export function withoutStreamFailures(status: PlaybackStatus): Partial<PlaybackStatus> {
+  if (status.statusMessageId?.startsWith("stream") !== true) return {};
+  return {
+    statusMessageId: status.playingMessageId,
+    segmentStates: Object.fromEntries(
+      Object.entries(status.segmentStates).filter(([, state]) => state !== "failed"),
+    ),
+    segmentFailures: {},
+  };
+}
+
 /** The reason a segment failed, as the boxholder should read it. */
 export function failureReason(error: unknown): string {
   return errorMessage(error);

@@ -24,6 +24,8 @@ real card, fails.
 It prints \`✓ <slug>\` for a view that renders in every state. A view that fails
 prints \`✗ <slug> [<state>, first frame | after effects]\` with the error and a
 stack mapped back to your \`.tsx\` source lines, and the command exits non-zero.
+A view that renders card text without \`<Markdown>\` fails too, here and when you
+commit it.
 If a dependency glob selects a card that fails to validate, that view fails too
 (pass \`--allow-invalid-cards\` to ignore).
 

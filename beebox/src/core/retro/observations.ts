@@ -39,7 +39,7 @@ export const ObservationSchema = z.object({
   sinkRef: z
     .string()
     .optional()
-    .describe("Box-relative card path when sink is guide, e.g. config/intake.guide.card"),
+    .describe("Box-relative card path when sink is guide, one of the listed guide cards, e.g. _config/intake.guide.card; omit it when none fits"),
 });
 export type SessionObservation = z.infer<typeof ObservationSchema>;
 

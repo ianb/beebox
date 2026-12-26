@@ -39,3 +39,12 @@ render/controller changes without a red-capable reproduction.
 Related: [chat input everywhere](../features/2026-08-30-chat-input-everywhere.md).
 
 Re-reviewed 2026-10-30: no recurrence recorded since 2026-09-07. The menu item now reads 'Open <dir>/' and uses in-app navigation.
+
+2026-12-26: still no recurrence recorded, and still no reproduction. The app
+logs a dead web page process ("web content process terminated") and failed
+navigations to the box's `.beebox/client-debug.log`, but nothing for a page
+that is alive and stuck. What would settle it: on a recurrence, note the time,
+whether the page scrolls, and whether leaving the app and returning frees it,
+then read the log around that time. A "web content process terminated" line
+means the process died. No line means the page or its main thread hung. If the
+boxholder has not seen it again, this can close as not reproducible.

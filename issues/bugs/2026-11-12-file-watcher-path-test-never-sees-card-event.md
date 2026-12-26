@@ -28,3 +28,16 @@ reproduces on a lone run, so load alone does not explain it. Not checked:
 whether FSEvents delivers for the temp directory at all on this machine (a
 macOS update or a privacy setting could stop it), and whether the test passes
 on Linux.
+
+## Note 2026-12-26: passes now, cause not established
+
+The subtest passed in four of four lone runs on the same Mac, in 0.2 to 1.5 s,
+at load averages of about 40 to 90. The whole file passes. The one later change
+to the watcher (`63172ebc8`, 2026-12-18) only filters the side files of locked
+writes, so it does not explain this. macOS went to 27.2.1 on 2026-11-22, after
+the failure was filed, and the machine has restarted since. That points at event
+delivery on the host, but it is not proof.
+
+To settle it: if the subtest fails again, run a small `fs.watch` script on a new
+directory under `$TMPDIR` at that time. If the script also gets no event, the
+host is at fault and not this code.

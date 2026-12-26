@@ -19,6 +19,7 @@ import { Heading } from "../../../../components/ui/Heading";
 import { Hint } from "../../../../components/ui/Hint";
 import { Stack } from "../../../../components/ui/Stack";
 import { Text } from "../../../../components/ui/Text";
+import { VisuallyHidden } from "../../../../components/ui/VisuallyHidden";
 import type { CardIdentity } from "../../../../hooks/useCardIdentities";
 import { useCompanionMaterial } from "../../../../hooks/useCompanionMaterial";
 import { displayName } from "../../../../lib/display-name";
@@ -207,13 +208,15 @@ function SettingsCard({ theme }: { theme: Theme }) {
   </CardThemeSurface>;
 }
 
-function SystemThemePanel() {
+export function SystemThemePanel() {
   return <Card as="section" shadow material aria-label="System theme"><Stack gap="sm">
     <Heading level={2}>System theme</Heading>
     <Hint>Choose the toolbar and workspace surface for this box.</Hint>
     <SystemThemeSwatches busy={false} choice={{ name: "plain", stock: "neutral" }} disabled={false} idPrefix="bbx-studio-system-theme" onSelect={noop} />
     <div className="max-h-24 overflow-hidden" role="group" aria-label="Disabled system theme"><SystemThemeSwatches busy={false} choice={{ name: "plain", stock: "neutral" }} disabled idPrefix="bbx-studio-system-theme-disabled" onSelect={noop} /></div>
-    {/* LandmarkSystemThemePicker's shell; its full picker makes a live box query. */}
+    {/* LandmarkSystemThemePicker's shell; its full picker makes a live box query.
+        The card back puts it under an "Appearance" h3, so the h4 needs one here. */}
+    <VisuallyHidden as="h3">Appearance</VisuallyHidden>
     <section className="bbx-landmark-system-theme" aria-label="Landmark system theme"><h4>System theme</h4>
       <Text as="p" size="xs" tone="muted">Scope: This landmark</Text></section>
     <SelectField id="bbx-studio-select" label="Toolbar size" value="regular" onChange={noop}

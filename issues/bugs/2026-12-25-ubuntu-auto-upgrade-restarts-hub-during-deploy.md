@@ -42,3 +42,12 @@ any chat running on the server.
   `systemd-inhibit` or by waiting for a running `apt-daily-upgrade.service`.
 - Exclude the Bee Box units from automatic restarts. They would then keep using
   the old libc until the next deploy restarts them.
+
+## Note 2026-12-26
+
+The recorded failure is fixed. `verifyHubBox` tries a refused or dropped connection again, for up to 30 seconds over all boxes of one deploy.
+
+Still open:
+
+- The deploy's own box canary (step 2 of the health check in `beebox/deploy/deploy.sh`) makes one request. A restart in that second still fails the deploy.
+- The daily restart still interrupts any chat running at that time.

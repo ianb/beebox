@@ -1,5 +1,5 @@
 ---
-title: "bbx chat retranscribe printed garbled text in other scripts as a success, and does not say which service produced it"
+title: "bbx chat retranscribe prints garbled text in other scripts as a success"
 workstream: box-feedback-bugs
 area: beebox
 labels: [transcription]
@@ -17,20 +17,17 @@ better. The agent could not tell why, and did not retry.
 
 ## What the command shows
 
-The footer prints `service: (box default)` when no `--service` is given
-(`beebox/src/cli/commands/chat/audio.ts:299`). The resolved service name is in
-`result.service` and goes only into the retranscription report
-(`audio.ts:305-317`). The detected language (`result.language`) is not printed.
-So the agent cannot say which HQ service failed, or that it decoded the
-audio as another language.
+The footer names the service that ran and the language it detected, since
+`247f545a7` (`retranscriptionFooter` in
+`beebox/src/cli/commands/chat/audio-report.ts`). Before that it printed
+`service: (box default)` and no language.
 
-The report is also posted as a correction of the message
-(`postAudioReviewReport`), with no check that the new text is better.
+The command still exits 0 for text like this, and still posts it as a
+correction of the message (`postAudioReviewReport`), with no check that the new
+text is better.
 
 ## Open questions
 
-- Print the resolved service and detected language in the footer. This is
-  small and helps every retranscription.
 - Should the command warn, or skip the correction report, when the new text
   is in a different language or script from the realtime transcript?
 - Does the HQ request pass a language hint? A hint from the box or from the
@@ -44,3 +41,8 @@ Boxholder, 2026-11-09: no large changes to retranscribe while the cause is
 unknown. No automatic language hint: mixed-language speech is a real use, so
 no hint is a valid default. A per-run option to set one (`--language`) may be
 worth adding later.
+
+**2026-12-26:** Checked against the code. The footer part is done. What remains
+is the second paragraph of "What the command shows" and the open questions. The
+cause of the garbled text is still not known, so the boxholder's limit on
+changes still applies.
