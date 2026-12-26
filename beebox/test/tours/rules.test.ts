@@ -26,6 +26,7 @@ void test("user actions and pseudo-elements are stripped; the element remains", 
     "[data-chrome-theme=\"gilt\"] .x:before",
     "[data-chrome-theme=\"gilt\"] .x:disabled",
     "[data-card-theme=\"gilt\"] .x[data-resting]:not(:hover, :focus-within, :has([aria-expanded=\"true\"])) .y",
+    "[data-card-theme=\"gilt\"] .x:not([data-active], :has(:focus-visible)) .y",
   ].map(reduceSelector), [
     "[data-chrome-theme=\"gilt\"] .bbx-app-nav :is(button, a):where(*)",
     "[data-chrome-theme=\"gilt\"] #bbx-nav-place:where(*)",
@@ -36,6 +37,7 @@ void test("user actions and pseudo-elements are stripped; the element remains", 
     "[data-chrome-theme=\"gilt\"] .x",
     "[data-chrome-theme=\"gilt\"] .x:disabled",
     "[data-card-theme=\"gilt\"] .x[data-resting]:not(:has([aria-expanded=\"true\"])) .y",
+    "[data-card-theme=\"gilt\"] .x:not([data-active]) .y",
   ]);
   t.end();
 });

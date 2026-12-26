@@ -65,6 +65,8 @@ export function themesNamed(selector: string): string[] {
 }
 
 const USER_ACTION = /:(?:hover|focus-visible|focus-within|focus|active)\b/g;
+/** A `:has()` that only a person's action can satisfy: negated, it holds of the page at rest. */
+const ACTION_ONLY_HAS = /:has\(\s*:(?:hover|focus-visible|focus-within|focus|active)\s*\)/g;
 
 /** Drop user-action arguments from each `:not(…)`, and a `:not()` left empty. */
 function withoutNegatedActions(selector: string): string {
@@ -78,7 +80,7 @@ function withoutNegatedActions(selector: string): string {
       if (selector[end] === ")" && --depth === 0) break;
     }
     const args = splitSelectorList(selector.slice(at + 5, end)).map(withoutNegatedActions)
-      .filter((arg) => arg.replace(USER_ACTION, "").trim() !== "");
+      .filter((arg) => arg.replace(ACTION_ONLY_HAS, "").replace(USER_ACTION, "").trim() !== "");
     out += selector.slice(i, at) + (args.length === 0 ? "" : `:not(${args.join(", ")})`);
     i = end + 1;
   }
