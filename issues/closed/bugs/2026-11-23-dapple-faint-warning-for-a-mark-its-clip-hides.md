@@ -1,11 +1,14 @@
 ---
 title: "dapple: the faint-mark warning fires for a mark that a clip hides completely, and its advice does not fit"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-canvas-brushes — faint-mark position fix, Thimble Quay repaint
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-26):** A mark its clip hides no longer gets the too-faint warning. One case remains: a clip on an enclosing isolated group. The warning is for developers only. Fixed in ianb/dapple; this repository's copy is at 0c7d0fddac71.
 
 The Thimble Quay repaint (`scratch/oil-scene/paint/`, gitignored in the canvas-brushes worktree) warns on frame 0:
 

@@ -221,7 +221,7 @@ Implemented in commits 29df8e9b9, 72690de7a, 699fe167f, 924606a2d and c45590af0.
 | Headless child peak RSS, a capture every frame (60) | 2,058 MB | 1,134 MB |
 | Headless child peak RSS, `--frames 60 --every 1000` | 1,080–1,170 MB | 1,077 MB |
 
-Not shipped, after measurement: Track 4 (`r16float` failed the tolerance at about 16 opposing windings per pixel; filed as `issues/bugs/2026-11-29-dapple-r16float-coverage-overlap-error.md`) and Track 5 (256 or 384 rows were 8–12% slower per frame).
+Not shipped, after measurement: Track 4 (`r16float` failed the tolerance at about 16 opposing windings per pixel; filed as `issues/closed/bugs/2026-11-29-dapple-r16float-coverage-overlap-error.md`) and Track 5 (256 or 384 rows were 8–12% slower per frame).
 
 Deviations: Track 6 keeps a free texture up to 30 unused frames under a 32 MB idle cap, instead of a one-frame trim; Track 7 also evicts `v.pixels` images (the map's photo is one); Track 10 (per-frame buffer arena) was added from Track 0's census.
 
@@ -252,4 +252,4 @@ Tracks 11-14 are implemented in 4bc6ec7c9 (12), fcd7ec3f5 (11), f5b93d996 (14), 
 | JS allocated per pan script | 4,558 MB | 3,410 MB |
 | `present.render` p50 / p95 | 12.5 / 19.1 ms | 10.9 / 17.2 ms |
 
-Deviation: Track 14's `deepFreeze` does not skip already-frozen objects or primitive arrays, because the check costs as much as the work it skips. Not tested: the bind-group cache against an actual device loss. Review accepted one difference: with `r16float` coverage, a fractional-edge rectangle's alpha differs from the atlas by one level (the analytic value is more accurate); `issues/bugs/2026-11-29-dapple-r16float-coverage-overlap-error.md` covers that format.
+Deviation: Track 14's `deepFreeze` does not skip already-frozen objects or primitive arrays, because the check costs as much as the work it skips. Not tested: the bind-group cache against an actual device loss. Review accepted one difference: with `r16float` coverage, a fractional-edge rectangle's alpha differs from the atlas by one level (the analytic value is more accurate); `issues/closed/bugs/2026-11-29-dapple-r16float-coverage-overlap-error.md` covers that format.

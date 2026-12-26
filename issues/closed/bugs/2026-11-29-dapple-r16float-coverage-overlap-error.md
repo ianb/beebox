@@ -1,12 +1,15 @@
 ---
 title: "dapple coverage is wrong where many edges overlap one pixel on adapters without float32-blendable"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 labels: [rendering]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-canvas-brushes — plan dapple-memory, Track 4 (2026-11-29)
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-26):** Adapters without `float32-blendable` now sum coverage in an `rgba16float` page as four digits, which never rounds while at most 255 edges reach a pixel. Deeper overlaps can still leave visible ink, but in fewer of the tested cases than before. Coverage pages there take 8 bytes a pixel instead of 2. Fixed in ianb/dapple; this repository's copy is at 0c7d0fddac71.
 
 The coverage atlas adds each edge's signed area into an `r32float` page (`dapple/src/gpu/atlas.ts:1-4`). On an adapter without the `float32-blendable` feature, device setup falls back to `r16float` (`dapple/src/device/browser.ts:47`).
 

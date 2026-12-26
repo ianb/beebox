@@ -1,11 +1,14 @@
 ---
 title: "dapple: a figure that leases the shared GPU device after it was lost never hears the loss"
-workstream: unattached
+workstream: bug-burn-down
 area: dapple
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-canvas-brushes — implementing the shader effect (2026-11-22)
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-26):** A figure that was still loading when the GPU was lost now hears of the loss, so it no longer stays blank on the dead device. Fixed in ianb/dapple; this repository's copy is at 0c7d0fddac71.
 
 In `dapple/src/browser/scene/shared-gpu.ts`, a figure registers for device-loss notices when it takes its lease. If the shared device was already lost before that registration, the loss notice has already fired, so the new figure keeps a dead device and never retries. Found during review of the shader-effect work; not caused by it. A corner case: it needs a loss and a new figure mounting in the window before the shared device is replaced.
 

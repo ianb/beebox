@@ -1,11 +1,14 @@
 ---
 title: "dapple: brushed strokes silently ignore cap, join and miterLimit"
-workstream: canvas-brushes
+workstream: bug-burn-down
 area: dapple
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-canvas-brushes — planning the fading trail (2026-11-23)
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-26):** A brush still shapes its own ends. A headless run now warns, once for each brush, that `strokeLinecap`, `strokeLinejoin` and `strokeMiterlimit` do nothing there. Fixed in ianb/dapple; this repository's copy is at 0c7d0fddac71.
 
 A stroke drawn with a brush accepts `cap`, `join` and `miterLimit` but does not apply them: brush strokes draw their own ends and corners. An author who sets them sees no change and no warning. Dashes on brushed strokes are already refused.
 
