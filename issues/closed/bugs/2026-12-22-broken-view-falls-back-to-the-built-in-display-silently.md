@@ -1,12 +1,15 @@
 ---
 title: "A box view that stops compiling silently hands its cards to the built-in display"
-workstream: unattached
+workstream: research-pi-roam
 area: beebox
 labels: [views, competitive-research]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-research-pi-roam — comparing how a bad edit fails in Pi Roam
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-26):** Resolved in 88bf4e1fe, with review fixes in 3e1c877c2 and 75e99b858: a view that does not load keeps its claim on its card types and shows its error. Only the first of the two proposed levels was built; the last version that compiled is not served. A view whose import times out still falls back to the built-in display.
 
 A box view claims a card type with `rendersCardTypes`. When the view stops
 compiling, it loses that claim, and the page draws those cards with the built-in
@@ -42,5 +45,5 @@ check.
 fallback does, unless the notice is clear. A version kept in memory is gone after
 a restart, which is when the person would see a change they did not make.
 
-Related: [views written from the shell skip a check](../closed/bugs/2026-11-23-view-body-text-check-skipped-for-shell-written-views.md).
-Source: [Pi Roam comparison](../../research/pi-roam/comparison.md), item 3.
+Related: [views written from the shell skip a check](2026-11-23-view-body-text-check-skipped-for-shell-written-views.md).
+Source: [Pi Roam comparison](../../../research/pi-roam/comparison.md), item 3.

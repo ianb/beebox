@@ -112,6 +112,14 @@ tRPC procedures (from the app or a tRPC client), not a raw HTTP endpoint.
   failure so a mobile client doesn't clear a queued entry it never durably sent) vs. the lenient
   `appendRollingLog` (used elsewhere, best-effort)
 
+## Errors from box views
+
+An error thrown by a box view is also sent to `views.reportError`, which maps it
+to a line of the view's source and keeps it in memory until the view changes. The
+box agent reads it with `bbx view errors`. This log keeps the console line, whose
+positions are in the compiled module. Code:
+`src/frontend/src/lib/view-error-report.ts` and `src/webapp/views/view-errors.ts`.
+
 ## Runtime lint
 
 The frontend checks a few runtime invariants and reports a broken one as a

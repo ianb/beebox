@@ -150,6 +150,12 @@ export interface ViewMeta {
    * the defaults, and `description` says the same. `bbx view check` fails on it.
    */
   metadataError?: string;
+  /**
+   * Set when the view does not compile, or throws when it is imported: the
+   * error text. `rendersCardTypes` and `modes` are then the claim the view
+   * keeps while it is broken (`webapp/views/compiler/claim.ts`).
+   */
+  loadError?: string;
   lastModified: string;
 }
 

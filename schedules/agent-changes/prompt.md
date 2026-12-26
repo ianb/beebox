@@ -39,8 +39,10 @@ dependency updates, dev tooling, and tests. If you are unsure, leave it out.
    the details, after checking that it exists. Run each command and flag you name
    with `--help`. Do not explain what the docs already explain.
 4. **Keep the limits.** `pnpm --dir beebox doc-check` enforces at most 30 words
-   an entry, 12 entries in any 10 days, and 40 in the file. Past 40, delete the
-   oldest. Past the 10-day limit, merge entries or drop the weakest.
+   an entry, 12 entries in any 10 days, and 40 in the file. Past either count,
+   first merge entries on one subject into one (it takes the newest date and
+   hash). Delete only when nothing merges: the weakest, and never a warning of
+   a mistake that gives no error while an older entry without one remains.
 5. **Commit** only that file, then land with `bin/land`. `bin/land` lands commits
    inherited from earlier runs too. If it refuses, the commit is safe on this
    branch and the next run retries; report it as `normal`.

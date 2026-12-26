@@ -13,6 +13,7 @@ import * as path from "node:path";
 import { z } from "zod";
 import { router, publicProcedure } from "../procedures.js";
 import { listViews } from "../../views/compiler/compile.js";
+import { listViewErrors, recordViewError, VIEW_ERROR_KINDS } from "../../views/view-errors.js";
 import { resolveContainedRef } from "../../../core/ref-exists.js";
 import { realpathContained } from "../../../lib/box-containment.js";
 import { typeFromFilename } from "../../../core/card-io.js";
@@ -35,6 +36,29 @@ export const viewsRouter = router({
   list: publicProcedure.query(({ ctx }) => {
     return listViews(ctx.boxRoot);
   }),
+
+  /** A page reports an error a view hit in it (`frontend/src/lib/view-error-report.ts`). */
+  reportError: publicProcedure
+    .input(
+      z.object({
+        slug: z.string().regex(/^[^/\\]{1,200}$/),
+        /** The `?v=` the page loaded the view's module with. */
+        version: z.string().max(40),
+        kind: z.enum(VIEW_ERROR_KINDS),
+        message: z.string().max(4000),
+        /** The error's stack and React's component stack; read for its positions, not kept. */
+        stack: z.string().max(20_000),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      await recordViewError(ctx.boxRoot, input);
+      return { ok: true };
+    }),
+
+  /** What is wrong with each view now: it does not load, or it threw in a browser. */
+  errors: publicProcedure
+    .input(z.object({ slug: z.string().optional() }))
+    .query(({ ctx, input }) => listViewErrors(ctx.boxRoot, input.slug)),
 
   resolveRef: publicProcedure
     .input(

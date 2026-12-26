@@ -5,6 +5,8 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-12-26 **Changed**: If a display the agent made for your cards breaks, the card now says what is wrong. Properties → View still offers the plain display.
+- 2026-12-26 **Agent**: When a display the agent made shows an error on your phone or computer, the agent can now look up that error. Just tell it something broke.
 - 2026-12-25 **Changed**: When you ask the chat for something, it first says in a sentence what it is about to do, so you are not left waiting in silence.
 - 2026-12-25 **Agent**: Edits the agent makes in a chat are now saved to your box's history when it finishes answering, even if it forgets to save them itself.
 - 2026-12-23 **Changed**: When the agent's web browser needs you, to sign in to a site for example, it asks in the chat with a link. Reply there when you are done.
