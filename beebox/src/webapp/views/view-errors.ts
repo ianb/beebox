@@ -22,6 +22,7 @@ const MAX_ERRORS_PER_VIEW = 20;
 const MAX_SERVED_BUILDS = 500;
 const MAX_MESSAGE_LENGTH = 500;
 
+// Not `z.infer`: the router owns the zod input (and its caps), and its call to `recordViewError` typechecks it against this.
 export interface ViewErrorReport {
   slug: string;
   version: string;

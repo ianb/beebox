@@ -1,10 +1,10 @@
 ---
 title: "Broken views stay visible, and the agent can read the errors views hit in browsers"
-status: active
+status: implemented
 workstream: research-pi-roam
 issues:
-  - ../../../issues/bugs/2026-12-22-broken-view-falls-back-to-the-built-in-display-silently.md
-  - ../../../issues/features/2026-12-22-agent-reads-errors-its-views-hit-in-browsers.md
+  - ../../../issues/closed/bugs/2026-12-22-broken-view-falls-back-to-the-built-in-display-silently.md
+  - ../../../issues/closed/features/2026-12-22-agent-reads-errors-its-views-hit-in-browsers.md
 ---
 # Broken views stay visible, and the agent can read the errors views hit in browsers
 
@@ -14,8 +14,8 @@ box agent cannot read. This plan keeps the broken view in place with its error,
 and adds `bbx view errors`.
 
 **Issues addressed:**
-[broken view falls back silently](../../../issues/bugs/2026-12-22-broken-view-falls-back-to-the-built-in-display-silently.md),
-[agent reads view errors](../../../issues/features/2026-12-22-agent-reads-errors-its-views-hit-in-browsers.md).
+[broken view falls back silently](../../../issues/closed/bugs/2026-12-22-broken-view-falls-back-to-the-built-in-display-silently.md),
+[agent reads view errors](../../../issues/closed/features/2026-12-22-agent-reads-errors-its-views-hit-in-browsers.md).
 Related, not closed:
 [errors in the agent's last reply](../../../issues/exploration/2026-11-13-tell-the-agent-about-errors-in-its-last-reply.md)
 (pushing errors into a prompt),

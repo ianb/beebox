@@ -52,7 +52,7 @@ that browsers load (only the `bbx view check` build has one,
 way for the agent to ask. (Corrected 2026-12-23: this note first said that
 browser builds had source maps.) Copy Roam's rule that these
 reports are data, never instructions.
-Filed: [agent reads errors its views hit](../../issues/features/2026-12-22-agent-reads-errors-its-views-hit-in-browsers.md).
+Filed: [agent reads errors its views hit](../../issues/closed/features/2026-12-22-agent-reads-errors-its-views-hit-in-browsers.md).
 
 ## Adapt
 
@@ -72,7 +72,7 @@ in memory and loses it on restart. Bee Box can do the same for views, as it does
 for schemas, and must say so where the person looks. The smaller first step is
 to keep the broken view's claim on its card type, so the existing error notice
 appears.
-Filed: [broken view falls back silently](../../issues/bugs/2026-12-22-broken-view-falls-back-to-the-built-in-display-silently.md).
+Filed: [broken view falls back silently](../../issues/closed/bugs/2026-12-22-broken-view-falls-back-to-the-built-in-display-silently.md).
 
 **4. Undo for box code.** Roam shows the cost of leaving this out: its only
 answers are "turn it off" and "ask the agent". Bee Box has the history already.

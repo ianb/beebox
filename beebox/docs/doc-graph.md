@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-26T00:59:45Z
-Total documents: 790
+Generated: 2026-12-26T12:18:34Z
+Total documents: 791
 
 ## Issues
 
@@ -109,6 +109,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/transcription-length-limits.md** — "Per-service length limits for the HQ transcription job" (427 lines) · shipped history · implemented
 - **docs/implemented-plans/triage-todo-question.review.md** — "Plan Engineering Review — triage todo question" (109 lines) · implementation review
 - **docs/implemented-plans/view-declared-check-states.md** — "Views declare named check states" (237 lines) · shipped history · implemented
+- **docs/implemented-plans/view-failures-visible.md** — "Broken views stay visible, and the agent can read the errors views hit in browsers" (314 lines) · shipped history · implemented
 - **docs/implemented-plans/websocket-chat-transport.md** — "WebSocket chat transport" (537 lines) · shipped history · implemented
 - **docs/implemented-plans/yaml-lazy-load.md** — "Load yaml only when needed; parse each card once in bbx validate" (290 lines) · shipped history · implemented
 - **docs/plans/admin-encrypted-backups.md** — "Configure encrypted backups in Admin" (263 lines) · proposal · partial
@@ -1359,7 +1360,7 @@ References:
 
 #### docs/client-debug-log.md
 
-Title: "Client Debug Log" | 140 lines | current reference
+Title: "Client Debug Log" | 148 lines | current reference
 
 Referenced by:
 - AGENTS.md:61 (link) — - For frontend or iOS failures, inspect the box's `.beebox/client-debug.log`; `[ios]` identifies native entries. See the
@@ -1369,6 +1370,7 @@ Referenced by:
 - docs/implemented-plans/ios-log-forwarding.md:91 (mention) — - `docs/client-debug-log.md` — the doc to extend.
 - docs/implemented-plans/remove-bbx-render.md:555 (mention) — errors (`docs/client-debug-log.md`).
 - docs/implemented-plans/runtime-lint.md:45 (mention) — | Docs (`docs/client-debug-log.md`, browse command reference) | ~50 |
+- docs/implemented-plans/view-failures-visible.md:309 (mention) — 4. Views doc, `client-debug-log.md`, audit entry, acknowledgement.
 - docs/plans/dapple-box-figures.subplan.md:280 (mention) — `.beebox/client-debug.log` (`docs/client-debug-log.md`, "How It Works").
 - docs/server/operations.md:205 (link) — For SSH-only debugging: `ssh root@<server> tail /var/lib/beebox/<box>/box/.beebox/client-debug.log`. See [`client-debug-
 - docs/testing.md:99 (link) — - **The [client debug log](client-debug-log.md)**: browser console errors and
@@ -1376,7 +1378,7 @@ Referenced by:
 - ../.claude/skills/bbx-guide-api/SKILL.md:38 (mention) — misbehaves (`docs/client-debug-log.md`).
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:152 (mention) — - **Lives in:** `.claude/skills/field-probe/SKILL.md`; house pattern `beebox/src/frontend/src/lib/scroll-diagnostics/dia
 - ../issues/closed/bugs/2026-08-20-cannot-switch-landmarks-from-chat.md:83 (mention) — entries land in the same sink tagged `[ios]` (`docs/client-debug-log.md`). If
-- ../issues/features/2026-12-22-agent-reads-errors-its-views-hit-in-browsers.md:18 (link) — ([client debug log](../../beebox/docs/client-debug-log.md)). A line there is text
+- ../issues/closed/features/2026-12-22-agent-reads-errors-its-views-hit-in-browsers.md:21 (link) — ([client debug log](../../../beebox/docs/client-debug-log.md)). A line there is text
 
 References:
 - → docs/mobile-contract.md (mention)
@@ -2958,9 +2960,11 @@ Referenced by:
 - docs/implemented-plans/whats-new.md:96 (mention) — - **Box `agent-changes` precedent** (`docs/box/agent-changes.md`): the same
 - docs/plans/dapple-box-figures.subplan.md:276 (mention) — - **Box changelog.** `docs/box/agent-changes.md` is written by the
 - ../issues/features/2026-09-23-smoke-gate-skipped-by-scheduled-and-direct-landings.md:291 (mention) — `beebox/docs/box/agent-changes.md` only).
-- ../research/pi-roam/comparison.md:132 (link) — changes in [agent-changes](../../beebox/docs/box/agent-changes.md). Revisit when
+- ../research/pi-roam/comparison.md:134 (link) — changes in [agent-changes](../../beebox/docs/box/agent-changes.md). Revisit when
 
 References:
+- → docs/box/schemas.md (mention)
+- → docs/implemented-plans/narration-mode.md (mention)
 - → docs/box/tricks.md (mention)
 - → docs/box/sources.md (mention)
 - → docs/box/markdown.md (mention)
@@ -2969,8 +2973,6 @@ References:
 - → docs/plans/dapple-motion.md (mention)
 - → docs/box/triggers.md (mention)
 - → docs/box/conversation-strip.md (mention)
-- → docs/box/phone-photos.md (mention)
-- → docs/box/todos.md (mention)
 
 #### docs/box/card-themes.md
 
@@ -2988,7 +2990,7 @@ Referenced by:
 Title: "Conversation strip" | 40 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:40 (mention) — - 2026-11-12 (d57ab0b4f): New: `bbx chat strip set <card>` docks a `tour` card, or a view listing `strip` in `modes`, ac
+- docs/box/agent-changes.md:45 (mention) — - 2026-11-12 (d57ab0b4f): New: `bbx chat strip set <card>` docks a `tour` card, or a view listing `strip` in `modes`, ac
 - docs/implemented-plans/conversation-strip.md:363 (mention) — - Box doc `docs/box/conversation-strip.md` with a `read-when`, mapped in
 
 #### docs/box/history.md
@@ -3027,7 +3029,7 @@ Referenced by:
 Title: "Markdown in card bodies" | 185 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:23 (mention) — - 2026-12-07 (d624c6d51): New: `{% button %}` in a card body sends its words to the chat as the person's message; `actio
+- docs/box/agent-changes.md:28 (mention) — - 2026-12-07 (d624c6d51): New: `{% button %}` in a card body sends its words to the chat as the person's message; `actio
 - docs/box/triggers.md:52 (mention) — `pressed`, `markdown.md`). A trigger sees only what the view or figure logged, so
 - docs/implemented-plans/card-action-buttons.md:407 (mention) — `prompts.ts` (how to read a `<card-message>`), `box-docs/markdown.md`
 - docs/implemented-plans/chat-math-rendering.md:73 (mention) — - Docs: `docs/box/markdown.md` (~15 lines), agent-guide ledger/guide line (~2),
@@ -3047,7 +3049,6 @@ References:
 Title: "Add iPhone photos through an Apple Photos album" | 28 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:49 (mention) — - 2026-10-30 (4a541cf78): `scan-uploader` is gone. Photos albums and scans go through Bee Box Desktop, paired in Setting
 - docs/box/what-you-could-do.md:40 (mention) — setup](phone-photos.md).
 - docs/implemented-plans/doc-structure-media.md:72 (mention) — `docs/box/phone-photos.md` (box-facing), the card format's attachment rules.
 - docs/implemented-plans/scan-uploader-removal.md:66 (mention) — - `docs/box/phone-photos.md`, `what-you-could-do.md`: use Bee Box Desktop's Watched Folders (osxphotos and token steps g
@@ -3109,6 +3110,7 @@ Title: "Writing Box-Local Schemas" | 286 lines | current reference
 Referenced by:
 - docs/box-guidance.md:140 (link) — [schemas](box/schemas.md)). A tracked nested `AGENTS.md` holds a pointer to it
 - docs/box-layout.md:282 (link) — | `src/schemas/` | Box-local card-type definitions (Zod + `beebox/cards`). Has its own AGENTS.md, which points at the [s
+- docs/box/agent-changes.md:16 (mention) — - 2026-12-23 (a895c4cca): Gone: `bbx extfile` and `.extfile.card`; `bbx migrate-fields` (see `schemas.md`); `bbx dismiss
 - docs/cards/validation.md:56 (link) — `markdocTags` (see [schemas](../box/schemas.md)). Findings are warnings; a tag the type does not
 - docs/implemented-plans/place-shows-cards.md:215 (mention) — schemas can define it (`docs/box/schemas.md:185-205`, the `plant` example
 - docs/implemented-plans/plugins-slice-2.md:137 (mention) — (`docs/box/schemas.md:236-262`); the loader reads it at
@@ -3131,7 +3133,7 @@ Referenced by:
 Title: "Sources: reading a website on a schedule" | 631 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:18 (mention) — - 2026-12-17 (6d7f24cd1): `bbx source changes --after` takes the printed position, not a number. A record is gone after
+- docs/box/agent-changes.md:23 (mention) — - 2026-12-17 (6d7f24cd1): `bbx source changes --after` takes the printed position, not a number. A record is gone after
 - docs/box/tricks.md:64 (mention) — result and stores nothing. `sources.md` has the rules for a recipe.
 - docs/implemented-plans/source-runs-and-readers.md:628 (mention) — - `docs/box/sources.md` is 34 KB. Each stage removes as much as it adds. The
 - docs/plans/web-data-sources.md:1059 (mention) — - `docs/box/sources.md` (a box doc with `read-when:`), in this order:
@@ -3151,7 +3153,6 @@ Title: "Todos" | 105 lines | current reference
 
 Referenced by:
 - docs/box-guidance.md:150 (link) — [todos](box/todos.md) holds the `{% todo %}` attributes, querying, and review
-- docs/box/agent-changes.md:52 (mention) — - 2026-10-20 (b28d11ae2): `bbx todos --now` replaces `--on-plate`, and `bbx query todos --group status` replaces `--grou
 - docs/glossary.md:87 (mention) — **now / later** — The two states of an open todo a person sees: *now* (past its `due`, past its `start`, or undated) and
 - docs/implemented-plans/agent-changes.md:77 (mention) — - `- 2026-10-20 (b28d11ae2): bbx todos takes --now and --group status. --on-plate and --group plate are gone. See box-do
 - docs/implemented-plans/doc-structure-box-guidance.md:444 (mention) — TODOS mechanics → `box-docs/todos.md` (the one-paragraph "what a todo is"
@@ -3187,7 +3188,7 @@ Title: "Tricks" | 148 lines | current reference
 
 Referenced by:
 - docs/box-guidance.md:139 (link) — `docs/box/` (for example [tricks](box/tricks.md) or
-- docs/box/agent-changes.md:17 (mention) — - 2026-12-18 (53f6c01d0): `bbx secrets declare` needs `--access agent|server` (`agent`: code you write reads the key); `
+- docs/box/agent-changes.md:22 (mention) — - 2026-12-18 (53f6c01d0): `bbx secrets declare` needs `--access agent|server` (`agent`: code you write reads the key); `
 - docs/box/schemas.md:215 (mention) — **Imports.** Schema and view code (a trick keeps its own packages; see `tricks.md`) may only import from the beebox libr
 - docs/implemented-plans/agent-guide-spec.md:621 (mention) — | trick auto-commit and trailer | 6 | `tricks.md` | 5 |
 - docs/implemented-plans/box-agents-md.md:347 (mention) — (`docs/box-guidance.md`, `docs/box-layout.md`, `docs/box/tricks.md`), the
@@ -3208,7 +3209,7 @@ References:
 Title: "Activity triggers" | 168 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:38 (mention) — - 2026-11-14 (c9951d645): Activity triggers: a function in `src/triggers/` watches the person in a view or figure; `bbx
+- docs/box/agent-changes.md:43 (mention) — - 2026-11-14 (c9951d645): Activity triggers: a function in `src/triggers/` watches the person in a view or figure; `bbx
 - docs/box/markdown.md:160 (mention) — trigger can react as it lands (`triggers.md`). A log button takes no
 - docs/implemented-plans/activity-triggers.md:183 (mention) — Docs about 220 lines (`box-docs/triggers.md`, views and figure instruction
 - docs/implemented-plans/card-action-buttons.md:424 (mention) — (`docs/box/triggers.md`) and can answer in the chat; that is the trigger's
@@ -3249,7 +3250,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 83 lines | current reference
+Title: "What's new in Bee Box" | 85 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -5835,7 +5836,7 @@ References:
 Title: "dapple HTML layer: anchored Markdown popups and overlay buttons from draw" | 838 lines | shipped history | implemented
 
 Referenced by:
-- docs/box/agent-changes.md:28 (mention) — - 2026-11-28 (ca7c820a4): New: a dapple figure draws `d.popup` (a Markdown card, with links) and `d.buttons` over the pi
+- docs/box/agent-changes.md:33 (mention) — - 2026-11-28 (ca7c820a4): New: a dapple figure draws `d.popup` (a Markdown card, with links) and `d.buttons` over the pi
 - ../issues/features/2026-11-24-figure-html-layer-around-canvas.md:56 (mention) — The boxholder: "inside boxes we should allow for an HTML wrapper, but it'll be box-specific". Split of ownership: dapple
 
 References:
@@ -5877,7 +5878,7 @@ Referenced by:
 Title: "dapple: pixel-art helpers, an animation export, and a pixel-art doc" | 362 lines | shipped history | implemented
 
 Referenced by:
-- docs/box/agent-changes.md:25 (mention) — - 2026-12-04 (1510042b5): New: dapple figures draw pixel art with `ramp`, `rampShader` and `snapShader`, imported from `
+- docs/box/agent-changes.md:30 (mention) — - 2026-12-04 (1510042b5): New: dapple figures draw pixel art with `ramp`, `rampShader` and `snapShader`, imported from `
 - docs/implemented-plans/dapple-sheet-lossy-docs.md:57 (mention) — `beebox/docs/implemented-plans/dapple-pixel-art.md`) wired a topic
 
 References:
@@ -7797,6 +7798,7 @@ References:
 Title: "Narration Mode — Design" | 473 lines | shipped history | implemented
 
 Referenced by:
+- docs/box/agent-changes.md:18 (mention) — - 2026-12-23 (fad1cfec5): Narration mode and `narration-mode.md` are gone. Stay silent when a message asks for nothing.
 - docs/implemented-plans/box-docs-in-package.md:27 (mention) — | `bbx-commands.md`, `connectors.md`, `views.md`, `chat-voice.md`, `narration-mode.md`, `reducing-claude-md.md`, `proced
 - docs/implemented-plans/doc-structure-box-guidance.md:778 (mention) — | narration mode | 5 | `narration-mode.md` | none |
 - docs/plans/retire-narration-mode.md:152 (mention) — Delete `NARRATION_OVERLAY` and its three users. `narration-mode.md` in the
@@ -9076,7 +9078,7 @@ References:
 Title: "Runtime lint: the frontend reports problem React behavior to the box log" | 427 lines | shipped history | implemented
 
 Referenced by:
-- docs/client-debug-log.md:119 (mention) — `docs/implemented-plans/runtime-lint.md`.
+- docs/client-debug-log.md:127 (mention) — `docs/implemented-plans/runtime-lint.md`.
 - ../issues/closed/bugs/2026-11-03-card-reread-of-a-half-written-file-reshapes-the-open-card.md:12 (mention) — **Closed (wontfix, 2026-11-06):** Not reproduced (in-place, atomic-rename, and real agent edits on the dev box), and it
 
 References:
@@ -9916,6 +9918,20 @@ Title: "Views declare named check states" | 237 lines | shipped history | implem
 
 References:
 - → ../issues/closed/features/2026-11-09-views-declare-named-check-states.md (frontmatter)
+
+#### docs/implemented-plans/view-failures-visible.md **[ORPHAN]**
+
+Title: "Broken views stay visible, and the agent can read the errors views hit in browsers" | 314 lines | shipped history | implemented
+
+References:
+- → ../issues/closed/bugs/2026-12-22-broken-view-falls-back-to-the-built-in-display-silently.md (frontmatter)
+- → ../issues/closed/features/2026-12-22-agent-reads-errors-its-views-hit-in-browsers.md (frontmatter)
+- → ../issues/closed/bugs/2026-12-22-broken-view-falls-back-to-the-built-in-display-silently.md (link)
+- → ../issues/closed/features/2026-12-22-agent-reads-errors-its-views-hit-in-browsers.md (link)
+- → ../issues/exploration/2026-11-13-tell-the-agent-about-errors-in-its-last-reply.md (link)
+- → ../issues/bugs/2026-11-23-view-body-text-check-skipped-for-shell-written-views.md (link)
+- → ../research/pi-roam/self-change.md (link)
+- → docs/client-debug-log.md (mention)
 
 #### docs/implemented-plans/view-render-testing.md
 
@@ -11036,7 +11052,7 @@ References:
 Title: "dapple motion helpers: seconds, spans, waves, walks, springs, easing" | 169 lines | proposal | draft
 
 Referenced by:
-- docs/box/agent-changes.md:36 (mention) — - 2026-11-22 (3b766ea07): Figures import values from `@ianb/dapple/motion`, `/random`, `/geometry`, `/color`, `/creature
+- docs/box/agent-changes.md:41 (mention) — - 2026-11-22 (3b766ea07): Figures import values from `@ianb/dapple/motion`, `/random`, `/geometry`, `/color`, `/creature
 - docs/plans/dapple-sketch-helpers.md:11 (mention) — Four more pure helper modules for dapple sketches, importable as values like `@ianb/dapple/motion` (plan `dapple-motion.
 - ../issues/closed/features/2026-11-21-motion-helpers-in-box-figures.md:5 (frontmatter) — design: ../../../beebox/docs/plans/dapple-motion.md
 - ../research/dapple-animation/sketch-patterns.md:3 (mention) — Survey of 77 sketch files (54 pieces, 13 examples, 10 site files) against `dapple-motion.md` (the draft plan). Dated 202
@@ -11126,7 +11142,7 @@ References:
 
 #### docs/plans/fast-cheap-box.md
 
-Title: "Fast, cheap box: replay bench, true cost records, and the changes they justify" | 715 lines | proposal | active
+Title: "Fast, cheap box: replay bench, true cost records, and the changes they justify" | 729 lines | proposal | partial
 
 Referenced by:
 - src/dev/AGENTS.md:9 (mention) — | `replay-bench/` | Runs one job on several models or prompt wordings, each in a throwaway box it makes, and records spe
@@ -13058,7 +13074,7 @@ Referenced by:
 - ../issues/closed/bugs/2026-10-22-deploy-failure-after-stop-leaves-services-down.md:18 (mention) — `beebox/docs/server/deploying.md` now matches. The per-box reinstall marker was
 - ../issues/features/2026-11-13-deploy-fast-manual-rollback-command.md:12 (link) — [releases](../../beebox/docs/server/deploying.md#releases)). A failure after
 - ../issues/features/2026-11-16-deploy-resumes-the-chats-it-cut-short.md:19 (link) — - The deploy closes admission and waits for accepted work to finish. The drain limit is ten minutes ([deploying](../../b
-- ../research/pi-roam/comparison.md:112 (link) — ([deploying](../../beebox/docs/server/deploying.md)). The Mac app restores the
+- ../research/pi-roam/comparison.md:114 (link) — ([deploying](../../beebox/docs/server/deploying.md)). The Mac app restores the
 
 References:
 - → docs/cards/migrations.md (link)
