@@ -254,6 +254,22 @@ test("a real `git commit -m` on a worktree branch carries the trailers (hook end
   assert.equal(git(dir, ["log", "-1", "--format=%(trailers)"]).trim(), "Workstream: alpha\nPlan: plan-0");
 });
 
+// issues/closed/bugs/2026-10-30-no-edit-merge-trailers-join-the-subject.md
+test("a real `git merge --no-edit` keeps the trailers out of the subject", () => {
+  const dir = makeRepo({ label: "merge", branch: "worktree-alpha", plans: ["alpha"], issues: [] });
+  git(dir, ["commit", "-q", "-m", "seed"]);
+  git(dir, ["checkout", "-q", "-b", "side"]);
+  write(path.join(dir, "side.txt"), "side\n");
+  git(dir, ["add", "side.txt"]);
+  git(dir, ["commit", "-q", "-m", "side"]);
+  git(dir, ["checkout", "-q", "worktree-alpha"]);
+  git(dir, ["merge", "-q", "--no-ff", "--no-edit", "side"]);
+  assert.equal(
+    git(dir, ["log", "-1", "--format=%B"]).trim(),
+    "Merge branch 'side' into worktree-alpha\n\nWorkstream: alpha\nPlan: plan-0",
+  );
+});
+
 test("--cleanup=scissors keeps the trailers above the scissors line, junk stripped", () => {
   const dir = makeRepo({ label: "scissors", branch: "worktree-alpha", plans: ["alpha"], issues: [] });
   const file = path.join(dir, "SCISSORS_MSG");

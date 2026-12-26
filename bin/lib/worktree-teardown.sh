@@ -485,6 +485,32 @@ wt_remove_satellites() {
   return 0
 }
 
+# wt_box_orphans [--dry-run]
+#
+# Box dirs under WT_BOX_ROOT with no worktree under WT_ROOT, one line each. A
+# box server that outlives the stop above keeps writing its log after the clone
+# is trashed, which recreates <name>/test1/.beebox and nothing else. That
+# remnant goes to the trash for the next wt_trash_reap; --dry-run only lists it.
+# Anything more than the remnant may hold box work, so it is only reported.
+wt_box_orphans() {
+  local dry="${1:-}" d name trash="${WT_TRASH:-$WT_STATE_DIR/trash}"
+  { [ -n "$WT_BOX_ROOT" ] && [ -d "$WT_BOX_ROOT" ] && [ -d "$WT_ROOT" ]; } || return 0
+  for d in "$WT_BOX_ROOT"/*; do
+    { [ -d "$d" ] && [ ! -L "$d" ]; } || continue
+    name=$(basename "$d")
+    [ -e "$WT_ROOT/$name" ] && continue
+    if [ "$(ls -A "$d")" != "test1" ] || [ "$(ls -A "$d/test1" 2>/dev/null)" != ".beebox" ]; then
+      echo "orphan box (manual cull only): $d"
+      continue
+    fi
+    echo "orphan box remnant: $d"
+    [ "$dry" = "--dry-run" ] && continue
+    mkdir -p "$trash" || return 1
+    mv "$d" "$trash/box-$name-$(date +%s)-$$" && wt_log "box remnant trashed dest=$d"
+  done
+  return 0
+}
+
 # Kick the detached delete of everything trashed so far. Clears earlier
 # leftovers too. git-annex locks its object tree read-only, so unlock it first
 # or macOS leaves annex remnants.

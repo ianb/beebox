@@ -231,6 +231,25 @@ export function clearLeftoverMerge(root: string): string | undefined {
   return found.mergeHead;
 }
 
+/**
+ * git runs post-merge only for a merge that completes on its own, so a merge
+ * that stops on a conflict leaves out the dependencies main added, and the
+ * merge commit's pre-commit typecheck fails. Install them here, before a rule
+ * or a person finishes the merge. A conflicted lockfile cannot be installed;
+ * whoever resolves it runs `pnpm install`.
+ */
+function installForStoppedMerge(root: string, conflicted: string[]): void {
+  if (conflicted.includes("pnpm-lock.yaml")) {
+    console.error("finish-preflight: pnpm-lock.yaml is conflicted; run `pnpm install` after resolving it, before the merge commit");
+    return;
+  }
+  // The script's stdout goes to stderr: --json owns stdout. It reports its own failures.
+  spawnSync(join(import.meta.dirname, "post-merge-install.sh"), [root, "HEAD", "WORKTREE"], {
+    cwd: root,
+    stdio: ["ignore", 2, 2],
+  });
+}
+
 export function mergeMain(root: string): MergeResult {
   const clearedMergeHead = clearLeftoverMerge(root);
   const cleared = clearedMergeHead === undefined ? {} : { clearedMergeHead };
@@ -254,6 +273,7 @@ export function mergeMain(root: string): MergeResult {
         output: `${result.stdout}${result.stderr}`,
       });
     }
+    installForStoppedMerge(root, conflicted);
     const resolution = resolveConflicts(root, conflicted);
     const commit =
       resolution === null

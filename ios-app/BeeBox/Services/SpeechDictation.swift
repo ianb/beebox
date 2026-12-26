@@ -188,9 +188,9 @@ final class SpeechDictation: ObservableObject {
     private var recordedAudioURL: URL?
     private var recordingFile: AVAudioFile?
     private var keywordSeedText = ""
-    /// The tag-substituted transcript of a detected keyword, withheld from
+    /// A detected keyword, whose tag-substituted transcript is withheld from
     /// `transcript` until the composer accepts the command.
-    private var heldKeywordTranscript: String?
+    private var heldKeyword: SpeechKeywordResult?
     private var interruptionObserver: NSObjectProtocol?
     private var tapInstalled = false
     private var holdsAudioSession = false
@@ -344,7 +344,7 @@ final class SpeechDictation: ObservableObject {
         preparationMessage = nil
         transcript = ""
         keywordIntent = nil
-        heldKeywordTranscript = nil
+        heldKeyword = nil
         firedKeywordKey = nil
         recordedAudioURL = nil
         keywordSeedText = ""
@@ -370,18 +370,24 @@ final class SpeechDictation: ObservableObject {
     /// this is called the tag exists only inside the intent, so a refused
     /// command leaves the composer exactly as it was.
     func commitKeywordSubstitution() {
-        guard let held = heldKeywordTranscript else {
+        guard let held = heldKeyword?.processedTranscript else {
             return
         }
-        heldKeywordTranscript = nil
+        heldKeyword = nil
         transcript = held
         hasDictatedText = held.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
     }
 
-    /// Drop a held substitution because the command was refused. The composer
-    /// keeps its pre-keyword text; the spoken command words never land in it.
+    /// Drop a held substitution: the command was refused, or it writes no tag.
+    /// The composer keeps the text without the command words. That can differ
+    /// from the text on screen: a partial result shows "Stop" before
+    /// "microphone" arrives and completes the command.
     func discardKeywordSubstitution() {
-        heldKeywordTranscript = nil
+        if let kept = heldKeyword?.transcriptWithoutCommand {
+            transcript = kept
+            hasDictatedText = kept.isEmpty == false
+        }
+        heldKeyword = nil
         keywordSeedText = ""
     }
 
@@ -428,7 +434,7 @@ final class SpeechDictation: ObservableObject {
         }
         errorMessage = nil
         keywordIntent = nil
-        heldKeywordTranscript = nil
+        heldKeyword = nil
         firedKeywordKey = nil
         endRecording(cancelTranscription: true)
         VoiceCompositionReducer.reduce(&state, .requestPermission)
@@ -549,10 +555,9 @@ final class SpeechDictation: ObservableObject {
                 // The tag is HELD, not published. `transcript` drives the
                 // composer, and the composer must not show a control tag for a
                 // command that has not been accepted yet — the in-flight lock in
-                // the composer can still refuse it. Leaving `transcript` at its
-                // pre-keyword value also keeps the spoken command words out of
-                // the draft. The composer commits or discards it below.
-                heldKeywordTranscript = keyword.processedTranscript
+                // the composer can still refuse it. The composer commits or
+                // discards it below.
+                heldKeyword = keyword
                 hasDictatedText = transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
                 VoiceCompositionReducer.reduce(&state, .keywordDetected)
                 keywordIntent = keyword

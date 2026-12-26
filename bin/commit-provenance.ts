@@ -76,6 +76,11 @@ export function resolvePlan(plansDir: string, workstream: string): string | null
 function stampTrailers(root: string, params: { msgFile: string; trailers: Array<[string, string]> }): void {
   const { msgFile, trailers } = params;
   if (trailers.length === 0) return;
+  // `git merge --no-edit` hands the hook a message with no final newline, and
+  // interpret-trailers then omits the blank line, which puts the trailers in
+  // the subject.
+  const message = fs.readFileSync(msgFile, "utf8");
+  if (message !== "" && !message.endsWith("\n")) fs.appendFileSync(msgFile, "\n");
   const args = ["interpret-trailers", "--in-place", "--if-exists", "replace"];
   for (const [key, value] of trailers) args.push("--trailer", `${key}=${value}`);
   args.push(msgFile);

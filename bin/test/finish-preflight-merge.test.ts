@@ -28,11 +28,15 @@ const commitAll = (message: string): void => {
   git("add", ".");
   git("commit", "-qm", message);
 };
-const preflight = () =>
+const preflight = (pathPrefix?: string) =>
   spawnSync(process.execPath, binTsArgs("bin/finish-preflight.ts", ["--json"]), {
     cwd: root,
     encoding: "utf8",
-    env: { ...process.env, GIT_MERGE_AUTOEDIT: "no" },
+    env: {
+      ...process.env,
+      GIT_MERGE_AUTOEDIT: "no",
+      ...(pathPrefix === undefined ? {} : { PATH: `${pathPrefix}:${process.env.PATH ?? ""}` }),
+    },
   });
 
 /** A MIGRATIONS file with these entry lines. */
@@ -160,4 +164,28 @@ void test("A conflict in a file with no rule exits 3 and leaves the merge in pro
   const blocked = preflight();
   t.check(blocked.status, 3);
   t.check(git("diff", "--name-only", "--diff-filter=U"), "notes.txt");
+});
+
+// ## A stopped merge still installs main's new dependencies
+//
+// git runs the post-merge hook, which installs a changed lockfile, only after a
+// merge that completes on its own. A merge that stopped on a conflict left the
+// new dependency out, and the merge commit's typecheck failed on it
+// (2026-11-19-conflicted-preflight-merge-skips-dependency-install). A recording
+// `pnpm` stands in for the real install.
+void test("A stopped merge installs the lockfile main changed.", async (t) => {
+  git("merge", "--abort");
+  const fakeBin = fs.mkdtempSync(path.join(os.tmpdir(), "finish-preflight-pnpm-"));
+  t.teardown(() => { fs.rmSync(fakeBin, { recursive: true, force: true }); });
+  const marker = path.join(fakeBin, "called");
+  fs.writeFileSync(path.join(fakeBin, "pnpm"), `#!/bin/sh\necho "$*" >> "${marker}"\n`, { mode: 0o755 });
+  git("checkout", "-q", "main");
+  write("pnpm-lock.yaml", "lockfileVersion: '9.0'\n");
+  commitAll("main adds a dependency");
+  git("checkout", "-q", "worktree-other");
+  const blocked = preflight(fakeBin);
+  t.check(
+    { status: blocked.status, stdout: blocked.stdout, pnpm: fs.existsSync(marker) ? fs.readFileSync(marker, "utf8") : "" },
+    { status: 3, stdout: "", pnpm: "install --frozen-lockfile\n" },
+  );
 });

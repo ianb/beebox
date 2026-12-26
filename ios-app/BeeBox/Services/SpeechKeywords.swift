@@ -18,7 +18,7 @@ extension SpeechKeywordAction {
     /// (`<mic-off phrase="Mic off" />`). That tag is message content once it is
     /// in the draft, so only an action that immediately hands the draft off as
     /// a message may commit it. Everything else discards the hold and keeps the
-    /// pre-keyword transcript: mic-off leaves the composer standing, so a
+    /// transcript without the command words: mic-off leaves the composer standing, so a
     /// committed tag would sit there as text the user can later send, and
     /// cancel/erase clear the draft moments later anyway — discarding is what
     /// they mean.
@@ -35,6 +35,9 @@ extension SpeechKeywordAction {
 struct SpeechKeywordResult: Equatable {
     var action: SpeechKeywordAction
     var processedTranscript: String
+    /// The transcript with the command words taken out: what the composer
+    /// keeps when the command writes no tag.
+    var transcriptWithoutCommand: String
     var matchedPhrase: String
 }
 
@@ -56,6 +59,16 @@ private struct InputMatch {
 
     var capturedTextTrimmed: String {
         Self.joinCaptured(captured).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var textWithoutCaptured: String {
+        // With no word before the command, text that is not a word (an emoji)
+        // is held as the command's own leading text.
+        let before = leading.isEmpty ? captured.first?.leading ?? "" : Self.join(leading)
+        return [before, Self.join(remaining)]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { $0.isEmpty == false }
+            .joined(separator: " ")
     }
 
     func replaceTrimmed(with replacement: String) -> String {
@@ -223,6 +236,7 @@ enum SpeechKeywords {
             action: action,
             processedTranscript: match.replaceTrimmed(with: keywordTag(action: action, phrase: match.capturedTextTrimmed))
                 .trimmingCharacters(in: .whitespacesAndNewlines),
+            transcriptWithoutCommand: match.textWithoutCaptured,
             matchedPhrase: match.capturedTextTrimmed
         )
     }

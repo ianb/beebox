@@ -23,9 +23,11 @@ import { devTempRoot } from "../../../bin/lib/dev-tmp.js";
 // --- the worktree's servers use the dev temp root ------------------------------
 
 test("an OS-default TMPDIR reaches the worktree's servers as the dev temp root", async () => {
-  const prior = process.env.TMPDIR;
   // Unset is an OS default too, and leaves os.tmpdir() (/tmp) usable for the harness.
-  delete process.env.TMPDIR;
+  // All three, since the rule reads TMP and TEMP when TMPDIR is unset.
+  const keys = ["TMPDIR", "TMP", "TEMP"] as const;
+  const prior = keys.map((key) => process.env[key]);
+  for (const key of keys) delete process.env[key];
   const h = await makeHarness();
   try {
     await h.core.ensureRunning("wt");
@@ -37,8 +39,11 @@ test("an OS-default TMPDIR reaches the worktree's servers as the dev temp root",
     );
   } finally {
     await h.cleanup();
-    if (prior === undefined) delete process.env.TMPDIR;
-    else process.env.TMPDIR = prior;
+    for (const [index, key] of keys.entries()) {
+      const value = prior[index];
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
   }
 });
 

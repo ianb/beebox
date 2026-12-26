@@ -366,3 +366,41 @@ void test("A kept copy older than the window moves to the trash for the reaper; 
   const real = (await execFileAsync("bash", ["-c", pruneScript(""), "prune", teardownLib, pruneRoot])).stdout;
   t.check(real, `expired kept scratch: ${keepRoot}/old-20260101T000000Z\nnew-20260101T000000Z\nscratch-old-20260101T000000Z\n`);
 });
+
+// ## Sweep clears what a dying box server leaves behind
+//
+// A box server that outlives the router's stop writes its log after the clone
+// was trashed, which recreates `<name>/test1/.beebox`
+// (2026-12-10-box-clones-outlive-their-worktrees). Only that remnant is trashed. A clone that still has box files is reported and kept, and
+// a box whose worktree exists is not mentioned.
+void test("Sweep clears what a dying box server leaves behind", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "workstream-box-orphans-"));
+  t.teardown(async () => { await rm(root, { recursive: true, force: true }); });
+  await execFileAsync("mkdir", ["-p",
+    join(root, "worktrees/current"), join(root, "boxes/current/test1/.beebox"),
+    join(root, "boxes/remnant/test1/.beebox"),
+    join(root, "boxes/clone/test1/.beebox"), join(root, "boxes/clone/test1/.git"),
+  ]);
+  const sweep = async (flag: string) => (await execFileAsync("bash", ["-c",
+    `. "$1"; WT_ROOT="$2/worktrees"; WT_BOX_ROOT="$2/boxes"; WT_STATE_DIR="$2/state"; WT_TRASH=""; WT_LOG_FILE="$2/cleanup.log"; wt_box_orphans ${flag}`,
+    "box-orphans", teardownLib, root])).stdout;
+  const boxes = async () => (await execFileAsync("ls", [join(root, "boxes")])).stdout;
+  const report = `orphan box (manual cull only): ${join(root, "boxes/clone")}\norphan box remnant: ${join(root, "boxes/remnant")}\n`;
+
+  t.check({ out: await sweep("--dry-run"), boxes: await boxes() }, { out: report, boxes: "clone\ncurrent\nremnant\n" });
+  t.check({ out: await sweep(""), boxes: await boxes() }, { out: report, boxes: "clone\ncurrent\n" });
+});
+
+// ## Sweep refuses an argument it does not know
+//
+// `sweep --help` once ran a real sweep. The script is copied alone into an
+// empty tree, so a sweep that starts anyway finds nothing to remove.
+void test("sweep refuses an argument it does not know", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "workstream-sweep-args-"));
+  t.teardown(() => rm(root, { recursive: true, force: true }));
+  await execFileAsync("mkdir", ["-p", join(root, "bin")]);
+  await execFileAsync("cp", [join(repoRoot, "bin/workstreams"), join(root, "bin/workstreams")]);
+  const env = { ...process.env, HOME: root, BBX_STATE_DIR: join(root, "state") };
+  const failure = await expectFailure(execFileAsync("bash", [join(root, "bin/workstreams"), "sweep", "--help"], { env }));
+  t.check({ code: failure.code, stderr: failure.stderr }, { code: 2, stderr: "usage: bin/workstreams sweep [--dry-run]\n" });
+});
