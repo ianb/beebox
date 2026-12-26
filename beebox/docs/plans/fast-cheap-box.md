@@ -1,6 +1,6 @@
 ---
 title: "Fast, cheap box: replay bench, true cost records, and the changes they justify"
-status: active
+status: partial
 workstream: fast-cheap-box
 issues:
   - ../../../issues/features/2026-10-08-long-turn-gives-no-sign-of-progress.md
