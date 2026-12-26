@@ -38,13 +38,16 @@ dependency updates, dev tooling, and tests. If you are unsure, leave it out.
    and name the guide section (`**TOOLS**`) or the file in `box-docs/` that has
    the details, after checking that it exists. Run each command and flag you name
    with `--help`. Do not explain what the docs already explain.
-4. **Keep the limits.** `pnpm --dir beebox doc-check` enforces at most 30 words
-   an entry, 12 entries in any 10 days, and 40 in the file. Past either count,
-   first merge entries on one subject into one (it takes the newest date and
-   hash). Delete only when nothing merges: the weakest, and never a warning of
-   a mistake that gives no error while an older entry without one remains.
-5. **Commit** only that file, then land with `bin/land`. `bin/land` lands commits
-   inherited from earlier runs too. If it refuses, the commit is safe on this
+4. **Run `schedules/agent-changes/tidy`.** It copies every line of the list into
+   `beebox/docs/reports/agent-changes-history/` and removes entries more than 30 days
+   old. Run it before you merge anything, so the history has each entry as
+   written.
+5. **Keep the limits.** `pnpm --dir beebox doc-check` enforces at most 30 words
+   an entry and 12 entries in any 10 days. Past 12, merge entries on one
+   subject into one (it takes the newest date and hash). Drop the weakest only
+   when nothing merges; the history keeps it.
+6. **Commit** only that file and the history files, then land with `bin/land`.
+   `bin/land` lands commits inherited from earlier runs too. If it refuses, the commit is safe on this
    branch and the next run retries; report it as `normal`.
 
 ## Push back
@@ -61,7 +64,8 @@ same kind of alert. You do not fix it.
 
 ## Authority
 
-You may edit only `beebox/docs/box/agent-changes.md`, commit it, and land it.
+You may edit only `beebox/docs/box/agent-changes.md`, commit it with the history
+files `tidy` wrote, and land them.
 Landing it deploys to production, and that is your normal authority: do not wait
 for approval. Do not file issues or edit anything else.
 

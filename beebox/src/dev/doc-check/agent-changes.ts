@@ -2,11 +2,13 @@
  * The limits on `docs/box/agent-changes.md`, the box agent's changelog. A
  * scheduled curator lands entries with no human reading them first, so these
  * limits are what keep the doc short. Nothing here reads the clock: an old
- * checkout cannot start failing with age. Plan: plan:agent-changes.
+ * checkout cannot start failing with age, so the window is measured back from
+ * the newest entry. Plan: plan:agent-changes.
  */
 
 export const MAX_WORDS = 30;
-const MAX_ENTRIES = 40;
+/** An entry leaves the list this many days after it lands; older ones are in docs/reports/agent-changes-history/. */
+const WINDOW_DAYS = 30;
 const SPAN_DAYS = 10;
 const MAX_IN_SPAN = 12;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -68,6 +70,12 @@ export function agentChangesProblems(params: { text: string; handles: ReadonlySe
     if (previous !== undefined && time > previous.time) problems.push(`line ${String(line)} is out of order; entries are newest first`);
     entries.push({ line, date, time });
   }
-  if (entries.length > MAX_ENTRIES) problems.push(`${String(entries.length)} entries; the limit is ${String(MAX_ENTRIES)}`);
-  return [...problems, ...spanProblems(entries.toSorted((a, b) => b.time - a.time))];
+  const sorted = entries.toSorted((a, b) => b.time - a.time);
+  const newest = sorted[0];
+  for (const e of sorted) {
+    if (newest !== undefined && newest.time - e.time > WINDOW_DAYS * DAY_MS) {
+      problems.push(`line ${String(e.line)} is more than ${String(WINDOW_DAYS)} days older than the newest entry (${newest.date}); run schedules/agent-changes/tidy`);
+    }
+  }
+  return [...problems, ...spanProblems(sorted)];
 }

@@ -4,8 +4,8 @@ read-when: Something you remember fails, a note or procedure of yours disagrees 
 
 # What changed for box agents
 
-This list started on 2026-11-01. Its first entries were gathered from the
-month before that, so older changes are not here.
+This list holds the last 30 days. An older change is not here; the current
+docs describe what is true now.
 
 Newest first. Each line says what changed; the doc it names has the details.
 If an entry and a note of yours disagree, check the current docs or command,
@@ -34,20 +34,3 @@ then fix what is out of date.
 - 2026-11-27 (66535c862): A Google Doc with tabs syncs one file per tab under `attach/tabs/`, not one `.md`. A push that cannot go sets `sync_problem:` on the card. See the `drive` skill.
 - 2026-11-27 (dda0d8ba1): dapple `mousedown`, `mouseup`, `mousemove`, `mouseleave`, `keydown`, `keyup` are gone; use `pointer` and `key` with a `phase`. `wheel: true` and `pinch: true` in `accepts` get those messages. See `dapple-input-messages.md`.
 - 2026-11-27 (f82d40fb6): New: `<persona name="…">` labels part of a chat reply, text or `<speech>`, as a named role, shown as a named block. `voice` stays on `<speech>`. See `chat-voice.md`.
-- 2026-11-25 (46114008d): A figure that reads keys must list them in `accepts` (`keys`, `hint`), or none reach it; it gets them once the person clicks or tabs in. See `dapple-input-messages.md`.
-- 2026-11-23 (aa4f451b4): dapple brushes `oil`, `acrylic` and `gouache` paint thick opaque strokes that drag color from beneath; `ink` with `opacityByPressure` draws a fading trail. See `dapple-brush-strokes.md`.
-- 2026-11-22 (d4c06d6f4): Every trick must `export const usage` (call form, arguments, what it writes) or its commit is rejected. `bbx trick <name> --help` prints it without running. See `tricks.md`.
-- 2026-11-22 (de51ea288): HEIC photos from chat, capture, upload, share, and email arrive as WebP, so skip `sips`. A `.heic` file means conversion failed.
-- 2026-11-22 (3b766ea07): Figures import values from `@ianb/dapple/motion`, `/random`, `/geometry`, `/color`, `/creature`, and image files (`import photo from "./photo.png"`). The bare package stays type-only. See `dapple-motion.md`.
-- 2026-11-17 (43e6d9d8c): TeX math renders in chat, card bodies, and published pages: `$…$`, `$$…$$`, `\(…\)`, `\[…\]`, and `\ce{}` chemistry. A note saying otherwise is out of date. See `markdown.md`.
-- 2026-11-14 (c9951d645): Activity triggers: a function in `src/triggers/` watches the person in a view or figure; `bbx chat trigger arm` arms it. Its notice is the watcher's voice, not yours. See `triggers.md`.
-- 2026-11-13 (057d9030a): `<card-activity>` is gone from the chat snapshot. `<activity entries="N" cards="M"/>` is a count; `bbx chat activity` lists the person's actions. See `views.md`.
-- 2026-11-12 (d57ab0b4f): New: `bbx chat strip set <card>` docks a `tour` card, or a view listing `strip` in `modes`, across the person's page. Only when asked. See `conversation-strip.md`.
-- 2026-11-12 (339551c2a): dapple brushes vary color (`hueJitter`, `lightJitter`); presets `smudge` and `wet` move paint. Figures play sounds: `kind: "sample"` by name, `kind: "note"` by instrument. See `dapple.md`.
-- 2026-11-12 (5af9fc687): `bbx figure run <card>` renders a dapple figure headlessly. Figures and views import shared code as `@/src/lib/…`; a view embeds a figure with `<CardRef cardRef=… embed />`. See `views.md`.
-- 2026-11-10 (f92ece238): `bbx notify --target` takes `chat:new:<place directory>` (a new chat there) and `place:<place directory>` (its latest chat); the place needs its landmark card. See **REACHING_THE_BOXHOLDER**.
-- 2026-11-09 (7e42666b9): `bbx view check` now runs effects and renders each card type, so views it passed before can fail. Views declare `checkStates`; `bbx view states <slug>` lists them. See `views.md`.
-- 2026-11-09 (45413ab02): Chat links to a view take `?viewState=` (percent-encoded JSON) to move the open view. The keys come from the view's source. See `views.md`.
-- 2026-11-08 (f233c3fdb): To see your own card or view, run `bbx browser open /views/<card path>`, then `bbx browser screenshot --card`. `bbx chat screenshot` shows only the person's screen. See **TOOLS**.
-- 2026-11-01 (6a7be17bc): `bbx search` skips `_tmp/` and areas set in `_config/box.json`, so a miss may not mean absent. `--area all` includes them. See **SEARCHING**.
-- 2026-11-01 (6a7be17bc): New: `bbx browser` for pages needing a login, `bbx webpage save`, `bbx pdf save`, and `bbx refs` to find what cites a card. See **TOOLS**.

@@ -46,10 +46,14 @@ void test("At most twelve entries in ten days", async (t) => {
   t.check(check(...twelve, entry("2026-10-20")), ["13 entries in the 10 days up to 2026-10-30; the limit is 12"]);
 });
 
-void test("At most forty entries", async (t) => {
-  const dated = (count: number) => Array.from({ length: count }, (_, i) => entry(new Date(Date.UTC(2026, 0, 1 + i * 3)).toISOString().slice(0, 10))).toReversed();
-  t.check(check(...dated(40)), []);
-  t.check(check(...dated(41)), ["41 entries; the limit is 40"]);
+// The window is measured back from the newest entry, both ends included. It
+// replaced a cap of forty entries on 2026-12-26 (boxholder: after 30 days
+// "the agents have lived in the new world for a while").
+void test("No entry is more than thirty days older than the newest", async (t) => {
+  t.check(check(entry("2026-12-26"), entry("2026-11-26")), []);
+  t.check(check(entry("2026-12-26"), entry("2026-11-25")), [
+    "line 2 is more than 30 days older than the newest entry (2026-12-26); run schedules/agent-changes/tidy",
+  ]);
 });
 
 void test("The shipped doc is within the limits", async (t) => {
