@@ -38,7 +38,7 @@ import * as path from "node:path";
 import { relocateLinks, type LinkRewrite } from "../../beebox/src/dev/doc-check/link-repair.js";
 import { findMentionsOf, repairFilePaths } from "../../beebox/src/dev/doc-check/file-paths.js";
 import { findPrivateLinkViolations } from "../../beebox/src/dev/doc-check/private-link.js";
-import { AGENT_DOCS_PREFIX, isFilePathExempt, isLinkScanned } from "../../beebox/src/dev/doc-check/scan-scope.js";
+import { AGENT_DOCS_PREFIX, MENTION_SOURCE_RE, isFilePathExempt, isLinkScanned } from "../../beebox/src/dev/doc-check/scan-scope.js";
 
 import {
   CrossRepositoryError, DestinationExistsError, DirtyFilesError, MissingSourceError, NotMarkdownError,
@@ -161,11 +161,13 @@ export function planDocMove({ from, to, sources, read, exists, editMoved }: {
 
 // Code, YAML, and shell sources whose `.md` mentions a move rewrites; doc-check
 // itself does not scan shell.
-const MOVE_MENTION_RE = /\.(?:ts|tsx|mts|yaml|yml|sh)$/;
+function mentionsFollowMove(rel: string): boolean {
+  return MENTION_SOURCE_RE.test(rel) || rel.endsWith(".sh");
+}
 
 // Markdown whose links doc-check maintains, and whose backticked paths too.
 function pathsMaintained(rel: string, markdown: boolean): boolean {
-  return (markdown || MOVE_MENTION_RE.test(rel)) && !isFilePathExempt(rel) && !rel.startsWith(AGENT_DOCS_PREFIX);
+  return (markdown || mentionsFollowMove(rel)) && !isFilePathExempt(rel) && !rel.startsWith(AGENT_DOCS_PREFIX);
 }
 
 // References in one file that resolve to `from`, rewritten to `to`.
@@ -201,8 +203,6 @@ function rewriteReferences({ rel, content, from, to, exists }: {
 }
 
 // ─── I/O ─────────────────────────────────────────────────────────────────────
-
-const SOURCE_RE = /\.(?:md|ts|tsx|mts|yaml|yml|sh)$/;
 
 // Tracked and untracked-not-ignored files under `cwd`, relative to it.
 function listFiles(cwd: string): string[] {
@@ -285,7 +285,7 @@ export function moveDoc({ repoRoot, from: fromArg, to: toArg, dryRun, editMoved,
     : [];
   const sources = repositoryOf(from) === "private"
     ? privateFiles
-    : [...listFiles(repoRoot).filter((p) => SOURCE_RE.test(p)), ...privateFiles];
+    : [...listFiles(repoRoot).filter((p) => p.endsWith(".md") || mentionsFollowMove(p)), ...privateFiles];
   const abs = (rel: string): string => path.join(repoRoot, rel);
   const plan = planDocMove({
     from,

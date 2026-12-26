@@ -361,6 +361,9 @@ void test("summarizeToolInput", async (t) => {
 
   t.check(summarizeToolInput("TodoWrite", { todos: [] }), "update todos");
 
+  t.check(summarizeToolInput("Agent", { description: "Sort the shelf", prompt: "Look at every book" }), "Sort the shelf");
+  t.check(summarizeToolInput("Agent", { action: "wait", status: "completed" }), "wait");
+
   t.check(summarizeToolInput("Write", { file_path: "/tmp/out.txt", content: "hello world" }), "/tmp/out.txt (11 chars)");
 });
 

@@ -33,7 +33,7 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.357`, Codex `0.180.0` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.358`, Codex `0.180.0` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
@@ -53,7 +53,7 @@ Codex entries here are labeled as such; they carry their own pin.
   Agent SDK to `0.3.351` (with `0.3.349`/`0.3.350`) on 2026-12-18; both to
   `0.3.352` / `0.179.0` on 2026-12-19; Agent SDK to `0.3.353` on 2026-12-20,
   `0.3.355` (with `0.3.354`) on 2026-12-24; both to `0.3.357` (with `0.3.356`) /
-  `0.180.0` on 2026-12-25. Next: `0.3.358` (2026-12-26T03:48Z). Codex memory v2
+  `0.180.0` on 2026-12-25; Agent SDK to `0.3.358` on 2026-12-26. Nothing pending. Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -75,11 +75,14 @@ Codex entries here are labeled as such; they carry their own pin.
 
 ## Release ledger
 
-### 0.3.358 / Claude Code 2.1.358 — pending, nothing relevant (published 2026-12-24T03:48Z)
+### 0.3.358 / Claude Code 2.1.358 — APPLIED 2026-12-26, nothing relevant (published 2026-12-24T03:48Z)
 
 SDK parity-only. Claude Code has one item, for Windows: auto mode now checks an
 `rm` in Git Bash whose target isn't written out.
-- **Action:** Settled path; takeable 2026-12-26T03:48Z.
+- **Action:** Applied 2026-12-26. Verified: typecheck (beebox and workstreams-app),
+  steering probe (4/4) and `AGENTS.md` probe on bundled CLI 2.1.358,
+  `pnpm -C beebox test` (17,095 pass, 1 fail, 9 skip; the known agent-browser
+  os error 35 in `card-shot/run.e2e.test.ts`).
 
 ### Codex 0.180.0 — APPLIED 2026-12-25 (published 2026-12-23T01:47Z)
 
@@ -534,52 +537,6 @@ stalls. Nothing beebox must adjust.
   default branch's REVIEW.md.
 - **Action:** Applied 2026-12-02. Verified: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.333, `pnpm -C beebox test` (16,547 pass, 2 fail, 8 skip; run with `BBX_TEST_IGNORE_LOAD=1` under memory-pressure level 2; both failures are `test/deploy/figure-gpu.test.ts`, filed as `issues/bugs/2026-12-02-figure-gpu-test-fails-dapple-marked.md`, unrelated to the SDK).
 - **Sources:** [SDK 0.3.333](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03333), [Claude Code 2.1.333](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21333)
-
-### Codex 0.172.0 — APPLIED 2026-11-26 (published 2026-11-24T00:03Z)
-
-`codex exec resume` restores saved sandbox permissions, working directory and
-workspace roots; provider errors are reported as soon as they arrive, naming
-the spend limit hit; interrupting a parent turn keeps child agents' queued
-replies; optional stdio MCP servers with cached tool lists start on first call.
-Nothing beebox must adjust.
-- **Action:** Applied 2026-11-26; the deploy gate passed on `codex-cli 0.172.0`.
-- **Sources:** [rust-v0.172.0](https://github.com/openai/codex/releases/tag/rust-v0.172.0)
-
-### 0.3.332 / Claude Code 2.1.332 — APPLIED 2026-11-26 (published 2026-11-24T22:09Z); re-read 2026-11-25
-
-- **SDK, breaking for some callers:** `Query.setPermissionMode()` resolves with
-  `{ mode }` (code typed `Promise<void>` stops compiling); beebox does not call
-  it. New `PreSkillShellCommand` hook event (beebox's callbacks return early on
-  other events). Auto mode no longer misses mid-turn user messages where
-  feature flags aren't fetched.
-- **RUNTIME:** turns no longer end in "Prompt is too long" after repeated
-  auto-compaction failures; compaction asks for a shorter summary after three
-  cut-off replies; Read no longer hangs on a named pipe nothing writes to; no
-  freeze when a hook prints without end or with very large output; SSE MCP
-  servers recover after their stream is cut.
-- **HARNESS:** CLAUDE.md and rules are no longer sent twice after entering a
-  worktree under `.claude/worktrees`; skills from MCP servers (beta).
-- **Action:** Applied 2026-11-26. Verified: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.332, `pnpm -C beebox test` (16,097 pass, 1 fail, 8 skip on a quiet host; the known agent-browser os error 35 in `card-shot/run.e2e.test.ts`).
-- **Sources:** [SDK 0.3.332](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03332), [Claude Code 2.1.332](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21332)
-
-### 0.3.331 / Claude Code 2.1.331 — APPLIED 2026-11-25 (published 2026-11-23T18:35Z)
-
-- **SDK:** Edit/Write results now report a `canUseTool` `updatedInput` change
-  (beebox passes no `canUseTool`); `listSessions()` with no limit no longer
-  opens every transcript at once (could drop sessions at the open-file limit);
-  `rewindFiles()` no longer deletes files after a failed restore.
-- **RUNTIME:** `/compact` and auto-compact no longer lose part of the summary
-  when it quotes certain XML tags; a reply that goes silent mid-thinking is
-  retried once instead of failing the turn; MCP calls no longer hang up to 30
-  minutes on malformed replies; a custom endpoint returning a nameless tool call
-  no longer crashes the session. `CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION` is
-  new, for proxies that cut compressed replies.
-- **HARNESS:** PushNotification no longer tells headless (scheduled) runs the
-  terminal was active; a Workflow agent's shells and MCP servers stop when it
-  reports; `@file#10-12` attaches those lines. From 2026-11-30, managed
-  `extraKnownMarketplaces` auto-update by default.
-- **Action:** Applied 2026-11-25. Verified: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.331, `pnpm -C beebox test` (16,097 pass, 1 fail, 8 skip on a quiet host; the failure is the agent-browser os error 35 in `card-shot/run.e2e.test.ts`, see `issues/closed/bugs/2026-07-10-agent-browser-screenshot-flake.md`).
-- **Sources:** [SDK 0.3.331](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03331), [Claude Code 2.1.331](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21331)
 
 ### 0.3.261 / Claude Code 2.1.261 — pending (published 2026-09-04T17:56Z, ~11h at this turn)
 

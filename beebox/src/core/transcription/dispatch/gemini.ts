@@ -22,6 +22,7 @@
 import ky, { isHTTPError, type HTTPError } from "ky";
 import { isRecord } from "../../../shared/is-record.js";
 import { errorMessage } from "../../../shared/error-guards.js";
+import { AUDIO_CONTENT_TYPES } from "../audio-content-type.js";
 import { readUpstreamErrorBody, truncateUpstreamBody } from "../upstream-body.js";
 import type {
   DetailedTranscriptionResult,
@@ -97,14 +98,9 @@ async function apiErrorFrom(error: HTTPError): Promise<GeminiTranscribeApiError>
 }
 
 const EXTENSION_MIME: Record<string, string> = {
-  wav: "audio/wav",
-  ogg: "audio/ogg",
-  opus: "audio/ogg",
-  webm: "audio/webm",
-  mp3: "audio/mpeg",
-  m4a: "audio/m4a",
-  mp4: "audio/m4a",
-  flac: "audio/flac",
+  ...AUDIO_CONTENT_TYPES,
+  opus: AUDIO_CONTENT_TYPES.ogg,
+  mp4: AUDIO_CONTENT_TYPES.m4a,
 };
 
 function startsWith(audio: Buffer, magic: string | number[]): boolean {

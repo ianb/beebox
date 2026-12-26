@@ -18,6 +18,7 @@ import type {
 import { DEEPGRAM_SECRET_NAME, getDeepgramCredentials } from "../../deepgram-key.js";
 import { isAuthRejection, markSecretVerificationFailed } from "../../secrets/probe-registry.js";
 import { errorMessage } from "../../../shared/error-guards.js";
+import { audioContentType } from "../audio-content-type.js";
 import { readUpstreamErrorBody } from "../upstream-body.js";
 
 const DEEPGRAM_ENDPOINT = "https://api.deepgram.com/v1/listen";
@@ -120,7 +121,7 @@ export async function transcribeAudioDeepgram(
   }
 
   const ext = filename.split(".").pop()?.toLowerCase();
-  const contentType = getContentType(ext);
+  const contentType = audioContentType(ext);
 
   const url = new URL(DEEPGRAM_ENDPOINT);
   url.searchParams.set("model", DEEPGRAM_MODEL);
@@ -177,25 +178,6 @@ export async function transcribeAudioDeepgram(
       throw parsed;
     }
     throw new DeepgramNetworkError(errorMessage(error));
-  }
-}
-
-function getContentType(ext: string | undefined): string {
-  switch (ext ?? "") {
-    case "webm":
-      return "audio/webm";
-    case "mp3":
-      return "audio/mpeg";
-    case "m4a":
-      return "audio/m4a";
-    case "wav":
-      return "audio/wav";
-    case "ogg":
-      return "audio/ogg";
-    case "flac":
-      return "audio/flac";
-    default:
-      return "audio/webm";
   }
 }
 

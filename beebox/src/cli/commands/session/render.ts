@@ -12,6 +12,7 @@ import {
   type SessionEntry,
   type SessionContentBlock,
 } from "../../lib/session.js";
+import { isKnownTool, type KnownToolName } from "../../../shared/known-tools.js";
 import { flattenPersonaTags } from "../../../shared/persona-tags.js";
 
 export interface RenderOptions {
@@ -20,12 +21,12 @@ export interface RenderOptions {
 }
 
 /**
- * Per-tool formatters for the common tools, keyed by tool name. Each returns a
- * compact one-liner, or null to skip the block. Tools not listed here fall back
+ * Per-tool formatters, keyed on the shared tool vocabulary. Each returns a
+ * compact one-liner, or null to skip the block. Other tools fall back
  * to a generic rendering in `formatToolUse`.
  */
 const toolFormatters: Record<
-  string,
+  KnownToolName,
   (block: SessionContentBlock) => string | null
 > = {
   Read: (block) => `  \u{1F4C2} Read ${block.input?.file_path || ""}`,
@@ -40,6 +41,7 @@ const toolFormatters: Record<
   Grep: (block) =>
     `  \u{1F50D} Grep ${block.input?.pattern || ""} in ${block.input?.path || "."}`,
   Task: (block) => `  \u{1F500} Task: ${block.input?.description || ""}`,
+  Agent: (block) => `  \u{1F500} Agent: ${block.input?.description || block.input?.action || ""}`,
   TodoWrite: () => null,
   WebFetch: (block) => `  \u{1F310} Fetch ${block.input?.url || ""}`,
   WebSearch: (block) => `  \u{1F50D} Search "${block.input?.query || ""}"`,
@@ -51,8 +53,7 @@ const toolFormatters: Record<
  */
 function formatToolUse(block: SessionContentBlock): string | null {
   const name = block.toolName || "";
-  const formatter = toolFormatters[name];
-  if (formatter) return formatter(block);
+  if (isKnownTool(name)) return toolFormatters[name](block);
   return `  \u{1F527} ${name} ${block.inputSummary || ""}`;
 }
 

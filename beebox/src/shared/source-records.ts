@@ -7,7 +7,8 @@
  * plan:web-data-sources (Track C).
  */
 
-export type SourceMark = "seen" | "dismissed" | "starred";
+export const SOURCE_MARKS = ["seen", "dismissed", "starred"] as const;
+export type SourceMark = (typeof SOURCE_MARKS)[number];
 
 export interface SourceViewRecord {
   id: string;
@@ -42,7 +43,7 @@ export interface SourceRecordsRead {
 
 type ReadFile = (path: string) => Promise<string>;
 
-const MARK_NAMES: readonly string[] = ["seen", "dismissed", "starred"];
+const MARK_NAMES: readonly string[] = SOURCE_MARKS;
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
