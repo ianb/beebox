@@ -10,6 +10,7 @@ import "@ianbicking/tap-check/tap";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { CAPTURE_EXTENSIONS } from "../../src/server/exhibits/app/api.js";
 import { buildExhibitsApp } from "../../src/server/exhibits/app/handler.js";
 import type { ExhibitsAssets } from "../../src/server/exhibits/assets.js";
 import { EXHIBITS_COOKIE } from "../../src/server/exhibits/app/auth.js";
@@ -85,6 +86,7 @@ void test("The routes are registered on the exhibits instance, so the same cooki
   await checkEventEnvelope(t);
   await checkCaptures(t);
   await checkCaptureKinds(t);
+  await checkCaptureTypes(t);
   await checkSizeCaps(t);
   await checkCommittedAppData(t);
 });
@@ -472,6 +474,19 @@ async function checkCaptureKinds(t: Test): Promise<void> {
     escaped: false,
   },
   );
+}
+
+async function checkCaptureTypes(t: Test): Promise<void> {
+  // Every kind a page may capture is served back with a type the page can show.
+
+  const untyped: string[] = [];
+  for (const extension of CAPTURE_EXTENSIONS) {
+    const name = `typed.${extension}`;
+    await app.inject({ method: "POST", url: `${scope}/captures/${name}`, headers: authorized, payload: "x" });
+    const served = await app.inject({ method: "GET", url: `/demo-ws/instrument/captures/${name}`, headers: authorized });
+    if (served.statusCode !== 200 || served.headers["content-type"] === "application/octet-stream") untyped.push(extension);
+  }
+  t.check(untyped, []);
 }
 
 async function checkSizeCaps(t: Test): Promise<void> {

@@ -22,8 +22,8 @@
 import { Command } from "commander";
 import { requireBoxRoot } from "../../lib/paths/core.js";
 import { runTodoQuery } from "../../core/todo/query.js";
-import type { DerivedTodo } from "../../core/todo/collection.js";
-import { isTodoStatus, type TodoPlateState } from "../../shared/todo-model.js";
+import { PLATE_GROUPS, type DerivedTodo } from "../../core/todo/collection.js";
+import { isTodoStatus } from "../../shared/todo-model.js";
 import { errorMessage } from "../../shared/error-guards.js";
 import { formatIssues, formatTodoRow } from "../query-format.js";
 
@@ -100,16 +100,7 @@ export async function runTodosForBox(boxRoot: string, options: TodosCliOptions):
   for (const line of formatIssues(result.issues)) console.log(line);
 }
 
-/** Section order for the default human listing — only non-empty groups print. */
-const PLATE_GROUPS: { state: TodoPlateState; label: string }[] = [
-  { state: "escalated", label: "OVERDUE" },
-  { state: "on-plate", label: "NOW" },
-  { state: "quiet", label: "LATER" },
-  { state: "parked", label: "PARKED" },
-  { state: "done", label: "DONE" },
-  { state: "dropped", label: "DROPPED" },
-];
-
+/** One section per plate state, in the app's order and words — only non-empty groups print. */
 function printListing(todos: DerivedTodo[]): void {
   if (todos.length === 0) {
     console.log("No todos match.");
@@ -118,7 +109,7 @@ function printListing(todos: DerivedTodo[]): void {
   for (const { state, label } of PLATE_GROUPS) {
     const group = todos.filter((todo) => todo.plateState === state);
     if (group.length === 0) continue;
-    console.log(`${label} (${String(group.length)})`);
+    console.log(`${label.toUpperCase()} (${String(group.length)})`);
     for (const todo of group) {
       console.log(formatTodoRow(todo));
     }

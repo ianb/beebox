@@ -3,6 +3,7 @@
  * `RunRecord` is also the row format the report and the page read.
  */
 
+import type { AgentEngine } from "../../shared/agent-models.js";
 import type { CallTokens } from "../../shared/model-prices.js";
 
 export const JOB_TYPES = ["chat-lookup", "chat-save", "chat-reason", "chat-resume", "voice-chat", "voice-memo", "intake", "background"] as const;
@@ -17,7 +18,7 @@ export function isUnattended(jobType: JobType): boolean {
 export interface Arm {
   /** Stable name used on the command line and in reports, such as `opus` or `haiku-line`. */
   id: string;
-  engine: "claude" | "codex" | "pi";
+  engine: AgentEngine;
   model: string;
   /** Changes the chat system prompt, to try a wording before it ships or to run without one that did. */
   editPrompt?: (shipped: string) => string;

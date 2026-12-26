@@ -20,7 +20,7 @@ import {
   hqRoutesThroughOpenRouter,
   isMaiHqService,
 } from "../../../../src/core/transcription/dispatch/core.js";
-import { AUDIO_CONTENT_TYPES } from "../../../../src/core/transcription/dispatch/whisper.js";
+import { AUDIO_CONTENT_TYPES } from "../../../../src/core/transcription/audio-content-type.js";
 import { classifyHqError } from "../../../../src/core/voice-recording/classify.js";
 
 // ## Which HQ services route here at all
@@ -45,7 +45,7 @@ void test("The MAI pair is not a fallback but a requirement — those two have n
 //
 // OpenRouter wants a bare format token, not a MIME type, and derives nothing from
 // a filename it is never sent. An unrecognized or absent extension falls back to
-// `webm` — the same guess the direct Whisper arm's `getContentType` makes, so one
+// `webm` — the same guess `audioContentType` makes for the direct Whisper arm, so one
 // recording cannot be read as two different formats depending on the route.
 void test("OpenRouter wants a bare format token, not a MIME type, and derives nothing fr...", async (t) => {
   const tokens = ["voice.wav", "voice.MP3", "voice.mpga", "voice"].map(audioFormatToken);

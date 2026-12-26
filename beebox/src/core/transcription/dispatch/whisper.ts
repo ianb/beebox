@@ -21,6 +21,7 @@ import type {
   TranscriptionError,
   TranscriptionResult,
 } from "./core.js";
+import { audioContentType } from "../audio-content-type.js";
 import { buildDiarizedText } from "../voxtral-text.js";
 import { readUpstreamErrorBody, truncateUpstreamBody } from "../upstream-body.js";
 
@@ -148,7 +149,7 @@ export async function transcribeAudioWhisper(
 
   // Detect content type from extension
   const ext = filename.split(".").pop()?.toLowerCase();
-  const contentType = getContentType(ext);
+  const contentType = audioContentType(ext);
 
   // Build multipart form data
   const parts: MultipartPart[] = [
@@ -200,21 +201,6 @@ export async function transcribeAudioWhisper(
   }
 }
 
-
-/** Audio extension → MIME type. `openrouter.ts` derives its accepted formats from these keys. */
-export const AUDIO_CONTENT_TYPES: Readonly<Record<string, string>> = {
-  webm: "audio/webm",
-  mp3: "audio/mpeg",
-  m4a: "audio/m4a",
-  wav: "audio/wav",
-  ogg: "audio/ogg",
-  flac: "audio/flac",
-};
-
-function getContentType(ext: string | undefined): string {
-  const contentType = ext === undefined ? undefined : AUDIO_CONTENT_TYPES[ext];
-  return contentType ?? "audio/webm";
-}
 
 const whisperErrorBodySchema = z.object({
   error: z.object({ message: z.string().optional(), code: z.string().optional() }).optional(),
