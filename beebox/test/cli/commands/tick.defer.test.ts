@@ -227,7 +227,7 @@ runs: printf '{"reason":"no-change"}' > "$BBX_DEFER_FILE"; exit 75
   const logs = [];
   const origLog = console.log;
   console.log = (...args) => { logs.push(args.join(" ")); };
-  const ran = await runOnWakeupScripts(box.root, new Date());
+  const ran = await runOnWakeupScripts(box.root, { now: new Date() });
   console.log = origLog;
   t.check(ran, 1);
 

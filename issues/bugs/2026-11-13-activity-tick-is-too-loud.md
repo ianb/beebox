@@ -29,3 +29,12 @@ The click tells a person who is not looking at the screen that the box heard the
 
 - Whether "too loud" applies on all output devices, or mainly on some, for example a phone speaker or headphones.
 - Whether iOS plays its own version of this cue.
+
+## Checked 2026-12-26
+
+- The web code is as described: volume 0.6, one click each second, for up to 30 seconds.
+- iOS plays its own copy of the cue: the same `tick2.wav`, at 0.6, each second for up to 30 seconds (`ios-app/BeeBox/Services/NativeEarcons.swift`). A change must be made in both places, and the iPhone needs a new build.
+
+## Question for the boxholder (2026-12-26)
+
+After you send a spoken message, the box clicks once a second until the reply finishes, for up to 30 seconds. Should the click only get quieter, or should it also stop sooner? **Quieter only:** the click drops to half its volume, the level of the "message sent" sound, and you still hear that the box is working for the whole wait. **Quieter and shorter:** it also stops after about 5 seconds, so a long wait is silent and you cannot tell by ear that the box is still working. Either is a change of a few lines on the web and in the iPhone app. Lean: quieter only, then judge the length again.

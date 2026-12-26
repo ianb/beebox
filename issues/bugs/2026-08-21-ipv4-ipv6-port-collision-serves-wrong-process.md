@@ -100,3 +100,21 @@ Fixed in part: the mobile bootstrap no longer fails silently. It logs each trans
 Re-reviewed 2026-10-30: freePort (837ab84f1) now probes dual-stack, closing the allocation half; the identity check and orphan cleanup remain.
 
 Out of date in the body above: Mark the 'probe and bind both families' direction done by 837ab84f1 and correct the 2026-10-22 audit line that says the probe checks one family.
+
+## Note 2026-12-26
+
+The collision in this report can no longer form for a box:
+
+- Both port pickers test IPv4 and IPv6 together: `beebox/src/lib/free-port.ts`
+  for boxes, `workstreams-app/src/router/server/port-alloc.ts` for the router.
+  The router also picks new ports when a child loses one (`5464b595c`).
+- The hub now starts a box with `--host 127.0.0.1`, the address it dials
+  (`beebox/src/hub/supervisor/child-spawn.ts`). Before, a box whose IPv4 port
+  was taken came up on `::1` alone and reported success. Now it fails to start,
+  and the hub starts it again on a new port.
+
+What remains, both smaller:
+
+- The readiness checks accept an HTTP answer from any process on the port. A
+  wrong process can answer for a moment, until the failed child exits.
+- Why the orphaned Vite survived a router restart was never found.

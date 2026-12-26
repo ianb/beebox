@@ -23,3 +23,15 @@ Commit 269641389 ("Touch targets at least 24px") added the check.
   `beebox/test/tours/.artifacts/theme-studio/2026-11-11T22-10-13-254Z/draft-theme.mobile.axe.json`,
   `card-material.mobile.axe.json`, with screenshots `draft-theme.mobile.png`
   and `card-material.mobile.png`.
+
+## Cause (2026-12-26)
+
+Measured at 375px: `#bbx-nav-place` is 12px wide and 40px tall. The studio's
+screen-scale frame is not involved. The studio's bar draws the real faces with
+every badge and alert on
+(`beebox/src/frontend/src/pages/dev/components/ThemeStudioHarness/nav.tsx`), so
+the right-hand group takes 302px and squeezes the place button. This is the
+app bar crowding in
+[the place label issue](2026-09-15-mobile-app-bar-crowds-place-label.md), and
+the decision asked there settles it. A minimum width on the button alone would
+push the row past the screen edge.

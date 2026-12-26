@@ -9,7 +9,7 @@ import * as path from "node:path";
 import { getStatus, stageAll, commit, getHead, withBoxGitLock } from "../../../lib/git/core/operations.js";
 import { getRangeDiff } from "../../../lib/git-range.js";
 import { BOX_DIRS } from "../../../lib/paths/core.js";
-import { getBoxTime } from "../../../lib/time.js";
+import { boxLocalDay } from "../../box/local-day.js";
 import { runShell, CHECK_SKIP_CODE } from "../shell.js";
 import { evaluateInstructions } from "./validate-model.js";
 import { invariant, assertNever } from "../../../shared/invariant.js";
@@ -296,7 +296,7 @@ function buildFallbackSummary(files: string[]): string {
  * Parameters for buildContextBlock
  */
 export interface BuildContextBlockParams {
-  /** Box root, for the domain-time "Current date" the agent sees. */
+  /** Box root, for the "Current date" the agent sees: the box clock in the box's timezone. */
   boxRoot: string;
   runCardPath: string;
   stepId: string;
@@ -322,9 +322,9 @@ Add \`--priority attention\` only when the boxholder should look at this run (so
 /**
  * Build the context block prepended to agent system prompts.
  */
-export function buildContextBlock(params: BuildContextBlockParams): string {
+export async function buildContextBlock(params: BuildContextBlockParams): Promise<string> {
   const { boxRoot, runCardPath, stepId, procedurePath, stepLineRange, precheckOutput, directive, scheduleName } = params;
-  const date = getBoxTime(boxRoot).toISOString().slice(0, 10);
+  const date = await boxLocalDay(boxRoot);
   const stepRef = stepLineRange
     ? `${stepId} (defined at ${procedurePath} ${stepLineRange})`
     : stepId;

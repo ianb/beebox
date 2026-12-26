@@ -68,6 +68,10 @@ A removal moves `scratch/`'s contents, less the tracked README, to
 and prints and logs that path. A failed move refuses the removal; native
 WorktreeRemove can only report it. Sweep trashes kept copies older than 14 days.
 
+A box server that outlives the router's stop recreates `<name>/test1/.beebox`
+after its clone was trashed. Sweep names each box dir with no worktree and
+deletes none.
+
 ## Sessions and generated guidance
 
 Managed Claude and Codex use the same create path. Codex runs in foreground so

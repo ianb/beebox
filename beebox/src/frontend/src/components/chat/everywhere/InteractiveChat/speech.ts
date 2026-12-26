@@ -10,6 +10,7 @@
 import { useEffect, useRef, useCallback } from "react";
 import { useSpeechPlayback } from "../../../../hooks/useSpeechPlayback";
 import { parseAllSpeechTags } from "../../../../lib/audio/speech-parsing/parse";
+import { countClosedSpeech } from "../../../../lib/audio/hidden-speech";
 import type { ComposerEvent } from "../../../../machines/composerMachine";
 
 interface SnapshotLike {
@@ -52,6 +53,7 @@ export function useSpeechDispatch(opts: {
   // every render (it keys on onComplete).
   const handleSpeechComplete = useCallback(() => { composerSend({ type: "SPEECH_DONE" }); }, [composerSend]);
   const speechPlayback = useSpeechPlayback({ onComplete: handleSpeechComplete });
+  const { replyStarted } = speechPlayback;
 
   const previousConversation = useRef(opts.conversationKey);
   useEffect(() => {
@@ -60,12 +62,13 @@ export function useSpeechDispatch(opts: {
     // Selection changes speech ownership, not the singleton draft/microphone.
     // Already-visible speech in the new conversation is not a new reply.
     composerSend({ type: "STOP_SPEECH" });
+    replyStarted();
     stopTickRef.current?.();
     stopTickRef.current = null;
-    playedSegmentCountRef.current = (snapshot.context.streamText.match(/<\/speech>/gi) ?? []).length;
+    playedSegmentCountRef.current = countClosedSpeech(snapshot.context.streamText);
     speechPlayedRef.current = false;
     prevStateRef.current = snapshot.value;
-  }, [opts.conversationKey, snapshot.context.streamText, snapshot.value, composerSend]);
+  }, [opts.conversationKey, snapshot.context.streamText, snapshot.value, composerSend, replyStarted]);
 
   // `source` is in the id (`stream-mid-…` / `stream-flush-…`), so a log names which path queued it.
   const dispatch = useCallback((segments: ReturnType<typeof parseAllSpeechTags>, { baseIndex, source }: { baseIndex: number; source: "mid" | "flush" }) => {
@@ -79,8 +82,7 @@ export function useSpeechDispatch(opts: {
   useEffect(() => {
     if (snapshot.value !== "streaming") return;
     const text = snapshot.context.streamText;
-    const closedMatches = text.match(/<\/speech>/gi);
-    const closedCount = closedMatches ? closedMatches.length : 0;
+    const closedCount = countClosedSpeech(text);
     if (closedCount <= playedSegmentCountRef.current) return;
 
     const allSegments = parseAllSpeechTags(text);
@@ -103,6 +105,8 @@ export function useSpeechDispatch(opts: {
 
     if (current === "streaming" && prev !== "streaming") {
       playedSegmentCountRef.current = 0;
+      // Muted speech sends no PLAY, so this is what clears an earlier failure.
+      replyStarted();
     }
 
     // streaming → refreshing: stop tick, dispatch any segments that didn't get
@@ -131,7 +135,7 @@ export function useSpeechDispatch(opts: {
       }
       speechPlayedRef.current = false;
     }
-  }, [snapshot.value, snapshot.context.streamText, composerSend, dispatch]);
+  }, [snapshot.value, snapshot.context.streamText, composerSend, dispatch, replyStarted]);
 
   return { speechPlayback, stopTickRef, speechPlayedRef };
 }

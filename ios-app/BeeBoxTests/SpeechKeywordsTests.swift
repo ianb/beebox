@@ -201,6 +201,55 @@ final class SpeechKeywordsTests: XCTestCase {
         XCTAssertEqual(dictation.state, .preparingHQ)
     }
 
+    /// Partial results publish "Stop" before "microphone" completes the
+    /// command, so the first command word is already on screen when it matches.
+    @MainActor
+    func testDiscardedKeywordTakesBackCommandWordsAPartialResultPublished() throws {
+        let cases: [(partials: [String], action: SpeechKeywordAction, kept: String)] = [
+            (["Stop", "Stop microphone"], .micOff, ""),
+            (["Stop", "Stop listening."], .micOff, ""),
+            (["Buy milk. Mute the", "Buy milk. Mute the mic."], .micOff, "Buy milk."),
+            (["\u{1F95B} Stop", "\u{1F95B} Stop microphone"], .micOff, "\u{1F95B}"),
+            (["Buy milk clear", "Buy milk clear message"], .erase, "Buy milk"),
+        ]
+        for testCase in cases {
+            let dictation = SpeechDictation()
+            for partial in testCase.partials {
+                dictation.ingestRecognizedSpeechForTesting(partial)
+            }
+            XCTAssertEqual(try XCTUnwrap(dictation.keywordIntent).action, testCase.action)
+
+            dictation.discardKeywordSubstitution()
+
+            XCTAssertEqual(dictation.transcript, testCase.kept)
+            XCTAssertEqual(dictation.hasDictatedText, testCase.kept.isEmpty == false)
+        }
+    }
+
+    /// "bus stop" was already in the composer; dictating "microphone" completes
+    /// "stop microphone" across the two. The typed words must stay.
+    @MainActor
+    func testDiscardedKeywordNeverDeletesTextThePersonAlreadyHad() throws {
+        let cases: [(seed: String, partials: [String], kept: String)] = [
+            ("Meet at the bus stop", ["microphone"], "Meet at the bus stop"),
+            ("Meet at the bus stop", ["the", "the microphone"], "Meet at the bus stop"),
+            ("Meet at the bus stop", ["microphone and wait"], "Meet at the bus stop and wait"),
+            ("Buy milk", ["and eggs stop microphone"], "Buy milk and eggs"),
+        ]
+        for testCase in cases {
+            let dictation = SpeechDictation()
+            dictation.seedDictationForTesting(testCase.seed)
+            for partial in testCase.partials {
+                dictation.ingestRecognizedSpeechForTesting(partial)
+            }
+            XCTAssertEqual(try XCTUnwrap(dictation.keywordIntent).action, .micOff)
+
+            dictation.discardKeywordSubstitution()
+
+            XCTAssertEqual(dictation.transcript, testCase.kept)
+        }
+    }
+
     /// With detection off, "send message" is words to keep, not a command.
     @MainActor
     func testKeywordsOffKeepsSpokenCommandWordsAsTranscript() {

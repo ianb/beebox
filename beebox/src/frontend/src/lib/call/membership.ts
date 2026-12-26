@@ -1,6 +1,7 @@
-/** Small pieces of the call engine (`engine.ts`): the mic, and leaving a membership explicitly. */
+/** Small pieces of the call engine (`engine.ts`): the mic and camera, signals, and leaving a membership explicitly. */
 
 import { trpcClient } from "../trpc/client";
+import type { SignalData } from "./peer-link";
 
 const MIC: MediaStreamConstraints = { audio: { echoCancellation: true, noiseSuppression: true } };
 
@@ -16,6 +17,26 @@ export async function openMic(): Promise<MediaStreamTrack | null> {
   } catch (e) {
     console.warn(`[call] microphone unavailable: ${errorText(e)}`);
     return null;
+  }
+}
+
+/** The camera track, or null when denied or missing. */
+export async function openCamera(): Promise<MediaStreamTrack | null> {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    return stream.getVideoTracks()[0] ?? null;
+  } catch (e) {
+    console.warn(`[call] camera unavailable: ${errorText(e)}`);
+    return null;
+  }
+}
+
+/** Send one connection signal to another member. Never rejects. */
+export async function signalPeer(signal: { sessionId: string; callId: string; peerId: string; to: string; data: SignalData }): Promise<void> {
+  try {
+    await trpcClient.chatCall.signal.mutate(signal);
+  } catch (e) {
+    console.warn(`[call] signal to ${signal.to} failed: ${errorText(e)}`);
   }
 }
 

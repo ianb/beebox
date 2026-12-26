@@ -4,6 +4,7 @@
  */
 
 import { parseTags } from "./parseTags";
+import { maskHiddenSpeech } from "../hidden-speech";
 import { VOICE_MODELS, type VoiceModel } from "../../../../../shared/voice-models.js";
 
 const VALID_VOICES = VOICE_MODELS;
@@ -56,10 +57,10 @@ function normalizeInstructionTags(content: string): string {
 
 /**
  * Parse all <speech> tags from assistant content.
- * Returns array of speech segments in order.
+ * Returns array of speech segments in order. A tag inside hidden text is not one.
  */
 export function parseAllSpeechTags(content: string): SpeechSegment[] {
-  const norm = normalizeInstructionTags(content);
+  const norm = normalizeInstructionTags(maskHiddenSpeech(content));
   const tags = parseTags(norm, ["speech", "instructions"]);
   const segments: SpeechSegment[] = [];
 
@@ -161,10 +162,12 @@ export function splitSpeechParts(content: string): SpeechPart[] {
     return content.trim().length > 0 ? [{ type: "text", text: content }] : [];
   }
 
+  // Same length as `content`, so its positions slice the original.
+  const visible = maskHiddenSpeech(content);
   const starts: number[] = [];
   const speechRegex = /<speech[\s>]/gi;
   let m;
-  while ((m = speechRegex.exec(content)) !== null) starts.push(m.index);
+  while ((m = speechRegex.exec(visible)) !== null) starts.push(m.index);
 
   const parts: SpeechPart[] = [];
   let cursor = 0;
@@ -180,7 +183,7 @@ export function splitSpeechParts(content: string): SpeechPart[] {
       const between = content.slice(cursor, start);
       if (between.trim().length > 0) parts.push({ type: "text", text: between });
     }
-    const closeIndex = content.indexOf("</speech>", start);
+    const closeIndex = visible.indexOf("</speech>", start);
     cursor = closeIndex !== -1 ? closeIndex + "</speech>".length : content.length;
     parts.push({ type: "speech", segment, index: segIndex });
     segIndex++;
@@ -196,5 +199,6 @@ export function splitSpeechParts(content: string): SpeechPart[] {
  * Check if content contains speech tags.
  */
 export function hasAssistantSpeech(content: string): boolean {
-  return /<speech[\s>]/.test(content) && /<\/speech>/i.test(content);
+  const visible = maskHiddenSpeech(content);
+  return /<speech[\s>]/.test(visible) && /<\/speech>/i.test(visible);
 }

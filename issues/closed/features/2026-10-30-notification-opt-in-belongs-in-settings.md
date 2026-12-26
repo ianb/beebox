@@ -28,7 +28,7 @@ Wanted:
   browser, with what to do), and this phone's registration state when the
   page runs in the iOS app. Settings should say "this phone is paired but not
   registered for notifications" when that is the case (see
-  [push registration refused after pairing](../../bugs/2026-10-30-push-token-post-right-after-pairing-gets-401.md)),
+  [push registration refused after pairing](../bugs/2026-10-30-push-token-post-right-after-pairing-gets-401.md)),
   instead of a generic cannot-notify message.
 - **Admin:** the box-wide view stays: how many phones and browsers are
   registered, recent notifications and their delivery, and test sends.

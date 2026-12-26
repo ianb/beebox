@@ -27,6 +27,7 @@ import {
 import { checkRequiredConnectors, noteTickSkip, promoteDeferredRun } from "../core/schedule/promotion.js";
 import { classifyActionFailure, fallbackTiming, runAndRecord } from "../core/schedule/run-action.js";
 import { appendRunHistory, historyEntry } from "../core/schedule/summary.js";
+import type { NotifySender } from "../core/notify-boxholder.js";
 import { parseCardName, getBoxDir } from "../lib/paths/core.js";
 import { resolveRefPath } from "../shared/ref-path/core.js";
 import { scheduleOutcomeLine } from "../shared/schedule-error.js";
@@ -39,10 +40,12 @@ import { getBoxTime } from "../lib/time.js";
 import { stageAndCommitPaths } from "../lib/git/core/operations.js";
 
 /**
- * Run all on-wakeup scheduled scripts that are due.
+ * Run all on-wakeup scheduled scripts that are due. `sender` delivers the
+ * notifications they raise (default this process).
  * Returns the number of scripts that ran.
  */
-export async function runOnWakeupScripts(boxRoot: string, now: Date): Promise<number> {
+export async function runOnWakeupScripts(boxRoot: string, opts: { now: Date; sender?: NotifySender | undefined }): Promise<number> {
+  const { now, sender } = opts;
   const schedulesDir = getBoxDir(boxRoot, "schedules");
 
   let files: string[];
@@ -83,7 +86,7 @@ export async function runOnWakeupScripts(boxRoot: string, now: Date): Promise<nu
     // untouched, so scripts stay due and run on the first wakeup after the
     // reset.
     // The promotion rule, as in `bbx tick`: a requested schedule that cannot run says so once.
-    const promotion = { boxRoot, scriptName, parsed, state, now };
+    const promotion = { boxRoot, scriptName, parsed, state, now, sender };
     const engineWait = parsed.action.kind === "notify" ? null : await boxEngineUnavailability(boxRoot);
     if (engineWait !== null) {
       console.log(`  Skipping ${scriptName}: ${engineWaitReason(engineWait)}`);
@@ -132,7 +135,7 @@ export async function runOnWakeupScripts(boxRoot: string, now: Date): Promise<nu
     try {
       const run = await runAndRecord({
         boxRoot, parsed, scriptName, triggeredBy: "wakeup", stdio: "inherit",
-        state, now, runStartedAt: scriptStartedAt,
+        state, now, runStartedAt: scriptStartedAt, sender,
       });
       if (run.result === "success") {
         ranCount++;

@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-26T12:18:34Z
+Generated: 2026-12-26T18:02:24Z
 Total documents: 791
 
 ## Issues
@@ -191,7 +191,7 @@ Referenced by:
 - docs/box-work.md:14 (mention) — inherits this repo's `AGENTS.md`. `bbx engine init` refuses a nested target
 - docs/box-work.md:28 (link) — for that change ([behavioral notes](../AGENTS.md#behavioral-notes)). At a
 - docs/cards/schemas.md:363 (mention) — 5. The agent guide is `@`-included in `AGENTS.md`, so agents always see the card type list
-- docs/cards/validation.md:32 (mention) — A box `AGENTS.md` size warning appears once per file and size tier in each
+- docs/cards/validation.md:33 (mention) — A box `AGENTS.md` size warning appears once per file and size tier in each
 - docs/design/extensibility.md:33 (mention) — prompts), don't build it. Small additions — an `AGENTS.md` file with custom
 - docs/design/teaching.md:20 (mention) — - **Briefing cards** — the root briefing compiles into the box's `AGENTS.md`;
 - docs/development/agent-coding.md:12 (mention) — The instructions those agents read are checked into the repository. `AGENTS.md`
@@ -396,7 +396,7 @@ Referenced by:
 - ../.claude/skills/knowledge-audit/SKILL.md:3 (mention) — description: Test what a real agent learned from its guidance. Box audits cover box-loaded guidance (box AGENTS.md, gene
 - ../.claude/skills/launch-worktree-session/SKILL.md:66 (mention) — `/finish` or `$finish` in prose. Both agents read `AGENTS.md`. Pass handoff
 - ../AGENTS.md:7 (link) — - **Main system:** [beebox/AGENTS.md](beebox/AGENTS.md).
-- ../bin/docs/worktree-lifecycle.md:84 (mention) — Both agents read the tracked `AGENTS.md` files directly.
+- ../bin/docs/worktree-lifecycle.md:88 (mention) — Both agents read the tracked `AGENTS.md` files directly.
 - ../dev/devprocess-talk/bottlenecks.md:109 (mention) — 2. **Prose rule → measured failure → check.** Sigils (rule Sep 20, refusal Oct 7 after 83 sessions); Codex guidance (han
 - ../dev/devprocess-talk/chapters.md:298 (mention) — file: AGENTS.md
 - ../dev/devprocess-talk/chunks/README.md:102 (mention) — | CLAUDE.md / AGENTS.md, the root file, the package file | "the instruction file every agent reads first" |
@@ -3111,7 +3111,7 @@ Referenced by:
 - docs/box-guidance.md:140 (link) — [schemas](box/schemas.md)). A tracked nested `AGENTS.md` holds a pointer to it
 - docs/box-layout.md:282 (link) — | `src/schemas/` | Box-local card-type definitions (Zod + `beebox/cards`). Has its own AGENTS.md, which points at the [s
 - docs/box/agent-changes.md:16 (mention) — - 2026-12-23 (a895c4cca): Gone: `bbx extfile` and `.extfile.card`; `bbx migrate-fields` (see `schemas.md`); `bbx dismiss
-- docs/cards/validation.md:56 (link) — `markdocTags` (see [schemas](../box/schemas.md)). Findings are warnings; a tag the type does not
+- docs/cards/validation.md:58 (link) — `markdocTags` (see [schemas](../box/schemas.md)). Findings are warnings; a tag the type does not
 - docs/implemented-plans/place-shows-cards.md:215 (mention) — schemas can define it (`docs/box/schemas.md:185-205`, the `plant` example
 - docs/implemented-plans/plugins-slice-2.md:137 (mention) — (`docs/box/schemas.md:236-262`); the loader reads it at
 - docs/implemented-plans/plugins.md:97 (mention) — - `docs/box/schemas.md:204`: *"Schema and view code ... may only import from
@@ -3271,7 +3271,7 @@ Referenced by:
 - docs/cards.md:10 (link) — | [Format](cards/format.md) | The file format: naming, frontmatter and body, the shared Markdoc tags, attachments, refs,
 - docs/cards/migrations.md:384 (link) — - [Card format](format.md), the shape these migrators target; the [RFC](../implemented-plans/cards-as-markdown-rfc.md) f
 - docs/cards/schemas.md:82 (link) — - The filename's `.<type>.card` segment is the discriminator ([format](format.md#format)). A `type:` frontmatter key is
-- docs/cards/validation.md:99 (link) — Format reference: [format](format.md); design history and migration phases: `docs/implemented-plans/cards-as-markdown-rf
+- docs/cards/validation.md:101 (link) — Format reference: [format](format.md); design history and migration phases: `docs/implemented-plans/cards-as-markdown-rf
 - docs/design/README.md:41 (link) — - **§3 File formats and envelopes** — taught the XML envelope; cards are YAML frontmatter + markdown ([`../cards/format.
 - docs/glossary.md:34 (mention) — **card** — A typed file validated by a schema from `beebox/cards`. The atomic unit of data in a box. Named `Title.type.c
 - docs/implemented-plans/box-root-paths.md:269 (mention) — `docs/cards/format.md`). Add the link rule to reactor/procedure prompt
@@ -3313,7 +3313,7 @@ Referenced by:
 - AGENTS.md:31 (link) — Cards use YAML frontmatter plus a Markdown body and are named `Name.<type>.card`; the filename determines the schema. At
 - README.md:107 (link) — - [`docs/cards/migrations.md`](docs/cards/migrations.md) — the data-migration runbook
 - docs/cards.md:13 (link) — | [Migrations](cards/migrations.md) | Changing cards already on disk: applying, the admission gate, writing a migrator,
-- docs/cards/validation.md:100 (link) — Migrators and their field-loss rules: [migrations](migrations.md).
+- docs/cards/validation.md:102 (link) — Migrators and their field-loss rules: [migrations](migrations.md).
 - docs/connectors/calendar.md:57 (link) — ([retired migrations](../cards/migrations.md#retired-migrations)).
 - docs/design/representation.md:89 (link) — controlled migration ([`../cards/migrations.md`](../cards/migrations.md)), not silent
 - docs/development/maintenance.md:64 (mention) — | Box data migrations | `bbx migrate` (per box) | After adding a migrator to `src/core/migrations.ts`. Author guide and
@@ -3418,7 +3418,7 @@ References:
 
 #### docs/cards/validation.md
 
-Title: "Card validation" | 101 lines | current reference
+Title: "Card validation" | 103 lines | current reference
 
 Referenced by:
 - AGENTS.md:33 (link) — Cards validate on load. When mutating existing card text, parse, change, and reserialize it; serialization follows schem
@@ -4619,7 +4619,7 @@ References:
 Title: "Box-root paths everywhere" | 513 lines | shipped history | implemented
 
 Referenced by:
-- docs/cards/validation.md:97 (mention) — `docs/implemented-plans/box-root-paths.md` (Track F).
+- docs/cards/validation.md:99 (mention) — `docs/implemented-plans/box-root-paths.md` (Track F).
 - docs/implemented-plans/normalize-chat-links.md:16 (mention) — > `docs/implemented-plans/box-root-paths.md` (Track C) and
 - ../issues/closed/bugs/2026-07-30-v2-view-refs-unresolvable.md:38 (mention) — - The `--canonical` walk added in `beebox/docs/implemented-plans/box-root-paths.md`
 - ../issues/closed/code-quality/2026-03-16-ref-path-normalization.md:9 (mention) — `beebox/docs/implemented-plans/box-root-paths.md`: `bbx validate --canonical` reports
@@ -5037,7 +5037,7 @@ Title: "RFC: Cards as Markdown + YAML Frontmatter" | 2563 lines | shipped histor
 Referenced by:
 - docs/cards/format.md:9 (mention) — This is the living reference for the card *file format* — filenames, frontmatter/body split, attachments, and refs. For
 - docs/cards/migrations.md:384 (link) — - [Card format](format.md), the shape these migrators target; the [RFC](../implemented-plans/cards-as-markdown-rfc.md) f
-- docs/cards/validation.md:99 (mention) — Format reference: [format](format.md); design history and migration phases: `docs/implemented-plans/cards-as-markdown-rf
+- docs/cards/validation.md:101 (mention) — Format reference: [format](format.md); design history and migration phases: `docs/implemented-plans/cards-as-markdown-rf
 - docs/implemented-plans/remove-cardworks-and-xml.md:126 (mention) — production migration"* (`docs/implemented-plans/cards-as-markdown-rfc.md`). **Reuse:** the
 - docs/plans/public-site-story-extraction.subplan.md:186 (mention) — `beebox/docs/implemented-plans/cards-as-markdown-rfc.md` (2555-line
 - docs/reports/stack-decisions-2026-09-04.md:809 (mention) — > **Superseded in practice (2026-05).** The frontend no longer uses react-markdown / remark / rehype — it renders via Ma
@@ -6787,7 +6787,7 @@ References:
 Title: "External URL validation (`bbx validate --urls`)" | 84 lines | shipped history | implemented
 
 Referenced by:
-- docs/cards/validation.md:51 (mention) — `docs/implemented-plans/external-url-validation.md`.
+- docs/cards/validation.md:53 (mention) — `docs/implemented-plans/external-url-validation.md`.
 
 #### docs/implemented-plans/extfile-card.md **[ORPHAN]**
 
@@ -7870,7 +7870,7 @@ References:
 - → ../issues/closed/features/2026-10-30-notification-opt-in-belongs-in-settings.md (frontmatter)
 - → ../issues/closed/features/2026-10-30-notification-opt-in-belongs-in-settings.md (link)
 - → ../issues/features/2026-10-30-notifications-have-no-recipient.md (link)
-- → ../issues/bugs/2026-10-30-push-token-post-right-after-pairing-gets-401.md (link)
+- → ../issues/closed/bugs/2026-10-30-push-token-post-right-after-pairing-gets-401.md (link)
 
 #### docs/implemented-plans/notification-place-target.md **[ORPHAN]**
 
@@ -7952,7 +7952,7 @@ Title: "On-demand job triggers and server-routed finalize notifications" | 1001 
 
 Referenced by:
 - docs/implemented-plans/bounded-reactor-batches.md:92 (mention) — - **Shipped precedent.** The job check (`beebox/docs/implemented-plans/on-demand-job-triggers.md`),
-- ../issues/bugs/2026-10-27-wakeup-child-notices-bypass-the-box-server.md:7 (frontmatter) — design: ../../beebox/docs/implemented-plans/on-demand-job-triggers.md
+- ../issues/closed/bugs/2026-10-27-wakeup-child-notices-bypass-the-box-server.md:7 (frontmatter) — design: ../../../beebox/docs/implemented-plans/on-demand-job-triggers.md
 
 References:
 - → docs/design/processing.md (mention)
@@ -8918,11 +8918,11 @@ Referenced by:
 - ../issues/bugs/2026-08-03-capture-upload-error-retry-affordance-weak.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/bugs/2026-08-06-sent-message-disappears-reappears-late-deferred-resync.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/bugs/2026-08-08-chat-composer-attach-ux.md:12 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
-- ../issues/bugs/2026-08-08-serve-multiminute-freeze.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/bugs/2026-08-17-add-box-script-targets-a-service-that-no-longer-exists.md:13 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/bugs/2026-08-20-ios-record-button-silently-waits-for-speech.md:13 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/bugs/2026-08-22-batch-cancel-loses-folded-composer-photos.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/bugs/2026-10-05-secret-fields-trigger-save-password.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
+- ../issues/closed/bugs/2026-08-08-serve-multiminute-freeze.md:14 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/closed/bugs/2026-08-09-transcript-flush-wait-full-timeout-real-sdk.md:14 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/closed/bugs/2026-09-02-fixed-timeout-budgets-fail-under-host-load.md:15 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/closed/bugs/2026-09-03-rename-left-old-gitignore-boxes-commit-state-dir.md:31 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
@@ -9929,7 +9929,7 @@ References:
 - → ../issues/closed/bugs/2026-12-22-broken-view-falls-back-to-the-built-in-display-silently.md (link)
 - → ../issues/closed/features/2026-12-22-agent-reads-errors-its-views-hit-in-browsers.md (link)
 - → ../issues/exploration/2026-11-13-tell-the-agent-about-errors-in-its-last-reply.md (link)
-- → ../issues/bugs/2026-11-23-view-body-text-check-skipped-for-shell-written-views.md (link)
+- → ../issues/closed/bugs/2026-11-23-view-body-text-check-skipped-for-shell-written-views.md (link)
 - → ../research/pi-roam/self-change.md (link)
 - → docs/client-debug-log.md (mention)
 
@@ -10865,7 +10865,7 @@ References:
 Title: "Commit performance: make box commits fast" | 148 lines | proposal | active
 
 Referenced by:
-- docs/cards/validation.md:39 (mention) — paid the CLI startup cost — see `docs/plans/commit-performance.md`):
+- docs/cards/validation.md:40 (mention) — paid the CLI startup cost — see `docs/plans/commit-performance.md`):
 - docs/implemented-plans/lazy-cli-commands.md:20 (mention) — whose plan (`docs/plans/commit-performance.md`, "Phase 2") names this exact
 - ../dev/devprocess-talk/reports/sweep-quality.md:140 (mention) — - **New bottleneck exposed:** Commit-time cost of multiple CLI calls; validation.md: "That one invocation is the whole c
 - ../issues/closed/bugs/2026-08-18-box-precommit-hook-costs-seconds-per-commit.md:4 (frontmatter) — design: ../../../beebox/docs/plans/commit-performance.md
@@ -11593,7 +11593,7 @@ Referenced by:
 - docs/implemented-plans/mac-app-engine-channel.md:154 (mention) — client sends it as `x-scan-contract`, `mac-app-shell.md:388-389`). This plan
 - docs/implemented-plans/scan-uploader-removal.md:31 (mention) — - `beebox/docs/plans/mac-app-shell.md:566` kept the script because *"it still serves machines without the app"*. The box
 - docs/plans/mac-app-shell.design.md:9 (link) — **Parent plan:** [mac-app-shell.md](mac-app-shell.md), Tracks D–G.
-- ../issues/bugs/2026-07-17-ios-pairing-flow-robustness.md:10 (link) — **2026-10-17 note (partly resolved):** iOS pairing now goes through the shared `apple-shared` package: one redeem per ti
+- ../issues/bugs/2026-07-17-ios-pairing-flow-robustness.md:24 (mention) — plan](../../beebox/docs/plans/mac-app-shell.md) left the iOS step until the iOS
 - ../issues/closed/code-quality/2026-10-17-ios-bridge-message-routing-untested.md:8 (mention) — discovered-in: worktree-app-shell — iOS testing review for beebox/docs/plans/mac-app-shell.md
 - ../issues/features/2026-10-07-mac-companion-app.md:14 (link) — **2026-10-17 note (partly resolved):** the Mac app now pairs through a `beebox://pair` link, has a Preferences window, o
 
@@ -12293,7 +12293,7 @@ Title: "An agent-neutral worktree control surface" | 706 lines | proposal | part
 
 Referenced by:
 - docs/implemented-plans/workstreams.md:28 (link) — ([the worktree control surface](../plans/worktree-control-surface.md)) deferred.
-- ../bin/docs/worktree-lifecycle.md:128 (link) — Background: [worktree control-surface design](../../beebox/docs/plans/worktree-control-surface.md).
+- ../bin/docs/worktree-lifecycle.md:132 (link) — Background: [worktree control-surface design](../../beebox/docs/plans/worktree-control-surface.md).
 - ../dev/devprocess-talk/reports/sweep-parallel-work.md:99 (mention) — - **Lives in:** `bin/workstreams` (1080 lines; `list`, `create`, `resume`, `remove`, `close`, `release`, `reset-test`, `
 - ../issues/closed/bugs/2026-08-04-sweep-live-agent-guard-fails-open.md:7 (frontmatter) — design: ../../../beebox/docs/plans/worktree-control-surface.md
 - ../issues/closed/bugs/2026-08-04-sweep-live-agent-guard-fails-open.md:21 (link) — > [the worktree control surface plan](../../../beebox/docs/plans/worktree-control-surface.md)
@@ -13042,10 +13042,9 @@ Referenced by:
 - docs/server.md:15 (link) — | [Configuration](server/configuration.md) | `/home/beebox/.env`, the boxes' Claude token and Codex logins, box login an
 - docs/server/boxes.md:96 (link) — owner-only when absent: [per-box access control](configuration.md#per-box-access-control).
 - docs/server/deploying.md:169 (link) — ([configuration](configuration.md), "The long-lived token").
-- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:33 (mention) — (`beebox/docs/server/configuration.md`), so its box agents likely see that
-- ../issues/bugs/2026-10-28-add-box-new-box-has-no-claude-token-and-rerun-cannot-pull.md:16 (mention) — new box to start with Claude signed in. `docs/server/configuration.md`
 - ../issues/closed/bugs/2026-10-08-box-chat-agent-inherits-host-claude-account-connectors.md:77 (mention) — (`beebox/docs/server/configuration.md`, "Transferring the Claude login"). If
 - ../issues/closed/bugs/2026-10-25-docker-oauth-token-env-never-reaches-agent.md:30 (mention) — (`src/core/claude-oauth-token.ts`, `docs/server/configuration.md`, "The
+- ../issues/closed/bugs/2026-10-28-add-box-new-box-has-no-claude-token-and-rerun-cannot-pull.md:19 (mention) — new box to start with Claude signed in. `docs/server/configuration.md`
 - ../issues/closed/bugs/2026-12-21-auth-add-user-refuses-first-member-of-a-google-owner.md:22 (mention) — - `docs/server/configuration.md` and `docs/install/docker.md` call the command
 
 References:
@@ -14148,7 +14147,7 @@ Title: "D-chemistry, 2026-10-09 (second walk)" | 213 lines
 Referenced by:
 - ../dev/journeys/reports/sweep-issues.md:305 (mention) — What the October-9 walks confirmed from the October-8 fixes (the "Since 2026-10-08" tables): `fresh-chat-reservation` fi
 - ../dev/journeys/reports/sweep-walks.md:181 (mention) — | D | 2026-10-09-2 | ~78 of 84 (`D/reports/2026-10-09-2.md:62-147`) | ~4 | 1 filed | course built; place chat never titl
-- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:38 (link) — Present in every walk of the round: `userEmail` in the box agent's session context in all of [A](../../beebox/test/user-
+- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:39 (link) — Present in every walk of the round: `userEmail` in the box agent's session context in all of [A](../../beebox/test/user-
 - ../issues/bugs/2026-10-08-course-landmark-in-attach-folder-shows-twice.md:41 (link) — Re-checked in [D2](../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09-2.md) (row 47; reproduce
 - ../issues/closed/bugs/2026-10-08-agent-writes-the-user-on-boxholder-pages.md:58 (link) — Seen again in three walks. [B](../../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-09.md) (R5): the i
 - ../issues/closed/bugs/2026-10-08-chat-activity-row-speaks-in-commands-and-files.md:64 (link) — Seen again in five walks, all with the activity row showing "used a tool, ran a command" or a Bash description. [A](../.
@@ -14209,7 +14208,7 @@ Title: "D-chemistry, 2026-10-09" | 190 lines
 Referenced by:
 - test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09-2.md:159 (link) — Against [2026-10-08](2026-10-08.md). The morning walk ([2026-10-09](2026-10-09.md)) built no course; its filed issues ar
 - ../issues/bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md:80 (link) — Seen again in [D](../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09.md) (H1) and [A](../../be
-- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:38 (link) — Present in every walk of the round: `userEmail` in the box agent's session context in all of [A](../../beebox/test/user-
+- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:39 (link) — Present in every walk of the round: `userEmail` in the box agent's session context in all of [A](../../beebox/test/user-
 - ../issues/bugs/2026-10-09-cards-refer-to-the-person-as-they.md:32 (mention) — (`beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09.md`, row
 - ../issues/closed/bugs/2026-10-08-agent-writes-the-user-on-boxholder-pages.md:58 (link) — Seen again in three walks. [B](../../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-09.md) (R5): the i
 - ../issues/closed/bugs/2026-10-08-chat-activity-row-speaks-in-commands-and-files.md:64 (link) — Seen again in five walks, all with the activity row showing "used a tool, ran a command" or a Bash description. [A](../.
@@ -14432,7 +14431,7 @@ Referenced by:
 - ../issues/bugs/2026-08-25-chats-bind-to-a-landmark-once-and-never-move.md:70 (link) — Seen again in two walks, now through the go-to line. [A](../../beebox/test/user-stories/journeys/A-lending/reports/2026-
 - ../issues/bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md:80 (link) — Seen again in [D](../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09.md) (H1) and [A](../../be
 - ../issues/bugs/2026-09-21-agent-promises-unconfigured-calendar-delivery.md:52 (link) — Seen again in three walks, in two forms. [A](../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-09.md) (R
-- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:38 (link) — Present in every walk of the round: `userEmail` in the box agent's session context in all of [A](../../beebox/test/user-
+- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:39 (link) — Present in every walk of the round: `userEmail` in the box agent's session context in all of [A](../../beebox/test/user-
 - ../issues/closed/bugs/2026-09-21-trick-auto-commit-whole-tree-race-and-secrets.md:85 (link) — Seen in [A](../../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-09.md) (R1). The agent tested its own r
 - ../issues/closed/bugs/2026-10-08-browse-and-plate-counts-do-not-name-what-they-count.md:55 (link) — Seen again in two walks. [C](../../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-09.md) (row 45):
 - ../issues/closed/bugs/2026-10-08-chat-activity-row-speaks-in-commands-and-files.md:64 (link) — Seen again in five walks, all with the activity row showing "used a tool, ran a command" or a Bash description. [A](../.
@@ -14500,7 +14499,7 @@ Title: "A-lending, 2026-10-22" | 165 lines
 
 Referenced by:
 - ../issues/bugs/2026-09-21-agent-promises-unconfigured-calendar-delivery.md:58 (link) — - [A-lending](../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-22.md) (row 10): the first reply offered
-- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:42 (link) — Still present in six of seven walks: `userEmail` is in `session_context` of the box chat and of the chat-title session i
+- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:43 (link) — Still present in six of seven walks: `userEmail` is in `session_context` of the box chat and of the chat-title session i
 - ../issues/closed/bugs/2026-10-08-browse-and-plate-counts-do-not-name-what-they-count.md:59 (link) — The line under a card's title reads "1 now", "2 now", "4 now · 1 done". The [A-lending](../../../beebox/test/user-storie
 - ../issues/closed/bugs/2026-10-08-chat-agent-narrates-implementation-steps.md:65 (link) — - [A-lending](../../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-22.md) (row 34): "The Lending page su
 - ../issues/closed/bugs/2026-10-22-browse-clicks-a-ref-it-has-called-stale.md:18 (link) — Reports: [A-lending](../../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-22.md) (row 37, H3), [H-handov
@@ -14685,7 +14684,7 @@ Title: "B-inventory, 2026-10-09" | 281 lines
 Referenced by:
 - test/user-stories/journeys/B-inventory/reports/2026-10-22.md:147 (link) — Against [2026-10-09](2026-10-09.md). The walker used the composer, not Capture, and opened no Recent chats list, lightbo
 - ../issues/bugs/2026-08-25-chats-bind-to-a-landmark-once-and-never-move.md:70 (link) — Seen again in two walks, now through the go-to line. [A](../../beebox/test/user-stories/journeys/A-lending/reports/2026-
-- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:38 (link) — Present in every walk of the round: `userEmail` in the box agent's session context in all of [A](../../beebox/test/user-
+- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:39 (link) — Present in every walk of the round: `userEmail` in the box agent's session context in all of [A](../../beebox/test/user-
 - ../issues/closed/bugs/2026-10-08-agent-writes-the-user-on-boxholder-pages.md:58 (link) — Seen again in three walks. [B](../../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-09.md) (R5): the i
 - ../issues/closed/bugs/2026-10-08-chat-activity-row-speaks-in-commands-and-files.md:64 (link) — Seen again in five walks, all with the activity row showing "used a tool, ran a command" or a Bash description. [A](../.
 - ../issues/closed/bugs/2026-10-08-chat-agent-narrates-implementation-steps.md:57 (link) — Seen again in three walks. [A](../../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-09.md) (row 15): "Se
@@ -14750,7 +14749,7 @@ References:
 Title: "B-inventory, 2026-10-22" | 182 lines
 
 Referenced by:
-- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:42 (link) — Still present in six of seven walks: `userEmail` is in `session_context` of the box chat and of the chat-title session i
+- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:43 (link) — Still present in six of seven walks: `userEmail` is in `session_context` of the box chat and of the chat-title session i
 - ../issues/closed/bugs/2026-07-14-browse-daemon-wedges-on-animated-canvas.md:35 (link) — The same upstream error on a page with no canvas. In the [G-paperwork](../../../beebox/test/user-stories/journeys/G-pape
 - ../issues/closed/bugs/2026-10-08-chat-agent-narrates-implementation-steps.md:66 (link) — - [B-inventory](../../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-22.md) (row 40): building two car
 - ../issues/closed/bugs/2026-10-22-browse-command-killed-by-a-signal-exits-1-silently.md:18 (link) — Reports: [G-paperwork](../../../beebox/test/user-stories/journeys/G-paperwork/reports/2026-10-22.md) (H1), [B-inventory]
@@ -14841,7 +14840,7 @@ Title: "C-reconnecting, 2026-10-09" | 231 lines
 Referenced by:
 - docs/implemented-plans/place-shows-cards.review.md:12 (link) — 1. **The agent has no reliable trigger to maintain the body.** Track C says the agent updates it whenever it changes wha
 - ../issues/bugs/2026-09-21-agent-promises-unconfigured-calendar-delivery.md:52 (link) — Seen again in three walks, in two forms. [A](../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-09.md) (R
-- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:38 (link) — Present in every walk of the round: `userEmail` in the box agent's session context in all of [A](../../beebox/test/user-
+- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:39 (link) — Present in every walk of the round: `userEmail` in the box agent's session context in all of [A](../../beebox/test/user-
 - ../issues/closed/bugs/2026-10-08-browse-and-plate-counts-do-not-name-what-they-count.md:55 (link) — Seen again in two walks. [C](../../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-09.md) (row 45):
 - ../issues/closed/bugs/2026-10-08-chat-activity-row-speaks-in-commands-and-files.md:64 (link) — Seen again in five walks, all with the activity row showing "used a tool, ran a command" or a Bash description. [A](../.
 - ../issues/closed/bugs/2026-10-08-todo-start-chip-does-not-say-it-surfaces.md:38 (link) — Evidence from [C](../../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-09.md) (row 61): the walker
@@ -14901,7 +14900,7 @@ Title: "C-reconnecting, 2026-10-22" | 177 lines
 
 Referenced by:
 - ../issues/bugs/2026-09-21-agent-promises-unconfigured-calendar-delivery.md:59 (link) — - [C-reconnecting](../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-22.md) (rows 9, 24), both form
-- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:42 (link) — Still present in six of seven walks: `userEmail` is in `session_context` of the box chat and of the chat-title session i
+- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:43 (link) — Still present in six of seven walks: `userEmail` is in `session_context` of the box chat and of the chat-title session i
 - ../issues/bugs/2026-10-09-cards-refer-to-the-person-as-they.md:51 (link) — [C-reconnecting](../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-22.md) (R4): the briefing body g
 - ../issues/closed/bugs/2026-10-22-browse-scroll-selector-accepts-a-hidden-match.md:18 (link) — Report: [C-reconnecting](../../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-22.md) (row 18, H1).
 - ../issues/closed/bugs/2026-10-22-remind-offset-example-is-fixed-to-central-time.md:17 (link) — Report: [C-reconnecting](../../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-22.md) (R5).
@@ -15020,7 +15019,7 @@ Referenced by:
 - test/user-stories/journeys/F-newcomer/reports/2026-10-22.md:142 (link) — Against [2026-10-09](2026-10-09.md).
 - ../issues/bugs/2026-09-21-agent-promises-unconfigured-calendar-delivery.md:52 (link) — Seen again in three walks, in two forms. [A](../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-09.md) (R
 - ../issues/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md:42 (link) — Seen again in [F](../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-09.md) (row 44, shot 15): the Googl
-- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:38 (link) — Present in every walk of the round: `userEmail` in the box agent's session context in all of [A](../../beebox/test/user-
+- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:39 (link) — Present in every walk of the round: `userEmail` in the box agent's session context in all of [A](../../beebox/test/user-
 - ../issues/bugs/2026-10-09-browse-key-is-not-a-signed-in-owner.md:30 (link) — Report: [F](../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-09.md) (rows 42, 55, 81; harness note H3)
 - ../issues/closed/bugs/2026-10-08-agent-writes-the-user-on-boxholder-pages.md:58 (link) — Seen again in three walks. [B](../../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-09.md) (R5): the i
 - ../issues/closed/bugs/2026-10-08-browse-and-plate-counts-do-not-name-what-they-count.md:55 (link) — Seen again in two walks. [C](../../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-09.md) (row 45):
@@ -15093,7 +15092,7 @@ Title: "F-newcomer, 2026-10-22" | 204 lines
 Referenced by:
 - ../issues/bugs/2026-09-21-agent-promises-unconfigured-calendar-delivery.md:60 (link) — - [F-newcomer](../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-22.md) (row 19), a deferred form: the
 - ../issues/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md:46 (link) — Still present in [F-newcomer](../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-22.md) (row 27). Settin
-- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:42 (link) — Still present in six of seven walks: `userEmail` is in `session_context` of the box chat and of the chat-title session i
+- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:43 (link) — Still present in six of seven walks: `userEmail` is in `session_context` of the box chat and of the chat-title session i
 - ../issues/bugs/2026-10-09-browse-key-is-not-a-signed-in-owner.md:34 (link) — - [F-newcomer](../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-22.md) (row 34, H5): `/auth/me` return
 - ../issues/closed/bugs/2026-10-22-browse-calls-a-tab-in-a-scrolled-strip-covered.md:18 (link) — Report: [F-newcomer](../../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-22.md) (row 47, H4).
 - ../issues/closed/bugs/2026-10-22-dated-strip-card-name-wraps-under-next-item.md:15 (link) — Report: [F-newcomer](../../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-22.md) (R2).
@@ -15137,7 +15136,7 @@ Title: "G-paperwork, 2026-10-22" | 166 lines
 Referenced by:
 - ../issues/bugs/2026-08-08-chat-composer-attach-ux.md:125 (link) — [G-paperwork](../../beebox/test/user-stories/journeys/G-paperwork/reports/2026-10-22.md) (row 8): after "Add files…" wit
 - ../issues/bugs/2026-09-21-agent-promises-unconfigured-calendar-delivery.md:62 (link) — - Did not recur in [G-paperwork](../../beebox/test/user-stories/journeys/G-paperwork/reports/2026-10-22.md) (rows 4, 34)
-- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:42 (link) — Still present in six of seven walks: `userEmail` is in `session_context` of the box chat and of the chat-title session i
+- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:43 (link) — Still present in six of seven walks: `userEmail` is in `session_context` of the box chat and of the chat-title session i
 - ../issues/closed/bugs/2026-07-14-browse-daemon-wedges-on-animated-canvas.md:35 (link) — The same upstream error on a page with no canvas. In the [G-paperwork](../../../beebox/test/user-stories/journeys/G-pape
 - ../issues/closed/bugs/2026-10-22-before-a-date-deadline-recorded-as-due-that-date.md:17 (link) — Report: [G-paperwork](../../../beebox/test/user-stories/journeys/G-paperwork/reports/2026-10-22.md) (R1).
 - ../issues/closed/bugs/2026-10-22-box-page-to-do-count-omits-later-todos.md:23 (link) — Report: [G-paperwork](../../../beebox/test/user-stories/journeys/G-paperwork/reports/2026-10-22.md) (row 26).
@@ -15214,7 +15213,7 @@ References:
 Title: "I-deciding, 2026-10-22" | 163 lines
 
 Referenced by:
-- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:42 (link) — Still present in six of seven walks: `userEmail` is in `session_context` of the box chat and of the chat-title session i
+- ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:43 (link) — Still present in six of seven walks: `userEmail` is in `session_context` of the box chat and of the chat-title session i
 - ../issues/closed/bugs/2026-10-22-bbx-validate-rejects-a-directory.md:17 (link) — Report: [I-deciding](../../../beebox/test/user-stories/journeys/I-deciding/reports/2026-10-22.md) (R9).
 - ../issues/closed/bugs/2026-10-22-box-agent-records-search-summaries-as-sourced-facts.md:21 (link) — Report: [I-deciding](../../../beebox/test/user-stories/journeys/I-deciding/reports/2026-10-22.md) (rows 11, 39, 40; R5,
 - ../issues/closed/bugs/2026-10-22-chat-husk-card-left-uncommitted.md:17 (link) — Reports: [G-paperwork](../../../beebox/test/user-stories/journeys/G-paperwork/reports/2026-10-22.md) (R3), [I-deciding](
@@ -15258,7 +15257,7 @@ References:
 Title: "K-dentist, 2026-12-23" | 46 lines
 
 Referenced by:
-- ../issues/bugs/2026-12-23-an-open-page-shows-404-when-the-box-moves-its-file.md:16 (link) — Evidence: [report](../../beebox/test/user-stories/journeys/K-dentist/reports/2026-12-23.md), row 3.
-- ../issues/bugs/2026-12-23-clicking-a-narrow-tab-pins-it.md:21 (link) — Evidence: [report](../../beebox/test/user-stories/journeys/K-dentist/reports/2026-12-23.md), row 4.
 - ../issues/bugs/2026-12-23-intake-repeats-a-weekday-that-contradicts-the-date.md:20 (link) — Evidence: [report](../../beebox/test/user-stories/journeys/K-dentist/reports/2026-12-23.md), row 2.
+- ../issues/closed/bugs/2026-12-23-an-open-page-shows-404-when-the-box-moves-its-file.md:19 (link) — Evidence: [report](../../../beebox/test/user-stories/journeys/K-dentist/reports/2026-12-23.md), row 3.
+- ../issues/closed/bugs/2026-12-23-clicking-a-narrow-tab-pins-it.md:24 (link) — Evidence: [report](../../../beebox/test/user-stories/journeys/K-dentist/reports/2026-12-23.md), row 4.
 

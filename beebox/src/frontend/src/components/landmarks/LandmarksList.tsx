@@ -36,6 +36,7 @@ import { LandmarkSection } from "./LandmarkSection";
 import { LandmarkSessions } from "./LandmarkSessions";
 import { TextField } from "../ui/fields/field";
 import { filterLandmarks } from "../../lib/landmark-filter";
+import { CARD_BODY_INSET } from "../../lib/card-body-inset";
 
 type LandmarkRow = RouterOutput["landmarks"]["list"]["landmarks"][number];
 type ChatBucket = RouterOutput["chat"]["byLandmark"]["landmarks"][number];
@@ -68,6 +69,14 @@ function joinByDir(
 }
 
 export function LandmarksList() {
+  return (
+    <div className={CARD_BODY_INSET}>
+      <LandmarksBody />
+    </div>
+  );
+}
+
+function LandmarksBody() {
   const { boxSlug } = useParams({ strict: false });
   const slug = boxSlug ?? "";
   const list = trpc.landmarks.list.useQuery();

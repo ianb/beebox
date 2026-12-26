@@ -896,8 +896,13 @@ case "$cmd" in
     ;;
 
   sweep)
+    # Refuse anything else: `sweep --help` once ran a real sweep.
     dry_run=false
-    [ "${1:-}" = "--dry-run" ] && dry_run=true
+    case "$#:${1:-}" in
+      0:) ;;
+      1:--dry-run) dry_run=true ;;
+      *) echo "usage: bin/workstreams sweep [--dry-run]" >&2; exit 2 ;;
+    esac
     BROWSE_ROOT="$STATE_DIR/browse"
     LOGS_ROOT="$STATE_DIR/logs"
 
@@ -1009,6 +1014,9 @@ case "$cmd" in
       [ "$dry_run" = false ] && rm -f "$f"
       orphan_pids=$((orphan_pids + 1))
     done
+
+    # Box dirs left with no worktree (bin/lib/worktree-teardown.sh).
+    wt_box_orphans
 
     # Private-issues orphan pass, UNCONDITIONALLY every sweep (hook logs are
     # best-effort, so this is the mechanism that guarantees an orphaned

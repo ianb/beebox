@@ -165,3 +165,28 @@ void test("The unlisted-binary guard reads the index (core/annex/staged-unlisted
     true,
   ]);
 });
+
+// ## A staged view that renders card text by hand blocks
+//
+// The edit hook makes this check, but a view written from a shell skips the
+// hook. Only staged views count: an older one already in the box does not block
+// an unrelated commit.
+void test("a staged view that reads body outside Markdown blocks its own commit only", async (t) => {
+  const box = await makeTmpBox({ git: true });
+  t.teardown(() => box.cleanup());
+  await box.write("src/views/raw.tsx", "export default function Raw({ cards }) { return cards.map((c) => <p>{c.body}</p>); }\n");
+  stage(box);
+  const blocked = await runPreCommitChecks(box.root);
+  t.check({ errorCount: blocked.errorCount, report: blocked.report }, {
+    errorCount: 1,
+    report: `View src/views/raw.tsx: View renders Markdown by hand:
+  line 1: reads \`c.body\` outside \`<Markdown>\`
+Render card text with \`Markdown\` from \`beebox/view-widgets\`. If it lacks something this view needs, say so in \`_config/feedback/\`.`,
+  });
+
+  execSync("git commit --no-verify -qm views", { cwd: box.root });
+  await box.write("_content/notes/a.doc.card", "---\ntitle: A\n---\n");
+  stage(box);
+  const unrelated = await runPreCommitChecks(box.root);
+  t.check({ errorCount: unrelated.errorCount, report: unrelated.report }, { errorCount: 0, report: "" });
+});

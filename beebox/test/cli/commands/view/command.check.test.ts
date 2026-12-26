@@ -116,6 +116,31 @@ void test("A box with no broken views passes", async (t) => {
   t.check(result, { ok: true, views: [{ slug: "good", ok: true }] });
 });
 
+// ## A view that renders card text by hand fails
+//
+// The edit hook reports this, but an agent that writes a view with a shell
+// heredoc never meets the hook, and such a view shipped with wrong data
+// (`issues/…/2026-11-23-view-body-text-check-skipped-for-shell-written-views.md`).
+void test("A view that reads body outside Markdown fails, though it renders", async (t) => {
+  const box = await makeViewBox();
+  t.teardown(() => box.cleanup());
+  await box.write("_content/notes/a.doc.card", DOC_CARD);
+  await writeView(box, { rel: "raw.tsx", content: `export const name = "Raw";
+export const description = "raw text";
+export const dependencies = ["_content/**/*.doc.card"];
+export const modes = ["page"];
+export default function Raw({ cards }) {
+  return <ul>{cards.map((c) => <li key={c.path}>{c.body}</li>)}</ul>;
+}
+` });
+  t.check(await checkViews({ boxRoot: box.root, timeoutMs: TEST_VIEW_TIMEOUT_MS }), {
+    ok: false,
+    views: [{ slug: "raw", ok: false, error: `View renders Markdown by hand:
+  line 6: reads \`c.body\` outside \`<Markdown>\`
+Render card text with \`Markdown\` from \`beebox/view-widgets\`. If it lacks something this view needs, say so in \`_config/feedback/\`.` }],
+  });
+});
+
 // ## A box with no views at all is trivially OK
 void test("A box with no views at all is trivially OK", async (t) => {
   t.teardown(async () => {

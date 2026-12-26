@@ -20,3 +20,20 @@ The box accepts a new chat's first message, and then restarts before the agent w
 ## Decision needed
 
 Where an accepted-but-undelivered message for a session that no longer exists should appear: in the replacement chat (as a saved message like `FailedConversationSends`), on the dead session's page, or nowhere (rare enough to accept).
+
+**Question for the boxholder, 2026-12-26.** Checked: nothing has changed since
+this was filed. A new chat opens and the lost message is not shown.
+
+The case: you write the first message of a new chat, the box says it has it, and
+the box restarts in the seconds before the agent starts. When the page reloads
+you get an empty new chat. Should the box show you the message it lost?
+
+- **Yes:** the new chat shows your message as "not delivered", with buttons to
+  send it again or remove it, as other undelivered messages do. Cost: a small to
+  medium change to how a chat opens, plus tests. The box keeps these messages for
+  24 hours at most, so it works only within that time.
+- **No:** you see an empty chat and write the message again. Cost: nothing, but a
+  long first message is lost with no sign that it was.
+
+Lean: yes. It is rare, but it loses the person's words after the box accepted
+them.

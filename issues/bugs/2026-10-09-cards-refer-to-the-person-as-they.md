@@ -49,3 +49,24 @@ it in a box without the skill. The fix is in the courseware guidance.
 ## Re-encounter 2026-10-22 (journey walks): a core-box case
 
 [C-reconnecting](../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-22.md) (R4): the briefing body gained "They send messages themselves from their phone and are not connecting any accounts" (box commit `efb592f`). The same card's "Reaching me" section speaks as "me". The person can open the briefing from the Box page's "Also here". This is not a courseware card, and the card-write hook (`beebox/src/core/card-lint/third-person.ts`) is core code, so the area is now `beebox`.
+
+## Decision needed (2026-12-26)
+
+Still true. The courseware guidance still tells the agent to write all course
+cards with they/them for the learner (`beebox/src/plugins/courseware/skill.ts`,
+`beebox/src/plugins/courseware/exposition-plan.ts`), and the card-write check
+still flags only "the user" and "the boxholder".
+
+Question: in a course the box makes for you, should the cards you read call you
+"you"? A course has two kinds of cards: the ones you read (lessons, summaries)
+and the box's own planning cards (the course plan, the progress record).
+
+- **Yes: "you" on cards you read, "they" only on planning cards.** A summary says
+  "you worked out a strategy". A course made for someone else, such as a child,
+  then speaks to that learner. Cost: a wording change in two guidance files.
+- **No: keep "they" everywhere.** Course cards read the same for any learner, but
+  your own summary keeps talking about you as someone else.
+
+Lean: yes. This does not cover the briefing case above (2026-10-22). For that
+one, a word check would flag too much correct text, so the choice is a line in
+the briefing guidance, or nothing.

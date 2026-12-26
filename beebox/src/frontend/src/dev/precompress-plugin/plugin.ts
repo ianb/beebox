@@ -10,7 +10,7 @@
  * Source maps are skipped; only developer tools fetch them. Build only.
  */
 import { readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { brotliCompress, constants } from "node:zlib";
 import type { Plugin } from "vite";
@@ -24,7 +24,8 @@ export function precompressPlugin(): Plugin {
     name: "bbx-precompress",
     apply: "build",
     configResolved(config) {
-      outDir = join(config.root, config.build.outDir);
+      // `--outDir` may be absolute; `resolve` then keeps it as it is.
+      outDir = resolve(config.root, config.build.outDir);
     },
     async writeBundle(_options, bundle) {
       const files = Object.keys(bundle).filter((name) => COMPRESSIBLE.test(name));

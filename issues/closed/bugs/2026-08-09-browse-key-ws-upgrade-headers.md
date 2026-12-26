@@ -36,7 +36,7 @@ field-test run. This was the session's first message:
   is therefore NOT a rare corner in this environment — it is every first
   message — and it is equally reachable by any real user whose socket dies
   on message one. The remaining recovery gap is tracked in
-  [new-session-dead-socket-status-never-recovers](../../bugs/2026-08-09-new-session-dead-socket-status-never-recovers.md).
+  [new-session-dead-socket-status-never-recovers](2026-08-09-new-session-dead-socket-status-never-recovers.md).
 
 The measured harness-side fix delivers the browse key as a real cookie
 (agent-browser `cookies set` supports `--url`/`--domain`/`--path` scoping)

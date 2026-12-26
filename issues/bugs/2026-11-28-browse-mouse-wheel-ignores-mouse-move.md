@@ -22,3 +22,15 @@ Each `bin/browse` call is its own process, and upstream's `mouse wheel` takes no
 Alternative: check whether a newer agent-browser takes a position for `mouse wheel`, past the workspace's 7-day release age.
 
 When fixed, remove the limitation sentence from `.claude/skills/browse/SKILL.md` ("Scrolling a pane").
+
+## Note 2026-12-26
+
+No wrapper is needed: upstream fixed this. The agent-browser 0.41.2 command
+reference (2026-11-03, past the 7-day age rule) says `mouse wheel` scrolls "at
+the current tracked pointer", and that the pointer must be moved first. The
+0.41.0 that `bin/browse` uses does not do this.
+
+What remains: raise agent-browser from 0.41.0 to 0.41.2 or later for `browse/`
+(`pnpm-workspace.yaml` names the version twice), repeat the playground check
+above, and remove the sentence from the browse skill. The upgrade restarts
+every session's browser, so do it when no agent is in the middle of browser work.

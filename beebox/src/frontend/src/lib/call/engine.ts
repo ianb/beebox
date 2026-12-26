@@ -11,11 +11,12 @@ import { invariant } from "@shared/invariant";
 import { trpcClient } from "../trpc/client";
 import { toastError } from "../../components/ui/toast-store";
 import { onPageExit } from "./page-exit";
-import { errorText, leaveMembership, openMic } from "./membership";
+import { errorText, leaveMembership, openCamera, openMic, signalPeer } from "./membership";
 import { startCallRecording, type CallRecording } from "./recording";
 import { reportCallActive } from "./native-call-state";
 import { callReducer, clockOffset, IDLE, type CallEvent, type CallUiState, type InCall, type PresenceCall } from "../call-state";
 import { memberChanges } from "./negotiation";
+import { boxIceServers } from "./ice-servers";
 import { PeerLink, type SignalData } from "./peer-link";
 
 export interface CallSnapshot {
@@ -36,7 +37,9 @@ class CallEngine {
   private readonly links = new Map<string, PeerLink>();
   private readonly remote = new Map<string, MediaStream>();
   private sub: { unsubscribe: () => void } | null = null;
-  private iceServers: RTCIceServer[] = [];
+  private readonly ice = boxIceServers((servers) => {
+    for (const link of this.links.values()) link.setIceServers(servers);
+  });
   private recording: { trackId: string; pending: Promise<CallRecording | null> } | null = null;
   /** The mic track whose recording failed; not retried until transcription restarts or the track changes. */
   private recordingFailedFor: string | null = null;
@@ -98,9 +101,8 @@ class CallEngine {
     let clockOffsetMs = 0;
     try {
       const sentAtMs = Date.now();
-      const ice = await trpcClient.chatCall.iceServers.query();
+      const ice = await this.ice.load();
       clockOffsetMs = clockOffset({ sentAtMs, receivedAtMs: Date.now(), serverNowMs: ice.serverNowMs });
-      this.iceServers = ice.iceServers;
       relay = ice.relay;
     } catch (e) {
       toastError("Could not start the call.", { cause: e });
@@ -167,19 +169,35 @@ class CallEngine {
     if (frame.t === "state" && call.selfPeerId !== null) {
       const { connect, close } = memberChanges({ members: frame.members, self: call.selfPeerId, open: new Set(this.links.keys()) });
       this.closeLinks(close);
-      for (const peerId of connect) this.openLink(peerId, true);
+      if (connect.length > 0) this.whenLinkable(call.selfPeerId, () => {
+        for (const peerId of connect) if (this.isMember(peerId) && !this.links.has(peerId)) this.openLink(peerId, true);
+      });
     }
-    if (frame.t === "signal" && call.members.some((m) => m.peerId === frame.from)) {
-      const link = this.links.get(frame.from) ?? this.openLink(frame.from, false);
-      void link.receive(frame.data);
-    }
+    if (frame.t === "signal") this.whenLinkable(call.selfPeerId, () => {
+      if (this.isMember(frame.from)) void (this.links.get(frame.from) ?? this.openLink(frame.from, false)).receive(frame.data);
+    });
+  }
+
+  /**
+   * Run `handle` once the relay credentials are fresh, in order, if this tab is
+   * still the member it was. Only opening a connection waits: who is on the
+   * call, the recording and the call's end apply at once.
+   */
+  private whenLinkable(self: string | null, handle: () => void): void {
+    this.ice.whenFresh(() => {
+      if (self !== null && this.inCall()?.selfPeerId === self) handle();
+    });
+  }
+
+  private isMember(peerId: string): boolean {
+    return this.inCall()?.members.some((m) => m.peerId === peerId) === true;
   }
 
   private openLink(other: string, initiate: boolean): PeerLink {
     const self = this.inCall()?.selfPeerId;
     invariant(typeof self === "string", "call: a link needs this tab's peer id");
     const link = new PeerLink({
-      self, other, initiate, iceServers: this.iceServers, local: this.local,
+      self, other, initiate, iceServers: this.ice.servers, local: this.local,
       send: (data) => this.sendSignal(other, data),
       onReport: (report) => this.dispatch({ type: "link", peerId: other, report }),
       onRemote: (stream) => {
@@ -205,11 +223,7 @@ class CallEngine {
   private async sendSignal(to: string, data: SignalData): Promise<void> {
     const call = this.inCall();
     if (call?.callId == null || call.selfPeerId === null) return;
-    try {
-      await trpcClient.chatCall.signal.mutate({ sessionId: call.sessionId, callId: call.callId, peerId: call.selfPeerId, to, data });
-    } catch (e) {
-      console.warn(`[call] signal to ${to} failed: ${errorText(e)}`);
-    }
+    await signalPeer({ sessionId: call.sessionId, callId: call.callId, peerId: call.selfPeerId, to, data });
   }
 
   private watchMic(track: MediaStreamTrack): void {
@@ -259,13 +273,8 @@ class CallEngine {
       this.dispatch({ type: "camera", camera: "off" });
       return;
     }
-    let track: MediaStreamTrack | undefined;
-    try {
-      track = (await navigator.mediaDevices.getUserMedia({ video: true })).getVideoTracks()[0];
-    } catch (e) {
-      console.warn(`[call] camera unavailable: ${errorText(e)}`);
-    }
-    if (track === undefined || this.inCall() === null) {
+    const track = await openCamera();
+    if (track === null || this.inCall() === null) {
       track?.stop();
       this.dispatch({ type: "camera", camera: "denied" });
       return;

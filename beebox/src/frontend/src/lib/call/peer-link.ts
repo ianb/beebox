@@ -86,6 +86,11 @@ export class PeerLink {
     }
   }
 
+  /** Use fresh relay credentials for any connection path gathered from now on. */
+  setIceServers(iceServers: RTCIceServer[]): void {
+    this.pc.setConfiguration({ iceServers, iceTransportPolicy: iceTransportPolicy() });
+  }
+
   /** Send exactly the tracks of `local`: add new ones, swap a replaced track in place, drop removed ones. */
   syncTracks(local: MediaStream | null): void {
     this.local = local;

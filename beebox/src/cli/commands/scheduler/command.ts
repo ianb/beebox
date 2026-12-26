@@ -16,7 +16,9 @@ import {
   type LogEntry,
 } from "../../../core/schedule/scheduler/core.js";
 import { BBX_STATE_DIR } from "../../../lib/state-dir.js";
-import { errorMessage } from "../../../shared/error-guards.js";
+import { PACKAGE_ROOT } from "../../../lib/package-root.js";
+import { errnoCode, errorMessage } from "../../../shared/error-guards.js";
+import { lastExitProblem, plistProblem, schedulerPlist } from "./launchd.js";
 import {
   loadBoxesConfig,
   addBoxToManifest,
@@ -36,6 +38,28 @@ const PLIST_PATH = path.join(
   `${PLIST_LABEL}.plist`
 );
 const STDERR_LOG = path.join(BBX_STATE_DIR, "scheduler-stderr.log");
+
+/** The installed `bbx`: the one on PATH, else this package's own launcher. */
+function installedBbxPath(): string {
+  try {
+    return execSync("which bbx", { encoding: "utf-8" }).trim();
+  } catch (_e) {
+    // `which` exits non-zero, with no detail, when PATH holds no bbx.
+    const own = path.join(PACKAGE_ROOT, "bin", "bbx");
+    console.warn(`Warning: no bbx on PATH; using ${own}`);
+    return own;
+  }
+}
+
+/** The installed plist's text, or null when none is installed. */
+async function readInstalledPlist(): Promise<string | null> {
+  try {
+    return await fs.readFile(PLIST_PATH, "utf-8");
+  } catch (e) {
+    if (errnoCode(e) !== "ENOENT") throw e;
+    return null;
+  }
+}
 
 export const schedulerCommand = new Command("scheduler")
   .description("Manage the schedule runner daemon");
@@ -142,13 +166,18 @@ schedulerCommand
       if (pidMatch) {
         console.log(`  PID: ${pidMatch[1]}`);
       }
+      const exitProblem = lastExitProblem(output);
+      if (exitProblem !== null) console.log(`  ✗ ${exitProblem}. See ${STDERR_LOG}`);
     } catch (_e) {
       // launchctl exits non-zero when the label isn't loaded — the
       // error carries no detail beyond "not loaded", which we report.
       console.log("\nLaunchd service: not loaded");
     }
 
-    console.log(`\nPlist: ${PLIST_PATH}`);
+    const plist = await readInstalledPlist();
+    console.log(`\nPlist: ${PLIST_PATH}${plist === null ? " (not installed)" : ""}`);
+    const stale = plist === null ? null : plistProblem(plist, installedBbxPath());
+    if (stale !== null) console.log(`  ✗ ${stale}`);
     console.log("Logs: <boxRoot>/.beebox/scheduler.jsonl");
   });
 
@@ -157,49 +186,13 @@ schedulerCommand
   .description("Install launchd plist for auto-start")
   .option("--auto-load", "Run `launchctl load` after writing the plist")
   .action(async (options: { autoLoad?: boolean }) => {
-    // Find the bbx binary — process.argv[1] may be a .ts file when run via tsx,
-    // so use `which bbx` to get the actual installed binary path
-    let bbxPath: string;
-    try {
-      bbxPath = execSync("which bbx", { encoding: "utf-8" }).trim();
-    } catch (e) {
-      bbxPath = process.argv[1] ?? "bbx";
-      console.warn(`Warning: could not resolve bbx binary via 'which', using ${bbxPath}:`, e);
-    }
+    const bbxPath = installedBbxPath();
 
     // launchd doesn't source shell profiles, so PATH won't include nvm/node.
     // Capture the current PATH so the daemon can find node.
     const currentPath = process.env.PATH ?? "/usr/bin:/bin:/usr/sbin:/sbin";
 
-    const plist = `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key>
-  <string>${PLIST_LABEL}</string>
-  <key>ProgramArguments</key>
-  <array>
-    <string>${bbxPath}</string>
-    <string>engine</string>
-    <string>scheduler</string>
-    <string>start</string>
-  </array>
-  <key>EnvironmentVariables</key>
-  <dict>
-    <key>PATH</key>
-    <string>${currentPath}</string>
-  </dict>
-  <key>RunAtLoad</key>
-  <true/>
-  <key>KeepAlive</key>
-  <true/>
-  <key>StandardOutPath</key>
-  <string>${STDERR_LOG}</string>
-  <key>StandardErrorPath</key>
-  <string>${STDERR_LOG}</string>
-</dict>
-</plist>
-`;
+    const plist = schedulerPlist({ label: PLIST_LABEL, bbxPath, pathEnv: currentPath, log: STDERR_LOG });
 
     await fs.mkdir(BBX_STATE_DIR, { recursive: true });
     await fs.mkdir(path.dirname(PLIST_PATH), { recursive: true });

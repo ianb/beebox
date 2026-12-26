@@ -22,6 +22,8 @@ import { lintViewFile } from "../../webapp/views/compiler/compile.js";
 import { lintViewRefs } from "../../core/views/refs.js";
 import { lintViewMarkdown } from "../../core/views/markdown-check/core.js";
 import { lintCardsDispatch } from "../../core/card-lint/core/lint-cards.js";
+import { connectorOwnedEditWarning, isConnectorOwnedMarkdown } from "../../core/connector-owned-markdown.js";
+import { thirdPersonWarning } from "../../core/card-lint/third-person.js";
 import { lintInstructionFile } from "../../core/instruction-file-lint.js";
 import { isAgentInstructionsFile } from "../../core/agent-instruction-files.js";
 import { legacyInstructionError } from "../../core/legacy-instruction-lint.js";
@@ -94,12 +96,30 @@ async function checkPackageSurfaceEdit(fp: string, boxRoot: string): Promise<Hoo
   return { feedback: strays.map((s) => `Box root: ${s.message}`).join("\n"), hasErrors: true };
 }
 
+/** A file a hook payload says was edited, and the text the edit wrote into it. */
+interface HookEdit {
+  path: string;
+  written: string;
+}
+
+/** The text a Write, Edit, or MultiEdit call adds; empty for anything else. */
+function writtenText(toolInput: Record<string, unknown>): string {
+  if (typeof toolInput["content"] === "string") return toolInput["content"];
+  if (typeof toolInput["new_string"] === "string") return toolInput["new_string"];
+  if (Array.isArray(toolInput["edits"])) {
+    return toolInput["edits"]
+      .map((edit) => (isRecord(edit) && typeof edit["new_string"] === "string" ? edit["new_string"] : ""))
+      .join("\n");
+  }
+  return "";
+}
+
 /**
- * Extract edited paths from either harness's PostToolUse input. Claude's
+ * Extract the edits from either harness's PostToolUse input. Claude's
  * Write/Edit tools provide `file_path`; Codex apply_patch provides the patch
- * text in `command`.
+ * text in `command`, whose added lines are the text written.
  */
-export function parseHookFilePaths(parsed: unknown): string[] {
+export function parseHookEdits(parsed: unknown): HookEdit[] {
   if (!isRecord(parsed)) return [];
   const toolInput = parsed["tool_input"];
   if (!isRecord(toolInput)) return [];
@@ -107,30 +127,34 @@ export function parseHookFilePaths(parsed: unknown): string[] {
   const cwd = typeof parsed["cwd"] === "string" ? parsed["cwd"] : undefined;
   const resolvePath = (candidate: string): string =>
     cwd !== undefined && !path.isAbsolute(candidate) ? path.resolve(cwd, candidate) : candidate;
-  if (typeof filePath === "string") return [resolvePath(filePath)];
+  if (typeof filePath === "string") return [{ path: resolvePath(filePath), written: writtenText(toolInput) }];
   const command = toolInput["command"];
   if (typeof command !== "string") return [];
-  const paths: string[] = [];
-  const pattern = /^\*\*\* (?:Add|Update|Delete) File: (.+)$/gm;
-  for (const match of command.matchAll(pattern)) {
-    const matchedPath = match[1];
-    if (matchedPath !== undefined) paths.push(resolvePath(matchedPath));
+  const added = new Map<string, string[]>();
+  let current: string[] | undefined;
+  for (const line of command.split("\n")) {
+    const file = /^\*\*\* (?:Add|Update|Delete) File: (.+)$/.exec(line)?.[1];
+    if (file !== undefined) {
+      const resolved = resolvePath(file);
+      current = added.get(resolved) ?? [];
+      added.set(resolved, current);
+    } else if (line.startsWith("+")) current?.push(line.slice(1));
   }
-  return [...new Set(paths)];
+  return [...added].map(([file, lines]) => ({ path: file, written: lines.join("\n") }));
 }
 
-async function readHookInput(): Promise<{ paths: string[]; sessionId: string | null }> {
+async function readHookInput(): Promise<{ edits: HookEdit[]; sessionId: string | null }> {
   const chunks: Buffer[] = [];
   for await (const chunk of process.stdin) {
     if (Buffer.isBuffer(chunk)) chunks.push(chunk);
   }
   const raw = Buffer.concat(chunks).toString("utf-8").trim();
-  if (raw === "") return { paths: [], sessionId: null };
+  if (raw === "") return { edits: [], sessionId: null };
   try {
     const parsed: unknown = JSON.parse(raw);
     const sessionId = isRecord(parsed) ? parsed["session_id"] : null;
     return {
-      paths: parseHookFilePaths(parsed),
+      edits: parseHookEdits(parsed),
       sessionId: typeof sessionId === "string" && sessionId.length > 0 && sessionId.length <= 200
         ? sessionId
         : null,
@@ -139,7 +163,7 @@ async function readHookInput(): Promise<{ paths: string[]; sessionId: string | n
     // stdin wasn't valid JSON: per this helper's contract the hook just exits 0
     // silently when there's no parseable payload, so the parse error is expected
     // and carries nothing actionable.
-    return { paths: [], sessionId: null };
+    return { edits: [], sessionId: null };
   }
 }
 
@@ -174,7 +198,7 @@ async function trickHelpProblem(fp: string, boxRoot: string): Promise<string | n
   return trickUsageProblem(await readFile(fp, "utf-8"), relPath);
 }
 
-async function validateHookPathResult(fp: string, sessionId: string | null): Promise<HookValidationResult> {
+async function validateHookPathResult(fp: string, { sessionId, written }: { sessionId: string | null; written: string }): Promise<HookValidationResult> {
   if (!existsSync(fp)) return CLEAN_HOOK_VALIDATION;
   if (/tricks\/scripts\/[^/]+\.ts$/.test(fp)) {
     return {
@@ -211,6 +235,9 @@ async function validateHookPathResult(fp: string, sessionId: string | null): Pro
     return { feedback: warning, hasErrors: false };
   }
   if (isViewSourceFile(fp)) return validateViewSource(fp);
+  // A two-way-synced card's markdown mirrors an upstream document, and whatever
+  // is on disk is pushed back out. It is not linted; the agent is told what it is.
+  if (await isConnectorOwnedMarkdown(fp)) return { feedback: connectorOwnedEditWarning(fp), hasErrors: false };
   if (isLintableMarkdown(fp)) {
     const boxRoot = await requireBoxRoot(path.dirname(fp));
     if ((await loadValidationIgnore(boxRoot)).isIgnored(fp)) return CLEAN_HOOK_VALIDATION;
@@ -235,15 +262,23 @@ async function validateHookPathResult(fp: string, sessionId: string | null): Pro
     parts.push(formatLintResults(summary));
   }
   if (stale !== null) parts.push(stale);
+  const voice = thirdPersonWarning({ boxRoot, filePath: fp, written });
+  if (voice !== null) parts.push(voice);
   return { feedback: parts.length === 0 ? null : parts.join("\n"), hasErrors: summary.totalErrors > 0 };
 }
 
-/** Validate paths reported by a harness, preserving warnings versus errors. */
-export async function validateHookPathsResult(paths: string[], sessionId?: string | null): Promise<HookValidationResult> {
+/**
+ * Validate paths reported by a harness, preserving warnings versus errors.
+ * `written` maps a path to the text the edit wrote, for a harness that reports it.
+ */
+export async function validateHookPathsResult(
+  paths: string[],
+  opts?: { sessionId?: string | null; written?: ReadonlyMap<string, string> },
+): Promise<HookValidationResult> {
   const feedback: string[] = [];
   let hasErrors = false;
   for (const fp of new Set(paths)) {
-    const result = await validateHookPathResult(fp, sessionId ?? null);
+    const result = await validateHookPathResult(fp, { sessionId: opts?.sessionId ?? null, written: opts?.written?.get(fp) ?? "" });
     if (result.feedback !== null) {
       feedback.push(result.feedback);
       hasErrors ||= result.hasErrors;
@@ -258,8 +293,9 @@ export async function validateHookPathsResult(paths: string[], sessionId?: strin
  * PostToolUse context, and errors exit 2 with stderr. This always exits.
  */
 export async function runHookMode(): Promise<never> {
-  const { paths, sessionId } = await readHookInput();
-  const { feedback, hasErrors } = await validateHookPathsResult(paths, sessionId);
+  const { edits, sessionId } = await readHookInput();
+  const written = new Map(edits.map((edit) => [edit.path, edit.written]));
+  const { feedback, hasErrors } = await validateHookPathsResult([...written.keys()], { sessionId, written });
   if (feedback !== null && hasErrors) {
     process.stderr.write(`${feedback}\n`);
     process.exit(2);

@@ -19,7 +19,7 @@ and adds `bbx view errors`.
 Related, not closed:
 [errors in the agent's last reply](../../../issues/exploration/2026-11-13-tell-the-agent-about-errors-in-its-last-reply.md)
 (pushing errors into a prompt),
-[shell-written views skip a check](../../../issues/bugs/2026-11-23-view-body-text-check-skipped-for-shell-written-views.md).
+[shell-written views skip a check](../../../issues/closed/bugs/2026-11-23-view-body-text-check-skipped-for-shell-written-views.md) (closed since).
 
 ## Design
 

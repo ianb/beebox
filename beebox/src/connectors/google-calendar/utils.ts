@@ -192,13 +192,16 @@ function expandRecurring(
       console.warn(`${filename}: stopped expanding a recurring event after ${String(MAX_WALKED)} occurrences without reaching the range`);
       break;
     }
+    // A timed occurrence compares by instant: ical.js would read the range's
+    // floating times as UTC, and drop an evening event west of it. An all-day
+    // one has no instant and compares by date.
+    const occStart = occurrence.toJSDate();
     // Past our range — stop iterating
-    if (occurrence.compare(rangeEnd) >= 0) break;
+    if (occurrence.isDate ? occurrence.compare(rangeEnd) >= 0 : occStart >= range.to) break;
     // Before our range — skip
-    if (occurrence.compare(rangeStart) < 0) continue;
+    if (occurrence.isDate ? occurrence.compare(rangeStart) < 0 : occStart < range.from) continue;
     kept++;
 
-    const occStart = occurrence.toJSDate();
     let occEnd: Date;
     if (duration) {
       const endTime = occurrence.clone();

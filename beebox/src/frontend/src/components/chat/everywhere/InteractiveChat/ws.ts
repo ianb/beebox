@@ -211,13 +211,15 @@ export function useChatWs(opts: {
   onTaskLevel: (tasks: LiveTaskEntry[]) => void;
   /** Re-read the live background-task set: level signals sent while the socket was down are not replayed. */
   resyncTasks: () => void;
+  /** Re-read the chat's settings, for the same reason. */
+  resyncChatFeatures: () => void;
   onCaptureStatus: (data: { stagingId: string; status: CaptureLiveStatus }) => void;
   onScreenshotRequest: (request: ScreenshotRequest) => void;
   onOpenCardRequest: (request: OpenCardRequest) => void;
   /** Written by the two audio-review events; read by `UserMessage`'s badges. */
   audioOverlayStore: AudioOverlayStore;
 }): { connected: boolean } {
-  const { sessionId, currentUser, isStreaming, send, fetchSchedules, setChatFeatures, onTaskEvent, onTaskLevel, resyncTasks, onCaptureStatus, onScreenshotRequest, onOpenCardRequest, audioOverlayStore } = opts;
+  const { sessionId, currentUser, isStreaming, send, fetchSchedules, setChatFeatures, onTaskEvent, onTaskLevel, resyncTasks, resyncChatFeatures, onCaptureStatus, onScreenshotRequest, onOpenCardRequest, audioOverlayStore } = opts;
   const ensureReservation = useBoxConversation()?.ensureReservation;
   // Rate-gates reconnect-driven REFRESHes: a connect within PROMPT_SUBSCRIPTION_MS
   // of the last one (or of mount, before the first) is redundant — either this
@@ -268,7 +270,8 @@ export function useChatWs(opts: {
       // trailing timer so it's still eventually serviced.
       refreshGateRef.current?.notifyReconnect(triggerRefresh);
       resyncTasks();
-    }, [triggerRefresh, resyncTasks]),
+      resyncChatFeatures();
+    }, [triggerRefresh, resyncTasks, resyncChatFeatures]),
     onError: useCallback(() => { recordChatSendEnvironmentEvent("bus-ws-error"); }, []),
     onEvent: useCallback((event: RealtimeEvent) => {
       const scheduleFired = busEventData(event, "schedule-fired");

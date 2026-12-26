@@ -10,8 +10,7 @@ import "@ianbicking/tap-check/tap";
 import type { ParsedScheduledScript } from "../../../src/schemas/scheduled-script/schema.js";
 import type { Delivery } from "../../../src/core/notification/intent.js";
 import type { NotifyResult } from "../../../src/core/notify-boxholder.js";
-import * as notify from "../../../src/core/notify-boxholder.js";
-import type * as RunAction from "../../../src/core/schedule/run-action.js";
+import { runAndRecord } from "../../../src/core/schedule/run-action.js";
 import { isDue } from "../../../src/schemas/scheduled-script/due.js";
 import { loadScriptState } from "../../../src/core/schedule/state.js";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
@@ -27,20 +26,16 @@ const reminder: ParsedScheduledScript = {
   lockGroup: undefined, timeoutMs: undefined, requires: undefined,
 };
 
-/** Send the reminder once with `notifyBoxholder` returning `deliveries`; then whether it is due 1, 2 and 4 minutes later. */
+/** Send the reminder once with a sender returning `deliveries`; then whether it is due 1, 2 and 4 minutes later. */
 async function sendThenDue(t: Test, deliveries: Delivery[]) {
   const box = await makeTmpBox({ git: true });
   t.teardown(() => box.cleanup());
   const sent: NotifyResult = { id: "n1", deliveries, shown: false };
-  const { runAndRecord } = await t.mockImport<typeof RunAction>(
-    "../../../src/core/schedule/run-action.ts",
-    { "../../../src/core/notify-boxholder.ts": { ...notify, notifyBoxholder: async () => sent } },
-  );
   const now = new Date(AT);
   const state = await loadScriptState(box.root, "remind-call");
   const run = await runAndRecord({
     boxRoot: box.root, parsed: reminder, scriptName: "remind-call", triggeredBy: "schedule",
-    stdio: "ignore", state, now, runStartedAt: now,
+    stdio: "ignore", state, now, runStartedAt: now, sender: { send: async () => sent },
   });
   const saved = await loadScriptState(box.root, "remind-call");
   const ctx = {
@@ -77,7 +72,6 @@ void test("a send no channel could try is final and not retried", async (t) => {
 void test("a send to a place that is not there is final and not retried", async (t) => {
   const box = await makeTmpBox({ git: true });
   t.teardown(() => box.cleanup());
-  const { runAndRecord } = await t.mockImport<typeof RunAction>("../../../src/core/schedule/run-action.ts", {});
   const parsed: ParsedScheduledScript = { ...reminder, action: { kind: "notify", notify: { title: "Journal time", target: "chat:new:_content/journal" } } };
   const now = new Date(AT);
   const state = await loadScriptState(box.root, "journal-nudge");

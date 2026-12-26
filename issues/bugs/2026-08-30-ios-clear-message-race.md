@@ -10,7 +10,7 @@ discovered-in: main session — "sometimes doesn't work; seems like a race somew
 priority: backlog
 ---
 
-> **⏳ Awaiting manual testing** — fix landed in `9fc27f00e`; while iOS voice
+> **⏳ Awaiting manual testing** — fix landed in `6adf21a21`; while iOS voice
 > listening continues, say “Clear message” and confirm the composer clears and
 > stays clear. Only the developer clears this.
 
@@ -51,7 +51,7 @@ pausing, watch whether trailing finals defeat the clear. Device territory —
 The implementation investigation disproved the original unchanged-snapshot
 hypothesis. Spoken erase restarted dictation before the asynchronous draft
 discard had cleared the composer, so the restarted recognizer could capture the
-old message as its seed and write it back. Commit `9fc27f00e` synchronously
+old message as its seed and write it back. Commit `6adf21a21` synchronously
 detaches the old draft before restarting dictation; asynchronous persistence and
 payload cleanup retain ownership only of that detached snapshot, preserving any
 new text entered after erase.

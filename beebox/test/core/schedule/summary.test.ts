@@ -260,7 +260,7 @@ void test("A scheduled bbx procedure run passes BBXSUMMARYFILE to its agent step
   const base = { boxRoot: box.root, runCardPath: "run.card", stepId: "review", procedurePath: "p.procedure.card" };
   // The date is the wall clock.
   const date = any(String).matches(/^\d{4}-\d{2}-\d{2}$/);
-  t.check(buildContextBlock({ ...base, scheduleName: "todo-review" }), str`# Context
+  t.check(await buildContextBlock({ ...base, scheduleName: "todo-review" }), str`# Context
 
 Current date: ${date}
 Procedure run: run.card
@@ -274,9 +274,31 @@ This procedure is running as the scheduled task "todo-review". The boxholder see
 Add \`--priority attention\` only when the boxholder should look at this run (something failed, needs a decision, or is unusual); a routine run is \`normal\`, the default. Longer detail goes in \`--notes\`. A later \`bbx run-summary\` in the same run replaces an earlier one.
 </scheduled-run>`);
 
-  t.check(buildContextBlock(base), str`# Context
+  t.check(await buildContextBlock(base), str`# Context
 
 Current date: ${date}
+Procedure run: run.card
+Step: review`);
+});
+
+// ## "Current date" is the day in the box's timezone
+//
+// 02:30 UTC on March 10 is still the evening of March 9 in Chicago. The UTC day
+// told an evening run that it was already tomorrow.
+void test("the procedure context block names the box's day, not the UTC day", async (t) => {
+  const box = await makeTmpBox();
+  const before = process.env["BBX_TIME"];
+  t.teardown(async () => {
+    if (before === undefined) delete process.env["BBX_TIME"];
+    else process.env["BBX_TIME"] = before;
+    await box.cleanup();
+  });
+  await box.write("_config/box.json", JSON.stringify({ timezone: "America/Chicago" }));
+  process.env["BBX_TIME"] = "2026-03-10T02:30:00Z";
+  const { buildContextBlock } = await import("../../../src/core/procedure/engine/phase.js");
+  t.check(await buildContextBlock({ boxRoot: box.root, runCardPath: "run.card", stepId: "review", procedurePath: "p.procedure.card" }), `# Context
+
+Current date: 2026-03-09
 Procedure run: run.card
 Step: review`);
 });

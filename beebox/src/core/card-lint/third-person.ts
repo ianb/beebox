@@ -8,7 +8,7 @@
  * the phrase the moment the agent writes it, while it can still fix it.
  *
  * It scans only the text the agent just wrote (a Write's content, an Edit's
- * new string), never the whole card: a clipped web page or an email on the
+ * new string, a patch's added lines), never the whole card: a clipped web page or an email on the
  * same card may say "the user" legitimately, and that is why this is not a
  * `bbx validate` rule. It covers cards under `_content/`, the person's own
  * area; `_bookkeeping/` and `_config/` hold agent-facing text where "the
@@ -16,26 +16,12 @@
  */
 
 import { relative } from "node:path";
-import { isRecord } from "../../shared/is-record.js";
 
 const THIRD_PERSON = /\b(?:the\s+)?boxholder(?:'s|s)?\b|\bthe\s+user(?:'s)?\b/gi;
 
 /** Whether a card at `boxRelativePath` is in the person's own area. */
 function isPersonFacingCard(boxRelativePath: string): boolean {
   return boxRelativePath.startsWith("_content/") && boxRelativePath.endsWith(".card");
-}
-
-/** The text a Write, Edit, or MultiEdit call adds; empty for anything else. */
-function writtenText(toolInput: unknown): string {
-  if (!isRecord(toolInput)) return "";
-  if (typeof toolInput.content === "string") return toolInput.content;
-  if (typeof toolInput.new_string === "string") return toolInput.new_string;
-  if (Array.isArray(toolInput.edits)) {
-    return toolInput.edits
-      .map((edit) => (isRecord(edit) && typeof edit.new_string === "string" ? edit.new_string : ""))
-      .join("\n");
-  }
-  return "";
 }
 
 /** The distinct third-person phrases in `text`, lowercased, in first-seen order. */
@@ -49,10 +35,10 @@ export function thirdPersonPhrases(text: string): string[] {
  * The advisory for a card write that calls the person "the user" or "the
  * boxholder", or null when there is nothing to say.
  */
-export function thirdPersonWarning(input: { boxRoot: string; filePath: string; toolInput: unknown }): string | null {
+export function thirdPersonWarning(input: { boxRoot: string; filePath: string; written: string }): string | null {
   const boxRelativePath = relative(input.boxRoot, input.filePath);
   if (!isPersonFacingCard(boxRelativePath)) return null;
-  const phrases = thirdPersonPhrases(writtenText(input.toolInput));
+  const phrases = thirdPersonPhrases(input.written);
   if (phrases.length === 0) return null;
   const quoted = phrases.map((p) => `"${p}"`).join(", ");
   return (

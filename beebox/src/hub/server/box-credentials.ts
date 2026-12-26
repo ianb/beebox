@@ -18,7 +18,7 @@
  */
 
 import type http from "node:http";
-import { bearerMatchesHashes, hubMetaReadsEnabled, readHubMeta } from "../../core/hub-meta.js";
+import { bearerMatchesHashes, hubMetaReadsEnabled, readHubMeta, recheckHubMeta, type HubMeta } from "../../core/hub-meta.js";
 import { verifyAgentBearer } from "../../core/agent/token.js";
 import { verifyMobileRequest } from "../../core/mobile/request-auth.js";
 import { deriveMobileSessionKey, MOBILE_COOKIE_NAME, verifyMobileSessionWithKey } from "../../core/mobile/session.js";
@@ -33,6 +33,19 @@ export type GateHeaders = http.IncomingHttpHeaders;
 
 function cookieHeader(headers: GateHeaders): string | undefined {
   return typeof headers.cookie === "string" ? headers.cookie : undefined;
+}
+
+/**
+ * Is the bearer one of the published hashes `pick` selects? A miss looks at
+ * the file again before it refuses: the copy may be up to a second old, and a
+ * phone uses its new token in the same second as the pairing redeem that
+ * minted it.
+ */
+function bearerPublished(boxRoot: string, check: { authorization: string | undefined; pick: (meta: HubMeta) => readonly string[] }): boolean {
+  const { authorization, pick } = check;
+  if (authorization === undefined) return false;
+  const matches = (meta: HubMeta | undefined): boolean => meta !== undefined && bearerMatchesHashes(authorization, pick(meta));
+  return matches(readHubMeta(boxRoot)) || matches(recheckHubMeta(boxRoot));
 }
 
 /**
@@ -58,22 +71,19 @@ export async function mobileAuthed(box: { boxRoot: string; hubSecret: string }, 
  */
 export async function mobileBearerAuthed(boxRoot: string, headers: GateHeaders): Promise<boolean> {
   if (!hubMetaReadsEnabled()) return verifyMobileRequest(boxRoot, headers);
-  const meta = readHubMeta(boxRoot);
-  return meta !== undefined && bearerMatchesHashes(headers.authorization, meta.tokenHashes.mobile);
+  return bearerPublished(boxRoot, { authorization: headers.authorization, pick: (meta) => meta.tokenHashes.mobile });
 }
 
 /** Does the request carry one of the box's scan-upload tokens? The caller has checked the path. */
 export async function scanAuthed(boxRoot: string, headers: GateHeaders): Promise<boolean> {
   if (!hubMetaReadsEnabled()) return (await resolveScanRequestAuth(boxRoot, headers)) !== null;
-  const meta = readHubMeta(boxRoot);
-  return meta !== undefined && bearerMatchesHashes(headers.authorization, meta.tokenHashes.scan);
+  return bearerPublished(boxRoot, { authorization: headers.authorization, pick: (meta) => meta.tokenHashes.scan });
 }
 
 /** Is this the box's own agent token? */
 export function agentAuthed(boxRoot: string, authorization: string | undefined): boolean {
   if (!hubMetaReadsEnabled()) return verifyAgentBearer(boxRoot, authorization);
-  const agent = readHubMeta(boxRoot)?.tokenHashes.agent;
-  return agent !== undefined && agent !== null && bearerMatchesHashes(authorization, [agent]);
+  return bearerPublished(boxRoot, { authorization, pick: ({ tokenHashes: { agent } }) => (agent === null ? [] : [agent]) });
 }
 
 /** The pass key the hub checks this box's box-browser passes with; null when the box has none. */

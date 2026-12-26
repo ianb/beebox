@@ -96,7 +96,7 @@ async function runAgentSystemPrompt(params: RunPhaseParams, agentPrompt: string)
   // Set only when a scheduled `runs:` started this procedure and the run can take a summary.
   const scheduleName = process.env[MEMORY_ENV.summaryFile] ? process.env[MEMORY_ENV.scheduleName] : undefined;
   const stepLineRange = await getStepLineRange(procedureCardPath, step.id);
-  const contextBlock = buildContextBlock({
+  const contextBlock = await buildContextBlock({
     boxRoot,
     runCardPath: path.relative(boxRoot, runCardPath),
     stepId: step.id,

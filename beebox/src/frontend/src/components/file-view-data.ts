@@ -74,6 +74,14 @@ export function isMissingCardFailure(path: string, failure: LoadFailure): boolea
 
 /* ---------- data loading ---------- */
 
+/** The box answered that a text file is not there: it may have moved. */
+class FileNotFoundError extends RequestError {
+  constructor(message: string) {
+    super(message);
+    this.name = "FileNotFoundError";
+  }
+}
+
 export interface LoadResult {
   data: FileData | null;
   loading: boolean;
@@ -113,13 +121,19 @@ export function useFileData(path: string, options?: { recoverMoved?: boolean }):
       const resp = await fetchFromBox(apiRawFileUrl(apiBase, path), { signal });
       if (!resp.ok) {
         const message = `Failed to load: ${resp.status} ${resp.statusText}`;
-        throw new RequestError(message);
+        throw resp.status === 404 ? new FileNotFoundError(message) : new RequestError(message);
       }
       return resp.text();
     },
     retry: (count, error) => count < MAX_RETRIES && unreachableCause(error) !== null,
     retryDelay: (count) => retryDelayMs(count + 1),
   });
+  // `card.get` says where a moved card went; for a text file, ask on a 404. Not
+  // while a new read runs: the file may be back at this path.
+  const textMissing = fetchText && !textQuery.isFetching && textQuery.error instanceof FileNotFoundError;
+  const movedQuery = trpc.files.movedTo.useQuery({ path }, { enabled: recoverMoved && textMissing, staleTime: 0 });
+  // Only this 404's own answer: a cached one may name a place the file has left since.
+  const textMovedTo = textMissing && movedQuery.isSuccess && !movedQuery.isFetching ? movedQuery.data?.path : undefined;
 
   // Live reload via the box event stream: resync this file's data on a matching
   // `file-change` and on a reconnect (`useLiveRefresh`).
@@ -131,6 +145,7 @@ export function useFileData(path: string, options?: { recoverMoved?: boolean }):
       void utils.card.get.invalidate({ path });
     } else if (fetchText) {
       void textQuery.refetch();
+      void utils.files.movedTo.invalidate({ path });
     }
   }, [path, isCard, fetchText, utils, textQuery]);
   // An errored query is not stale by react-query's reckoning, so `invalidate`
@@ -140,8 +155,9 @@ export function useFileData(path: string, options?: { recoverMoved?: boolean }):
       void cardQuery.refetch();
     } else if (fetchText) {
       void textQuery.refetch();
+      void utils.files.movedTo.invalidate({ path });
     }
-  }, [isCard, fetchText, cardQuery, textQuery]);
+  }, [isCard, fetchText, cardQuery, textQuery, utils, path]);
   // Per mounted FileView (one per path): a chat with many embedded files that
   // all reconnect at once coalesces, and a backgrounded tab does not fetch.
   // `fileChangeAt` compares box-relative, so a stray leading slash on this
@@ -150,7 +166,11 @@ export function useFileData(path: string, options?: { recoverMoved?: boolean }):
 
   const cardState = resolveLoadState(cardQuery);
   const textState = resolveLoadState(textQuery);
-  const recovery = cardLoadRecovery(cardQuery.error);
+  const cardRecovery = cardLoadRecovery(cardQuery.error);
+  const recovery = useMemo<CardLoadRecovery | null>(
+    () => textMovedTo === undefined ? cardRecovery : { kind: "moved", path: textMovedTo },
+    [textMovedTo, cardRecovery],
+  );
 
   const result = useMemo<LoadResult>(() => {
     if (isCard) {
@@ -183,9 +203,9 @@ export function useFileData(path: string, options?: { recoverMoved?: boolean }):
     // the enabled-but-unstarted state the previous code also read as loading.
     if (textState.value === null) {
       const loading = textState.error === null;
-      return { data: null, loading, error: textState.error, stale: null, recovery: null, refresh };
+      return { data: null, loading, error: textState.error, stale: null, recovery, refresh };
     }
-    return { data: { path, content: textState.value }, loading: false, error: null, stale: textState.stale, recovery: null, refresh };
+    return { data: { path, content: textState.value }, loading: false, error: null, stale: textState.stale, recovery, refresh };
   }, [isCard, isDir, isBinary, isJson, path, cardState, textState, recovery, refresh]);
   useRefreshEpisode({ path, surface: isCard ? "card-body" : "file", failing: result.stale !== null, error: isCard ? cardQuery.error : textQuery.error });
   return result;

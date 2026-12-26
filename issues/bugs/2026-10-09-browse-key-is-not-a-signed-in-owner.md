@@ -45,3 +45,20 @@ On the isolated worktree `test1` box, the browse key reaches Admin and the ordin
 A second consequence, not yet tested: `isOwner` is true for an open identity (`server-box-scope.ts:329`), so behind a hub the browse key is the owner on plain owner procedures of a box that does NOT set `agentBrowsing: "owner"`. `.claude/skills/browse/references/authentication.md` says the key is nobody on such a box.
 
 Smallest fix suggested: in the `browseAuthed` branch send only the hub secret, not the auth-off header, so the child runs the browse rung. That needs the child to verify the browse key, and the 2026-10-26 note says the child has no `BBX_BROWSE_API_KEY`; check how `serverSecret` reaches the child first.
+
+## Note 2026-12-26
+
+Tested with a real hub and a real box process, on a box with no `agentBrowsing` setting and a browse key on each request:
+
+- `voice.capabilities`, an owner procedure, returned 200. So behind a hub the key is the owner on a box that did not opt in. The browse documentation says it is nobody there.
+- `secrets.boxStatus` returned 403.
+- `/auth/me` returned 401.
+
+The 2026-12-18 suggestion is not enough alone. The hub withholds `BBX_BROWSE_API_KEY` from its boxes on purpose (`beebox/src/lib/credential-env.ts`), so the box cannot check the key. The hub would have to tell the box "this request used the browse key", and the box would then apply its own setting.
+
+**Question for the boxholder (2026-12-26):** The browse key is the credential that lets an agent open a box in a browser on the development machine. Should it act as the signed-in owner on boxes that allow it, and as nobody on all others?
+
+- Yes: on `test1` and its copies an agent can use every page, Settings, Secrets and backups included. On a box without the setting, an agent loses the owner access it has today by accident. The cost is a change to the sign-in code in the hub and the box, about one session with review.
+- No: agents cannot test those panels, and the key stays the owner of every box behind the development hub.
+
+Lean: yes. Password change and sign-out would stay refused for the key.

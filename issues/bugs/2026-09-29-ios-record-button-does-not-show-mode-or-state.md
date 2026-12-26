@@ -36,3 +36,13 @@ Still true: `NativeComposerView.swift` has no paused state or animation (`microp
 Note 2026-12-23: [narration mode was
 removed](../../beebox/docs/plans/retire-narration-mode.md), with its icon and its
 bridge message. The recording and paused looks stay open.
+
+Checked 2026-12-26: all of it is still true. The paused state does have a
+native counterpart: `waitingForSpeech` in `NativeVoiceTurnState`
+(`ios-app/BeeBox/Services/SpeechDictation.swift`). It is private, and the
+button does not read it. What the paused button looks like and what a tap on
+it does is one question, asked in [the microphone pause
+issue](2026-08-30-ios-mic-pause-during-speech-not-shown.md#question-for-the-boxholder-2026-12-26).
+What only this issue covers is the recording and idle colors: the web fills the
+circle red while recording and with the primary color when idle, and iOS keeps
+it gray in both.

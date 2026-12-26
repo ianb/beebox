@@ -20,3 +20,5 @@ Options, not decided:
 - Measure each clipped mark twice (with and without its clip) and leave out a mark that has ink only outside its clip, as group and placement opacity are left out.
 - Keep the warning, and add "or a clip hides it" when the mark's item has a clip (`Item.clip` in `dapple/src/gpu/jobs.ts`).
 - Leave it. The warning now gives the mark's position, so the agent can see that it is outside the face.
+
+**2026-12-26.** Reproduced on the pinned copy, which equals upstream `main` (`9043d74`): an acrylic line just outside a `d.clip` outline, but near enough to its bounds, warns `peak opacity 0%`. The wording has changed since filing (`src/headless/scene/faint.ts:105`): it still advises raising paint alpha or brush opacity, does not mention the clip, and offers `gesture: { faint: true }` for intentional texture.

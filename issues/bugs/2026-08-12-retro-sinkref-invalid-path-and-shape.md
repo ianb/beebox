@@ -60,3 +60,19 @@ observer prompt, not just field names. `src/core/retro/report.ts:85` (moved to `
 Re-reviewed 2026-10-30: still unconstrained, and the schema's own example path is now wrong: it says config/intake.guide.card, but guide cards live at _config/*.guide.card.
 
 Out of date in the body above: Add to part 1 that the sinkRef describe() example and observer.ts:45 point at the pre-v2 'config/' prefix, so the prompt itself teaches an unreachable path; update file references to observations.ts:39 and scan/report.ts:86.
+
+## 2026-12-26 note
+
+Part 1 is fixed in the engine. The scan gives the observer the box's
+`_config/*.guide.card` list, and the wrong `config/` example is gone. A `sinkRef`
+that names no guide card is dropped before the ledger, with a warning; the
+observation is kept. The integrate step already picks a guide itself when there is
+no `sinkRef`.
+
+What remains:
+
+- What the integrate step does with a guide lesson when no guide covers its domain.
+  It can still skip the lesson with a reason in the report.
+- The nested shape in part 2. Observations are stored in
+  `.beebox/retro/observations.jsonl` (`beebox/src/core/retro/scan/ledger.ts`), so a
+  new shape needs a migration, or a reader that accepts both.

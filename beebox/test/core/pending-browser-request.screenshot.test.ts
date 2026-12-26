@@ -164,7 +164,7 @@ void test("The request route is agent-initiated.", async (t) => {
   t.check({ status: res.statusCode, body: res.body }, { status: 403, body: { error: "forbidden", message: "Screenshot requests are agent-initiated (loopback bearer required)" } });
 });
 
-// ## Route: a request nobody acks returns 504 no-client
+// ## Route: a request nobody acks returns 409 no-client
 //
 // No tab acks within the 2s ack window, so the request resolves `no-client`
 // (distinct from `timeout`). `timeoutMs` is clamped to a 3s floor kept above the
@@ -184,10 +184,10 @@ void test("No tab acks within the 2s ack window, so the request resolves no-clie
     payload: { session: "s1", timeoutMs: 3000 },
     headers: agentAuth(ctx),
   });
-  t.check({ status: res.statusCode, body: res.body }, { status: 504, body: { error: "no-client" } });
+  t.check({ status: res.statusCode, body: res.body }, { status: 409, body: { error: "no-client" } });
 });
 
-// ## Route: acked-then-silent returns 504 timeout
+// ## Route: acked-then-silent returns 409 timeout
 //
 // The "browser" learns the server-minted id from the `screenshot-request` bus
 // event, then acks via `{ack: true}`. The ack cancels the `no-client` window; with
@@ -218,7 +218,7 @@ void test("The \"browser\" learns the server-minted id from the screenshot-reque
   const res = await longPoll;
   t.check(
     { ack: ackRes.body, status: res.statusCode, body: res.body },
-    { ack: { ok: true }, status: 504, body: { error: "timeout" } },
+    { ack: { ok: true }, status: 409, body: { error: "timeout" } },
   );
 });
 

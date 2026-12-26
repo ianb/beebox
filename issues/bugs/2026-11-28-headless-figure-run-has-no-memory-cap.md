@@ -32,3 +32,14 @@ The guard also refused or stopped renders that should have fit: even 3-frame run
 Confirmed on production (read-only): one box's `memory.current` was 1.39 GB, of which `anon` was 0.48 GB, `inactive_file` 0.27 GB and `slab_reclaimable` 0.41 GB. The shared boxes slice was at 2.56 of 3.00 GB, with 0.91 GB of the same reclaimable cache, so the slice's 0.45 GB of apparent headroom refused every render. The box's `memory.events.local` `high` count was 1.5 million, so any rise stopped a running render.
 
 The guard now subtracts `inactive_file` and `slab_reclaimable` from `memory.current`, and stops a render on memory stall (`memory.pressure` `full avg10` of 10% or more in the box's own cgroup) instead of on the `high` event count (`beebox/src/cli/commands/figure/box-memory.ts`, `run-job.ts`).
+
+## Note 2026-12-26
+
+The four decisions above are still open. The deploy sets no `systemd-oomd` rule and no separate limit for a render. Nothing makes two renders in one box take turns.
+
+**Question for the boxholder (2026-12-26):** `bbx figure run` draws a figure without a browser, and it now watches its own memory and stops itself. Is that enough, or should the server also enforce a limit from outside?
+
+- Enough: no work now. If the watch fails, for example because its parent process was killed, one box can again be slow until someone stops the render. This issue closes, and reopens if that happens.
+- Enforce a limit: the server kills a render that grows too large, whatever state the box is in. A box user cannot start such a limited process, so this needs a small helper with root rights. That is about a day of work and one more thing that runs as root.
+
+Lean: enough. No stall is recorded here since the watch was fixed on 2026-11-29.

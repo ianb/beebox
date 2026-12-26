@@ -41,6 +41,17 @@ async function register(deviceToken: string | null, body: Record<string, unknown
   return response.payload === "" ? `${response.statusCode}` : `${response.statusCode} ${response.payload}`;
 }
 
+/** Pair the way the phone does, over HTTP, and return the device bearer the response carries. */
+async function pairOverHttp(label: string): Promise<string> {
+  const ticket = createMobilePairingTicket(ctx.boxRoot, { createdBy: "owner@example.com" });
+  const response = await ctx.rawRequest({
+    method: "POST",
+    url: "/api/pairing/redeem",
+    payload: { pairingToken: ticket.token, deviceLabel: label },
+  });
+  return z.object({ token: z.string() }).parse(JSON.parse(response.payload)).token;
+}
+
 /** What the server holds: label, environment, and the token's first 8 characters. */
 function held() {
   return devicePushRegistrations(ctx.boxRoot).map((r) => `${r.label} ${r.environment} ${r.token.slice(0, 8)}`).join("\n") || "none";
@@ -94,6 +105,13 @@ void test("The request body is the shared contract fixture, posted verbatim.", a
   await t.checkText(await register(repaired.deviceToken, { token: "abcdef0123456789", environment: "sandbox" }), "204");
 
   t.check(held(), "Jamie's iPhone (re-paired) sandbox abcdef01");
+
+  // ## Straight after the redeem
+  //
+  // The phone posts its APNs token in the same second as the redeem, with the
+  // bearer that response returned. The first post must be accepted.
+
+  await t.checkText(await register(await pairOverHttp("Sam's iPhone"), { token: "1234567890abcdef", environment: "sandbox" }), "204");
 
   // ## Refusals
   //

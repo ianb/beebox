@@ -12,7 +12,8 @@ import type { CalloutData } from "../../lib/structured-output-parsing";
 import type { OnZoomView } from "./ChatMessages/view";
 import type { ViewTarget } from "../../lib/view-url";
 import { cn } from "../../lib/cn";
-import { splitPersonaParts, stripPersonaShells } from "@shared/persona-tags";
+import { splitPersonaParts } from "@shared/persona-tags";
+import { stripSpeechTags } from "./message-parsing";
 import { PersonaSpan } from "./PersonaSpan";
 
 export function CalloutBlock({
@@ -44,10 +45,10 @@ export function CalloutBlock({
       <div className="prose prose-sm max-w-none">
         {splitPersonaParts(callout.body).map((part, i) =>
           part.type === "plain" ? (
-            <Markdown key={i} onNavigate={handleNavigate}>{stripPersonaShells(part.text)}</Markdown>
+            <Markdown key={i} onNavigate={handleNavigate}>{stripSpeechTags(part.text)}</Markdown>
           ) : (
             <PersonaSpan key={i} name={part.name}>
-              <Markdown onNavigate={handleNavigate}>{stripPersonaShells(part.text)}</Markdown>
+              <Markdown onNavigate={handleNavigate}>{stripSpeechTags(part.text)}</Markdown>
             </PersonaSpan>
           )
         )}

@@ -485,6 +485,22 @@ wt_remove_satellites() {
   return 0
 }
 
+# wt_box_orphans
+#
+# Name each box dir under WT_BOX_ROOT with no worktree under WT_ROOT. A box
+# server that outlives the stop above keeps writing after the clone is trashed,
+# which recreates <name>/test1/.beebox. Reported only: sweep runs unattended,
+# and .beebox can hold chat history.
+wt_box_orphans() {
+  local d
+  { [ -n "$WT_BOX_ROOT" ] && [ -d "$WT_BOX_ROOT" ] && [ -d "$WT_ROOT" ]; } || return 0
+  for d in "$WT_BOX_ROOT"/*; do
+    { [ -d "$d" ] && [ ! -L "$d" ]; } || continue
+    [ -e "$WT_ROOT/$(basename "$d")" ] || echo "orphan box (manual cull only): $d"
+  done
+  return 0
+}
+
 # Kick the detached delete of everything trashed so far. Clears earlier
 # leftovers too. git-annex locks its object tree read-only, so unlock it first
 # or macOS leaves annex remnants.

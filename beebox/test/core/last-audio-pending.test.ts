@@ -204,7 +204,7 @@ void test("Route: a JSON answer that isn't {none:true} is rejected", async (t) =
   });
 });
 
-// ## Route: a request nobody answers returns 504
+// ## Route: a request nobody answers returns 409
 //
 // `timeoutMs` is clamped to a 100ms minimum, so this resolves quickly.
 void test("timeoutMs is clamped to a 100ms minimum, so this resolves quickly.", async (t) => {
@@ -221,7 +221,7 @@ void test("timeoutMs is clamped to a 100ms minimum, so this resolves quickly.", 
     url: "/api/chat/last-audio/request",
     payload: { timeoutMs: 1, messageId: "msg-nobody" },
   });
-  t.check({ status: res.statusCode, body: res.body }, { status: 504, body: { error: "no-client", message: "No chat tab answered — the chat may not be open in a browser right now. This is a transient condition, not a missing capability: the same request can succeed later once a tab is connected." } });
+  t.check({ status: res.statusCode, body: res.body }, { status: 409, body: { error: "no-client", message: "No chat tab answered — the chat may not be open in a browser right now. This is a transient condition, not a missing capability: the same request can succeed later once a tab is connected." } });
 });
 
 // ## Route: a staged web recording is answered from disk, without the tab relay
@@ -267,7 +267,7 @@ void test("A web voice send's recording is staged on the box, and its finalize n
   );
 
   // A message id no staging session names falls through to the tab relay (here
-  // nobody answers, so the short wait ends in the relay's 504):
+  // nobody answers, so the short wait ends in the relay's 409):
 
   const gotRelay = new Promise<string>((resolve) => {
     ctx.eventBus.subscribe({ listener: (e) => {
@@ -279,7 +279,7 @@ void test("A web voice send's recording is staged on the box, and its finalize n
     url: "/api/chat/last-audio/request",
     payload: { timeoutMs: 1, messageId: "em-unknown" },
   });
-  t.check([await gotRelay, miss.statusCode, miss.body], ["em-unknown", 504, { error: "no-client", message: "No chat tab answered — the chat may not be open in a browser right now. This is a transient condition, not a missing capability: the same request can succeed later once a tab is connected." }]);
+  t.check([await gotRelay, miss.statusCode, miss.body], ["em-unknown", 409, { error: "no-client", message: "No chat tab answered — the chat may not be open in a browser right now. This is a transient condition, not a missing capability: the same request can succeed later once a tab is connected." }]);
 });
 
 // ## Route: a non-HQ send is found by its finalize `emissionId` too

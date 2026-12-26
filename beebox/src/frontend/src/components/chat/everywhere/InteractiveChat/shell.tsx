@@ -306,7 +306,7 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
     fetchSchedules: schedules.fetchSchedules, setChatFeatures: model.setChatFeatures,
     onTaskEvent: backgroundTasks.onTaskEvent,
     onTaskLevel: backgroundTasks.onTaskLevel,
-    resyncTasks: backgroundTasks.resync,
+    resyncTasks: backgroundTasks.resync, resyncChatFeatures: model.resyncChatFeatures,
     onCaptureStatus: applyCaptureStatus,
     onScreenshotRequest: screenshots.onScreenshotRequest, onOpenCardRequest: useOpenCardRequests(sessionId, tabs),
     audioOverlayStore,

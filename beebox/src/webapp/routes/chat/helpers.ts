@@ -24,6 +24,16 @@ import { readJpegOrientation, ORIENTATION_NORMAL } from "../../../shared/image-o
 import { CHAT_CHANNELS, type ChatChannel } from "../../../shared/chat-channel.js";
 import { boxRelativePathSchema } from "../../../core/landmark/nearest.js";
 
+/**
+ * The status for "no tab answered", "the person did not answer in time" and
+ * "the tab could not do it"; the body's `error` says which. Not 502 or 504: a
+ * box agent reaches this server through its public URL, and Cloudflare in front
+ * of it replaces the body of those two with its own HTML page, so the agent
+ * never read the reason
+ * (issues/closed/bugs/2026-11-29-chat-screenshot-prints-html-error-page-and-asks-twice.md).
+ */
+export const BROWSER_UNANSWERED_STATUS = 409;
+
 // Structural shape only (id/mimeType/dataBase64 present with the right
 // primitive types) — the content-level checks (mime prefix, total byte cap)
 // stay in `validateImages` below, since they're business rules rather than

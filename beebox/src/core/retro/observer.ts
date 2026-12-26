@@ -15,6 +15,8 @@ import {
 
 export interface ObserveArgs {
   sessionId: string;
+  /** The box's guide cards, box-relative: the only values a `sinkRef` may take. */
+  guideCards: readonly string[];
   /** Compact transcript rendering (see render.ts). */
   transcript: string;
 }
@@ -42,7 +44,7 @@ Report an observation ONLY when the transcript actually shows it:
 Rules:
 - evidence must be a LITERAL QUOTE copied from the transcript — the boxholder's words where possible, never a paraphrase.
 - proposal is one sentence: what belief or rule this evidence suggests.
-- sink says where the belief belongs: personality (tone/traits/relationship), guide (a domain rule — set sinkRef to the guide card path if the transcript makes it clear), briefing (missing situational context), question (needs the boxholder's explicit confirmation).
+- sink says where the belief belongs: personality (tone/traits/relationship), guide (a domain rule — set sinkRef to one of the guide cards listed before the transcript when one covers the domain; otherwise leave it out), briefing (missing situational context), question (needs the boxholder's explicit confirmation).
 - Do not use any tools. Work only from the transcript in this prompt.
 - Do not invent observations. An empty list is the common, correct result for routine conversations.`;
 
@@ -69,7 +71,7 @@ export function createSdkRetroObserver(options: {
       const result = await agent.invokeStructured(ObserverOutputSchema, {
         boxRoot: options.boxRoot,
         systemPrompt: OBSERVER_SYSTEM_PROMPT,
-        prompt: `Session ${args.sessionId}. Transcript follows.\n\n${args.transcript}`,
+        prompt: `Session ${args.sessionId}. Guide cards: ${args.guideCards.join(", ") || "none"}. Transcript follows.\n\n${args.transcript}`,
         model,
         // Trimmed with the others. This is the one of the four where box
         // vocabulary could plausibly have helped — it reads what the boxholder

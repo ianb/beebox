@@ -89,7 +89,7 @@ With `--poll N`, the reactor sleeps N seconds after completing a cycle, then rec
 
 ## `ensureAgentCommitted`
 
-After each agent invocation, `ensureAgentCommitted()` checks whether the agent left uncommitted changes. If so, it first asks the agent to commit (giving it a chance to write a meaningful message), then falls back to a generic commit if that doesn't work. This prevents half-finished work from being lost if the agent runs out of turns or hits an error.
+After each agent invocation, `ensureAgentCommitted()` checks whether the agent left uncommitted changes. If so, it first asks the agent to commit (giving it a chance to write a meaningful message), then falls back to a generic commit if that doesn't work. Files that were already uncommitted before the run, and that the run did not change, are left alone: they belong to a person or a chat. This prevents half-finished work from being lost if the agent runs out of turns or hits an error.
 
 ## Subprocess Calls (bbx wakeup, bbx engine finalize)
 

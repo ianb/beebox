@@ -53,4 +53,4 @@ web and server parts can ship first.
 ## Related
 
 - [Simplify transcription choices](2026-12-06-simplify-transcription-choices-around-mai.md)
-- [The Mistral key prefix in the log](../bugs/2026-12-23-live-dictation-logs-part-of-the-mistral-key.md)
+- [The Mistral key prefix in the log](../closed/bugs/2026-12-23-live-dictation-logs-part-of-the-mistral-key.md)

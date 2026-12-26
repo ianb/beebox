@@ -192,15 +192,28 @@ test("rewriteAuthoredLinks: a link inside a fenced code block is left literal", 
 test("rewriteGeneratedLinks: a known filename resolves to its absolute published path", () => {
   const result = rewriteGeneratedLinks("see [commands](bbx-commands.md)", {
     publishPathByFilename: new Map([["bbx-commands.md", "reference/bbx-commands.md"]]),
+    imageSourceByFilename: new Map(),
     base: "/main/site/",
   });
   assert.equal(result.body, "see [commands](http://localhost:3210/main/site/docs/reference/bbx-commands.md)");
   assert.equal(result.unresolvedCount, 0);
 });
 
+test("rewriteGeneratedLinks: a doc picture, shown or linked, resolves to the repo's copy on GitHub", () => {
+  const result = rewriteGeneratedLinks("![Presets](dapple-brush-samples.jpg) and [the file](dapple-brush-samples.jpg)", {
+    publishPathByFilename: new Map(),
+    imageSourceByFilename: new Map([["dapple-brush-samples.jpg", "dapple/docs/brush-samples.jpg"]]),
+    base: "/",
+  });
+  const url = "https://github.com/ianb/beebox/blob/main/dapple/docs/brush-samples.jpg?raw=true";
+  assert.equal(result.body, `![Presets](${url}) and [the file](${url})`);
+  assert.equal(result.unresolvedCount, 0);
+});
+
 test("rewriteGeneratedLinks: a card-<type>.md filename maps under reference/cards/", () => {
   const result = rewriteGeneratedLinks("see [recipe cards](card-recipe.md)", {
     publishPathByFilename: new Map([["card-recipe.md", "reference/cards/recipe.md"]]),
+    imageSourceByFilename: new Map(),
     base: "/",
   });
   assert.equal(result.body, "see [recipe cards](https://beebox.run/docs/reference/cards/recipe.md)");
@@ -210,6 +223,7 @@ test("rewriteGeneratedLinks: a card-<type>.md filename maps under reference/card
 test("rewriteGeneratedLinks: a filename outside the generated set is left untouched and counted", () => {
   const result = rewriteGeneratedLinks("see [box path](/_content/notes/meeting.md)", {
     publishPathByFilename: new Map(),
+    imageSourceByFilename: new Map(),
     base: "/main/site/",
   });
   assert.equal(result.body, "see [box path](/_content/notes/meeting.md)");
@@ -219,6 +233,7 @@ test("rewriteGeneratedLinks: a filename outside the generated set is left untouc
 test("rewriteGeneratedLinks: external links pass through untouched and uncounted", () => {
   const result = rewriteGeneratedLinks("see [site](https://example.com)", {
     publishPathByFilename: new Map(),
+    imageSourceByFilename: new Map(),
     base: "/main/site/",
   });
   assert.equal(result.body, "see [site](https://example.com)");

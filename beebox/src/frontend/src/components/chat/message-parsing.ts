@@ -376,9 +376,3 @@ export function extractChatImages(
   if (streamText) extractImagesFromMarkdown(streamText, { out: images, boxSlug });
   return images;
 }
-
-/** Number of `<speech>` chunks in a text fragment (for absolute index offsets). */
-export function countSpeech(text: string): number {
-  const m = text.match(/<speech[\s>]/gi);
-  return m ? m.length : 0;
-}

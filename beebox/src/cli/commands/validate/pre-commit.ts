@@ -42,6 +42,7 @@ import { checkReservedSegmentErrors } from "./box-checks.js";
 import { describeRenamedRefs, repairRenamedRefs } from "../../../core/renamed-refs.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 import { checkStagedTrickHelp } from "./trick-help.js";
+import { checkStagedViewMarkdown } from "./view-markdown.js";
 import {
   boxWideLinkWarnings,
   formatMarkdownResults,
@@ -82,7 +83,7 @@ export async function runPreCommitChecks(boxRoot: string): Promise<PreCommitOutc
   const movedRefs = await fixMovedRefs(boxRoot);
   // The reads below are independent, and most are git processes; started
   // together they overlap instead of queueing (the hook runs on every commit).
-  const [ignore, stagedCards, stagedMarkdown, systemCardErrors, unlisted, shape, strays, reservedSegmentErrors, removals, trickHelpErrors] = await Promise.all([
+  const [ignore, stagedCards, stagedMarkdown, systemCardErrors, unlisted, shape, strays, reservedSegmentErrors, removals, trickHelpErrors, viewErrors] = await Promise.all([
     loadValidationIgnore(boxRoot),
     listStagedCards(boxRoot),
     listStagedMarkdown(boxRoot),
@@ -93,6 +94,7 @@ export async function runPreCommitChecks(boxRoot: string): Promise<PreCommitOutc
     checkReservedSegmentErrors(boxRoot),
     listStagedRelPaths(boxRoot, { diffFilter: "DR" }),
     checkStagedTrickHelp(boxRoot),
+    checkStagedViewMarkdown(boxRoot),
   ]);
   const cards = stagedCards.filter((p) => !ignore.isIgnored(p) && !isSystemCardType(typeFromFilename(p) ?? ""));
   const mdFiles = stagedMarkdown.filter((p) => !ignore.isIgnored(p));
@@ -160,6 +162,12 @@ export async function runPreCommitChecks(boxRoot: string): Promise<PreCommitOutc
   if (trickHelpErrors.length > 0) {
     errorCount += trickHelpErrors.length;
     sections.push(trickHelpErrors.join("\n"));
+  }
+
+  // The same scope: a new or edited view must render card text with `Markdown`.
+  if (viewErrors.length > 0) {
+    errorCount += viewErrors.length;
+    sections.push(viewErrors.join("\n"));
   }
 
   const linkWarnings = removals.length > 0 ? await boxWideLinkWarnings(boxRoot) : null;

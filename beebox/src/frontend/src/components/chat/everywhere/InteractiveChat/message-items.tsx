@@ -13,6 +13,7 @@ import { UserMessage, AssistantMessage, CompactionMessage, InterruptedMessage, S
 import { TriggerNotice } from "./TriggerNotice";
 import { isNoResponseOnly, parseAcks, parseCallouts, type AckIndication } from "../../../../lib/structured-output-parsing";
 import { hasAssistantSpeech } from "../../../../lib/audio/speech-parsing/parse";
+import { maskHiddenSpeech } from "../../../../lib/audio/hidden-speech";
 import type { SessionContentBlock, SessionEntry } from "../../../../api";
 import { buildStreamEntry } from "../../../../lib/stream-entry";
 import { hasProgressUpdate, hasRenderableAssistantContent } from "../../assistant-parts";
@@ -43,7 +44,10 @@ function chunkOnParagraphs(text: string): string {
   const closeRe = /<\/(?:speech|ack|callout|persona)\s*>|<(?:ack|chat-app)\b[^>]*?\/\s*>/gi;
   let lastTagEnd = -1;
   let m: RegExpExecArray | null;
-  while ((m = closeRe.exec(text)) !== null) {
+  // Masked: the end of a chunk inside hidden text is not a place to cut, since
+  // the cut would leave the hidden span open.
+  const visible = maskHiddenSpeech(text);
+  while ((m = closeRe.exec(visible)) !== null) {
     lastTagEnd = m.index + m[0].length;
   }
   const cut = Math.max(para, lastTagEnd);

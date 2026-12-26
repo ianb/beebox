@@ -100,7 +100,8 @@ assumed. It is PCM held inside the transcription actor
 
 ## Manual testing
 
-On the web app, turn on HQ dictation (diarized HQ service). Record a real
+On the web app, choose a diarized HQ service. (Since 2026-10-09 every
+dictated message gets the HQ pass, so there is no HQ switch to turn on.) Record a real
 multi-speaker conversation of 10+ minutes, and partway through switch the
 network off for about 2 minutes (or let a deploy restart happen underneath
 it).

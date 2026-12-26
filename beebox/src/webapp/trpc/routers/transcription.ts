@@ -177,15 +177,12 @@ export const transcriptionRouter = router({
     let parsed: { value?: string; expires_at?: number; client_secret?: { value?: string; expires_at?: number } };
     try {
       parsed = JSON.parse(rawText);
-    } catch (e) {
-      console.error(
-        `[openaiRealtimeKey] non-JSON body (status ${response.status}, ${rawText.length} bytes):`,
-        rawText.slice(0, 500),
-      );
-      throw new TRPCError({
-        code: "INTERNAL_SERVER_ERROR",
-        message: `OpenAI returned non-JSON response (${response.status}): ${errorMessage(e)}`,
-      });
+    } catch (_e) {
+      // Neither the body nor the parse error, which quotes it: a reply cut off
+      // midway can hold the minted secret.
+      const detail = `non-JSON body (status ${response.status}, ${rawText.length} characters)`;
+      console.error(`[openaiRealtimeKey] ${detail}`);
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: `OpenAI client_secrets response: ${detail}` });
     }
     // Handle both flat and nested response shapes — the docs show flat
     // (`{ value, expires_at }`) but some clients have reported nested
@@ -193,10 +190,12 @@ export const transcriptionRouter = router({
     const value = parsed.value ?? parsed.client_secret?.value;
     const expiresAt = parsed.expires_at ?? parsed.client_secret?.expires_at;
     if (!value || !expiresAt) {
-      console.error("[openaiRealtimeKey] missing value/expires_at in response:", rawText.slice(0, 500));
+      // Field names only: the body can hold the minted secret without its expiry.
+      const fields = Object.keys({ ...parsed, ...parsed.client_secret }).join(", ");
+      console.error("[openaiRealtimeKey] missing value/expires_at in response; fields:", fields);
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
-        message: `OpenAI client_secrets response missing value/expires_at: ${rawText.slice(0, 200)}`,
+        message: `OpenAI client_secrets response missing value/expires_at; fields: ${fields}`,
       });
     }
     const ttlSeconds = Math.max(10, expiresAt - Math.floor(Date.now() / 1000));

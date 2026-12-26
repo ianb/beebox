@@ -52,7 +52,8 @@ export function ConversationStrip({ features, sessionId, setChatFeatures }: {
     }
     setChatFeature({ sessionId, feature: "strip", value: STRIP_DISMISSED })
       .then((res) => {
-        if (requestIdRef.current === requestId) setChatFeatures(res.features);
+        // Its own setting only: another tab's change may have been pushed since.
+        if (requestIdRef.current === requestId) setChatFeatures((prev) => ({ ...prev, strip: res.features.strip ?? STRIP_DISMISSED }));
       })
       .catch((e: unknown) => {
         console.warn(`[strip] dismiss failed: ${errorMessage(e)}`);

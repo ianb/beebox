@@ -1,5 +1,5 @@
 ---
-title: "iOS pairing-flow robustness: duplicate redeem, no external-URL confirm, in-memory ticket races idle-stop"
+title: "iOS pairs with a box from an opened link without asking \"Add this box?\" first"
 workstream: unknown
 area: beebox
 filed-by: agent
@@ -7,48 +7,47 @@ discovered-in: 2026-07-17 iOS companion review — beebox/docs/plans/ios-compani
 priority: backlog
 ---
 
-**2026-10-17 note (partly resolved):** iOS pairing now goes through the shared `apple-shared` package: one redeem per ticket, and failures are shown to the person. Still open: external-link confirmation on iOS, and the in-memory ticket racing idle-stop. See [the plan](../../beebox/docs/plans/mac-app-shell.md).
+When a person taps a `beebox://pair` link outside the app (in a message or on
+a web page), the iOS app pairs at once. It sends the link's ticket to the
+address in the link, stores the device token that comes back, and shows that
+address inside the app. No screen says which address it is, and nothing asks
+the person first. Someone else's link can therefore put their page inside an
+app the person trusts.
 
-Several related weaknesses in the `beebox://pair` deep-link flow, all still open as of the
-2026-07-17 review:
+The path: `BeeBoxApp.swift` `.onOpenURL` and the app delegate both feed
+`PairingURLInbox`, and the inbox handler calls `PairedBoxStore.pair(from:)`
+with no confirmation. A QR code scanned inside the app takes the same `pair`
+call from `PairBoxView.pairScannedCode`; there the person has just asked to
+pair.
 
-**Duplicate deep-link handling races a single-use token.** Both `BeeBoxApp.onOpenURL` and
-`BeeBoxAppDelegate.application(open:)` (which routes through `PairingURLInbox`) are wired to fire
-on the same incoming `beebox://pair` URL, and both call `PairedBoxStore.pair(from:)`
-(`ios-app/BeeBox/Storage/PairedBoxStore.swift`). A single QR scan or deep link can trigger two
-concurrent redeem POSTs to `/api/pairing/redeem` against one single-use pairing token; the loser 401s.
-It currently works "by luck" of the losing branch's `addOrSelectBox` not being reached — fragile.
+The Mac app asks before it redeems. [The Mac app
+plan](../../beebox/docs/plans/mac-app-shell.md) left the iOS step until the iOS
+pairing screen next changes.
 
-**No confirmation before auto-redeeming an external baseURL, and no https requirement.**
-`PairedBoxStore.pair` accepts any `beebox://pair?baseURL=<x>&pairingToken=<y>` — including one
-opened from outside the app (a link in a message, a malicious webpage) — and immediately POSTs to
-`<x>/api/pairing/redeem`, stores whatever token comes back, and loads `<x>` inside the app's authed-looking
-chrome. There's no user-visible "Add this box?" confirmation and no scheme check (plain `http` is
-accepted). This is a clean phishing surface: attacker-controlled content renders inside what looks like
-the trusted app shell.
+## Question for the boxholder (2026-12-26)
 
-**Pending pairing tickets are in-memory only and can race the hub's idle-stop.** Tickets minted by
-`createMobilePairingTicket` (`beebox/src/core/mobile/pairing.ts`) live only in an in-process
-`pendingPairings` Map with a 10-minute TTL. If the hub lazily idle-stops the box (commonly ~5 minutes)
-while a QR code or link is still sitting unredeemed, the box process restarts, the Map is wiped, and
-the eventual redeem 401s on a ticket that was still technically within its TTL — a real, reachable race
-given how commonly a user might scan a QR code and then get distracted for a few minutes.
+A pairing link is the `beebox://pair` address that adds a box to the phone.
+When such a link is opened from outside the app, should the iOS app first show
+the box's name and web address and ask "Add this box?"
 
-**Redeem/pair failures are silent.** Any non-2xx from `/api/pairing/redeem` is mapped by iOS to
-`URLError(.userAuthenticationRequired)`, and `PairedBoxStore.pair` swallows it, simply returning
-`false`. None of the above failure modes (duplicate-redeem loser, phishing-confirm gap, idle-stop race)
-surface anything to the user beyond pairing silently not working — no toast, no error state.
+- Yes: a person who taps a link sees one extra screen, and can refuse a link
+  they do not know. Scanning the QR code inside the app stays one step.
+- No: pairing from a link stays one tap. A stranger's link can still add a box
+  that looks like the person's own.
 
-Fix direction (bundled since they touch the same flow): consolidate to a single deep-link entry point;
-add an explicit confirmation step for externally-sourced pairing URLs with an https requirement; either
-persist pending tickets somewhere that survives a box restart or shrink the TTL well under the idle-stop
-window and communicate it in the UI; and surface redeem/pair failures to the user instead of a silent
-`false`.
+Cost: one alert in the app and a device build. Lean: yes, for opened links
+only.
 
-## Audit 2026-10-22
+## Resolved
 
-The scheme half of the second weakness is fixed. `PairingTransport` (`apple-shared/Sources/BeeBoxShared/PairingTransport.swift:19-22`) refuses plain `http` to any host that is not loopback, `.local`, or a private, link-local, or Tailscale address, before redeem (`005299baf`). No "Add this box?" confirmation exists for an externally opened link. Pending tickets are still in the process-local `pendingPairings` map (`beebox/src/core/mobile/pairing.ts:66`), so the idle-stop race remains.
-
-Re-reviewed 2026-10-30: two items remain open: no confirmation before redeeming an externally opened pairing link, and pending tickets held in memory (10-minute TTL) while the hub idle-stops after 5 minutes. Duplicate redeem, silent failures, and the plain-http case are fixed.
-
-Out of date in the body above: Retitle to the two open items (external-link confirmation; in-memory ticket vs idle-stop) and collapse the original four-part body into a short 'resolved' list, since duplicate redeem, silent failure, and http are fixed per the 2026-10-17 note and 2026-10-22 audit.
+- Two redeems for one link: both URL callbacks feed one inbox, and a ticket is
+  redeemed once (2026-10-17).
+- Silent failures: the app shows "Pairing Failed" with the reason (2026-10-17).
+- Plain `http` to a public address: refused before redeem
+  (`apple-shared/Sources/BeeBoxShared/PairingTransport.swift`, 2026-10-17).
+- The ticket lost to an idle stop, on a hosted box: checked 2026-12-26. A
+  ticket lives 10 minutes in the server's memory. A hosted box now sleeps only
+  after 30 minutes without a request (`beebox/deploy/systemd/beebox-box@.service`,
+  `--idle-exit 1800000`), and making the ticket is a request. The dev router
+  still stops an idle box after 5 minutes, and a server restart still drops a
+  ticket. In both cases a new QR code works.

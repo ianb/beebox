@@ -246,9 +246,8 @@ async function runStep({ label, argv, cwd }: StepSpec): Promise<boolean> {
     return true;
   }
   process.stdout.write(
-    `FAIL ${label} (exit ${String(result.code)}, ${seconds}s): ${argv.join(" ")}\n`,
+    `FAIL ${label} (exit ${String(result.code)}, ${seconds}s): ${argv.join(" ")}\n${result.output}`,
   );
-  process.stdout.write(result.output);
   return false;
 }
 
@@ -281,6 +280,10 @@ async function iosStep(): Promise<boolean> {
       "Debug",
       "-destination",
       `platform=iOS Simulator,id=${sim.udid}`,
+      // Simulator clones load the machine until the tests that load a real web
+      // page pass their 20-second wait. One simulator runs the suite.
+      "-parallel-testing-enabled",
+      "NO",
       "test",
     ],
     cwd: ".",

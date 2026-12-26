@@ -5,6 +5,7 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { any, str } from "@ianbicking/tap-check/check";
+import { vtimezoneBlock } from "../../../src/connectors/google-calendar/vtimezone.js";
 import { parseIcsContent, formatEvent, parseTimespan, filterByDateRange, type CalendarEvent } from "../../../src/connectors/google-calendar/utils.js";
 
 // ## parseIcsContent
@@ -210,5 +211,19 @@ END:VCALENDAR`;
     range: { from: new Date("2026-11-02T00:00:00Z"), to: new Date("2026-11-04T00:00:00Z") },
   });
   t.check(parsed.map((e) => e.start.toISOString()), ["2026-11-02T14:00:00.000Z", "2026-11-03T14:00:00.000Z"]);
+  t.end();
+});
+
+// The range's ends are instants. 8 p.m. in Chicago is already the next day in
+// UTC, and the series used to stop before it.
+void test("a repeating evening event west of UTC is inside its own local day", (t) => {
+  const evening = ["BEGIN:VCALENDAR", vtimezoneBlock("America/Chicago", 2026).trim(),
+    "BEGIN:VEVENT", "UID:evening", "SUMMARY:Choir", "DTSTART;TZID=America/Chicago:20261201T200000",
+    "DTEND;TZID=America/Chicago:20261201T210000", "RRULE:FREQ=DAILY", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const parsed = parseIcsContent(evening, {
+    filename: "choir.ics",
+    range: { from: new Date("2026-12-26T06:00:00Z"), to: new Date("2026-12-27T06:00:00Z") },
+  });
+  t.check(parsed.map((e) => e.start.toISOString()), ["2026-12-27T02:00:00.000Z"]);
   t.end();
 });

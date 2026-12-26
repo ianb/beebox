@@ -21,3 +21,23 @@ Flagged as an escaped bug with no prevention. The fix waits on the open point
 above. `beebox/test/core/commands/answer.test.ts` already asserts that a
 `maybe` reply is rejected; the fix should change that test to assert the chosen
 behavior (the reply kept on the card, or an error naming `bbx dismiss`).
+
+## Question for the boxholder (2026-12-26)
+
+A yes/no question is a card with Yes and No buttons. Dismissing a question puts it
+away without an answer; it can still be answered later. When you reply to a yes/no
+question in chat with something that is neither, such as "that doesn't apply any
+more", what should the card keep?
+
+- **Your words.** The question is dismissed and your reply is saved on the card as
+  a note. You can later see why it was put away. The cost is a new field on question
+  cards, a way for the agent to dismiss with a note, and showing the note on the card.
+- **Nothing.** The question is dismissed and your reply stays only in the chat. The
+  cost is a way for the agent to dismiss, and an error that names it. The card does
+  not say why it was dismissed.
+
+Correction to the text above: `bbx dismiss` was removed on 2026-12-23
+(`d5911a53e`), so an error cannot point to it now.
+
+Lean: keep your words. Today the agent answers "no" and edits the card by hand,
+which records an answer you did not give.

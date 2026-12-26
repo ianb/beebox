@@ -41,12 +41,12 @@ export const DAPPLE_DOC_IMAGES = ["brush-samples.jpg"] as const;
 /** The box-docs file name of a dapple picture. */
 const dappleBoxImage = (name: string): string => `dapple-${name}`;
 
-/** The pictures the dapple box docs show, by box-docs file name. */
-export function generateDappleDocImages(): { filename: string; bytes: Buffer }[] {
+/** The pictures the dapple box docs show, by box-docs file name; `source` is the repo path of each. */
+export function generateDappleDocImages(): { filename: string; source: string; bytes: Buffer }[] {
   return DAPPLE_DOC_IMAGES.map((name) => {
     const filename = dappleBoxImage(name);
     const from = existsSync(DAPPLE_DIR) ? join(DAPPLE_DIR, "docs", name) : join(PACKAGE_ROOT, PACKAGE_DOCS_DIR_NAME, filename);
-    return { filename, bytes: readFileSync(from) };
+    return { filename, source: `dapple/docs/${name}`, bytes: readFileSync(from) };
   });
 }
 

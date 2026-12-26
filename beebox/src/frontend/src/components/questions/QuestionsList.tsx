@@ -21,6 +21,7 @@ import { QuestionForm, type QuestionInfo } from "./QuestionForm/view";
 import { useAnswerInChat } from "./question-tab";
 import { renderQuestionAnswer } from "./answer-display";
 import { bbxSource } from "../../lib/source-tag";
+import { CARD_BODY_INSET } from "../../lib/card-body-inset";
 import { Stack } from "../ui/Stack";
 import { Card } from "../ui/Card";
 import { Text } from "../ui/Text";
@@ -87,6 +88,14 @@ function invalidCard(q: QuestionInfo, boxSlug: string | undefined) {
 }
 
 export function QuestionsList() {
+  return (
+    <div className={CARD_BODY_INSET}>
+      <QuestionsBody />
+    </div>
+  );
+}
+
+function QuestionsBody() {
   const utils = trpc.useUtils();
   const { data, isLoading } = trpc.status.questions.useQuery();
   const { boxSlug } = useParams({ strict: false });

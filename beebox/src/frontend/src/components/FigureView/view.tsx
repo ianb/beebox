@@ -20,7 +20,8 @@ import { getApiBase } from "../../api";
 import { resolveRelativePath } from "../../lib/view-url";
 import { useViewFileHelpers } from "../../hooks/useViewFileHelpers";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
-import { fileChangeAt } from "../../lib/live-refresh";
+import { attachDirFor } from "@shared/attach-path";
+import { fileChangeAt, fileChangeWithin } from "../../lib/live-refresh";
 import { coerceFigureParams, parseDeclaredParams } from "../../lib/figure-params";
 import { figureNotice, type FigureManifest, type FigureNotice as NoticeInfo } from "../../lib/figure-dapple";
 import { LatestLoad } from "../../lib/latest-load";
@@ -110,15 +111,21 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
     });
   }, [apiBase, entryPath, loads]);
 
+  // The factory reads the card's fields once, at mount, so an edit to them
+  // (`data`, any `meta`) loads again. That also clears an error the old fields caused.
+  const fieldsKey = JSON.stringify(frontmatter);
   useEffect(() => {
     void loadModule();
-  }, [loadModule]);
+  }, [loadModule, fieldsKey]);
 
   // Live reload: recompile when the entry source changes on disk, or on a
-  // reconnect; for a dapple figure, also when its manifest does.
+  // reconnect; for a dapple figure, also when its manifest does. The entry can
+  // import helper modules and images, and read data files, from the card's
+  // attach scope, so a change to anything there counts too.
   const entryChanged = fileChangeAt(entryPath);
   const manifestChanged = runtime === "dapple" && entryPath !== "" ? fileChangeAt(manifestPathFor(entryPath)) : null;
-  useLiveRefresh({ when: (event) => entryChanged(event) || manifestChanged?.(event) === true, refresh: () => { void loadModule(); } });
+  const attachChanged = fileChangeWithin(attachDirFor(data.path));
+  useLiveRefresh({ when: (event) => entryChanged(event) || attachChanged(event) || manifestChanged?.(event) === true, refresh: () => { void loadModule(); } });
 
   const fileHelpers = useViewFileHelpers(apiBase);
   const report = useCardActivityReporter(data.path);

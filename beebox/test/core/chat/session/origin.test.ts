@@ -8,6 +8,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
+import { existsSync, readFileSync } from "node:fs";
 import * as os from "node:os";
 import { readFile, writeFile } from "node:fs/promises";
 import { any } from "@ianbicking/tap-check/check";
@@ -64,6 +65,26 @@ void test("Nothing serializes the very first read:", async (t) => {
   t.check(a, b);
 
   t.check(a, (await readFile(idFile, "utf-8")).trim());
+});
+
+// The id file appears whole. The winner used to open the file and then write
+// the id, and a reader between the two failed with "does not contain a UUID"
+// (2026-12-07). This looks at the file on every turn of the event loop while it
+// is made.
+void test("no reader sees the id file before its id is in it", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  const idFile = box.path("state/origin-id");
+  const seen = new Set<string>();
+  let id: string | undefined;
+  const minted = readOrCreateOriginId(idFile).then((value) => { id = value; });
+  while (id === undefined) {
+    if (existsSync(idFile)) seen.add(readFileSync(idFile, "utf-8"));
+    await new Promise((resolve) => { setImmediate(resolve); });
+  }
+  await minted;
+  seen.add(readFileSync(idFile, "utf-8"));
+  t.check([...seen], [`${id}\n`]);
 });
 
 // ## an existing id is read, never replaced

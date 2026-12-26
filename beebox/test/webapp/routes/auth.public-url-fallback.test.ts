@@ -62,4 +62,13 @@ void test("The hub's own base URL is used when `publicUrlFallback` is passed", a
     ,
     "https://bbx.example.org/auth/callback",
   );
+
+  // ## A trailing slash in the setting is dropped, and a path prefix stays
+  //
+  // Google compares the redirect URI exactly, so `host//auth/callback` is refused.
+
+  process.env.BBX_PUBLIC_URL = "https://bbx.example.org/";
+  t.check(await loginRedirectUri({ boxes: [] }), "https://bbx.example.org/auth/callback");
+  process.env.BBX_PUBLIC_URL = "https://bbx.example.org/apps/";
+  t.check(await loginRedirectUri({ boxes: [] }), "https://bbx.example.org/apps/auth/callback");
 });

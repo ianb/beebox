@@ -6,15 +6,34 @@
  * still fails — creates a fallback commit marked `Fallback: true`.
  */
 
-import { getStatus, stageAll, commit, withBoxGitLock, type GitStatus } from "../../../lib/git/core/operations.js";
+import { createHash } from "node:crypto";
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
+import { changedFiles, getStatus, stageAndCommitPaths, withBoxGitLock } from "../../../lib/git/core/operations.js";
+import { errnoCode } from "../../../shared/error-guards.js";
 import type { Agent } from "../types.js";
 
-const COMMIT_NUDGE_PROMPT = `IMPORTANT: You have uncommitted changes in the working directory. Please:
+/** Paths named in the nudge; the agent finds the rest with git status. */
+const NUDGE_PATHS_SHOWN = 40;
 
-1. Review the current state of your work (git status, check files)
-2. Commit everything with a descriptive message following the format in your original instructions
+function commitNudgePrompt(paths: readonly string[]): string {
+  const more = paths.length > NUDGE_PATHS_SHOWN ? `\n- and ${String(paths.length - NUDGE_PATHS_SHOWN)} more` : "";
+  return `IMPORTANT: Your work left uncommitted changes in these files:
 
-Do NOT leave changes uncommitted. Commit now.`;
+${paths.slice(0, NUDGE_PATHS_SHOWN).map((p) => `- ${p}`).join("\n")}${more}
+
+1. Review them (git status, git diff)
+2. Commit them by path with a descriptive message following the format in your original instructions
+
+Any other uncommitted file was there before you started and is not yours: leave it as it is. Commit now.`;
+}
+
+/** What was uncommitted before an agent ran. */
+export interface CommitBaseline {
+  untracked: ReadonlySet<string>;
+  /** Tracked files that differed from HEAD, with a hash of each one's content (null: deleted). */
+  tracked: ReadonlyMap<string, string | null>;
+}
 
 export interface EnsureCommittedOptions {
   boxRoot: string;
@@ -26,66 +45,82 @@ export interface EnsureCommittedOptions {
   fallbackTrailers: Record<string, string>;
   /** Callback for status messages */
   onOutput?: (text: string) => void;
-  /** Baseline git status from before the agent ran — used to distinguish
-   *  pre-existing untracked files from agent-created ones. */
-  baseline?: GitStatus;
+  /** From `captureBaseline` before the agent ran: whatever it holds is not the agent's. */
+  baseline: CommitBaseline;
+}
+
+async function contentHash(file: string): Promise<string | null> {
+  try {
+    const stat = await fs.lstat(file);
+    const bytes = stat.isSymbolicLink() ? await fs.readlink(file) : await fs.readFile(file);
+    return createHash("sha256").update(`${String(stat.mode)}\0`).update(bytes).digest("hex");
+  } catch (e) {
+    if (errnoCode(e) === "ENOENT") return null;
+    throw e;
+  }
+}
+
+/** Record what is uncommitted before the agent runs, for `ensureAgentCommitted`. */
+export async function captureBaseline(boxRoot: string): Promise<CommitBaseline> {
+  const changed = await changedFiles(boxRoot, ["."]);
+  const untracked = new Set((await getStatus(boxRoot)).untracked);
+  const tracked = new Map<string, string | null>();
+  for (const file of changed) {
+    if (!untracked.has(file)) tracked.set(file, await contentHash(path.join(boxRoot, file)));
+  }
+  return { untracked, tracked };
 }
 
 /**
- * Check whether a git status has changes beyond what existed before the agent ran.
- * Staged and modified files are always considered agent changes.
- * Untracked files are only considered if they weren't already untracked before.
+ * The uncommitted files that are the agent's: those not in the baseline, and
+ * tracked ones whose content changed since. A file someone else was editing
+ * and the agent edited too counts whole.
  */
-function hasNewChanges(status: GitStatus, baseline: GitStatus): boolean {
-  if (status.staged.length > 0 || status.modified.length > 0) return true;
-  const baselineSet = new Set(baseline.untracked);
-  return status.untracked.some((f) => !baselineSet.has(f));
-}
-
-/**
- * Capture a baseline snapshot of git status before the agent runs.
- * Pass the result to `ensureAgentCommitted` so it can distinguish
- * pre-existing untracked files from agent-created ones.
- */
-export async function captureBaseline(boxRoot: string): Promise<GitStatus> {
-  return getStatus(boxRoot);
+async function agentLeftovers(boxRoot: string, baseline: CommitBaseline): Promise<string[]> {
+  const left: string[] = [];
+  for (const file of await changedFiles(boxRoot, ["."])) {
+    if (baseline.untracked.has(file)) continue;
+    const before = baseline.tracked.get(file);
+    if (before !== undefined && before === (await contentHash(path.join(boxRoot, file)))) continue;
+    left.push(file);
+  }
+  return left;
 }
 
 /**
  * Ensure the agent committed its work. If uncommitted changes remain,
  * resume the same session with a nudge to commit. If that also fails,
- * create a fallback commit marked with Fallback: true.
+ * create a fallback commit of the agent's files marked with Fallback: true.
  */
 export async function ensureAgentCommitted(options: EnsureCommittedOptions): Promise<void> {
-  const { boxRoot, agent, fallbackMessage, fallbackTrailers, onOutput } = options;
-  const baseline = options.baseline ?? { staged: [], modified: [], untracked: [], clean: true };
+  const { boxRoot, agent, baseline, fallbackMessage, fallbackTrailers, onOutput } = options;
 
-  const status = await getStatus(boxRoot);
-  if (!hasNewChanges(status, baseline)) return;
+  const left = await agentLeftovers(boxRoot, baseline);
+  if (left.length === 0) return;
 
   // Retry: resume the same session with a nudge to commit
   onOutput?.("  (Agent didn't commit — resuming session to request commit...)\n");
   await agent.invoke({
     boxRoot,
-    prompt: COMMIT_NUDGE_PROMPT,
+    prompt: commitNudgePrompt(left),
     maxTurns: 5,
   });
 
-  const retryStatus = await getStatus(boxRoot);
-  if (!hasNewChanges(retryStatus, baseline)) {
+  if ((await agentLeftovers(boxRoot, baseline)).length === 0) {
     onOutput?.("✓   Agent committed on retry\n");
     return;
   }
 
   // Final fallback: commit with Fallback trailer
   onOutput?.("  Agent failed to commit after retry — creating fallback commit\n");
-  // Only the stage+commit tail goes inside the lock. The span above it
+  // Only the check and commit go inside the lock. The span above it
   // contains `agent.invoke`, and holding the box's git lock across a whole
   // agent turn would block every other writer for minutes — the one thing
   // `withBoxGitLock` tells callers never to do.
   await withBoxGitLock(boxRoot, async () => {
-    await stageAll(boxRoot);
-    await commit(boxRoot, {
+    await stageAndCommitPaths(boxRoot, {
+      paths: await agentLeftovers(boxRoot, baseline),
+      excludeOversized: true,
       message: fallbackMessage,
       trailers: { ...fallbackTrailers, Fallback: "true" },
     });

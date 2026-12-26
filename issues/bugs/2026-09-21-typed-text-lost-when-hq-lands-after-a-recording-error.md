@@ -86,3 +86,15 @@ Related: [sticky HQ preference](../closed/features/2026-08-26-sticky-hq-transcri
 — closed as a harness artifact from an automated browser, but this report is
 from the boxholder's own use and is a different mechanism: there the draft was
 wiped at start, here it is dropped at send.
+
+## Checked 2026-12-26
+
+Not reproduced, and the web code has no path that gives the reported loss:
+
+- A recording that ends on an error is sealed with no HQ request, so no HQ text can arrive for it (`useSegmentEnd` in `beebox/src/frontend/src/hooks/useRealtimeTranscription/hook.ts`). Its live text goes into the composer.
+- A dictation stopped to edit does request HQ text (since 2026-12-06). That text replaces the live text only if the composer is unchanged. If the person typed, the typed text stays (`voice-edit.ts`, tested in `voice-edit.test.ts`).
+- A send clears the composer before the HQ wait starts, and nothing writes to the composer after the wait. Text typed during the wait stays there for the next message.
+
+One path could look like the report. At the maximum recording length the box sends the message by itself. A person who does not see that send can take it for an error, type more, and find that the typed text was not in the message. The typed text is then still in the composer.
+
+What would settle it: the next occurrence, with its time, the device (web or iPhone app), the notice on screen, and whether the typed text was still in the message box. The iPhone app has its own voice code (`NativeComposerView.swift`), which this check did not trace fully.

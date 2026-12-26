@@ -84,3 +84,20 @@ void test("each credential is accepted by hash and refused when junk, with no re
     owner: await canAccessBox({ boxRoot: box.root, email: "owner@example.com", ownerEmail: "owner@example.com" }),
   }, { agent: false, device: false, friend: false, owner: true });
 });
+
+// The hub keeps its copy of the metadata for a second. The redeem request
+// itself refreshes that copy, just before the box mints the phone's token, and
+// the phone posts its push registration with the new token at once.
+void test("a phone's new token works in the same second as the pairing that minted it", async (t) => {
+  const box = await makeTmpBox({ git: true });
+  t.teardown(() => box.cleanup());
+  enableHubMetaReads();
+  const hub = { boxRoot: box.root, hubSecret: "a".repeat(64) };
+  const ticket = createMobilePairingTicket(box.root, { createdBy: "owner@example.com" });
+  await grantBoxAccess({ boxRoot: box.root, email: "owner@example.com" });
+
+  const before = await mobileAuthed(hub, { authorization: "Bearer nope" });
+  const device = await redeemMobilePairingTicket(box.root, { pairingToken: ticket.token, deviceLabel: "phone" });
+  const after = await mobileAuthed(hub, { authorization: `Bearer ${device?.deviceToken ?? ""}` });
+  t.check({ before, after }, { before: false, after: true });
+});

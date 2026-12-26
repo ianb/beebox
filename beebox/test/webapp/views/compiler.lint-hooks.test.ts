@@ -1,11 +1,9 @@
 // # Edit-time view compile check
 //
 // Agent-authored views (`views/*.tsx`) get a compile check the moment they're
-// written — the same edit-time nudge cards already get. The check runs from **both**
-// validation hook paths: the shell `bbx validate --hook` (installed
-// `.claude/settings.json`) and the in-process `cardValidatorHook()` that agent chat
-// and agent-run sessions use. Both call the shared `lintViewFile`, and then, for a
-// view that compiles, `lintViewMarkdown`: rendering card text other than through
+// written — the same edit-time nudge cards already get, from the installed
+// `bbx validate --hook`. It calls `lintViewFile` and then, for a view that
+// compiles, `lintViewMarkdown`: rendering card text other than through
 // `Markdown` is an error of the same weight (`test/core/views/markdown-check.test.ts`).
 
 import { test } from "tap";
@@ -18,8 +16,6 @@ import { PACKAGE_ROOT } from "../../../src/lib/package-root.js";
 import { spawn } from "node:child_process";
 import { isViewFile, isViewSourceFile } from "../../../src/lib/paths/core.js";
 import { lintViewFile } from "../../../src/webapp/views/compiler/compile.js";
-import { cardValidatorHook } from "../../../src/core/sdk-hooks.js";
-import type { HookJSONOutput } from "@anthropic-ai/claude-agent-sdk";
 
 const GOOD_VIEW = `
 export const name = "Good";
@@ -60,27 +56,6 @@ async function makeViews() {
   await mkdir(join(viewsDir, "lib"));
   await writeFile(join(viewsDir, "lib", "prose.tsx"), "export const Prose = ({ card }) => <p>{card.body}</p>;");
   return viewsDir;
-}
-
-// Fire the in-process hook with a PostToolUse payload for an edit of `filePath`.
-async function runHook(filePath: string, cwd: string): Promise<HookJSONOutput> {
-  const hook = cardValidatorHook().hooks[0];
-  if (hook === undefined) throw new Error("cardValidatorHook registered no hook");
-  return hook(
-    {
-      hook_event_name: "PostToolUse", session_id: "test", transcript_path: "", cwd,
-      tool_name: "Write", tool_input: { file_path: filePath }, tool_response: null, tool_use_id: "test-tool-use",
-    },
-    undefined,
-    { signal: new AbortController().signal },
-  );
-}
-
-// The nudge text a hook result carries, if any.
-function contextOf(out: HookJSONOutput): string | undefined {
-  if (!("hookSpecificOutput" in out)) return undefined;
-  const specific = out.hookSpecificOutput;
-  return specific !== undefined && "additionalContext" in specific ? specific.additionalContext : undefined;
 }
 
 // Run the real CLI (prebuilt by pretest) in hook mode with a PostToolUse
@@ -148,38 +123,6 @@ void test("lintViewFile returns null for a view that compiles, and an error mess
   const err = await lintViewFile(join(viewsDir, "broken.tsx"));
   t.check(err, str`Build failed with 1 error:
 ${any(String)}/src/views/broken.tsx:1:46: ERROR: Expected ">" but found end of file`);
-});
-
-// ## In-process hook (cardValidatorHook)
-//
-// The hook agent sessions actually run surfaces a broken view's compile error as
-// `additionalContext`. A clean view returns an empty result (no nudge):
-void test("The hook agent sessions actually run surfaces a broken view's compile error a...", async (t) => {
-  t.teardown(async () => {
-    try {
-      await rm(dirname(dirname(viewsDir)), { recursive: true, force: true });
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  const viewsDir = await makeViews();
-  const brokenOut = await runHook(join(viewsDir, "broken.tsx"), viewsDir);
-  t.check(contextOf(brokenOut), str`View compile error for ${any(String)}/src/views/broken.tsx:
-Build failed with 1 error:
-${any(String)}/src/views/broken.tsx:1:46: ERROR: Expected ">" but found end of file`);
-
-  // A view that compiles but renders a body as raw text gets the Markdown rule:
-
-  const rawOut = await runHook(join(viewsDir, "raw.tsx"), viewsDir);
-  t.check(contextOf(rawOut), str`View error for ${any(String)}/src/views/raw.tsx:\n${MARKDOWN_RULE.replace("LINE", "5")}`);
-
-  // Editing a helper under `views/` gets the same rule, naming the helper:
-
-  const helperOut = await runHook(join(viewsDir, "lib", "prose.tsx"), viewsDir);
-  t.check(contextOf(helperOut), str`View error for ${any(String)}/src/views/lib/prose.tsx:\n${MARKDOWN_RULE.replace("LINE", "1")}`);
-
-  const goodOut = await runHook(join(viewsDir, "good.tsx"), viewsDir);
-  t.check(goodOut, {});
 });
 
 // ## Shell hook (bbx validate --hook)

@@ -39,6 +39,7 @@ import {
   type OpenCardShown,
 } from "../../../shared/open-card-request.js";
 import type { ChatRoutesContext } from "./context.js";
+import { BROWSER_UNANSWERED_STATUS } from "./helpers.js";
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 /** Kept above {@link ACK_WINDOW_MS} so `no-client` can still resolve before the overall timeout. */
@@ -87,14 +88,14 @@ function respondToOutcome(reply: FastifyReply, { outcome, path, why }: { outcome
     case "no-client":
     case "none":
       // Opens never call reportNone, so `none` cannot occur; it means no tab answered.
-      return reply.status(504).send({ error: "no-client" });
+      return reply.status(BROWSER_UNANSWERED_STATUS).send({ error: "no-client" });
     case "timeout":
-      return reply.status(504).send({ error: "timeout" });
+      return reply.status(BROWSER_UNANSWERED_STATUS).send({ error: "timeout" });
     case "fulfilled": {
       const { fulfillment } = outcome;
       switch (fulfillment.kind) {
         case "failed":
-          return reply.status(502).send({ error: "failed", reason: fulfillment.reason });
+          return reply.status(BROWSER_UNANSWERED_STATUS).send({ error: "failed", reason: fulfillment.reason });
         case "shown":
           return reply.status(200).send({ shown: path, placement: fulfillment.shown.placement, channel: fulfillment.shown.channel, why });
         default:

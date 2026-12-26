@@ -125,3 +125,22 @@ the repo's lint hook.
 ## Next-action note (2026-10-06)
 
 Checked "fixed?": partly, by merge 5d7a909f (codex-plugin-hooks), which changed only `beebox/plugins/beebox-codex/scripts/run-bbx.sh`. Done: direction 1 (the plugin hooks exit 0 outside a box, keyed on the `.beebox` marker) and direction 2 for box validation (failures return `additionalContext` JSON, exit 0); box-generated copies need a package update to get it. Not done: direction 3 (worktree lint-hook trust; `apply_patch` payloads in `personal-vibe-check/bin/vibe-check.ts`). Partly: direction 4 (the cache refresh is documented here, not automated).
+
+## Note 2026-12-26
+
+The title's defect is fixed: the plugin hook does nothing outside a box, and in
+a box it returns failures as text the model sees
+(`beebox/plugins/beebox-codex/scripts/run-bbx.sh`). Directions 1 and 2 are done.
+
+Two parts remain, both about dev sessions:
+
+- The lint hook still does not run in a worktree session. `~/.codex/config.toml`
+  trusts `.codex/hooks.json` by full path, and only the main checkout's file is
+  listed. Trusting a file is a person's action.
+- The lint hook still reads only `tool_input.file_path`
+  (`personal-vibe-check/bin/vibe-check.ts`, `runLintHook`), so an `apply_patch`
+  edit lints nothing, in the main checkout too.
+  `beebox/src/cli/validate-hook/command.ts` already reads `apply_patch` payloads.
+
+The pre-commit lint still covers these edits. Refreshing the plugin cache
+(direction 4) is still a manual step.

@@ -56,3 +56,37 @@ Both are the code most likely to be wrong across a DST change.
   `date-string-parse` advice (box-view-guidance-and-checks plan) cover views.
   They currently recommend Temporal in views; that recommendation depends on
   the frontend polyfill, which loads asynchronously in `boot()`.
+
+## 2026-12-26 recheck
+
+Fixed:
+
+- Chat card file names and the "Current date:" line in procedure prompts use the
+  day in the box's timezone.
+- `bbx calendar` (day bounds, all-day events and printed times) runs in the box's
+  timezone.
+- The zone arithmetic in `ics.ts` is replaced by
+  `connectors/google-calendar/vtimezone.ts`, which finds each zone's own change
+  dates.
+
+Not defects:
+
+- `cli/commands/remind/time.ts` tries the offsets on both sides of a change and
+  refuses a time that is skipped or repeated.
+- An all-day ICS date parses as local midnight, not UTC midnight, and
+  `card-events.ts` reads it back in the same zone. The date is right.
+- `todo-view-card-logic.ts` and `connector-activity/core.ts` build and format the
+  day in UTC, so the day does not move. `session/format.ts` prints UTC times and
+  parses no date-only text.
+
+What remains:
+
+- `core/box-backup/scheduled.ts` compares days in the server's zone. A 20-hour gap
+  also applies, so the effect is only a backup some hours later.
+- `core/usage.ts` and `core/pi-sessions.ts` count usage by UTC day. A change to box
+  days must rebuild the stored rows.
+- `connectors/google-calendar/utils.ts` (`expandRecurring`) places an all-day event
+  by the server's own date. Where the server and the reader are in different zones, a
+  repeating all-day event can show a day late: on a UTC server, a Chicago reader's
+  December 26 returns the December 27 occurrence (found in review, 2026-12-26). A fix
+  passes the reader's date bounds in beside the instants.

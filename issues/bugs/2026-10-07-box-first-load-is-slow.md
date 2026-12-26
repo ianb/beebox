@@ -117,8 +117,10 @@ Production effect is unmeasured until deploy; `pnpm perf:load --target prod
   save another 50–80 ms (`pnpm perf:serve-start --cpu-prof`). Done for
   google-auth-library and node-apn (315fd1ab4, 2026-10-23): about 40 ms off
   every load of `dist/cli.mjs`, measured on `bbx --version` (570 → 530 ms);
-  the same module load comes before `bbx serve` listens. The Agent SDK
-  remains: see `issues/closed/code-quality/2026-10-23-bbx-verb-loads-the-whole-cli.md`.
+  the same module load comes before `bbx serve` listens. Later the CLI
+  stopped loading every command for each verb, and the Agent SDK is loaded on
+  first use (`src/services/claude-chat/core.ts`): see
+  `issues/closed/code-quality/2026-10-23-bbx-verb-loads-the-whole-cli.md`.
 - **Entry script.** The capture overlay and image lightbox now load when opened (initial JS 555 -> 533 KB gzip). It is still 533 KB gzip, most of it the chat shell.
   Smaller candidates are capture, voice and transcription, the lightbox,
   and the theme picker, each a few KB to 15 KB gzip.
@@ -142,3 +144,9 @@ Production effect is unmeasured until deploy; `pnpm perf:load --target prod
 - **Server work during the load.** Each fresh page load reserves a chat,
   and the reservation warms a Claude subprocess on the server during the
   load.
+
+Checked 2026-12-26: the title and the first measurements describe the page before
+the 2026-10-07 fixes. What remains is the entry script (533 KB gzip when last
+measured), the trailing history refresh, the server work during the load, and two
+checks on production: whether the CDN passes the brotli files through, and how
+long a cold and a warm first load take now (`pnpm perf:load --target prod`).

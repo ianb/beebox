@@ -82,11 +82,11 @@ void test("refusals name what is wrong", async (t) => {
   });
 });
 
-// ## Nobody looking: 504 no-client
+// ## Nobody looking: 409 no-client
 void test("no visible tab acks within the window", async (t) => {
   const ctx = await serverWithCard(t);
   const res = await openRequest(ctx, { session: "s1", target: CARD, why: "the exercise", timeoutMs: 3000 });
-  t.check(res, { statusCode: 504, body: { error: "no-client" } });
+  t.check(res, { statusCode: 409, body: { error: "no-client" } });
 });
 
 // ## A late ack is refused, so the tab does not open
@@ -101,7 +101,7 @@ void test("an ack after no-client is refused", async (t) => {
   const { requestId } = await got;
   const lateAck = await ctx.request({ method: "POST", url: `/api/chat/open/${requestId}`, payload: { ack: true } });
   t.check({ res, lateAck }, {
-    res: { statusCode: 504, body: { error: "no-client" } },
+    res: { statusCode: 409, body: { error: "no-client" } },
     lateAck: { statusCode: 404, body: { error: "unknown-request" } },
   });
 });
@@ -149,14 +149,14 @@ void test("a visible tab opens the card and says where", async (t) => {
   });
 });
 
-// ## Seen but not confirmed: 504 timeout
+// ## Seen but not confirmed: 409 timeout
 void test("an ack without an answer times out", async (t) => {
   const ctx = await serverWithCard(t);
   const got = captureRequest(ctx);
   const longPoll = openRequest(ctx, { session: "s1", target: CARD, why: "the exercise", timeoutMs: 3000 });
   const { requestId } = await got;
   await ctx.request({ method: "POST", url: `/api/chat/open/${requestId}`, payload: { ack: true } });
-  t.check(await longPoll, { statusCode: 504, body: { error: "timeout" } });
+  t.check(await longPoll, { statusCode: 409, body: { error: "timeout" } });
 });
 
 // ## A tab that could not open says why
@@ -166,5 +166,5 @@ void test("failed carries the reason", async (t) => {
   const longPoll = openRequest(ctx, { session: "s1", target: CARD, why: "the exercise", timeoutMs: 8000 });
   const { requestId } = await got;
   await ctx.request({ method: "POST", url: `/api/chat/open/${requestId}`, payload: { failed: "workspace not ready" } });
-  t.check(await longPoll, { statusCode: 502, body: { error: "failed", reason: "workspace not ready" } });
+  t.check(await longPoll, { statusCode: 409, body: { error: "failed", reason: "workspace not ready" } });
 });

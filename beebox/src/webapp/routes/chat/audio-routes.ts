@@ -328,7 +328,7 @@ export function registerChatAudioRoutes(ctx: ChatRoutesContext): void {
     const queued: string[] = [];
     let mistralReady = false;
 
-    console.log(`[transcribe-ws] Session started (key: ${apiKey.slice(0, 8)}..., model: ${mistralModel})`);
+    console.log(`[transcribe-ws] Session started (model: ${mistralModel})`);
 
     const mistral = new WsWebSocket(mistralUrl, {
       headers: { Authorization: `Bearer ${apiKey}` },

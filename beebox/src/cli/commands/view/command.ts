@@ -23,6 +23,10 @@
  * `readFile` answered from the box, so a view that crashes once its data
  * loads fails too (plan:view-check-settled-render).
  *
+ * A view that renders card text other than through `Markdown` fails too
+ * (`core/views/markdown-check`): the edit hook reports that, but a view written
+ * from a shell never meets the hook.
+ *
  * A view that passes then gets advice (`advise.ts`): patterns the views doc
  * forbids, printed under its line. Advice never changes `ok` or the exit code.
  */
@@ -33,7 +37,8 @@ import { spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { constants, tmpdir } from "node:os";
 import { requireBoxRoot } from "../../../lib/paths/core.js";
-import { listViews } from "../../../webapp/views/compiler/compile.js";
+import { listViews, resolveViewsDir } from "../../../webapp/views/compiler/compile.js";
+import { lintViewMarkdown } from "../../../core/views/markdown-check/core.js";
 import { renderView } from "./render-one.js";
 import { ADVICE_NOT_CHECKED, partialRemarks } from "./check-states.js";
 import { viewLintCommand } from "./lint.js";
@@ -235,10 +240,14 @@ export async function checkViews(args: {
   const advise = args.advise ?? spawnAdvise;
   const snapshotDirs = args.snapshotDirs ?? TEMP_SNAPSHOT_DIRS;
   const metas = await listViews(boxRoot);
+  const { viewsDir } = await resolveViewsDir(boxRoot);
   const views: ViewCheckResult[] = [];
   for (const meta of metas) {
     if (signal?.aborted === true) break;
-    views.push(await checkOneView({ boxRoot, slug: meta.slug, timeoutMs, allowInvalidCards, advise, snapshotDirs, signal }));
+    // The rule the edit hook enforces, for a view written from a shell.
+    const byHand = await lintViewMarkdown(path.join(viewsDir, `${meta.slug}.tsx`), { root: boxRoot });
+    const result = await checkOneView({ boxRoot, slug: meta.slug, timeoutMs, allowInvalidCards, advise, snapshotDirs, signal });
+    views.push(result.ok && byHand !== null ? { slug: meta.slug, ok: false, error: byHand } : result);
   }
   return { ok: views.every((v) => v.ok), views };
 }

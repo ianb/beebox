@@ -6,9 +6,9 @@
  * `ensurePackageDocs` stores in `box-docs/.hash`, so the site's input manifest
  * can fold it in.
  *
- * Output shape: `{ fingerprint, docs: [{ filename, readWhen, content }] }`,
- * index excluded — the site builds its own. The pictures the docs show
- * (`engineDocImages`) are not exported.
+ * Output shape: `{ fingerprint, docs: [{ filename, readWhen, content }],
+ * images: [{ filename, source }] }`, index excluded — the site builds its own.
+ * `images` names the pictures the docs show and where each is in the repo.
  */
 
 import { docsFingerprint, engineDocEntries, engineDocImages, engineDocs } from "../core/docs-gen/package-docs/core.js";
@@ -17,5 +17,6 @@ const entries = engineDocEntries();
 const out = {
   fingerprint: docsFingerprint(engineDocs(), engineDocImages()),
   docs: entries.map((e) => ({ filename: e.doc.filename, readWhen: e.readWhen, content: e.doc.content })),
+  images: engineDocImages().map((i) => ({ filename: i.filename, source: i.source })),
 };
 process.stdout.write(`${JSON.stringify(out)}\n`);

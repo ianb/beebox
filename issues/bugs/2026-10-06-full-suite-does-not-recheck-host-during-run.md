@@ -31,3 +31,11 @@ That fix is a one-time check by design; mid-run abort was left out of scope.
 - What a stopped run reports: the existing `deferred` condition with the
   partial results discarded (no verdicts, no `markComplete`), so the same
   pinned commit is retried on the next tick.
+
+## Note 2026-12-26
+
+Still open: `schedules/full-suite/run.ts` calls `waitForQuietHost` once, before
+the checkout. The suite now runs only between 2:00 and 6:00 local
+(`NIGHT_WINDOW`, `078899d0b`), so another load during a run is less likely, and
+a stopped run has only that night's remaining ticks to try again. A full run
+also holds a machine-wide lock, so a second full suite cannot be the cause.

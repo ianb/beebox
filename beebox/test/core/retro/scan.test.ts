@@ -255,3 +255,34 @@ void test("A walk fixture box a week ahead still defers a session touched five m
   t.check(plain, { observed: 1, settled: ["quiet"] });
   t.check(shifted, plain);
 });
+
+// ## A guide the box does not have is dropped from the observation
+//
+// An observer named `config/procedures/build-course.guide.card`, which cannot
+// exist, and the integrate step discarded the lessons that pointed at it. The
+// lesson is kept without the ref, and a ref to a real guide stays.
+void test("a sinkRef that names no guide card is dropped, and the observation is kept", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(async () => {
+    delete process.env["BBX_CLAUDE_PROJECTS_DIR"];
+    await box.cleanup();
+  });
+  process.env["BBX_CLAUDE_PROJECTS_DIR"] = box.path("claude-projects");
+  await box.write("_config/intake.guide.card", "---\ndomain: intake\n---\n");
+  await seedSession(box.root, { sessionId: "chat-g", age: 5 * HOUR, entries: [
+    typedEntry("File receipts by month", "2026-06-09T07:00:00Z"),
+    agentEntry("Got it.", "2026-06-09T07:00:10Z"),
+  ] });
+  const lesson = (evidence: string, sinkRef: string): SessionObservation => ({ kind: "preference", evidence, proposal: "File by month.", sink: "guide", sinkRef });
+  const warnings = consoleLines(t, "warn");
+  await runRetroScan(box.root, {
+    observer: fakeObserver({ "chat-g": [lesson("one", "config/procedures/build-course.guide.card"), lesson("two", "_config/intake.guide.card")] }),
+    maxSessions: 20,
+    now: NOW,
+  });
+  t.check((await loadLedgerEntries(box.root)).map(({ evidence, sinkRef }) => ({ evidence, sinkRef })), [
+    { evidence: "one", sinkRef: undefined },
+    { evidence: "two", sinkRef: "_config/intake.guide.card" },
+  ]);
+  t.check(warnings(), ['retro: session chat-g: no guide card at "config/procedures/build-course.guide.card"; keeping the observation without it']);
+});

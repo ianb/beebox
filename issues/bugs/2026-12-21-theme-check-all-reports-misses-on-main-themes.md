@@ -48,3 +48,12 @@ it is fixed.
 - `focus-callouts-tab-arrows/20261222T215925Z-landed.md`
 - `code-accounting-survey/20261223T232418Z-landed.md`
 - `code-accounting-survey/20261224T024411Z-landed.md`
+
+## Checked 2026-12-26 (code only; `theme-check --all` not run)
+
+The phosphor placeholder color and the unmatched `.bbx-figure-mount select`
+rule are unchanged. The figure chips have no host rule:
+`themes/figure-controls.css` makes figure buttons and selects a white field in
+every theme, but does not list `.dapple-choice`. So white chips on a dark card
+match the buttons beside them, while on a dark-mode system the chips alone turn
+dark. A host rule in that file can fix the chips without a `dapple/` change.

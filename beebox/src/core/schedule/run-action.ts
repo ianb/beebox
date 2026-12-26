@@ -2,7 +2,7 @@
  * Run a scheduled script's action, the one path every trigger shares (`bbx
  * tick`, `bbx wakeup`'s on-wakeup pass, the web app's "run now"). A `runs:`
  * card executes its command through the shell; a `notify:` card sends its
- * notification in this process through `notifyBoxholder`, with no shell and no
+ * notification through `sender` (default this process), with no shell and no
  * agent. See plan:notifications (Track D).
  *
  * `runAndRecord` wraps a run in schedule memory (`memory.ts`) and records its
@@ -20,7 +20,7 @@ import type { ScheduleNotify } from "../../scheduled-script-fields.js";
 import { CommandError, CommandFailedError, execWithTimeout, SCRIPT_TIMEOUT, type ExecTiming } from "../../lib/exec-with-timeout.js";
 import { CHECK_SKIP_CODE } from "../procedure/shell.js";
 import { buildToolingScriptEnv } from "../script-env/core.js";
-import { notificationReached, notifyBoxholder, type NotificationInput } from "../notify-boxholder.js";
+import { inProcessSender, notificationReached, type NotificationInput, type NotifySender } from "../notify-boxholder.js";
 import { parseTarget } from "../notification/target.js";
 import { UnsendableTargetError } from "../notification/target-check.js";
 import type { Loudness } from "../notification/intent.js";
@@ -51,6 +51,8 @@ export interface RunActionArgs {
   stdio: "inherit" | "ignore";
   /** Extra environment for a command (schedule memory); unused by `notify:`. */
   env?: Record<string, string> | undefined;
+  /** Delivers a `notify:` card's notification; default this process. A wakeup child, which has no channel keys, passes the box server's. */
+  sender?: NotifySender | undefined;
 }
 
 /**
@@ -80,7 +82,7 @@ async function runScheduleAction(args: RunActionArgs): Promise<ExecTiming> {
   if (action.kind === "notify") {
     const started = performance.now();
     const intent = scheduledNotification({ notify: action.notify, parsed, scriptName });
-    const result = await notifyBoxholder(boxRoot, { intent });
+    const result = await (args.sender ?? inProcessSender(boxRoot)).send({ intent });
     if (!notificationReached(result)) {
       const detail = result.deliveries.map((d) => `${d.channel} ${d.status}${d.detail === undefined ? "" : ` (${d.detail})`}`).join(", ");
       const final = !result.deliveries.some((d) => d.status === "failed");

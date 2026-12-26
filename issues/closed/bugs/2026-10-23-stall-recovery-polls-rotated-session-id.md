@@ -32,5 +32,5 @@ Not reproduced. The fix is probably to share the watchdog's frozen ID (and
 possibly its idle threshold) with the stall check. That changes recovery
 timing, so it was not done in the sweep.
 
-Related: [new-session-dead-socket-status-never-recovers](../../bugs/2026-08-09-new-session-dead-socket-status-never-recovers.md)
+Related: [new-session-dead-socket-status-never-recovers](2026-08-09-new-session-dead-socket-status-never-recovers.md)
 is the opposite failure (no recovery).

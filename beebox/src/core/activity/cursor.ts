@@ -15,7 +15,7 @@ import * as path from "node:path";
 import { z } from "zod";
 import { writeFileAtomic } from "../../lib/atomic-write.js";
 import { getBoxTimeISO } from "../../lib/time.js";
-import { errnoCode } from "../../shared/error-guards.js";
+import { errnoCode, errorMessage } from "../../shared/error-guards.js";
 import type { ActivityLine } from "./entry.js";
 import { lastActivitySeq, readActivity, readActivityLocked, withActivityLock, withActivityLockWithin } from "./log.js";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -65,6 +65,19 @@ export async function readCursor(boxRoot: string, sessionId: string): Promise<Ac
 
 async function writeCursor(boxRoot: string, to: { sessionId: string; cursor: ActivityCursor }): Promise<void> {
   await writeFileAtomic(cursorPath(boxRoot, to.sessionId), { content: `${JSON.stringify(to.cursor)}\n` });
+}
+
+/**
+ * Remove a deleted chat's cursor, under the log's lock so a send in flight
+ * cannot recreate it. Never throws: the chat is already gone by now, and a busy
+ * lock must not report its deletion as failed. A file left behind is harmless.
+ */
+export async function removeCursor(boxRoot: string, sessionId: string): Promise<void> {
+  try {
+    await withActivityLock(boxRoot, () => fsp.rm(cursorPath(boxRoot, sessionId), { force: true }));
+  } catch (e) {
+    console.warn(`[activity] could not remove the cursor of deleted chat ${sessionId}: ${errorMessage(e)}`);
+  }
 }
 
 /** The lines that belong to a session: `chat` is its id, or `pendingChat` is one of its cursor's keys. For the trigger runner. */
