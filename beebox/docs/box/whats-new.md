@@ -5,6 +5,8 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-12-26 **Changed**: If a display the agent made for your cards breaks, the card now says what is wrong. Properties → View still offers the plain display.
+- 2026-12-26 **Agent**: When a display the agent made shows an error on your phone or computer, the agent can now look up that error. Just tell it something broke.
 - 2026-12-22 **Changed**: On a computer, when a card fills the window, new callouts lie over it instead of shrinking it. Arrows at the top right move between your open cards.
 - 2026-12-21 **Changed**: To invite someone or reset a member's password, the owner now signs in to Admin in a web browser. A paired phone can no longer do it.
 - 2026-12-21 **New**: Press the select button, then click a spot in an interactive figure. Your message carries the spot and what the figure showed, so the agent can see what you mean.
