@@ -191,6 +191,9 @@ final class SpeechDictation: ObservableObject {
     /// A detected keyword, whose tag-substituted transcript is withheld from
     /// `transcript` until the composer accepts the command.
     private var heldKeyword: SpeechKeywordResult?
+    /// What the composer keeps if the held keyword is discarded; nil keeps
+    /// the published text as it is.
+    private var heldTextWithoutCommand: String?
     private var interruptionObserver: NSObjectProtocol?
     private var tapInstalled = false
     private var holdsAudioSession = false
@@ -383,7 +386,7 @@ final class SpeechDictation: ObservableObject {
     /// from the text on screen: a partial result shows "Stop" before
     /// "microphone" arrives and completes the command.
     func discardKeywordSubstitution() {
-        if let kept = heldKeyword?.transcriptWithoutCommand {
+        if heldKeyword != nil, let kept = heldTextWithoutCommand {
             transcript = kept
             hasDictatedText = kept.isEmpty == false
         }
@@ -399,6 +402,11 @@ final class SpeechDictation: ObservableObject {
     /// Test seam: deliver a recognizer result without a live audio session, the
     /// way `start`'s recognition callbacks do. The keyword hold/commit/discard
     /// behavior is otherwise only reachable through the microphone.
+    func seedDictationForTesting(_ text: String) {
+        seedText = text
+        transcript = text
+    }
+
     func ingestRecognizedSpeechForTesting(_ spoken: String) {
         let generation = recognitionGeneration ?? UUID()
         recognitionGeneration = generation
@@ -558,6 +566,7 @@ final class SpeechDictation: ObservableObject {
                 // the composer can still refuse it. The composer commits or
                 // discards it below.
                 heldKeyword = keyword
+                heldTextWithoutCommand = textWithoutCommand(spoken)
                 hasDictatedText = transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
                 VoiceCompositionReducer.reduce(&state, .keywordDetected)
                 keywordIntent = keyword
@@ -567,6 +576,16 @@ final class SpeechDictation: ObservableObject {
         }
         transcript = currentTranscript
         hasDictatedText = transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+    }
+
+    /// The draft with the command words taken out of the spoken part only. The
+    /// seed is text the person already had: a match that needs its words
+    /// ("bus stop", then "microphone") must not delete them, so it returns nil.
+    private func textWithoutCommand(_ spoken: String) -> String? {
+        guard let kept = SpeechKeywords.detect(spoken)?.transcriptWithoutCommand else {
+            return nil
+        }
+        return [seedText, kept].filter { $0.isEmpty == false }.joined(separator: " ")
     }
 
     private func makeAnalyzerSession(

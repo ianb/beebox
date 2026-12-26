@@ -71,3 +71,8 @@ void test("a chunk inside a callout counts, so the highlight after it is not one
     ">Read this.<", "data-speech-state=\"playing\"", ">Next.<",
   ]);
 });
+
+// A self-closing tag opens no chunk, so hidden text after it is still hidden.
+void test("a self-closing speech tag does not expose the hidden text after it", async (t) => {
+  t.check(hasAssistantSpeech("<speech />{% redacted %}<speech>42</speech>{% /redacted %}"), false);
+});

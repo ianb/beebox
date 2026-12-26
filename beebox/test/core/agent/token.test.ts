@@ -104,7 +104,7 @@ void test("With auth enabled, an unauthenticated loopback POST is rejected; the 
   });
   // messageId is required since the targeted-fetch change
   // (plan:retranscription-in-chat, Track 1b) — this test only
-  // exercises the bearer wall, so any id works; no tab answers → 504.
+  // exercises the bearer wall, so any id works; no tab answers → 409.
   const audio = await ctx.request({
     method: "POST",
     url: "/api/chat/last-audio/request",
@@ -118,6 +118,6 @@ void test("With auth enabled, an unauthenticated loopback POST is rejected; the 
   }, {
     anonymous: [401, "Not authenticated"],
     withBearer: [400, "body is required"],
-    lastAudioWithBearer: [504, "no-client"],
+    lastAudioWithBearer: [409, "no-client"],
   });
 });

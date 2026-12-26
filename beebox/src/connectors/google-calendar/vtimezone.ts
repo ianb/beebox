@@ -153,12 +153,12 @@ function addObservance(
   vtimezone.addSubcomponent(part);
 }
 
-/** Generate a VTIMEZONE component for an IANA timezone name, right for the years around now. */
-export function generateVtimezone(tzid: string): ICAL.Component {
+/** Generate a VTIMEZONE component for an IANA timezone name, right for the years around `aroundYear` (default: this one). */
+export function generateVtimezone(tzid: string, aroundYear?: number): ICAL.Component {
+  const year = aroundYear ?? new Date().getUTCFullYear();
   const vtimezone = new ICAL.Component("vtimezone");
   vtimezone.updatePropertyWithValue("tzid", tzid);
 
-  const year = new Date().getUTCFullYear();
   const years = YEARS_BEFORE + YEARS_AFTER + 1;
   const firstYear = year - YEARS_BEFORE;
   const changes = offsetChanges(tzid, { firstYear, lastYear: year + YEARS_AFTER });
@@ -194,6 +194,6 @@ export function generateVtimezone(tzid: string): ICAL.Component {
  * generated .ics examples (e.g. the box calendar skill), so an agent can copy
  * a correct block for the box's own zone instead of hand-writing DST rules.
  */
-export function vtimezoneBlock(tzid: string): string {
-  return generateVtimezone(tzid).toString();
+export function vtimezoneBlock(tzid: string, year?: number): string {
+  return generateVtimezone(tzid, year).toString();
 }

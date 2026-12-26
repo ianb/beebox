@@ -381,21 +381,19 @@ done
 su - "$BOX_OWNER" -c 'umask 077; git config --global user.email beebox@box.example.com && git config --global user.name "Bee Box"'
 
 # Clone as root: su drops the forwarded SSH agent, and a new box has no key of
-# its own yet. A box this script has set up before has its own key, and its
-# origin names the ssh alias only its owner has, so the owner pulls. A box whose
-# first run stopped before that step still has the plain origin, which root
-# pulls with the forwarded agent; that names the owner's repository safe for
-# this one command.
+# its own yet. Never run git as root in a box that exists: its owner controls
+# the hooks and config git would run. The owner pulls, with the box's key. A box
+# with another origin (a first run that stopped early, or a remote its owner
+# chose) may have no key for it; it keeps the commits it has.
 if [[ -d "$BOX_PATH" ]]; then
   echo "Box already exists at $BOX_PATH, pulling latest..."
-  origin=\$(su - "$BOX_OWNER" -c "git -C '$BOX_PATH' remote get-url origin")
-  if [[ "\$origin" == "git@$SSH_ALIAS:"* ]]; then
-    if ! su - "$BOX_OWNER" -c "umask 007; git -C '$BOX_PATH' pull --ff-only"; then
+  if ! su - "$BOX_OWNER" -c "umask 007; GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND='ssh -o BatchMode=yes' git -C '$BOX_PATH' pull --ff-only"; then
+    origin=\$(su - "$BOX_OWNER" -c "git -C '$BOX_PATH' remote get-url origin" || true)
+    if [[ "\$origin" == "git@$SSH_ALIAS:"* ]]; then
       echo "The pull as $BOX_OWNER FAILED. If GitHub refused the key, register $KEY_PATH.pub as a deploy key on the repo and re-run this script."
       exit 1
     fi
-  else
-    git -c "safe.directory=$BOX_PATH" -C "$BOX_PATH" pull --ff-only
+    echo "Could not pull as $BOX_OWNER; continuing with the commits the box has."
   fi
 else
   echo "Cloning $REPO to $BOX_PATH..."

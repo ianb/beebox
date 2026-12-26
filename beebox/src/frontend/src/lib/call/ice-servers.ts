@@ -1,7 +1,7 @@
 /**
  * The ICE servers this tab's call uses. TURN credentials expire while a long
  * call goes on, and a relay refuses a new connection made with expired ones,
- * so a frame that may open a connection waits here for fresh credentials.
+ * so opening a connection waits here for fresh credentials.
  */
 
 import { trpcClient } from "../trpc/client";

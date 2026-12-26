@@ -128,8 +128,9 @@ export function useFileData(path: string, options?: { recoverMoved?: boolean }):
     retry: (count, error) => count < MAX_RETRIES && unreachableCause(error) !== null,
     retryDelay: (count) => retryDelayMs(count + 1),
   });
-  // `card.get` says where a moved card went; for a text file, ask on a 404.
-  const textMissing = fetchText && textQuery.error instanceof FileNotFoundError;
+  // `card.get` says where a moved card went; for a text file, ask on a 404. Not
+  // while a new read runs: the file may be back at this path.
+  const textMissing = fetchText && !textQuery.isFetching && textQuery.error instanceof FileNotFoundError;
   const movedQuery = trpc.files.movedTo.useQuery({ path }, { enabled: recoverMoved && textMissing });
   const textMovedTo = textMissing ? movedQuery.data?.path : undefined;
 
@@ -153,8 +154,9 @@ export function useFileData(path: string, options?: { recoverMoved?: boolean }):
       void cardQuery.refetch();
     } else if (fetchText) {
       void textQuery.refetch();
+      void utils.files.movedTo.invalidate({ path });
     }
-  }, [isCard, fetchText, cardQuery, textQuery]);
+  }, [isCard, fetchText, cardQuery, textQuery, utils, path]);
   // Per mounted FileView (one per path): a chat with many embedded files that
   // all reconnect at once coalesces, and a backgrounded tab does not fetch.
   // `fileChangeAt` compares box-relative, so a stray leading slash on this

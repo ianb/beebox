@@ -53,3 +53,12 @@ void test("a job that changed nothing is not asked to commit someone else's edit
   t.check(await ensure(box, async () => {}), []);
   t.check(git(box, "rev-parse", "HEAD"), before);
 });
+
+// `git add` fails on the old name of a staged rename: it is in neither the
+// index nor the working tree. The commit must still take both halves.
+void test("the fallback commit takes a rename the job had staged", async (t) => {
+  const box = await boxWithUnfinishedEdits();
+  t.teardown(() => box.cleanup());
+  await ensure(box, async () => { git(box, "mv", "_content/job.md", "_content/moved.md"); });
+  t.check(git(box, "show", "--name-only", "--no-renames", "--format=%s"), ["fallback", "_content/job.md", "_content/moved.md"]);
+});

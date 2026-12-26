@@ -69,8 +69,8 @@ and prints and logs that path. A failed move refuses the removal; native
 WorktreeRemove can only report it. Sweep trashes kept copies older than 14 days.
 
 A box server that outlives the router's stop recreates `<name>/test1/.beebox`
-after its clone was trashed. Sweep trashes a box dir with no worktree when it
-holds only that; it reports any other one and keeps it.
+after its clone was trashed. Sweep names each box dir with no worktree and
+deletes none.
 
 ## Sessions and generated guidance
 

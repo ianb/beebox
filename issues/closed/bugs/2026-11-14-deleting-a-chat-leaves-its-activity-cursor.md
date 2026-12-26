@@ -9,7 +9,7 @@ discovered-in: worktree-activity-triggers — reading the chat delete path while
 resolution: implemented
 ---
 
-**Closed (implemented, 2026-12-26):** Deleting a chat now removes its activity cursor file, also when a failed delete is retried. Files left by earlier deletes stay.
+**Closed (implemented, 2026-12-26):** Deleting a chat now removes its activity cursor file, also when a failed delete is retried. A busy log can still leave the file, with a warning. Files left by earlier deletes stay.
 
 The activity log keeps one cursor per chat session at
 `.beebox/activity-cursor/<session>.json` (`beebox/src/core/activity/cursor.ts`).

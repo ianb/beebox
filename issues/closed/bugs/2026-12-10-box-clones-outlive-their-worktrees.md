@@ -9,7 +9,7 @@ discovered-in: worktree-canvas-brushes — disk tidy after the dapple split
 resolution: implemented
 ---
 
-**Closed (implemented, 2026-12-26):** A box server that outlived the stop recreated `test1/.beebox` after the clone was trashed. Sweep now trashes that remnant and only reports anything larger. The original 84 directories were gone, so their cause is inferred from three later ones.
+**Closed (implemented, 2026-12-26):** A box server that outlived the stop recreated `test1/.beebox` after the clone was trashed. `bin/workstreams sweep` now names each box folder with no worktree and deletes none; the cause itself, a server that outlives its hub by minutes, remains. The original 84 directories were gone, so their cause is inferred from three later ones.
 
 On 2026-12-10, `~/src/box-worktrees/` held 84 box clones whose worktree no
 longer existed under `~/src/beebox-worktrees/` (about 1.5 GB together; no

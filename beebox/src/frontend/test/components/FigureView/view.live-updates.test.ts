@@ -16,7 +16,7 @@ import type { UseLiveRefreshOptions } from "../../../src/hooks/useLiveRefresh.js
 
 // The compiled entry, as a data: URL. FigureView appends `/figure/module.js?…`
 // to the API base; the trailing `//` makes that a comment in the module.
-const MODULE = "data:text/javascript,export default (lib, { mount, figure }) => { mount.textContent = 'bars: ' + figure.data.bars; };//";
+const MODULE = "data:text/javascript,export default (lib, { mount, figure }) => { if (figure.data.bars === 0) throw new Error('no bars'); mount.textContent = 'bars: ' + figure.data.bars; };//";
 
 void test("a figure follows edits to its card's data and to its attached files", async (t) => {
   let live: UseLiveRefreshOptions | null = null;
@@ -37,6 +37,12 @@ void test("a figure follows edits to its card's data and to its attached files",
 
   await view.rerender(figure(5));
   await shows("bars: 5");
+
+  // Data the sketch throws on shows an error; correcting the data clears it.
+  await view.rerender(figure(0));
+  await eventually(async () => { await view.act(() => {}); return view.container.textContent?.includes("no bars") === true; }, { label: "the error shows" });
+  await view.rerender(figure(7));
+  await shows("bars: 7");
 
   const reloads = (path: string): boolean | undefined => {
     const event: RealtimeEvent = { event: "file-change", data: { event: "change", path } };

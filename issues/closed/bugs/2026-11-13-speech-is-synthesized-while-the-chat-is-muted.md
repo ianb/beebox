@@ -7,7 +7,7 @@ filed-by: agent
 resolution: implemented
 ---
 
-**Closed (implemented, 2026-12-26):** Mute was fixed on 2026-12-01 (030c16165). A failure of automatic speech now clears when the next reply starts or another chat opens.
+**Closed (implemented, 2026-12-26):** Mute was fixed on 2026-12-01 (030c16165). A failure of automatic speech now clears when the next reply starts or another chat opens. If another tab sends the next message, the failure can still show until this page starts a reply.
 
 On a local test box, the chat was muted. A reply's `<speech>` chunk still showed:
 

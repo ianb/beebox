@@ -13,7 +13,7 @@ import { vtimezoneBlock } from "../../../src/connectors/google-calendar/vtimezon
 /** The UTC instant read back for `wall` (basic format) in `zone`, through that zone's block. */
 function instantOf(zone: string, wall: string): string | undefined {
   const event = icsToGoogleEvent([
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//EN", vtimezoneBlock(zone).trim(),
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//EN", vtimezoneBlock(zone, 2026).trim(),
     "BEGIN:VEVENT", "UID:a", "SUMMARY:x", `DTSTART;TZID=${zone}:${wall}`, "END:VEVENT", "END:VCALENDAR", "",
   ].join("\r\n"));
   return event?.start?.dateTime;

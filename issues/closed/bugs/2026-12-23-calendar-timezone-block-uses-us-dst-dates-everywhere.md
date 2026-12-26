@@ -9,7 +9,7 @@ discovered-in: worktree-code-accounting-survey — reading the calendar connecto
 resolution: implemented
 ---
 
-**Closed (implemented, 2026-12-26):** Each VTIMEZONE block now carries the zone's own change dates, found from the zone data. An `.ics` file already written keeps its old block until its event is next rewritten.
+**Closed (implemented, 2026-12-26):** Each VTIMEZONE block now carries the zone's own change dates, found from the zone data. An `.ics` file already written keeps its old block until its event is next rewritten. In a zone with no simple yearly rule, such as Morocco, an event more than two years old gets one fixed offset.
 
 `addDstComponents` in `beebox/src/connectors/google-calendar/ics.ts` writes the
 change dates into each `VTIMEZONE` block. For every northern zone it writes the

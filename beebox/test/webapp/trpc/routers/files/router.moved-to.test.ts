@@ -26,6 +26,20 @@ void test("a text file moved with its folder is found; a file still there is not
   t.check(await caller.movedTo({ path: "_content/inbox/Visit.attach/body.txt" }), { path: "_content/people/Visit.attach/body.txt" });
 });
 
+// A deleted file is in the trash; its page must not open the trash as if the
+// file had been filed there.
+void test("a text file moved to the trash has no new place", async (t) => {
+  const box = await makeTmpBox({ git: true });
+  t.teardown(() => box.cleanup());
+  const caller = filesRouter.createCaller(trpcContext({ boxRoot: box.root, isAuthenticatedOwner: true }));
+  await box.write("_content/inbox/Visit.attach/body.txt", "Your appointment is on Saturday at 10. Bring the insurance card.\n");
+  box.commitAll("seed");
+  await mkdir(box.path("_bookkeeping/trash"), { recursive: true });
+  await rename(box.path("_content/inbox/Visit.attach"), box.path("_bookkeeping/trash/Visit.attach"));
+  box.commitAll("trash");
+  t.check(await caller.movedTo({ path: "_content/inbox/Visit.attach/body.txt" }), null);
+});
+
 // The same namespace fence as every other file read.
 void test("a path outside the box namespace is refused", async (t) => {
   const box = await makeTmpBox({ git: true });

@@ -367,28 +367,21 @@ void test("A kept copy older than the window moves to the trash for the reaper; 
   t.check(real, `expired kept scratch: ${keepRoot}/old-20260101T000000Z\nnew-20260101T000000Z\nscratch-old-20260101T000000Z\n`);
 });
 
-// ## Sweep clears what a dying box server leaves behind
+// ## Sweep names box dirs with no worktree
 //
-// A box server that outlives the router's stop writes its log after the clone
-// was trashed, which recreates `<name>/test1/.beebox`
-// (2026-12-10-box-clones-outlive-their-worktrees). Only that remnant is trashed. A clone that still has box files is reported and kept, and
-// a box whose worktree exists is not mentioned.
-void test("Sweep clears what a dying box server leaves behind", async (t) => {
+// A box server that outlives the router's stop recreates `<name>/test1/.beebox`
+// after the clone was trashed (2026-12-10-box-clones-outlive-their-worktrees).
+// Sweep runs unattended, so it only reports.
+void test("Sweep names box dirs with no worktree and keeps them", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "workstream-box-orphans-"));
   t.teardown(async () => { await rm(root, { recursive: true, force: true }); });
   await execFileAsync("mkdir", ["-p",
-    join(root, "worktrees/current"), join(root, "boxes/current/test1/.beebox"),
-    join(root, "boxes/remnant/test1/.beebox"),
-    join(root, "boxes/clone/test1/.beebox"), join(root, "boxes/clone/test1/.git"),
+    join(root, "worktrees/current"), join(root, "boxes/current/test1/.beebox"), join(root, "boxes/remnant/test1/.beebox"),
   ]);
-  const sweep = async (flag: string) => (await execFileAsync("bash", ["-c",
-    `. "$1"; WT_ROOT="$2/worktrees"; WT_BOX_ROOT="$2/boxes"; WT_STATE_DIR="$2/state"; WT_TRASH=""; WT_LOG_FILE="$2/cleanup.log"; wt_box_orphans ${flag}`,
-    "box-orphans", teardownLib, root])).stdout;
-  const boxes = async () => (await execFileAsync("ls", [join(root, "boxes")])).stdout;
-  const report = `orphan box (manual cull only): ${join(root, "boxes/clone")}\norphan box remnant: ${join(root, "boxes/remnant")}\n`;
-
-  t.check({ out: await sweep("--dry-run"), boxes: await boxes() }, { out: report, boxes: "clone\ncurrent\nremnant\n" });
-  t.check({ out: await sweep(""), boxes: await boxes() }, { out: report, boxes: "clone\ncurrent\n" });
+  const { stdout } = await execFileAsync("bash", ["-c",
+    '. "$1"; WT_ROOT="$2/worktrees"; WT_BOX_ROOT="$2/boxes"; wt_box_orphans', "box-orphans", teardownLib, root]);
+  const boxes = (await execFileAsync("ls", [join(root, "boxes")])).stdout;
+  t.check({ stdout, boxes }, { stdout: `orphan box (manual cull only): ${join(root, "boxes/remnant")}\n`, boxes: "current\nremnant\n" });
 });
 
 // ## Sweep refuses an argument it does not know

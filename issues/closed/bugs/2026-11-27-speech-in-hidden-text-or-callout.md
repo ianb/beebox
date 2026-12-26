@@ -9,7 +9,7 @@ discovered-in: chat-persona workstream — cross-model review of the persona blo
 resolution: implemented
 ---
 
-**Closed (implemented, 2026-12-26):** A speech chunk inside hidden text now stays hidden and is not spoken, also while the reply streams. A chunk inside a callout is counted, so the highlight lands on the right chunk, and its raw tags no longer show.
+**Closed (implemented, 2026-12-26):** A speech chunk inside hidden text now stays hidden and is not spoken, also while the reply streams. A chunk inside a callout is counted, so the highlight lands on the right chunk, and its raw tags no longer show. A whole callout inside hidden text is a separate bug: [2026-12-26-callout-inside-hidden-text-shows](../../bugs/2026-12-26-callout-inside-hidden-text-shows.md).
 
 Two gaps in how the chat frontend places `<speech>` chunks in an assistant
 reply. Both were found by reading the code and by a reviewer's headless render;

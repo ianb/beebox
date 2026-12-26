@@ -9,6 +9,7 @@
 
 import { getFileKind } from "./kind.js";
 import { resolveCardPath } from "../../card-path.js";
+import { isTrashedCard } from "../../../../lib/paths/core.js";
 import { resolveMovedCardPath } from "../../../../core/moved-card-forwarding.js";
 import { z } from "zod";
 import * as fs from "node:fs/promises";
@@ -82,12 +83,13 @@ export const filesRouter = router({
   /**
    * Where a missing file went, from Git, or null. `card.get` answers this for a
    * card; a text file is read over `/api/files/*`, so its view asks here on a
-   * 404. The Git work runs only for a file that is not there.
+   * 404. The Git work runs only for a file that is not there. A move to the
+   * trash is a deletion, not a new place, so it answers null.
    */
   movedTo: publicProcedure.input(z.object({ path: z.string().min(1) })).query(async ({ ctx, input }) => {
     const { relPath } = await resolveCardPath({ boxRoot: ctx.boxRoot, inputPath: input.path, mode: "read" });
     const moved = await resolveMovedCardPath({ boxRoot: ctx.boxRoot, missingPath: relPath });
-    return moved.kind === "moved" ? { path: moved.path } : null;
+    return moved.kind === "moved" && !isTrashedCard(moved.path) ? { path: moved.path } : null;
   }),
   summarize: publicProcedure
     .input(z.object({ paths: z.array(z.string().min(1)).max(200) }))

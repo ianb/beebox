@@ -1016,11 +1016,7 @@ case "$cmd" in
     done
 
     # Box dirs left with no worktree (bin/lib/worktree-teardown.sh).
-    if [ "$dry_run" = true ]; then
-      wt_box_orphans --dry-run
-    else
-      wt_box_orphans
-    fi
+    wt_box_orphans
 
     # Private-issues orphan pass, UNCONDITIONALLY every sweep (hook logs are
     # best-effort, so this is the mechanism that guarantees an orphaned

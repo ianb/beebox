@@ -24,6 +24,8 @@
  * need one.
  */
 
+import { existsSync } from "node:fs";
+import * as path from "node:path";
 import { CleanOptions } from "simple-git";
 
 import {
@@ -259,6 +261,17 @@ async function stagedPaths(boxRoot: string, paths: string[]): Promise<string[]> 
 }
 
 /**
+ * `paths` without the deletions already staged (`git rm`, the old name of a
+ * `git mv`): they are in neither the index nor the working tree, and `git add`
+ * fails on such a path.
+ */
+async function stageable(boxRoot: string, paths: string[]): Promise<string[]> {
+  const output = await boxGit(boxRoot).raw(["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=D", "--relative", "-z", "--", ...literalPathspecs(paths)]);
+  const deleted = new Set(output.split("\0"));
+  return paths.filter((file) => !deleted.has(file) || existsSync(path.join(boxRoot, file)));
+}
+
+/**
  * Check whether any of the given paths have tracked or untracked changes.
  *
  * @param boxRoot - Repository root
@@ -383,7 +396,7 @@ export async function stageAndCommitPaths(
     // empty path list also lands here — nothing to stage or commit).
     const changed = await changedFiles(boxRoot, paths);
     if (changed.length === 0) return null;
-    await stageFiles(boxRoot, changed);
+    await stageFiles(boxRoot, await stageable(boxRoot, changed));
     if (options.excludeOversized === true) await unstageOversizedBlobs(boxRoot, changed);
     const staged = await stagedPaths(boxRoot, changed);
     if (staged.length === 0) return null;

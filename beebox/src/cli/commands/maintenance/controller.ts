@@ -188,16 +188,18 @@ const HUB_RETRY_MS = 1000;
 /** What is left of {@link HUB_RESTART_WAIT_MS}, shared by the boxes so a dead hub costs it once. */
 interface HubWait { remainingMs: number }
 
-/** Fetch, and try again while the hub cannot be reached. An answer of any status, or a timeout, is final. */
-async function fetchFromHub(url: URL, opts: { key: string; wait: HubWait }): Promise<Response> {
+/** Ask the hub, and try again while the connection is refused or drops. A whole answer of any status, or a timeout, is final. */
+async function askHub(url: URL, opts: { key: string; wait: HubWait }): Promise<{ ok: boolean; body: unknown }> {
   for (;;) {
+    const startedMs = performance.now();
     try {
-      return await fetch(url, { headers: { authorization: `Bearer ${opts.key}` }, signal: AbortSignal.timeout(45000) });
+      const response = await fetch(url, { headers: { authorization: `Bearer ${opts.key}` }, signal: AbortSignal.timeout(45000) });
+      return { ok: response.ok, body: await response.json() };
     } catch (error) {
-      // fetch reports a refused or dropped connection as a TypeError, and the timeout as a DOMException.
+      // fetch reports a refused or dropped connection as a TypeError, bad JSON as a SyntaxError, and the timeout as a DOMException.
       if (!(error instanceof TypeError) || opts.wait.remainingMs <= 0) throw error;
-      opts.wait.remainingMs -= HUB_RETRY_MS;
       await sleep(HUB_RETRY_MS);
+      opts.wait.remainingMs -= performance.now() - startedMs;
     }
   }
 }
@@ -215,9 +217,9 @@ async function verifyHubBox(root: string, hub: { origin: string; hubConfig: stri
     invariant(slug, `No hub entry for maintenance box ${root}`);
     const url = new URL("/healthz/canary", hub.origin);
     url.searchParams.set("box", slug);
-    const response = await fetchFromHub(url, { key, wait: hub.wait });
-    const result = z.object({ status: z.literal("ok"), slug: z.string() }).safeParse(await response.json());
-    return response.ok && result.success && result.data.slug === slug;
+    const answer = await askHub(url, { key, wait: hub.wait });
+    const result = z.object({ status: z.literal("ok"), slug: z.string() }).safeParse(answer.body);
+    return answer.ok && result.success && result.data.slug === slug;
   } catch (error) {
     console.error(`Box verification failed for ${root}: ${errorMessage(error)}`);
     return false;

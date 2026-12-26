@@ -111,9 +111,12 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
     });
   }, [apiBase, entryPath, loads]);
 
+  // The factory reads the card's fields once, at mount, so an edit to them
+  // (`data`, any `meta`) loads again. That also clears an error the old fields caused.
+  const fieldsKey = JSON.stringify(frontmatter);
   useEffect(() => {
     void loadModule();
-  }, [loadModule]);
+  }, [loadModule, fieldsKey]);
 
   // Live reload: recompile when the entry source changes on disk, or on a
   // reconnect; for a dapple figure, also when its manifest does. The entry can
@@ -136,7 +139,7 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
     name, embed, host,
   }), [data.path, name, embed, host]);
   // Built inline (not memoized): FigureMount reads it via a ref and remounts on
-  // `mountKey`, so a fresh object identity each render is harmless — and it
+  // `paramsKey`, so a fresh object identity each render is harmless — and it
   // avoids a stale-deps disable.
   const figure: FigureContext = {
     params: figureParams,
@@ -144,10 +147,6 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
     meta: frontmatter,
     file: figureFileHelpers(fileHelpers),
   };
-
-  // The factory reads `figure` once, at mount: an edit to the card's own
-  // fields (`data`, any `meta`) must remount it, as a param change does.
-  const mountKey = `${paramsKey}\n${JSON.stringify(frontmatter)}`;
 
   const sketch = mod?.default;
   let slot: ReactNode;
@@ -162,7 +161,7 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
   } else {
     slot = (
       <ViewErrorBoundary onRetry={() => void loadModule()}>
-        <FigureMount key={mountKey} runtime={runtime} sketch={sketch} figure={figure} onError={onFigureError} declaredParams={declared}
+        <FigureMount key={paramsKey} runtime={runtime} sketch={sketch} figure={figure} onError={onFigureError} declaredParams={declared}
           report={report} module={mod} identity={identity} {...(mod.bbxFigureManifest === undefined ? {} : { manifest: mod.bbxFigureManifest })} />
       </ViewErrorBoundary>
     );

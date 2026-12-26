@@ -226,6 +226,26 @@ final class SpeechKeywordsTests: XCTestCase {
         }
     }
 
+    /// "bus stop" was already in the composer; dictating "microphone" completes
+    /// "stop microphone" across the two. The typed words must stay.
+    @MainActor
+    func testDiscardedKeywordNeverDeletesTextThePersonAlreadyHad() throws {
+        let cases: [(seed: String, spoken: String, kept: String)] = [
+            ("Meet at the bus stop", "microphone", "Meet at the bus stop"),
+            ("Buy milk", "and eggs stop microphone", "Buy milk and eggs"),
+        ]
+        for testCase in cases {
+            let dictation = SpeechDictation()
+            dictation.seedDictationForTesting(testCase.seed)
+            dictation.ingestRecognizedSpeechForTesting(testCase.spoken)
+            XCTAssertEqual(try XCTUnwrap(dictation.keywordIntent).action, .micOff)
+
+            dictation.discardKeywordSubstitution()
+
+            XCTAssertEqual(dictation.transcript, testCase.kept)
+        }
+    }
+
     /// With detection off, "send message" is words to keep, not a command.
     @MainActor
     func testKeywordsOffKeepsSpokenCommandWordsAsTranscript() {

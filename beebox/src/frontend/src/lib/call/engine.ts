@@ -11,7 +11,7 @@ import { invariant } from "@shared/invariant";
 import { trpcClient } from "../trpc/client";
 import { toastError } from "../../components/ui/toast-store";
 import { onPageExit } from "./page-exit";
-import { errorText, leaveMembership, openMic } from "./membership";
+import { errorText, leaveMembership, openCamera, openMic, signalPeer } from "./membership";
 import { startCallRecording, type CallRecording } from "./recording";
 import { reportCallActive } from "./native-call-state";
 import { callReducer, clockOffset, IDLE, type CallEvent, type CallUiState, type InCall, type PresenceCall } from "../call-state";
@@ -116,10 +116,10 @@ class CallEngine {
     this.unlistenPage = onPageExit(() => this.leave());
     const sub = trpcClient.chatCall.join.subscribe({ sessionId, callId }, {
       // The wire marks an `unknown` field optional; a signal's data is always sent.
-      onData: (frame) => this.ice.whenFresh(() => {
+      onData: (frame) => {
         if (this.sub === sub) this.onFrame(frame.t === "signal" ? { ...frame, data: frame.data } : frame);
         else if (frame.t === "joined") this.leaveOrphan({ sub, sessionId, frame });
-      }),
+      },
       onError: (err: { message: string }) => {
         if (this.sub !== sub) return;
         console.warn(`[call] call subscription failed: ${err.message}`);
@@ -169,12 +169,28 @@ class CallEngine {
     if (frame.t === "state" && call.selfPeerId !== null) {
       const { connect, close } = memberChanges({ members: frame.members, self: call.selfPeerId, open: new Set(this.links.keys()) });
       this.closeLinks(close);
-      for (const peerId of connect) this.openLink(peerId, true);
+      if (connect.length > 0) this.whenLinkable(call.selfPeerId, () => {
+        for (const peerId of connect) if (this.isMember(peerId) && !this.links.has(peerId)) this.openLink(peerId, true);
+      });
     }
-    if (frame.t === "signal" && call.members.some((m) => m.peerId === frame.from)) {
-      const link = this.links.get(frame.from) ?? this.openLink(frame.from, false);
-      void link.receive(frame.data);
-    }
+    if (frame.t === "signal") this.whenLinkable(call.selfPeerId, () => {
+      if (this.isMember(frame.from)) void (this.links.get(frame.from) ?? this.openLink(frame.from, false)).receive(frame.data);
+    });
+  }
+
+  /**
+   * Run `handle` once the relay credentials are fresh, in order, if this tab is
+   * still the member it was. Only opening a connection waits: who is on the
+   * call, the recording and the call's end apply at once.
+   */
+  private whenLinkable(self: string | null, handle: () => void): void {
+    this.ice.whenFresh(() => {
+      if (self !== null && this.inCall()?.selfPeerId === self) handle();
+    });
+  }
+
+  private isMember(peerId: string): boolean {
+    return this.inCall()?.members.some((m) => m.peerId === peerId) === true;
   }
 
   private openLink(other: string, initiate: boolean): PeerLink {
@@ -207,11 +223,7 @@ class CallEngine {
   private async sendSignal(to: string, data: SignalData): Promise<void> {
     const call = this.inCall();
     if (call?.callId == null || call.selfPeerId === null) return;
-    try {
-      await trpcClient.chatCall.signal.mutate({ sessionId: call.sessionId, callId: call.callId, peerId: call.selfPeerId, to, data });
-    } catch (e) {
-      console.warn(`[call] signal to ${to} failed: ${errorText(e)}`);
-    }
+    await signalPeer({ sessionId: call.sessionId, callId: call.callId, peerId: call.selfPeerId, to, data });
   }
 
   private watchMic(track: MediaStreamTrack): void {
@@ -261,13 +273,8 @@ class CallEngine {
       this.dispatch({ type: "camera", camera: "off" });
       return;
     }
-    let track: MediaStreamTrack | undefined;
-    try {
-      track = (await navigator.mediaDevices.getUserMedia({ video: true })).getVideoTracks()[0];
-    } catch (e) {
-      console.warn(`[call] camera unavailable: ${errorText(e)}`);
-    }
-    if (track === undefined || this.inCall() === null) {
+    const track = await openCamera();
+    if (track === null || this.inCall() === null) {
       track?.stop();
       this.dispatch({ type: "camera", camera: "denied" });
       return;

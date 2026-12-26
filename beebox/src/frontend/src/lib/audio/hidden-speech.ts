@@ -8,6 +8,7 @@
 const TAG = /<\/?speech(?=[\s>])[^>]*>?|{%\s*\/?\s*redacted\s*%}/gi;
 /** A close tag or marker has its slash before the name. */
 const CLOSES = /^[^a-z]*\//i;
+const SELF_CLOSES = /\/\s*>$/;
 
 /**
  * The text with every speech tag inside a hidden span blanked by spaces of the
@@ -25,7 +26,7 @@ export function maskHiddenSpeech(text: string): string {
       return tag;
     }
     if (hiddenDepth > 0) return " ".repeat(tag.length);
-    inSpeech = !closes;
+    inSpeech = !closes && !SELF_CLOSES.test(tag);
     return tag;
   });
 }
