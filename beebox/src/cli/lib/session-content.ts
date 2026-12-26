@@ -46,9 +46,7 @@ export interface SessionContentBlock {
 }
 
 /** Per-tool input summarizers, keyed on the shared tool vocabulary. */
-const TOOL_INPUT_SUMMARIZERS: Partial<
-  Record<KnownToolName, (input: Record<string, unknown>) => string>
-> = {
+const TOOL_INPUT_SUMMARIZERS: Record<KnownToolName, (input: Record<string, unknown>) => string> = {
   Read: (input) => String(input.file_path || ""),
   Edit: (input) => String(input.file_path || ""),
   Write: (input) => `${input.file_path} (${String(input.content || "").length} chars)`,
@@ -57,6 +55,8 @@ const TOOL_INPUT_SUMMARIZERS: Partial<
   Grep: (input) => `${input.pattern} in ${input.path || "."}`,
   TodoWrite: () => "update todos",
   Task: (input) => String(input.description || input.prompt || "").substring(0, 120),
+  // A Codex sub-agent call can carry only an `action` (`codex-tool-activity.ts`).
+  Agent: (input) => String(input.description || input.prompt || input.action || "").substring(0, 120),
   WebSearch: (input) => String(input.query || ""),
   WebFetch: (input) => String(input.url || ""),
 };
@@ -68,10 +68,7 @@ export function summarizeToolInput(
   toolName: string,
   input: Record<string, unknown>
 ): string {
-  if (isKnownTool(toolName)) {
-    const summarize = TOOL_INPUT_SUMMARIZERS[toolName];
-    if (summarize) return summarize(input);
-  }
+  if (isKnownTool(toolName)) return TOOL_INPUT_SUMMARIZERS[toolName](input);
   return JSON.stringify(input).substring(0, 150);
 }
 
