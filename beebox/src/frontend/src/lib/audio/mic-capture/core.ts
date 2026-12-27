@@ -122,7 +122,12 @@ export class MicCapture {
    */
   async start() {
     this.stream = this.borrowed ?? (await getMicStream());
-    if (this.stopped) return;
+    if (this.stopped) {
+      // Permission came after the caller gave up. stopCapture() had no stream
+      // to stop then, and the caller has let go of this capture.
+      this.stopTracks();
+      return;
+    }
 
     this.audioContext = new AudioContext();
     // Imported HERE, not at module scope. A static `?url` import is a
