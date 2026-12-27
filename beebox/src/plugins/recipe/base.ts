@@ -92,7 +92,9 @@ Markdoc-annotated markdown. Vocabulary:
 - \`{% ingredient amount="2" unit="cups" id="flour" %}all-purpose
   flour{% /ingredient %}\` — inline (within a step's prose) or block
   (typically inside a list item). The view shows the amount, the unit, then
-  the text, and scales the amount; do not repeat the amount in the text.
+  the text, and scales the amount; do not repeat the amount in the text. It
+  adds common US packages by itself, "8 Tbsp (1 stick)" for butter; do not
+  write them in.
   Words that tell it apart go inside the tag, because the table shows only the
   tag: \`amount="4" id="whites"\`, then "egg whites".
   - \`amount\` takes \`2\`, \`1/4\`, \`1 1/2\`, \`1½\` or a range \`2-3\`. Write

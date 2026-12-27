@@ -208,7 +208,7 @@ table; the arrow is drawn as a line, not a background, so it prints.
 
 ### Track 3. Package equivalents
 
-**List** (`packages.ts`), US only:
+**List** (`view/packages.tsx`), US only:
 
 | Ingredient | Package | Weight | Volume | Shown in |
 |---|---|---|---|---|
@@ -274,7 +274,7 @@ None.
 | A file from before the change, or written by the agent, shows done boxes over unchecked rows | `cooking.test.ts` | A row without a value follows its operation | Clear |
 | A run leaves a hole or overlap in the grid | `operations.test.ts`, corpus | Layout | Clear |
 | An operation in a run is dropped, reversed, or takes in a later join | `operations.test.ts` on the shape above with a later join; corpus: every operation once | Layout | Would be silent |
-| A wrong package equivalence | `packages.test.ts`, by name and amount | Known words only | Silent, so the test names the near misses |
+| A wrong package equivalence | `view/packages.test.ts`, by name and amount | Known words only | Silent, so the test names the near misses |
 | Text on the arrow edge at small sizes | Looked at in the browser | Padding | Clear |
 
 ## Agent-flow / user-flow edge cases

@@ -194,6 +194,28 @@ void test("A card with operations offers the table, and layout=table opens it", 
   ]);
 });
 
+// ## A package follows the amount, in the list, in a step and in the table
+//
+// Inside a step the words have been redrawn for fractions by the time the tag
+// renders, so this also covers reading them back.
+void test("Eight tablespoons of butter are a stick wherever the amount shows", async (t) => {
+  const box = await makeTmpBox({ deps: true, git: true });
+  await activateRecipe(box);
+  const path = "_content/recipes/Toast.recipe.card";
+  await box.write(path, `---
+title: Toast
+---
+- {% ingredient amount="8" unit="tablespoons" id="butter" %}unsalted butter, melted{% /ingredient %}
+
+{% step %}{% op do="brush" with=["butter", {text: "bread"}] %}Brush with {% ingredient amount="1/4" unit="cup" %}butter{% /ingredient %}.{% /op %}{% /step %}
+`);
+  const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<span aria-hidden="true">.*?<\/span><\/span>/g, "").replace(/<[^>]+>/g, "");
+  const steps = words(await renderRecipe(box, { path }));
+  t.check(steps, any(String).includes("8 Tbsp (1 stick) unsalted butter, melted"));
+  t.check(steps, any(String).includes("1/4 cup (1/2 stick) butter"));
+  t.check(words(await renderRecipe(box, { path, layout: "table" })), any(String).includes("8 Tbsp (1 stick) unsalted butter, melted"));
+});
+
 // ## A run is a list of buttons, each with its own state
 void test("A run's operations are separate buttons, in order", async (t) => {
   const box = await makeTmpBox({ deps: true, git: true });

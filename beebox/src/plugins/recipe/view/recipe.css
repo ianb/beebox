@@ -7,6 +7,7 @@
 
 .bbx-recipe-amount { font-weight: 600; }
 .bbx-recipe-aside { font-size: 0.8em; font-weight: 400; opacity: 0.75; }
+.bbx-recipe-package { white-space: nowrap; }
 .bbx-recipe-note { font-style: italic; opacity: 0.85; }
 
 /* A fraction: both numbers near full size, one raised and one lowered. The gap

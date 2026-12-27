@@ -8,6 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObjec
 import type { Ingredient, OperationInput, RecipeModel } from "../body-model.js";
 import type { IngredientRow, OperationStatus } from "../cooking.js";
 import { layoutTable, type Cell, type RunOperation } from "../operations.js";
+import { PackageNote } from "./packages.js";
 import { Amount, FractionText, PlainText, RestatedNote } from "./text.js";
 
 /** Measures before paint in a browser; `bbx view check` renders without one, where a layout effect warns. */
@@ -106,7 +107,7 @@ function IngredientLine({ ingredient, scale }: { ingredient: Ingredient; scale: 
   return (
     <>
       <Amount amount={ingredient.amount} unit={ingredient.unit} scale={scale} isLoose={ingredient.loose} />
-      {ingredient.amount === "" ? null : " "}<FractionText text={ingredient.name} /><RestatedNote text={ingredient.name} scale={scale} />
+      {ingredient.amount === "" ? null : " "}<PackageNote name={ingredient.name} amount={ingredient.amount} unit={ingredient.unit} scale={scale} /><FractionText text={ingredient.name} /><RestatedNote text={ingredient.name} scale={scale} />
     </>
   );
 }
@@ -115,7 +116,7 @@ function InputText({ input, model, scale }: { input: OperationInput; model: Reci
   const unit = input.unit ?? "";
   if (input.kind === "text") {
     if (input.amount === undefined) return <PlainText text={input.text} scale={scale} />;
-    return <><Amount amount={input.amount} unit={unit} scale={scale} isLoose={false} /> <FractionText text={input.text} /></>;
+    return <><Amount amount={input.amount} unit={unit} scale={scale} isLoose={false} /> <PackageNote name={input.text} amount={input.amount} unit={unit} scale={scale} /><FractionText text={input.text} /></>;
   }
   const ingredient = model.ingredients.find((i) => i.id === input.id);
   const note = input.note === undefined ? null : <span className="bbx-recipe-note"> ({input.note})</span>;

@@ -33,10 +33,11 @@ export function legible(children: ReactNode): ReactNode {
   });
 }
 
-/** The words in `children`. */
+/** The words in `children`, with those `legible` has drawn already. */
 export function wordsOf(children: ReactNode): string {
   return Children.toArray(children).map((child) => {
     if (typeof child === "string") return child;
+    if (isValidElement<{ text: string }>(child) && child.type === FractionText) return child.props.text;
     return isValidElement<{ children?: ReactNode }>(child) ? wordsOf(child.props.children) : "";
   }).join("");
 }

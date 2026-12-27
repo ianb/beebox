@@ -86,6 +86,8 @@ section is what loads.
 - A scaled amount goes to the nearest kitchen measure, with the exact amount
   beside it when that is more than 2% off. `round="loose"` on an ingredient
   lets it go to the simplest measure within 15%.
+- An amount that is a common US package says so, "8 Tbsp (1 stick)": butter, dry
+  yeast, cream cheese and sweetened condensed milk. The list is `view/packages.tsx`.
 - Progress is `_tmp/cooking/<card path without its first underscore>.json`:
   `{at, done, ingredients, scale, by}`. A file whose `at` is over 24 hours old is ignored.
   A box that draws its own recipe view can read and write the same file.
