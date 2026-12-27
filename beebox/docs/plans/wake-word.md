@@ -394,6 +394,13 @@ microphone and lock leaks; no listening without Web Locks; the line tells when
 the box speaks. Accepted: Chrome's on-device recognizer does not hear the
 pre-roll, so one short word said in it and nothing after is discarded.
 
+A second round on the fixes found four more, all fixed: a permission question
+after the option was turned off; speech that begins while a wake is checked; a
+parked send that took the microphone back from another tab; the speaking lock
+held with the option off. Accepted: after a hold the no-words limit can run up
+to ten more seconds; on a device that scores more than half a second late,
+speech in another tab can still wake it.
+
 ## Rollout shape
 
 No data changes. With no model files in a build, the line says "Wake word is not

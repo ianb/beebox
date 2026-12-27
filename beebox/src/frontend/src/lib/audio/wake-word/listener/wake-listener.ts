@@ -300,9 +300,10 @@ export class WakeListener {
 
   private async wake({ step, score }: { step: number; score: number }): Promise<void> {
     this.forget();
-    const heard = this.session;
+    const { epoch } = this;
     if (await boxIsSpeaking()) return;
-    if (heard === null || this.session !== heard || this.handover !== null) return;
+    // Speech began, or the session ended, while we asked: both start a new epoch.
+    if (this.epoch !== epoch || this.session === null || this.handover !== null) return;
     this.handover = setTimeout(() => {
       this.endHandover();
       this.update();

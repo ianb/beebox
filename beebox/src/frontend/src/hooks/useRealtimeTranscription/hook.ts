@@ -380,6 +380,8 @@ export function useRealtimeTranscription(
   useEffect(() => {
     if (!active) return;
     return claimMicAcrossTabs(() => {
+      // A parked send still goes, but must not take the microphone back.
+      if (pendingSendRef.current !== null) pendingSendRef.current = { ...pendingSendRef.current, closeMic: true };
       optionsRef.current.onAutoClose?.();
       send(segmentCapturing(stateRef.current) ? { type: "STOP" } : { type: "CANCEL" });
     });

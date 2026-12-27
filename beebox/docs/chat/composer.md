@@ -371,8 +371,8 @@ the detector and the `WakeListener` that owns the microphone and the worker.
   That start takes the audio since just before the phrase ended, so nothing said
   during the change is lost.
 - **The box's own voice.** The listener ignores audio while the speech client
-  plays, and for a moment after. Speech in another tab holds the shared Web Lock
-  `bbx-speaking`; a wake heard while any tab holds it is dropped.
+  plays, and for a moment after. While the option is on, speech in another tab
+  holds the shared Web Lock `bbx-speaking`; a wake heard while any tab holds it is dropped.
 - **When it does not listen.** While Capture covers the chat, during a call, and
   with no agent connected: dictation would start where nobody sees it.
 - **No words.** A segment a wake started closes after 10 seconds without words

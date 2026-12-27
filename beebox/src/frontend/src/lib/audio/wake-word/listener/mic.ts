@@ -25,9 +25,12 @@ interface WakeMicOptions {
 
 /** Null when `signal` aborted first; rejects as `getUserMedia` does. */
 export async function openWakeMic({ signal, onStep, onRunningChange, onLost }: WakeMicOptions): Promise<WakeMic | null> {
+  const aborted = () => signal.aborted; // read again after each wait
+  // Turned off, or the model failed, while it loaded: do not even ask.
+  if (aborted()) return null;
   const stream = await getMicStream();
   const stopTracks = () => { for (const track of stream.getTracks()) track.stop(); };
-  if (signal.aborted) {
+  if (aborted()) {
     stopTracks();
     return null;
   }

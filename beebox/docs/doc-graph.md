@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-27T01:30:14Z
+Generated: 2026-12-27T01:41:43Z
 Total documents: 796
 
 ## Issues
@@ -139,7 +139,7 @@ These documents are not referenced by any other document.
 - **docs/plans/scan-guide-card.review.md** — "Plan Engineering Review — scan-guide-card (codex cross-model, 2026-08-01)" (105 lines) · plan review
 - **docs/plans/scan-retry-and-document-route.md** — "Bound the promote retry, and stop routing documents into the photo flow" (434 lines) · proposal · partial
 - **docs/plans/scan-vision-claude.review.md** — "Plan Engineering Review — scan-vision-claude" (142 lines) · plan review
-- **docs/plans/wake-word.md** — "Wake word: start dictation by saying a phrase" (401 lines) · proposal · active
+- **docs/plans/wake-word.md** — "Wake word: start dictation by saying a phrase" (408 lines) · proposal · active
 - **docs/plans/webpage-capture-tools.md** — "bbx webpage save: make a webpage card from a URL or from the box browser" (249 lines) · proposal · partial
 - **docs/plans/workspace-pane-controls.review.md** — "Plan Engineering Review — workspace pane controls" (235 lines) · plan review
 - **docs/reports/2026-06-26-user-story-excerpts.md** — "User-story excerpts, 2026-06-26" (8 lines) · dated report
@@ -12204,7 +12204,7 @@ References:
 
 #### docs/plans/wake-word.md **[ORPHAN]**
 
-Title: "Wake word: start dictation by saying a phrase" | 401 lines | proposal | active
+Title: "Wake word: start dictation by saying a phrase" | 408 lines | proposal | active
 
 References:
 - → docs/client-debug-log.md (mention)

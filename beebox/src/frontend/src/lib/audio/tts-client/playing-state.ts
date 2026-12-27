@@ -1,6 +1,7 @@
+import { wakeWord } from "../../device-settings";
 import { holdSpeakingLock } from "../speaking-lock";
 
-/** Whether the speech client is speaking, for this tab's listeners and, by a lock, for other tabs. */
+/** Whether the speech client is speaking, for this tab's listeners and, by a lock while a wake word is on for this browser, for other tabs. */
 export class PlayingState {
   value = false;
   private releaseLock: () => void = () => {};
@@ -10,7 +11,7 @@ export class PlayingState {
     if (this.value === value) return;
     this.value = value;
     this.releaseLock();
-    this.releaseLock = value ? holdSpeakingLock() : () => {};
+    this.releaseLock = value && wakeWord.get() !== "off" ? holdSpeakingLock() : () => {};
     for (const listener of this.listeners) listener(value);
   }
 
