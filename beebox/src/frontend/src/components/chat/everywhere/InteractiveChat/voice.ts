@@ -178,6 +178,8 @@ export function useChatVoice(opts: {
           }).catch((error: unknown) => toastError("Voice message kept for recovery", { cause: error }));
           break;
         case "cancel":
+          // As the discard button does: otherwise a later reply reopens the mic.
+          composerSend({ type: "STOP_DICTATION" });
           transcription.cancel();
           // "Cancel the message" discards the whole in-progress message, not
           // just the live segment: prior utterances may already sit in the
@@ -203,7 +205,8 @@ export function useChatVoice(opts: {
           break;
       }
     },
-    // End the voice turn, so a reply arriving later does not reopen the mic.
+    // End the voice turn, so a reply arriving later does not reopen the mic
+    // (nor carry on a turn that a wake phrase began).
     onAutoClose: () => composerSend({ type: "STOP_DICTATION" }),
     onUnconsumedTranscript: (text) => {
       // Recording ended without a send or a manual stop (mic taken away past

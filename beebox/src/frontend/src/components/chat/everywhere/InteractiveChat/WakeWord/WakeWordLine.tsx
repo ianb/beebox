@@ -4,11 +4,13 @@
  * it runs the listener. `view.tsx` loads it only when the setting is on.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useAgentReadiness } from "../../../../../hooks/useAgentReadiness";
 import { getTTSClient } from "../../../../../lib/audio/tts-client/client";
 import { WakeListener, type WakeStatus } from "../../../../../lib/audio/wake-word/listener/wake-listener";
 import { WAKE_PHRASES, type WakePhrase } from "../../../../../lib/audio/wake-word/phrases";
 import type { Wake } from "../../../../../lib/audio/wake-word/wake";
+import { callEngine } from "../../../../../lib/call/engine";
 import { trpcClient } from "../../../../../lib/trpc/client";
 import { InlineAction } from "../../../../ui/InlineAction";
 
@@ -16,6 +18,8 @@ export interface WakeWordLineProps {
   phrase: WakePhrase;
   /** The composer's own microphone is in use, or about to be. */
   dictating: boolean;
+  /** Something covers the chat, so dictation started here would not be seen. */
+  covered: boolean;
   onWake: (wake: Wake) => void;
 }
 
@@ -23,8 +27,9 @@ function statusText(status: Exclude<WakeStatus, "idle">, label: string): string 
   switch (status) {
     case "loading": return "Wake word is loading…";
     case "listening": return `Mic on. Say “${label}”. Audio stays on this device until then.`;
+    case "box-speaking": return "Mic on. The wake word waits while the box speaks.";
     case "another-tab": return "Another tab has the microphone. The wake word waits.";
-    case "needs-touch": return "Tap anywhere to turn the wake word on.";
+    case "needs-touch": return "Mic on, but this browser needs a tap before the wake word works.";
     case "denied": return "Wake word is off: this browser blocks the microphone.";
     case "no-microphone": return "Wake word is off: no microphone found.";
     case "failed": return "Wake word is not working.";
@@ -39,7 +44,15 @@ function logWake(phrase: string, score: number): void {
     .catch((e: unknown) => { console.warn("[wake-word] could not log the wake:", e); });
 }
 
-export function WakeWordLine({ phrase, dictating, onWake }: WakeWordLineProps) {
+/** Whether a phrase could start dictation that the person sees: not in a call, and with an agent to talk to. */
+function useChatReady(): boolean {
+  const { ui } = useSyncExternalStore(callEngine.subscribe, callEngine.getSnapshot);
+  const readiness = useAgentReadiness();
+  return ui.phase !== "joining" && ui.phase !== "in-call" && readiness.data?.anyReady !== false;
+}
+
+export function WakeWordLine({ phrase, dictating, covered, onWake }: WakeWordLineProps) {
+  const ready = useChatReady() && !covered;
   const [status, setStatus] = useState<WakeStatus>("idle");
   const [visible, setVisible] = useState(() => document.visibilityState === "visible");
   const listenerRef = useRef<WakeListener | null>(null);
@@ -86,8 +99,8 @@ export function WakeWordLine({ phrase, dictating, onWake }: WakeWordLineProps) {
   }, []);
 
   useEffect(() => {
-    listenerRef.current?.setWanted(visible && !dictating);
-  }, [phrase, visible, dictating]);
+    listenerRef.current?.setWanted(visible && ready && !dictating);
+  }, [phrase, visible, ready, dictating]);
 
   if (status === "idle") return null;
   const canRetry = status === "failed" || status === "too-slow" || status === "denied";

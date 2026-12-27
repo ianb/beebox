@@ -187,11 +187,19 @@ export function isNewLiveText(
 export const WAKE_CLOSE = {
   discard: { guard: "wakeUnanswered", target: "cancelling", actions: ["logWakeUnanswered", "emitMicAutoClosed", "playMicOffSound"] },
   keep: { guard: "wakeUnanswered", target: "finalizing", actions: ["logWakeUnanswered", "setWakeClosed", "emitMicAutoClosed", "sendStopToTranscriber", "playMicOffSound"] },
+  // Held for speech, or the microphone is away: ask again after another wait.
+  wait: { guard: "wakePending", actions: "armWakeClose" },
 } as const;
-/** Whether a wake started the segment and no words but the phrase itself have come. Held: the silence is ours. */
-export function wakeUnanswered(segment: { wake: Wake | null; held: boolean; finalTranscript: string; interimTranscript: string }): boolean {
-  const { wake, held, finalTranscript, interimTranscript } = segment;
-  return wake !== null && !held && !saidMoreThanPhrase(`${finalTranscript} ${interimTranscript}`, wake.phrase);
+/** The microphone went away and did not come back: end the segment and the voice turn, keeping what was recorded. */
+export const MIC_DROP_CLOSE = {
+  target: "finalizing",
+  actions: ["logMicDropClose", "setMicDropEnded", "emitMicAutoClosed", "sendStopToTranscriber", "playMicOffSound"],
+} as const;
+
+/** Whether a wake started the segment and no words but the phrase itself have come. */
+export function wakePending(segment: { wake: Wake | null; finalTranscript: string; interimTranscript: string }): boolean {
+  const { wake, finalTranscript, interimTranscript } = segment;
+  return wake !== null && !saidMoreThanPhrase(`${finalTranscript} ${interimTranscript}`, wake.phrase);
 }
 
 /** The machine's named delays, in milliseconds. */

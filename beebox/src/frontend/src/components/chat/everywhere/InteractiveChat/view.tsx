@@ -325,7 +325,7 @@ export function InteractiveChatBody(props: ChatBodyProps) {
             activeSchedules={schedules.activeSchedules}
             onCancelSchedule={schedules.handleCancelSchedule}
           />
-          {nativeComposer ? null : <WakeWord dictating={voice.isTranscribing} onWake={voice.handleWake} />}
+          {nativeComposer ? null : <WakeWord dictating={voice.isTranscribing} covered={props.captureOpen} onWake={voice.handleWake} />}
           <OnDeviceOffer idle={voice.transcription.state === "idle"} />
           <TargetStrip
             status={chatTargetStatus({ isStreaming: showAgentWorking, processBusy: false })}

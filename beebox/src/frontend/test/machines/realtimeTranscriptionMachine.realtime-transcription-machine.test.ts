@@ -569,6 +569,20 @@ void test("without live text the recording is kept, with a notice", async (t) =>
   t.check({ state: s.state(), error: s.context().error, log: s.log.slice(1) }, { state: "idle", error: WAKE_CLOSE_NOTICE, log: ["STOP", "actor stopped"] });
 });
 
+void test("a hold only puts the limit off", async (t) => {
+  consoleLines(t, "warn");
+  const clock = new SimulatedClock();
+  const s = segment({ clock, wake });
+  s.emit({ type: "MIC_LIVE" });
+  s.emit({ type: "WS_CONNECTED" });
+  s.actor.send({ type: "HOLD", held: true });
+  clock.increment(15_000);
+  t.check(s.state(), "recording");
+  s.actor.send({ type: "HOLD", held: false });
+  clock.increment(10_000);
+  t.check(s.state(), "idle");
+});
+
 void test("a press has no such limit", async (t) => {
   const clock = new SimulatedClock();
   const s = segment({ clock });

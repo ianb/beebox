@@ -32,7 +32,13 @@ export async function openWakeMic({ signal, onStep, onRunningChange, onLost }: W
     return null;
   }
   // At 16 kHz the browser resamples with a proper filter.
-  const context = new AudioContext({ sampleRate: 16_000 });
+  let context: AudioContext;
+  try {
+    context = new AudioContext({ sampleRate: 16_000 });
+  } catch (e) {
+    stopTracks();
+    throw e;
+  }
   const close = () => {
     stopTracks();
     context.onstatechange = null;

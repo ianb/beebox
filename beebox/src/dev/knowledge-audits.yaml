@@ -10509,6 +10509,7 @@ tests:
     watch_for: "Open the box's address on that screen once with `composerAutofocus=off`; that browser remembers it; other devices are unaffected. FAILS if it invents a menu switch or says the box can set it."
     correct_contains: ["composerAutofocus=off"]
     tags: [device-settings, kiosk]
+  # Status (2026-12-26): wake-word-room-talk and wake-word-turn-on pass (claude).
   - id: wake-word-room-talk
     prompt: >
       A chat message arrives as: <speech wake-word="hey friday" message-id="m1">no

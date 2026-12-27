@@ -15,6 +15,7 @@
 import { getApiBase } from "../../../api";
 import { playAudioBlob, supportsMediaSource } from "../context";
 import { mediaTypeOf, playAudioResponse } from "./playable";
+import { PlayingState } from "./playing-state";
 import { getAudioCache, cacheKey } from "./cache";
 import { DEFAULT_VOICE_CONFIG } from "./tts-types";
 import { logSpeechEvent } from "../speech-test-log";
@@ -37,8 +38,9 @@ interface SpeechQueueItem {
 
 export class TTSClient {
   private queue: SpeechQueueItem[] = [];
-  private playing = false;
-  private readonly playingListeners = new Set<(playing: boolean) => void>();
+  private readonly playing = new PlayingState();
+  /** The item whose playback `playing` reports. */
+  private current: SpeechQueueItem | null = null;
   private currentStop: (() => void) | null = null;
   private currentAbort: (() => void) | null = null;
   private readonly cache = getAudioCache();
@@ -145,7 +147,8 @@ export class TTSClient {
       item.options?.prefetch?.abort();
       item.reject(new PlaybackStoppedError());
     }
-    this.setPlaying(false);
+    this.current = null;
+    this.playing.set(false);
   }
 
   /**
@@ -167,23 +170,9 @@ export class TTSClient {
     }
   }
 
-  private setPlaying(value: boolean): void {
-    if (this.playing === value) return;
-    this.playing = value;
-    for (const listener of this.playingListeners) listener(value);
-  }
-
-  /**
-   * Follow whether this client is speaking or about to (`true` comes before the
-   * audio is fetched). Every spoken sound goes through here, schedule
-   * announcements included. It goes `false` briefly between two segments.
-   */
+  /** See {@link PlayingState.follow}. Every spoken sound goes through here, schedule announcements included. */
   onPlayingChange(listener: (playing: boolean) => void): () => void {
-    this.playingListeners.add(listener);
-    listener(this.playing);
-    return () => {
-      this.playingListeners.delete(listener);
-    };
+    return this.playing.follow(listener);
   }
 
   private label(text: string): string {
@@ -191,11 +180,14 @@ export class TTSClient {
   }
 
   private async processQueue(): Promise<void> {
-    if (this.playing || this.queue.length === 0) return;
+    if (this.playing.value || this.queue.length === 0) return;
 
     const item = this.queue.shift();
     invariant(item !== undefined, "processQueue only runs when the queue is non-empty");
-    this.setPlaying(true);
+    this.playing.set(true);
+    // `stop` clears this. A later item may be playing by the time a stopped one
+    // settles, and its state is not this item's to change.
+    this.current = item;
 
     try {
       await this.playItem(item);
@@ -205,9 +197,12 @@ export class TTSClient {
       if (!(error instanceof SpeechMutedError)) console.error("[TTS] Playback error:", error);
       item.reject(error instanceof Error ? error : new PlaybackError(String(error)));
     } finally {
-      this.setPlaying(false);
-      // Self-recursive drain of the next queued item; never rejects.
-      void this.processQueue();
+      if (this.current === item) {
+        this.current = null;
+        this.playing.set(false);
+        // Self-recursive drain of the next queued item; never rejects.
+        void this.processQueue();
+      }
     }
   }
 

@@ -56,7 +56,7 @@ export interface UseRealtimeTranscriptionOptions {
    * words silently disappear from the composer when `isTranscribing` flips.
    */
   onUnconsumedTranscript?: (transcript: string) => void;
-  /** The machine closed the mic on its own: no new live text for a while, or on-device live text gave up. */
+  /** The mic closed without the person asking: no new live text for a while, a failed start, a lost microphone, or another tab took it. */
   onAutoClose?: () => void;
 }
 
@@ -380,6 +380,7 @@ export function useRealtimeTranscription(
   useEffect(() => {
     if (!active) return;
     return claimMicAcrossTabs(() => {
+      optionsRef.current.onAutoClose?.();
       send(segmentCapturing(stateRef.current) ? { type: "STOP" } : { type: "CANCEL" });
     });
   }, [active, send]);

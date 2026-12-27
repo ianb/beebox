@@ -65,13 +65,14 @@ The line above the composer always says which case holds:
 | Models loading | Wake word is loading… |
 | Listening | Mic on. Say "hey potato". Audio stays on this device until then. |
 | Permission refused | Wake word is off: this browser blocks the microphone. |
+| The box speaks | Mic on. The wake word waits while the box speaks. |
 | No microphone | Wake word is off: no microphone found. |
-| Page needs one touch before audio may run | Tap anywhere to turn the wake word on. |
+| Page needs one touch before audio may run | Mic on, but this browser needs a tap before the wake word works. |
 | Files missing or runtime failed | Wake word is not working. |
 | Scoring cannot keep up | Wake word is off: this device is too slow for it. |
 
 A connected microphone is noticed (`devicechange`), and permission is retried
-when the page becomes visible. "Could not load" offers Try again. If a person
+when the page becomes visible. "Not working" offers Try again. If a person
 wants the phrase to fire less often, they pick another phrase or turn it off.
 Sensitivity is not exposed: each phrase has one measured threshold.
 
@@ -319,7 +320,7 @@ None.
 |---|---|---|---|
 | Permission refused, or no microphone | yes (state function) | line, retry on `devicechange` or visible | clear |
 | Model file missing (a server may answer with the index page) | browser check | worker reports the failure | clear |
-| Audio context stays suspended without a touch | browser check | "Tap anywhere" line | clear |
+| Audio context stays suspended without a touch | browser check | "needs a tap" line | clear |
 | Dictation fails to start after a wake | yes (the wake ends with its start) | dictation's own error banner; the listener resumes | clear |
 | Microphone unplugged while listening | yes (state function) | line, then resume when it returns | clear |
 | Device too slow: steps queue up | yes | queue dropped, detector reset; repeated, the listener stops with a line | clear |
@@ -382,6 +383,16 @@ fake microphone. No new test tier.
 4. Pre-roll and the 10-second end.
 5. The mark on messages, the debug log line and the agent guidance.
 6. Measurements and the exhibit.
+
+## Diff review (codex gpt-6.3-astra)
+
+Ten findings; nine fixed: a canceled or failed start ends the voice turn; no
+listening behind Capture, in a call or without an agent; speech in another tab
+(shared lock `bbx-speaking`); a stopped speech item no longer reports silence
+for the next one; the no-words limit survives holds and microphone loss; two
+microphone and lock leaks; no listening without Web Locks; the line tells when
+the box speaks. Accepted: Chrome's on-device recognizer does not hear the
+pre-roll, so one short word said in it and nothing after is discarded.
 
 ## Rollout shape
 

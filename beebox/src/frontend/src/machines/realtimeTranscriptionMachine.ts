@@ -50,11 +50,12 @@ import {
   IDLE_CLOSE_NOTICE,
   MachineActionError,
   TRANSCRIPTION_DELAYS,
+  MIC_DROP_CLOSE,
   WAKE_CLOSE,
   WAKE_CLOSE_NOTICE,
   isNewLiveText,
   requireEvent,
-  wakeUnanswered,
+  wakePending,
   type FinalWord,
   type LiveTextCue,
   type MicAutoClosed,
@@ -133,7 +134,9 @@ export const realtimeTranscriptionMachine = setup({
     liveTextDropped: ({ context }) => context.liveTextCue === "dropped",
     // Held: the silence is ours, not the person's.
     notHeld: ({ context }) => !context.held,
-    wakeUnanswered: ({ context }) => wakeUnanswered(context),
+    // Held: the silence is ours.
+    wakeUnanswered: ({ context }) => !context.held && wakePending(context),
+    wakePending: ({ context }) => wakePending(context),
     newLiveText: ({ context, event }) => isNewLiveText(context, requireEvent(event, { type: "TEXT_UPDATE", action: "newLiveText" })),
   },
   actions: {
@@ -226,6 +229,7 @@ export const realtimeTranscriptionMachine = setup({
     disarmWakeClose: cancel("wakeClose"),
     // A warning, so it reaches the box's client debug log: this was a false wake.
     logWakeUnanswered: ({ context }) => console.warn(`[wake-word] no words followed "${context.wake?.phrase ?? ""}" — closing the mic`),
+    logMicDropClose: () => console.warn("[realtime-transcription] Microphone not recovered — ending segment"),
     logIdleClose: () => console.info("[realtime-transcription] No new live text — closing the mic"),
   },
   delays: TRANSCRIPTION_DELAYS,
@@ -282,6 +286,7 @@ export const realtimeTranscriptionMachine = setup({
               actions: [
                 () => console.warn("[realtime-transcription] Recording didn't start within timeout"),
                 "setStartFailedError",
+                "emitMicAutoClosed",
                 "playStartFailedSound",
               ],
             },
@@ -290,7 +295,7 @@ export const realtimeTranscriptionMachine = setup({
             MIC_LIVE: { target: "recordingLocal", actions: "armWakeClose" },
             SETUP_ERROR: {
               target: "#realtimeTranscription.idle",
-              actions: ["setError", "playStartFailedSound"],
+              actions: ["setError", "emitMicAutoClosed", "playStartFailedSound"],
             },
             CANCEL: "cancelling",
           },
@@ -310,7 +315,7 @@ export const realtimeTranscriptionMachine = setup({
           },
           on: {
             IDLE_TIMEOUT: IDLE_CLOSE,
-            WAKE_TIMEOUT: WAKE_CLOSE.keep,
+            WAKE_TIMEOUT: [WAKE_CLOSE.keep, WAKE_CLOSE.wait],
             WS_CONNECTED: { target: "recording", actions: "settleLiveTextReturned" },
             CONNECTION_RESTORED: {
               target: "recording",
@@ -332,7 +337,7 @@ export const realtimeTranscriptionMachine = setup({
         recording: {
           on: {
             IDLE_TIMEOUT: IDLE_CLOSE,
-            WAKE_TIMEOUT: WAKE_CLOSE.discard,
+            WAKE_TIMEOUT: [WAKE_CLOSE.discard, WAKE_CLOSE.wait],
             TEXT_UPDATE: TEXT_UPDATE_HANDLER,
             CONNECTION_DEGRADED: [
               { guard: "micDrop", target: "reconnecting", actions: ["playMicLost", "setMicInterrupted"] },
@@ -355,17 +360,10 @@ export const realtimeTranscriptionMachine = setup({
           // so the window bounds it; on expiry the segment ends with what
           // was captured (TRANSCRIPTION_DONE carries the recording).
           after: {
-            RECONNECT_WINDOW: {
-              target: "finalizing",
-              actions: [
-                () => console.warn("[realtime-transcription] Microphone not recovered — ending segment"),
-                "setMicDropEnded",
-                "sendStopToTranscriber",
-                "playMicOffSound",
-              ],
-            },
+            RECONNECT_WINDOW: MIC_DROP_CLOSE,
           },
           on: {
+            WAKE_TIMEOUT: WAKE_CLOSE.wait,
             // The mic is back and so is the live socket…
             CONNECTION_RESTORED: {
               target: "recording",

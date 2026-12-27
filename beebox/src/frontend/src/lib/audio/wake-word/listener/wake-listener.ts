@@ -5,13 +5,17 @@
  *
  * It holds the microphone only while wanted (page visible, nobody dictating)
  * and while it owns the origin's microphone lock, so one tab listens at a time.
- * It does not score while the box makes sound, so the box cannot wake itself.
+ * It does not score while the box makes sound, and drops a wake heard while
+ * another tab does, so the box cannot wake itself.
+ *
+ * The model loads before the microphone opens, so an open one always listens.
  *
  * After a wake it keeps recording until dictation's own microphone delivers and
  * takes the pre-roll, so the words said in between are not lost.
  */
 
 import { MIC_LOCK_NAME, onMicClaimedElsewhere } from "../../mic-tab-lock";
+import { boxIsSpeaking } from "../../speaking-lock";
 import { openWakeMic, type WakeMic } from "./mic";
 import { WAKE_PHRASES, type WakePhrase } from "../phrases";
 import type { WakeWorkerReply, WakeWorkerRequest } from "../protocol";
@@ -23,6 +27,8 @@ export type WakeStatus =
   | "idle"
   | "loading"
   | "listening"
+  /** The microphone is open, but the box speaks, so the phrase would not count. */
+  | "box-speaking"
   | "another-tab"
   | "needs-touch"
   | "denied"
@@ -54,6 +60,13 @@ function statusOfMicError(e: unknown): WakeStatus {
   return "failed";
 }
 
+class WakeUnsupportedError extends Error {
+  constructor() {
+    super("This browser has no Web Locks, so two tabs could listen at once");
+    this.name = "WakeUnsupportedError";
+  }
+}
+
 export class WakeListener {
   private readonly history = new StepHistory();
   private wanted = false;
@@ -61,7 +74,8 @@ export class WakeListener {
   private session: AbortController | null = null;
   private mic: WakeMic | null = null;
   private worker: Worker | null = null;
-  private workerReady = false;
+  private ready: Promise<void> = Promise.resolve();
+  private markReady: () => void = () => {};
   private status: WakeStatus = "idle";
   private sounding = false;
   private soundTail: ReturnType<typeof setTimeout> | null = null;
@@ -101,8 +115,12 @@ export class WakeListener {
     if (sounding) {
       this.sounding = true;
       this.forget();
+      this.showListening();
     } else if (this.sounding) {
-      this.soundTail = setTimeout(() => { this.sounding = false; }, SOUND_TAIL_MS);
+      this.soundTail = setTimeout(() => {
+        this.sounding = false;
+        this.showListening();
+      }, SOUND_TAIL_MS);
     }
   }
 
@@ -165,10 +183,8 @@ export class WakeListener {
   }
 
   private async listen(signal: AbortSignal): Promise<void> {
-    if (!("locks" in navigator)) {
-      await this.listenWithLock(signal);
-      return;
-    }
+    // Every browser that gives a page a microphone and runs the models has it.
+    if (!("locks" in navigator)) throw new WakeUnsupportedError();
     const notice = setTimeout(() => {
       if (!signal.aborted) this.setStatus("another-tab");
     }, LOCK_NOTICE_MS);
@@ -187,8 +203,10 @@ export class WakeListener {
     if (signal.aborted) return;
     const ended = new Promise<void>((resolve) => { signal.addEventListener("abort", () => resolve(), { once: true }); });
     this.setStatus("loading");
-    this.startWorker();
-    const mic = await openWakeMic({
+    await Promise.race([this.loadWorker(), ended]);
+    // `ended` also here: an unanswered permission question must not keep the
+    // lock. A late answer finds the signal aborted and closes the microphone.
+    const mic = await Promise.race([ended.then(() => null), openWakeMic({
       signal,
       onStep: (samples) => this.onStep(samples),
       onRunningChange: () => this.showListening(),
@@ -197,7 +215,7 @@ export class WakeListener {
         this.endSession();
         this.update();
       },
-    });
+    })]);
     if (mic === null) return;
     this.mic = mic;
     if (!mic.running()) {
@@ -212,11 +230,17 @@ export class WakeListener {
     // Null once the session ended, also while waiting for the audio to start.
     if (this.mic === null || STOPPED.has(this.status)) return;
     if (!this.mic.running()) this.setStatus("needs-touch");
-    else this.setStatus(this.workerReady ? "listening" : "loading");
+    else this.setStatus(this.sounding ? "box-speaking" : "listening");
+  }
+
+  /** Resolves when the models are ready. A failure ends the session instead (`onReply`). */
+  private loadWorker(): Promise<void> {
+    if (this.worker === null) this.startWorker();
+    return this.ready;
   }
 
   private startWorker(): void {
-    if (this.worker !== null) return;
+    this.ready = new Promise((resolve) => { this.markReady = resolve; });
     const worker = new Worker(new URL("../engine/worker.ts", import.meta.url), { type: "module" });
     this.worker = worker;
     worker.addEventListener("message", (event: MessageEvent<WakeWorkerReply>) => this.onReply(event.data));
@@ -230,7 +254,6 @@ export class WakeListener {
   private stopWorker(): void {
     this.worker?.terminate();
     this.worker = null;
-    this.workerReady = false;
   }
 
   private post(request: WakeWorkerRequest): void {
@@ -239,14 +262,13 @@ export class WakeListener {
 
   private onReply(reply: WakeWorkerReply): void {
     if (reply.type === "ready") {
-      this.workerReady = true;
-      this.showListening();
+      this.markReady();
     } else if (reply.type === "failed") {
       this.stopWorker();
       this.stopWith("failed", reply.error);
     } else if (reply.epoch === this.epoch) {
       this.waiting -= 1;
-      if (reply.score >= WAKE_PHRASES[this.options.phrase].threshold) this.wake(reply);
+      if (reply.score >= WAKE_PHRASES[this.options.phrase].threshold) void this.wake(reply);
     }
   }
 
@@ -259,7 +281,7 @@ export class WakeListener {
   private onStep(samples: ArrayBuffer): void {
     this.step += 1;
     this.history.push(this.step, samples);
-    if (!this.workerReady || this.sounding || this.handover !== null) return;
+    if (this.sounding || this.handover !== null) return;
     if (this.waiting >= MAX_WAITING_STEPS && this.fallBehind()) return;
     this.waiting += 1;
     this.post({ type: "audio", epoch: this.epoch, step: this.step, samples: samples.slice(0) });
@@ -276,8 +298,11 @@ export class WakeListener {
     return true;
   }
 
-  private wake({ step, score }: { step: number; score: number }): void {
+  private async wake({ step, score }: { step: number; score: number }): Promise<void> {
     this.forget();
+    const heard = this.session;
+    if (await boxIsSpeaking()) return;
+    if (heard === null || this.session !== heard || this.handover !== null) return;
     this.handover = setTimeout(() => {
       this.endHandover();
       this.update();
