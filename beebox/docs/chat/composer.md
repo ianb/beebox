@@ -383,10 +383,9 @@ the detector and the `WakeListener` that owns the microphone and the worker.
 - **The mark.** The phrase stays with the voice turn and is written on the
   message as `<speech wake-word="…">`.
 
-The model files are not in the repository (their license is unsettled).
-`node --import tsx bin/fetch-wake-models.ts` puts them where the build picks
-them up; a build without them offers the phrases, and the line says it is not
-working.
+The model files are third-party and not under Bee Box's license; two are for
+non-commercial use only. Sources and terms:
+`src/frontend/src/lib/audio/wake-word/engine/models/README.md`.
 
 ## Regenerating the screenshots
 

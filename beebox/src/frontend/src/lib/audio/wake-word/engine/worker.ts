@@ -25,9 +25,8 @@ class WakeModelError extends Error {
 }
 
 /**
- * The model files this build holds, by path. A glob and not imports, because
- * the files are not in the repository and a build without them must still work.
- * As bundled assets they are served and cached like the scripts.
+ * The model files, by path, bundled so they are served and cached like the
+ * scripts. Their sources and terms are in `models/README.md`.
  */
 const MODEL_URLS: Partial<Record<string, string>> = import.meta.glob<string>("./models/*.onnx", { query: "?url", import: "default", eager: true });
 
@@ -91,7 +90,7 @@ type RunModel = (input: Float32Array, dims: number[]) => Promise<Float32Array>;
 /** Load a model with one input and one output. */
 async function model(name: string): Promise<RunModel> {
   const url = MODEL_URLS[`./models/${name}.onnx`];
-  if (url === undefined) throw new WakeModelError({ url: name, problem: "not in this build (bin/fetch-wake-models.ts)" });
+  if (url === undefined) throw new WakeModelError({ url: name, problem: "not in this build" });
   const response = await fetch(url);
   if (!response.ok) throw new WakeModelError({ url, problem: String(response.status) });
   const session = await ort.InferenceSession.create(new Uint8Array(await response.arrayBuffer()));

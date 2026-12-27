@@ -170,8 +170,12 @@ No existing exported signature changes; three components gain one optional prop.
   | `melspectrogram.onnx`, `embedding_model.onnx` | The openWakeWord README puts "all of the included pre-trained models" under CC BY-NC-SA 4.0. The embedding is a re-implementation of a Google model released under Apache-2.0. Six upstream issues (#313, #338, #346, #348, #357, #362) ask which applies; the maintainer has not answered. |
   | `ok_computer`, `hey_friday`, `hey_potato` | The collection's `LICENSES.md` lists all three as "Unclear: no per-model license statement" and says not to assume commercial rights. The usual training recipe uses features tagged CC BY-NC-SA. |
 
-  The boxholder decides whether to use them. Until then no model file is
-  committed.
+  The collection as a whole has an MIT license.
+
+  **Decided 2026-12-26:** the boxholder accepted the files as they are. They are
+  committed, with their terms in `engine/models/README.md`. The deferred issue
+  `2026-12-26-review-wake-word-model-licenses` goes over them again and holds
+  the alternatives, download on demand among them.
 
 ## Ontology
 
@@ -271,15 +275,13 @@ No existing exported signature changes; three components gain one optional prop.
 ### Track 4: settings rows, model files, docs
 
 - **What:** rows in Voice settings: Off and the three phrases. Hidden in the
-  iOS shell, where the app owns the microphone. A script fetches the model
-  files, pinned by SHA-256, into a gitignored directory beside the worker,
-  which bundles whatever is there as hashed assets. (First tried under
+  iOS shell, where the app owns the microphone. The model files are
+  committed beside the worker, which bundles them as hashed assets. (First tried under
   `public/`: the dev router's and the hub's sign-in walls answer 401 for any
   public directory they do not list.)
 - **Direction:** `.onnx` and `.wasm` join `STATIC_FILE_PATH`
   (`webapp/static-file-path.ts`), so a missing file is a 404 and not the index
-  page. A gitignored file is not in a release. How approved files reach a
-  server is settled after the license decision, before merge.
+  page.
 - **Depends on:** the native shell keeps the web's settings menus
   (`InteractiveChat/view.tsx`: *"Native input replaces only the composer;
   landmark and settings menus remain web-owned"*), so the rows need the check.
@@ -355,11 +357,14 @@ in the report and can ask for a stricter rule.
 
 ## Open design questions
 
-- Which model files may be used: the boxholder's decision (*Prior art*).
-- CPU on the Pi. It should come first, but it needs the boxholder's yes, and
-  the kiosk has no microphone. On an M2 Pro one step costs 2.7 ms of every 80 ms. If the Pi
-  needs more than a quarter of one core, skip the embedding while the room is
-  quiet.
+- CPU on the Pi, measured 2026-12-26 with the built worker in the kiosk's own
+  Chromium, headless, on generated noise. One step takes 37 ms (99% under 55 ms)
+  of every 80 ms, against 2.7 ms on an M2 Pro. All of that Chromium used half of
+  one of four cores, and the temperature rose from 52 to 55.5 °C with no
+  throttling. Loading took 2.8 s from local disk. It keeps up. Microphone
+  capture was not in the test. It is over the quarter of a core set here as the
+  point to skip the embedding while the room is quiet; that is not built, and
+  waits for a kiosk with a microphone.
 
 ## Knowledge audits
 
@@ -379,7 +384,7 @@ fake microphone. No new test tier.
 
 1. Device setting and message box focus.
 2. Detector and worker, with the dependency and the acknowledgement.
-3. Listener, status line, settings rows, fetch script.
+3. Listener, status line, settings rows, model files.
 4. Pre-roll and the 10-second end.
 5. The mark on messages, the debug log line and the agent guidance.
 6. Measurements and the exhibit.
@@ -403,5 +408,5 @@ speech in another tab can still wake it.
 
 ## Rollout shape
 
-No data changes. With no model files in a build, the line says "Wake word is not
-working." Merge waits for the boxholder's license decision and finish ask.
+No data changes. The model files ship with the build. Merge waits for the
+boxholder's finish ask.
