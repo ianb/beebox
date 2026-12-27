@@ -16,6 +16,7 @@ import {
 import { ChatBarChrome } from "./ChatBarChrome";
 import { TargetStrip } from "../../TargetStrip";
 import { OnDeviceOffer } from "./OnDeviceOffer";
+import { WakeWord } from "./WakeWord/view";
 import { chatTargetStatus } from "../../../../input/targets/chat-target";
 import { DebugLogPanel } from "../../../DebugLog";
 import { BackgroundTasks } from "./BackgroundTasks";
@@ -324,6 +325,7 @@ export function InteractiveChatBody(props: ChatBodyProps) {
             activeSchedules={schedules.activeSchedules}
             onCancelSchedule={schedules.handleCancelSchedule}
           />
+          {nativeComposer ? null : <WakeWord dictating={voice.isTranscribing} covered={props.captureOpen} onWake={voice.handleWake} />}
           <OnDeviceOffer idle={voice.transcription.state === "idle"} />
           <TargetStrip
             status={chatTargetStatus({ isStreaming: showAgentWorking, processBusy: false })}

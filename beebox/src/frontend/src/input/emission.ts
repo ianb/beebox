@@ -77,6 +77,11 @@ export interface Emission {
   /** Server-resolved HQ backend; present only with `hqText`. */
   readonly hqService?: string;
   /**
+   * The wake phrase that opened the voice turn this was said in. Absent when a
+   * person opened the microphone. The assembler stamps it as `wake-word`.
+   */
+  readonly wakePhrase?: string;
+  /**
    * Sent by pressing a card's `{% button %}` or a place's opener
    * (plan:card-action-buttons): the box path of that card, with a leading
    * `/`. The assembler wraps the text in `<card-message ref="…">`. Only a
@@ -151,6 +156,8 @@ interface VoiceEmissionInput {
   hqText?: true;
   /** See `Emission.hqService`. */
   hqService?: string;
+  /** See `Emission.wakePhrase`. */
+  wakePhrase?: string;
 }
 
 /**
@@ -172,5 +179,6 @@ export function createVoiceEmission(input: VoiceEmissionInput): Emission {
     spokenStart: input.spokenStart,
     hqText: input.hqText,
     hqService: input.hqService,
+    ...(input.wakePhrase === undefined ? {} : { wakePhrase: input.wakePhrase }),
   };
 }

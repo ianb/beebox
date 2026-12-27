@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-27T03:23:27Z
-Total documents: 795
+Generated: 2026-12-27T03:39:02Z
+Total documents: 798
 
 ## Issues
 
@@ -112,6 +112,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/triage-todo-question.review.md** — "Plan Engineering Review — triage todo question" (109 lines) · implementation review
 - **docs/implemented-plans/view-declared-check-states.md** — "Views declare named check states" (237 lines) · shipped history · implemented
 - **docs/implemented-plans/view-failures-visible.md** — "Broken views stay visible, and the agent can read the errors views hit in browsers" (314 lines) · shipped history · implemented
+- **docs/implemented-plans/wake-word.md** — "Wake word: start dictation by saying a phrase" (415 lines) · shipped history · implemented
 - **docs/implemented-plans/websocket-chat-transport.md** — "WebSocket chat transport" (537 lines) · shipped history · implemented
 - **docs/implemented-plans/yaml-lazy-load.md** — "Load yaml only when needed; parse each card once in bbx validate" (290 lines) · shipped history · implemented
 - **docs/plans/admin-encrypted-backups.md** — "Configure encrypted backups in Admin" (263 lines) · proposal · partial
@@ -1381,6 +1382,7 @@ Referenced by:
 - docs/implemented-plans/remove-bbx-render.md:555 (mention) — errors (`docs/client-debug-log.md`).
 - docs/implemented-plans/runtime-lint.md:45 (mention) — | Docs (`docs/client-debug-log.md`, browse command reference) | ~50 |
 - docs/implemented-plans/view-failures-visible.md:309 (mention) — 4. Views doc, `client-debug-log.md`, audit entry, acknowledgement.
+- docs/implemented-plans/wake-word.md:295 (mention) — debug panel is open (`docs/client-debug-log.md`).
 - docs/server/operations.md:205 (link) — For SSH-only debugging: `ssh root@<server> tail /var/lib/beebox/<box>/box/.beebox/client-debug.log`. See [`client-debug-
 - docs/testing.md:99 (link) — - **The [client debug log](client-debug-log.md)**: browser console errors and
 - frontend.md:176 (link) — Check changed UI in a browser with the browse skill, including the console errors in the [client debug log](docs/client-
@@ -3002,6 +3004,13 @@ Title: "Conversation strip" | 40 lines | current reference
 Referenced by:
 - docs/implemented-plans/conversation-strip.md:363 (mention) — - Box doc `docs/box/conversation-strip.md` with a `read-when`, mapped in
 
+#### docs/box/device-settings.md
+
+Title: "Settings of one screen or browser" | 49 lines | current reference
+
+Referenced by:
+- docs/chat/composer.md:357 (link) — [device settings](../box/device-settings.md).
+
 #### docs/box/history.md
 
 Title: "Git history" | 32 lines | current reference
@@ -3266,7 +3275,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 85 lines | current reference
+Title: "What's new in Bee Box" | 88 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -3460,7 +3469,7 @@ References:
 
 #### docs/chat/composer.md
 
-Title: "Composer" | 370 lines | current reference
+Title: "Composer" | 409 lines | current reference
 
 Referenced by:
 - docs/chat.md:14 (link) — | [Composer](chat/composer.md) | The input bar: its coordination machine and a map of its rendered states. |
@@ -3479,6 +3488,8 @@ References:
 - → docs/plans/composer-child-actors.md (link)
 - → docs/implemented-plans/hq-always.md (mention)
 - → docs/implemented-plans/live-gap-marker.md (mention)
+- → docs/box/device-settings.md (link)
+- → src/frontend/src/lib/audio/wake-word/engine/models/README.md (mention)
 
 #### docs/chat/history.md
 
@@ -10177,6 +10188,13 @@ References:
 - → docs/glossary.md (mention)
 - → docs/cards/migrations.md (mention)
 
+#### docs/implemented-plans/wake-word.md **[ORPHAN]**
+
+Title: "Wake word: start dictation by saying a phrase" | 415 lines | shipped history | implemented
+
+References:
+- → docs/client-debug-log.md (mention)
+
 #### docs/implemented-plans/walk-simulated-time.md
 
 Title: "Simulated time for journey walk boxes" | 228 lines | shipped history | implemented
@@ -10496,7 +10514,7 @@ Referenced by:
 - docs/plans/container-first.review.md:59 (mention) — - **git-lfs prior art is aimed at the wrong mechanism.** `docs/media/assets.md:6-21`
 - docs/plans/pdf-intake-design.md:14 (link) — > design are live. Current model: [`../assets.md`](../media/assets.md).
 - docs/reports/git-annex-conversion-2026-08-01.md:7 (link) — > report addresses. Current model: [`../assets.md`](../media/assets.md).
-- docs/server/operations.md:243 (link) — [`assets.md`](../media/assets.md). Periodic operational checks belong in
+- docs/server/operations.md:247 (link) — [`assets.md`](../media/assets.md). Periodic operational checks belong in
 - ../issues/closed/code-quality/2026-05-27-review-asset-manifest-scope.md:10 (mention) — > migration: `docs/media/assets.md` records "3,655 manifests removed", the old
 - ../issues/closed/decisions/2026-08-07-server-backup-story.md:21 (mention) — `numcopies: 1` with no annex remote (`docs/media/assets.md`); only migrations
 - ../issues/closed/features/2026-09-14-every-box-uses-git-annex.md:41 (mention) — in `docs/media/assets.md` — no install or deploy doc says to install it.
@@ -12838,7 +12856,7 @@ Title: "Git-annex conversion report — 2026-08-01" | 107 lines | dated report
 
 Referenced by:
 - docs/media/assets.md:10 (link) — [2026-08-01 conversion report](../reports/git-annex-conversion-2026-08-01.md).
-- docs/server/operations.md:246 (link) — [dated historical report](../reports/git-annex-conversion-2026-08-01.md); do not
+- docs/server/operations.md:250 (link) — [dated historical report](../reports/git-annex-conversion-2026-08-01.md); do not
 
 References:
 - → docs/media/assets.md (link)
@@ -13177,7 +13195,7 @@ References:
 
 #### docs/server/operations.md
 
-Title: "Server operations" | 248 lines | current reference
+Title: "Server operations" | 252 lines | current reference
 
 Referenced by:
 - deploy/README.md:26 (link) — | `prod-ssh`, `prod-curl`, `prod-browse` | Reach the production server and the authenticated app as the owner. [Operatio
@@ -13922,6 +13940,16 @@ References:
 - → docs/plans/chat-scroll-model.md (mention)
 - → docs/chat/scroll.md (mention)
 - → docs/implemented-plans/chat-stream-finalize-unify.md (mention)
+
+### src/frontend/src/lib/audio/wake-word/engine/models/
+
+#### src/frontend/src/lib/audio/wake-word/engine/models/README.md
+
+Title: "Wake word model files" | 24 lines
+
+Referenced by:
+- docs/chat/composer.md:388 (mention) — `src/frontend/src/lib/audio/wake-word/engine/models/README.md`.
+- ../issues/deferred/2026-12-26-review-wake-word-model-licenses.md:16 (mention) — `beebox/src/frontend/src/lib/audio/wake-word/engine/models/README.md`.
 
 ### src/hub/
 

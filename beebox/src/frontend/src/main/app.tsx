@@ -43,6 +43,7 @@ import "../themes/doodlebit-chrome.css";
 import { withBase } from "../api";
 import { invariant } from "@shared/invariant";
 import { installUiScanHook } from "../lib/ui-scan/window-hook";
+import { composerAutofocus } from "../lib/device-settings";
 import { installRenderers } from "../renderers.js";
 import { markFirstLoad } from "../lib/first-load-marks";
 import { FIRST_LOAD_MARKS } from "@shared/first-load-marks";
@@ -73,6 +74,8 @@ async function bootstrapFileTypeRegistrations(): Promise<void> {
  * side-effect import did.
  */
 async function boot(): Promise<void> {
+  // Before the router, which drops search parameters a route does not declare.
+  composerAutofocus.adoptFromSearch(window.location.search);
   await bootstrapFileTypeRegistrations();
   installUiScanHook();
 

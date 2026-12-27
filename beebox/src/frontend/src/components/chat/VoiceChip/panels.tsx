@@ -11,6 +11,8 @@
 
 import { MenuItem, MenuDivider } from "../../ui/menu-item";
 import { DeviceSpeechOption } from "./device-speech-option";
+import { MenuHeading } from "./MenuHeading";
+import { WakeWordOptions } from "./wake-word-options";
 import type { LiveEngine } from "../../../lib/audio/live-engine";
 import type { RouterOutput } from "../../../lib/trpc/client";
 import type { HqTranscriptionService, TranscriptionService } from "@shared/transcription-services.js";
@@ -147,15 +149,16 @@ export function VoiceMenuBody({
         <span className="text-warm-700">‹ Voice settings</span>
       </MenuItem>
       <MenuDivider />
-      <div className="px-3 py-1 text-xs font-medium uppercase tracking-wide text-warm-700">While you speak</div>
+      <MenuHeading>While you speak</MenuHeading>
       {TRANSCRIPTION_OPTIONS.map((opt) => (
         <MenuItem key={opt.service} id={`bbx-voice-live-${opt.service}`} onClick={() => onSelectTranscriptionService(opt.service)} keepOpen>
           {deviceEngine === "service" && currentService === opt.service ? "✓ " : "  "}{opt.label}
         </MenuItem>
       ))}
       <DeviceSpeechOption chosen={deviceEngine === "browser"} />
+      <WakeWordOptions />
       <MenuDivider />
-      <div className="px-3 py-1 text-xs font-medium uppercase tracking-wide text-warm-700">Final transcript (after recording)</div>
+      <MenuHeading>Final transcript (after recording)</MenuHeading>
       {HQ_TRANSCRIPTION_OPTIONS.map((opt) => {
         const isSelected = currentHqService === opt.service;
         const cap = capabilities?.hq[opt.service];
@@ -176,7 +179,7 @@ export function VoiceMenuBody({
         );
       })}
           <MenuDivider />
-      <div className="px-3 py-1 text-xs font-medium uppercase tracking-wide text-warm-700">When the box speaks</div>
+      <MenuHeading>When the box speaks</MenuHeading>
       {TTS_BACKEND_OPTIONS.map((opt) => {
         const isSelected = currentTtsBackend === opt.backend;
         const cap = capabilities?.tts[opt.backend];

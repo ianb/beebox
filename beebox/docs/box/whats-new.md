@@ -6,6 +6,8 @@ see or use), **Changed** (something that works differently), or **Agent**
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
 - 2026-12-26 **Changed**: On a phone, Select content is now in the menu behind your profile button. The top bar shows more of the name of the place you are in.
+- 2026-12-26 **New**: In a web browser, you can start talking by saying a phrase such as "hey friday". It is off until you pick one in the voice settings, on each device.
+- 2026-12-26 **New**: On a wall or kitchen touch screen, you can stop the message box from opening the on-screen keyboard by itself. Ask the agent how.
 - 2026-12-26 **Changed**: If a display the agent made for your cards breaks, the card now says what is wrong. Properties → View still offers the plain display.
 - 2026-12-26 **Agent**: When a display the agent made shows an error on your phone or computer, the agent can now look up that error. Just tell it something broke.
 - 2026-12-25 **Changed**: When you ask the chat for something, it first says in a sentence what it is about to do, so you are not left waiting in silence.

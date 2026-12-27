@@ -53,6 +53,8 @@ export type VoiceIntent =
        * consumer's job, not this shape's.
        */
       words: readonly FinalWord[] | null;
+      /** The wake phrase that opened the voice turn; absent or null when a person did. */
+      wakePhrase?: string | null;
     }
   | {
       kind: "edit";
@@ -98,6 +100,8 @@ export function buildVoiceSubmitEmission(opts: {
   hqText?: true;
   /** See `Emission.hqService`. */
   hqService?: string;
+  /** See `Emission.wakePhrase`. */
+  wakePhrase?: string | null;
 }): Emission {
   const full = joinTranscript(opts.priorInput, opts.finalText);
   return createVoiceEmission({
@@ -110,6 +114,7 @@ export function buildVoiceSubmitEmission(opts: {
     spokenStart: spokenTextStart(opts.priorInput),
     hqText: opts.hqText,
     hqService: opts.hqService,
+    wakePhrase: opts.wakePhrase ?? undefined,
   });
 }
 
@@ -171,6 +176,7 @@ export function prepareVoiceSubmitEmission(opts: {
     const hq = buildVoiceSubmitEmission({
       priorInput, finalText, selectionsSnapshot: realtime.selections, imagesSnapshot: realtime.images,
       filesSnapshot: realtime.files, diarized: result.diarized, hqText: true, hqService: result.service,
+      wakePhrase: realtime.wakePhrase,
     });
     return { ...hq, id: realtime.id };
   }

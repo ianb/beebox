@@ -31,6 +31,7 @@
 
 import { setup, assign, emit } from "xstate";
 import type { SpeechSegment } from "../lib/audio/speech-parsing/parse";
+import type { Wake } from "../lib/audio/wake-word/wake";
 
 /**
  * Device command emitted by the machine for the wiring layer to execute
@@ -40,7 +41,7 @@ import type { SpeechSegment } from "../lib/audio/speech-parsing/parse";
  * emit time, never during render.
  */
 type DeviceCommand =
-  | { type: "startMic" } // fresh recording segment, with the recording-start earcon
+  | { type: "startMic"; wake: Wake | null } // fresh recording segment, with the recording-start earcon
   | { type: "resumeMic" } // release the hold: the mic records again, same segment
   | { type: "holdMic" } // record silence while speech plays; the segment and its recording continue
   | { type: "stopSpeech" } // stop TTS playback immediately
@@ -65,6 +66,12 @@ interface ComposerContext {
   muted: boolean;
   /** A voice conversation is active — reopen the mic after the agent finishes speaking/replying. */
   turnTaking: boolean;
+  /**
+   * The wake phrase that opened this voice turn, or null when a person did.
+   * Every message of the turn carries it, so the agent knows that nobody may
+   * have meant to speak to the box.
+   */
+  wakePhrase: string | null;
   /** The transcription device is currently capturing. Mirrored from the transcription hook. */
   recording: boolean;
   /** Whether the live transcript currently has text. Suppresses TTS while the user is mid-utterance. */
@@ -75,7 +82,11 @@ interface ComposerContext {
 
 export type ComposerEvent =
   // --- user intents from the composer buttons ---
-  | { type: "START_DICTATION" }
+  /**
+   * `wake`: a wake phrase started it. `rearm`: the turn already running
+   * reopens the mic, and keeps what it knows about how it began.
+   */
+  | { type: "START_DICTATION"; wake?: Wake; rearm?: true }
   | { type: "STOP_DICTATION" }
   | { type: "STOP_SPEECH" }
   | { type: "RESUME" }
@@ -121,8 +132,12 @@ export const composerMachine = setup({
   actions: {
     // Pure context assigns live here; side-effecting device commands are
     // declared as no-op stubs and overridden at wiring time via `.provide()`.
-    beginTurn: assign({ turnTaking: true }),
-    endTurn: assign({ turnTaking: false }),
+    beginTurn: assign(({ context, event }) => {
+      const rearm = event.type === "START_DICTATION" && event.rearm === true;
+      const wake = event.type === "START_DICTATION" ? event.wake : undefined;
+      return { turnTaking: true, wakePhrase: rearm ? context.wakePhrase : (wake?.phrase ?? null) };
+    }),
+    endTurn: assign({ turnTaking: false, wakePhrase: null }),
     setRecording: assign(({ event }) => ({ recording: event.type === "RECORDING" ? event.value : false })),
     setMute: assign(({ event }) => ({ muted: event.type === "SET_MUTE" ? event.value : false })),
     setTranscript: assign(({ event }) => ({ transcriptNonEmpty: event.type === "TRANSCRIPT" ? event.nonEmpty : false })),
@@ -142,7 +157,10 @@ export const composerMachine = setup({
     })),
 
     // --- device commands: emitted for the wiring layer to execute ---
-    startMic: emit({ type: "command", command: { type: "startMic" } }),
+    startMic: emit(({ event }) => ({
+      type: "command",
+      command: { type: "startMic", wake: event.type === "START_DICTATION" ? (event.wake ?? null) : null },
+    })),
     resumeMic: emit({ type: "command", command: { type: "resumeMic" } }),
     holdMic: emit({ type: "command", command: { type: "holdMic" } }),
     stopSpeech: emit({ type: "command", command: { type: "stopSpeech" } }),
@@ -168,6 +186,7 @@ export const composerMachine = setup({
   context: ({ input }) => ({
     muted: input.muted ?? false,
     turnTaking: false,
+    wakePhrase: null,
     recording: false,
     transcriptNonEmpty: false,
     pendingHq: [],

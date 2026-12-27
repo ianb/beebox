@@ -9,6 +9,7 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { any, not, str } from "@ianbicking/tap-check/check";
 import { assembleChatMessage } from "../../src/input/targets/chat-assemble.js";
+import { buildVoiceSubmitEmission, prepareVoiceSubmitEmission } from "../../src/input/voice-intent.js";
 import { createTypedEmission, createVoiceEmission } from "../../src/input/emission.js";
 import { markUnsureWords, resolveEmissionWords } from "../../src/input/unsure-words/mark.js";
 import { stripUserDisplayTags } from "../../src/components/chat/message-parsing.js";
@@ -737,4 +738,15 @@ void test("A card press wraps its escaped text in <card-message ref> inside <typ
     assembleChatMessage(e, W).message,
     "<typed local-time=\"14:23\"><card-message ref=\"/_content/courses/Lesson &quot;3&quot;.doc.card\">Salt &amp; pepper &lt;/card-message&gt;&lt;b&gt;</card-message></typed>",
   );
+});
+
+// ## A message whose mic the wake phrase opened
+//
+// The mark survives the final transcript replacing the live text, and names the
+// phrase for the agent.
+void test("a wake-started message names the phrase, also after the HQ pass", async (t) => {
+  const live = buildVoiceSubmitEmission({ priorInput: "", finalText: "add rice", selectionsSnapshot: [], imagesSnapshot: [], filesSnapshot: [], diarized: false, wakePhrase: "hey potato" });
+  t.check(assembleChatMessage(live, W).message.replace(live.id, "ID"), "<speech stt=\"live\" wake-word=\"hey potato\" message-id=\"ID\" local-time=\"14:23\">add rice</speech>");
+  const hq = prepareVoiceSubmitEmission({ realtime: live, outcome: { kind: "hq", result: { text: "Add rice.", diarized: false, service: "whisper", pieces: 1 } }, keyword: null });
+  t.check(assembleChatMessage(hq, W).message.replace(live.id, "ID"), "<speech stt-service=\"whisper\" wake-word=\"hey potato\" message-id=\"ID\" local-time=\"14:23\">Add rice.</speech>");
 });

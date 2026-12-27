@@ -375,7 +375,7 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
       send={send}
       nativeComposer={usesNativeComposer}
       captureBubbles={captureBubbleList} captureVerbs={captureVerbs}
-      onEnterCapture={() => setCaptureMode(true)} captureEnabled={!usesNativeShell} captureDisabledReason={sessionId === null ? "Send a message first" : undefined}
+      onEnterCapture={() => setCaptureMode(true)} captureEnabled={!usesNativeShell} captureOpen={captureMode} captureDisabledReason={sessionId === null ? "Send a message first" : undefined}
       screenshots={screenshots}
       audioOverlayStore={audioOverlayStore}
       openers={openers} openersLandmark={openersLandmark} unstarted={unstarted}

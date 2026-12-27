@@ -65,7 +65,7 @@ const emissionSchema = z.object({
   words: z.array(z.object({ word: z.string(), confidence: z.number().optional() })).optional(),
   // A legacy row's `hqFallback` is stripped with the other unknown keys: a
   // voice emission without `hqText` is live text either way.
-  spokenStart: z.number().optional(), hqText: z.literal(true).optional(), hqService: z.string().optional(),
+  spokenStart: z.number().optional(), hqText: z.literal(true).optional(), hqService: z.string().optional(), wakePhrase: z.string().optional(),
   // A card button's press: without it a retried press would go out as plain typed text.
   fromCard: z.object({ ref: z.string() }).optional(),
 });
