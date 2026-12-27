@@ -61,12 +61,49 @@ export function buildRetranscriptionReport(opts: {
   };
 }
 
+const LETTERS = /\p{L}/gu;
+/** The scripts speech comes back in. Han and kana are one entry, because Japanese mixes them. */
+const SCRIPTS = [
+  /\p{Script=Latin}/gu,
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu,
+  /\p{Script=Hangul}/gu,
+  /\p{Script=Cyrillic}/gu,
+  /\p{Script=Greek}/gu,
+  /\p{Script=Arabic}/gu,
+  /\p{Script=Hebrew}/gu,
+  /\p{Script=Devanagari}/gu,
+  /\p{Script=Bengali}/gu,
+  /\p{Script=Tamil}/gu,
+  /\p{Script=Thai}/gu,
+];
+/** A few words of another script can be a quoted name; a third of the letters is not. */
+const MOSTLY = 1 / 3;
+
+/** The share of a text's letters in `script`, or null when the text has no letters. */
+function scriptShare(text: string, script: RegExp): number | null {
+  const letters = text.match(LETTERS)?.length ?? 0;
+  return letters === 0 ? null : (text.match(script)?.length ?? 0) / letters;
+}
+
+/**
+ * Whether two transcripts are written in different scripts. The two are of
+ * one recording, so one of them was decoded as a language nobody spoke. Which
+ * one cannot be told from here: a person may speak several languages.
+ */
+function scriptsDisagree(a: string, b: string): boolean {
+  return SCRIPTS.some((script) => {
+    const [first, second] = [scriptShare(a, script), scriptShare(b, script)];
+    return first !== null && second !== null && Math.abs(first - second) >= MOSTLY;
+  });
+}
+
 /**
  * The footer `bbx chat retranscribe` prints under the new text: what produced
  * it and the realtime transcript it replaces. `service` is the resolved name
  * from the result (the box default is never left unnamed); `language` is the
  * language the service detected, omitted when it reports none, so a reader
- * can see that a garbled result decoded the audio as another language.
+ * can see that a garbled result decoded the audio as another language. A
+ * `warning:` line comes first when the two transcripts are in different scripts.
  */
 export function retranscriptionFooter(opts: {
   service: string | undefined;
@@ -75,10 +112,13 @@ export function retranscriptionFooter(opts: {
   sidecarPath: string | null;
   recordedAt: string | null;
   realtimeTranscript: string | null;
+  newText: string;
 }): string[] {
   const language = opts.language.trim();
+  const garbled = opts.realtimeTranscript !== null && scriptsDisagree(opts.newText, opts.realtimeTranscript);
   return [
     "--",
+    ...(garbled ? ["warning: this text and the realtime transcript below are in different scripts, so one of them is garbled. Do not take this one as the correction without a check: run again with another --service, or ask the person."] : []),
     `service: ${opts.service ?? "(box default)"}`,
     ...(language === "" || language === "unknown" ? [] : [`language: ${language}`]),
     ...(opts.diarized ? ["diarized: true"] : []),

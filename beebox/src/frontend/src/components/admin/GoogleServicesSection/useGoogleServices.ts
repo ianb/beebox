@@ -13,6 +13,8 @@ import { fetchSharedStatus } from "../../../lib/trpc/shared-status";
 export interface GoogleStatus {
   available: boolean;
   hasTokens: boolean;
+  /** The boxes on this server use one Google sign-in, so Disconnect ends it for all of them. */
+  sharedSignIn: boolean;
   /**
    * When Google rejected the stored authorization (expired or revoked), or null
    * while it works. Tokens can be present AND dead, so this is what decides

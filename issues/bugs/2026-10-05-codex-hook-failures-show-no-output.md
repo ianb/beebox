@@ -144,3 +144,13 @@ Two parts remain, both about dev sessions:
 
 The pre-commit lint still covers these edits. Refreshing the plugin cache
 (direction 4) is still a manual step.
+
+## Note 2026-12-26, second pass
+
+The lint hook now reads `apply_patch` payloads and lints every TypeScript file
+the patch wrote (`personal-vibe-check/bin/vibe-check.ts`). This works at once in
+the main checkout, whose hook file is trusted.
+
+One part remains: Codex skips the lint hook in a worktree, because it trusts a
+hook file by its full path and each worktree has a new one. Pre-commit lint
+still covers those edits.

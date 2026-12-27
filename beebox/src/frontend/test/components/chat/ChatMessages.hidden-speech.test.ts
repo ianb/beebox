@@ -14,6 +14,8 @@ import { AssistantMessage } from "../../../src/components/chat/ChatMessages/view
 import { visibleStreamText } from "../../../src/components/chat/everywhere/InteractiveChat/message-items.js";
 import { BoxSlugProvider } from "../../../src/lib/box-slug.js";
 import { countClosedSpeech } from "../../../src/lib/audio/hidden-speech.js";
+import { noteHeadline } from "../../../src/components/chat/ChatMessages/activity-summary.js";
+import { parseCallouts, stripStructuredOutputTags } from "../../../src/lib/structured-output-parsing.js";
 import { hasAssistantSpeech, parseAllSpeechTags, splitSpeechParts } from "../../../src/lib/audio/speech-parsing/parse.js";
 
 globalThis.React = React;
@@ -29,7 +31,7 @@ function rendered(text: string, playing: number) {
       speechSegmentStates: { [playing]: "playing" },
     }),
   }));
-  return html.match(/aria-label="Redacted[^"]*"|data-speech-state="[^"]*"|>(?:42|Ready\?|Now you\.|Read this\.|Next\.)</g);
+  return html.match(/aria-label="Redacted[^"]*"|data-speech-state="[^"]*"|bbx-chat-callout-context|>(?:42|Answer: 42|Answer|Ready\?|Now you\.|Read this\.|Next\.)</g);
 }
 
 const HIDDEN = "<speech>Ready?</speech>\n\n{% redacted %}<speech>42</speech>{% /redacted %}\n\n<speech>Now you.</speech>";
@@ -68,7 +70,7 @@ void test("the hidden chunk renders hidden, and the highlight lands on the chunk
 
 void test("a chunk inside a callout counts, so the highlight after it is not one late", async (t) => {
   t.check(rendered("<callout context=\"Note\"><speech>Read this.</speech></callout>\n\n<speech>Next.</speech>", 1), [
-    ">Read this.<", "data-speech-state=\"playing\"", ">Next.<",
+    "bbx-chat-callout-context", ">Read this.<", "data-speech-state=\"playing\"", ">Next.<",
   ]);
 });
 
@@ -77,4 +79,61 @@ void test("a chunk inside a callout counts, so the highlight after it is not one
 void test("a self-closing speech tag does not expose the hidden text after it", async (t) => {
   t.check(hasAssistantSpeech("<speech />{% redacted %}<speech>42</speech>{% /redacted %}"), false);
   t.check(spoken("<speech />{% redacted %}<speech>42</speech>{% /redacted %} <speech>Next.</speech>"), ["Next."]);
+});
+
+// ## A callout inside hidden text (issue 2026-12-26-callout-inside-hidden-text-shows)
+//
+// A callout is taken out of the prose and drawn as its own block. Taken out of
+// hidden text, it showed at once, and the empty hidden span stayed behind. It
+// stays in the hidden text; its label and words are there after the tap.
+void test("a callout inside hidden text renders hidden, and later speech keeps its number", async (t) => {
+  const text = "{% redacted %}<callout context=\"Answer\"><speech>42</speech></callout>{% /redacted %}\n\n<speech>Next.</speech>";
+  t.check(rendered(text, 0), [
+    "aria-label=\"Redacted — tap to reveal\"", ">Answer: 42<", "data-speech-state=\"playing\"", ">Next.<",
+  ]);
+});
+
+// A `{% redacted %}` on the same line as other text hides one paragraph only.
+// A callout of several paragraphs would show from the second one on, so the
+// markers move to their own lines: one hidden block, nothing after it.
+void test("a hidden callout of several paragraphs hides all of them", async (t) => {
+  t.check(stripStructuredOutputTags("{% redacted %}<callout context=\"Answer\">\nWell.\n\n42\n</callout>{% /redacted %}").split(/\n+/).filter(Boolean), [
+    "{% redacted %}", "Answer", "Well.", "42", "{% /redacted %}",
+  ]);
+});
+
+void test("a callout that holds or follows hidden text is still a callout", async (t) => {
+  t.check(rendered("<callout context=\"Note\">{% redacted %}42{% /redacted %}</callout>", 0), [
+    "bbx-chat-callout-context", "aria-label=\"Redacted — tap to reveal\"", ">42<",
+  ]);
+  t.check(parseCallouts("{% redacted %}<callout context=\"A\">42{% /redacted %} <callout context=\"B\">Now you.</callout>"), [
+    { context: "B", body: "Now you." },
+  ]);
+});
+
+// The folded activity row shows the first line of a note, with no way to hide it.
+void test("a folded note's headline leaves out hidden words", async (t) => {
+  t.check(noteHeadline("The answer is {% redacted %}42{% /redacted %}."), "The answer is ….");
+});
+
+// ## A marker quoted in inline code
+//
+// Markdown shows it as written, so it hides nothing.
+void test("a marker shown in inline code hides nothing", async (t) => {
+  const text = "Write `{% redacted %}` first. <callout context=\"Note\">Go.</callout> <speech>Next.</speech>";
+  t.check(parseCallouts(text), [{ context: "Note", body: "Go." }]);
+  t.check(spoken(text), ["Next."]);
+});
+
+// Taking a real marker for a quoted one would show hidden words.
+void test("a marker between stray backticks still hides", async (t) => {
+  const callout = "{% redacted %}<callout context=\"A\">42</callout>{% /redacted %}";
+  t.check([
+    `It\`s here.\n\n\`x\` ${callout} \`y\``,
+    `One \` here\nand \`x ${callout} y\``,
+    `\\\` ${callout} \``,
+    `| \` | ${callout} | \` |\n|---|---|---|`,
+    `\`a\n${callout}\nb\``,
+    `\`\`\`\n${callout}\n\`\`\``,
+  ].flatMap((text) => parseCallouts(text)), []);
 });

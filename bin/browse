@@ -42,6 +42,10 @@ export BROWSE_PROFILE_BASE="${browse_base}"
 # the file, so `BBX_BROWSE_API_KEY=… bin/browse` works for a one-off.
 export AGENT_BROWSER_SOCKET_DIR="${browse_base}/socket"
 export AGENT_BROWSER_PROFILE="${browse_base}/profile"
+# Upstream compares its Chrome with the newest stable one and prints a warning
+# at each browser start. Updating that Chrome is a machine-wide choice
+# (`agent-browser install`), not something for each session to act on.
+export AGENT_BROWSER_NO_VERSION_CHECK=1
 export AGENT_BROWSER_IDLE_TIMEOUT_MS="${AGENT_BROWSER_IDLE_TIMEOUT_MS:-300000}"
 
 # Load beebox-clerk as an unpacked extension when BROWSE_CLERK=1 (agent-browser's

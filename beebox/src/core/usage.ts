@@ -24,6 +24,8 @@ import { CODEX_USAGE_REL_PATH, readCodexTurnUsage } from "./codex-usage.js";
 import { listPiSessionFiles, readPiCalls } from "./pi-sessions.js";
 import { BOX_DIRS } from "../lib/paths/core.js";
 import { jsonlLines } from "../lib/jsonl-lines.js";
+import { localDay } from "../shared/local-day.js";
+import { boxTimeZoneOrHost } from "./box/config.js";
 import { openSqlite, type SqliteDb } from "./sqlite.js";
 
 const MANIFEST_REL_PATH = `${BOX_DIRS.usage}/session-manifest.jsonl`;
@@ -40,7 +42,8 @@ Tables:
     session_id   TEXT     -- agent session id
     task         TEXT     -- agent name (e.g. "reactor-batch", "intake-triage"), "chat" for a web chat
                           -- ("web-chat" and "web-chat-subagent" on Codex), or "unknown"
-    date         TEXT     -- YYYY-MM-DD (from message timestamps, handles midnight crossings)
+    date         TEXT     -- YYYY-MM-DD, the day of each call in the box's timezone (a session can cross midnight);
+                          -- rows whose transcripts were gone by 2026-12-26 keep the UTC day
     model        TEXT     -- model ID (e.g. "claude-opus-5-6")
     input_tokens           INTEGER  -- Claude and pi: neither written to nor read from the cache. Codex: includes cached input
     output_tokens          INTEGER
@@ -228,10 +231,26 @@ async function listSessionSources(boxRoot: string): Promise<SessionSource[]> {
   return sources;
 }
 
+/** The day in `timeZone` each call falls on. Calls come many to a minute, so the day is worked out once for each. */
+function dayReader(timeZone: string): (at: string) => string {
+  const days = new Map<number, string>();
+  return (at) => {
+    const instant = new Date(at);
+    if (Number.isNaN(instant.getTime())) return at.slice(0, 10) || "unknown";
+    // The instant and not the text: two texts with the same minute can have different offsets.
+    const minute = Math.floor(instant.getTime() / 60_000);
+    const known = days.get(minute);
+    if (known !== undefined) return known;
+    const day = localDay(instant, timeZone);
+    days.set(minute, day);
+    return day;
+  };
+}
+
 /** What a session's rows were built from; any difference makes the session stale. Null when a file is gone. */
-function sessionStamp({ task, files }: { task: string; files: string[] }): string | null {
+function sessionStamp({ timeZone, task, files }: { timeZone: string; task: string; files: string[] }): string | null {
   try {
-    return JSON.stringify([task, ...files.map((file) => {
+    return JSON.stringify([timeZone, task, ...files.map((file) => {
       const { size, mtimeMs } = fs.statSync(file);
       return [path.basename(file), size, mtimeMs];
     })]);
@@ -245,11 +264,11 @@ function sessionStamp({ task, files }: { task: string; files: string[] }): strin
  * The Codex ledger's turns. They carry no cost: a row is a whole turn's total,
  * its input includes the cached part, and no Codex model has a listed price.
  */
-async function readCodexTurns(boxRoot: string): Promise<PricedCall[]> {
+async function readCodexTurns(boxRoot: string, dayOf: (at: string) => string): Promise<PricedCall[]> {
   return (await readCodexTurnUsage(boxRoot)).map(({ sessionId, task, timestamp, model, usage }) => ({
     sessionId,
     task,
-    date: timestamp.slice(0, 10) || "unknown",
+    date: dayOf(timestamp),
     model,
     tokens: {
       input: usage.inputTokens,
@@ -273,8 +292,8 @@ const syncStateRow = z.object({ stamp: z.string() });
 
 /**
  * Sync session logs into the usage SQLite database. A session is read again
- * when its transcript, any subagent's transcript, or its task changed since the
- * last sync; its rows are then replaced, never added to.
+ * when its transcript, any subagent's transcript, its task, or the box's timezone
+ * changed since the last sync; its rows are then replaced, never added to.
  */
 export async function syncUsage(boxRoot: string): Promise<SyncResult> {
   const db = openDb(boxRoot);
@@ -305,26 +324,28 @@ export async function syncUsage(boxRoot: string): Promise<SyncResult> {
     const result: SyncResult = { sessionsProcessed: 0, sessionsSkipped: 0, sessionsMissing: 0 };
     const manifestTasks = await readManifestTasks(boxRoot);
     const chatIds = new Set(await loadHistory(boxRoot));
+    const timeZone = await boxTimeZoneOrHost(boxRoot);
+    const dayOf = dayReader(timeZone);
 
     for (const { sessionId, files, read } of await listSessionSources(boxRoot)) {
       const task = manifestTasks.get(sessionId) ?? (chatIds.has(sessionId) ? "chat" : "unknown");
       // Taken before the read, so a line appended during it makes the session stale again.
-      const stamp = sessionStamp({ task, files });
+      const stamp = sessionStamp({ timeZone, task, files });
       if (stamp === null) continue;
       if (isCurrent(sessionId, stamp)) {
         result.sessionsSkipped++;
         continue;
       }
-      const calls = (await read(files)).map((call) => ({ ...call, sessionId, task, costUsd: priceCall(call.model, call.tokens) }));
+      const calls = (await read(files)).map(({ at, ...call }) => ({ ...call, date: dayOf(at), sessionId, task, costUsd: priceCall(call.model, call.tokens) }));
       replaceRows({ key: sessionId, stamp, sessionIds: [sessionId], calls });
       result.sessionsProcessed++;
       if (task === "unknown") result.sessionsMissing++;
     }
 
     // A box that has never run Codex has no Codex ledger.
-    const codexStamp = sessionStamp({ task: "", files: [path.join(boxRoot, CODEX_USAGE_REL_PATH)] });
+    const codexStamp = sessionStamp({ timeZone, task: "", files: [path.join(boxRoot, CODEX_USAGE_REL_PATH)] });
     if (codexStamp !== null && !isCurrent(CODEX_SYNC_KEY, codexStamp)) {
-      const calls = await readCodexTurns(boxRoot);
+      const calls = await readCodexTurns(boxRoot, dayOf);
       const sessionIds = new Set(calls.map((call) => call.sessionId));
       replaceRows({ key: CODEX_SYNC_KEY, stamp: codexStamp, sessionIds, calls });
       result.sessionsProcessed += sessionIds.size;

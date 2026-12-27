@@ -20,7 +20,7 @@ test("workspace lint excludes frontend only because beebox lint covers it", () =
   );
   assert.equal(
     beebox.scripts["lint:backend"],
-    "eslint --cache --cache-strategy content --cache-location node_modules/.cache/eslint/backend src/ test/",
+    "node --import tsx ../bin/eslint-cached.ts backend src/ test/",
   );
   assert.equal(beebox.scripts["lint:frontend"], "cd src/frontend && pnpm lint");
 });

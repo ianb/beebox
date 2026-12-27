@@ -3,7 +3,7 @@ title: "dapple: warn when draw rebuilds the same drawing"
 status: implemented
 workstream: canvas-brushes
 issues:
-  - ../../../issues/features/2026-11-22-dapple-idle-and-static-redraw.md
+  - ../../../issues/closed/features/2026-11-22-dapple-idle-and-static-redraw.md
 ---
 # dapple: warn when draw rebuilds the same drawing
 

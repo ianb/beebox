@@ -2,11 +2,12 @@
  * Pointer-gesture layer for {@link ImageLightbox}: double-tap zoom + pan,
  * pinch, and swipe-to-dismiss. This hook is a thin wiring layer — it owns the
  * element refs and the {@link LightboxGestureController} lifecycle; all state,
- * math, and DOM writes live in `lib/lightbox-*`. Returns the four refs the
- * component attaches to its root, figure, zoom wrapper, and img.
+ * math, and DOM writes live in `lib/lightbox-*`. Returns the refs the
+ * component attaches to its root, backdrop, figure, zoom wrapper, peers, and img.
  */
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { LightboxGestureController } from "../lib/lightbox-gesture-controller/controller.js";
 
 export interface LightboxGestureRefs {
@@ -15,6 +16,7 @@ export interface LightboxGestureRefs {
   wrapperRef: RefObject<HTMLDivElement>;
   imgRef: RefObject<HTMLImageElement>;
   peersRef: RefObject<HTMLDivElement>;
+  backdropRef: RefObject<HTMLButtonElement>;
 }
 
 export function useLightboxGestures({
@@ -41,6 +43,7 @@ export function useLightboxGestures({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const peersRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLButtonElement>(null);
 
   // Keep the latest callbacks and the swipe-ability flag reachable without
   // re-subscribing the controller (which would drop an in-flight gesture).
@@ -60,11 +63,14 @@ export function useLightboxGestures({
     const figure = figureRef.current;
     const wrapper = wrapperRef.current;
     const img = imgRef.current;
-    if (!root || !figure || !wrapper || !img) return;
+    const backdrop = backdropRef.current;
+    if (!root || !figure || !wrapper || !img || !backdrop) return;
     const controller = new LightboxGestureController({
-      elements: { root, figure, wrapper, img, peers: () => peersRef.current },
+      elements: { root, figure, wrapper, img, backdrop, peers: () => peersRef.current },
       onClose: () => onCloseRef.current(),
-      onNavigate: (step) => onNavigateRef.current(step),
+      // Synchronous: the controller hands a swipe in flight to the next touch,
+      // which needs the new image, its `reset` and these refs in place now.
+      onNavigate: (step) => flushSync(() => onNavigateRef.current(step)),
       canSwipe: () => canSwipeRef.current,
     });
     controllerRef.current = controller;
@@ -85,5 +91,5 @@ export function useLightboxGestures({
     controllerRef.current?.reset();
   }, [imageKey]);
 
-  return { rootRef, figureRef, wrapperRef, imgRef, peersRef };
+  return { rootRef, figureRef, wrapperRef, imgRef, peersRef, backdropRef };
 }

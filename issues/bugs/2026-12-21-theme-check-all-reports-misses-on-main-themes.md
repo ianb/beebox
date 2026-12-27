@@ -57,3 +57,22 @@ rule are unchanged. The figure chips have no host rule:
 every theme, but does not list `.dapple-choice`. So white chips on a dark card
 match the buttons beside them, while on a dark-mode system the chips alone turn
 dark. A host rule in that file can fix the chips without a `dapple/` change.
+
+## Fixed 2026-12-26, one full run still to do
+
+- Figure choice chips are an app white field with dark ink on every theme
+  (`figure-controls.css`), and the chosen one has a heavier frame.
+- The phosphor placeholder is `#3a8049`, 3.46:1.
+- The dead `.bbx-figure-mount select` rule is gone: a figure's select is now chips.
+- Lines never measured: the check planned its scroll steps before the studio
+  reached full height, so it stopped short of the last card. It now reads the
+  height again at the end. The composer text was hidden from it by an empty,
+  transparent box; it now looks through a box that paints nothing.
+- One slow page no longer ends the pass. A failed case runs again in a new
+  browser session, then is listed as `NOT CHECKED` and counted as a miss. An
+  image that does not load is requested three times.
+
+Deck, Phosphor and rose post-it report no contrast, surface or measuring miss at
+laptop and phone size. The other cases, and rule coverage across all themes,
+need one `bin/theme-check --all`. When that passes, close this and remove the
+paragraph in `.claude/agents/finish.md` that points here.

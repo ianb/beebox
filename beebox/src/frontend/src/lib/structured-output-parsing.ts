@@ -9,7 +9,9 @@
  * rather than failing the whole render.
  */
 
+import { calloutSpans, type CalloutSpan } from "../../../shared/callout-spans.js";
 import { stripChatAppTags } from "../../../shared/chat-tags.js";
+import { hiddenSpansAsBlocks } from "../../../shared/hidden-spans.js";
 import { decodeXmlAttr } from "../../../shared/self-note.js";
 
 export interface AckKindDescriptor {
@@ -164,27 +166,21 @@ export function parseAcks(content: string): AckIndication[] {
 
 /**
  * Parse `<callout context="…">body</callout>` blocks out of the given
- * content. Callouts without a `context` attribute are skipped.
+ * content. Callouts without a `context` attribute are skipped, and so is a
+ * callout inside hidden text (`calloutSpans`).
  */
 export function parseCallouts(content: string): CalloutData[] {
-  const out: CalloutData[] = [];
-  const re = /<callout\b([^>]*?)>([\S\s]*?)<\/callout\s*>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(content)) !== null) {
-    // Neither group is inside an alternation, so both are always defined
-    // on a successful match; the `?? ""` fallbacks are unreachable but
-    // honest to the regex-match type.
-    const attrs = parseAttrs(m[1] ?? "");
-    const context = attrs.get("context");
-    if (context === undefined || context.length === 0) {
-      console.warn("[structured-output] Skipping <callout> with no context");
-      continue;
-    }
-    const body = (m[2] ?? "").trim();
-    if (body.length === 0) continue;
-    out.push({ context, body });
+  return calloutSpans(content).flatMap((span) => calloutData(span) ?? []);
+}
+
+function calloutData(span: CalloutSpan): CalloutData | null {
+  const context = parseAttrs(span.attrs).get("context");
+  if (context === undefined || context.length === 0) {
+    console.warn("[structured-output] Skipping <callout> with no context");
+    return null;
   }
-  return out;
+  const body = span.body.trim();
+  return body.length === 0 ? null : { context, body };
 }
 
 export type CalloutPart = { type: "text"; text: string } | { type: "callout"; callout: CalloutData };
@@ -193,23 +189,47 @@ export type CalloutPart = { type: "text"; text: string } | { type: "callout"; ca
  * Split content into prose and callouts in the order they were written, so a
  * sign-off after a callout renders after it. Text parts keep their raw tags
  * (speech, acks) for the prose renderer; a callout `parseCallouts` would skip
- * is dropped, as the prose strip drops it. Whitespace-only text is dropped.
+ * is dropped, as the prose strip drops it. A callout inside hidden text stays
+ * in the text that hides it. Whitespace-only text is dropped.
  */
 export function splitCalloutParts(content: string): CalloutPart[] {
   const parts: CalloutPart[] = [];
   const pushText = (text: string) => {
     if (text.trim().length > 0) parts.push({ type: "text", text });
   };
-  const re = /<callout\b[^>]*?>[\S\s]*?<\/callout\s*>/gi;
   let cursor = 0;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(content)) !== null) {
-    pushText(content.slice(cursor, m.index));
-    for (const callout of parseCallouts(m[0])) parts.push({ type: "callout", callout });
-    cursor = m.index + m[0].length;
+  for (const span of calloutSpans(content)) {
+    pushText(content.slice(cursor, span.start));
+    const callout = calloutData(span);
+    if (callout !== null) parts.push({ type: "callout", callout });
+    cursor = span.end;
   }
   pushText(content.slice(cursor));
   return parts;
+}
+
+/**
+ * Remove callouts from prose. One inside hidden text is no callout: its words
+ * stay, after its `context` as a label, to read when the hidden text is opened.
+ */
+function stripCallouts(content: string): string {
+  let out = "";
+  let cursor = 0;
+  for (const span of calloutSpans(content)) {
+    out += content.slice(cursor, span.start);
+    cursor = span.end;
+  }
+  out += content.slice(cursor);
+  let unwrapped = "";
+  cursor = 0;
+  for (const m of out.matchAll(/<callout\b([^>]*)>([\S\s]*?)<\/callout\s*>/gi)) {
+    const label = parseAttrs(m[1] ?? "").get("context") ?? "";
+    const body = (m[2] ?? "").trim();
+    const words = body.includes("\n") ? `\n\n${label}\n\n${body}\n\n` : [label, body].filter(Boolean).join(": ");
+    unwrapped += out.slice(cursor, m.index) + words;
+    cursor = m.index + m[0].length;
+  }
+  return hiddenSpansAsBlocks(unwrapped + out.slice(cursor));
 }
 
 /**
@@ -218,9 +238,8 @@ export function splitCalloutParts(content: string): CalloutPart[] {
  * The structured-output renderers handle these tags separately.
  */
 export function stripStructuredOutputTags(content: string): string {
-  return stripChatAppTags(normalizeAckAliases(content))
-    .replace(/<ack\b[^>]*?(?:\/\s*>|>[\S\s]*?<\/ack\s*>)/gi, "")
-    .replace(/<callout\b[^>]*?>[\S\s]*?<\/callout\s*>/gi, "");
+  return stripCallouts(stripChatAppTags(normalizeAckAliases(content))
+    .replace(/<ack\b[^>]*?(?:\/\s*>|>[\S\s]*?<\/ack\s*>)/gi, ""));
 }
 
 /**

@@ -23,10 +23,12 @@ import { Row } from "../../ui/Row";
 import { Stack } from "../../ui/Stack";
 import { Heading } from "../../ui/Heading";
 import { ErrorText } from "../../ui/ErrorText";
+import { Hint } from "../../ui/Hint";
+import { Text } from "../../ui/Text";
 import { Button } from "../../ui/Button";
 import { BoxSecretsView } from "./box";
 import { ConnectServiceSection } from "./connect";
-import { GrantExistingForm, grantableSecrets } from "./grant";
+import { GrantExistingForm, grantableSecrets, heldElsewhere } from "./grant";
 import { MachineSecretsView } from "./machine";
 import { AdminSectionCard } from "../AdminSectionCard";
 import { StatusMessage } from "../../ui/StatusMessage";
@@ -78,14 +80,30 @@ export function SecretsSection() {
             {machine.data && grantable.length > 0 ? (
               <GrantExistingForm machine={machine.data} grantedNames={grantedNames} onGranted={refresh} />
             ) : null}
-            <ConnectServiceSection
-              guides={guides.data}
-              grantedNames={grantedNames}
-              requestedAccess={requestedAccess}
-              boxSlug={status.data?.slug ?? ""}
-              hints={hints.data}
-              onSaved={refresh}
-            />
+            {machine.data?.scope === "box" ? (
+              <Hint>
+                This page cannot see keys the server holds for other boxes. To use one here, the person who runs the
+                server runs <Text mono size="sm">bbx engine secrets grant {machine.data.thisBox} KEY-NAME</Text> there,
+                then runs <Text mono size="sm">deploy/add-box.sh</Text> for this box again, which copies the key over.
+              </Hint>
+            ) : null}
+            {/* Not before the machine's names are known: the form warns about replacing one. */}
+            {machine.data ? (
+              <ConnectServiceSection
+                guides={guides.data}
+                grantedNames={grantedNames}
+                requestedAccess={requestedAccess}
+                boxSlug={status.data?.slug ?? ""}
+                hints={hints.data}
+                heldCheck={{
+                  held: heldElsewhere(machine.data, grantedNames),
+                  // A list kept from before may lack a key another box added since. A paused refresh has not run either.
+                  state: machine.fetchStatus !== "idle" ? "checking" : machine.isError ? "failed" : "current",
+                  handleRetry: () => { void machine.refetch(); },
+                }}
+                onSaved={refresh}
+              />
+            ) : null}
           </Stack>
         </Stack>
       )}

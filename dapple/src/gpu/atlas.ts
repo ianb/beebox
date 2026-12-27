@@ -1,9 +1,10 @@
 // The coverage atlas (Stage 3 geometry probe): every piece of a frame gets a
 // slot on a float page; one instanced draw per page adds each edge's exact
 // signed area into its slot's pixels. A draw then reads its coverage from its
-// slot: min(|area|, 1).
+// slot: min(|area|, 1). Where the device cannot blend r32float, the page is
+// rgba16float and each area is summed as four digits (shader-draw.ts `edgeWgsl`).
 import { GpuRenderError } from "../scene/errors.js";
-import { EDGE_WGSL } from "./shader-draw.js";
+import { edgeWgsl } from "./shader-draw.js";
 import type { Piece, R, Slot } from "./jobs.js";
 import { ATLAS_MAX, heightOf, widthOf } from "./jobs.js";
 import type { BufferArena } from "./arena.js";
@@ -99,9 +100,9 @@ export class CoverageAtlas {
   readonly #pipe: GPURenderPipeline;
   readonly #layout: GPUBindGroupLayout;
 
-  constructor(device: GPUDevice, format: "r32float" | "r16float") {
+  constructor(device: GPUDevice, format: "r32float" | "rgba16float") {
     this.#format = format;
-    const module = device.createShaderModule({ code: EDGE_WGSL });
+    const module = device.createShaderModule({ code: edgeWgsl(format === "rgba16float") });
     const add: GPUBlendComponent = { srcFactor: "one", dstFactor: "one", operation: "add" };
     this.#pipe = device.createRenderPipeline({
       layout: "auto",
@@ -118,7 +119,7 @@ export class CoverageAtlas {
     return sizes.map((size, page) => {
       const tex = f.pool.acquire({ w: size.w, h: size.h, format: this.#format, exact: true });
       const data = edgeData(pieces, page);
-      const pass = f.enc.beginRenderPass({ colorAttachments: [{ view: tex.createView(), loadOp: "clear", clearValue: [0, 0, 0, 0], storeOp: "store" }], ...timed(f, "coverage") });
+      const pass = f.enc.beginRenderPass({ colorAttachments: [{ view: tex.createView(), loadOp: "clear", clearValue: [0, 0, 0, 1], storeOp: "store" }], ...timed(f, "coverage") });
       if (data.length > 0) {
         const uni = f.arena.write(new Float32Array([tex.width, tex.height, 0, 0]));
         const edges = f.arena.write(data);

@@ -287,7 +287,7 @@ None. Phase 2 gets its own plan after the pilot.
 - Label-named frame files. The printed list gives the path; names can follow if the pilot shows agents still guess paths.
 - A shorter default `--frames`. Kept for the idle-redraw warning; the pilot measures the tail's cost.
 - Publishing partial frames when a run is stopped (`run-job.ts:87-89`). It changes the stopped-run contract the memory plan settled.
-- Memory queuing, `--scale 0.5`, and tiles: owned by [dapple-memory.md](dapple-memory.md) and [dapple-tiles.md](../unimplemented-plans/dapple-tiles.md). The pilot needs the large figure to render first.
+- Memory queuing, `--scale 0.5`, and tiles: owned by [dapple-memory.md](../implemented-plans/dapple-memory.md) and [dapple-tiles.md](../unimplemented-plans/dapple-tiles.md). The pilot needs the large figure to render first.
 
 ## Open design questions
 

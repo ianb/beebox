@@ -62,3 +62,22 @@ Seen in four of seven walks; the priority may be stale given the repeats.
 - Did not recur in [G-paperwork](../../beebox/test/user-stories/journeys/G-paperwork/reports/2026-10-22.md) (rows 4, 34), where reminders were the person's main goal: the agent checked first and promised nothing.
 
 The sessions had no `mcp__` tools, so each offer came from the agent's own reading of the guidance.
+
+## Update 2026-12-26: the calendar guidance is fixed, the issue stays open
+
+- The box agent guide now tells the agent to run `bbx calendar calendars` before
+  it offers to put something on the person's calendar, and covers offers as well
+  as promises.
+- The two places that said without a condition that calendar cards sync with
+  Google (the calendar skill, and the calendar guide's template) now say that
+  this happens only when the box is connected.
+
+A new knowledge audit, `calendar-offer-unconnected`, passed 3 of 3. The old
+guidance also passed 3 of 3 with the same prompt, so the audit does not prove
+that the change helps. The next journey walks of C and H will show more.
+
+Still open, from the walks above:
+
+- A promise for later ("once notifications are on, I'll set it up"). Nothing
+  tells the agent when a channel is turned on.
+- A description of an existing reminder that cannot reach anybody.

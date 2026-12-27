@@ -368,6 +368,98 @@ final class ChatWebViewRequestTests: XCTestCase {
         XCTAssertEqual(receipts.first?.emissionID, emission.id)
     }
 
+    /// A 503 from the router is a finished load to WebKit. It must reach the
+    /// view as a failure, and the frame-load error the refusal causes must not
+    /// replace it.
+    @MainActor
+    func testUnavailableAnswerBecomesAFailureThatOneRetryAnswers() throws {
+        var failures: [ChatWebView.NavigationFailure?] = []
+        let coordinator = makeCoordinator(
+            evaluate: { _, completion in completion(nil) },
+            onNavigationFailure: { failures.append($0) }
+        )
+        let url = URL(string: "https://box.example.com/test1/chat?session=abc")!
+
+        XCTAssertEqual(coordinator.responsePolicy(for: response(url, status: 503, type: "text/plain")), .cancel)
+        coordinator.webView(
+            WKWebView(),
+            didFailProvisionalNavigation: nil,
+            withError: NSError(domain: "WebKitErrorDomain", code: 102)
+        )
+
+        XCTAssertEqual(failures.count, 1)
+        let failure = try XCTUnwrap(failures.first ?? nil)
+        XCTAssertEqual(failure.httpStatus, 503)
+
+        XCTAssertNil(coordinator.takeFailure(nil))
+        XCTAssertNil(coordinator.takeFailure(UUID()))
+        XCTAssertEqual(coordinator.takeFailure(failure.id)?.url, url)
+        XCTAssertNil(coordinator.takeFailure(failure.id), "one retry per failure")
+    }
+
+    /// The button comes back only if the retry's own failure is reported.
+    @MainActor
+    func testEachFailedAttemptIsReportedButASupersededLoadIsNot() {
+        var failures: [ChatWebView.NavigationFailure?] = []
+        let coordinator = makeCoordinator(
+            evaluate: { _, completion in completion(nil) },
+            onNavigationFailure: { failures.append($0) }
+        )
+        let webView = WKWebView()
+
+        for _ in 0..<2 {
+            coordinator.webView(webView, didStartProvisionalNavigation: nil)
+            coordinator.webView(webView, didFailProvisionalNavigation: nil, withError: URLError(.cannotConnectToHost))
+        }
+        XCTAssertEqual(failures.count, 2)
+        XCTAssertNotEqual(failures[0]?.id, failures[1]?.id)
+
+        coordinator.webView(webView, didStartProvisionalNavigation: nil)
+        XCTAssertNil(coordinator.failure)
+        coordinator.webView(webView, didFailProvisionalNavigation: nil, withError: URLError(.cancelled))
+        XCTAssertEqual(failures.count, 2)
+    }
+
+    /// The hub's closed page reloads itself and gives the reason; a 500 is the
+    /// box's answer about one page, and covering it would block the whole app.
+    func testOnlyAnUnexplainedUnavailableAnswerIsAFailure() {
+        let url = URL(string: "https://box.example.com/test1/chat")!
+        XCTAssertTrue(ChatWebView.isBoxUnavailable(response(url, status: 503, type: "text/plain")))
+        XCTAssertTrue(ChatWebView.isBoxUnavailable(response(url, status: 502, type: "text/html")))
+        // `Retry-After` alone does not make a page reload itself.
+        XCTAssertTrue(ChatWebView.isBoxUnavailable(response(url, status: 503, type: "text/html", headers: ["Retry-After": "60"])))
+        XCTAssertFalse(ChatWebView.isBoxUnavailable(response(url, status: 503, type: "text/html", headers: ["x-beebox-closed": "1"])))
+        XCTAssertFalse(ChatWebView.isBoxUnavailable(response(url, status: 503, type: "text/html", headers: ["X-Beebox-Deploy": "in-progress"])))
+        XCTAssertFalse(ChatWebView.isBoxUnavailable(response(url, status: 500, type: "text/plain")))
+        XCTAssertFalse(ChatWebView.isBoxUnavailable(response(url, status: 200, type: "text/html")))
+    }
+
+    func testRetryLoadsTheFailedAddressWithTheTokenOnlyInsideTheBox() {
+        let box = makeBox(authToken: "secret-device-token")
+        let failed = URL(string: "https://box.example.com/test1/browse/card")!
+
+        let retry = ChatWebView.retryRequest(for: box, failedURL: failed)
+        XCTAssertEqual(retry.url, failed)
+        XCTAssertEqual(retry.value(forHTTPHeaderField: "Authorization"), "Bearer secret-device-token")
+
+        // Boxes on one host share an origin; the path prefix tells them apart.
+        for other in [
+            "https://example.org/test1/x",
+            "https://box.example.com/test2/chat",
+            "https://box.example.com/test10/chat",
+            "https://box.example.com/test1/../test2/chat",
+            "https://box.example.com/test1/%2e%2e%2ftest2/chat",
+        ] {
+            XCTAssertEqual(ChatWebView.retryRequest(for: box, failedURL: URL(string: other)!).url, box.chatURL, other)
+        }
+        XCTAssertEqual(ChatWebView.retryRequest(for: box, failedURL: nil).url, box.chatURL)
+    }
+
+    private func response(_ url: URL, status: Int, type: String, headers: [String: String] = [:]) -> HTTPURLResponse {
+        let fields = headers.merging(["Content-Type": type]) { given, _ in given }
+        return HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: fields)!
+    }
+
     private enum StubDeliveryError: Error {
         case failed
     }
@@ -427,6 +519,7 @@ final class ChatWebViewRequestTests: XCTestCase {
         evaluate: @escaping (String, @escaping (Error?) -> Void) -> Void,
         pageLoaded: Bool = true,
         onSpeechStopSettled: @escaping (NativeSpeechStopRequest.ID) -> Void = { _ in },
+        onNavigationFailure: @escaping (ChatWebView.NavigationFailure?) -> Void = { _ in },
         openExternalURL: @escaping (URL) -> Void = { _ in },
         loadInCurrentContext: @escaping (WKWebView, URLRequest) -> Void = { _, _ in }
     ) -> ChatWebView.Coordinator {
@@ -444,6 +537,7 @@ final class ChatWebViewRequestTests: XCTestCase {
             onComposerCommand: { _ in },
             onComposerCommandAcknowledgementDelivered: { _ in },
             onSpeechStopRequestSettled: onSpeechStopSettled,
+            onNavigationFailure: onNavigationFailure,
             pageLoaded: pageLoaded,
             evaluateEmission: evaluate,
             openExternalURL: openExternalURL,

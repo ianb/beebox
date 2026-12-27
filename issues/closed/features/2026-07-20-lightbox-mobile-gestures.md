@@ -14,7 +14,7 @@ pinch, and swipe-to-dismiss landed (`c326d4a5` + `299297e5`, design in
 mode-aware so a vertical drag dismisses at fit and pans when zoomed. Boxholder
 confirms the gestures on a real device. A separate follow-up bug on rapid paging
 stays open:
-[lightbox-swipe-cannot-page-rapidly](../../bugs/2026-07-31-lightbox-swipe-cannot-page-rapidly.md).
+[lightbox-swipe-cannot-page-rapidly](../bugs/2026-07-31-lightbox-swipe-cannot-page-rapidly.md).
 Reopen only if the core gestures regress.
 
 Two mobile gestures wanted in the image lightbox

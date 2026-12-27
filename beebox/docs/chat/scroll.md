@@ -77,6 +77,12 @@ not a resize, and must not hold the bottom. The scroller element is not replaced
 In the real app, measure with a card open (`Here` menu → a card) on a
 transcript long enough to scroll.
 
+A focused card, and any open card on a phone, hides the transcript instead of
+narrowing it. The controller keeps its last measured place while hidden
+(`chat-scroll/hidden-spell.ts`); the `card-over-chat-*` scenarios cover it. In the
+real app: scroll partway up, open the card and minimize it, and compare the top
+line.
+
 ## The browser procedure
 
 ### Setup

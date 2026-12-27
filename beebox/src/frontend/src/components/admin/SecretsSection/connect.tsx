@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { Stack } from "../../ui/Stack";
 import { SelectField } from "../../ui/fields/field";
-import { SecretValueForm, type SecretValueFormIds } from "./forms";
+import { SecretValueForm, type HeldCheck, type SecretValueFormIds } from "./forms";
 import type { SecretGuideEntry } from "./guide";
 import type { RouterOutput } from "../../../lib/trpc/client";
 
@@ -36,6 +36,7 @@ export function ConnectServiceSection({
   requestedAccess,
   boxSlug,
   hints,
+  heldCheck,
   onSaved,
 }: {
   guides: SecretGuideEntry[] | undefined;
@@ -44,6 +45,8 @@ export function ConnectServiceSection({
   requestedAccess: ReadonlyMap<string, "server" | "agent">;
   boxSlug: string;
   hints: FormatHints | undefined;
+  /** The keys a save here would replace for another box. */
+  heldCheck: HeldCheck;
   onSaved: () => void;
 }) {
   // null = nothing chosen; { key: string } = a guided service (fixed name);
@@ -77,6 +80,7 @@ export function ConnectServiceSection({
           guides={guides}
           grant={{ box: boxSlug, requested: target.key === null ? undefined : requestedAccess.get(target.key) }}
           ids={PRIMARY_IDS}
+          heldCheck={heldCheck}
           onSaved={onSaved}
         />
       )}

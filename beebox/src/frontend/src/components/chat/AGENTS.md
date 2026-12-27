@@ -40,6 +40,10 @@ screen continues below the fold and the button lights up
    active; reconciliation still measures geometry but cannot cancel it. The pure
    dispatcher is `decideReconcile` in `scroll-reconcile.ts`, unit-checked in
    `src/frontend/test/components/chat/chat-scroll/scroll-reconcile.chat-scroll-reconcile.test.ts`.
+5. **Return from hidden** (`hidden-spell.ts`). A focused card, or any open card
+   on a phone, makes the transcript `display: none`, where every measurement is
+   0. Never measure then: 0 reads as "at the bottom". The transcript returns to
+   its last measured place, or to a message sent or linked to while hidden.
 
 The live spacer uses `100cqh` inside the size-contained scroller. Do not mirror
 viewport height through React state: the delayed spacer update permits a

@@ -3,6 +3,7 @@ import { getActiveBox, isBoxEnabled, type ClerkConfig, type EnabledBox } from ".
 import { loadConfig } from "../../platform/config-storage.js";
 import { detectBoxOnActiveTab } from "../../platform/detect-box.js";
 import { activateBox, disableBox, enableBox, reorderBox } from "../../platform/enable-box.js";
+import { findNewerBuild, reloadExtension } from "../../platform/newer-build.js";
 import { openBox } from "../../platform/open-box.js";
 import { ActionsPanel } from "./actions-panel.js";
 import { BoxList } from "./box-list.js";
@@ -13,6 +14,7 @@ export function PopupApp() {
   // Edit mode gates the destructive/reordering controls, so a stray click in
   // the normal list can't disable a box (there's no undo).
   const [editing, setEditing] = useState(false);
+  const [newerBuild, setNewerBuild] = useState<string | null>(null);
 
   useEffect(() => {
     loadConfig().then(setConfig).catch((err: unknown) => {
@@ -20,6 +22,10 @@ export function PopupApp() {
     });
     detectBoxOnActiveTab().then(setDetected).catch((err: unknown) => {
       console.error("[clerk] failed to detect box on active tab:", err);
+    });
+    findNewerBuild().then(setNewerBuild).catch((err: unknown) => {
+      // The manifest is briefly missing while a build writes it.
+      console.warn("[clerk] could not read the build on disk:", err);
     });
   }, []);
 
@@ -82,6 +88,7 @@ export function PopupApp() {
         canEdit={config.boxes.length > 0}
         onToggleEditing={toggleEditing}
       />
+      {newerBuild !== null ? <NewerBuildNotice build={newerBuild} /> : null}
       {showOffer ? (
         <EnableOffer box={detected} onEnable={handleEnable} />
       ) : null}
@@ -107,6 +114,17 @@ export function PopupApp() {
         </p>
       ) : null}
     </div>
+  );
+}
+
+function NewerBuildNotice({ build }: { build: string }) {
+  return (
+    <p className="mb-3 text-sm text-gray-700">
+      Clerk has a newer build ({build}).{" "}
+      <button type="button" onClick={reloadExtension} className="underline">
+        Reload Clerk
+      </button>
+    </p>
   );
 }
 

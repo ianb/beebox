@@ -201,10 +201,11 @@ export function shouldRetryOperation(
 
 /**
  * The waits for retries, and the one probe that ends them early. Each instance
- * keeps its own waiters; the app has one (`client.ts`).
+ * keeps its own waiters; the app has one (`box-recovery.ts`).
  */
 export class BoxRecovery {
   private readonly waiters = new Set<() => void>();
+  private readonly waitingListeners = new Set<() => void>();
   private readonly probe: () => Promise<boolean>;
   private readonly probeEveryMs: number;
   private probeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -254,10 +255,18 @@ export class BoxRecovery {
     if (releasable) {
       this.waiters.add(release);
       this.startProbe();
+      for (const listener of this.waitingListeners) listener();
     }
     return () => {
       if (!settled) leave();
     };
+  }
+
+  /** Call `listener` when a request starts to wait for the box, and now if one is waiting. Returns the unsubscribe. */
+  onWaiting(listener: () => void): () => void {
+    this.waitingListeners.add(listener);
+    if (this.waiters.size > 0) listener();
+    return () => { this.waitingListeners.delete(listener); };
   }
 
   /** How many retries are waiting. For tests. */

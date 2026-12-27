@@ -44,5 +44,10 @@ button does not read it. What the paused button looks like and what a tap on
 it does is one question, asked in [the microphone pause
 issue](2026-08-30-ios-mic-pause-during-speech-not-shown.md#question-for-the-boxholder-2026-12-26).
 What only this issue covers is the recording and idle colors: the web fills the
-circle red while recording and with the primary color when idle, and iOS keeps
+circle red while recording and with the primary color when idle, and iOS kept
 it gray in both.
+
+Fixed 2026-12-26: the idle button is a white microphone on the accent color,
+and while the phone listens it is a white stop square on red. During the pause
+for the box's speech it keeps its old look, a red square on gray, until the
+question above is answered. That is the only part left.

@@ -21,6 +21,7 @@ void test("The shared SDK adapter composes one policy for batch and interactive 
       model: "test-model",
       additionalDirectories: ["/box/package"],
       analytics: false,
+      connectedApps: false,
     }),
     {
     workingDirectory: "/box/content",

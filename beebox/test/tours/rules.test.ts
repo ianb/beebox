@@ -2,7 +2,7 @@
 // selector `document.querySelector` can find.
 
 import { test } from "tap";
-import { describeUncoveredRule, isPrintOnly, listMembers, reduceSelector, ruleTargets, splitSelectorList, themesNamed } from "./tour-lib/rules.js";
+import { describeUncoveredRule, isPrintOnly, listMembers, reduceSelector, RuleCoverage, ruleTargets, splitSelectorList, themesNamed } from "./tour-lib/rules.js";
 
 void test("a selector list splits at top-level commas only", (t) => {
   t.check(splitSelectorList("[data-chrome-theme=\"gilt\"] :is(.a, .b), .c[title=\"x, y\"]"), ["[data-chrome-theme=\"gilt\"] :is(.a, .b)", ".c[title=\"x, y\"]"]);
@@ -117,5 +117,20 @@ void test("a member target reports its member, and points at its whole selector"
   const dead = targets[2];
   if (dead === undefined) throw new Error("expected a member target");
   t.check(describeUncoveredRule(dead, { unparsable: false }), "list member matches nothing in the studio: #bbx-nav-back-to-chat in [data-chrome-theme=\"paper\"] .bbx-app-nav :is(#bbx-nav-voice, #bbx-nav-back-to-chat) (chrome.css)");
+  t.end();
+});
+
+void test("a rule matched only in an attempt that failed is still uncovered", (t) => {
+  const targets = ruleTargets([".a", ".b"].map((name) => ({ sheet: "x.css", media: [], selector: `[data-card-theme="gilt"] ${name}` })), { themes: ["gilt"], shared: [], exemptions: [] });
+  const coverage = new RuleCoverage();
+  const failed = coverage.attempt();
+  failed.targets.set("gilt", targets);
+  failed.record(targets, [true, true]);
+  const retry = coverage.attempt();
+  t.check([...retry.targets], []);
+  retry.targets.set("gilt", targets);
+  retry.record(targets, [true, null]);
+  coverage.accept(retry);
+  t.check(coverage.uncovered().map((target) => [target.original, coverage.isUnparsable(target)]), [["[data-card-theme=\"gilt\"] .b", true]]);
   t.end();
 });

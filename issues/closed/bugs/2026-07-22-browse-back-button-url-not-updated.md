@@ -14,7 +14,7 @@ renderer, and the raw `history.replaceState` that overwrote history entries is
 gone. Browser-verified on an isolated router (back steps file→file→dir one entry
 at a time; deep links open directly) and boxholder-confirmed. The remaining
 human-only checks below moved to their own follow-ups —
-[browse-list-live-refresh-not-firing](../../bugs/2026-07-31-browse-list-live-refresh-not-firing.md)
+[browse-list-live-refresh-not-firing](2026-07-31-browse-list-live-refresh-not-firing.md)
 for live refresh; the mobile-back and multi-renderer-toggle checks are minor and
 narrow. Reopen only if back/URL sync regresses.
 
@@ -114,7 +114,7 @@ Driven against an isolated router (`BBX_STATE_DIR` + `ROUTER_PORT`):
 
 - **Live refresh could not be confirmed** — a card added to the open directory
   did not appear until reload. Filed as
-  [browse-list-live-refresh-not-firing](../../bugs/2026-07-31-browse-list-live-refresh-not-firing.md);
+  [browse-list-live-refresh-not-firing](2026-07-31-browse-list-live-refresh-not-firing.md);
   the wiring is byte-identical to before this change for a directory URL, so it
   is probably not this work, but it is unproven either way.
 - **The mobile "Back" button** (returns to the list, and a browser back after it

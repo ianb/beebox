@@ -804,9 +804,10 @@ void test("A known slug with no endpoint is never a 404 (the 2026-09-16 incident
   // sign that swings once, the sentence, and a refresh after Retry-After.
   const page = await fetch(`${closedHub.base}/closed/chat`, { headers: { accept: "text/html,application/xhtml+xml" } });
   const html = await page.text();
-  t.check({ status: page.status, type: page.headers.get("content-type"), refresh: html.match(/<meta http-equiv="refresh" content="(\d+)">/u)?.[1], headline: html.match(/<h1 class="bbx-sign-title">([^<]*)<\/h1><p>([^<]*)<\/p>/u)?.slice(1), sign: html.match(/<div class="(bbx-sign[^"]*)">/u)?.[1], scripts: html.match(/<script/gu), detail: html.match(/<p class="detail">([^<]*)<\/p>/u)?.[1]?.replace(/\(pid \d+, since \S+\)/u, "(pid <n>, since <time>)") }, {
+  t.check({ status: page.status, type: page.headers.get("content-type"), closed: page.headers.get("x-beebox-closed"), refresh: html.match(/<meta http-equiv="refresh" content="(\d+)">/u)?.[1], headline: html.match(/<h1 class="bbx-sign-title">([^<]*)<\/h1><p>([^<]*)<\/p>/u)?.slice(1), sign: html.match(/<div class="(bbx-sign[^"]*)">/u)?.[1], scripts: html.match(/<script/gu), detail: html.match(/<p class="detail">([^<]*)<\/p>/u)?.[1]?.replace(/\(pid \d+, since \S+\)/u, "(pid <n>, since <time>)") }, {
     status: 503,
     type: "text/html; charset=utf-8",
+    closed: "1",
     refresh: "600",
     headline: [
       "Closed",

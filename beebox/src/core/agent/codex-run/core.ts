@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { buildScriptEnv } from "../../script-env/core.js";
-import { buildTimezoneContext, loadCodexTelemetry } from "../../box/config.js";
+import { buildTimezoneContext, loadCodexConnectedApps, loadCodexTelemetry } from "../../box/config.js";
 import type { AgentResult } from "../types.js";
 import { ensureCodexPluginInstalled } from "../ensure-codex-plugin.js";
 import { checkCodexAuth } from "../auth-preflight.js";
@@ -81,6 +81,52 @@ function isPromptOnly(tools: string[] | undefined): boolean {
   return tools !== undefined && tools.length === 0;
 }
 
+/**
+ * Codex has no turn limit, so its tool calls are counted and the run is aborted
+ * past `max`. The abort reads as an interruption; `errorOf` says what it was, in
+ * the words callers tell a cut-off run by, which are pi's.
+ */
+function createTurnLimit(max: number, abort: () => void) {
+  let calls = 0;
+  return {
+    count(): void {
+      calls += 1;
+      if (calls > max) abort();
+    },
+    errorOf({ status, error }: { status: string; error: string | null }): string | null {
+      return status === "interrupted" && calls > max ? `Codex run reached its turn limit (${String(max)} tool calls)` : error;
+    },
+  };
+}
+
+/**
+ * The failure for a run whose edits do not validate, or null when they do.
+ * `stopped` is why the run ended early: callers tell a cut-off run by it, so the
+ * failure keeps it, and the validation detail goes to the run's output as well.
+ */
+async function rejectInvalidEdits({ changedPaths, completed, stopped, onOutput }: {
+  changedPaths: ReadonlySet<string>;
+  completed: { output: string; resultText: string; sessionId: string };
+  stopped: string | null;
+  onOutput: CodexRunOptions["onOutput"];
+}): Promise<AgentResult | null> {
+  const validation = await validateHookPathsResult([...changedPaths]);
+  if (!validation.hasErrors) {
+    if (validation.feedback !== null) onOutput?.(`Bee Box validation warning:\n${validation.feedback}\n`);
+    return null;
+  }
+  const failure = `Bee Box validation failed:\n${validation.feedback ?? "Unknown validation error"}`;
+  if (stopped !== null) onOutput?.(`${failure}\n`);
+  return {
+    success: false,
+    output: [completed.output, failure].filter(Boolean).join("\n"),
+    resultText: completed.resultText,
+    error: [stopped, "Codex edits failed Bee Box validation"].filter(Boolean).join("; "),
+    exitCode: 1,
+    sessionId: completed.sessionId,
+  };
+}
+
 /** Run one fresh or resumed Codex turn and map it to the existing Agent result. */
 export async function runCodexAgent(
   options: CodexRunOptions,
@@ -97,6 +143,7 @@ export async function runCodexAgent(
     };
   }
   const activity = { seen: false };
+  const turnLimit = createTurnLimit(options.maxTurns ?? 20, () => { controller.abort(); });
   let observedSessionId = options.resumeSessionId ?? "";
   try {
     await checkCodexAuth();
@@ -119,12 +166,12 @@ export async function runCodexAgent(
       resumeSessionId: options.resumeSessionId,
       additionalDirectories: options.additionalDirectories,
       analytics: (await loadCodexTelemetry(options.boxRoot)) === "on",
+      connectedApps: (await loadCodexConnectedApps(options.boxRoot)) === "on",
       loadProjectDocs: loadBoxContext,
       readOnly,
       turnTimeoutMs: CODEX_AGENT_TURN_TIMEOUT_MS,
     });
     const changedPaths = new Set<string>();
-    let toolCount = 0;
     const completed = await session.run({
       input: options.prompt,
       outputSchema: options.outputSchema,
@@ -145,10 +192,9 @@ export async function runCodexAgent(
         if (item.type === "file_change" && item.status === "completed") {
           for (const change of item.changes) changedPaths.add(change.path);
         }
-        if (normalizeCodexSdkToolItem(item) !== null) toolCount += 1;
+        if (normalizeCodexSdkToolItem(item) !== null) turnLimit.count();
         const rendered = renderCodexCommand(item);
         if (rendered !== "") options.onOutput?.(`${rendered}\n`);
-        if (toolCount > (options.maxTurns ?? 20)) controller.abort();
       },
     });
     observedSessionId = completed.sessionId;
@@ -171,23 +217,9 @@ export async function runCodexAgent(
     } catch (error) {
       options.onOutput?.(`Could not record Codex token usage: ${errorMessage(error)}\n`);
     }
-    const validation = await validateHookPathsResult([...changedPaths]);
-    if (validation.feedback !== null && !validation.hasErrors) {
-      options.onOutput?.(`Bee Box validation warning:\n${validation.feedback}\n`);
-    }
-    if (validation.hasErrors) {
-      const output = [completed.output, `Bee Box validation failed:\n${validation.feedback ?? "Unknown validation error"}`]
-        .filter(Boolean)
-        .join("\n");
-      return {
-        success: false,
-        output,
-        resultText: completed.resultText,
-        error: "Codex edits failed Bee Box validation",
-        exitCode: 1,
-        sessionId: completed.sessionId,
-      };
-    }
+    const stopped = turnLimit.errorOf(completed);
+    const invalid = await rejectInvalidEdits({ changedPaths, completed, stopped, onOutput: options.onOutput });
+    if (invalid !== null) return invalid;
     let structuredOutput: unknown;
     if (options.outputSchema !== undefined && completed.status === "completed") {
       structuredOutput = JSON.parse(completed.resultText);
@@ -195,6 +227,7 @@ export async function runCodexAgent(
     return await applyEngineUnavailability(
       resultFromCodexTurn({
         ...completed,
+        error: stopped,
         threadId: completed.sessionId,
         structuredOutput,
         hadAssistantActivity: activity.seen,

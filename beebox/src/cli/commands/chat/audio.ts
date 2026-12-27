@@ -336,6 +336,7 @@ export const retranscribeCommand = new Command("retranscribe")
         sidecarPath,
         recordedAt,
         realtimeTranscript,
+        newText: result.text,
       })) console.log(line);
 
       // Best-effort report of the correction — skips silently for --file

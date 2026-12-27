@@ -36,7 +36,9 @@ export type {
 
 export {
   captureBaseline,
+  changedSince,
   ensureAgentCommitted,
+  type CommitBaseline,
   type EnsureCommittedOptions,
 } from "./commit.js";
 

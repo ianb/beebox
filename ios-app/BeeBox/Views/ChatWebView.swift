@@ -126,9 +126,13 @@ struct ChatWebView: UIViewRepresentable {
     /// record was `BoxLog.warn`, which `LogForwarder` sends TO THE BOX — the
     /// one place unreachable in exactly this failure — so an unreachable box
     /// showed a blank `WKWebView` and nothing else.
-    struct NavigationFailure: Equatable {
+    struct NavigationFailure: Equatable, Identifiable {
+        /// New for each failed attempt, so a retry names the failure it answers.
+        let id = UUID()
         /// The `URLError` code, when the failure was one. -1 otherwise.
         var urlErrorCode: Int
+        /// The status of a refused answer: something answered, but not the box.
+        var httpStatus: Int? = nil
         var localizedDescription: String
     }
 
@@ -140,6 +144,8 @@ struct ChatWebView: UIViewRepresentable {
     var screenshotRequest: NativeScreenshotRequest?
     var speechStopRequest: NativeSpeechStopRequest?
     var navigationRequest: NavigationRequest?
+    /// The failure the person, or the timer, asked to try again.
+    var retriedFailureID: NavigationFailure.ID?
     /// Whether this web app is the surface on screen. Behind the native box
     /// screen it stays mounted but is not shown; the page hears this as
     /// `window.beeboxShellShown` and the `beebox:shell-shown` event.
@@ -179,6 +185,7 @@ struct ChatWebView: UIViewRepresentable {
         screenshotRequest: NativeScreenshotRequest? = nil,
         speechStopRequest: NativeSpeechStopRequest? = nil,
         navigationRequest: NavigationRequest? = nil,
+        retriedFailureID: NavigationFailure.ID? = nil,
         shown: Bool = true,
         composerCommandAcknowledgements: [NativeComposerCommandAcknowledgement] = [],
         composerCommandResults: [NativeComposerCommandResult] = [],
@@ -211,6 +218,7 @@ struct ChatWebView: UIViewRepresentable {
         self.screenshotRequest = screenshotRequest
         self.speechStopRequest = speechStopRequest
         self.navigationRequest = navigationRequest
+        self.retriedFailureID = retriedFailureID
         self.shown = shown
         self.composerCommandAcknowledgements = composerCommandAcknowledgements
         self.composerCommandResults = composerCommandResults
@@ -295,8 +303,13 @@ struct ChatWebView: UIViewRepresentable {
         context.coordinator.composerCommandAcknowledgements = composerCommandAcknowledgements
         context.coordinator.composerCommandResults = composerCommandResults
         context.coordinator.shown = shown
-        if loadNavigationRequest(into: webView, coordinator: context.coordinator) == false, webView.url == nil {
-            webView.load(request())
+        if loadNavigationRequest(into: webView, coordinator: context.coordinator) == false {
+            if let failed = context.coordinator.takeFailure(retriedFailureID) {
+                webView.load(Self.retryRequest(for: box, failedURL: failed.url))
+            } else if webView.url == nil, context.coordinator.failure == nil {
+                // After a failure only a retry loads again; a view update does not.
+                webView.load(request())
+            }
         }
         context.coordinator.abandonRequestedInflightEmissions()
         context.coordinator.deliver(pendingEmissions, to: webView)
@@ -397,6 +410,9 @@ struct ChatWebView: UIViewRepresentable {
         private var inflightComposerCommandAcknowledgementIDs = Set<String>()
         private var inflightComposerCommandResultIDs = Set<String>()
         private var pageLoaded: Bool
+        /// The failed attempt on screen, and the address it was for. Nil from
+        /// the start of the next navigation.
+        private(set) var failure: (id: NavigationFailure.ID, url: URL?)?
         /// One log line per transition into navigation failure; cleared by the
         /// next successful load.
         private var navigationFailureLogged = false
@@ -499,6 +515,7 @@ struct ChatWebView: UIViewRepresentable {
 
         func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
             pageLoaded = false
+            failure = nil
             composerBindingNegotiated = false
             onComposerBinding(nil)
             if navigationStartLogged == false {
@@ -567,25 +584,84 @@ struct ChatWebView: UIViewRepresentable {
             noteNavigationFailure("committed", error: error)
         }
 
-        /// The chat page reloads on its own while offline, so this logs the
-        /// TRANSITION into failure, not every retry — a reconnecting phone must
-        /// not fill the box's debug log with the same line.
         private func noteNavigationFailure(_ stage: String, error: Error) {
+            // A newer load replaced this one and reports its own result, or
+            // `responsePolicy` refused the answer and reported it already.
+            guard (error as? URLError)?.code != .cancelled, failure == nil else {
+                return
+            }
+            report(
+                NavigationFailure(
+                    urlErrorCode: (error as? URLError)?.code.rawValue ?? -1,
+                    localizedDescription: error.localizedDescription
+                ),
+                url: (error as? URLError)?.failingURL,
+                stage: stage
+            )
+        }
+
+        /// Every failed attempt reaches the view, which offers the next retry.
+        /// The log gets the TRANSITION into failure only: a phone that keeps
+        /// retrying must not fill the box's debug log with the same line.
+        private func report(_ failure: NavigationFailure, url: URL?, stage: String) {
+            self.failure = (failure.id, url)
+            // Tell the VIEW, not only the box: `BoxLog` is forwarded over the
+            // network, so in the failure this exists for it goes nowhere.
+            onNavigationFailure(failure)
             guard navigationFailureLogged == false else {
                 return
             }
             navigationFailureLogged = true
-            // Tell the VIEW, not only the box: `BoxLog` is forwarded over the
-            // network, so in the failure this exists for it goes nowhere.
-            onNavigationFailure(NavigationFailure(
-                urlErrorCode: (error as? URLError)?.code.rawValue ?? -1,
-                localizedDescription: error.localizedDescription
-            ))
             BoxLog.warn(
-                "chat navigation failed stage=\(stage)"
-                    + " urlError=\((error as? URLError)?.code.rawValue ?? -1): \(error.localizedDescription)",
+                "chat navigation failed stage=\(stage) urlError=\(failure.urlErrorCode)"
+                    + " httpStatus=\(failure.httpStatus.map(String.init) ?? "none"): \(failure.localizedDescription)",
                 category: .webview
             )
+        }
+
+        /// A new load starts, so a retry of the old one no longer applies.
+        func clearFailure() {
+            failure = nil
+        }
+
+        /// The failure `id` names, once. Nil when it is not the one on screen:
+        /// already retried, or a newer navigation has started.
+        func takeFailure(_ id: NavigationFailure.ID?) -> (id: NavigationFailure.ID, url: URL?)? {
+            guard let failure, failure.id == id else {
+                return nil
+            }
+            self.failure = nil
+            return failure
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            decidePolicyFor navigationResponse: WKNavigationResponse,
+            decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void
+        ) {
+            guard navigationResponse.isForMainFrame, let response = navigationResponse.response as? HTTPURLResponse else {
+                decisionHandler(.allow)
+                return
+            }
+            decisionHandler(responsePolicy(for: response))
+        }
+
+        /// A page answer saying the box cannot be served becomes a failure with
+        /// a retry. WebKit counts such an answer as a finished load.
+        func responsePolicy(for response: HTTPURLResponse) -> WKNavigationResponsePolicy {
+            guard ChatWebView.isBoxUnavailable(response) else {
+                return .allow
+            }
+            report(
+                NavigationFailure(
+                    urlErrorCode: -1,
+                    httpStatus: response.statusCode,
+                    localizedDescription: "HTTP status \(response.statusCode)"
+                ),
+                url: response.url,
+                stage: "response"
+            )
+            return .cancel
         }
 
         /// The web content process died — the transcript, its session state, and
@@ -1301,6 +1377,42 @@ struct ChatWebView: UIViewRepresentable {
         return request
     }
 
+    /// The failed address again, with the device token: a reload WebKit starts
+    /// has no token. Only an address inside this box gets it: boxes on one host
+    /// share an origin and differ by path prefix.
+    static func retryRequest(for box: PairedBox, failedURL: URL?) -> URLRequest {
+        var request = authenticatedRequest(for: box)
+        if let failedURL, isInsideBox(failedURL, boxBaseURL: box.baseURL) {
+            request.url = failedURL
+        }
+        return request
+    }
+
+    static func isInsideBox(_ url: URL, boxBaseURL: URL) -> Bool {
+        guard let urlOrigin = origin(from: url), urlOrigin == origin(from: boxBaseURL) else {
+            return false
+        }
+        // `path` is decoded, so an encoded `..` or slash shows here too.
+        let path = url.path.split(separator: "/")
+        return path.contains("..") == false && path.starts(with: boxBaseURL.path.split(separator: "/"))
+    }
+
+    /// Headers of the two pages that explain themselves and reload: the hub's
+    /// "closed" page and the page nginx serves during a deploy. `Retry-After`
+    /// does not tell: a static error page can carry it.
+    private static let selfReloadingPageHeaders = ["X-Beebox-Closed", "X-Beebox-Deploy"]
+
+    /// Whether an answer to a page load came from something in front of the
+    /// box, because the box cannot be served, and offers no retry of its own.
+    /// A 500 is the box's own answer about one page.
+    static func isBoxUnavailable(_ response: HTTPURLResponse) -> Bool {
+        guard (502...504).contains(response.statusCode) || (520...530).contains(response.statusCode) else {
+            return false
+        }
+        return response.mimeType != "text/html"
+            || selfReloadingPageHeaders.allSatisfy { response.value(forHTTPHeaderField: $0) == nil }
+    }
+
     private func request() -> URLRequest {
         Self.authenticatedRequest(for: box, page: page)
     }
@@ -1315,6 +1427,7 @@ struct ChatWebView: UIViewRepresentable {
             return false
         }
         coordinator.handledNavigationRequestID = navigationRequest.id
+        coordinator.clearFailure()
         webView.load(Self.authenticatedRequest(for: box, page: .path(navigationRequest.path)))
         let id = navigationRequest.id
         let loaded = onNavigationRequestLoaded

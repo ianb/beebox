@@ -43,8 +43,7 @@ type FailedAgentResult = Extract<Awaited<ReturnType<ReturnType<typeof realCreate
 
 /**
  * Whether a failed run ended at its turn limit. The Claude harness reports the
- * SDK subtype `error_max_turns`; pi reports "reached its turn limit". Codex
- * aborts without a distinct error, so a Codex cut-off is not recognized here.
+ * SDK subtype `error_max_turns`; pi and Codex report "reached its turn limit".
  */
 function endedAtTurnLimit(result: FailedAgentResult): boolean {
   return /error_max_turns|reached its turn limit/.test(result.error);

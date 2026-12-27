@@ -100,7 +100,7 @@ export const uiCommand = new Command("ui")
     // produce one (see `webapp/routes/chat-ui-routes.ts`).
     switch (errorCode) {
       case "no-client":
-        console.error("no-client: no client is attached to this chat session");
+        console.error("no-client: no page showing this chat session answered in time; a phone that is locked, or on another app or screen, cannot answer");
         break;
       case "timeout":
         console.error(`timeout: the request was seen but not answered within ${timeoutSeconds}s`);

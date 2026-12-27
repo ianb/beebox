@@ -59,7 +59,7 @@ void test("One turn publishes init, the person's message, the steps, the reply a
         approvalPolicy: "never",
         sandbox: "danger-full-access",
         developerInstructions: str`Be brief.${any(String)}`,
-        config: { analytics: { enabled: false }, feedback: { enabled: false }, check_for_update_on_startup: false },
+        config: { analytics: { enabled: false }, features: { apps: false }, feedback: { enabled: false }, check_for_update_on_startup: false },
       },
     },
     { operation: "turn/start", params: { threadId: "thr-parent", input: [{ type: "text", text: "hello", text_elements: [] }] } },
@@ -81,31 +81,31 @@ void test("A resumed chat resumes its thread with the same settings and without 
       params: {
         threadId: "thr-old", model: "gpt-test", cwd: chat.box.root, approvalPolicy: "never", sandbox: "danger-full-access",
         developerInstructions: str`Be brief.${any(String)}`,
-        config: { analytics: { enabled: false }, feedback: { enabled: false }, check_for_update_on_startup: false },
+        config: { analytics: { enabled: false }, features: { apps: false }, feedback: { enabled: false }, check_for_update_on_startup: false },
         excludeTurns: true,
       },
     },
   });
 });
 
-// The chat's app-server follows the box's `codexTelemetry` on its command
-// line, where the process-level setting lives; the history client and other
-// direct calls keep analytics off.
-void test("The chat process follows the box's telemetry setting on its command line", async (t) => {
+// The chat's app-server follows the box's `codexTelemetry` and
+// `codexConnectedApps` on its command line, where the process-level settings
+// live; the history client and other direct calls keep both off.
+void test("The chat process follows the box's settings on its command line", async (t) => {
   const box = await makeTmpBox();
   t.teardown(() => box.cleanup());
-  await box.write("_config/box.json", JSON.stringify({ codexTelemetry: "on" }));
+  await box.write("_config/box.json", JSON.stringify({ codexTelemetry: "on", codexConnectedApps: "on" }));
   clearBoxConfigCache(box.root);
   const chat = await startChat(t, { box });
   await chat.waitForLines(1);
   t.check({
-    connection: chat.connection.options.analytics,
-    chatArgs: codexCliArgs(["app-server"], { analytics: true }).slice(0, 2),
-    otherArgs: codexCliArgs(["plugin", "list"]).slice(0, 2),
+    connection: [chat.connection.options.analytics, chat.connection.options.connectedApps],
+    chatArgs: codexCliArgs(["app-server"], { analytics: true, connectedApps: true }).slice(0, 4),
+    otherArgs: codexCliArgs(["plugin", "list"]).slice(0, 4),
   }, {
-    connection: true,
-    chatArgs: ["-c", "analytics.enabled=true"],
-    otherArgs: ["-c", "analytics.enabled=false"],
+    connection: [true, true],
+    chatArgs: ["-c", "analytics.enabled=true", "-c", "features.apps=true"],
+    otherArgs: ["-c", "analytics.enabled=false", "-c", "features.apps=false"],
   });
 });
 

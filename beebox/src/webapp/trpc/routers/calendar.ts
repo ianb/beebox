@@ -34,19 +34,20 @@ export const calendarRouter = router({
 
   /**
    * The events of one calendar card's folder between `from` and `to`, for the
-   * card's page. `path` must be a calendar card directly in `_content/calendar/`.
+   * card's page; `days` is the same span in the viewer's calendar days, for
+   * all-day events. `path` must be a calendar card directly in `_content/calendar/`.
    * Files that do not parse come back in `unreadable`; a folder that cannot be
    * read is an error, never an empty list.
    */
   cardEvents: publicProcedure
-    .input(z.object({ path: z.string().min(1), from: z.string().datetime({ offset: true }), to: z.string().datetime({ offset: true }) }))
+    .input(z.object({ path: z.string().min(1), from: z.string().datetime({ offset: true }), to: z.string().datetime({ offset: true }), days: z.object({ from: z.iso.date(), to: z.iso.date() }) }))
     .query(async ({ input, ctx }) => {
       const { relPath, fullPath } = await resolveCardPath({ boxRoot: ctx.boxRoot, inputPath: input.path, mode: "read" });
       if (path.dirname(relPath) !== BOX_DIRS.calendar || !relPath.endsWith(".calendar.card")) {
         throw new TRPCError({ code: "BAD_REQUEST", message: `Not a calendar card in ${BOX_DIRS.calendar}/: ${relPath}` });
       }
       const folder = cardFolder(fullPath);
-      const loaded = await loadCardEvents(folder, { from: new Date(input.from), to: new Date(input.to) });
+      const loaded = await loadCardEvents(folder, { from: new Date(input.from), to: new Date(input.to), days: input.days });
       const folderRel = path.relative(ctx.boxRoot, folder);
       return {
         events: loaded.events.map((event) => ({ ...event, file: `${folderRel}/${event.file}` })),

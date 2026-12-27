@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "analyze:bundle": "tsx src/dev/analyze-bundle/analyze.ts",
     "typecheck": "tsc --noEmit -p tsconfig.test.json",
-    "lint": "eslint --cache --cache-strategy content --cache-location node_modules/.cache/eslint/frontend src/ test/"
+    "lint": "node --import tsx ../../../bin/eslint-cached.ts frontend src/ test/"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",
@@ -20,8 +20,8 @@
     "@markdoc/markdoc": "^0.5.7",
     "@tanstack/react-query": "^5.90.21",
     "@tanstack/react-router": "^1.166.3",
-    "@trpc/client": "^11.11.0",
-    "@trpc/react-query": "^11.11.0",
+    "@trpc/client": "11.28.5",
+    "@trpc/react-query": "11.28.5",
     "@xstate/react": "^6.1.0",
     "d3": "^7.9.0",
     "highlight.js": "11.12.0",

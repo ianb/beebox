@@ -17,13 +17,25 @@ export function codexBinaryPath(): string {
  */
 export const CODEX_FIXED_CONFIG = { feedback: { enabled: false }, check_for_update_on_startup: false } as const;
 
+/** What a box chooses for its Codex processes (`loadCodexTelemetry`, `loadCodexConnectedApps`). */
+export interface CodexBoxChoices {
+  analytics: boolean;
+  /**
+   * Codex's `features.apps`: the services connected to the host's ChatGPT
+   * account (mail, files, code hosts) become tools. One account serves every
+   * box on a host, so they stay off unless this box asked for them.
+   */
+  connectedApps: boolean;
+}
+
 /**
  * Arguments for a direct CLI call (plugin, login, app-server), prefixed with
- * the fixed config. Analytics are off unless the caller passes the box's
- * `codexTelemetry` choice: a call that belongs to no box has none to follow,
+ * the fixed config. Analytics and connected apps are off unless the caller
+ * passes the box's choices: a call that belongs to no box has none to follow,
  * and a chat's app-server follows its box.
  */
-export function codexCliArgs(args: readonly string[], options?: { analytics: boolean }): string[] {
+export function codexCliArgs(args: readonly string[], options?: CodexBoxChoices): string[] {
   const analytics = options?.analytics === true ? "true" : "false";
-  return ["-c", `analytics.enabled=${analytics}`, "-c", "feedback.enabled=false", "-c", "check_for_update_on_startup=false", ...args];
+  const apps = options?.connectedApps === true ? "true" : "false";
+  return ["-c", `analytics.enabled=${analytics}`, "-c", `features.apps=${apps}`, "-c", "feedback.enabled=false", "-c", "check_for_update_on_startup=false", ...args];
 }

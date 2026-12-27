@@ -5,6 +5,24 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- On a device that cannot blend 32-bit floats, a shape that overlaps itself
+  many times in one pixel (from about 16 windings) draws as it does
+  elsewhere, as long as at most 255 edges reach the pixel. Its edges and holes
+  used to come out wrong. Coverage pages there now take 8 bytes a pixel
+  instead of 2 (4 on other devices).
+
+- `strokeLinecap`, `strokeLinejoin` and `strokeMiterlimit` on a brushed
+  stroke do nothing, and headless runs now warn about it. A fading ink
+  stroke still refuses them.
+
+- The faint-mark warning skips a mark that its clip hides completely, such
+  as a loose dab just outside the face it is clipped to. For a faint
+  mark inside a clip, the warning says that the clip may be the cause.
+
+- A figure whose GPU device is lost while it is still loading now shows the
+  notice and draws again when it next comes into view. It used to keep the
+  dead device and stay blank.
+
 - `MountHandle.pointAt(event)` returns where a DOM event is in the figure,
   `{ x, y, width, height, targets }`, without the figure hearing it, and
   `teaRun` takes `mark: [x, y]`, which rings that point in each image. With

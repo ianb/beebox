@@ -204,6 +204,10 @@ On localhost/dev (no `GOOGLE_OAUTH_CLIENT_ID` set), auth is disabled entirely â€
 
 For SSH-only debugging: `ssh root@<server> tail /var/lib/beebox/<box>/box/.beebox/client-debug.log`. See [`client-debug-log.md`](../client-debug-log.md) for the log file format.
 
+## Ubuntu's automatic upgrades
+
+Ubuntu installs security updates daily (`apt-daily-upgrade.timer`). An update to a library Bee Box uses restarts the hub, the scheduler and any running box, and cuts off a chat that is answering. Every deploy runs `deploy/server-bin/bbx-upgrade-time`, which puts that timer at 03:20 in the timezone most boxes set in `_config/box.json` (server time if none does). It writes `/etc/systemd/system/apt-daily-upgrade.timer.d/beebox.conf`. Check the next run with `systemctl list-timers apt-daily-upgrade.timer`.
+
 ## Nightly Claude Code updates
 
 Claude Code's built-in auto-updater only fires reliably during long-running interactive sessions â€” server-side short-lived invocations drift behind. A systemd timer runs `claude update` as root nightly around 04:00 UTC (with up to 30m jitter).

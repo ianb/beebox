@@ -5,7 +5,6 @@
 
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { stageAll, commit, withBoxGitLock } from "../../../lib/git/core/operations.js";
 import { getBoxTimeISO } from "../../../lib/time.js";
 import { ok, err, type Result } from "../../../shared/result.js";
 import type { CommandContext } from "../../command-runner.js";
@@ -16,6 +15,7 @@ import {
   type ProcedureInconclusive,
   type ProcedureOutcome,
 } from "../engine-types.js";
+import type { CommitRunWork } from "./run-commit.js";
 import { finishRunCard } from "./run-card.js";
 import { computeRunExpires } from "../run-expiry.js";
 import { executeStep } from "./step.js";
@@ -42,6 +42,7 @@ export async function runSteps(args: {
   relProcedurePath: string;
   options: ProcedureOptions;
   ensureMaterialized: () => Promise<void>;
+  commitRunWork: CommitRunWork;
 }): Promise<RunStepsResult> {
   const { ctx, boxRoot, procedure, procedureCardPath, runCardPath, relProcedurePath, options } =
     args;
@@ -64,6 +65,7 @@ export async function runSteps(args: {
       runCardPath,
       relProcedurePath,
       ensureMaterialized: args.ensureMaterialized,
+      commitRunWork: args.commitRunWork,
       ...(options.directive && { directive: options.directive }),
       ...(options.createAgent && { createAgent: options.createAgent }),
     });
@@ -98,6 +100,7 @@ export async function finalizeRun(args: {
   /** Whether the run dir is committed. A fresh start where every step skipped
    *  is a no-op whose dir is removed; resume always passes true. */
   materialized: boolean;
+  commitRunWork: CommitRunWork;
 }): Promise<Result<ProcedureOutcome, ProcedureError>> {
   const { ctx, boxRoot, procedure, runDir, runCardPath, result, materialized } = args;
   const { allSucceeded, failedStepId, failedStepError, inconclusive } = result;
@@ -124,12 +127,9 @@ export async function finalizeRun(args: {
     completedAt,
     expires: computeRunExpires({ outcome, completedAt, procedure }),
   });
-  await withBoxGitLock(boxRoot, async () => {
-    await stageAll(boxRoot);
-    await commit(boxRoot, {
-      message: `${allSucceeded ? "Complete" : "Failed"} procedure: ${procedureName}`,
-      trailers: { Procedure: procedureName },
-    });
+  await args.commitRunWork({
+    message: `${allSucceeded ? "Complete" : "Failed"} procedure: ${procedureName}`,
+    trailers: { Procedure: procedureName },
   });
 
   if (allSucceeded) {

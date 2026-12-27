@@ -15,16 +15,14 @@ import { any, containing, eventually, str } from "@ianbicking/tap-check/check";
 import {
   ensureBoxWatcher,
   closeBoxWatcher,
-  MAX_WATCHED_DIRS,
-  MAX_NOTIFICATION_WORK,
-  COALESCE_MS,
   type WatchDir,
 } from "../../../src/core/box/file-watcher.js";
-import { watchLimitStatus } from "../../../src/core/box/watch-limit.js";
+import { COALESCE_MS, MAX_NOTIFICATION_WORK, MAX_WATCHED_DIRS, watchLimitStatus } from "../../../src/core/box/watch-limit.js";
 import { watchLimitHealthChecks } from "../../../src/webapp/trpc/routers/health/checks/watch-limit.js";
 import { createEventBus, type BusEvent } from "../../../src/core/event-bus/core.js";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
-import { mkdir, writeFile } from "node:fs/promises";
+import { fakeWatch } from "./fake-watch.js";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -35,34 +33,6 @@ function fileChangePath(event: BusEvent): string | undefined {
 
 /** How many descriptors this process holds right now. */
 const openFDs = () => readdirSync("/dev/fd").length;
-
-/**
- * A `watchDir` the test drives. Real notifications arrive whenever the
- * platform gets to them — seconds late on a loaded host — so a test of what
- * the watcher *does* with an event fires that event itself, then awaits
- * `watcher.settled()` for the reconcile it queued. `fire` throws for a
- * directory with no live watch: the platform would deliver nothing there, so
- * a test that fires one has a wrong premise.
- *
- * Tests that only read the watched set use it too. Which directories get
- * watched is this module's walk and filters; a real handle adds nothing there,
- * and on macOS each one costs a round-trip to the shared FSEvents thread to
- * open and again to close, which a loaded host stretches to seconds.
- */
-function fakeWatch(): { watchDir: WatchDir; fire(args: { dir: string; event: string; filename: string }): void } {
-  const live = new Map<string, (event: string, filename: string | null) => void>();
-  return {
-    watchDir: (dir, listener) => {
-      live.set(dir, listener);
-      return { close: () => { live.delete(dir); }, on: () => null };
-    },
-    fire({ dir, event, filename }) {
-      const listener = live.get(dir);
-      if (!listener) throw new Error(`no live watch on ${dir}`);
-      listener(event, filename);
-    },
-  };
-}
 
 /** Seed `count` files spread over `dirs` directories under the box root. */
 async function seedTree({ root, dirs, perDir }: { root: string; dirs: number; perDir: number }): Promise<void> {
@@ -380,7 +350,7 @@ void test("mv, git checkout, and an atomic \"write a new tree, swap it in\" all 
   const watcher = ensureBoxWatcher(box.root, { eventBus: bus, watchDir: fake.watchDir });
   await watcher.ready;
 
-  const { rm, rename } = await import("node:fs/promises");
+  const { rm } = await import("node:fs/promises");
   await rm(join(box.root, "store", "Trip.attach"), { recursive: true });
   await mkdir(join(box.root, "store", "Staging", "fresh"), { recursive: true });
   await rename(join(box.root, "store", "Staging"), join(box.root, "store", "Trip.attach"));
@@ -421,7 +391,6 @@ void test("A directory that arrives complete — an agent writing a card folder,
 
   // Build the tree out of sight, then swap it in whole — no watch can have seen
   // the file being written.
-  const { rename } = await import("node:fs/promises");
   await mkdir(join(box.root, "staging"), { recursive: true });
   await writeFile(join(box.root, "staging", "Photo.md"), "hi\n");
   await rename(join(box.root, "staging"), join(box.root, "store", "Trip.attach"));
@@ -582,10 +551,12 @@ void test("A directory can arrive already holding thousands of distinct files.",
   await mkdir(join(box.root, ".incoming"), { recursive: true });
   for (let i = 0; i < 64; i++) {
     await writeFile(join(box.root, ".incoming", `file-${i}.txt`), "x");
+    await mkdir(join(box.root, ".incoming", `Card-${i}.attach`));
   }
 
   const fake = fakeWatch();
-  const watcher = ensureBoxWatcher(box.root, { eventBus: bus, maxNotificationWork: 16, watchDir: fake.watchDir });
+  // A window longer than the test: none closes during the walk to let a 17th hint out.
+  const watcher = ensureBoxWatcher(box.root, { eventBus: bus, maxNotificationWork: 16, coalesceMs: 600_000, watchDir: fake.watchDir });
   await watcher.ready;
 
   let events = 0;
@@ -598,7 +569,6 @@ void test("A directory can arrive already holding thousands of distinct files.",
     else originalConsoleError(...args);
   };
   try {
-    const { rename } = await import("node:fs/promises");
     await rename(join(box.root, ".incoming"), join(box.root, "store", "arrived"));
     fake.fire({ dir: join(box.root, "store"), event: "rename", filename: "arrived" });
     await watcher.settled();
@@ -613,6 +583,35 @@ void test("A directory can arrive already holding thousands of distinct files.",
       capLogs: [str`[box-watcher] notification work limit of 16 reached for ${box.root}; excess live-update hints are being dropped`],
     },
   );
+
+  // Every directory is watched all the same. A dropped hint is one missed refresh;
+  // a directory without a watch would stay silent until a restart.
+  t.check(watcher.watchedDirs().filter((dir) => dir.endsWith(".attach")), Array.from({ length: 64 }, (_, i) => `store/arrived/Card-${i}.attach`).toSorted());
+});
+
+// ## More new directories at once than the queue holds
+//
+// Each new directory is its own event. Events past the queue's bound are dropped,
+// so the watcher looks for missed directories once the queue is empty.
+void test("Directories whose own event was dropped are still watched.", async (t) => {
+  t.teardown(async () => {
+    await closeBoxWatcher(box.root);
+    bus.close();
+    await box.cleanup();
+  });
+  const box = await makeTmpBox();
+  const bus = createEventBus(box.root, { pollInterval: 60_000 });
+  await mkdir(join(box.root, "store"), { recursive: true });
+  const fake = fakeWatch();
+  const watcher = ensureBoxWatcher(box.root, { eventBus: bus, maxNotificationWork: 4, watchDir: fake.watchDir });
+  await watcher.ready;
+
+  const names = Array.from({ length: 20 }, (_, i) => `Card-${i}.attach`);
+  await Promise.all(names.map((name) => mkdir(join(box.root, "store", name))));
+  for (const filename of names) fake.fire({ dir: join(box.root, "store"), event: "rename", filename });
+  await watcher.settled();
+
+  t.check(watcher.watchedDirs().filter((dir) => dir.endsWith(".attach")), names.map((name) => `store/${name}`).toSorted());
 });
 
 // ## A dotted ancestor outside the box does not disable watching
@@ -716,20 +715,52 @@ void test("An unexpectedly large imported tree must degrade live updates instead
   t.check({ status: watchLimitStatus(box.root), checks: watchLimitHealthChecks(box.root) }, { status: null, checks: [] });
 });
 
+// ## The kernel's own limit is reported like ours
+//
+// Linux refuses a watch with ENOSPC when the user's inotify watches run out,
+// which another process of that user can cause below our ceiling. The walk stops
+// there and says where, once, instead of warning for every directory left.
+void test("A watch refused with ENOSPC stops the walk and is reported once.", async (t) => {
+  t.teardown(async () => {
+    try {
+      await closeBoxWatcher(box.root);
+      bus.close();
+      await box.cleanup();
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const box = await makeTmpBox();
+  const bus = createEventBus(box.root, { pollInterval: 60_000 });
+  let refused = 0;
+  const fake = fakeWatch();
+  const watchDir: WatchDir = (dir, listener) => {
+    if (dir === box.root) return fake.watchDir(dir, listener);
+    refused++;
+    throw Object.assign(new Error("ENOSPC: System limit for number of file watchers reached"), { code: "ENOSPC" });
+  };
+  const logs: string[] = [];
+  const originalConsoleError = console.error;
+  console.error = (...args: unknown[]) => { logs.push(args.map(String).join(" ")); };
+  try {
+    await ensureBoxWatcher(box.root, { eventBus: bus, watchDir }).ready;
+  } finally {
+    console.error = originalConsoleError;
+  }
+  t.check({ refused, logs, limit: watchLimitStatus(box.root) }, {
+    refused: 1,
+    logs: [str`[box-watcher] directory watch limit of 1 reached for ${box.root}; live updates below ${any(String)} are disabled`],
+    limit: { maxWatchedDirs: 1, belowPath: any(String) },
+  });
+});
+
 // ## The production defaults are what the bounds tests scale down from
 //
-// Both bounds above are proved at 16 because their production magnitude of 1,024
-// buys nothing and costs a great deal. Materializing a 1,024-directory ceiling
-// means opening and then closing 1,024 real `fs.watch` handles, and on macOS each
-// `close()` is a blocking round-trip to libuv's single FSEvents run-loop thread —
-// measured at roughly six seconds for 1,024 handles on a loaded machine, and
-// super-linear in the count, against a fraction of a second idle. That is what
-// made this file take 8 seconds alone and expire past tap's 300-second per-file
-// limit under parallel suite load
-// (closed issue 2026-08-06, file-watcher suite timeout). The number
-// 1,024 is a capacity decision about a real server, not a behavior of this module,
-// so it is pinned here directly and the boundary logic is exercised where it is
-// cheap.
-void test("Both bounds above are proved at 16 because their production magnitude of 1,02...", async (t) => {
-  t.check({ dirs: MAX_WATCHED_DIRS, notifications: MAX_NOTIFICATION_WORK, coalesce: COALESCE_MS }, { dirs: 1024, notifications: 1024, coalesce: 50 });
+// The bounds above are proved at 16 because their production magnitude buys
+// nothing and costs a great deal: materializing thousands of real `fs.watch`
+// handles once made this file expire past tap's 300-second limit (closed issue
+// 2026-08-06, file-watcher suite timeout). The numbers are capacity decisions
+// about a real server, not behavior of this module, so they are pinned here.
+void test("The production bounds.", async (t) => {
+  t.check({ dirs: MAX_WATCHED_DIRS, notifications: MAX_NOTIFICATION_WORK, coalesce: COALESCE_MS }, { dirs: 8192, notifications: 1024, coalesce: 50 });
 });

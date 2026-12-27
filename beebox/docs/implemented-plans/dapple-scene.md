@@ -161,7 +161,7 @@ each subplan asks for its own approval.
   gain (today an effect on one stroke, a cache and a sprite are three
   mechanisms).
 - **Serializable-in-principle**, already a stated goal:
-  `dapple/src/core/paint.ts:2-4` and `beebox/docs/plans/canvas-brushes.md:63-65`
+  `dapple/src/core/paint.ts:2-4` and `beebox/docs/implemented-plans/canvas-brushes.md:63-65`
   (*"the primitives are declarative data, `ctx` calls are not"*). The styles
   plan deferred *"Pictures as values, or a recorded display list"*
   (`beebox/docs/implemented-plans/dapple-styles.md:356`). This plan picks
@@ -187,7 +187,7 @@ each subplan asks for its own approval.
 - **The gallery:** 39 exercises in `dapple/src/gallery/` (drawings,
   animations, interactive toys, chemistry figures, the Intra rooms, the
   walkers). It is the test corpus for every stage.
-- **The drawer experiment** (`beebox/docs/plans/canvas-brushes.md`, Track D):
+- **The drawer experiment** (`beebox/docs/implemented-plans/canvas-brushes.md`, Track D):
   briefs, cycle recording, accounts. Stage 2 reuses it for API probes.
 - **Browser runtime and mounting** (`src/browser/`): fixed-step
   `requestAnimationFrame` loop, `attachSketch` owning a 2D canvas

@@ -27,10 +27,13 @@ const fakeTurn = { sessionId: "s", output: "done", resultText: "done", durationM
 
 // ## The overrides every Codex run gets
 void test("The overrides every Codex run gets", async (t) => {
-  t.check(codexSdkConfig({ systemPrompt: "be brief", analytics: false }), {
+  t.check(codexSdkConfig({ systemPrompt: "be brief", analytics: false, connectedApps: false }), {
     developer_instructions: "be brief",
     analytics: {
       enabled: false,
+    },
+    features: {
+      apps: false,
     },
     feedback: {
       enabled: false,
@@ -38,7 +41,7 @@ void test("The overrides every Codex run gets", async (t) => {
     check_for_update_on_startup: false,
   });
 
-  t.check(codexSdkConfig({ systemPrompt: "", analytics: true }).analytics.enabled, true);
+  t.check(codexSdkConfig({ systemPrompt: "", analytics: true, connectedApps: false }).analytics.enabled, true);
 });
 
 // Direct CLI calls (plugin install, login, the auth and history app-servers)
@@ -48,6 +51,8 @@ void test("Direct CLI calls (plugin install, login, the auth and history app-ser
   t.check(codexCliArgs(["plugin", "add", "beebox@beebox", "--json"]), [
     "-c",
     "analytics.enabled=false",
+    "-c",
+    "features.apps=false",
     "-c",
     "feedback.enabled=false",
     "-c",
@@ -88,4 +93,31 @@ void test("Missing, \"off\", and an unrecognized value all mean off.", async (t)
   t.check(warnings(), ['[box-config] Treating invalid codexTelemetry value as off: "maybe"']);
 
   await box.cleanup();
+});
+
+// ## The person's connected services stay out of a box
+//
+// Codex turns the services connected to the host's ChatGPT account into tools
+// (`features.apps`, on by default), and one account serves every box on a host
+// (issue 2026-12-25-box-codex-sessions-can-use-the-accounts-connected-apps). A
+// job gets them only when its box asked with `codexConnectedApps: "on"`.
+void test("A job gets the account's connected services only when its box asks", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  const { runCodexAgent } = await t.mockImport("../../../src/core/agent/codex-run/core.ts", {
+    "../../../src/core/agent/auth-preflight.ts": { ...auth, checkCodexAuth: async () => {} },
+    "../../../src/core/agent/ensure-codex-plugin.ts": { ensureCodexPluginInstalled: async () => {} },
+  });
+  const seen: Record<string, unknown> = {};
+  const warnings = consoleLines(t, "warn");
+  for (const value of ["missing", "off", "maybe", "on"]) {
+    await box.write("_config/box.json", JSON.stringify(value === "missing" ? {} : { codexConnectedApps: value }));
+    clearBoxConfigCache(box.root);
+    await runCodexAgent({ boxRoot: box.root, prompt: "test", systemPrompt: "" }, (options: CodexSdkSessionOptions) => {
+      seen[value] = codexSdkConfig(options).features;
+      return { id: null, run: async () => fakeTurn };
+    });
+  }
+  t.check(seen, { missing: { apps: false }, off: { apps: false }, maybe: { apps: false }, on: { apps: true } });
+  t.check(warnings(), ['[box-config] Treating invalid codexConnectedApps value as off: "maybe"']);
 });

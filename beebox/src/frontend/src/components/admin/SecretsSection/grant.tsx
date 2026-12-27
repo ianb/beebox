@@ -1,11 +1,8 @@
 /**
- * Grant an existing machine-level name to this box — the advanced case
- * (`plan:secret-entry-guidance`, Track 1): a grant is real machinery
- * (one store, many boxes), but for the box in front of the boxholder, pasting
- * a key and having it work (`SecretsSection-forms.tsx`'s `SecretValueForm`
- * with `grantBox` set) is the whole job. This form is what a second box
- * needs — borrowing a name already granted elsewhere — and it now lives
- * under a disclosure at the bottom of the "This box" tab.
+ * Grant an existing machine-level name to this box: one store, many boxes, so
+ * a second box borrows a key instead of getting a second copy of it. First in
+ * the "Add a key to this box" group (`view.tsx`). Also which names the machine
+ * already holds, for the warning in the add form (`forms.tsx`).
  */
 
 import { useState, type FormEvent } from "react";
@@ -27,13 +24,40 @@ function requestedHere(secret: MachineSecret | undefined, thisBox: string): Mach
 }
 
 /** The names another box holds that this box does not, filtered by shareability — shared
- *  by {@link GrantExistingForm} and the parent's decision whether to show the disclosure at all. */
+ *  by {@link GrantExistingForm} and the parent's decision whether to show the form at all. */
 export function grantableSecrets(machine: MachineView, grantedNames: string[]): MachineView["secrets"] {
   return machine.secrets.filter(
     (secret) =>
       !grantedNames.includes(secret.name) &&
       (secret.shareable !== false || secret.owningBox === machine.thisBox),
   );
+}
+
+/**
+ * What the add form must say before it writes over a stored value: which other
+ * boxes use it, and how this box stands to it. `granted`: this box uses it too.
+ * `grantable`: this box could be granted the stored value instead. `owned`:
+ * another box owns it exclusively.
+ */
+export interface HeldKey { boxes: string[]; thisBox: "granted" | "grantable" | "owned" }
+
+/**
+ * The names that hold a value the add form would replace for someone else: every
+ * one this box has no grant for, and one it has when another box uses it too.
+ */
+export type HeldElsewhere = ReadonlyMap<string, HeldKey>;
+
+export function heldElsewhere(machine: MachineView, grantedNames: string[]): HeldElsewhere {
+  const grantable = new Set(grantableSecrets(machine, grantedNames).map((secret) => secret.name));
+  const held = new Map<string, HeldKey>();
+  for (const secret of machine.secrets) {
+    if (!secret.hasValue) continue;
+    const granted = grantedNames.includes(secret.name);
+    const boxes = Object.keys(secret.grants).filter((box) => box !== machine.thisBox).toSorted();
+    if (granted && boxes.length === 0) continue;
+    held.set(secret.name, { boxes, thisBox: granted ? "granted" : grantable.has(secret.name) ? "grantable" : "owned" });
+  }
+  return held;
 }
 
 /**

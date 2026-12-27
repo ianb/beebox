@@ -18,7 +18,8 @@
  */
 
 import { isValidElement, type ReactNode } from "react";
-import { externalLabel, refLabel, refToViewTarget } from "../../lib/ref-label";
+import { useRefLabel } from "../../hooks/useRefLabel";
+import { externalLabel, refToViewTarget } from "../../lib/ref-label";
 import { useMarkdownRender } from "../../lib/markdown-render";
 
 /** Plain text of a React subtree — the see-also's reason. */
@@ -39,34 +40,36 @@ interface SeeAlsoProps {
   children?: ReactNode;
 }
 
-export function SeeAlso({ sourceRef, href, children }: SeeAlsoProps): ReactNode {
+function RefMarker({ sourceRef, reason }: { sourceRef: string; reason: string }): ReactNode {
   const linkCtx = useMarkdownRender();
-  const reason = flattenText(children).trim();
-  if (sourceRef !== undefined && sourceRef !== "") {
-    const label = refLabel(sourceRef);
-    const title = reason === "" ? `See also: ${sourceRef}` : `${reason} — ${sourceRef}`;
-    const target = refToViewTarget(sourceRef, linkCtx.basePath);
-    // A ref that escapes the box root has nothing to open — mark it broken
-    // (same shape as the missing-target case below) instead of rendering a
-    // chip that navigates to a clamped-to-root file the ref never named.
-    if (target === null) {
-      return (
-        <span title={`${title} — escapes the box root`} className={`${MARKER_CLASS} text-card-danger`}>
-          [see also: {label} (unresolvable)]
-        </span>
-      );
-    }
+  const target = refToViewTarget(sourceRef, linkCtx.basePath);
+  const label = useRefLabel(sourceRef, target);
+  const title = reason === "" ? `See also: ${sourceRef}` : `${reason} — ${sourceRef}`;
+  // A ref that escapes the box root has nothing to open — mark it broken
+  // (same shape as the missing-target case below) instead of rendering a
+  // chip that navigates to a clamped-to-root file the ref never named.
+  if (target === null) {
     return (
-      <button
-        type="button"
-        onClick={() => linkCtx.onNavigate(target, { label })}
-        title={title}
-        className={`${MARKER_CLASS} ${MARKER_INK} cursor-pointer hover:text-card-ink`}
-      >
-        [see also: {label}]
-      </button>
+      <span title={`${title} — escapes the box root`} className={`${MARKER_CLASS} text-card-danger`}>
+        [see also: {label} (unresolvable)]
+      </span>
     );
   }
+  return (
+    <button
+      type="button"
+      onClick={() => linkCtx.onNavigate(target, { label })}
+      title={title}
+      className={`${MARKER_CLASS} ${MARKER_INK} cursor-pointer hover:text-card-ink`}
+    >
+      [see also: {label}]
+    </button>
+  );
+}
+
+export function SeeAlso({ sourceRef, href, children }: SeeAlsoProps): ReactNode {
+  const reason = flattenText(children).trim();
+  if (sourceRef !== undefined && sourceRef !== "") return <RefMarker sourceRef={sourceRef} reason={reason} />;
   if (href !== undefined && href !== "") {
     const label = externalLabel(href);
     const title = reason === "" ? href : `${reason} — ${href}`;

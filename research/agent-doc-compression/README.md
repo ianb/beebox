@@ -1,6 +1,6 @@
 # Compressing reference docs for coding agents
 
-Snapshot of 2026-11-22. Written to decide how to shrink `dapple/TEA.md` (62 KB, about 15k tokens) and `dapple/BRUSHES.md` (34 KB). Context: [token overhead issue](../../issues/exploration/2026-11-22-dapple-agent-token-overhead.md), [head-to-head](../dapple-head-to-head/README.md). Not re-surveyed: [reducing-instruction-file-doc](../../beebox/src/core/docs-gen/package-docs/reducing-instruction-file-doc.ts), [authoring-craft](../claude-elixir-phoenix/authoring-craft.md), [agent-docs plan](../../beebox/docs/plans/agent-docs.md).
+Snapshot of 2026-11-22. Written to decide how to shrink `dapple/TEA.md` (62 KB, about 15k tokens) and `dapple/BRUSHES.md` (34 KB). Context: [token overhead issue](../../issues/closed/exploration/2026-11-22-dapple-agent-token-overhead.md), [head-to-head](../dapple-head-to-head/README.md). Not re-surveyed: [reducing-instruction-file-doc](../../beebox/src/core/docs-gen/package-docs/reducing-instruction-file-doc.ts), [authoring-craft](../claude-elixir-phoenix/authoring-craft.md), [agent-docs plan](../../beebox/docs/plans/agent-docs.md).
 
 Source status: sources marked "opened" were read in full or in part. Sources marked "search snippet" were seen only in search results. Vendor numbers are the vendor's own.
 

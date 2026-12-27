@@ -13,7 +13,7 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { CODEX_BOX_SANDBOX } from "./sandbox.js";
-import { CODEX_FIXED_CONFIG } from "../codex-binary.js";
+import { CODEX_FIXED_CONFIG, type CodexBoxChoices } from "../codex-binary.js";
 import { toError } from "../../shared/error-guards.js";
 import { declaredPresent } from "../../lib/declared-present.js";
 import type { ChatContentBlock } from "../claude-chat-types.js";
@@ -22,7 +22,8 @@ export type CodexSdkItem = ThreadItem;
 export type CodexSdkEvent = ThreadEvent;
 export type CodexSdkTokenUsage = Usage;
 
-export interface CodexSdkSessionOptions {
+/** The box's {@link CodexBoxChoices} are required so no caller forgets them. */
+export interface CodexSdkSessionOptions extends CodexBoxChoices {
   cwd: string;
   systemPrompt: string;
   model?: string | undefined;
@@ -35,8 +36,6 @@ export interface CodexSdkSessionOptions {
    * each caller states its choice.
    */
   turnTimeoutMs: number | null;
-  /** The box's `codexTelemetry` choice. Required so no caller forgets it. */
-  analytics: boolean;
   /**
    * False stops Codex from loading `AGENTS.md` project docs from `cwd` on its
    * own (`project_doc_max_bytes = 0`). Omitted means Codex's default: load them.
@@ -182,17 +181,18 @@ function definedEnv(env: Record<string, string | undefined> | undefined): Record
 }
 
 /**
- * The `--config` overrides every Codex run gets. Analytics follow the box
- * setting; a run without box context also skips Codex's own project docs.
+ * The `--config` overrides every Codex run gets. Analytics and
+ * connected apps follow the box settings; a run without box context also skips Codex's own project docs.
  * The update check and feedback upload are always off: the box pins Codex's
  * version and never files feedback.
  */
 export function codexSdkConfig(
-  options: Pick<CodexSdkSessionOptions, "systemPrompt" | "analytics" | "loadProjectDocs">,
+  options: Pick<CodexSdkSessionOptions, "systemPrompt" | "analytics" | "connectedApps" | "loadProjectDocs">,
 ) {
   return {
     developer_instructions: options.systemPrompt,
     analytics: { enabled: options.analytics },
+    features: { apps: options.connectedApps },
     ...(options.loadProjectDocs === false ? { project_doc_max_bytes: 0 } : {}),
     ...CODEX_FIXED_CONFIG,
   };

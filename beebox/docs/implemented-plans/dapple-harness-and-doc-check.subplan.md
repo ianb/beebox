@@ -8,7 +8,7 @@ issues:
 ---
 # dapple: a tracked GPU lock and live page; keep the showcase pieces
 
-A subplan of [canvas-brushes.md](../plans/canvas-brushes.md). On 2026-11-17 a worktree
+A subplan of [canvas-brushes.md](canvas-brushes.md). On 2026-11-17 a worktree
 cull deleted this branch's ignored `scratch/`. The work lost three tools that
 later work depends on (a GPU lock wrapper, a live page builder, and per-chunk
 compare scripts) and four showcase sketches. This plan puts the tools that are

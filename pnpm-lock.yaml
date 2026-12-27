@@ -117,11 +117,11 @@ importers:
         specifier: 8.1.0
         version: 8.1.0
       '@trpc/client':
-        specifier: ^11.11.0
-        version: 11.17.0(@trpc/server@11.17.0(@typescript/typescript6@6.0.2))(@typescript/typescript6@6.0.2)
+        specifier: 11.28.5
+        version: 11.28.5(@trpc/server@11.28.5(@types/ws@8.18.1)(@typescript/typescript6@6.0.2)(fastify@5.8.5))(@typescript/typescript6@6.0.2)
       '@trpc/server':
-        specifier: ^11.11.0
-        version: 11.17.0(@typescript/typescript6@6.0.2)
+        specifier: 11.28.5
+        version: 11.28.5(@types/ws@8.18.1)(@typescript/typescript6@6.0.2)(fastify@5.8.5)
       '@twemoji/svg':
         specifier: ^15.0.0
         version: 15.0.0
@@ -435,11 +435,11 @@ importers:
         specifier: ^1.166.3
         version: 1.170.8(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@trpc/client':
-        specifier: ^11.11.0
-        version: 11.17.0(@trpc/server@11.17.0(@typescript/typescript6@6.0.2))(@typescript/typescript6@6.0.2)
+        specifier: 11.28.5
+        version: 11.28.5(@trpc/server@11.28.5(@types/ws@8.18.1)(@typescript/typescript6@6.0.2)(fastify@5.8.5))(@typescript/typescript6@6.0.2)
       '@trpc/react-query':
-        specifier: ^11.11.0
-        version: 11.17.0(@tanstack/react-query@5.100.14(react@18.3.1))(@trpc/client@11.17.0(@trpc/server@11.17.0(@typescript/typescript6@6.0.2))(@typescript/typescript6@6.0.2))(@trpc/server@11.17.0(@typescript/typescript6@6.0.2))(@typescript/typescript6@6.0.2)(react@18.3.1)
+        specifier: 11.28.5
+        version: 11.28.5(@tanstack/react-query@5.100.14(react@18.3.1))(@trpc/client@11.28.5(@trpc/server@11.28.5(@types/ws@8.18.1)(@typescript/typescript6@6.0.2)(fastify@5.8.5))(@typescript/typescript6@6.0.2))(@trpc/server@11.28.5(@types/ws@8.18.1)(@typescript/typescript6@6.0.2)(fastify@5.8.5))(@typescript/typescript6@6.0.2)(react@18.3.1)
       '@xstate/react':
         specifier: ^6.1.0
         version: 6.1.0(@types/react@18.3.29)(react@18.3.1)(xstate@5.31.1)
@@ -584,8 +584,8 @@ importers:
   browse/packages/agent-browser-typed:
     dependencies:
       agent-browser:
-        specifier: 0.41.0
-        version: 0.41.0
+        specifier: 0.41.2
+        version: 0.41.2
 
   dapple:
     dependencies:
@@ -798,14 +798,14 @@ importers:
         specifier: ^1.166.3
         version: 1.170.8(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@trpc/client':
-        specifier: ^11.11.0
-        version: 11.17.0(@trpc/server@11.17.0(@typescript/typescript6@6.0.2))(@typescript/typescript6@6.0.2)
+        specifier: 11.28.5
+        version: 11.28.5(@trpc/server@11.28.5(@types/ws@8.18.1)(@typescript/typescript6@6.0.2)(fastify@5.8.5))(@typescript/typescript6@6.0.2)
       '@trpc/react-query':
-        specifier: ^11.11.0
-        version: 11.17.0(@tanstack/react-query@5.100.14(react@18.3.1))(@trpc/client@11.17.0(@trpc/server@11.17.0(@typescript/typescript6@6.0.2))(@typescript/typescript6@6.0.2))(@trpc/server@11.17.0(@typescript/typescript6@6.0.2))(@typescript/typescript6@6.0.2)(react@18.3.1)
+        specifier: 11.28.5
+        version: 11.28.5(@tanstack/react-query@5.100.14(react@18.3.1))(@trpc/client@11.28.5(@trpc/server@11.28.5(@types/ws@8.18.1)(@typescript/typescript6@6.0.2)(fastify@5.8.5))(@typescript/typescript6@6.0.2))(@trpc/server@11.28.5(@types/ws@8.18.1)(@typescript/typescript6@6.0.2)(fastify@5.8.5))(@typescript/typescript6@6.0.2)(react@18.3.1)
       '@trpc/server':
-        specifier: ^11.11.0
-        version: 11.17.0(@typescript/typescript6@6.0.2)
+        specifier: 11.28.5
+        version: 11.28.5(@types/ws@8.18.1)(@typescript/typescript6@6.0.2)(fastify@5.8.5)
       execa:
         specifier: ^9.6.1
         version: 9.6.1
@@ -3635,27 +3635,41 @@ packages:
   '@tokenizer/token@0.3.0':
     resolution: {integrity: sha512-OvjF+z51L3ov0OyAU0duzsYuvO01PH7x4t6DJx+guahgTnBHkhJdG7soQeTSFLWN3efnHyibZ4Z8l2EuWwJN3A==}
 
-  '@trpc/client@11.17.0':
-    resolution: {integrity: sha512-KpJBFrbKTDeVCFv/3ckL1XBBH5Yssn8hethI/rUy7GIpTj+VzjtPjykDqJpzobuVOz+d26cXCSu1t4I6MYI5Zg==}
-    hasBin: true
+  '@trpc/client@11.28.5':
+    resolution: {integrity: sha512-vJgiu8pmiitsX0IMpIybiaBl798jhhQ5vtqf62svjkdVbv5aHJZNNuazTGYLFTjmHoCjLuwMKeY1qlVr0a7VSQ==}
     peerDependencies:
-      '@trpc/server': 11.17.0
+      '@trpc/server': 11.28.5
       typescript: '>=5.7.2'
 
-  '@trpc/react-query@11.17.0':
-    resolution: {integrity: sha512-AGcl5YAF8NnhBmyJ6PqJqKb1M5VTGSoNRNqJ3orct4o4epdcg0GWhW+qT9q6gPzs/2ImIwYCdfFpgNGdZ9yLHA==}
+  '@trpc/react-query@11.28.5':
+    resolution: {integrity: sha512-ddf/Pu+TQU+CbTUaNr3aK1fCx8bcfWGw0TW9M36mni1fHWDQlrdaScMYzSbw/jBqMutOm0kzMsqvChTvILjKdg==}
     peerDependencies:
       '@tanstack/react-query': ^5.80.3
-      '@trpc/client': 11.17.0
-      '@trpc/server': 11.17.0
+      '@trpc/client': 11.28.5
+      '@trpc/server': 11.28.5
       react: '>=18.2.0'
       typescript: '>=5.7.2'
 
-  '@trpc/server@11.17.0':
-    resolution: {integrity: sha512-jbAOUe0PpUTCYqziyu+8vYXZdDXPudZgnEhWCQ2NjKnVEjfE93RqHTt1oycZJv/HNf51YlRXfEEwSIAbb161rw==}
-    hasBin: true
+  '@trpc/server@11.28.5':
+    resolution: {integrity: sha512-j7e+BuqHr7AEwLfUdBMT1Ph9JlKtBfOYdg2tix7SJbpSQK0a+8xVlgVK7XkTy0PY/8JI+DHQrplhlblSoiEd/Q==}
     peerDependencies:
+      '@types/aws-lambda': '*'
+      '@types/express': '*'
+      '@types/ws': '*'
+      fastify: '*'
+      next: '*'
       typescript: '>=5.7.2'
+    peerDependenciesMeta:
+      '@types/aws-lambda':
+        optional: true
+      '@types/express':
+        optional: true
+      '@types/ws':
+        optional: true
+      fastify:
+        optional: true
+      next:
+        optional: true
 
   '@tsconfig/node14@14.1.8':
     resolution: {integrity: sha512-SjGT+qPvh8Uhc849yNMD0ZIPr69AyB7Z46nMqhrI3gCVocd6mhI0jP4YE4onO/ufpmengRfTxNMpdpKEp2xRIg==}
@@ -4429,8 +4443,8 @@ packages:
     engines: {node: '>=24.0.0', pnpm: '>=11.0.0'}
     hasBin: true
 
-  agent-browser@0.41.0:
-    resolution: {integrity: sha512-XJtBouE5+gGUKyZU1COSmnxU6MKIlmLE2oEyHzl0ohLVOhuRjx9kqQ9vOqxiiW/Gbvi4JPF4Oz777Mn3FGiHAA==}
+  agent-browser@0.41.2:
+    resolution: {integrity: sha512-/agCKB5rw1EEK8SKWo4zid7a5kOwlclqALC0P3c69buJvKdhrl/dJkKdfLqGGaiNIbWzRdqqT0PxZVkwVEf2fg==}
     engines: {node: '>=24.0.0', pnpm: '>=11.0.0'}
     hasBin: true
 
@@ -11955,22 +11969,25 @@ snapshots:
 
   '@tokenizer/token@0.3.0': {}
 
-  '@trpc/client@11.17.0(@trpc/server@11.17.0(@typescript/typescript6@6.0.2))(@typescript/typescript6@6.0.2)':
+  '@trpc/client@11.28.5(@trpc/server@11.28.5(@types/ws@8.18.1)(@typescript/typescript6@6.0.2)(fastify@5.8.5))(@typescript/typescript6@6.0.2)':
     dependencies:
-      '@trpc/server': 11.17.0(@typescript/typescript6@6.0.2)
+      '@trpc/server': 11.28.5(@types/ws@8.18.1)(@typescript/typescript6@6.0.2)(fastify@5.8.5)
       typescript: '@typescript/typescript6@6.0.2'
 
-  '@trpc/react-query@11.17.0(@tanstack/react-query@5.100.14(react@18.3.1))(@trpc/client@11.17.0(@trpc/server@11.17.0(@typescript/typescript6@6.0.2))(@typescript/typescript6@6.0.2))(@trpc/server@11.17.0(@typescript/typescript6@6.0.2))(@typescript/typescript6@6.0.2)(react@18.3.1)':
+  '@trpc/react-query@11.28.5(@tanstack/react-query@5.100.14(react@18.3.1))(@trpc/client@11.28.5(@trpc/server@11.28.5(@types/ws@8.18.1)(@typescript/typescript6@6.0.2)(fastify@5.8.5))(@typescript/typescript6@6.0.2))(@trpc/server@11.28.5(@types/ws@8.18.1)(@typescript/typescript6@6.0.2)(fastify@5.8.5))(@typescript/typescript6@6.0.2)(react@18.3.1)':
     dependencies:
       '@tanstack/react-query': 5.100.14(react@18.3.1)
-      '@trpc/client': 11.17.0(@trpc/server@11.17.0(@typescript/typescript6@6.0.2))(@typescript/typescript6@6.0.2)
-      '@trpc/server': 11.17.0(@typescript/typescript6@6.0.2)
+      '@trpc/client': 11.28.5(@trpc/server@11.28.5(@types/ws@8.18.1)(@typescript/typescript6@6.0.2)(fastify@5.8.5))(@typescript/typescript6@6.0.2)
+      '@trpc/server': 11.28.5(@types/ws@8.18.1)(@typescript/typescript6@6.0.2)(fastify@5.8.5)
       react: 18.3.1
       typescript: '@typescript/typescript6@6.0.2'
 
-  '@trpc/server@11.17.0(@typescript/typescript6@6.0.2)':
+  '@trpc/server@11.28.5(@types/ws@8.18.1)(@typescript/typescript6@6.0.2)(fastify@5.8.5)':
     dependencies:
       typescript: '@typescript/typescript6@6.0.2'
+    optionalDependencies:
+      '@types/ws': 8.18.1
+      fastify: 5.8.5
 
   '@tsconfig/node14@14.1.8': {}
 
@@ -12710,7 +12727,7 @@ snapshots:
 
   agent-browser@0.39.2(patch_hash=46f9468903775f0f7cd6b4c306f17f32011bbfab4b8ea77ec6b144db0b22af01): {}
 
-  agent-browser@0.41.0: {}
+  agent-browser@0.41.2: {}
 
   ajv-formats@3.0.1(ajv@8.20.0):
     optionalDependencies:

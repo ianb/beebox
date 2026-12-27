@@ -28,7 +28,8 @@
  */
 
 import { isValidElement, type ReactNode } from "react";
-import { chatRefLabel, chatUsageWords, externalLabel, refLabel, refToViewTarget } from "../../lib/ref-label";
+import { useRefLabel } from "../../hooks/useRefLabel";
+import { chatRefLabel, chatUsageWords, externalLabel, refToViewTarget } from "../../lib/ref-label";
 import { friendlyDate } from "../ui/FriendlyDate";
 import { useMarkdownRender } from "../../lib/markdown-render";
 
@@ -53,14 +54,16 @@ function CitationChip({
 }): ReactNode {
   const linkCtx = useMarkdownRender();
   const chat = chatRefLabel(sourceRef);
-  const label = chat?.label ?? refLabel(sourceRef);
+  const target = refToViewTarget(sourceRef, linkCtx.basePath);
+  // A chat is named by its date, so its title is not looked up.
+  const named = useRefLabel(sourceRef, chat === null ? target : null);
+  const label = chat?.label ?? named;
   const hasUsage = usage !== undefined && usage !== "";
   // A chat's file name is an id, not a name, so its chip says "chat, <date>"
   // and the usage word moves to the tooltip in plain words.
   const title = chat !== null
     ? `${hasUsage ? `${chatUsageWords(usage)}, from ` : "From "}a chat on ${chat.isoDate}`
     : hasUsage ? `${usage} — ${sourceRef}` : `Source: ${sourceRef}`;
-  const target = refToViewTarget(sourceRef, linkCtx.basePath);
   // A ref that escapes the box root points at no in-box document. Render the
   // citation as an inert, visibly-broken marker rather than a chip that opens
   // whatever a clamped-to-root path happened to hit.

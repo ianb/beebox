@@ -18,18 +18,14 @@
 
 import { useEffect } from "react";
 import { getApiBase } from "../api-core";
+import { wakeDevBox } from "../lib/trpc/wake-dev-box";
 
 const HEARTBEAT_MS = 60_000;
 
 export function useDevWorktreeKeepalive(): void {
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    const beat = () => {
-      if (document.visibilityState !== "visible") return;
-      fetch(`${getApiBase()}/keepalive`, { method: "HEAD", cache: "no-store" }).catch(() => {
-        // The router being down isn't this hook's problem; HMR handles it.
-      });
-    };
+    const beat = () => { void wakeDevBox(getApiBase()); };
     beat();
     const interval = setInterval(beat, HEARTBEAT_MS);
     // Refresh the idle clock the moment the user comes back to the tab.

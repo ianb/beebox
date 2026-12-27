@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import { SketchUsageError } from "../../src/core/errors.js";
 import type { TextMeasurer } from "../../src/core/text/measure.js";
-import type { Drawing, DrawTools } from "../../src/core/tea.js";
+import type { Drawing, DrawTools, Style } from "../../src/core/tea.js";
 import { openTextMeasurer } from "../../src/device/open.js";
 import { UnsupportedCallError } from "../../src/scene/errors.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
@@ -135,6 +135,30 @@ test("ink takes opacityByPressure in 0..1; bristle refuses it; a fading ink stro
   assert.throws(() => record((d) => d.line(0, 0, 10, 0, { stroke: "#000", strokeLinecap: "butt", brush: { preset: "ink", opacityByPressure: 1 } })), usage(/a fading ink stroke has round ends and corners; drop strokeLinecap/));
   assert.throws(() => record((d) => d.line(0, 0, 10, 0, { stroke: "#000", strokeLinejoin: "bevel", strokeMiterlimit: 2, brush: { preset: "marker", opacityByPressure: 0.5 } })), usage(/drop strokeLinejoin\/strokeMiterlimit/));
   assert.equal(record((d) => d.line(0, 0, 10, 0, { stroke: "#000", strokeLinecap: "butt", brush: { preset: "ink" } })).length, 1, "the same style without the fade is accepted");
+});
+
+test("line ends and corners on a brushed stroke warn once per run in testing mode, naming the brush; a plain stroke, an unset key and a run without checks do not", () => {
+  const warned = (style: Style, audit: boolean): readonly string[] =>
+    new SceneRecorder({ width: 100, height: 100 }, { audit }).record((d) => [d.line(5, 5, 50, 5, style), d.curve([[5, 9], [20, 20], [50, 9]], false, style)]).warnings;
+  const brushed: Style = { stroke: "#000", strokeWidth: 4, brush: "pencil", strokeLinecap: "round", strokeMiterlimit: 2 };
+  const [only, ...rest] = warned(brushed, true);
+  assert.match(only ?? "", /^line: a brushed stroke ignores strokeLinecap\/strokeMiterlimit: the brush \(pencil\) shapes its own ends and corners\. .*recorder\.brushes\.test\.ts:\d+/);
+  assert.deepEqual(rest, []);
+  assert.match(warned({ ...brushed, brush: { preset: "chalk", opacity: 0.5 } }, true)[0] ?? "", /the brush \(chalk\)/);
+  assert.deepEqual(warned(brushed, false), []);
+  assert.deepEqual(warned({ ...brushed, brush: undefined }, true), []);
+  assert.deepEqual(warned({ ...brushed, strokeLinecap: undefined, strokeMiterlimit: undefined }, true), []);
+  assert.deepEqual(warned({ ...brushed, stroke: "none", fill: "#000" }, true), []);
+});
+
+test("one helper line that draws two brushes with line ends or corners warns for each", () => {
+  const { warnings } = new SceneRecorder({ width: 100, height: 100 }, { audit: true }).record((d) => {
+    const draw = (style: Style): Drawing => d.line(5, 5, 50, 5, { stroke: "#000", ...style });
+    return [draw({ brush: "pencil", strokeLinecap: "round" }), draw({ brush: "ink", strokeLinejoin: "round" })];
+  });
+  assert.equal(warnings.length, 2);
+  assert.match(warnings[0] ?? "", /ignores strokeLinecap: the brush \(pencil\)/);
+  assert.match(warnings[1] ?? "", /ignores strokeLinejoin: the brush \(ink\)/);
 });
 
 test("a paint medium is one of three; pickup needs one", () => {

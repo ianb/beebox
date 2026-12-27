@@ -27,7 +27,7 @@ differs per caller, so merging it changes behavior.
   - A raw compare: `FigureView/view.tsx:95` (`fileChange.path === entryPath`) and
     `pages/browse/BrowsePage.tsx:53` (the parent of the raw event path against
     `dirPath`). `file-view-data.ts` names the raw compare as "the original refresh
-    bug". [browse-list-live-refresh-not-firing](../../bugs/2026-07-31-browse-list-live-refresh-not-firing.md)
+    bug". [browse-list-live-refresh-not-firing](../bugs/2026-07-31-browse-list-live-refresh-not-firing.md)
     may be this.
 - **Reconnect.** Six callers resync only on a reconnect. `useRefetchOnFileChange`
   and `BoxPresentationProvider` also refetch on the first connect, so they

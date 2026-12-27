@@ -10,7 +10,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { parseProcedureRun, type ProcedureRunFields } from "../../../schemas/procedure-run.js";
-import { stageAll, commit, withBoxGitLock } from "../../../lib/git/core/operations.js";
+import { captureBaseline } from "../../agent/invoke/core.js";
 import { getBoxTime, getBoxTimeISO } from "../../../lib/time.js";
 import { ok, err, type Result } from "../../../shared/result.js";
 import type { CommandContext } from "../../command-runner.js";
@@ -24,6 +24,7 @@ import {
 import { parseInconclusiveValidateError } from "../../../shared/inconclusive.js";
 import { loadProcedureDefinition } from "./parse.js";
 import { buildInitialRunCard, reopenRunCard } from "./run-card.js";
+import { createRunCommit, unfinishedMerge } from "./run-commit.js";
 import { runSteps, finalizeRun } from "./orchestrate.js";
 import { resolveRunDir } from "../engine-query.js";
 import { errorMessage } from "../../../shared/error-guards.js";
@@ -137,6 +138,10 @@ export async function startProcedure(
     }
   }
 
+  const merge = await unfinishedMerge(boxRoot);
+  if (merge !== null) return err({ cause: "merge", message: merge });
+  const commitRunWork = createRunCommit(boxRoot, await captureBaseline(boxRoot));
+
   // Create run directory. Domain time (getBoxTime) so a scenario test's frozen
   // clock produces a deterministic run-dir name.
   const timestamp = getBoxTime(boxRoot)
@@ -165,14 +170,9 @@ export async function startProcedure(
   const ensureMaterialized = async (): Promise<void> => {
     if (materialized) return;
     materialized = true;
-    // One locked span: a writer must not stage between our stageAll and our
-    // commit, or its files land under this procedure's attribution.
-    await withBoxGitLock(boxRoot, async () => {
-      await stageAll(boxRoot);
-      await commit(boxRoot, {
-        message: `Start procedure: ${procedureName}`,
-        trailers: { Procedure: procedureName },
-      });
+    await commitRunWork({
+      message: `Start procedure: ${procedureName}`,
+      trailers: { Procedure: procedureName },
     });
   };
 
@@ -190,6 +190,7 @@ export async function startProcedure(
     relProcedurePath,
     options,
     ensureMaterialized,
+    commitRunWork,
   });
 
   return finalizeRun({
@@ -200,6 +201,7 @@ export async function startProcedure(
     runCardPath,
     result: { allSucceeded, failedStepId, failedStepError, inconclusive },
     materialized,
+    commitRunWork,
   });
 }
 
@@ -316,6 +318,9 @@ export async function resumeProcedure(params: {
     });
   }
 
+  const merge = await unfinishedMerge(boxRoot);
+  if (merge !== null) return err({ cause: "merge", message: merge });
+
   // Re-open the run: no outcome is the on-disk "not finished" signal.
   await reopenRunCard(runCardPath);
 
@@ -326,6 +331,7 @@ export async function resumeProcedure(params: {
 
   // The run dir already has commits, so materialization is a no-op.
   const ensureMaterialized = (): Promise<void> => Promise.resolve();
+  const commitRunWork = createRunCommit(boxRoot, null);
 
   const resumeOptions: ProcedureOptions = { ...options, fromStep: resumeStep.id };
   if (run.directive !== undefined && resumeOptions.directive === undefined) {
@@ -341,6 +347,7 @@ export async function resumeProcedure(params: {
     relProcedurePath: run.procedure,
     options: resumeOptions,
     ensureMaterialized,
+    commitRunWork,
   });
 
   return finalizeRun({
@@ -351,5 +358,6 @@ export async function resumeProcedure(params: {
     runCardPath,
     result: { allSucceeded, failedStepId, failedStepError, inconclusive },
     materialized: true,
+    commitRunWork,
   });
 }

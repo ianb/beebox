@@ -103,6 +103,19 @@ Saturday: sunny, high of 72.
   t.check(parseCalloutTags("No tags here, and <speech>not a callout</speech>."), []);
 });
 
+// Text between `{% redacted %}` markers is hidden in the chat until a tap; a
+// lock screen cannot hide it. A callout inside hidden text is part of that text,
+// as in the frontend's `parseCallouts`; hidden words inside a callout go out as "…".
+void test("hidden words never reach a notification", async (t) => {
+  t.check(parseCalloutTags("{% redacted %}<callout context=\"Answer\" loudness=\"loud\">42</callout>{% /redacted %}"), []);
+
+  const box = await makeTmpBox({ git: true });
+  t.teardown(() => box.cleanup());
+  const text = "<callout context=\"the quiz\">The answer is {% redacted %}42{% /redacted %}.</callout>";
+  await notifyTurnCallouts(box.root, { text, sessionId: SESSION, services: { push: createFakePush() } });
+  t.check((await lastLogged(box))?.intent, intent({ loudness: "dot", title: "the quiz", body: "The answer is …." }));
+});
+
 // ## A turn without callouts sends nothing
 void test("A turn without callouts sends nothing", async (t) => {
   t.teardown(async () => {

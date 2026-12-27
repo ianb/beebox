@@ -22,8 +22,9 @@ import type { ChatBackendRun, ChatBackendStartOptions, NativeChatBackendMessage 
 import type { ChatResultPhase } from "../../../core/chat/message-types.js";
 import { expandInstructionIncludes } from "../../../core/agent-context-includes.js";
 import { instructionFilePath } from "../../../core/agent-instruction-files.js";
-import { loadCodexTelemetry } from "../../../core/box/config.js";
+import { loadCodexConnectedApps, loadCodexTelemetry } from "../../../core/box/config.js";
 import { findBoxRoot } from "../../../lib/paths/core.js";
+import type { CodexBoxChoices } from "../../codex-binary.js";
 import { codexFailureEvent } from "./failure-event.js";
 import { prepareCodexEnvironment } from "../../codex-sdk-session/core.js";
 import { createParentTurn, publishTurnResult, type ChatRunContext } from "./context.js";
@@ -62,15 +63,18 @@ class CodexAppServerLostError extends Error {
   }
 }
 
-async function threadParams(opts: ChatBackendStartOptions, boxRoot: string | null): Promise<{ params: ThreadStartRequest; analytics: boolean }> {
+async function threadParams(opts: ChatBackendStartOptions, boxRoot: string | null): Promise<{ params: ThreadStartRequest; choices: CodexBoxChoices }> {
   const included = boxRoot === null ? "" : await expandInstructionIncludes({
     instructionPath: join(boxRoot, await instructionFilePath(boxRoot, "")),
     boxRoot,
   });
   const systemPrompt = [opts.systemPrompt, included].filter(Boolean).join("\n\n");
-  // Outside a box there is no setting to read, so analytics stay off.
-  const analytics = boxRoot !== null && (await loadCodexTelemetry(boxRoot)) === "on";
-  return { params: threadStartParams({ cwd: opts.cwd, model: opts.model, systemPrompt, analytics }), analytics };
+  // Outside a box there is no setting to read, so both stay off.
+  const choices: CodexBoxChoices = {
+    analytics: boxRoot !== null && (await loadCodexTelemetry(boxRoot)) === "on",
+    connectedApps: boxRoot !== null && (await loadCodexConnectedApps(boxRoot)) === "on",
+  };
+  return { params: threadStartParams({ cwd: opts.cwd, model: opts.model, systemPrompt, ...choices }), choices };
 }
 
 export function startCodexAppChatRun(opts: ChatBackendStartOptions, deps: CodexAppChatDeps): ChatBackendRun {
@@ -136,10 +140,10 @@ export function startCodexAppChatRun(opts: ChatBackendStartOptions, deps: CodexA
   async function startup(): Promise<void> {
     await deps.ensurePlugin();
     run.boxRoot = await findBoxRoot(opts.cwd);
-    const { params, analytics } = await threadParams(opts, run.boxRoot);
+    const { params, choices } = await threadParams(opts, run.boxRoot);
     if (isEnded()) return;
     const env = prepareCodexEnvironment(opts.env) ?? {};
-    const connection = deps.connect({ cwd: opts.cwd, env, label: "chat", onServerRequest: answerChatServerRequest, analytics, lateAnswerIsLoss: true });
+    const connection = deps.connect({ cwd: opts.cwd, env, label: "chat", onServerRequest: answerChatServerRequest, ...choices, lateAnswerIsLoss: true });
     run.connection = connection;
     run.usage = createThreadUsage({ boxRoot: run.boxRoot, requested: opts.model, env: opts.env });
     connection.onLoss(onLost);

@@ -37,6 +37,13 @@ void test("The Drive line follows the stored diagnosis, and Drive being off hide
   const driveLine = async () => (await admin.googleStatus()).driveDocsApi;
 
   t.check(await driveLine(), null);
+  // BBX_GOOGLE_TOKENS_FILE names one file for every box, so the page warns
+  // before Disconnect. A box with its own token file gets no warning.
+  t.check((await admin.googleStatus()).sharedSignIn, true);
+  const shared = process.env.BBX_GOOGLE_TOKENS_FILE;
+  delete process.env.BBX_GOOGLE_TOKENS_FILE;
+  t.check((await admin.googleStatus()).sharedSignIn, false);
+  process.env.BBX_GOOGLE_TOKENS_FILE = shared;
 
   await recordDocsApiDiagnosis(box.root, () => ({
     kind: "service-disabled",

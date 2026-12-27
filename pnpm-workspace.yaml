@@ -1,7 +1,7 @@
 onlyBuiltDependencies:
   - "@googleworkspace/cli"
   # 0.39.2 ships its native binaries without the execute bit; its postinstall
-  # sets it (patched below to do only that). bin/browse's 0.41.0 starts through
+  # sets it (patched below to do only that). bin/browse's 0.41.2 starts through
   # the package's Node wrapper, which sets the bit itself.
   - agent-browser@0.39.2
   - esbuild
@@ -13,7 +13,7 @@ ignoredBuiltDependencies:
   # Its postinstall only removes the macOS quarantine attribute from the Dawn
   # binary; pnpm installs from the registry do not set it.
   - webgpu
-  - agent-browser@0.41.0
+  - agent-browser@0.41.2
   - "@google/genai"
   - "@ianbicking/personal-vibe-check"
   - protobufjs
@@ -75,8 +75,3 @@ minimumReleaseAgeExclude:
   # server's `codex` symlink run, and a model or protocol change lands there
   # within days. Both `@openai/codex` and `@openai/codex-sdk` (pinned together).
   - "@openai/codex*"
-  # One release, by name: the boxholder approved 0.41.0 on 2026-10-30, a day
-  # inside the gate, for its stuck-tab recovery (issue
-  # 2026-07-14-browse-daemon-wedges-on-animated-canvas). Remove this line at
-  # the next agent-browser bump; later releases wait the full seven days.
-  - "agent-browser@0.41.0"

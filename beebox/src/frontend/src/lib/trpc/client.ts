@@ -5,8 +5,10 @@ import type { AppRouter } from "@backend/trpc/routers.js";
 import { getApiBase, getWebSocketUrl, withBase } from "../../api-core.js";
 import { getMobileAuthToken, isMobileAuthenticated, refreshMobileSession, withMobileAuth } from "../mobile-auth";
 import { toastError } from "../../components/ui/toast-store";
-import { BoxRecovery, boxRetryLink, fetchFromBox, onBoxAnswered, retryDelayMs, shouldRetryOperation } from "./transient";
+import { boxRecovery } from "./box-recovery";
+import { boxRetryLink, fetchFromBox, retryDelayMs, shouldRetryOperation } from "./transient";
 import { TRPC_MAX_URL_LENGTH } from "@shared/trpc-url-limit";
+import { prepareSocket } from "./wake-dev-box";
 import { runtimeLintLink } from "../runtime-lint/fetch-storm";
 
 export const trpc = createTRPCReact<AppRouter>();
@@ -91,15 +93,6 @@ async function trpcFetch(url: RequestInfo | URL, options?: RequestInit): Promise
  */
 let wsClientSingleton: ReturnType<typeof createWSClient> | null = null;
 
-async function wakeDevBox(): Promise<void> {
-  if (!import.meta.env.DEV) return;
-  try {
-    await fetch(`${getApiBase()}/keepalive`, { method: "HEAD", cache: "no-store" });
-  } catch (_error) {
-    // A failed wake should not suppress tRPC's normal reconnect behavior.
-  }
-}
-
 function getWsClient(): ReturnType<typeof createWSClient> {
   if (!wsClientSingleton) {
     wsClientSingleton = createWSClient({
@@ -115,9 +108,8 @@ function getWsClient(): ReturnType<typeof createWSClient> {
         // A lazy hub deliberately refuses to cold-start a box from a WebSocket
         // upgrade. Wake it over HTTP first, then open the socket only after the
         // box child is ready. This stays dev-only; production hubs keep their
-        // existing upgrade behavior.
-        await wakeDevBox();
-        if (isMobileAuthenticated()) await refreshMobileSession(getApiBase());
+        // existing upgrade behavior. A hidden tab wakes nothing (`./wake-dev-box.ts`).
+        await prepareSocket({ apiBase: getApiBase(), dev: import.meta.env.DEV });
         return getWebSocketUrl();
       },
       connectionParams: () => {
@@ -134,31 +126,6 @@ function getWsClient(): ReturnType<typeof createWSClient> {
   }
   return wsClientSingleton;
 }
-
-/** How often the recovery probe asks whether the box is back, while a retry waits. */
-const RECOVERY_PROBE_MS = 2_000;
-/** A probe that has not answered by then gives way to the next one. */
-const RECOVERY_PROBE_DEADLINE_MS = 5_000;
-
-/**
- * The waits of every retrying request, ended together when the box answers
- * (`./transient.ts`). The probe is the box's cheapest route,
- * `HEAD api/keepalive`: through a production hub it also starts a stopped box.
- * Any other request the box answers ends the waits too.
- */
-const boxRecovery = new BoxRecovery({
-  probeEveryMs: RECOVERY_PROBE_MS,
-  probe: async () => {
-    try {
-      await fetchFromBox(`${getApiBase()}/keepalive`, withMobileAuth({ method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(RECOVERY_PROBE_DEADLINE_MS) }));
-      return true;
-    } catch (_error) {
-      // The gateway answered for it, nothing did, or it ran past its deadline: still down.
-      return false;
-    }
-  },
-});
-onBoxAnswered(() => { boxRecovery.release(); });
 
 /**
  * Shared link config — used by both the React client (in trpc-provider)

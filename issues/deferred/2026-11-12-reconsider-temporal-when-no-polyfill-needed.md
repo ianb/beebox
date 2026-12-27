@@ -33,4 +33,4 @@ Check, in order:
 The date direction in force meanwhile: store UTC; use the box's timezone
 mostly for display, or explicitly where a format carries a zone (`.ics`).
 Open date bugs:
-[date bugs found by the Temporal census](../bugs/2026-11-12-date-bugs-found-by-temporal-census.md).
+[date bugs found by the Temporal census](../closed/bugs/2026-11-12-date-bugs-found-by-temporal-census.md).

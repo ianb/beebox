@@ -46,3 +46,13 @@ worth adding later.
 is the second paragraph of "What the command shows" and the open questions. The
 cause of the garbled text is still not known, so the boxholder's limit on
 changes still applies.
+
+## Changed 2026-12-26
+
+The command now prints a `warning:` line when the new text and the realtime transcript
+are mostly in different scripts, for example Japanese and Latin letters. It tells the
+agent not to take the new text as the correction without a check. It does not warn for
+garbled text in the same script, such as Polish-looking words alone.
+
+Still open: the cause. The command also still posts the new text to the chat as a
+correction, with no check.

@@ -21,35 +21,30 @@ const RunExpiryValue = z.union([
   z.string().regex(/^\d+\.?\d*\s*[dhmsw]$/, 'duration like "30d", or "never"'),
 ]);
 
-const AGENT_KEYS = ["prompt", "model", "max-turns"] as const;
-
 /** Fold case, hyphens, and underscores, so `maxTurns` and `max_turns` meet `max-turns`. */
 const foldKey = (key: string): string => key.toLowerCase().replace(/[_-]/g, "");
 
-/** "unknown key `maxTurns` (did you mean `max-turns`?)" for each key the entry does not know. */
-function unknownAgentKeysMessage(keys: readonly string[]): string {
-  return keys
-    .map((key) => {
-      const known = AGENT_KEYS.find((k) => foldKey(k) === foldKey(key));
-      const hint = known === undefined ? `; an agent entry takes ${AGENT_KEYS.join(", ")}` : ` (did you mean \`${known}\`?)`;
-      return `unknown key \`${key}\` in agent entry${hint}`;
-    })
-    .join("; ");
+/**
+ * An object that refuses a key it does not know, naming the one it may have
+ * meant. Without it a misspelled key (`maxTurns`, `pass_output`) is dropped and
+ * the run goes on without what the author asked for.
+ */
+function strictEntry<T extends z.ZodRawShape>(what: string, shape: T) {
+  const known = Object.keys(shape);
+  const message = (key: string): string => {
+    const meant = known.find((k) => foldKey(k) === foldKey(key));
+    const hint = meant === undefined ? `; allowed: ${known.join(", ")}` : ` (did you mean \`${meant}\`?)`;
+    return `unknown key \`${key}\` in ${what}${hint}`;
+  };
+  return z.strictObject(shape, { error: (iss) => (iss.code === "unrecognized_keys" ? iss.keys.map(message).join("; ") : undefined) });
 }
 
-/**
- * Agent invocation through the box's configured harness, with optional
- * tier/turn cap. Strict: a misspelled key (`maxTurns`) would otherwise be
- * dropped and the run would use the default silently.
- */
-const ProcedureAgent = z.strictObject(
-  {
-    prompt: z.string(),
-    model: z.enum(PROCEDURE_MODEL_NAMES).optional(),
-    "max-turns": z.number().optional(),
-  },
-  { error: (iss) => (iss.code === "unrecognized_keys" ? unknownAgentKeysMessage(iss.keys) : undefined) },
-);
+/** Agent invocation through the box's configured harness, with optional tier/turn cap. */
+const ProcedureAgent = strictEntry("agent entry", {
+  prompt: z.string(),
+  model: z.enum(PROCEDURE_MODEL_NAMES).optional(),
+  "max-turns": z.number().optional(),
+});
 
 const phaseFields = {
   shells: z.array(z.string()).optional(),
@@ -59,16 +54,16 @@ const phaseFields = {
 };
 
 /** Precheck phase — gates whether a step runs. */
-const ProcedurePrecheck = z.object({
+const ProcedurePrecheck = strictEntry("precheck", {
   ...phaseFields,
   "pass-output": z.boolean().optional(),
 });
 
 /** Run phase — the step's main action. */
-const ProcedureRun = z.object(phaseFields);
+const ProcedureRun = strictEntry("run", phaseFields);
 
 /** Validate phase — checks results after the run. */
-const ProcedureValidate = z.object({
+const ProcedureValidate = strictEntry("validate", {
   ...phaseFields,
   severity: z.enum(["warn", "review", "abort"]).optional(),
   /** Model tier for `instructions:` evaluation (default: balanced). */
@@ -76,7 +71,7 @@ const ProcedureValidate = z.object({
 });
 
 /** One step. */
-const ProcedureStep = z.object({
+const ProcedureStep = strictEntry("step", {
   id: z.string(),
   description: z.string().optional(),
   precheck: ProcedurePrecheck.optional(),
@@ -104,11 +99,11 @@ Procedure cards are declarative definitions — they describe WHAT should happen
 
 Don't modify a procedure card while a run is active. The engine reads the definition at run start. Changes during execution won't be picked up and may cause confusion.
 
-Each entry in \`steps\` has optional phases: \`precheck\` (should this step run?), \`run\` (the main action), \`validate\` (did it work?). Each phase groups its actions by kind:
+Each entry in \`steps\` has optional phases: \`precheck\` (should this step run?), \`run\` (the main action), \`validate\` (did it work?). A key that a step, a phase or an agent entry does not know is a validation error. Each phase groups its actions by kind:
 
 - \`shells:\` — a list of bash commands run in the box root. Gates a \`validate\`
   on a non-zero exit (objective check).
-- \`agents:\` — a list of \`{ prompt, model?, max-turns? }\` invocations through the box's configured agent engine. Any other key in an entry is a validation error.
+- \`agents:\` — a list of \`{ prompt, model?, max-turns? }\` invocations through the box's configured agent engine.
 - \`instructions:\` — a list of natural-language success criteria, **model-judged**
   in a \`validate\` phase against the step's git diff. A failing verdict gates by
   the phase \`severity\` exactly like a failing \`shells:\` check. Put objective,

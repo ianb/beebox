@@ -40,6 +40,8 @@ const unusedCore: RouterCore = {
   stopWorktree: tripwire("stopWorktree"),
   touch: tripwire("touch"),
   getHandle: tripwire("getHandle"),
+  recentlyIdleStopped: tripwire("recentlyIdleStopped"),
+  now: () => 0,
   entries: tripwire("entries"),
   clearFailed: tripwire("clearFailed"),
   stopAllChildren: tripwire("stopAllChildren"),

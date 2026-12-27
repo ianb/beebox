@@ -39,6 +39,8 @@ export interface CoreState {
    * Bounded by the number of worktree names, one integer each.
    */
   retryAttempts: Map<string, number>;
+  /** When each worktree NAME was last idle-stopped (`recentlyIdleStopped`). */
+  idleStoppedAt: Map<string, number>;
   log: (msg: string) => void;
 }
 

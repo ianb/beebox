@@ -76,3 +76,14 @@ What remains:
 - The nested shape in part 2. Observations are stored in
   `.beebox/retro/observations.jsonl` (`beebox/src/core/retro/scan/ledger.ts`), so a
   new shape needs a migration, or a reader that accepts both.
+
+## 2026-12-26, second note
+
+The first remaining item is done. When no guide covers a lesson's domain, the
+integrate step (`beebox/templates/procedures/process-retrospective.procedure.card`)
+now creates a question card with the proposed text, or adds it to an open question.
+It no longer skips the lesson. This is an instruction to the agent; no test covers it.
+
+Only part 2 remains: the same three fields are flat in a retro observation and nested
+in a question's `learning`. No lesson is lost by that. It is a consistency change, and
+it needs a reader that accepts both shapes.

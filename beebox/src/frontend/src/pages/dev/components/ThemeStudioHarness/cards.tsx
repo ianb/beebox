@@ -39,7 +39,7 @@ import { Table, Td, Th } from "../../../../components/ui/Table";
 import { Badge, type BadgeTone } from "../../../../components/ui/Badge";
 import { WorkspaceUpdating } from "../../../../components/chat/WorkspaceUpdating";
 import { QUESTION_PATH, QuestionCard } from "./question";
-import { CompositionEditorSpecimen, AccordionSpecimens, FigureErrorSpecimen, QuoteSpecimens, WorkspaceSpecimens } from "./specimens";
+import { CompositionEditorSpecimen, AccordionSpecimens, AppPanelSpecimen, FigureErrorSpecimen, QuoteSpecimens, WorkspaceSpecimens } from "./specimens";
 
 /**
  * Stands in for an embedded figure, which paints its own light panel whatever
@@ -168,6 +168,7 @@ function ReadingCard({ theme }: { theme: Theme }) {
       <QuoteSpecimens />
       <WorkspaceSpecimens />
       <AccordionSpecimens />
+      <AppPanelSpecimen />
       {/* Editing intentionally collapses this card's Contents label, as in production. */}
       <CompositionEditorSpecimen />
     </div>

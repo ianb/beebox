@@ -31,6 +31,9 @@ import {
   worktreeRoot,
 } from "./config.js";
 
+/** What Vite's client sends when it asks whether its dev server is back. */
+const VITE_PING_ACCEPT = "text/x-vite-ping";
+
 /** The resident workstreams app, when the router is running one. */
 export interface WorkstreamsAppMount {
   supervisor: WorkstreamsAppSupervisor;
@@ -206,11 +209,13 @@ async function handleWorktreeRoutes(
     res,
     url,
     decision,
+    arrivedAt,
   }: {
     req: http.IncomingMessage;
     res: http.ServerResponse;
     url: string;
     decision: RouterAuthDecision & { allow: true };
+    arrivedAt: number;
   },
 ): Promise<void> {
   const { core } = ctx;
@@ -249,6 +254,15 @@ async function handleWorktreeRoutes(
   }
   if (afterName.startsWith("/site/")) {
     await serveSite({ name, rest: afterName, res, repoRoot: worktreeRoot(name) });
+    return;
+  }
+
+  // Vite's client pings over HTTP when its HMR socket closes. The idle stop
+  // closes that socket, so an open tab used to restart the worktree at once.
+  // Any HTTP answer, a 503 included, counts to Vite as "the server is back" and
+  // reloads the page, so the connection is dropped with no answer.
+  if (req.headers.accept === VITE_PING_ACCEPT && core.recentlyIdleStopped(name, arrivedAt)) {
+    res.destroy();
     return;
   }
 
@@ -294,15 +308,18 @@ export async function dispatchRouterRequest(
     req,
     res,
     decision,
+    arrivedAt,
   }: {
     req: http.IncomingMessage;
     res: http.ServerResponse;
     decision: RouterAuthDecision & { allow: true };
+    /** `core.now()` when the request arrived, before it was authorized. */
+    arrivedAt: number;
   },
 ): Promise<void> {
   const url = req.url || "/";
   if (await handleStatusRoute(ctx, { res, url })) return;
   if (await handleControlRoutes(ctx, { req, res, url })) return;
   if (await handleRootRoutes(ctx, { req, res, url })) return;
-  await handleWorktreeRoutes(ctx, { req, res, url, decision });
+  await handleWorktreeRoutes(ctx, { req, res, url, decision, arrivedAt });
 }

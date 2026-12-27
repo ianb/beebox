@@ -22,6 +22,8 @@
  *     there when the scroller box itself resizes (keyboard, composer,
  *     banners, a card pane changing its width). The pure dispatcher is
  *     `decideReconcile` (scroll-reconcile.ts).
+ *  5. The transcript is shown again after a card had the whole screen: put back
+ *     the place it had, or the message sent meanwhile (hidden-spell.ts).
  *
  * The controller therefore keeps *geometry* state only — previous
  * `scrollHeight`, previous `fromBottom`, one anchor — and no *intent* state: it
@@ -40,7 +42,9 @@
 import { useRef, useState, useCallback, useEffect } from "react";
 import type { MutableRefObject } from "react";
 import { easeOrSnapToTop } from "./ease.js";
-import { anchorChild, anchorOffset, type Anchor } from "./anchor";
+import { anchorChild, type Anchor } from "./anchor";
+import { anchorBase, anchorChange, boxChanged, laidOut, NOT_LAID_OUT, settled, type Settled } from "./geometry";
+import { HiddenSpell } from "./hidden-spell";
 import { trimSendSpacer, resetSendSpacer, transferSendSpacer, captureSpacerPosition } from "./spacer";
 import { currentBottomTop } from "./bottom.js";
 import { armPrependSnapshot, clearTimer, movedUp } from "./refs.js";
@@ -258,34 +262,6 @@ function useMirroredFlag(initial: boolean): { ref: MutableRefObject<boolean>; va
   return { ref, value, set };
 }
 
-/** The geometry as of the last measure. A box resize keeps it until reconcile:
- *  the browser's clamp can dispatch scroll before ResizeObserver. */
-interface Settled { scrollTop: number; scrollHeight: number; offsetWidth: number; clientHeight: number; fromBottom: number }
-
-function settled(el: HTMLDivElement, fromBottom: number): Settled {
-  return { scrollTop: el.scrollTop, scrollHeight: el.scrollHeight, offsetWidth: el.offsetWidth, clientHeight: el.clientHeight, fromBottom };
-}
-
-/** The scroller box resized. Width is the border box: a classic scrollbar
- *  appearing as content first overflows narrows clientWidth, but that is
- *  content growth, not a pane opening, and must not hold the bottom. */
-function boxChanged(el: HTMLDivElement, prev: Settled): boolean {
-  return el.offsetWidth !== prev.offsetWidth || el.clientHeight !== prev.clientHeight;
-}
-
-/** Where an anchor write starts. After a box resize clamped scrollTop to the
- *  new maximum, the settled position; otherwise the live one, so a user
- *  scroll whose event has not arrived yet is not undone. */
-function anchorBase(el: HTMLDivElement, prev: Settled): number {
-  const clamped = el.scrollTop >= el.scrollHeight - el.clientHeight - 1;
-  return boxChanged(el, prev) && clamped ? prev.scrollTop : el.scrollTop;
-}
-
-function anchorChange({ anchor, el, prepend }: { anchor: Anchor | null; el: HTMLDivElement; prepend: boolean }): { live: number | null; anchorDelta: number } {
-  const live = prepend ? null : anchorOffset(anchor, el);
-  return { live, anchorDelta: anchor && live !== null ? live - anchor.top : 0 };
-}
-
 /** All subscriptions/timers owned by one mounted controller. */
 function scrollCleanup(resources: {
   observers: ScrollObservers; timers: MutableRefObject<number | null>[];
@@ -306,7 +282,8 @@ export function useChatScroll(): ChatScroll {
   const { ref: atBottomRef, value: atBottom, set: setAtBottomFlag } = useMirroredFlag(true);
   const { value: hasUnseenContent, set: setUnseen } = useMirroredFlag(false);
 
-  const prevRef = useRef<Settled>({ scrollTop: 0, scrollHeight: 0, offsetWidth: 0, clientHeight: 0, fromBottom: 0 });
+  const prevRef = useRef<Settled>(NOT_LAID_OUT);
+  const hiddenRef = useRef(new HiddenSpell());
   const prevScrollTopRef = useRef(0);
   const prependGapRef = useRef<number | null>(null);
   const prependTimerRef = useRef<number | null>(null);
@@ -317,6 +294,7 @@ export function useChatScroll(): ChatScroll {
 
   const anchorEaseCancelRef = useRef<(() => void) | null>(null);
   const measure = useCallback((el: HTMLDivElement) => {
+    if (!laidOut(el)) return prevRef.current.fromBottom;
     captureSpacerPosition(el);
     if (!anchorEaseCancelRef.current) trimSendSpacer(el, liveContentElRef.current);
     const fromBottom = currentBottomTop(el, liveContentElRef.current) - el.scrollTop;
@@ -360,11 +338,15 @@ export function useChatScroll(): ChatScroll {
     resetSendSpacer(el);
     endOpenPhase("send");
     setUnseen(false);
+    if (!laidOut(el)) { hiddenRef.current.showOnReturn(target); return; }
     // The one user-initiated jump gets the quick ease (chat-scroll-ease.ts);
     // compensation writes stay instant — animating them fights the RO loop.
-    const onDone = (): void => { anchorRef.current = anchorChild(el, contentElRef.current); measure(el); };
-    const writeInstant = (top: number): void => { writeTop(top, "instant"); };
-    easeOrSnapToTop({ el, target, writeInstant, cancelRef: anchorEaseCancelRef, onDone, onCancel: () => { anchorRef.current = null; } });
+    const onDone = (): void => {
+      if (!laidOut(el)) { hiddenRef.current.showOnReturn(target); return; } // hidden before it arrived
+      anchorRef.current = anchorChild(el, contentElRef.current);
+      measure(el);
+    };
+    easeOrSnapToTop({ el, target, writeInstant: (top) => writeTop(top, "instant"), cancelRef: anchorEaseCancelRef, onDone, onCancel: () => { if (laidOut(el)) anchorRef.current = null; else hiddenRef.current.showOnReturn(target); } });
   }, [endOpenPhase, setUnseen, writeTop, measure]);
 
   const captureForPrepend = useCallback(() => {
@@ -374,6 +356,7 @@ export function useChatScroll(): ChatScroll {
 
   const openThread = useCallback(() => {
     openHoldRef.current.open();
+    if (scrollerElRef.current && !laidOut(scrollerElRef.current)) hiddenRef.current.note({ prevRef, anchorRef }, true);
     writeToBottom("instant");
   }, [writeToBottom]);
 
@@ -388,19 +371,19 @@ export function useChatScroll(): ChatScroll {
   const scheduleAnchorRecapture = useCallback(() => {
     clearTimer(anchorTimerRef);
     anchorTimerRef.current = window.setTimeout(() => {
+      if (hiddenRef.current.active()) return;
       anchorRef.current = anchorChild(scrollerElRef.current, contentElRef.current);
     }, ANCHOR_RECAPTURE_MS);
   }, []);
 
   const handleScroll = useCallback(() => {
     const el = scrollerElRef.current;
-    if (!el) return;
+    if (!el || hiddenRef.current.active() || !laidOut(el)) return;
     // Leave the pre-resize snapshot intact until reconciliation; a browser
     // clamp may dispatch scroll before ResizeObserver. Content coordinates
     // already exclude ordinary scrolling, so never rebase the anchor here.
     const boxResized = boxChanged(el, prevRef.current);
-    const fromBottom = !boxResized
-      ? measure(el) : prevRef.current.fromBottom;
+    const fromBottom = boxResized ? prevRef.current.fromBottom : measure(el);
     if (openHoldRef.current.active && movedUp(el, prevScrollTopRef) && fromBottom > AT_BOTTOM_PX) endOpenPhase("scrolled-up");
     recordScrollTrace("scroll", { top: Math.round(el.scrollTop), fb: Math.round(fromBottom), at: atBottomRef.current, open: openHoldRef.current.active });
     // Capture a reader-controlled position now; the delayed pass follows
@@ -412,6 +395,8 @@ export function useChatScroll(): ChatScroll {
   const reconcile = useCallback((source: "content" | "scroller") => {
     const el = scrollerElRef.current;
     if (!el) return;
+    if (!laidOut(el)) { hiddenRef.current.note({ prevRef, anchorRef }, openHoldRef.current.active); return; }
+    if (hiddenRef.current.end(el, { prevRef, anchorRef, content: contentElRef.current, writeTop })) { measure(el); return; }
     const prev = prevRef.current, prevFromBottom = prev.fromBottom;
     const grew = el.scrollHeight > prev.scrollHeight + GROWTH_EPSILON;
     const prepend = source === "content" && prependGapRef.current !== null && grew;
@@ -445,16 +430,13 @@ export function useChatScroll(): ChatScroll {
   }, [writeTop, setUnseen, measure]);
 
   const scrollerRef = useCallback((el: HTMLDivElement | null) => {
-    const prev = scrollerElRef.current;
-    if (prev) prev.removeEventListener("scroll", handleScroll);
-    if (observersRef.current.scroller) observersRef.current.scroller.disconnect();
+    scrollerElRef.current?.removeEventListener("scroll", handleScroll);
+    observersRef.current.scroller?.disconnect();
     scrollerElRef.current = el;
     if (el) {
       prevRef.current = settled(el, currentBottomTop(el, liveContentElRef.current) - el.scrollTop);
-        el.addEventListener("scroll", handleScroll, { passive: true });
-      const ro = new ResizeObserver(() => reconcile("scroller"));
-      ro.observe(el);
-      observersRef.current.scroller = ro;
+      el.addEventListener("scroll", handleScroll, { passive: true });
+      observeResize({ refs: observersRef, key: "scroller", el, onResize: () => reconcile("scroller") });
     }
   }, [handleScroll, reconcile]);
 
@@ -464,7 +446,7 @@ export function useChatScroll(): ChatScroll {
   }, [reconcile]);
 
   const liveContentRef = useCallback((el: HTMLDivElement | null) => {
-    if (scrollerElRef.current) transferSendSpacer(scrollerElRef.current, { live: el, writeTop });
+    if (scrollerElRef.current && !hiddenRef.current.active()) transferSendSpacer(scrollerElRef.current, { live: el, writeTop });
     liveContentElRef.current = el;
     observeResize({ refs: observersRef, key: "live", el, onResize: () => reconcile("content") });
   }, [reconcile, writeTop]);

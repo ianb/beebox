@@ -14,11 +14,12 @@
 // Linux inotify has no such delay, so the test of real events runs there only.
 import { test, type Test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { eventually } from "@ianbicking/tap-check/check";
+import { eventually, is } from "@ianbicking/tap-check/check";
 import * as fs from "node:fs";
 import { join } from "node:path";
 import { mock } from "node:test";
 import * as schemas from "../../src/schemas.js";
+import { readSchemaSources } from "../../src/lib/box-schema-sources.js";
 import type * as SchemaWatcher from "../../src/core/schema-watcher.js";
 import { makeTmpBox } from "../helpers/test-helpers.js";
 
@@ -126,4 +127,41 @@ test("a box without src/schemas starts with no watcher and no error", async (t) 
   const { ensureSchemaWatcher, closeSchemaWatcher } = await watcherCountingInvalidations(t);
   await t.check(ensureSchemaWatcher(box.root), undefined);
   await t.check(closeSchemaWatcher(box.root), undefined);
+});
+
+// A server kept an early version of an edited schema because its watcher missed
+// the edits, and nothing said so (2026-12-21). No watcher runs in this test, so
+// only the loader's own comparison with the files can notice the edit. The
+// first use after the edit still serves the old schema and starts the
+// comparison; a later one serves the new.
+test("a cached schema is replaced after an edit no watcher reported", async (t) => {
+  const box = await makeTmpBox({ deps: true });
+  t.teardown(() => box.cleanup());
+  const schema = (type: string) => `
+import { cardSchema } from "beebox/cards";
+import { z } from "beebox/schema";
+export default cardSchema(${JSON.stringify(type)}, { fields: { title: z.string().optional() } });
+`;
+  const types = async () => (await schemas.loadBoxSchemas(box.root)).cardSchemas.map((s) => s.type).toSorted();
+  await box.write("src/schemas/errand.ts", schema("errand"));
+  t.check(await types(), ["errand"]);
+
+  // Both directions of the comparison: a new file, and one that is gone.
+  await box.write("src/schemas/parcel.ts", schema("parcel"));
+  fs.rmSync(join(box.root, "src/schemas/errand.ts"));
+  await eventually(async () => (await types()).join(",") === "parcel", { label: "the edited schemas", timeoutMs: 60_000 });
+});
+
+// A file that does not load has no good record. It must still count as seen, or
+// every comparison would find it changed and reload the box's schemas again.
+test("a schema file that fails to load is not reloaded while it stays the same", async (t) => {
+  const box = await makeTmpBox({ deps: true });
+  t.teardown(() => box.cleanup());
+  await box.write("src/schemas/broken.ts", "export default 1;\n");
+  const served = await schemas.loadBoxSchemas(box.root);
+  // This use starts the comparison; the wait is longer than the reads it makes.
+  await schemas.loadBoxSchemas(box.root);
+  await readSchemaSources(box.root);
+  await new Promise((resolve) => setImmediate(resolve));
+  t.check(await schemas.loadBoxSchemas(box.root), is(served));
 });

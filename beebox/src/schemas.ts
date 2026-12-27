@@ -7,12 +7,9 @@
  * (see `boxCodePaths` in `../lib/box-shape.js`).
  */
 
-import { readdir, readFile } from "node:fs/promises";
-import { createHash } from "node:crypto";
-import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { boxCodePaths, getBoxShapeIfPresent } from "./lib/box-shape.js";
-import { errnoCode, errorMessage } from "./shared/error-guards.js";
+import { readSchemaSources, SchemasDirUnreadableError, type SchemaSource } from "./lib/box-schema-sources.js";
+import { errorMessage } from "./shared/error-guards.js";
 import { isRecord } from "./shared/is-record.js";
 import { type CardSchema } from "./exports/cards.js";
 import { setSchemaLoadFailures, type SchemaLoadFailure } from "./schema-load-status.js";
@@ -174,6 +171,11 @@ interface SchemaFileRecord {
  */
 const boxSchemaCache = new Map<string, BoxSchemas>();
 const boxFileRecords = new Map<string, Map<string, SchemaFileRecord>>();
+/**
+ * File name → content hash of every schema file the last rebuild tried, failed
+ * ones included, so `recheckSchemaFiles` can tell a file that changed since.
+ */
+const triedHashes = new Map<string, Map<string, string>>();
 const inFlightRebuild = new Map<string, Promise<BoxSchemas>>();
 /**
  * Bumped on every invalidation. A rebuild captures the epoch before it starts
@@ -204,7 +206,10 @@ export function invalidateBoxSchemas(boxRoot: string): void {
  */
 export async function loadBoxSchemas(boxRoot: string): Promise<BoxSchemas> {
   const cached = boxSchemaCache.get(boxRoot);
-  if (cached) return cached;
+  if (cached) {
+    recheckSchemaFiles(boxRoot, cached);
+    return cached;
+  }
 
   const pending = inFlightRebuild.get(boxRoot);
   if (pending) return pending;
@@ -216,6 +221,38 @@ export async function loadBoxSchemas(boxRoot: string): Promise<BoxSchemas> {
   } finally {
     inFlightRebuild.delete(boxRoot);
   }
+}
+
+/** How often a cached snapshot is compared with the files, at most. */
+const RECHECK_MS = 5000;
+const lastRecheck = new Map<string, number>();
+
+/**
+ * Compare the snapshot being served with the files on disk, in the background,
+ * and drop it when they differ. The schema watcher normally does this within a
+ * moment of an edit; this covers an edit it missed, and a `src/schemas/`
+ * directory made or replaced after it started, which it cannot see. Without it
+ * a server kept old schemas until a restart and nothing said so
+ * (issues/bugs/2026-12-21-server-schema-staleness-invisible-to-agents.md).
+ */
+function recheckSchemaFiles(boxRoot: string, served: BoxSchemas): void {
+  const now = performance.now();
+  if (now - (lastRecheck.get(boxRoot) ?? -Infinity) < RECHECK_MS) return;
+  lastRecheck.set(boxRoot, now);
+  void (async () => {
+    const tried = triedHashes.get(boxRoot) ?? new Map<string, string>();
+    const onDisk = await readSchemaSources(boxRoot);
+    // Rebuilt or dropped while the files were read: this comparison is out of date.
+    if (boxSchemaCache.get(boxRoot) !== served) return;
+    const names = new Set([...tried.keys(), ...onDisk.keys()]);
+    const changed = [...names].filter((name) => tried.get(name) !== onDisk.get(name)?.hash);
+    if (changed.length === 0) return;
+    console.warn(`[box-schemas] ${changed.join(", ")} changed on disk and the schema watcher did not reload; reloading`);
+    invalidateBoxSchemas(boxRoot);
+  })().catch((e: unknown) => {
+    // The snapshot stays; the next rebuild meets the same problem and reports it to its caller.
+    console.warn(`[box-schemas] could not compare the loaded schemas with the files: ${errorMessage(e)}`);
+  });
 }
 
 /**
@@ -244,30 +281,27 @@ async function rebuildBoxSchemas(boxRoot: string): Promise<BoxSchemas> {
     return empty;
   };
 
+  let sources: Map<string, SchemaSource>;
+  try {
+    sources = await readSchemaSources(boxRoot);
+  } catch (e) {
+    if (!(e instanceof SchemasDirUnreadableError)) throw e;
+    // Keep serving the last good schemas and their templates. No directory
+    // listing equals this mark, so the first one that succeeds rebuilds.
+    triedHashes.set(boxRoot, new Map([["src/schemas", "unreadable"]]));
+    setSchemaLoadFailures(boxRoot, [{ file: "src/schemas", message: e.message, at: new Date().toISOString() }]);
+    console.warn(`Warning: ${e.message}; keeping the box schemas already loaded`);
+    return { cardSchemas: [...(boxFileRecords.get(boxRoot)?.values() ?? [])].map((record) => record.card) };
+  }
+
   // Drop this box's prior template registrations up front; the file scan below
   // re-registers whatever still exists. Doing it here (not after the scan) means
   // a removed last schema / deleted dir also drops the box's templates, not just
   // its card types.
   unregisterBoxTemplates(boxRoot);
 
-  // A path that isn't a box (no beebox package.json beside `_config/`, no
-  // marker) has no box-local schemas; a malformed or pre-v3 shape record or a
-  // broken package.json still throws (getBoxShapeIfPresent rethrows them).
-  const lookup = await getBoxShapeIfPresent(boxRoot);
-  if (!lookup.found) return noBoxSchemas();
-  const schemasDir = boxCodePaths(lookup.shape).schemasDir;
-  let files: string[];
-  try {
-    files = await readdir(schemasDir);
-  } catch (e) {
-    if (errnoCode(e) !== "ENOENT") {
-      console.warn(`Could not read box schemas dir ${schemasDir}, skipping box-local schemas:`, e);
-    }
-    return noBoxSchemas();
-  }
-
-  const tsFiles = files.filter(f => f.endsWith(".ts") && !f.startsWith("."));
-  if (tsFiles.length === 0) return noBoxSchemas();
+  triedHashes.set(boxRoot, new Map([...sources].map(([file, { hash }]) => [file, hash])));
+  if (sources.size === 0) return noBoxSchemas();
 
   // A box's schemas dir sits inside the package root, whose own package.json is
   // already "type": "module" and whose own node_modules/beebox (installed
@@ -279,10 +313,9 @@ async function rebuildBoxSchemas(boxRoot: string): Promise<BoxSchemas> {
   const loadedCard: CardSchema[] = [];
   const failures: SchemaLoadFailure[] = [];
 
-  for (const file of tsFiles) {
-    const filePath = join(schemasDir, file);
-    seen.add(filePath);
-    const card = await loadOneSchemaFile({ filePath, file, boxRoot, records, failures });
+  for (const [file, read] of sources) {
+    seen.add(read.filePath);
+    const card = await loadOneSchemaFile({ read, file, boxRoot, records, failures });
     if (card) loadedCard.push(card);
   }
 
@@ -297,7 +330,7 @@ async function rebuildBoxSchemas(boxRoot: string): Promise<BoxSchemas> {
 }
 
 interface LoadOneOptions {
-  filePath: string;
+  read: SchemaSource;
   file: string;
   boxRoot: string;
   records: Map<string, SchemaFileRecord>;
@@ -314,21 +347,16 @@ interface LoadOneOptions {
  * failure is also pushed onto `failures` so it surfaces in `bbx status` /
  * `/healthz`, not just a `console.warn`.
  */
-async function loadOneSchemaFile({ filePath, file, boxRoot, records, failures }: LoadOneOptions): Promise<CardSchema | undefined> {
+async function loadOneSchemaFile({ read, file, boxRoot, records, failures }: LoadOneOptions): Promise<CardSchema | undefined> {
+  const { filePath, hash } = read;
   const prior = records.get(filePath);
 
-  let source: string;
-  try {
-    source = await readFile(filePath, "utf8");
-  } catch (err) {
-    const message = `failed to read: ${errorMessage(err)}`;
-    failures.push({ file, message, at: new Date().toISOString() });
+  if (read.source === undefined) {
+    failures.push({ file, message: `failed to read: ${read.error}`, at: new Date().toISOString() });
     if (prior) return reuse(prior, boxRoot);
-    console.warn(`Warning: failed to read box schema ${file}: ${errorMessage(err)}`);
+    console.warn(`Warning: failed to read box schema ${file}: ${read.error}`);
     return undefined;
   }
-
-  const hash = createHash("sha256").update(source).digest("hex").slice(0, 16);
   if (prior && prior.hash === hash) return reuse(prior, boxRoot);
 
   try {

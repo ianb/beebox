@@ -43,7 +43,7 @@ list answers, with nothing wrong.
   not yet up; a starting state could replace the fixed timer. This needs a
   script or a server-rendered response, since the hint is CSS only.
 
-Related: [box first load is slow](../../bugs/2026-10-07-box-first-load-is-slow.md).
+Related: [box first load is slow](2026-10-07-box-first-load-is-slow.md).
 
 ## Measurements (2026-10-22)
 

@@ -4,6 +4,8 @@
  * nor spoken: it stays in the Markdown that hides it.
  */
 
+import { isQuotedMarker } from "@shared/hidden-spans";
+
 // Speech tags and redacted markers. A speech tag still streaming in has no `>` yet.
 const TAG = /<\/?speech(?=[\s>])[^>]*>?|{%\s*\/?\s*redacted\s*%}/gi;
 /** A close tag or marker has its slash before the name. */
@@ -19,9 +21,10 @@ const SELF_CLOSES = /\/\s*>$/;
 export function maskHiddenSpeech(text: string): string {
   let hiddenDepth = 0;
   let inSpeech = false;
-  return text.replace(TAG, (tag) => {
+  return text.replace(TAG, (tag: string, offset: number) => {
     const closes = CLOSES.test(tag);
     if (tag.startsWith("{")) {
+      if (isQuotedMarker(text, offset)) return tag;
       if (!inSpeech) hiddenDepth = Math.max(0, hiddenDepth + (closes ? -1 : 1));
       return tag;
     }

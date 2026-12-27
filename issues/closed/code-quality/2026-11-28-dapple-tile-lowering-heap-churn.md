@@ -34,4 +34,4 @@ The churn is in tile lowering (`dapple/src/gpu/lower.ts`, `place-pictures.ts`), 
 - where the tile lowering allocates per call (per-item objects, arrays per tile, typed arrays not pooled), measured with `cli perf --trace` on a sketch whose large picture is brushed;
 - whether the mesh path's 41 MB of CPU arrays should stay after upload (`MeshCache` keeps the CPU parts with the GPU parts, `beebox/docs/implemented-plans/dapple-zoom-and-tile-cost.md`, "Kept and freed").
 
-Related: [dapple-large-picture-pan-cost](../../features/2026-11-27-dapple-large-picture-pan-cost.md) (the time cost of the same tile walk).
+Related: [dapple-large-picture-pan-cost](../features/2026-11-27-dapple-large-picture-pan-cost.md) (the time cost of the same tile walk).

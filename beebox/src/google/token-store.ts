@@ -101,6 +101,12 @@ export function centralTokenPath(): string | null {
   return onUnitHost() ? path.join(os.homedir(), ".config", "beebox", "google-tokens.json") : null;
 }
 
+/** Whether other boxes on this machine may use the same token file: only BBX_GOOGLE_TOKENS_FILE names one for all. */
+export function googleTokensShared(): boolean {
+  const configured = process.env.BBX_GOOGLE_TOKENS_FILE;
+  return configured !== undefined && configured !== "";
+}
+
 /**
  * The record a first write to the central file starts from: the box's in-tree
  * file, so a refresh that carries only an access token does not create a

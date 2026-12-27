@@ -436,4 +436,4 @@ Still open: the real scan's peak stays near 1.6 GB, from the detector on large
 full-page regions; see `issues/closed/bugs/2026-11-03-rapidocr-detector-memory-spike-on-scans.md`.
 On table-heavy scans the larger cost is TableFormer: turning OCR off left
 1,622 MB on the table scan, and turning table structure off as well left
-660 MB (`issues/bugs/2026-11-03-tableformer-memory-on-scanned-tables.md`).
+660 MB (`issues/closed/bugs/2026-11-03-tableformer-memory-on-scanned-tables.md`).

@@ -24,6 +24,7 @@ struct RootView: View {
     @State private var voiceCaptureBox: PairedBox?
     @State private var voiceCaptureMessage: String?
     @State private var navigationFailure: ChatWebView.NavigationFailure?
+    @State private var retriedFailureID: ChatWebView.NavigationFailure.ID?
     /// A notification tap's target, waiting for the chat webview to load it.
     @State private var navigationRequest: ChatWebView.NavigationRequest?
     @ObservedObject private var pushRegistrar = PushRegistrar.shared
@@ -164,6 +165,7 @@ struct RootView: View {
             boxLockManager.relock()
             visibleChatBoxID = newBoxID
             visibleChatSessionID = nil
+            navigationFailure = nil
             locationShareRequest = nil
             locationShareResult = nil
             locationSharingEnabled = false
@@ -513,6 +515,7 @@ struct RootView: View {
             screenshotRequest: screenshotRequest,
             speechStopRequest: speechStopRequest,
             navigationRequest: navigationRequest,
+            retriedFailureID: retriedFailureID,
             shown: composerShown,
             composerCommandAcknowledgements: composerCommandAcknowledgements,
             composerCommandResults: composerCommandResults,
@@ -636,10 +639,11 @@ struct RootView: View {
         )
         .overlay {
             if let failure = navigationFailure {
-                UnreachableBoxView(box: box, failure: failure)
+                UnreachableBoxView(box: box, failure: failure, retrying: retriedFailureID == failure.id) {
+                    retriedFailureID = failure.id
+                }
             }
         }
-        .environment(\.nativeControlRegistry, controlRegistry)
         .id(box.id)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // Only while the web app is shown; the box screen has its own.
@@ -647,6 +651,8 @@ struct RootView: View {
                 webComposer(composerBox: composerBox)
             }
         }
+        // After the inset: a modifier before it does not reach the composer.
+        .environment(\.nativeControlRegistry, controlRegistry)
     }
 
     private func webComposer(composerBox: PairedBox) -> some View {
@@ -963,16 +969,41 @@ private struct EmptyBoxView: View {
 struct UnreachableBoxView: View {
     let box: PairedBox
     let failure: ChatWebView.NavigationFailure
+    /// This failure's retry has started and has not ended.
+    let retrying: Bool
+    let onRetry: () -> Void
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// The same wait as the hub's "closed" page.
+    private static let retryInterval = Duration.seconds(60)
 
     /// A box paired from a browser sitting on `localhost` stored an address
     /// that means THE PHONE. No network fix reaches it, so retrying is not the
     /// advice — re-pairing is.
     private var pairedToLoopback: Bool {
-        guard let host = box.baseURL.host?.lowercased() else { return false }
+        guard failure.httpStatus == nil, let host = box.baseURL.host?.lowercased() else { return false }
         return host == "localhost" || host == "127.0.0.1" || host == "::1"
     }
 
+    private var symbol: String {
+        if failure.httpStatus != nil {
+            return "clock"
+        }
+        return pairedToLoopback ? "link.badge.plus" : "wifi.exclamationmark"
+    }
+
+    private var title: String {
+        if failure.httpStatus != nil {
+            return "\(box.label) is not open right now"
+        }
+        return pairedToLoopback ? "Can't reach this box from here" : "Can't reach \(box.label)"
+    }
+
     private var explanation: String {
+        if failure.httpStatus != nil {
+            return "The server answered, but the box did not. "
+                + "It may be starting, or closed for maintenance."
+        }
         if pairedToLoopback {
             return "This box was paired from an address only its own computer can reach "
                 + "(\(box.baseURL.host ?? "localhost")), so the phone has nowhere to connect. "
@@ -984,10 +1015,10 @@ struct UnreachableBoxView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Image(systemName: pairedToLoopback ? "link.badge.plus" : "wifi.exclamationmark")
+            Image(systemName: symbol)
                 .font(.largeTitle)
                 .foregroundStyle(.secondary)
-            Text(pairedToLoopback ? "Can't reach this box from here" : "Can't reach \(box.label)")
+            Text(title)
                 .font(.headline)
             Text(explanation)
                 .font(.callout)
@@ -999,10 +1030,37 @@ struct UnreachableBoxView: View {
                 .font(.caption)
                 .foregroundStyle(.tertiary)
                 .multilineTextAlignment(.center)
+            Button(action: onRetry) {
+                // Hidden, not removed, so the button keeps its size.
+                Text("Try Again")
+                    .opacity(retrying ? 0 : 1)
+                    .overlay {
+                        if retrying {
+                            ProgressView()
+                        }
+                    }
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(retrying)
+            .accessibilityLabel(retrying ? "Trying again" : "Try Again")
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.background)
+        // The person may have turned the VPN on in another app.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                onRetry()
+            }
+        }
+        .task(id: failure.id) {
+            do {
+                try await Task.sleep(for: Self.retryInterval)
+            } catch {
+                return // A newer failure, or the box answered.
+            }
+            onRetry()
+        }
     }
 }
 

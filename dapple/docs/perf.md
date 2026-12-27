@@ -93,7 +93,9 @@ depends on the background. The warning gives the line and center, for example
 `faint mark (curve centered at (120,80) in canvas coordinates): peak opacity 5%`.
 Inside a symbol the center uses its coordinates. For intentional texture
 set `gesture: { faint: true }`. Shape, group and use `opacity` are excluded,
-so fading with `d.use(…, { opacity })` does not warn. In a frame with at
+so fading with `d.use(…, { opacity })` does not warn. The warning says when
+the mark is inside a clip, and a mark its clip hides completely does not
+warn. In a frame with at
 least 30 bristle marks from one call site in the same symbol or on the
 canvas, fewer than 10% faint marks there count as texture. Warnings are
 grouped by source line with at most eight detailed reports per run.

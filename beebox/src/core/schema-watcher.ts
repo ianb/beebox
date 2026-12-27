@@ -23,7 +23,9 @@
  *
  * Not covered: the directory being *created* (a box's first-ever local schema
  * in a previously-empty box) or replaced (deleted and made again: the watch
- * stays on the old directory). Either needs a server restart.
+ * stays on the old directory). `loadBoxSchemas` compares its snapshot with the
+ * files every few seconds of use, and picks those up later than the watcher
+ * would.
  */
 
 import * as fs from "node:fs";
@@ -73,7 +75,7 @@ export async function ensureSchemaWatcher(boxRoot: string): Promise<void> {
       timer.unref();
     });
   } catch (error) {
-    if (errnoCode(error) === "ENOENT") return; // no local schemas yet; see the caveat above
+    if (errnoCode(error) === "ENOENT") return; // no local schemas yet; `loadBoxSchemas` picks up the first one
     throw error;
   }
 

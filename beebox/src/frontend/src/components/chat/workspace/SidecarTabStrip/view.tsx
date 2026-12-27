@@ -207,7 +207,8 @@ export function SidecarTabStrip({ id, tabs, activePath, identities, boxSlug, onS
           // its place, not to be read. The full path is still in its title.
           // Unpinned tabs shrink well below their label before the strip
           // scrolls; a narrow one tucks its actions away (interface.css).
-          tab.pinned ? "flex-shrink-0 max-w-[7rem]" : "w-56 min-w-[5.5rem] max-w-[14rem] shrink",
+          // The active tab always shows both actions, so it keeps their width besides.
+          tab.pinned ? "flex-shrink-0 max-w-[7rem]" : cn("w-56 max-w-[14rem] shrink", isActive ? "min-w-[10rem]" : "min-w-[5.5rem]"),
         )}
         data-active={isActive || undefined}
         data-pinned={tab.pinned || undefined}

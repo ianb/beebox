@@ -9,7 +9,7 @@
  * request. The `file-change` refresh (`lib/file-version.ts`) is the intended
  * recovery, but it needs the box file watcher to see the write, and a box past
  * the watcher's directory ceiling gets no events for most of its content
- * (`issues/bugs/2026-09-07-box-watcher-ceiling-leaves-attach-scopes-unwatched.md`).
+ * (`issues/closed/bugs/2026-09-07-box-watcher-ceiling-leaves-attach-scopes-unwatched.md`).
  *
  * This is the safety net: while an in-box image is errored, ask the server
  * whether the file exists now — a `HEAD` on a bounded, lengthening schedule —

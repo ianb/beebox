@@ -20,7 +20,7 @@ Questions:
 - **Where the wrapper lives.** In dapple, as a TEA-driven HTML layer (draw returns HTML elements placed like `v.control`, with headless stand-ins so the events-file and render loop keep working), or in the box figure, as a container that any runtime fills? dapple owning it keeps the determinism and the headless checks; the box owning it covers p5, three and d3 too.
 - **What goes in it.** Real text (selectable, accessible), buttons and palettes that are not params, overlays (a game's score, a restart card), the key-engagement chip, and page chrome such as a title or caption.
 - **Layering.** HTML under and over the canvas, positioned in the sketch's logical pixels, and how it scales with the figure.
-- **Relation to other issues:** the box fullscreen container (`issues/features/2026-11-24-box-fullscreen-container.md`), the param panel restyle (`issues/features/2026-11-24-dapple-param-panel-controls.md`), and the tab order of `v.control` inputs (`issues/docs-and-chores/2026-11-22-dapple-control-tab-order.md`).
+- **Relation to other issues:** the box fullscreen container (`issues/features/2026-11-24-box-fullscreen-container.md`), the param panel restyle (`issues/closed/features/2026-11-24-dapple-param-panel-controls.md`), and the tab order of `v.control` inputs (`issues/closed/docs-and-chores/2026-11-22-dapple-control-tab-order.md`).
 
 ## Anchored HTML popups (2026-11-27)
 

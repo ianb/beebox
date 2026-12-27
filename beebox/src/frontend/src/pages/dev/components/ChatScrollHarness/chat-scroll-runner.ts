@@ -24,7 +24,7 @@ import { assertNever } from "@shared/invariant";
 import type { HarnessContent, HarnessMessage } from "./chat-scroll-model";
 import { makeRandom, changeTail } from "./chat-scroll-model";
 import { isImageStep, runImageStep } from "./chat-scroll-images";
-import { isWidthStep, resizeHarnessWidth } from "./chat-scroll-width";
+import { isPaneStep, runPaneStep } from "./chat-scroll-width";
 import type { RunSummary } from "./chat-scroll-steps";
 import type { Scenario, Step } from "./chat-scroll-scenarios";
 import { delay } from "@shared/backoff";
@@ -94,7 +94,7 @@ async function runStep(step: Step, deps: StepDeps): Promise<void> {
     await runImageStep(step, { ctx, el, imageLanded: deps.imageLanded });
     return;
   }
-  if (isWidthStep(step)) { resizeHarnessWidth(step, ctx.apply); await settle(); return; }
+  if (isPaneStep(step)) { await runPaneStep(step, { ctx, sampler, settle }); return; }
   switch (step.k) {
     case "wait":
       await delay(step.ms);

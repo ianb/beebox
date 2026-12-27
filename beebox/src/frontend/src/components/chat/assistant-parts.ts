@@ -7,6 +7,7 @@
 import type { SessionEntry, SessionContentBlock } from "../../api";
 import { parseCallouts, stripStructuredOutputTags } from "../../lib/structured-output-parsing";
 import { stripSpeechTags } from "./message-parsing";
+import { carryHiddenAcross } from "@shared/hidden-spans";
 import { parseCardOpenResult } from "@shared/open-card-request";
 
 // A discriminated union on `type`: text/thinking parts carry `text`, a tools
@@ -49,6 +50,12 @@ function cardOpenOf(block: SessionContentBlock): { target: string; why: string }
 /** Whether text shows anything once tags are stripped: prose or a callout. */
 function hasVisibleText(text: string): boolean {
   return stripStructuredOutputTags(stripSpeechTags(text)).trim().length > 0 || parseCallouts(text).length > 0;
+}
+
+/** The parts with text blocks that keep hidden text hidden when drawn one by one (`carryHiddenAcross`). */
+function withHiddenCarried(parts: AssistantPart[]): AssistantPart[] {
+  const texts = carryHiddenAcross(parts.flatMap((part) => (part.type === "text" ? [part.text] : [])));
+  return parts.map((part) => (part.type === "text" ? { type: "text", text: texts.shift() ?? part.text } : part));
 }
 
 function flattenParts(entries: SessionEntry[]): AssistantPart[] {
@@ -95,7 +102,7 @@ function flattenParts(entries: SessionEntry[]): AssistantPart[] {
  */
 export function groupIntoParts(entries: SessionEntry[], opts?: { fold: boolean }): AssistantGroup[] {
   const fold = opts?.fold !== false;
-  const flat = flattenParts(entries);
+  const flat = fold ? withHiddenCarried(flattenParts(entries)) : flattenParts(entries);
   const lastTools = flat.findLastIndex((part) => part.type === "tools");
   const replyShown = flat.some((part, i) => i > lastTools && part.type === "text" && hasVisibleText(part.text));
   // A line that may fold: an update anywhere, or text before the last tool call.

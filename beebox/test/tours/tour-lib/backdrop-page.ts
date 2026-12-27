@@ -67,13 +67,17 @@ export const COLLECT_BACKDROPS_SCRIPT = String.raw`(async () => {
   const unloaded = new Set();
   const load = async (url) => {
     if (!natural.has(url)) {
-      const img = new Image();
-      img.src = url;
-      try {
-        await img.decode();
-        natural.set(url, { w: img.naturalWidth, h: img.naturalHeight });
-      } catch {
-        natural.set(url, null);
+      natural.set(url, null);
+      // One failed request on a busy dev server is not a broken image: ask again.
+      for (const wait of [0, 500, 2000]) {
+        if (wait > 0) await new Promise((done) => setTimeout(done, wait));
+        const img = new Image();
+        img.src = url;
+        try {
+          await img.decode();
+          natural.set(url, { w: img.naturalWidth, h: img.naturalHeight });
+          break;
+        } catch { /* reported as unloaded when every try fails */ }
       }
     }
     return natural.get(url);

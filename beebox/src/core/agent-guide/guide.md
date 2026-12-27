@@ -477,9 +477,11 @@ propose adding the section, in the boxholder's words, at the next retro:
 <!-- rules: reaching.default-quote -->
 {{reaching_default}}
 
-<!-- rules: reaching.check-before-promising, reaching.person-enables, reaching.notify-now -->
-Before you promise a reminder or a watch, run `bbx notify --check`; if nothing
-can reach the person, say so instead of promising. You cannot turn a channel
+<!-- rules: reaching.check-before-promising, reaching.check-calendar, reaching.person-enables, reaching.notify-now -->
+Before you offer or promise a reminder or a watch, run `bbx notify --check`; if
+nothing can reach the person, say so instead. Before you offer to put something
+on their calendar, run `bbx calendar calendars`; if it refuses, an event you
+write stays in this box and never reaches their phone. You cannot turn a channel
 on: the person does that in Admin, on the Host tab, under Notifications, or
 pairs the iPhone app in Settings. To reach them now, `bbx notify` with a `--loudness` (`dot`, `quiet`, or `loud`) and a `--target` where
 a tap lands; in a chat turn, `<callout loudness="quiet">` does this for the

@@ -12,7 +12,7 @@ On production (3.8 GB RAM, 4 GB swap, 3 cores), a headless render of a large dap
 
 ## Shipped
 
-`bbx figure run` now caps the child heap, refuses to start when the box's cgroup headroom is below the run's need, and stops the child when the box nears `memory.high`. `run-one` refuses a call that did not come from `runFigureJob`. See [dapple memory plan](../../beebox/docs/plans/dapple-memory.md) (Outcome section). The guard is best-effort and was tested only against fake cgroup trees, not a live Linux cgroup.
+`bbx figure run` now caps the child heap, refuses to start when the box's cgroup headroom is below the run's need, and stops the child when the box nears `memory.high`. `run-one` refuses a call that did not come from `runFigureJob`. See [dapple memory plan](../../beebox/docs/implemented-plans/dapple-memory.md) (Outcome section). The guard is best-effort and was tested only against fake cgroup trees, not a live Linux cgroup.
 
 ## Open human decisions
 

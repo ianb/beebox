@@ -5,6 +5,7 @@
  * generates, so a protocol change that breaks what Bee Box sends fails there.
  */
 
+import type { CodexBoxChoices } from "../../codex-binary.js";
 import { codexSdkConfig } from "../../codex-sdk-session/core.js";
 import { CODEX_BOX_SANDBOX } from "../../codex-sdk-session/sandbox.js";
 
@@ -34,11 +35,11 @@ export interface TurnInterruptRequest { threadId: string; turnId: string }
 /**
  * The thread's settings: the box sandbox, no approvals, the developer
  * instructions as their own field, and the fixed config with the box's
- * telemetry choice. `additionalDirectories` has no app-server field; the box
+ * telemetry and connected-apps choices. `additionalDirectories` has no app-server field; the box
  * sandbox is full access, so it adds nothing.
  */
-export function threadStartParams(options: { cwd: string; model: string | undefined; systemPrompt: string; analytics: boolean }): ThreadStartRequest {
-  const { developer_instructions: developerInstructions, ...config } = codexSdkConfig({ systemPrompt: options.systemPrompt, analytics: options.analytics });
+export function threadStartParams(options: { cwd: string; model: string | undefined; systemPrompt: string } & CodexBoxChoices): ThreadStartRequest {
+  const { developer_instructions: developerInstructions, ...config } = codexSdkConfig({ systemPrompt: options.systemPrompt, analytics: options.analytics, connectedApps: options.connectedApps });
   return {
     ...(options.model === undefined ? {} : { model: options.model }),
     cwd: options.cwd,

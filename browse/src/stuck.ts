@@ -47,7 +47,7 @@ export function wedgedMessage(): string {
 /** What to tell the caller when `snapshot` or `screenshot` got no answer ({@link noAnswer}). */
 export function stuckCaptureMessage(command: "snapshot" | "screenshot"): string {
   const cause = command === "screenshot"
-    ? "On macOS a stuck capture usually means the display is asleep: `caffeinate -u -t 2` wakes it."
+    ? "On macOS a stuck capture usually means the display is asleep. This command tried to wake it; with the lid closed it may stay dark."
     : "The page or the snapshot of it is stuck.";
   return `browse: ${command} got no answer from the browser. ${cause} `
     + `If the next command reports no answer, run \`${closeCommand()}\` and open the page again.\n`;

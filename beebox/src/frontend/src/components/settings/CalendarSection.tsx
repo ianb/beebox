@@ -96,8 +96,7 @@ export function CalendarSection() {
     <Card material padding="lg" border="none" shadow>
       <Heading level={2} className="mb-2">Google Calendar</Heading>
       <Text as="p" size="sm" tone="emphasis" className="mb-4">
-        Choose which calendars to sync. Events are pulled as .ics files during{" "}
-        <code className="text-xs bg-warm-100 text-warm-900 px-1 rounded">bbx wakeup</code>.
+        Choose which calendars to sync. New and changed events arrive the next time the box syncs.
       </Text>
 
       <div className="space-y-1">

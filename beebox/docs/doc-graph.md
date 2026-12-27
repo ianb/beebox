@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-27T03:32:02Z
-Total documents: 797
+Generated: 2026-12-27T03:48:54Z
+Total documents: 798
 
 ## Issues
 
@@ -35,8 +35,10 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/conversation-strip.md** — "Conversation strip and tour cards" (524 lines) · shipped history · implemented
 - **docs/implemented-plans/courseware-lesson-plan.md** — "Courseware: the `lesson-plan` card" (351 lines) · shipped history · implemented
 - **docs/implemented-plans/credential-env-table.review.md** — "Plan review — credential-env-table" (74 lines) · implementation review
+- **docs/implemented-plans/dapple-examples.review.md** — "Plan review — dapple examples" (40 lines) · implementation review
 - **docs/implemented-plans/dapple-figure-keys.review.md** — "Plan review — dapple figure keys" (76 lines) · implementation review
 - **docs/implemented-plans/dapple-fill-and-density.subplan.md** — "dapple figures fill their space and render at the size shown" (240 lines) · shipped history · implemented
+- **docs/implemented-plans/dapple-layout-text-hits.review.md** — "Cross-model review — dapple layout boxes, text runs and named hits" (36 lines) · implementation review
 - **docs/implemented-plans/dapple-reference-pipeline.md** — "dapple: tools for drawing from image-model references" (116 lines) · shipped history · implemented
 - **docs/implemented-plans/dapple-small-api-additions.md** — "dapple: small API additions from the PixiJS survey" (1171 lines) · shipped history · implemented
 - **docs/implemented-plans/dapple-sound.md** — "dapple: sound as a view of state" (221 lines) · shipped history · implemented
@@ -120,8 +122,6 @@ These documents are not referenced by any other document.
 - **docs/plans/codex-session-startup-auth.md** — "Production Codex session startup and authentication" (161 lines) · proposal · partial
 - **docs/plans/container-first-pass2.review.md** — "Plan Engineering Review 2 — container-first" (536 lines) · plan review
 - **docs/plans/container-first.review.md** — "Plan Engineering Review — container-first" (804 lines) · plan review
-- **docs/plans/dapple-examples.review.md** — "Plan review — dapple examples" (40 lines) · plan review
-- **docs/plans/dapple-layout-text-hits.review.md** — "Cross-model review — dapple layout boxes, text runs and named hits" (36 lines) · plan review
 - **docs/plans/dapple-scene/README.md** — "dapple scene: Stage 0 notes" (79 lines) · proposal
 - **docs/plans/dapple-scene/stage5/checkpoint5.md** — "Checkpoint 5: summary for the boxholder" (40 lines) · proposal
 - **docs/plans/display-path-guard.subplan.md** — "Display-form path guard" (118 lines) · proposal · draft
@@ -147,6 +147,8 @@ These documents are not referenced by any other document.
 - **docs/reports/agent-changes-history/2026-11.md** — "Changes for box agents, 2026-11" (59 lines) · dated report
 - **docs/reports/agent-changes-history/2026-12.md** — "Changes for box agents, 2026-12" (23 lines) · dated report
 - **docs/unimplemented-plans/sticky-hq-ios-parity.md** — "Sticky HQ dictation on iOS" (105 lines) · past proposal · superseded
+- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
+- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (141 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -240,9 +242,12 @@ Referenced by:
 - docs/implemented-plans/conversation-strip.md:173 (mention) — - Agent guidance "only ever grows unless pruned" (root `AGENTS.md`). The
 - docs/implemented-plans/courseware-phase1.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/credential-env-table.md:43 (mention) — - Root `AGENTS.md`: "Bias toward strict"; the brief: fail closed, every
+- docs/implemented-plans/dapple-box-figures.subplan.md:189 (mention) — - **Production changes need the boxholder's own yes** (root `AGENTS.md`,
 - docs/implemented-plans/dapple-december-migration.md:90 (mention) — - Root `AGENTS.md`: dapple changes go upstream, then `bin/dapple-update`.
 - docs/implemented-plans/dapple-doc-staging.md:35 (mention) — | 2 (to stage C) | about 250: checks test (about 200), harness-independent helpers (about 50) | about 700: base first ch
+- docs/implemented-plans/dapple-examples.subplan.md:55 (mention) — AGENTS.md's Examples section and TEA.md's two gallery mentions moved into
 - docs/implemented-plans/dapple-harness-and-doc-check.subplan.md:48 (mention) — | Docs: dapple AGENTS.md, README dev section, CHANGELOG, bin/AGENTS.md line | ~60 | — |
+- docs/implemented-plans/dapple-layout-text-hits.subplan.md:995 (mention) — entry), docs 75 (TEA.md 64, AGENTS.md 5, CHANGELOG 6): 124. The
 - docs/implemented-plans/dapple-reference-pipeline.md:28 (mention) — - `AGENTS.md`: "Write code in TypeScript." The experiments' Python (numpy, scipy, scikit-image) is ported; no Python dep
 - docs/implemented-plans/dapple-returned-scene.subplan.md:581 (mention) — are named in `TEA.md`, `BRUSHES.md`, `README.md` and `AGENTS.md`); the
 - docs/implemented-plans/dapple-scene-core.subplan.md:70 (mention) — `AGENTS.md`, a new `RENDERER.md`, `CHANGELOG.md`, the gallery README, the
@@ -361,9 +366,6 @@ Referenced by:
 - docs/plans/codex-session-startup-auth.md:23 (mention) — - `AGENTS.md` says: *"Reproduce complete user-visible paths; distinguish focused success from host flakes, simulator, br
 - docs/plans/container-first.md:81 (mention) — - `AGENTS.md`, Time discipline: *"Long-running timeouts must count only awake
 - docs/plans/container-first.review.md:713 (mention) — **Issue:** The monorepo root `AGENTS.md` enumerates the projects that live in
-- docs/plans/dapple-box-figures.subplan.md:189 (mention) — - **Production changes need the boxholder's own yes** (root `AGENTS.md`,
-- docs/plans/dapple-examples.subplan.md:55 (mention) — AGENTS.md's Examples section and TEA.md's two gallery mentions moved into
-- docs/plans/dapple-layout-text-hits.subplan.md:995 (mention) — entry), docs 75 (TEA.md 64, AGENTS.md 5, CHANGELOG 6): 124. The
 - docs/plans/general-browser.md:80 (mention) — - `AGENTS.md` (monorepo root) — the dev-page casualness carve-out applies to
 - docs/plans/ios-companion-app.md:31 (mention) — - `beebox/AGENTS.md` — the tRPC-vs-raw-Fastify boundary (`AGENTS.md`: *"Raw Fastify routes … are only for … file upload/
 - docs/plans/ios-input-plane-parity.md:33 (mention) — - `AGENTS.md`: keep the change scoped to the native input plane and its bridge;
@@ -418,8 +420,7 @@ Referenced by:
 - ../dev/devprocess-talk/slides/15a-false-starts-table.md:5 (mention) — | Committed AGENTS.md mirror | May 26 | May 26 | "a stale partial duplicate of CLAUDE.md" |
 - ../dev/devprocess-talk/slides/README.md:5 (mention) — Every number and excerpt is from git or a local store on 2026-10-09; the command behind each number is in [the sweep rep
 - ../dev/devprocess-talk/timeline.md:111 (mention) — - **One instruction file both agents read (Oct 9):** every CLAUDE.md renamed to AGENTS.md; the generated mirrors for Cod
-- ../issues/AGENTS.md:255 (mention) — long-closed files. Agent instruction files were named `CLAUDE.md` until 2026-10-09, in this repository and in boxes; the
-- ../issues/bugs/2026-09-06-eslint-cache-stale-for-cross-file-type-rules.md:52 (mention) — Deleting the cache directory cleared both. `beebox/AGENTS.md` now names that
+- ../issues/AGENTS.md:260 (mention) — long-closed files. Agent instruction files were named `CLAUDE.md` until 2026-10-09, in this repository and in boxes; the
 - ../issues/bugs/2026-12-21-theme-check-all-reports-misses-on-main-themes.md:26 (mention) — the card theme. `dapple/` is changed upstream (root `AGENTS.md`).
 - ../issues/closed/bugs/2026-07-15-box-packageify-doubled-subtrees.md:10 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - ../issues/closed/bugs/2026-07-21-file-lock-empty-window-race.md:11 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
@@ -430,6 +431,7 @@ Referenced by:
 - ../issues/closed/bugs/2026-08-22-agents-md-missing-from-claude-md-special-cases.md:2 (mention) — title: "`AGENTS.md` is missing from the places that special-case `CLAUDE.md` — refresh-maps fails forever on every codex
 - ../issues/closed/bugs/2026-08-23-procedure-model-pins-are-claude-only.md:10 (mention) — discovered-in: main session — refresh-maps still failing after the AGENTS.md fix landed
 - ../issues/closed/bugs/2026-08-24-codex-skill-mirrors-stale-since-july.md:17 (mention) — > abort every later skill and the AGENTS.md mirrors after it.
+- ../issues/closed/bugs/2026-09-06-eslint-cache-stale-for-cross-file-type-rules.md:55 (mention) — Deleting the cache directory cleared both. `beebox/AGENTS.md` now names that
 - ../issues/closed/bugs/2026-09-14-one-root-migration-cannot-migrate-a-real-v2-box.md:12 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - ../issues/closed/bugs/2026-09-18-orphan-maps-in-hidden-subtrees.md:11 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - ../issues/closed/bugs/2026-09-19-template-tracker-keys-not-migrated-to-one-root.md:11 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
@@ -796,6 +798,7 @@ Referenced by:
 - docs/implemented-plans/chat-header-chips.md:68 (mention) — - `frontend.md:28` — "Components in components/ own their appearance"; all
 - docs/implemented-plans/chat-scroll-redesign.md:43 (mention) — palette. Read frontend.md before writing UI … the `className`-only-for-outer-layout
 - docs/implemented-plans/chat-stream-finalize-unify.md:53 (mention) — palette. Read frontend.md before writing UI"* and the
+- docs/implemented-plans/dapple-box-figures.subplan.md:201 (mention) — `<Notice>` also has `tone="warning"` (`frontend.md:240`: *"`tone="warning"`
 - docs/implemented-plans/design-reconciliation.md:46 (mention) — capture, dashboard, views, and a real design system (frontend.md).
 - docs/implemented-plans/figure-card-type.md:85 (mention) — - **`beebox/frontend.md`** — UI primitives + `className`-only-for-outer-
 - docs/implemented-plans/landmark-arrival.md:83 (mention) — as a side effect of a click (frontend.md, "Workspace presentation").
@@ -817,7 +820,6 @@ Referenced by:
 - docs/plans/agent-docs.md:398 (mention) — (`beebox/AGENTS.md`, `code-style.md`, `frontend.md`), which are the most
 - docs/plans/agent-points-at-ui.md:68 (mention) — - `beebox/frontend.md` — primitives own appearance, `className` is
 - docs/plans/chat-session-delete.md:80 (mention) — - **`frontend.md`:** destructive appearance uses the semantic `danger` role,
-- docs/plans/dapple-box-figures.subplan.md:201 (mention) — `<Notice>` also has `tone="warning"` (`frontend.md:240`: *"`tone="warning"`
 - docs/plans/invite-links-and-password-change.md:61 (mention) — - `frontend.md:32-85`: use existing primitives and cover loading, errors,
 - docs/plans/operator-member-password-reset.md:103 (mention) — - **Frontend primitives.** `frontend.md:32-43` requires existing `Button`,
 - docs/plans/publish-sites-admin.md:165 (mention) — **Direction:** The starter is a conventional site-local React/Tailwind project with pinned own dependencies and its own
@@ -873,10 +875,13 @@ Referenced by:
 - docs/implemented-plans/box-docs-in-package.md:93 (mention) — - `README.md`: an index, one line per doc: filename and a one-line "read this
 - docs/implemented-plans/box-shape-in-package-json.md:81 (mention) — `README.md:46`, `dev/lib/context-assembly/assembly.ts:119`.
 - docs/implemented-plans/boxes-as-packages-v2.md:501 (mention) — (a real converted v2 box); `README.md`, `docs/server/boxes.md`, and `deploy/README.md` are
+- docs/implemented-plans/canvas-brushes.md:311 (mention) — wire `makeLayer` in each runtime. Document in README.md, TEA.md, a new
 - docs/implemented-plans/cards-as-markdown-rfc.md:82 (mention) — - `README.md` — plain markdown, not a card
 - docs/implemented-plans/courseware-lesson-plan.md:19 (mention) — the material convention (proper presentational cards, not a stray `README.md`).
 - docs/implemented-plans/dapple-batching-trail-hit-overlay.md:69 (mention) — | 3 hit overlay | 370 source, 310 tests | 30 (facts, README.md) | 25 |
 - docs/implemented-plans/dapple-doc-staging.md:37 (mention) — | 5 (rollout) | about 250: runtime messages and their tests (about 30), source comments that cite a section (about 60),
+- docs/implemented-plans/dapple-examples.review.md:19 (mention) — | 8 | The link-test scope differs between Track F and Failure modes | Accepted. TEA.md, BRUSHES.md and README.md in both
+- docs/implemented-plans/dapple-examples.subplan.md:234 (mention) — - **Events file** (existing, README.md "Events file"): the script the
 - docs/implemented-plans/dapple-harness-and-doc-check.subplan.md:256 (mention) — Checked against current main with a throwaway prototype: README.md, TEA.md
 - docs/implemented-plans/dapple-pixel-art.md:200 (mention) — `topic`, including the fidelity pass. `README.md` gains `cli animate` in the commands
 - docs/implemented-plans/dapple-returned-scene.subplan.md:581 (mention) — are named in `TEA.md`, `BRUSHES.md`, `README.md` and `AGENTS.md`); the
@@ -967,9 +972,9 @@ Title: "Deploy" | 77 lines
 
 Referenced by:
 - docs/implemented-plans/atomic-deploy.md:60 (mention) — | Docs (`docs/server/deploying.md`, `deploy/AGENTS.md`, `docs/server/provisioning.md`) | ~80, reported separately |
+- docs/implemented-plans/dapple-box-figures.subplan.md:265 (mention) — `--ref`"*. `deploy/AGENTS.md`: deploy.sh *"requires a local
 - docs/implemented-plans/deploy-maintenance-page.md:213 (mention) — keeping the `Deploy failed` prefix that `deploy/AGENTS.md`'s poll matches —
 - docs/implemented-plans/doc-structure-install-server.md:114 (mention) — setup docs (next cluster). The scripts themselves. `deploy/AGENTS.md`.
-- docs/plans/dapple-box-figures.subplan.md:265 (mention) — `--ref`"*. `deploy/AGENTS.md`: deploy.sh *"requires a local
 - docs/server/deploying.md:76 (mention) — (see `deploy/AGENTS.md` for the wait/poll pattern).
 - docs/unimplemented-plans/origin-tls.md:29 (mention) — 3. Update the two nginx deploy tests for the new listeners and certificate paths, and restore the rollback notes in `dep
 
@@ -1043,9 +1048,9 @@ No references in or out.
 Title: "Docker packaging" | 42 lines
 
 Referenced by:
+- docs/implemented-plans/dapple-box-figures.subplan.md:469 (mention) — moved to `node:24-trixie-slim`; `docker/README.md`, the Debian flavor
 - docs/implemented-plans/portable-engine-dependency.md:165 (mention) — `docs/box-layout.md` (dependency and repair), `docker/README.md`.
 - docs/plans/container-first.md:591 (mention) — `bbx serve /data/box/content` (`docker/README.md:11`). The root
-- docs/plans/dapple-box-figures.subplan.md:469 (mention) — moved to `node:24-trixie-slim`; `docker/README.md`, the Debian flavor
 
 References:
 - → docs/install/docker.md (link)
@@ -1093,10 +1098,10 @@ Referenced by:
 - docs/implemented-plans/box-docs-in-package.md:31 (mention) — | `.beebox/agent-guide.md` | engine text plus the box's procedures, personality, shape | partly |
 - docs/implemented-plans/box-search.md:115 (mention) — `.beebox/agent-guide.md` (always loaded) and per-type
 - docs/implemented-plans/card-reading.md:81 (mention) — `.beebox/agent-guide.md`) reads "includes .beebox/agent-guide.md (not
+- docs/implemented-plans/dapple-box-figures.subplan.md:277 (mention) — `agent-changes` schedule (`docs/agent-guide.md:145`); this plan's commits
 - docs/implemented-plans/doc-structure-box-guidance.md:261 (mention) — | `.beebox/agent-guide.md` (11,081 words) | always | generated | `agent-guide/index.ts` | yes | no (ignored) |
 - docs/implemented-plans/user-location.md:128 (mention) — `.beebox/agent-guide.md`. Sections are **not** gated on box
 - docs/plans/agent-docs.md:415 (mention) — - The box-specific agent guide (`.beebox/agent-guide.md`) needs a box to
-- docs/plans/dapple-box-figures.subplan.md:277 (mention) — `agent-changes` schedule (`docs/agent-guide.md:145`); this plan's commits
 - docs/plans/shared-browser.md:91 (mention) — - **Agent guide budget.** `docs/agent-guide.md` test 3: *"Does it apply only when touching one thing (a field, a command
 - docs/prompts/logging.md:10 (mention) — - Verifying that generated documentation (`agent-guide.md`, card rules) is actually loaded
 - docs/testing/knowledge-audits.md:37 (mention) — 1. **Knows directly** — Can answer without investigation. The information is directly in the agent's loaded context: `AG
@@ -1265,10 +1270,10 @@ Referenced by:
 - AGENTS.md:49 (link) — Boxes live outside this repository. A box is one package and operational root with `shapeVersion: 3`; box code imports o
 - docs/guides.md:35 (link) — | Box work: running against the test box, throwaway boxes, and production from the dev repo | [box-work](box-work.md) |
 - docs/implemented-plans/box-view-guidance-and-checks.md:718 (mention) — (`docs/box-work.md`, "Rules for every box"), with this worktree's engine.
+- docs/implemented-plans/dapple-layout-text-hits.subplan.md:988 (mention) — `box-work.md` says, and the audit then ran.
 - docs/implemented-plans/journey-simulated-notifications.md:49 (mention) — - **Hand check, 2026-10-23**, throwaway box made per `beebox/docs/box-work.md` ("Making a throwaway box"): `BBX_NOTIFY_F
 - docs/implemented-plans/remove-telegram.md:95 (mention) — - **Keep data, drop code** (`docs/box-work.md`, and the boxholder's standing
 - docs/plans/code-ledger.md:306 (mention) — Read-only, with the owner's access, following `docs/box-work.md` and
-- docs/plans/dapple-layout-text-hits.subplan.md:988 (mention) — `box-work.md` says, and the audit then ran.
 - docs/testing.md:108 (link) — each lives and what not to touch: [box work](box-work.md).
 - docs/testing/knowledge-audits.md:150 (mention) — (`.claude/skills/bbx-design/SKILL.md`, `beebox/docs/box-work.md`). The text
 - ../.claude/skills/box-work/SKILL.md:8 (mention) — Read `beebox/docs/box-work.md` for the task at hand. Three rules apply before anything runs:
@@ -1315,7 +1320,7 @@ References:
 Title: "Chat calls" | 116 lines | current reference
 
 Referenced by:
-- docs/chat-presence.md:48 (mention) — changes. The `call` kind is in `docs/chat-calls.md`; the `composing` kind is
+- docs/chat-presence.md:44 (mention) — changes. The `call` kind is in `docs/chat-calls.md`; the `composing` kind is
 - docs/implemented-plans/chat-calls.md:509 (mention) — 6. **Residual risks accepted** (`docs/chat-calls.md`, Known limits): a tab
 
 References:
@@ -1327,7 +1332,7 @@ References:
 
 #### docs/chat-presence.md
 
-Title: "Chat presence" | 92 lines | current reference
+Title: "Chat presence" | 88 lines | current reference
 
 Referenced by:
 - docs/chat-calls.md:7 (link) — Presence, which decides who is offered a call: [chat-presence.md](chat-presence.md).
@@ -1372,12 +1377,12 @@ Referenced by:
 - docs/box-layout.md:256 (mention) — | `client-debug.log` | Browser console errors and tagged native iOS diagnostics. See `docs/client-debug-log.md`. |
 - docs/box-work.md:58 (mention) — log](client-debug-log.md)).
 - docs/guides.md:49 (link) — | Client debug log | [client-debug-log](client-debug-log.md) |
+- docs/implemented-plans/dapple-box-figures.subplan.md:280 (mention) — `.beebox/client-debug.log` (`docs/client-debug-log.md`, "How It Works").
 - docs/implemented-plans/ios-log-forwarding.md:91 (mention) — - `docs/client-debug-log.md` — the doc to extend.
 - docs/implemented-plans/remove-bbx-render.md:555 (mention) — errors (`docs/client-debug-log.md`).
 - docs/implemented-plans/runtime-lint.md:45 (mention) — | Docs (`docs/client-debug-log.md`, browse command reference) | ~50 |
 - docs/implemented-plans/view-failures-visible.md:309 (mention) — 4. Views doc, `client-debug-log.md`, audit entry, acknowledgement.
 - docs/implemented-plans/wake-word.md:295 (mention) — debug panel is open (`docs/client-debug-log.md`).
-- docs/plans/dapple-box-figures.subplan.md:280 (mention) — `.beebox/client-debug.log` (`docs/client-debug-log.md`, "How It Works").
 - docs/server/operations.md:205 (link) — For SSH-only debugging: `ssh root@<server> tail /var/lib/beebox/<box>/box/.beebox/client-debug.log`. See [`client-debug-
 - docs/testing.md:99 (link) — - **The [client debug log](client-debug-log.md)**: browser console errors and
 - frontend.md:176 (link) — Check changed UI in a browser with the browse skill, including the console errors in the [client debug log](docs/client-
@@ -1418,9 +1423,9 @@ Referenced by:
 - docs/plans/web-data-sources.md:1467 (link) — ([connectors.md](../connectors.md#service-injection)). No new test tier
 - docs/prompts/lenses.md:66 (link) — convention: [freshness metadata](../connectors.md#freshness-metadata).
 - docs/reports/knowledge-taxonomy-catalog-2026-02-23.md:146 (mention) — - **Expected level: Discoverable** — the agent would need to look at `_config/connectors/` and/or `node_modules/beebox/b
-- docs/server/health-checks.md:204 (link) — The connector activity record (see [connectors.md](../connectors.md#activity-record))
+- docs/server/health-checks.md:205 (link) — The connector activity record (see [connectors.md](../connectors.md#activity-record))
 - docs/unimplemented-plans/email-volume-and-materialization-superseded.md:27 (mention) — - **Filesystem is state.** `beebox/docs/connectors.md:8`: *"External service → Connector.sync() → Writes/reads card file
-- src/core/agent-guide/guide.md:566 (mention) — procedure step resolves one by name at call time (`connectors.md`,
+- src/core/agent-guide/guide.md:568 (mention) — procedure step resolves one by name at call time (`connectors.md`,
 - test/user-stories/journeys/F-newcomer/reports/2026-10-22.md:71 (mention) — | 13 | Note 6: calendar: Google only, iCloud cannot connect; sign in and allow; changes only when asked; changes are kep
 - ../issues/closed/features/2026-04-27-gmail-sync-improvements.md:8 (mention) — **Closed:** Fully implemented: uncapped Gmail-id dedup checked before fetch, no date filters, incremental sync via the h
 - ../issues/closed/features/2026-12-10-web-page-data-sources.md:76 (mention) — - **Connectors** (`beebox/docs/connectors.md`). Built-in services sync into
@@ -1557,6 +1562,7 @@ Referenced by:
 - docs/implemented-plans/commit-provenance-trailers.md:26 (mention) — - `beebox/docs/engineering-principles.md` — #3 validate at boundaries
 - docs/implemented-plans/composition-copy-and-accept-all.md:168 (mention) — - `docs/engineering-principles.md` §8, "One way to do each thing": every
 - docs/implemented-plans/connector-sync-isolation.md:28 (mention) — - `docs/engineering-principles.md`: principle 1 (types are structure),
+- docs/implemented-plans/dapple-box-figures.subplan.md:179 (mention) — - **One way to do each thing** (`beebox/docs/engineering-principles.md` §8):
 - docs/implemented-plans/dapple-figure.md:20 (mention) — - `docs/engineering-principles.md`: #2 exhaustiveness (the runtime union
 - docs/implemented-plans/dapple-returned-scene.subplan.md:118 (mention) — - **Engineering principles** (`beebox/docs/engineering-principles.md`): §8,
 - docs/implemented-plans/dapple-scene-core.subplan.md:124 (mention) — - **Engineering principles** (`beebox/docs/engineering-principles.md`):
@@ -1649,7 +1655,6 @@ Referenced by:
 - docs/plans/container-first-pass2.review.md:218 (mention) — **Traces to preference:** `docs/engineering-principles.md` 3 (validate at
 - docs/plans/container-first.md:54 (mention) — - `docs/engineering-principles.md` 3 (validate at boundaries), 4 (resilient
 - docs/plans/container-first.review.md:91 (mention) — "**Read before writing**" and the `docs/engineering-principles.md` 4
-- docs/plans/dapple-box-figures.subplan.md:179 (mention) — - **One way to do each thing** (`beebox/docs/engineering-principles.md` §8):
 - docs/plans/general-browser.md:73 (mention) — - `beebox/docs/engineering-principles.md` — **3** (validate at
 - docs/plans/google-owner-member-credentials.md:25 (mention) — `docs/engineering-principles.md:14` says: *"Prefer types that make illegal
 - docs/plans/installation-story.md:45 (mention) — - `docs/engineering-principles.md` #4 (validate at boundaries) and #6
@@ -1932,7 +1937,7 @@ References:
 
 #### docs/mobile-contract.md
 
-Title: "Cross-Platform Mobile Contract" | 1876 lines | current reference
+Title: "Cross-Platform Mobile Contract" | 1883 lines | current reference
 
 Referenced by:
 - AGENTS.md:71 (link) — Use the [topic index](docs/guides.md) to find a guide, and [docs/README.md](docs/README.md) for documentation organizati
@@ -1949,6 +1954,7 @@ Referenced by:
 - docs/implemented-plans/chat-presence.md:111 (mention) — note in `docs/mobile-contract.md` that presence rides web visibility (~5).
 - docs/implemented-plans/chat-upload-failures.md:101 (mention) — - **Contract:** the status and the `{error}` shape do not change. `mobile-contract.md` §5.4 and §8 gain the limit, and i
 - docs/implemented-plans/clerk-quick-send.md:471 (mention) — `docs/mobile-contract.md` §5.11, security report §3, `box-layout.md`).
+- docs/implemented-plans/dapple-box-figures.subplan.md:940 (mention) — - **The `mobile-contract.md` index:** no HTTP, bridge or URL change; the iOS
 - docs/implemented-plans/doc-structure.md:237 (mention) — are cited by number (`mobile-contract.md`).
 - docs/implemented-plans/document-comments.md:277 (mention) — `lib/chat-send-diagnostics.ts:150`, and on the wire at `docs/mobile-contract.md:262`
 - docs/implemented-plans/emission-model.md:30 (mention) — verdict from elapsed time (`docs/mobile-contract.md` §4.2).
@@ -1982,7 +1988,6 @@ Referenced by:
 - docs/plans/chat-photo-batch-upload.md:27 (mention) — > cross-platform rule is stated in `docs/mobile-contract.md` §8.
 - docs/plans/chat-photo-batch-upload.md:86 (link) — [`docs/mobile-contract.md`](../mobile-contract.md):479 §5.6, which already
 - docs/plans/chat-typing-indicators.md:200 (mention) — (`docs/mobile-contract.md`); the issue stays open for that half. iOS still
-- docs/plans/dapple-box-figures.subplan.md:940 (mention) — - **The `mobile-contract.md` index:** no HTTP, bridge or URL change; the iOS
 - docs/plans/invite-links-and-password-change.md:128 (mention) — `mobile-contract.md` change is required.
 - docs/plans/ios-input-plane-parity.md:97 (mention) — | Bridge contract | Web `Emission` supports files and selections | Native payload carries only text/origin/diarized/imag
 - docs/plans/ios-share-extension-capture.md:54 (mention) — - Swift already demonstrates direct non-batched tRPC calls. `ios-app/BeeBox/Services/LogForwarder.swift:283` posts to `t
@@ -2095,7 +2100,7 @@ Referenced by:
 - docs/implemented-plans/doc-structure-prompts.md:83 (mention) — `model-policy.md` (a box configuration subject), the agent guide sources,
 - docs/implemented-plans/model-engine-policy.md:48 (mention) — passes. The reference doc is `docs/model-policy.md`.
 - docs/implemented-plans/openrouter-chat-models.md:389 (mention) — - `docs/model-policy.md` gains an OpenRouter section covering: what adding a
-- docs/mobile-contract.md:1023 (mention) — > (`docs/model-policy.md`). Both are optional and absence means the box's
+- docs/mobile-contract.md:1030 (mention) — > (`docs/model-policy.md`). Both are optional and absence means the box's
 - docs/pi-engine.md:8 (link) — [model-policy](model-policy.md).
 - docs/plans/agent-docs.md:371 (mention) — `model-policy.md`, `chat-schedules.md`.
 - docs/plans/box-glm-provider.md:82 (mention) — prevent (`docs/model-policy.md`: "the resolver … cannot produce a name the
@@ -2279,7 +2284,7 @@ Referenced by:
 - docs/implemented-plans/questions-later-and-figure-it-out.md:519 (mention) — 7. Docs: `docs/questions.md` (Later, provisional, the review),
 - docs/implemented-plans/todo-annotation.md:68 (mention) — (`docs/questions.md`) as the in-house proof that a pending-intent mechanism
 - docs/landmarks.md:74 (mention) — **`openers`** (zero or more strings) — one-line first moves, phrased from the person's side. They show as buttons on an
-- docs/mobile-contract.md:1032 (mention) — A question beside the chat travels as `openCard`, like any card (`docs/questions.md`, "Surfacing");
+- docs/mobile-contract.md:1039 (mention) — A question beside the chat travels as `openCard`, like any card (`docs/questions.md`, "Surfacing");
 - docs/plans/agent-docs.md:370 (mention) — `triage.md`, `questions.md`, `landmarks.md`, `procedure-implementation.md`,
 - docs/plans/bbx-system-verbs.md:173 (mention) — Fix `beebox/docs/questions.md:135`. `test/cli/entry/select-verb.test.ts:19` uses
 - docs/plans/shared-browser-ask.subplan.md:88 (mention) — - **Rejected reuse: question cards** (`docs/questions.md`). They are for durable decisions with learning, in a queue. Th
@@ -2523,6 +2528,7 @@ Referenced by:
 - docs/implemented-plans/box-host-packages.md:136 (mention) — - **Security posture.** `docs/security-report.md:234` records that the agent
 - docs/implemented-plans/clerk-quick-send.md:124 (mention) — - **Data egress**, `docs/security-report.md` §3: routing a page with no note
 - docs/implemented-plans/credential-env-table.md:258 (mention) — name, by design (`docs/security-report.md`, Credentials).
+- docs/implemented-plans/dapple-box-figures.subplan.md:470 (mention) — of `bbx-host-apt.smoke.sh` and its line in `docs/security-report.md`
 - docs/implemented-plans/doc-structure-install-server.md:176 (mention) — | 3 | yes | 4 | security-report.md#Auth architecture | 3: also security-overview and server/configuration.md; the securi
 - docs/implemented-plans/jev-document-triage.md:552 (mention) — `security-report.md` and `security-overview.md`. It does not re-audit unrelated
 - docs/implemented-plans/modern-web-guidance-adoption.md:49 (mention) — `security-report.md`, `ios-app` docs). Breakdown: samples about 500 (done);
@@ -2531,7 +2537,6 @@ Referenced by:
 - docs/implemented-plans/remove-telegram.md:159 (mention) — `docs/security-report.md`, `docs/secrets.md`, `docs/chat*.md`,
 - docs/implemented-plans/webapp-production-mode.md:230 (mention) — `docs/security-report.md:107` says `/api/external` is never mounted on a
 - docs/plans/agent-docs.md:385 (mention) — `security-report.md`, `prompt-*.md`, `chat-scroll-testing.md`,
-- docs/plans/dapple-box-figures.subplan.md:470 (mention) — of `bbx-host-apt.smoke.sh` and its line in `docs/security-report.md`
 - docs/plans/hub-owned-accounts.md:239 (link) — [the security report](../security-report.md) do not yet describe this change.
 - docs/plans/per-box-units.subplan.md:29 (mention) — (`docs/security-report.md:531`) unchanged with a different group name.
 - docs/plans/publication-approval-card.md:23 (mention) — The card schema adds a new vocabulary, so follow `beebox/docs/cards/schemas.md` and the additive-schema rule in `bbx-gui
@@ -2552,6 +2557,7 @@ Referenced by:
 - ../issues/code-quality/2026-11-10-one-function-for-a-requests-credentials.md:14 (mention) — A gate-by-credential table in `beebox/docs/security-report.md` or `beebox/docs/server/` was also asked for. It would sho
 - ../issues/decisions/2026-07-20-soft-launch-posture.md:122 (link) — [security-report.md](../../beebox/docs/security-report.md). The root
 - ../issues/docs-and-chores/2026-11-22-security-overview-says-boxes-share-an-os-user.md:19 (mention) — the document: update the limitation and §7b of `security-report.md` for
+- ../issues/docs-and-chores/2026-12-26-security-report-codex-connected-apps.md:15 (mention) — `beebox/docs/security-report.md` has no row for it. Add one with the `security-report`
 - ../issues/exploration/2026-08-11-encryption-at-rest.md:57 (mention) — - **Credentials are already hashed at rest** (`docs/security-report.md` §2:
 - ../issues/exploration/2026-08-25-coherence-agent-spine-evaluation.md:101 (mention) — The security-doc claim is now corrected: `beebox/docs/security-overview.md` and `beebox/docs/security-report.md` name wh
 - ../issues/features/2026-10-14-show-privacy-implications-of-this-box-setup.md:18 (link) — [the security report](../../beebox/docs/security-report.md) lists every
@@ -2737,7 +2743,7 @@ References:
 
 #### docs/theme-authoring.md
 
-Title: "Authoring themes" | 118 lines | current reference
+Title: "Authoring themes" | 123 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/theme-contrast-audit.md:54 (mention) — About 850 lines plus docs (theme-authoring.md, bbx-theme skill, tours doc:
@@ -2962,9 +2968,9 @@ Referenced by:
 - docs/agent-guide.md:146 (link) — [agent-changes.md](box/agent-changes.md), a box doc the `agent-changes` schedule
 - docs/box/about-bee-box.md:47 (mention) — box behaves, the installed docs win; `agent-changes.md` lists recent changes.
 - docs/implemented-plans/agent-changes.md:88 (mention) — - **`agent-changes.md`:** `docs/box/agent-changes.md`, a prose box doc holding every entry. Existing kind.
+- docs/implemented-plans/dapple-box-figures.subplan.md:276 (mention) — - **Box changelog.** `docs/box/agent-changes.md` is written by the
 - docs/implemented-plans/dapple-december-migration.md:360 (mention) — `docs/box/agent-changes.md`, `dev/dapple.html` and
 - docs/implemented-plans/whats-new.md:96 (mention) — - **Box `agent-changes` precedent** (`docs/box/agent-changes.md`): the same
-- docs/plans/dapple-box-figures.subplan.md:276 (mention) — - **Box changelog.** `docs/box/agent-changes.md` is written by the
 - docs/reports/agent-changes-history/2026-10.md:3 (mention) — Every line that was in `docs/box/agent-changes.md`, as written. Newest first.
 - docs/reports/agent-changes-history/2026-11.md:3 (mention) — Every line that was in `docs/box/agent-changes.md`, as written. Newest first.
 - docs/reports/agent-changes-history/2026-12.md:3 (mention) — Every line that was in `docs/box/agent-changes.md`, as written. Newest first.
@@ -2987,7 +2993,7 @@ Title: "Card themes" | 285 lines | current reference
 Referenced by:
 - docs/cards/schemas.md:80 (link) — - Cards also accept the optional `theme: {name, stock?}` presentation choice. It is catalog-validated against the built-
 - docs/implemented-plans/card-reading-properties.md:409 (mention) — 5. Docs: `docs/box/card-themes.md:12-13`, `docs/cards/schemas.md:79`, the
-- docs/theme-authoring.md:103 (link) — `src/shared/card-theme/catalog.ts` (beebox-relative). See [card themes](box/card-themes.md).
+- docs/theme-authoring.md:108 (link) — `src/shared/card-theme/catalog.ts` (beebox-relative). See [card themes](box/card-themes.md).
 - frontend.md:22 (link) — Properties; see [`docs/box/card-themes.md`](docs/box/card-themes.md) for the
 - ../research/modern-web-guidance/audit/visual-js-pwa.md:50 (mention) — - Applies here: partly — card `symbol:` takes author `background:`/`foreground:` colors (`beebox/docs/box/card-themes.md
 
@@ -3214,7 +3220,7 @@ Referenced by:
 - docs/plans/web-data-sources.md:420 (mention) — or a *trick* (existing: `beebox/docs/box/tricks.md`,
 - docs/reports/agent-changes-history/2026-11.md:31 (mention) — - 2026-11-22 (d4c06d6f4): Every trick must `export const usage` (call form, arguments, what it writes) or its commit is
 - docs/reports/agent-changes-history/2026-12.md:13 (mention) — - 2026-12-18 (53f6c01d0): `bbx secrets declare` needs `--access agent|server` (`agent`: code you write reads the key); `
-- src/core/agent-guide/guide.md:565 (mention) — (`node_modules/beebox/box-docs/tricks.md`), and a scheduled script or
+- src/core/agent-guide/guide.md:567 (mention) — (`node_modules/beebox/box-docs/tricks.md`), and a scheduled script or
 - ../issues/closed/bugs/2026-09-21-trick-auto-commit-whole-tree-race-and-secrets.md:160 (mention) — `beebox/docs/box/tricks.md`.
 - ../issues/closed/docs-and-chores/2026-09-21-trick-smoke-test-exit-code-masking.md:12 (mention) — **Closed (superseded, 2026-10-30):** Re-reviewed 2026-10-30: the premise is gone. The trick engine commits only the path
 - ../issues/closed/docs-and-chores/2026-09-21-tricks-claude-md-missing-commit-and-process-model-docs.md:14 (mention) — **Closed:** `beebox/docs/box/tricks.md` ("How the engine runs a trick") now
@@ -3269,7 +3275,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 87 lines | current reference
+Title: "What's new in Bee Box" | 88 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -3502,7 +3508,7 @@ Referenced by:
 - docs/design/trust.md:53 (link) — [`../chat/quick-chat.md`](../chat/quick-chat.md)). The record is kept so an
 - docs/implemented-plans/clerk-quick-send.md:54 (mention) — today (`docs/chat/quick-chat.md`, "The box screen"). The page toast says
 - docs/landmarks.md:254 (link) — [Quick chat](chat/quick-chat.md#the-box-screen)). Next is **Find a
-- docs/mobile-contract.md:1267 (mention) — `page: {title,url}`: a page sent from the Clerk (`clerk.send`, `docs/chat/quick-chat.md`),
+- docs/mobile-contract.md:1274 (mention) — `page: {title,url}`: a page sent from the Clerk (`clerk.send`, `docs/chat/quick-chat.md`),
 - docs/plans/box-screen.md:376 (mention) — 9. Docs: `docs/chat/quick-chat.md`, `docs/box/quick-chat.md`, the landmarks and navigation references, `mobile-contract.
 - docs/plans/chat-routing.md:20 (link) — [Quick chat](../chat/quick-chat.md). Live evaluation of routing quality is
 - docs/plans/gmail-admission-and-preparation.md:26 (link) — [`chat/quick-chat.md`](../chat/quick-chat.md); the older combined issue should be
@@ -3561,7 +3567,7 @@ References:
 
 #### docs/chat/scroll.md
 
-Title: "Chat scroll" | 401 lines | current reference
+Title: "Chat scroll" | 407 lines | current reference
 
 Referenced by:
 - docs/chat.md:15 (link) — | [Scroll](chat/scroll.md) | Verifying the message list's scroll behavior: the harness, the browser procedure, the trace
@@ -3573,7 +3579,7 @@ Referenced by:
 - docs/plans/chat-scroll-model.md:235 (link) — opening during a live reply. See [the current verification record](../chat/scroll.md).
 - docs/reports/chat-scroll-investigation-2026-09-04.md:9 (link) — [chat scroll](../chat/scroll.md); the model is in the chat component's
 - docs/testing/dev-stubs.md:58 (link) — [chat-scroll-testing.md](../chat/scroll.md). Note that `/fakestream`
-- src/frontend/src/components/chat/AGENTS.md:87 (mention) — PASS) **and the browser procedure in `docs/chat/scroll.md`**, and verify
+- src/frontend/src/components/chat/AGENTS.md:91 (mention) — PASS) **and the browser procedure in `docs/chat/scroll.md`**, and verify
 - test/user-stories/journeys/C-reconnecting/reports/2026-10-22.md:78 (mention) — | 8 | Note 2: the chat did not scroll to the end; the walker had to find the round arrow button. | P (designed) | A send
 - ../issues/bugs/2026-09-04-chat-scroll-still-bad-after-rewrite.md:43 (link) — [chat scroll testing](../../beebox/docs/chat/scroll.md).
 - ../issues/closed/bugs/2026-07-19-scroll-up-history-false-new-messages.md:20 (mention) — `docs/chat/scroll.md`. See the commit referenced in the closing note.
@@ -3683,7 +3689,7 @@ Referenced by:
 - docs/implemented-plans/small-dependency-sweep.md:106 (mention) — `beebox/docs/connectors/google-auth.md:79-84,144`,
 - docs/server.md:25 (link) — - Google OAuth credentials: [Google setup](connectors/google-auth.md).
 - docs/server/configuration.md:219 (link) — Create the OAuth client as in [Google setup](../connectors/google-auth.md) with the
-- docs/server/health-checks.md:197 (link) — in [`google-setup.md`](../connectors/google-auth.md#token-expired--invalid_grant); design
+- docs/server/health-checks.md:198 (link) — in [`google-setup.md`](../connectors/google-auth.md#token-expired--invalid_grant); design
 - ../issues/decisions/2026-07-28-byo-google-oauth-self-host-story.md:25 (mention) — - `docs/connectors/google-auth.md` already walks an operator through consent screen +
 - ../issues/features/2026-10-08-gmail-forwarding-as-the-read-path.md:15 (mention) — (`beebox/docs/connectors/google-auth.md`). A shipped vendor client does not
 - ../research/imbue-studio/comparison.md:89 (mention) — (`gmail.readonly`, `gmail.compose`, `drive.file`, `docs/connectors/google-auth.md`).
@@ -3998,7 +4004,7 @@ Referenced by:
 - docs/implemented-plans/yaml-lazy-load.md:62 (mention) — `docs/development/performance.md`, about 10 lines.
 - docs/implemented-plans/yaml-read-parser.md:49 (mention) — 200 changed source and test lines. Docs: `docs/development/performance.md`,
 - src/dev/AGENTS.md:15 (mention) — | `perf/` | Page-load and box-start measurement: `pnpm perf:hub` (local production-shaped hub + edge stand-in), `perf:lo
-- ../issues/bugs/2026-10-07-box-first-load-is-slow.md:77 (mention) — Measurement tooling and procedure: `beebox/docs/development/performance.md`.
+- ../issues/closed/bugs/2026-10-07-box-first-load-is-slow.md:80 (mention) — Measurement tooling and procedure: `beebox/docs/development/performance.md`.
 - ../issues/closed/bugs/2026-10-22-perf-load-hangs-silently-on-a-wedged-browse-daemon.md:43 (mention) — `beebox/docs/development/performance.md`.
 
 References:
@@ -4077,7 +4083,7 @@ References:
 Title: "Activity log: what a person did in views and figures, on demand for the chat agent; figures lose file writes" | 448 lines | shipped history | implemented
 
 Referenced by:
-- docs/chat-presence.md:57 (mention) — the activity log (`docs/implemented-plans/activity-log.md`).
+- docs/chat-presence.md:53 (mention) — the activity log (`docs/implemented-plans/activity-log.md`).
 - docs/plans/chat-typing-indicators.md:107 (mention) — active: { email, doing }[] }`, everyone else in the room composing. Named "composing", not "activity", so it is never mi
 - docs/security-report.md:674 (mention) — `docs/implemented-plans/activity-log.md` Track A) is API hygiene, not enforcement.
 - ../issues/closed/features/2026-11-24-comment-on-a-figure-with-its-state.md:18 (mention) — - The activity log (`beebox/docs/implemented-plans/activity-log.md`) already records each handled event from a dapple fi
@@ -4249,8 +4255,8 @@ References:
 Title: "Let an agent-driven browser reach a local dev page" | 175 lines | shipped history | implemented
 
 Referenced by:
-- ../issues/bugs/2026-07-31-browse-list-live-refresh-not-firing.md:51 (mention) — `beebox/docs/implemented-plans/agent-token-browser-auth.md` — that is now the only way
 - ../issues/closed/bugs/2026-07-31-browse-cannot-authenticate-dev-pages.md:16 (mention) — `beebox/docs/implemented-plans/agent-token-browser-auth.md`.
+- ../issues/closed/bugs/2026-07-31-browse-list-live-refresh-not-firing.md:54 (mention) — `beebox/docs/implemented-plans/agent-token-browser-auth.md` — that is now the only way
 - ../research/embedded-browser/beebox-today.md:38 (mention) — - `beebox/docs/implemented-plans/agent-token-browser-auth.md` (historical) is about dev: letting `bin/browse` reach a lo
 
 #### docs/implemented-plans/american-spelling.md
@@ -4845,7 +4851,7 @@ Referenced by:
 - docs/implemented-plans/canvas-brushes-paint.subplan.md:10 (mention) — (`beebox/docs/implemented-plans/canvas-brushes-effects.subplan.md`) left
 
 References:
-- → docs/plans/canvas-brushes.md (link)
+- → docs/implemented-plans/canvas-brushes.md (link)
 - → docs/cards/format.md (mention)
 
 #### docs/implemented-plans/canvas-brushes-paint.subplan.md **[ORPHAN]**
@@ -4853,16 +4859,35 @@ References:
 Title: "dapple: color variation within a stroke, smudge and wet paint" | 276 lines | shipped history | implemented
 
 References:
-- → docs/plans/canvas-brushes.md (link)
+- → docs/implemented-plans/canvas-brushes.md (link)
 - → docs/implemented-plans/canvas-brushes-effects.subplan.md (mention)
 - → docs/cards/format.md (mention)
+
+#### docs/implemented-plans/canvas-brushes.md
+
+Title: "dapple brushes: an iterative drawing space for agents" | 562 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/canvas-brushes-effects.subplan.md:9 (link) — Subplan of [canvas-brushes.md](canvas-brushes.md). The boxholder asked to look
+- docs/implemented-plans/canvas-brushes-paint.subplan.md:9 (link) — Subplan of [canvas-brushes.md](canvas-brushes.md). The effects subplan
+- docs/implemented-plans/canvas-sound-library.subplan.md:9 (link) — Subplan of [canvas-brushes.md](canvas-brushes.md). Figures written by box
+- docs/implemented-plans/dapple-examples.subplan.md:15 (link) — A subplan of [canvas-brushes.md](canvas-brushes.md). dapple has two
+- docs/implemented-plans/dapple-harness-and-doc-check.subplan.md:11 (link) — A subplan of [canvas-brushes.md](canvas-brushes.md). On 2026-11-17 a worktree
+- docs/implemented-plans/dapple-layout-text-hits.subplan.md:9 (link) — A subplan of [canvas-brushes.md](canvas-brushes.md). It adds three things to
+- docs/implemented-plans/dapple-scene.md:45 (mention) — candidate, `canvas-brushes.md` Track D).
+
+References:
+- → README.md (mention)
+- → docs/implemented-plans/dapple-layout-text-hits.subplan.md (link)
+- → docs/implemented-plans/dapple-examples.subplan.md (link)
+- → docs/implemented-plans/dapple-harness-and-doc-check.subplan.md (link)
 
 #### docs/implemented-plans/canvas-sound-library.subplan.md **[ORPHAN]**
 
 Title: "dapple: instruments, a sample library, and sound guidance" | 289 lines | shipped history | implemented
 
 References:
-- → docs/plans/canvas-brushes.md (link)
+- → docs/implemented-plans/canvas-brushes.md (link)
 
 #### docs/implemented-plans/capture-mode.md
 
@@ -5294,7 +5319,7 @@ References:
 Title: "Chat streaming/finalize unification: one stably-keyed assistant turn" | 388 lines | shipped history | implemented
 
 Referenced by:
-- src/frontend/src/components/chat/AGENTS.md:119 (mention) — (`docs/implemented-plans/chat-stream-finalize-unify.md`). `liveTurnId` is held
+- src/frontend/src/components/chat/AGENTS.md:123 (mention) — (`docs/implemented-plans/chat-stream-finalize-unify.md`). `liveTurnId` is held
 
 References:
 - → AGENTS.md (mention)
@@ -5717,13 +5742,52 @@ No references in or out.
 Title: "dapple: origin-crossing pictures batch, a fading trail, and a hit overlay for headless runs" | 909 lines | shipped history | implemented
 
 Referenced by:
-- ../issues/bugs/2026-11-23-dapple-brushed-strokes-ignore-cap-join.md:12 (mention) — The plan `beebox/docs/implemented-plans/dapple-batching-trail-hit-overlay.md` refuses these keys only for a fading ink s
+- ../issues/closed/bugs/2026-11-23-dapple-brushed-strokes-ignore-cap-join.md:15 (mention) — The plan `beebox/docs/implemented-plans/dapple-batching-trail-hit-overlay.md` refuses these keys only for a fading ink s
 
 References:
 - → ../issues/closed/bugs/2026-11-22-dapple-origin-crossing-pictures-do-not-batch.md (frontmatter)
 - → ../issues/closed/features/2026-11-22-dapple-fading-trail.md (frontmatter)
 - → README.md (mention)
 - → code-style.md (mention)
+
+#### docs/implemented-plans/dapple-box-figures.subplan.md
+
+Title: "dapple scene, subplan (c): box figures" | 1106 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-returned-scene.subplan.md:28 (mention) — (`dapple-box-figures.subplan.md`) owns; old courseware figures get a
+- docs/implemented-plans/dapple-scene-core.subplan.md:1256 (mention) — (`dapple-box-figures.subplan.md`, "What (c) needs from (a), and the
+- docs/implemented-plans/dapple-scene.md:398 (mention) — error on the card, not a blank) (`dapple-box-figures.subplan.md`).
+- docs/implemented-plans/dapple-shader-effect.md:67 (mention) — - **Server runs.** `bbx figure run` renders in a child process killed after a timeout (`beebox/src/cli/commands/figure/r
+- docs/plans/dapple-scene/stage5/checkpoint5-handoff.md:77 (mention) — `dapple-box-figures.subplan.md`, about 835 lines. It moves beebox's
+- docs/plans/dapple-scene/stage5/checkpoint5.md:11 (mention) — | (c) `dapple-box-figures.subplan.md` | beebox's figure card and `bbx figure run`, the server's Vulkan driver, box-agent
+- docs/plans/dapple-scene/stage5/figures-timing.md:3 (mention) — Notes for C5 of `beebox/docs/implemented-plans/dapple-box-figures.subplan.md`. This
+
+References:
+- → ../issues/decisions/2026-11-13-isolate-view-and-figure-code.md (frontmatter)
+- → ../issues/decisions/2026-11-13-view-file-writes-too-broad.md (frontmatter)
+- → ../issues/closed/bugs/2026-07-18-dapple-figure-post-merge-followup.md (frontmatter)
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → docs/implemented-plans/dapple-scene-core.subplan.md (mention)
+- → docs/engineering-principles.md (mention)
+- → AGENTS.md (mention)
+- → frontend.md (mention)
+- → docs/plans/dapple-scene/stage3/dawn-linux.md (mention)
+- → docs/server/deploying.md (mention)
+- → deploy/AGENTS.md (mention)
+- → docs/box/agent-changes.md (mention)
+- → docs/agent-guide.md (mention)
+- → docs/client-debug-log.md (mention)
+- → docs/plans/dapple-scene/scene-api-draft.md (mention)
+- → docs/implemented-plans/dapple-returned-scene.subplan.md (mention)
+- → docs/plans/dapple-scene/stage4/checkpoint4.md (mention)
+- → docs/server/provisioning.md (mention)
+- → docker/README.md (mention)
+- → docs/security-report.md (mention)
+- → docs/plans/dapple-scene/host-boundaries.md (mention)
+- → docs/plans/dapple-scene/stage5/figures-timing.md (mention)
+- → docs/mobile-contract.md (mention)
+- → docs/plans/dapple-scene/stage4-plan.md (mention)
 
 #### docs/implemented-plans/dapple-december-migration.md
 
@@ -5747,7 +5811,7 @@ References:
 Title: "dapple: strict development diagnostics" | 875 lines | shipped history | implemented
 
 Referenced by:
-- docs/implemented-plans/dapple-doc-staging.md:14 (mention) — **Issues addressed:** [dapple-agent-token-overhead](../../../issues/exploration/2026-11-22-dapple-agent-token-overhead.m
+- docs/implemented-plans/dapple-doc-staging.md:14 (mention) — **Issues addressed:** [dapple-agent-token-overhead](../../../issues/closed/exploration/2026-11-22-dapple-agent-token-ove
 
 References:
 - → ../issues/closed/code-quality/2026-11-22-dapple-examples-keep-ticking-when-idle.md (frontmatter)
@@ -5758,23 +5822,45 @@ References:
 Title: "dapple docs in stages: a facts base, a small core, then topic files" | 603 lines | shipped history | implemented
 
 Referenced by:
-- ../issues/exploration/2026-11-22-dapple-agent-token-overhead.md:60 (link) — Idea 1 was tested and shipped through [dapple-doc-staging](../../beebox/docs/implemented-plans/dapple-doc-staging.md). T
+- ../issues/closed/exploration/2026-11-22-dapple-agent-token-overhead.md:63 (link) — Idea 1 was tested and shipped through [dapple-doc-staging](../../../beebox/docs/implemented-plans/dapple-doc-staging.md)
 
 References:
-- → ../issues/exploration/2026-11-22-dapple-agent-token-overhead.md (frontmatter)
-- → ../issues/exploration/2026-11-22-dapple-agent-token-overhead.md (link)
-- → ../issues/docs-and-chores/2026-11-22-dapple-control-tab-order.md (link)
+- → ../issues/closed/exploration/2026-11-22-dapple-agent-token-overhead.md (frontmatter)
+- → ../issues/closed/exploration/2026-11-22-dapple-agent-token-overhead.md (link)
+- → ../issues/closed/docs-and-chores/2026-11-22-dapple-control-tab-order.md (link)
 - → docs/implemented-plans/dapple-dev-diagnostics.md (mention)
 - → AGENTS.md (mention)
 - → README.md (mention)
 - → ../research/agent-doc-compression/README.md (link)
+
+#### docs/implemented-plans/dapple-examples.review.md **[ORPHAN]**
+
+Title: "Plan review — dapple examples" | 40 lines | implementation review
+
+References:
+- → docs/implemented-plans/dapple-examples.subplan.md (link)
+- → README.md (mention)
+
+#### docs/implemented-plans/dapple-examples.subplan.md
+
+Title: "dapple: one set of minimal, instructional examples" | 728 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/canvas-brushes.md:415 (link) — - [dapple-examples.subplan.md](dapple-examples.subplan.md):
+- docs/implemented-plans/dapple-examples.review.md:4 (link) — [dapple-examples.subplan.md](dapple-examples.subplan.md),
+
+References:
+- → ../issues/closed/code-quality/2026-11-16-dapple-gallery-check-has-no-subset.md (frontmatter)
+- → docs/implemented-plans/canvas-brushes.md (link)
+- → AGENTS.md (mention)
+- → README.md (mention)
 
 #### docs/implemented-plans/dapple-figure-keys.md
 
 Title: "dapple figure keys: declared keys, visible engagement" | 617 lines | shipped history | implemented
 
 Referenced by:
-- docs/plans/dapple-wheel-and-pinch.md:349 (mention) — (`beebox/docs/implemented-plans/dapple-figure-keys.md`), and the
+- docs/implemented-plans/dapple-wheel-and-pinch.md:351 (mention) — (`beebox/docs/implemented-plans/dapple-figure-keys.md`), and the
 - ../issues/closed/features/2026-11-24-figure-key-engagement.md:13 (mention) — Direction agreed in discussion. Plan for dapple figures: `beebox/docs/implemented-plans/dapple-figure-keys.md`. Other fi
 - ../issues/features/2026-11-24-figure-keys-other-figure-types.md:10 (mention) — Deferred from `beebox/docs/implemented-plans/dapple-figure-keys.md`, which gives dapple figures declared keys and three
 
@@ -5833,12 +5919,12 @@ References:
 Title: "dapple: a tracked GPU lock and live page; keep the showcase pieces" | 348 lines | shipped history | implemented
 
 Referenced by:
-- docs/plans/canvas-brushes.md:419 (link) — - [dapple-harness-and-doc-check.subplan.md](../implemented-plans/dapple-harness-and-doc-check.subplan.md):
+- docs/implemented-plans/canvas-brushes.md:419 (link) — - [dapple-harness-and-doc-check.subplan.md](../implemented-plans/dapple-harness-and-doc-check.subplan.md):
 
 References:
 - → ../issues/closed/code-quality/2026-11-16-dapple-compare-and-speed-harness-in-scratch.md (frontmatter)
 - → ../issues/closed/code-quality/2026-11-16-doc-code-blocks-are-not-checked.md (frontmatter)
-- → docs/plans/canvas-brushes.md (link)
+- → docs/implemented-plans/canvas-brushes.md (link)
 - → AGENTS.md (mention)
 - → README.md (mention)
 
@@ -5865,7 +5951,7 @@ References:
 - → ../issues/features/2026-11-24-figure-html-layer-around-canvas.md (frontmatter)
 - → docs/implemented-plans/dapple-page-handle.md (mention)
 - → docs/plans/clerk-tab-arrangements.md (mention)
-- → docs/plans/dapple-wheel-and-pinch.md (mention)
+- → docs/implemented-plans/dapple-wheel-and-pinch.md (mention)
 
 #### docs/implemented-plans/dapple-idle-redraw-warning.md
 
@@ -5873,10 +5959,66 @@ Title: "dapple: warn when draw rebuilds the same drawing" | 281 lines | shipped 
 
 Referenced by:
 - docs/implemented-plans/dapple-dev-diagnostics.md:101 (mention) — - Precedent: `beebox/docs/implemented-plans/dapple-idle-redraw-warning.md`
-- ../issues/features/2026-11-22-dapple-idle-and-static-redraw.md:14 (mention) — The first two proposals are done (plan `beebox/docs/implemented-plans/dapple-idle-redraw-warning.md`): runs and developm
+- ../issues/closed/features/2026-11-22-dapple-idle-and-static-redraw.md:17 (mention) — The first two proposals are done (plan `beebox/docs/implemented-plans/dapple-idle-redraw-warning.md`): runs and developm
 
 References:
-- → ../issues/features/2026-11-22-dapple-idle-and-static-redraw.md (frontmatter)
+- → ../issues/closed/features/2026-11-22-dapple-idle-and-static-redraw.md (frontmatter)
+
+#### docs/implemented-plans/dapple-images.md
+
+Title: "dapple image assets" | 124 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-performance.md:121 (mention) — - Image assets (`dapple-images.md`), being built in parallel.
+- docs/implemented-plans/dapple-shader-effect.md:49 (mention) — - **Precedent:** the painterly effects (`gpu/painterly.ts`), the most recent effect added the same way, and the image-as
+- ../issues/closed/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md:25 (link) — Related: [a placed picture's kept raster and lit groups](2026-11-22-dapple-lit-group-shades-cached-picture.md) and [larg
+
+References:
+- → docs/implemented-plans/dapple-sketch-helpers.md (mention)
+
+#### docs/implemented-plans/dapple-layout-text-hits.review.md **[ORPHAN]**
+
+Title: "Cross-model review — dapple layout boxes, text runs and named hits" | 36 lines | implementation review
+
+References:
+- → docs/implemented-plans/dapple-layout-text-hits.subplan.md (link)
+
+#### docs/implemented-plans/dapple-layout-text-hits.subplan.md
+
+Title: "dapple: layout boxes, text runs and named hits" | 1198 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/canvas-brushes.md:412 (link) — - [dapple-layout-text-hits.subplan.md](dapple-layout-text-hits.subplan.md):
+- docs/implemented-plans/dapple-layout-text-hits.review.md:3 (link) — Plan: [dapple-layout-text-hits.subplan.md](dapple-layout-text-hits.subplan.md).
+
+References:
+- → docs/implemented-plans/canvas-brushes.md (link)
+- → docs/box-work.md (mention)
+- → AGENTS.md (mention)
+
+#### docs/implemented-plans/dapple-memory.md
+
+Title: "dapple memory: drop duplicate data, size caches to the view, and guard headless figure runs" | 258 lines | shipped history | implemented
+
+Referenced by:
+- docs/plans/figure-run-compare.md:290 (link) — - Memory queuing, `--scale 0.5`, and tiles: owned by [dapple-memory.md](../implemented-plans/dapple-memory.md) and [dapp
+- ../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md:15 (link) — `bbx figure run` now caps the child heap, refuses to start when the box's cgroup headroom is below the run's need, and s
+- ../issues/closed/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md:25 (link) — Related: [a placed picture's kept raster and lit groups](2026-11-22-dapple-lit-group-shades-cached-picture.md) and [larg
+
+References:
+- → ../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md (frontmatter)
+- → ../issues/closed/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md (frontmatter)
+- → docs/implemented-plans/dapple-zoom-and-tile-cost.md (mention)
+
+#### docs/implemented-plans/dapple-motion.md
+
+Title: "dapple motion helpers: seconds, spans, waves, walks, springs, easing" | 169 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-sketch-helpers.md:11 (mention) — Four more pure helper modules for dapple sketches, importable as values like `@ianb/dapple/motion` (plan `dapple-motion.
+- docs/reports/agent-changes-history/2026-11.md:33 (mention) — - 2026-11-22 (3b766ea07): Figures import values from `@ianb/dapple/motion`, `/random`, `/geometry`, `/color`, `/creature
+- ../issues/closed/features/2026-11-21-motion-helpers-in-box-figures.md:5 (frontmatter) — design: ../../../beebox/docs/implemented-plans/dapple-motion.md
+- ../research/dapple-animation/sketch-patterns.md:3 (mention) — Survey of 77 sketch files (54 pieces, 13 examples, 10 site files) against `dapple-motion.md` (the draft plan). Dated 202
 
 #### docs/implemented-plans/dapple-oil-paint-effects.md
 
@@ -5892,8 +6034,30 @@ Title: "dapple page handle: setParam and trigger for a cli page's own script" | 
 
 Referenced by:
 - docs/implemented-plans/dapple-html-layer.md:18 (mention) — (`beebox/docs/implemented-plans/dapple-page-handle.md`).
-- ../issues/closed/features/2026-11-27-dapple-zoom-pan-and-outside-input.md:31 (mention) — Status (2026-11-27): wheel and pinch `Msg` variants are done (see `beebox/docs/plans/dapple-wheel-and-pinch.md`). The pa
+- ../issues/closed/features/2026-11-27-dapple-zoom-pan-and-outside-input.md:31 (mention) — Status (2026-11-27): wheel and pinch `Msg` variants are done (see `beebox/docs/implemented-plans/dapple-wheel-and-pinch.
 - ../issues/features/2026-11-24-figure-html-layer-around-canvas.md:56 (mention) — The boxholder: "inside boxes we should allow for an HTML wrapper, but it'll be box-specific". Split of ownership: dapple
+
+#### docs/implemented-plans/dapple-performance.md
+
+Title: "dapple performance: measure, warn, remove foot-guns" | 122 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-picture-turns.md:9 (mention) — A picture placed at a new rotation or scale is drawn again from its recording, every frame it changes (`src/gpu/rasters.
+
+References:
+- → docs/implemented-plans/dapple-picture-turns.md (link)
+- → docs/implemented-plans/dapple-images.md (mention)
+
+#### docs/implemented-plans/dapple-picture-turns.md
+
+Title: "dapple: reuse a picture's raster while it turns and scales" | 125 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-performance.md:27 (link) — **Deferred to its own plan** (done: [dapple-picture-turns](dapple-picture-turns.md)): picture raster reuse under changin
+- docs/implemented-plans/dapple-zoom-and-tile-cost.md:41 (mention) — - The boxholder, 2026-11-21 (quoted in `dapple-picture-turns.md`): "we shouldn't have performance foot-guns"; "It's okay
+
+References:
+- → docs/implemented-plans/dapple-performance.md (mention)
 
 #### docs/implemented-plans/dapple-pixel-art.md
 
@@ -5921,13 +6085,13 @@ References:
 Title: "dapple: draw returns its scene" | 1062 lines | shipped history | implemented
 
 Referenced by:
+- docs/implemented-plans/dapple-box-figures.subplan.md:373 (mention) — subplan (`dapple-returned-scene.subplan.md`, Track 4 and Seams).
 - docs/implemented-plans/dapple-scene.md:421 (mention) — Later: `dapple-returned-scene.subplan.md` (`draw` returns its scene as values).
-- docs/plans/dapple-box-figures.subplan.md:373 (mention) — subplan (`dapple-returned-scene.subplan.md`, Track 4 and Seams).
 - docs/plans/dapple-scene/scene-api-draft.md:644 (mention) — (`beebox/docs/implemented-plans/dapple-returned-scene.subplan.md`). It replaces
 
 References:
 - → docs/implemented-plans/dapple-scene.md (mention)
-- → docs/plans/dapple-box-figures.subplan.md (mention)
+- → docs/implemented-plans/dapple-box-figures.subplan.md (mention)
 - → docs/plans/dapple-scene/scene-api-draft.md (mention)
 - → docs/implemented-plans/dapple-scene-core.subplan.md (mention)
 - → docs/engineering-principles.md (mention)
@@ -5941,10 +6105,10 @@ References:
 Title: "dapple scene core: the spike becomes the one API and renderer" | 1607 lines | shipped history | implemented
 
 Referenced by:
+- docs/implemented-plans/dapple-box-figures.subplan.md:152 (mention) — (`dapple-scene-core.subplan.md:618-623`) and is not counted here.
 - docs/implemented-plans/dapple-gpu-brushes.subplan.md:484 (mention) — - **(a) scene core** (`dapple-scene-core.subplan.md`). Decision:
 - docs/implemented-plans/dapple-returned-scene.subplan.md:115 (mention) — per walker frame in Chromium (`dapple-scene-core.subplan.md:776`
 - docs/implemented-plans/dapple-scene.md:390 (mention) — (`dapple-scene-core.subplan.md`).
-- docs/plans/dapple-box-figures.subplan.md:152 (mention) — (`dapple-scene-core.subplan.md:618-623`) and is not counted here.
 - docs/plans/dapple-scene/stage4/dev-loop.md:31 (mention) — **Chunk 3 of the scene core plan** (`beebox/docs/implemented-plans/dapple-scene-core.subplan.md`,
 - docs/plans/dapple-scene/stage5/checkpoint5.md:9 (mention) — | (a) `dapple-scene-core.subplan.md` | The spike becomes dapple's one API and renderer; the Canvas2D painter and `v.ctx`
 - docs/plans/dapple-scene/stage5/gallery-parity.md:3 (mention) — Part of `beebox/docs/implemented-plans/dapple-scene-core.subplan.md`, Track 5
@@ -5964,17 +6128,17 @@ References:
 - → docs/plans/dapple-scene/stage5/gallery-parity.md (mention)
 - → docs/plans/dapple-scene/stage4/drawing-brief.md (mention)
 - → docs/plans/dapple-scene/stage5/checkpoint5-handoff.md (mention)
-- → docs/plans/dapple-box-figures.subplan.md (mention)
+- → docs/implemented-plans/dapple-box-figures.subplan.md (mention)
 
 #### docs/implemented-plans/dapple-scene.md
 
 Title: "dapple scene: a plan for planning the redesign" | 503 lines | shipped history | implemented
 
 Referenced by:
+- docs/implemented-plans/dapple-box-figures.subplan.md:12 (mention) — Stage 5 subplan (c) of `beebox/docs/implemented-plans/dapple-scene.md`. It moves
 - docs/implemented-plans/dapple-gpu-brushes.subplan.md:9 (mention) — Stage 5 subplan (b) of `beebox/docs/implemented-plans/dapple-scene.md`. Brushed
 - docs/implemented-plans/dapple-returned-scene.subplan.md:9 (mention) — A subplan of `beebox/docs/implemented-plans/dapple-scene.md`. Today a sketch's
 - docs/implemented-plans/dapple-scene-core.subplan.md:9 (mention) — Stage 5 subplan (a) of `beebox/docs/implemented-plans/dapple-scene.md`. The Stage 4
-- docs/plans/dapple-box-figures.subplan.md:12 (mention) — Stage 5 subplan (c) of `beebox/docs/implemented-plans/dapple-scene.md`. It moves
 - docs/plans/dapple-scene/README.md:3 (mention) — Evidence for Checkpoint 0 of `beebox/docs/implemented-plans/dapple-scene.md`.
 - docs/plans/dapple-scene/api-inventory.md:3 (link) — Part of [dapple-scene](../../implemented-plans/dapple-scene.md), Stage 0. It lists every
 - docs/plans/dapple-scene/browser-profile.md:3 (mention) — Part of `beebox/docs/implemented-plans/dapple-scene.md`, Stage 0. Measured
@@ -6001,7 +6165,7 @@ Referenced by:
 
 References:
 - → docs/unimplemented-plans/dapple-gpu-medium.md (mention)
-- → docs/plans/canvas-brushes.md (mention)
+- → docs/implemented-plans/canvas-brushes.md (mention)
 - → docs/plans/dapple-scene/browser-profile.md (mention)
 - → docs/plans/dapple-scene/scene-api-draft.md (mention)
 - → docs/plans/dapple-scene/stage3/summary.md (mention)
@@ -6010,7 +6174,7 @@ References:
 - → docs/plans/dapple-scene/stage4/checkpoint4.md (mention)
 - → docs/implemented-plans/dapple-scene-core.subplan.md (mention)
 - → docs/implemented-plans/dapple-gpu-brushes.subplan.md (mention)
-- → docs/plans/dapple-box-figures.subplan.md (mention)
+- → docs/implemented-plans/dapple-box-figures.subplan.md (mention)
 - → docs/implemented-plans/dapple-returned-scene.subplan.md (mention)
 
 #### docs/implemented-plans/dapple-shader-effect.md
@@ -6021,8 +6185,8 @@ Referenced by:
 - ../research/pixijs-features/README.md:393 (mention) — - Neighbor reads in the `shader` effect (effects rows 22, 31): L; the deferral in `beebox/docs/implemented-plans/dapple-
 
 References:
-- → docs/plans/dapple-images.md (mention)
-- → docs/plans/dapple-box-figures.subplan.md (mention)
+- → docs/implemented-plans/dapple-images.md (mention)
+- → docs/implemented-plans/dapple-box-figures.subplan.md (mention)
 
 #### docs/implemented-plans/dapple-sheet-lossy-docs.md
 
@@ -6046,6 +6210,19 @@ Referenced by:
 References:
 - → docs/implemented-plans/dapple-split.md (link)
 - → AGENTS.md (mention)
+
+#### docs/implemented-plans/dapple-sketch-helpers.md
+
+Title: "dapple sketch helpers: random, geometry, color, creature" | 162 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-images.md:31 (mention) — - **One catalogue** (plan `dapple-sketch-helpers.md`): `src/core/helper-modules.ts` stays an exact map of helper package
+- ../issues/closed/features/2026-11-21-box-tsc-resolves-dapple-helpers.md:5 (frontmatter) — design: ../../../beebox/docs/implemented-plans/dapple-sketch-helpers.md
+
+References:
+- → ../issues/closed/features/2026-11-21-motion-helpers-in-box-figures.md (frontmatter)
+- → ../issues/closed/features/2026-11-21-box-tsc-resolves-dapple-helpers.md (frontmatter)
+- → docs/implemented-plans/dapple-motion.md (mention)
 
 #### docs/implemented-plans/dapple-small-api-additions.md **[ORPHAN]**
 
@@ -6095,20 +6272,43 @@ Title: "Pin dapple to upstream main (December 20) and adapt the host" | 258 line
 
 No references in or out.
 
+#### docs/implemented-plans/dapple-wheel-and-pinch.md
+
+Title: "dapple wheel and pinch: declared gestures, engaged wheel" | 1128 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-html-layer.md:211 (mention) — they should" (`dapple-wheel-and-pinch.md`, "Message categories").
+- docs/implemented-plans/dapple-wheel-and-pinch.review.md:3 (mention) — Cross-model plan review of `dapple-wheel-and-pinch.md`.
+- ../issues/closed/features/2026-11-27-dapple-zoom-pan-and-outside-input.md:31 (mention) — Status (2026-11-27): wheel and pinch `Msg` variants are done (see `beebox/docs/implemented-plans/dapple-wheel-and-pinch.
+
+References:
+- → docs/implemented-plans/dapple-figure-keys.md (mention)
+- → docs/implemented-plans/dapple-wheel-and-pinch.review.md (mention)
+
+#### docs/implemented-plans/dapple-wheel-and-pinch.review.md
+
+Title: "Plan review record — dapple wheel and pinch" | 195 lines | implementation review
+
+Referenced by:
+- docs/implemented-plans/dapple-wheel-and-pinch.md:1127 (mention) — `dapple-wheel-and-pinch.review.md`.
+
+References:
+- → docs/implemented-plans/dapple-wheel-and-pinch.md (mention)
+
 #### docs/implemented-plans/dapple-zoom-and-tile-cost.md
 
 Title: "dapple: zoom without re-raster (pictures as GPU meshes) and picture tiles that keep no missing ink" | 218 lines | shipped history | implemented
 
 Referenced by:
-- docs/plans/dapple-memory.md:43 (mention) — - The boxholder, 2026-11-21 (quoted in `docs/implemented-plans/dapple-zoom-and-tile-cost.md`): "we shouldn't have perfor
+- docs/implemented-plans/dapple-memory.md:45 (mention) — - The boxholder, 2026-11-21 (quoted in `docs/implemented-plans/dapple-zoom-and-tile-cost.md`): "we shouldn't have perfor
 - ../issues/closed/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md:35 (mention) — - whether the mesh path's 41 MB of CPU arrays should stay after upload (`MeshCache` keeps the CPU parts with the GPU par
+- ../issues/closed/features/2026-11-27-dapple-large-picture-pan-cost.md:22 (mention) — Status (2026-11-28): the long frame on param messages did not reproduce after the picture-version lookup, param-panel re
 - ../issues/closed/features/2026-11-27-dapple-zoom-pan-and-outside-input.md:33 (mention) — Status (2026-11-28, later): the panel inputs were already labelled (correction above). The re-raster on zoom is avoided
-- ../issues/features/2026-11-27-dapple-large-picture-pan-cost.md:19 (mention) — Status (2026-11-28): the long frame on param messages did not reproduce after the picture-version lookup, param-panel re
 
 References:
-- → ../issues/features/2026-11-27-dapple-large-picture-pan-cost.md (frontmatter)
+- → ../issues/closed/features/2026-11-27-dapple-large-picture-pan-cost.md (frontmatter)
 - → ../issues/closed/features/2026-11-27-dapple-zoom-pan-and-outside-input.md (frontmatter)
-- → docs/plans/dapple-picture-turns.md (mention)
+- → docs/implemented-plans/dapple-picture-turns.md (mention)
 
 #### docs/implemented-plans/deck-theme.md **[ORPHAN]**
 
@@ -6685,7 +6885,7 @@ References:
 - → ../issues/closed/code-quality/2026-10-23-text-helpers-with-diverging-rules.md (frontmatter)
 - → ../issues/closed/code-quality/2026-10-23-hand-rolled-atomic-writes-and-state-loaders.md (frontmatter)
 - → docs/implemented-plans/dup-sweep-backend-remaining.md (link)
-- → ../issues/bugs/2026-09-02-apostrophes-lost-in-slugs-and-titles.md (link)
+- → ../issues/closed/bugs/2026-09-02-apostrophes-lost-in-slugs-and-titles.md (link)
 - → ../issues/closed/code-quality/2026-10-22-functional-duplication-sweep.md (link)
 - → docs/module-map.md (mention)
 - → docs/connectors/calendar.md (mention)
@@ -6881,7 +7081,7 @@ References:
 - → ../issues/closed/features/2026-11-24-comment-on-a-figure-with-its-state.md (link)
 - → ../issues/features/2026-12-20-dapple-features-the-figure-card-could-surface.md (link)
 - → ../issues/features/2026-11-28-view-cannot-drive-an-embedded-figure.md (link)
-- → ../issues/features/2026-12-10-dapple-cli-run-cannot-write-one-chosen-frame.md (link)
+- → ../issues/closed/features/2026-12-10-dapple-cli-run-cannot-write-one-chosen-frame.md (link)
 - → ../issues/features/2026-11-06-selection-visual-sharing-mode.md (link)
 - → AGENTS.md (mention)
 
@@ -7042,7 +7242,7 @@ References:
 Title: "Unify frontend time, byte and card-name formatting, live refresh, and browser storage" | 434 lines | shipped history | implemented
 
 Referenced by:
-- ../issues/bugs/2026-07-31-browse-list-live-refresh-not-firing.md:88 (mention) — `beebox/docs/implemented-plans/frontend-unify-formatters-refresh-storage.md`, track 5). A
+- ../issues/closed/bugs/2026-07-31-browse-list-live-refresh-not-firing.md:91 (mention) — `beebox/docs/implemented-plans/frontend-unify-formatters-refresh-storage.md`, track 5). A
 
 References:
 - → ../issues/closed/code-quality/2026-10-23-frontend-live-refresh-hooks-disagree.md (frontmatter)
@@ -7050,7 +7250,7 @@ References:
 - → ../issues/closed/code-quality/2026-10-23-byte-size-formatters-disagree.md (frontmatter)
 - → ../issues/closed/code-quality/2026-10-23-card-display-name-helpers-disagree.md (frontmatter)
 - → ../issues/closed/code-quality/2026-10-23-browser-storage-keys-and-reads-inconsistent.md (frontmatter)
-- → ../issues/bugs/2026-07-31-browse-list-live-refresh-not-firing.md (link)
+- → ../issues/closed/bugs/2026-07-31-browse-list-live-refresh-not-firing.md (link)
 - → AGENTS.md (mention)
 
 #### docs/implemented-plans/frontend-visual-near-duplicates.md
@@ -7135,7 +7335,7 @@ Title: "Dead Google auth as a first-class health + notify condition" | 140 lines
 
 Referenced by:
 - docs/connectors/google-auth.md:138 (link) — Design notes: [`implemented-plans/google-auth-reauth-health.md`](../implemented-plans/google-auth-reauth-health.md).
-- docs/server/health-checks.md:198 (link) — notes in [`implemented-plans/google-auth-reauth-health.md`](../implemented-plans/google-auth-reauth-health.md).
+- docs/server/health-checks.md:199 (link) — notes in [`implemented-plans/google-auth-reauth-health.md`](../implemented-plans/google-auth-reauth-health.md).
 - ../issues/closed/decisions/2026-07-28-nango-google-auth-broker.md:70 (mention) — (`7fbeb287`, plan in `beebox/docs/implemented-plans/google-auth-reauth-health.md`).
 - ../issues/features/2026-07-28-google-auth-expiry-health-and-notify.md:7 (frontmatter) — design: ../../beebox/docs/implemented-plans/google-auth-reauth-health.md
 - ../issues/features/2026-07-28-google-auth-expiry-health-and-notify.md:14 (link) — [google-auth-reauth-health](../../beebox/docs/implemented-plans/google-auth-reauth-health.md).
@@ -7171,11 +7371,11 @@ Title: "HQ transcription for every dictated message" | 109 lines | shipped histo
 Referenced by:
 - docs/chat/composer.md:71 (mention) — Every voice send with a recording requests the HQ pass (`docs/implemented-plans/hq-always.md`);
 - docs/implemented-plans/ios-quick-chat-hq.md:11 (link) — ([hq-always](hq-always.md)). The iOS box-screen quick chat composer is the one
-- docs/mobile-contract.md:428 (mention) — `<speech stt="live">` (`docs/implemented-plans/hq-always.md`). `hqFallback:true` is still accepted and
+- docs/mobile-contract.md:435 (mention) — `<speech stt="live">` (`docs/implemented-plans/hq-always.md`). `hqFallback:true` is still accepted and
 - docs/plans/retire-narration-mode.md:201 (mention) — message: `docs/implemented-plans/hq-always.md` removed the setting. The
 - docs/unimplemented-plans/sticky-hq-ios-parity.md:4 (frontmatter) — superseded-by: ../implemented-plans/hq-always.md
 - docs/unimplemented-plans/sticky-hq-ios-parity.md:11 (link) — > **Superseded 2026-10-09** by [hq-always](../implemented-plans/hq-always.md): every
-- ../issues/bugs/2026-09-21-typed-text-lost-when-hq-lands-after-a-recording-error.md:13 (mention) — > the HQ pass (`beebox/docs/implemented-plans/hq-always.md`), so the HQ wait this bug lives
+- ../issues/closed/bugs/2026-09-21-typed-text-lost-when-hq-lands-after-a-recording-error.md:16 (mention) — > the HQ pass (`beebox/docs/implemented-plans/hq-always.md`), so the HQ wait this bug lives
 - ../issues/closed/features/2026-08-26-sticky-hq-transcription-preference.md:14 (mention) — > (`beebox/docs/plans/hq-always.md`): the HQ dictation setting and its chat,
 - ../issues/features/2026-09-18-hq-dictation-default-when-a-key-exists.md:67 (link) — Built on `worktree-hq-always` per [the plan](../../beebox/docs/implemented-plans/hq-always.md).
 - ../issues/features/2026-10-09-ios-quick-chat-on-device-hq.md:13 (mention) — (`beebox/docs/implemented-plans/hq-always.md`). The iOS quick chat composer on the box
@@ -7274,7 +7474,7 @@ No references in or out.
 Title: "iOS audio retranscription" | 170 lines | shipped history | implemented
 
 Referenced by:
-- docs/mobile-contract.md:786 (mention) — `docs/implemented-plans/ios-audio-retranscription.md`.
+- docs/mobile-contract.md:793 (mention) — `docs/implemented-plans/ios-audio-retranscription.md`.
 - ../issues/closed/bugs/2026-08-19-ios-dictated-messages-cannot-be-retranscribed.md:6 (frontmatter) — design: ../../../beebox/docs/implemented-plans/ios-audio-retranscription.md
 - ../issues/closed/bugs/2026-08-19-ios-dictated-messages-cannot-be-retranscribed.md:104 (link) — [iOS audio retranscription](../../../beebox/docs/implemented-plans/ios-audio-retranscription.md).
 
@@ -7303,7 +7503,7 @@ References:
 Title: "iOS box screen: an accurate chat list while the box sleeps, and an honest one when it cannot answer" | 242 lines | shipped history | implemented
 
 Referenced by:
-- docs/mobile-contract.md:1301 (mention) — (`docs/implemented-plans/ios-box-screen-stale-list.md`).
+- docs/mobile-contract.md:1308 (mention) — (`docs/implemented-plans/ios-box-screen-stale-list.md`).
 - ../issues/bugs/2026-10-26-ios-shows-stale-chat-when-box-is-asleep.md:42 (mention) — Plan: `beebox/docs/implemented-plans/ios-box-screen-stale-list.md`. The box screen
 
 References:
@@ -7360,7 +7560,7 @@ Title: "On-device HQ for iOS quick chat thoughts" | 236 lines | shipped history 
 
 Referenced by:
 - docs/implemented-plans/hq-always.md:83 (link) — | iOS quick chat (box screen) | on-device HQ, else live (`<speech source="box-screen" stt="live">`); no recording reache
-- docs/mobile-contract.md:1258 (mention) — the phone's live transcript (`docs/implemented-plans/ios-quick-chat-hq.md`). The record keeps origin, source,
+- docs/mobile-contract.md:1265 (mention) — the phone's live transcript (`docs/implemented-plans/ios-quick-chat-hq.md`). The record keeps origin, source,
 - ../issues/features/2026-10-09-ios-quick-chat-on-device-hq.md:40 (link) — should use it." Built per [the plan](../../beebox/docs/implemented-plans/ios-quick-chat-hq.md):
 
 References:
@@ -7707,7 +7907,7 @@ References:
 Title: "Mobile device token: replace `?mobileToken=` with a box-scoped session cookie" | 513 lines | shipped history | implemented
 
 Referenced by:
-- docs/mobile-contract.md:1699 (mention) — `docs/implemented-plans/mobile-token-handshake.md`.
+- docs/mobile-contract.md:1706 (mention) — `docs/implemented-plans/mobile-token-handshake.md`.
 - ../issues/closed/bugs/2026-07-17-mobile-token-in-url-query.md:11 (mention) — `../../../beebox/docs/implemented-plans/mobile-token-handshake.md`. The query-param carrier is gone: the
 - ../issues/closed/code-quality/2026-07-17-mobile-auth-parser-plumbing-cleanups.md:13 (mention) — `../../../beebox/docs/implemented-plans/mobile-token-handshake.md`; the single resolver every mobile
 - ../issues/closed/decisions/2026-07-19-boxes-share-one-origin.md:42 (mention) — The mobile-token work (`docs/implemented-plans/mobile-token-handshake.md`) ran into this and deliberately
@@ -8061,6 +8261,7 @@ Referenced by:
 - docs/server/deploying.md:149 (link) — ([per-box units](../implemented-plans/per-box-units.md); the layout is in
 - docs/server/provisioning.md:98 (link) — ([design](../implemented-plans/per-box-units.md)). Nothing runs as root except the deploy,
 - src/hub/AGENTS.md:77 (mention) — the box processes (`deploy/systemd/beebox-box@.*`, docs/plans/per-box-units.md)
+- ../issues/bugs/2026-09-21-granting-an-existing-key-to-a-box-is-hidden-and-unguided.md:124 (link) — ([question 9](../../beebox/docs/implemented-plans/per-box-units.md)); the
 - ../issues/closed/bugs/2026-10-25-failed-box-unit-stays-failed-until-reset.md:8 (frontmatter) — design: ../../../beebox/docs/implemented-plans/per-box-units.md
 - ../issues/closed/code-quality/2026-08-07-deploy-infra-drift-setup-server-not-rerun.md:11 (mention) — **Closed:** resolved by the box-isolation branch (per-box-units, `beebox/docs/plans/per-box-units.md`). `deploy/deploy.s
 - ../issues/closed/features/2026-09-04-cross-box-filesystem-isolation.md:15 (mention) — > **Status (2026-10-24):** the implementation (one Linux user and one socket-activated unit per box, `beebox/docs/implem
@@ -8075,7 +8276,7 @@ References:
 - → ../issues/closed/features/2026-09-04-cross-box-filesystem-isolation.md (link)
 - → ../issues/closed/code-quality/2026-08-07-deploy-infra-drift-setup-server-not-rerun.md (link)
 - → ../issues/features/2026-07-20-agent-containment-allowed-directories.md (link)
-- → ../issues/bugs/2026-10-07-box-first-load-is-slow.md (link)
+- → ../issues/closed/bugs/2026-10-07-box-first-load-is-slow.md (link)
 - → ../issues/features/2026-09-16-sandboxed-trick-helpers.md (link)
 - → ../issues/exploration/2026-08-11-encryption-at-rest.md (link)
 - → ../issues/features/2026-09-06-container-install-is-the-primary-path.md (link)
@@ -8938,7 +9139,7 @@ Referenced by:
 - docs/plans/workspace-pane-controls.review.md:3 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/plans/workstreams-app.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - docs/plans/worktree-control-surface.md:9 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
-- ../issues/AGENTS.md:255 (mention) — long-closed files. Agent instruction files were named `CLAUDE.md` until 2026-10-09, in this repository and in boxes; the
+- ../issues/AGENTS.md:260 (mention) — long-closed files. Agent instruction files were named `CLAUDE.md` until 2026-10-09, in this repository and in boxes; the
 - ../issues/bugs/2026-08-03-capture-upload-error-retry-affordance-weak.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/bugs/2026-08-06-sent-message-disappears-reappears-late-deferred-resync.md:11 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
 - ../issues/bugs/2026-08-08-chat-composer-attach-ux.md:12 (mention) — > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory
@@ -9999,7 +10200,7 @@ References:
 Title: "Simulated time for journey walk boxes" | 228 lines | shipped history | implemented
 
 Referenced by:
-- test/user-stories/journeys/README.md:174 (link) — ([plan](../../../docs/implemented-plans/walk-simulated-time.md)).
+- test/user-stories/journeys/README.md:172 (link) — ([plan](../../../docs/implemented-plans/walk-simulated-time.md)).
 
 References:
 - → ../issues/closed/features/2026-10-22-journey-walker-gets-simulated-notifications.md (link)
@@ -10313,7 +10514,7 @@ Referenced by:
 - docs/plans/container-first.review.md:59 (mention) — - **git-lfs prior art is aimed at the wrong mechanism.** `docs/media/assets.md:6-21`
 - docs/plans/pdf-intake-design.md:14 (link) — > design are live. Current model: [`../assets.md`](../media/assets.md).
 - docs/reports/git-annex-conversion-2026-08-01.md:7 (link) — > report addresses. Current model: [`../assets.md`](../media/assets.md).
-- docs/server/operations.md:243 (link) — [`assets.md`](../media/assets.md). Periodic operational checks belong in
+- docs/server/operations.md:247 (link) — [`assets.md`](../media/assets.md). Periodic operational checks belong in
 - ../issues/closed/code-quality/2026-05-27-review-asset-manifest-scope.md:10 (mention) — > migration: `docs/media/assets.md` records "3,655 manifests removed", the old
 - ../issues/closed/decisions/2026-08-07-server-backup-story.md:21 (mention) — `numcopies: 1` with no annex remote (`docs/media/assets.md`); only migrations
 - ../issues/closed/features/2026-09-14-every-box-uses-git-annex.md:41 (mention) — in `docs/media/assets.md` — no install or deploy doc says to install it.
@@ -10410,7 +10611,7 @@ Title: "The agent sees the interface and points at controls in it" | 1308 lines 
 
 Referenced by:
 - docs/implemented-plans/conversation-strip.md:158 (mention) — - `docs/plans/agent-points-at-ui.md`, NOT in scope: *"A spotlight tour.
-- docs/mobile-contract.md:663 (mention) — UI scan (`docs/plans/agent-points-at-ui.md`, Track 5) rides.
+- docs/mobile-contract.md:670 (mention) — UI scan (`docs/plans/agent-points-at-ui.md`, Track 5) rides.
 - ../issues/closed/bugs/2026-08-23-composer-states-gallery-duplicates-bbx-ids.md:18 (mention) — (`docs/plans/agent-points-at-ui.md`, Track 4), the gallery puts ~20 copies of
 - ../issues/closed/bugs/2026-08-23-share-extension-sends-classify-as-web-desktop.md:25 (link) — [agent-points-at-ui](../../../beebox/docs/plans/agent-points-at-ui.md).
 - ../issues/closed/bugs/2026-10-26-duplicate-bbx-nav-questions-id.md:22 (mention) — fails two examples ("The table in docs/plans/agent-points-at-ui.md (Track 4) is
@@ -10566,25 +10767,6 @@ References:
 - → docs/chat/quick-chat.md (mention)
 - → docs/box/quick-chat.md (mention)
 - → docs/landmarks.md (mention)
-
-#### docs/plans/canvas-brushes.md
-
-Title: "dapple brushes: an iterative drawing space for agents" | 562 lines | proposal | active
-
-Referenced by:
-- docs/implemented-plans/canvas-brushes-effects.subplan.md:9 (link) — Subplan of [canvas-brushes.md](../plans/canvas-brushes.md). The boxholder asked to look
-- docs/implemented-plans/canvas-brushes-paint.subplan.md:9 (link) — Subplan of [canvas-brushes.md](../plans/canvas-brushes.md). The effects subplan
-- docs/implemented-plans/canvas-sound-library.subplan.md:9 (link) — Subplan of [canvas-brushes.md](../plans/canvas-brushes.md). Figures written by box
-- docs/implemented-plans/dapple-harness-and-doc-check.subplan.md:11 (link) — A subplan of [canvas-brushes.md](../plans/canvas-brushes.md). On 2026-11-17 a worktree
-- docs/implemented-plans/dapple-scene.md:45 (mention) — candidate, `canvas-brushes.md` Track D).
-- docs/plans/dapple-examples.subplan.md:15 (link) — A subplan of [canvas-brushes.md](canvas-brushes.md). dapple has two
-- docs/plans/dapple-layout-text-hits.subplan.md:9 (link) — A subplan of [canvas-brushes.md](canvas-brushes.md). It adds three things to
-
-References:
-- → docs/plans/README.md (mention)
-- → docs/plans/dapple-layout-text-hits.subplan.md (link)
-- → docs/plans/dapple-examples.subplan.md (link)
-- → docs/implemented-plans/dapple-harness-and-doc-check.subplan.md (link)
 
 #### docs/plans/capture-fast-landing.md
 
@@ -10971,181 +11153,6 @@ References:
 - → AGENTS.md (mention)
 - → docs/install/docker.md (mention)
 
-#### docs/plans/dapple-box-figures.subplan.md
-
-Title: "dapple scene, subplan (c): box figures" | 1106 lines | proposal | partial
-
-Referenced by:
-- docs/implemented-plans/dapple-returned-scene.subplan.md:28 (mention) — (`dapple-box-figures.subplan.md`) owns; old courseware figures get a
-- docs/implemented-plans/dapple-scene-core.subplan.md:1256 (mention) — (`dapple-box-figures.subplan.md`, "What (c) needs from (a), and the
-- docs/implemented-plans/dapple-scene.md:398 (mention) — error on the card, not a blank) (`dapple-box-figures.subplan.md`).
-- docs/implemented-plans/dapple-shader-effect.md:67 (mention) — - **Server runs.** `bbx figure run` renders in a child process killed after a timeout (`beebox/src/cli/commands/figure/r
-- docs/plans/dapple-scene/stage5/checkpoint5-handoff.md:77 (mention) — `dapple-box-figures.subplan.md`, about 835 lines. It moves beebox's
-- docs/plans/dapple-scene/stage5/checkpoint5.md:11 (mention) — | (c) `dapple-box-figures.subplan.md` | beebox's figure card and `bbx figure run`, the server's Vulkan driver, box-agent
-- docs/plans/dapple-scene/stage5/figures-timing.md:3 (mention) — Notes for C5 of `beebox/docs/plans/dapple-box-figures.subplan.md`. This
-
-References:
-- → ../issues/decisions/2026-11-13-isolate-view-and-figure-code.md (frontmatter)
-- → ../issues/decisions/2026-11-13-view-file-writes-too-broad.md (frontmatter)
-- → ../issues/closed/bugs/2026-07-18-dapple-figure-post-merge-followup.md (frontmatter)
-- → docs/implemented-plans/dapple-scene.md (mention)
-- → docs/implemented-plans/dapple-scene-core.subplan.md (mention)
-- → docs/engineering-principles.md (mention)
-- → AGENTS.md (mention)
-- → frontend.md (mention)
-- → docs/plans/dapple-scene/stage3/dawn-linux.md (mention)
-- → docs/server/deploying.md (mention)
-- → deploy/AGENTS.md (mention)
-- → docs/box/agent-changes.md (mention)
-- → docs/agent-guide.md (mention)
-- → docs/client-debug-log.md (mention)
-- → docs/plans/dapple-scene/scene-api-draft.md (mention)
-- → docs/implemented-plans/dapple-returned-scene.subplan.md (mention)
-- → docs/plans/dapple-scene/stage4/checkpoint4.md (mention)
-- → docs/server/provisioning.md (mention)
-- → docker/README.md (mention)
-- → docs/security-report.md (mention)
-- → docs/plans/dapple-scene/host-boundaries.md (mention)
-- → docs/plans/dapple-scene/stage5/figures-timing.md (mention)
-- → docs/mobile-contract.md (mention)
-- → docs/plans/dapple-scene/stage4-plan.md (mention)
-
-#### docs/plans/dapple-examples.review.md **[ORPHAN]**
-
-Title: "Plan review — dapple examples" | 40 lines | plan review
-
-References:
-- → docs/plans/dapple-examples.subplan.md (link)
-- → docs/plans/README.md (mention)
-
-#### docs/plans/dapple-examples.subplan.md
-
-Title: "dapple: one set of minimal, instructional examples" | 728 lines | proposal | active
-
-Referenced by:
-- docs/plans/canvas-brushes.md:415 (link) — - [dapple-examples.subplan.md](dapple-examples.subplan.md):
-- docs/plans/dapple-examples.review.md:4 (link) — [dapple-examples.subplan.md](dapple-examples.subplan.md),
-
-References:
-- → ../issues/closed/code-quality/2026-11-16-dapple-gallery-check-has-no-subset.md (frontmatter)
-- → docs/plans/canvas-brushes.md (link)
-- → AGENTS.md (mention)
-- → docs/plans/README.md (mention)
-
-#### docs/plans/dapple-images.md
-
-Title: "dapple image assets" | 124 lines | proposal | draft
-
-Referenced by:
-- docs/implemented-plans/dapple-shader-effect.md:49 (mention) — - **Precedent:** the painterly effects (`gpu/painterly.ts`), the most recent effect added the same way, and the image-as
-- docs/plans/dapple-performance.md:121 (mention) — - Image assets (`dapple-images.md`), being built in parallel.
-- ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md:22 (link) — Related: [a placed picture's kept raster and lit groups](2026-11-22-dapple-lit-group-shades-cached-picture.md) and [larg
-
-References:
-- → docs/plans/dapple-sketch-helpers.md (mention)
-
-#### docs/plans/dapple-layout-text-hits.review.md **[ORPHAN]**
-
-Title: "Cross-model review — dapple layout boxes, text runs and named hits" | 36 lines | plan review
-
-References:
-- → docs/plans/dapple-layout-text-hits.subplan.md (link)
-
-#### docs/plans/dapple-layout-text-hits.subplan.md
-
-Title: "dapple: layout boxes, text runs and named hits" | 1198 lines | proposal | active
-
-Referenced by:
-- docs/plans/canvas-brushes.md:412 (link) — - [dapple-layout-text-hits.subplan.md](dapple-layout-text-hits.subplan.md):
-- docs/plans/dapple-layout-text-hits.review.md:3 (link) — Plan: [dapple-layout-text-hits.subplan.md](dapple-layout-text-hits.subplan.md).
-
-References:
-- → docs/plans/canvas-brushes.md (link)
-- → docs/box-work.md (mention)
-- → AGENTS.md (mention)
-
-#### docs/plans/dapple-memory.md
-
-Title: "dapple memory: drop duplicate data, size caches to the view, and guard headless figure runs" | 256 lines | proposal | partial
-
-Referenced by:
-- docs/plans/figure-run-compare.md:290 (link) — - Memory queuing, `--scale 0.5`, and tiles: owned by [dapple-memory.md](dapple-memory.md) and [dapple-tiles.md](../unimp
-- ../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md:15 (link) — `bbx figure run` now caps the child heap, refuses to start when the box's cgroup headroom is below the run's need, and s
-- ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md:22 (link) — Related: [a placed picture's kept raster and lit groups](2026-11-22-dapple-lit-group-shades-cached-picture.md) and [larg
-
-References:
-- → ../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md (frontmatter)
-- → ../issues/closed/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md (frontmatter)
-- → docs/implemented-plans/dapple-zoom-and-tile-cost.md (mention)
-
-#### docs/plans/dapple-motion.md
-
-Title: "dapple motion helpers: seconds, spans, waves, walks, springs, easing" | 169 lines | proposal | draft
-
-Referenced by:
-- docs/plans/dapple-sketch-helpers.md:11 (mention) — Four more pure helper modules for dapple sketches, importable as values like `@ianb/dapple/motion` (plan `dapple-motion.
-- docs/reports/agent-changes-history/2026-11.md:33 (mention) — - 2026-11-22 (3b766ea07): Figures import values from `@ianb/dapple/motion`, `/random`, `/geometry`, `/color`, `/creature
-- ../issues/closed/features/2026-11-21-motion-helpers-in-box-figures.md:5 (frontmatter) — design: ../../../beebox/docs/plans/dapple-motion.md
-- ../research/dapple-animation/sketch-patterns.md:3 (mention) — Survey of 77 sketch files (54 pieces, 13 examples, 10 site files) against `dapple-motion.md` (the draft plan). Dated 202
-
-#### docs/plans/dapple-performance.md
-
-Title: "dapple performance: measure, warn, remove foot-guns" | 122 lines | proposal | draft
-
-Referenced by:
-- docs/plans/dapple-picture-turns.md:9 (mention) — A picture placed at a new rotation or scale is drawn again from its recording, every frame it changes (`src/gpu/rasters.
-
-References:
-- → docs/plans/dapple-picture-turns.md (link)
-- → docs/plans/dapple-images.md (mention)
-
-#### docs/plans/dapple-picture-turns.md
-
-Title: "dapple: reuse a picture's raster while it turns and scales" | 125 lines | proposal | draft
-
-Referenced by:
-- docs/implemented-plans/dapple-zoom-and-tile-cost.md:41 (mention) — - The boxholder, 2026-11-21 (quoted in `dapple-picture-turns.md`): "we shouldn't have performance foot-guns"; "It's okay
-- docs/plans/dapple-performance.md:27 (link) — **Deferred to its own plan** (done: [dapple-picture-turns](dapple-picture-turns.md)): picture raster reuse under changin
-
-References:
-- → docs/plans/dapple-performance.md (mention)
-
-#### docs/plans/dapple-sketch-helpers.md
-
-Title: "dapple sketch helpers: random, geometry, color, creature" | 162 lines | proposal | draft
-
-Referenced by:
-- docs/plans/dapple-images.md:31 (mention) — - **One catalogue** (plan `dapple-sketch-helpers.md`): `src/core/helper-modules.ts` stays an exact map of helper package
-- ../issues/closed/features/2026-11-21-box-tsc-resolves-dapple-helpers.md:5 (frontmatter) — design: ../../../beebox/docs/plans/dapple-sketch-helpers.md
-
-References:
-- → ../issues/closed/features/2026-11-21-motion-helpers-in-box-figures.md (frontmatter)
-- → ../issues/closed/features/2026-11-21-box-tsc-resolves-dapple-helpers.md (frontmatter)
-- → docs/plans/dapple-motion.md (mention)
-
-#### docs/plans/dapple-wheel-and-pinch.md
-
-Title: "dapple wheel and pinch: declared gestures, engaged wheel" | 1126 lines | proposal | partial
-
-Referenced by:
-- docs/implemented-plans/dapple-html-layer.md:211 (mention) — they should" (`dapple-wheel-and-pinch.md`, "Message categories").
-- docs/plans/dapple-wheel-and-pinch.review.md:3 (mention) — Cross-model plan review of `dapple-wheel-and-pinch.md`.
-- ../issues/closed/features/2026-11-27-dapple-zoom-pan-and-outside-input.md:31 (mention) — Status (2026-11-27): wheel and pinch `Msg` variants are done (see `beebox/docs/plans/dapple-wheel-and-pinch.md`). The pa
-
-References:
-- → docs/implemented-plans/dapple-figure-keys.md (mention)
-- → docs/plans/dapple-wheel-and-pinch.review.md (mention)
-
-#### docs/plans/dapple-wheel-and-pinch.review.md
-
-Title: "Plan review record — dapple wheel and pinch" | 195 lines | plan review
-
-Referenced by:
-- docs/plans/dapple-wheel-and-pinch.md:1125 (mention) — `dapple-wheel-and-pinch.review.md`.
-
-References:
-- → docs/plans/dapple-wheel-and-pinch.md (mention)
-
 #### docs/plans/display-path-guard.subplan.md **[ORPHAN]**
 
 Title: "Display-form path guard" | 118 lines | proposal | draft
@@ -11196,7 +11203,7 @@ References:
 - → ../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md (link)
 - → docs/unimplemented-plans/dapple-tiles.md (link)
 - → ../issues/decisions/2026-08-30-rethink-box-autocommit.md (link)
-- → docs/plans/dapple-memory.md (link)
+- → docs/implemented-plans/dapple-memory.md (link)
 
 #### docs/plans/general-browser.md
 
@@ -11506,7 +11513,7 @@ References:
 Title: "iOS Companion — follow-up code review (2026-07-17)" | 157 lines | proposal | active
 
 Referenced by:
-- docs/mobile-contract.md:1693 (mention) — reproduction, proposed fixes) is in `docs/plans/ios-companion-review-2026-07-17.md`.
+- docs/mobile-contract.md:1700 (mention) — reproduction, proposed fixes) is in `docs/plans/ios-companion-review-2026-07-17.md`.
 - docs/plans/android-companion-app.md:40 (mention) — `docs/plans/ios-companion-review-2026-07-17.md`. This plan ports the iOS
 - docs/plans/ios-companion-review-2026-07-09.md:11 (mention) — **Superseded:** follow-up review at `ios-companion-review-2026-07-17.md` (2026-07-17) — most iOS findings closed by the
 - ../issues/bugs/2026-07-17-ios-pairing-flow-robustness.md:6 (mention) — discovered-in: 2026-07-17 iOS companion review — beebox/docs/plans/ios-companion-review-2026-07-17.md
@@ -11634,7 +11641,7 @@ References:
 - → docs/implemented-plans/retire-doctest.md (mention)
 - → ../issues/features/2026-10-07-mac-companion-app.md (link)
 - → ../issues/bugs/2026-07-17-ios-pairing-flow-robustness.md (link)
-- → ../issues/bugs/2026-09-12-ios-unreachable-box-shows-a-blank-screen.md (link)
+- → ../issues/closed/bugs/2026-09-12-ios-unreachable-box-shows-a-blank-screen.md (link)
 - → ../issues/closed/features/2026-10-10-mac-app-engine-updates-without-app-release.md (link)
 - → ../issues/code-quality/2026-07-19-mobile-device-token-no-expiry.md (link)
 - → docs/plans/mac-app-shell.design.md (link)
@@ -11911,10 +11918,7 @@ Referenced by:
 - docs/plans/README.md:36 (mention) — Every plan (including `*.subplan.md`, excluding `README.md` and review
 - docs/plans/agent-docs.md:52 (mention) — (55 types), the prose docs from `docs/box/`, and a `README.md` index whose
 - docs/plans/asset-annex.md:1080 (mention) — the server. See that directory's `README.md` for the restore
-- docs/plans/canvas-brushes.md:311 (mention) — wire `makeLayer` in each runtime. Document in README.md, TEA.md, a new
 - docs/plans/container-first.md:324 (mention) — `tailscale.env.example`, `.gitignore`, `README.md`),
-- docs/plans/dapple-examples.review.md:19 (mention) — | 8 | The link-test scope differs between Track F and Failure modes | Accepted. TEA.md, BRUSHES.md and README.md in both
-- docs/plans/dapple-examples.subplan.md:234 (mention) — - **Events file** (existing, README.md "Events file"): the script the
 - docs/plans/public-site.md:325 (mention) — `research/`, root `README.md` — enforced by the generator), `span` (a
 - docs/plans/scan-guide-card.md:94 (mention) — `README.md` install table. Reshaped in place to guide-card form.
 - docs/plans/source-available-release.md:78 (mention) — (`README.md:24`: *"npm publish is planned but not live yet"*). The
@@ -12047,9 +12051,9 @@ Title: "Docling Decisions Log — scanner-ingest" | 440 lines | proposal | activ
 Referenced by:
 - docs/implemented-plans/docling-memory.md:57 (mention) — - **D2: invoke the CLI, not docling-serve** (`docs/plans/scanner-ingest-docling-decisions.md`, D2).
 - docs/plans/scan-vision-claude.md:469 (mention) — `scanner-ingest-docling-decisions.md`.
-- ../issues/bugs/2026-11-03-tableformer-memory-on-scanned-tables.md:16 (mention) — `beebox/docs/plans/scanner-ingest-docling-decisions.md`). So on image-only
 - ../issues/closed/bugs/2026-11-03-concurrent-docling-conversions-exhaust-box-memory.md:57 (mention) — `beebox/docs/plans/scanner-ingest-docling-decisions.md` has the method and
 - ../issues/closed/bugs/2026-11-03-rapidocr-detector-memory-spike-on-scans.md:15 (mention) — `beebox/docs/plans/scanner-ingest-docling-decisions.md`), a digital PDF of any
+- ../issues/closed/bugs/2026-11-03-tableformer-memory-on-scanned-tables.md:19 (mention) — `beebox/docs/plans/scanner-ingest-docling-decisions.md`). So on image-only
 
 References:
 - → docs/implemented-plans/scanner-ingest.md (link)
@@ -12394,7 +12398,7 @@ References:
 Title: "Stage 0: how beebox hosts dapple figures" | 88 lines | proposal
 
 Referenced by:
-- docs/plans/dapple-box-figures.subplan.md:671 (mention) — - **Why:** box agents learn figures only from these (`host-boundaries.md:46-54`).
+- docs/implemented-plans/dapple-box-figures.subplan.md:671 (mention) — - **Why:** box agents learn figures only from these (`host-boundaries.md:46-54`).
 - docs/plans/dapple-scene/README.md:11 (link) — | [host-boundaries.md](host-boundaries.md) | How beebox runs figures in the browser and headless; the content security p
 
 References:
@@ -12447,10 +12451,10 @@ References:
 Title: "Stage 1: the scene API, draft 2.11" | 692 lines | proposal
 
 Referenced by:
+- docs/implemented-plans/dapple-box-figures.subplan.md:326 (mention) — `scene-api-draft.md:27-38`), with `call` and `replacement` fields. The
 - docs/implemented-plans/dapple-gpu-brushes.subplan.md:109 (mention) — (`dapple-scene/scene-api-draft.md`), one line in `dapple/BRUSHES.md`,
 - docs/implemented-plans/dapple-returned-scene.subplan.md:33 (mention) — **The decision.** The draft chose the builder: `scene-api-draft.md:11-24`,
 - docs/implemented-plans/dapple-scene.md:108 (mention) — `dapple-scene/scene-api-draft.md` (draft 2.1), deferring to the planner on
-- docs/plans/dapple-box-figures.subplan.md:326 (mention) — `scene-api-draft.md:27-38`), with `call` and `replacement` fields. The
 - docs/plans/dapple-scene/coverage-matrix.md:9 (mention) — were reconciled with the Stage 1 API draft 2.1 (`scene-api-draft.md`) on
 - docs/plans/dapple-scene/stage2-brief.md:19 (mention) — 1. `beebox/docs/plans/dapple-scene/scene-api-draft.md`: the proposal.
 - docs/plans/dapple-scene/stage3-brief.md:6 (mention) — `scene-api-draft.md` (draft 2.2; its lowering contract is what a renderer must
@@ -12510,9 +12514,9 @@ References:
 Title: "Stage 4: the spike-through, plan" | 358 lines | proposal
 
 Referenced by:
+- docs/implemented-plans/dapple-box-figures.subplan.md:949 (mention) — figure needed only small changes (`stage4-plan.md:137-139`); that is one
 - docs/implemented-plans/dapple-gpu-brushes.subplan.md:42 (mention) — (`dapple-scene/stage4-plan.md:209`: *"walker sheet 16.8–18.6 → 22.8 fps
 - docs/implemented-plans/dapple-scene-core.subplan.md:114 (mention) — (`stage4-plan.md:209` *"walker sheet 16.8–18.6 → 22.8 fps (record 11.4,
-- docs/plans/dapple-box-figures.subplan.md:949 (mention) — figure needed only small changes (`stage4-plan.md:137-139`); that is one
 - docs/plans/dapple-scene/stage4/checkpoint4.md:75 (mention) — helps. The "Walker speed" section of `stage4-plan.md` has the profile.
 - docs/plans/dapple-scene/stage4/dev-loop.md:3 (mention) — Part of `beebox/docs/plans/dapple-scene/stage4-plan.md`, item 7. Written
 - docs/plans/dapple-scene/stage4/drawing-findings.md:62 (mention) — Fixes are described in `../stage4-plan.md`, "Drawing-round fixes", with
@@ -12558,9 +12562,9 @@ References:
 Title: "Stage 3: Dawn on a GPU-less Linux host" | 62 lines | proposal
 
 Referenced by:
+- docs/implemented-plans/dapple-box-figures.subplan.md:259 (mention) — CPU count is not recorded in the repo (`dawn-linux.md:59-61`, "Open").
 - docs/implemented-plans/dapple-gpu-brushes.subplan.md:398 (mention) — builds match. Lavapipe differs in the last bits (`stage3/dawn-linux.md`).
 - docs/implemented-plans/dapple-scene-core.subplan.md:223 (mention) — recorded in `dapple-scene/stage3/dawn-linux.md` and
-- docs/plans/dapple-box-figures.subplan.md:259 (mention) — CPU count is not recorded in the repo (`dawn-linux.md:59-61`, "Open").
 - docs/plans/dapple-scene/stage3/summary.md:58 (mention) — frame at ratio 1 on 2 CPUs (`dawn-linux.md`). The recommendation holds without
 
 References:
@@ -12626,11 +12630,11 @@ References:
 Title: "Checkpoint 4: summary for the boxholder" | 141 lines | proposal
 
 Referenced by:
+- docs/implemented-plans/dapple-box-figures.subplan.md:398 (mention) — chose GPU expansion for the missed browser targets (`checkpoint4.md:113-114`),
 - docs/implemented-plans/dapple-gpu-brushes.subplan.md:15 (mention) — at Checkpoint 4 (`dapple-scene/stage4/checkpoint4.md`, "The boxholder's
 - docs/implemented-plans/dapple-returned-scene.subplan.md:1058 (mention) — (`stage4/checkpoint4.md`, answer 7). The walk adds 0.1 ms; the walker sits
 - docs/implemented-plans/dapple-scene-core.subplan.md:97 (mention) — (`beebox/docs/plans/dapple-scene/stage4/checkpoint4.md:131-140`): our
 - docs/implemented-plans/dapple-scene.md:383 (mention) — review. Revised after Checkpoint 4 (`dapple-scene/stage4/checkpoint4.md`):
-- docs/plans/dapple-box-figures.subplan.md:398 (mention) — chose GPU expansion for the missed browser targets (`checkpoint4.md:113-114`),
 
 References:
 - → docs/implemented-plans/dapple-scene.md (mention)
@@ -12688,7 +12692,7 @@ Referenced by:
 - docs/implemented-plans/dapple-scene-core.subplan.md:1216 (mention) — - **Hand-off:** `dapple-scene/stage5/checkpoint5-handoff.md`.
 
 References:
-- → docs/plans/dapple-box-figures.subplan.md (mention)
+- → docs/implemented-plans/dapple-box-figures.subplan.md (mention)
 
 #### docs/plans/dapple-scene/stage5/checkpoint5.md **[ORPHAN]**
 
@@ -12698,17 +12702,17 @@ References:
 - → docs/implemented-plans/dapple-scene.md (mention)
 - → docs/implemented-plans/dapple-scene-core.subplan.md (mention)
 - → docs/implemented-plans/dapple-gpu-brushes.subplan.md (mention)
-- → docs/plans/dapple-box-figures.subplan.md (mention)
+- → docs/implemented-plans/dapple-box-figures.subplan.md (mention)
 
 #### docs/plans/dapple-scene/stage5/figures-timing.md
 
 Title: "Stage 5 (c): box figures on a VM like the server" | 111 lines | proposal
 
 Referenced by:
-- docs/plans/dapple-box-figures.subplan.md:735 (mention) — - Notes go in `beebox/docs/plans/dapple-scene/stage5/figures-timing.md`.
+- docs/implemented-plans/dapple-box-figures.subplan.md:735 (mention) — - Notes go in `beebox/docs/plans/dapple-scene/stage5/figures-timing.md`.
 
 References:
-- → docs/plans/dapple-box-figures.subplan.md (mention)
+- → docs/implemented-plans/dapple-box-figures.subplan.md (mention)
 
 #### docs/plans/dapple-scene/stage5/gallery-parity.md
 
@@ -12837,7 +12841,7 @@ References:
 Title: "Chat scroll investigation, 2026-09-04" | 260 lines | dated report
 
 Referenced by:
-- docs/chat/scroll.md:260 (link) — [the investigation report](../reports/chat-scroll-investigation-2026-09-04.md).
+- docs/chat/scroll.md:266 (link) — [the investigation report](../reports/chat-scroll-investigation-2026-09-04.md).
 - docs/implemented-plans/doc-structure-chat.md:75 (mention) — | `chat-scroll-testing.md` dated sections (send-failure results, native reproduction, deeper web checks, controller fix
 
 References:
@@ -12852,7 +12856,7 @@ Title: "Git-annex conversion report — 2026-08-01" | 107 lines | dated report
 
 Referenced by:
 - docs/media/assets.md:10 (link) — [2026-08-01 conversion report](../reports/git-annex-conversion-2026-08-01.md).
-- docs/server/operations.md:246 (link) — [dated historical report](../reports/git-annex-conversion-2026-08-01.md); do not
+- docs/server/operations.md:250 (link) — [dated historical report](../reports/git-annex-conversion-2026-08-01.md); do not
 
 References:
 - → docs/media/assets.md (link)
@@ -13043,7 +13047,7 @@ References:
 - → docs/box/agent-changes.md (mention)
 - → docs/implemented-plans/dapple-html-layer.md (mention)
 - → docs/box/tricks.md (mention)
-- → docs/plans/dapple-motion.md (mention)
+- → docs/implemented-plans/dapple-motion.md (mention)
 - → docs/box/markdown.md (mention)
 - → docs/box/triggers.md (mention)
 
@@ -13130,9 +13134,9 @@ Referenced by:
 - deploy/README.md:20 (link) — | `deploy.sh` | Deploy a commit: build in the persistent detached checkout, stage on the server, activate under the main
 - docs/cards/migrations.md:174 (link) — instead of waiting for the next hourly pass. See [deployment operations](../server/deploying.md).
 - docs/implemented-plans/atomic-deploy.md:60 (mention) — | Docs (`docs/server/deploying.md`, `deploy/AGENTS.md`, `docs/server/provisioning.md`) | ~80, reported separately |
+- docs/implemented-plans/dapple-box-figures.subplan.md:260 (mention) — - **Rollback mechanics.** `docs/server/deploying.md:110-121`: after a failed
 - docs/implemented-plans/doc-structure-install-server.md:82 (mention) — | `deploy/README.md` deploy.sh; `server-operations.md` Maintenance and replacement, Prod runs the bundle, Rolling back |
 - docs/implemented-plans/retire-type-specific-core-tags.md:86 (mention) — - Migration runner: `src/core/migrations.ts` (append-only `MIGRATIONS`, manifest `_config/migrations.jsonl`), `bbx engin
-- docs/plans/dapple-box-figures.subplan.md:260 (mention) — - **Rollback mechanics.** `docs/server/deploying.md:110-121`: after a failed
 - docs/server.md:16 (link) — | [Deploying](server/deploying.md) | `deploy.sh`, the maintenance boundary, the deploy page, rollback, what production a
 - docs/server/health-checks.md:11 (link) — **`GET /healthz/canary` — active box check.** Cold-starts one box (a connection to its socket starts the unit), then fet
 - docs/server/provisioning.md:111 (link) — ([releases](deploying.md#releases)), owned by the hub user and read-only to
@@ -13152,7 +13156,7 @@ References:
 
 #### docs/server/health-checks.md
 
-Title: "Health Checks" | 322 lines | current reference
+Title: "Health Checks" | 323 lines | current reference
 
 Referenced by:
 - docs/cards/schemas.md:205 (link) — [`health-checks.md`](../server/health-checks.md#template-updates-a-fix-that-never-reached-the-box).
@@ -13191,7 +13195,7 @@ References:
 
 #### docs/server/operations.md
 
-Title: "Server operations" | 248 lines | current reference
+Title: "Server operations" | 252 lines | current reference
 
 Referenced by:
 - deploy/README.md:26 (link) — | `prod-ssh`, `prod-curl`, `prod-browse` | Reach the production server and the authenticated app as the owner. [Operatio
@@ -13236,8 +13240,8 @@ Referenced by:
 - docs/chat-calls.md:52 (link) — server; [provisioning](server/provisioning.md#call-relay)). The server
 - docs/implemented-plans/atomic-deploy.md:60 (mention) — | Docs (`docs/server/deploying.md`, `deploy/AGENTS.md`, `docs/server/provisioning.md`) | ~80, reported separately |
 - docs/implemented-plans/box-backups.md:83 (mention) — - `beebox/docs/server/provisioning.md:145-147`: *“A Hetzner snapshot of the server does not include a volume”* holding p
+- docs/implemented-plans/dapple-box-figures.subplan.md:443 (mention) — - `docs/server/provisioning.md` and `deploying.md`: one paragraph each.
 - docs/implemented-plans/doc-structure-install-server.md:80 (mention) — | `deploy/README.md` intro, Prerequisites, Setup, create-server, setup-server, Server layout, Box package installs, Syst
-- docs/plans/dapple-box-figures.subplan.md:443 (mention) — - `docs/server/provisioning.md` and `deploying.md`: one paragraph each.
 - docs/plans/self-hosted-turn.md:48 (mention) — About 310 source and 150 test lines, plus about 105 doc lines. Not a BIG CHANGE. The fuller design buys a reproducible i
 - docs/plans/shared-browser.md:158 (mention) — - **Why:** the dashboard needs an address the person can reach through beebox's login (`docs/server/provisioning.md:245-
 - docs/server.md:14 (link) — | [Provisioning](server/provisioning.md) | Creating and setting up the host: prerequisites, the provisioners, server lay
@@ -13247,6 +13251,7 @@ Referenced by:
 - docs/unimplemented-plans/origin-tls.md:109 (mention) — - **What:** remove the zone-wide `flexible` PATCH from `create-server.sh` and print the certificate step. Update `provis
 - ../issues/closed/bugs/2026-10-25-feedback-review-collect-reads-the-retired-box-path.md:33 (mention) — `feedback-review/run-on-server.ts`; the layout is `docs/server/provisioning.md`
 - ../issues/closed/decisions/2026-08-07-server-backup-story.md:82 (mention) — excluded from Hetzner server snapshots (`beebox/docs/server/provisioning.md`);
+- ../issues/docs-and-chores/2026-12-26-dev-mac-agent-browser-chrome-is-nine-versions-old.md:28 (link) — ([provisioning](../../beebox/docs/server/provisioning.md)).
 - ../research/box-backups/2026-10-25-portable-encrypted-backup.md:20 (mention) — | Hub routing config and scheduler manifest | Host rebuild material | `hub.json` and `boxes.json` register boxes on a mu
 - ../research/embedded-browser/beebox-today.md:53 (mention) — - One Ubuntu VPS, many boxes (`beebox/deploy/README.md`, `beebox/docs/server/provisioning.md:95-130`). Per-box isolation
 
@@ -13538,13 +13543,13 @@ Title: "dapple stills Phase 2: tiled levels" | 248 lines | past proposal | super
 Referenced by:
 - docs/implemented-plans/dapple-december-migration.md:484 (mention) — `dapple-tiles.md` and `dapple-tiles-phase2.subplan.md` are marked superseded
 - docs/unimplemented-plans/dapple-tiles.md:13 (link) — **Where it stands:** Phase 1 shipped (stills build, `bbx figure stills`, the `_tmp/figure-stills/` cache and sweep, the
-- ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md:28 (link) — - ~~Browser memory does not fall at scale 4 (the image still costs decoded memory).~~ Addressed 2026-11-30: tiled levels
+- ../issues/closed/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md:31 (link) — - ~~Browser memory does not fall at scale 4 (the image still costs decoded memory).~~ Addressed 2026-11-30: tiled levels
 
 References:
-- → ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md (frontmatter)
+- → ../issues/closed/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md (frontmatter)
 - → docs/implemented-plans/dapple-december-migration.md (frontmatter)
 - → docs/unimplemented-plans/dapple-tiles.md (link)
-- → ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md (link)
+- → ../issues/closed/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md (link)
 
 #### docs/unimplemented-plans/dapple-tiles.md
 
@@ -13554,14 +13559,14 @@ Referenced by:
 - docs/implemented-plans/dapple-december-migration.md:484 (mention) — `dapple-tiles.md` and `dapple-tiles-phase2.subplan.md` are marked superseded
 - docs/plans/figure-run-compare.md:14 (link) — **Issues addressed:** none. Searched `issues/` (open and closed) for `figure run`, `figure-run`, `--every`, `cli diff`,
 - docs/unimplemented-plans/dapple-tiles-phase2.subplan.md:13 (link) — Phase 1 of [dapple stills](dapple-tiles.md) builds each still as one WebP image and shows it under the canvas. This subp
-- ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md:26 (link) — Phase 1 of the [dapple stills plan](../../beebox/docs/unimplemented-plans/dapple-tiles.md) landed: a sketch declares par
+- ../issues/closed/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md:29 (link) — Phase 1 of the [dapple stills plan](../../../beebox/docs/unimplemented-plans/dapple-tiles.md) landed: a sketch declares
 
 References:
-- → ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md (frontmatter)
+- → ../issues/closed/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md (frontmatter)
 - → docs/implemented-plans/dapple-december-migration.md (frontmatter)
 - → docs/unimplemented-plans/dapple-tiles-phase2.subplan.md (link)
-- → ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md (link)
-- → ../issues/features/2026-11-27-dapple-large-picture-pan-cost.md (link)
+- → ../issues/closed/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md (link)
+- → ../issues/closed/features/2026-11-27-dapple-large-picture-pan-cost.md (link)
 - → docs/plans/figure-run-compare.md (mention)
 - → docs/box-layout.md (mention)
 - → docs/doc-graph.md (mention)
@@ -13740,12 +13745,12 @@ Title: "Temporal everywhere: replace Date across beebox, workstreams-app, bin an
 
 Referenced by:
 - docs/implemented-plans/modern-web-guidance-adoption.md:970 (mention) — migration is parked in `docs/unimplemented-plans/temporal-everywhere.md`.
-- ../issues/bugs/2026-11-12-date-bugs-found-by-temporal-census.md:10 (link) — The census for [temporal-everywhere](../../beebox/docs/unimplemented-plans/temporal-everywhere.md)
+- ../issues/closed/bugs/2026-11-12-date-bugs-found-by-temporal-census.md:13 (link) — The census for [temporal-everywhere](../../../beebox/docs/unimplemented-plans/temporal-everywhere.md)
 - ../issues/deferred/2026-11-12-reconsider-temporal-when-no-polyfill-needed.md:28 (link) — [temporal-everywhere](../../beebox/docs/unimplemented-plans/temporal-everywhere.md)
 
 References:
 - → ../issues/closed/exploration/2026-11-10-adopt-modern-web-guidance-skill.md (frontmatter)
-- → ../issues/bugs/2026-11-12-date-bugs-found-by-temporal-census.md (link)
+- → ../issues/closed/bugs/2026-11-12-date-bugs-found-by-temporal-census.md (link)
 - → docs/implemented-plans/modern-web-guidance-adoption.md (mention)
 - → docs/engineering-principles.md (mention)
 - → code-style.md (mention)
@@ -13780,7 +13785,7 @@ References:
 
 #### src/core/agent-guide/guide.md
 
-Title: "Bee Box Agent Guide" | 671 lines
+Title: "Bee Box Agent Guide" | 673 lines
 
 Referenced by:
 - docs/agent-guide.md:20 (mention) — - `guide.md` holds the text, written by hand as one document. Its header
@@ -13900,20 +13905,27 @@ References:
 - → docs/README.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/public/earcons/
+### src/frontend/dist/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md
+#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
 
 Title: "Earcon sources & attribution" | 23 lines
 
-Referenced by:
-- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
+No references in or out.
+
+### src/frontend/public/earcons/
+
+#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+
+Title: "Earcon sources & attribution" | 23 lines
+
+No references in or out.
 
 ### src/frontend/src/components/chat/
 
 #### src/frontend/src/components/chat/AGENTS.md
 
-Title: "Chat UI" | 177 lines
+Title: "Chat UI" | 181 lines
 
 Referenced by:
 - docs/chat.md:21 (mention) — - The chat component's invariants for code changes (scroll model, streaming to finalize, the input store): `src/frontend
@@ -14284,9 +14296,9 @@ Title: "D-chemistry, 2026-10-09" | 190 lines
 
 Referenced by:
 - test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09-2.md:159 (link) — Against [2026-10-08](2026-10-08.md). The morning walk ([2026-10-09](2026-10-09.md)) built no course; its filed issues ar
-- ../issues/bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md:80 (link) — Seen again in [D](../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09.md) (H1) and [A](../../be
 - ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:39 (link) — Present in every walk of the round: `userEmail` in the box agent's session context in all of [A](../../beebox/test/user-
 - ../issues/bugs/2026-10-09-cards-refer-to-the-person-as-they.md:32 (mention) — (`beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09.md`, row
+- ../issues/closed/bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md:83 (link) — Seen again in [D](../../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09.md) (H1) and [A](../..
 - ../issues/closed/bugs/2026-10-08-agent-writes-the-user-on-boxholder-pages.md:58 (link) — Seen again in three walks. [B](../../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-09.md) (R5): the i
 - ../issues/closed/bugs/2026-10-08-chat-activity-row-speaks-in-commands-and-files.md:64 (link) — Seen again in five walks, all with the activity row showing "used a tool, ran a command" or a Bash description. [A](../.
 - ../issues/closed/bugs/2026-10-08-chat-agent-narrates-implementation-steps.md:59 (link) — A fourth case sits on the closed [chat-agent-narrates-internal-bookkeeping](../docs-and-chores/2026-08-06-chat-agent-nar
@@ -14319,7 +14331,7 @@ References:
 - → ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md (link)
 - → ../issues/closed/bugs/2026-10-09-chat-title-run-leaves-usage-manifest-uncommitted.md (link)
 - → ../issues/closed/bugs/2026-10-08-client-max-update-depth-after-chat-turns.md (link)
-- → ../issues/bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md (link)
+- → ../issues/closed/bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md (link)
 - → ../issues/closed/bugs/2026-10-09-agent-time-miscounts-journey-turns.md (link)
 - → ../issues/closed/bugs/2026-10-08-browse-and-plate-counts-do-not-name-what-they-count.md (link)
 - → ../issues/closed/features/2026-08-23-first-screen-says-nothing-about-what-this-is.md (link)
@@ -14370,12 +14382,12 @@ References:
 
 #### test/user-stories/journeys/README.md
 
-Title: "Journeys" | 186 lines
+Title: "Journeys" | 184 lines
 
 Referenced by:
 - docs/testing.md:56 (link) — | [Journeys](../test/user-stories/journeys/README.md) | Is it discoverable and usable end to end, by someone with a goal
 - ../dev/journeys/overview.md:5 (link) — Sources: [the design plan](../../beebox/docs/plans/user-story-journeys.md), [the journeys README](../../beebox/test/user
-- ../issues/bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md:80 (mention) — Seen again in [D](../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09.md) (H1) and [A](../../be
+- ../issues/closed/bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md:83 (mention) — Seen again in [D](../../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09.md) (H1) and [A](../..
 
 References:
 - → docs/plans/user-story-journeys.md (link)
@@ -14409,7 +14421,7 @@ Title: "A-lending, 2026-08-25" | 107 lines
 
 Referenced by:
 - test/user-stories/journeys/A-lending/reports/2026-09-21-recovery.md:11 (link) — The [original report](2026-08-25.md) and journey definition are now under
-- test/user-stories/journeys/README.md:184 (link) — served. The recovered [lending report](A-lending/reports/2026-08-25.md) observed
+- test/user-stories/journeys/README.md:182 (link) — served. The recovered [lending report](A-lending/reports/2026-08-25.md) observed
 - ../dev/journeys/reports/sweep-issues.md:102 (mention) — | `2026-08-23-auth-preflight-blocks-new-chats-when-claude-not-on-path` | BUG | 08-23 | 08-29 | 6 | impl. | `ba64fc852` (
 - ../dev/journeys/reports/sweep-walks.md:25 (mention) — | **No self-judged success.** "They do not judge their own success. `collect.ts` reads the box to see what actually land
 
@@ -14506,9 +14518,9 @@ Title: "A-lending, 2026-10-09" | 204 lines
 
 Referenced by:
 - ../issues/bugs/2026-08-25-chats-bind-to-a-landmark-once-and-never-move.md:70 (link) — Seen again in two walks, now through the go-to line. [A](../../beebox/test/user-stories/journeys/A-lending/reports/2026-
-- ../issues/bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md:80 (link) — Seen again in [D](../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09.md) (H1) and [A](../../be
 - ../issues/bugs/2026-09-21-agent-promises-unconfigured-calendar-delivery.md:52 (link) — Seen again in three walks, in two forms. [A](../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-09.md) (R
 - ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:39 (link) — Present in every walk of the round: `userEmail` in the box agent's session context in all of [A](../../beebox/test/user-
+- ../issues/closed/bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md:83 (link) — Seen again in [D](../../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09.md) (H1) and [A](../..
 - ../issues/closed/bugs/2026-09-21-trick-auto-commit-whole-tree-race-and-secrets.md:85 (link) — Seen in [A](../../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-09.md) (R1). The agent tested its own r
 - ../issues/closed/bugs/2026-10-08-browse-and-plate-counts-do-not-name-what-they-count.md:55 (link) — Seen again in two walks. [C](../../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-09.md) (row 45):
 - ../issues/closed/bugs/2026-10-08-chat-activity-row-speaks-in-commands-and-files.md:64 (link) — Seen again in five walks, all with the activity row showing "used a tool, ran a command" or a Bash description. [A](../.
@@ -14555,7 +14567,7 @@ References:
 - → ../issues/closed/bugs/2026-10-09-reloaded-new-chat-labelled-conversation.md (link)
 - → ../issues/closed/bugs/2026-10-08-template-sync-commit-precedes-agent-skill-mirrors.md (link)
 - → ../issues/closed/bugs/2026-10-08-client-max-update-depth-after-chat-turns.md (link)
-- → ../issues/bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md (link)
+- → ../issues/closed/bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md (link)
 - → ../issues/closed/bugs/2026-10-09-agent-time-miscounts-journey-turns.md (link)
 - → ../issues/closed/bugs/2026-10-08-place-pill-repeats-box-name-at-root.md (link)
 - → ../issues/closed/bugs/2026-10-08-sidecar-tab-accessible-names-are-paths.md (link)
@@ -14808,7 +14820,7 @@ References:
 - → ../issues/closed/bugs/2026-10-09-image-lightbox-has-no-dialog-role.md (link)
 - → ../issues/closed/bugs/2026-10-09-root-onboarding-openers-outlive-the-purpose.md (link)
 - → ../issues/closed/bugs/2026-10-09-agent-time-miscounts-journey-turns.md (link)
-- → ../issues/bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md (link)
+- → ../issues/closed/bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md (link)
 - → test/user-stories/journeys/B-inventory/reports/2026-10-08-2.md (link)
 - → ../issues/closed/bugs/2026-10-08-place-pill-repeats-box-name-at-root.md (link)
 - → ../issues/closed/bugs/2026-10-08-unreadable-picked-file-reported-as-format-or-network-fault.md (link)
@@ -14867,7 +14879,7 @@ Title: "C-reconnecting, 2026-10-08" | 209 lines
 Referenced by:
 - ../issues/bugs/2026-08-08-chat-composer-attach-ux.md:121 (link) — Walker reaction, not a recurrence. [B-inventory](../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-08.
 - ../issues/bugs/2026-09-21-agent-promises-unconfigured-calendar-delivery.md:48 (link) — Seen in two walks. [C-reconnecting](../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-08.md) (rows
-- ../issues/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md:38 (link) — Still present. [C-reconnecting](../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-08.md) (row 44) a
+- ../issues/closed/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md:41 (link) — Still present. [C-reconnecting](../../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-08.md) (row 44
 - ../issues/closed/bugs/2026-09-21-fresh-chat-reservation-suppresses-openers.md:45 (link) — Still present in every 2026-10-08 walk: [A](../../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-08.md)
 - ../issues/closed/bugs/2026-10-08-box-chat-agent-inherits-host-claude-account-connectors.md:91 (link) — More sessions loaded the connectors. [B2](../../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-08-2.md
 - ../issues/closed/bugs/2026-10-08-browse-ref-click-checks-only-geometry.md:51 (link) — Report: [C](../../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-08.md) (row 37).
@@ -14903,7 +14915,7 @@ References:
 - → ../issues/closed/bugs/2026-10-08-browse-ref-click-checks-only-geometry.md (link)
 - → test/user-stories/journeys/after-action.md (mention)
 - → ../issues/bugs/2026-09-21-agent-promises-unconfigured-calendar-delivery.md (mention)
-- → ../issues/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md (mention)
+- → ../issues/closed/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md (mention)
 - → ../issues/features/2026-09-25-notifications-and-proactive-design.md (mention)
 - → ../issues/decisions/2026-09-08-sidecar-preview-replacement-policy.md (mention)
 - → ../issues/features/2026-08-23-card-chrome-controls-have-no-bbx-ids.md (mention)
@@ -14969,7 +14981,7 @@ References:
 - → ../issues/closed/bugs/2026-10-08-plate-by-date-tab-groups-by-state.md (mention)
 - → ../issues/closed/bugs/2026-10-08-browse-ref-click-checks-only-geometry.md (mention)
 - → ../issues/closed/bugs/2026-10-08-todo-checkbox-name-is-its-status.md (mention)
-- → ../issues/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md (mention)
+- → ../issues/closed/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md (mention)
 
 #### test/user-stories/journeys/C-reconnecting/reports/2026-10-22.md
 
@@ -15025,7 +15037,7 @@ Title: "F-newcomer, 2026-09-21" | 226 lines
 
 Referenced by:
 - ../issues/bugs/2026-09-21-agent-promises-unconfigured-calendar-delivery.md:17 (link) — Screenshots 20 and 21 in the [journey F report](../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-09-21.md
-- ../issues/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md:34 (link) — Evidence: [journey F report](../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-09-21.md).
+- ../issues/closed/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md:37 (link) — Evidence: [journey F report](../../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-09-21.md).
 - ../issues/closed/bugs/2026-09-21-document-metadata-displaces-the-reading-view.md:51 (link) — Evidence: [journey F report](../../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-09-21.md).
 - ../issues/closed/bugs/2026-09-21-fresh-chat-reservation-suppresses-openers.md:17 (link) — [journey F report](../../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-09-21.md)
 - ../issues/closed/bugs/2026-09-21-todo-copy-promises-unavailable-tick-controls.md:38 (link) — Evidence: [journey F report](../../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-09-21.md).
@@ -15041,7 +15053,7 @@ Referenced by:
 - test/user-stories/journeys/F-newcomer/reports/2026-10-09.md:181 (link) — Against [2026-10-08](2026-10-08.md).
 - ../issues/bugs/2026-09-04-chat-scroll-still-bad-after-rewrite.md:104 (link) — Related observation, desktop. [B-inventory](../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-08.md) (
 - ../issues/bugs/2026-09-21-agent-promises-unconfigured-calendar-delivery.md:48 (link) — Seen in two walks. [C-reconnecting](../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-08.md) (rows
-- ../issues/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md:38 (link) — Still present. [C-reconnecting](../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-08.md) (row 44) a
+- ../issues/closed/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md:41 (link) — Still present. [C-reconnecting](../../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-08.md) (row 44
 - ../issues/closed/bugs/2026-09-21-fresh-chat-reservation-suppresses-openers.md:45 (link) — Still present in every 2026-10-08 walk: [A](../../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-08.md)
 - ../issues/closed/bugs/2026-10-08-admin-overview-secrets-id-collides.md:27 (link) — Report: [F](../../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-08.md) (R2).
 - ../issues/closed/bugs/2026-10-08-box-chat-agent-inherits-host-claude-account-connectors.md:91 (link) — More sessions loaded the connectors. [B2](../../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-08-2.md
@@ -15078,7 +15090,7 @@ References:
 - → ../issues/closed/bugs/2026-10-08-client-max-update-depth-after-chat-turns.md (link)
 - → ../issues/closed/bugs/2026-10-08-admin-overview-secrets-id-collides.md (link)
 - → ../issues/bugs/2026-09-21-agent-promises-unconfigured-calendar-delivery.md (mention)
-- → ../issues/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md (mention)
+- → ../issues/closed/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md (mention)
 - → ../issues/features/2026-09-25-notifications-and-proactive-design.md (mention)
 - → ../issues/decisions/2026-09-08-sidecar-preview-replacement-policy.md (mention)
 - → ../issues/closed/bugs/2026-08-29-new-tab-not-scrolled-into-view.md (mention)
@@ -15095,9 +15107,9 @@ Title: "F-newcomer, 2026-10-09" | 260 lines
 Referenced by:
 - test/user-stories/journeys/F-newcomer/reports/2026-10-22.md:142 (link) — Against [2026-10-09](2026-10-09.md).
 - ../issues/bugs/2026-09-21-agent-promises-unconfigured-calendar-delivery.md:52 (link) — Seen again in three walks, in two forms. [A](../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-09.md) (R
-- ../issues/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md:42 (link) — Seen again in [F](../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-09.md) (row 44, shot 15): the Googl
 - ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:39 (link) — Present in every walk of the round: `userEmail` in the box agent's session context in all of [A](../../beebox/test/user-
 - ../issues/bugs/2026-10-09-browse-key-is-not-a-signed-in-owner.md:30 (link) — Report: [F](../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-09.md) (rows 42, 55, 81; harness note H3)
+- ../issues/closed/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md:45 (link) — Seen again in [F](../../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-09.md) (row 44, shot 15): the Go
 - ../issues/closed/bugs/2026-10-08-agent-writes-the-user-on-boxholder-pages.md:58 (link) — Seen again in three walks. [B](../../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-09.md) (R5): the i
 - ../issues/closed/bugs/2026-10-08-browse-and-plate-counts-do-not-name-what-they-count.md:55 (link) — Seen again in two walks. [C](../../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-09.md) (row 45):
 - ../issues/closed/bugs/2026-10-08-chat-activity-row-speaks-in-commands-and-files.md:64 (link) — Seen again in five walks, all with the activity row showing "used a tool, ran a command" or a Bash description. [A](../.
@@ -15153,7 +15165,7 @@ References:
 - → ../issues/decisions/2026-09-08-sidecar-preview-replacement-policy.md (mention)
 - → ../issues/closed/bugs/2026-10-08-chat-agent-narrates-implementation-steps.md (mention)
 - → ../issues/closed/bugs/2026-10-08-sidecar-tab-strip-runs-under-pane-controls.md (mention)
-- → ../issues/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md (mention)
+- → ../issues/closed/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md (mention)
 - → ../issues/closed/bugs/2026-10-08-plate-by-date-tab-groups-by-state.md (mention)
 - → ../issues/features/2026-09-27-ack-badge-design-review.md (mention)
 - → ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md (mention)
@@ -15168,9 +15180,9 @@ Title: "F-newcomer, 2026-10-22" | 204 lines
 
 Referenced by:
 - ../issues/bugs/2026-09-21-agent-promises-unconfigured-calendar-delivery.md:60 (link) — - [F-newcomer](../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-22.md) (row 19), a deferred form: the
-- ../issues/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md:46 (link) — Still present in [F-newcomer](../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-22.md) (row 27). Settin
 - ../issues/bugs/2026-10-08-box-agent-context-carries-host-login-email.md:43 (link) — Still present in six of seven walks: `userEmail` is in `session_context` of the box chat and of the chat-title session i
 - ../issues/bugs/2026-10-09-browse-key-is-not-a-signed-in-owner.md:34 (link) — - [F-newcomer](../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-22.md) (row 34, H5): `/auth/me` return
+- ../issues/closed/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md:49 (link) — Still present in [F-newcomer](../../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-22.md) (row 27). Set
 - ../issues/closed/bugs/2026-10-22-browse-calls-a-tab-in-a-scrolled-strip-covered.md:18 (link) — Report: [F-newcomer](../../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-22.md) (row 47, H4).
 - ../issues/closed/bugs/2026-10-22-dated-strip-card-name-wraps-under-next-item.md:15 (link) — Report: [F-newcomer](../../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-22.md) (R2).
 - ../issues/closed/bugs/2026-10-22-place-pill-keeps-old-landmark-label-until-reload.md:15 (link) — Report: [F-newcomer](../../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-22.md) (R1).
@@ -15190,7 +15202,7 @@ References:
 - → ../issues/bugs/2026-09-21-agent-promises-unconfigured-calendar-delivery.md (link)
 - → ../issues/features/2026-09-25-notifications-and-proactive-design.md (link)
 - → ../issues/closed/bugs/2026-10-22-settings-scan-uploader-shows-repo-build-commands.md (link)
-- → ../issues/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md (link)
+- → ../issues/closed/bugs/2026-09-21-calendar-setup-surfaces-raw-host-and-box-config.md (link)
 - → ../issues/closed/docs-and-chores/2026-10-22-box-docs-name-create-qr-for-the-show-qr-code-button.md (link)
 - → docs/box/todos.md (mention)
 - → ../issues/decisions/2026-09-08-sidecar-preview-replacement-policy.md (link)

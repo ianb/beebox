@@ -47,3 +47,15 @@ Re-reviewed 2026-10-30: Production now runs each box as its own user with a setu
 ## Note 2026-12-26
 
 Still true on the development machine: all 54 box transcripts written since 2026-12-18 contain the line. To settle production, search one recent transcript under `/var/lib/beebox/<slug>/.claude/projects/` for "email address is". If it is absent, this issue covers development machines only.
+
+## Note 2026-12-26, second pass
+
+No contained fix was found. Agent SDK 0.3.358 has no option or setting that drops the
+line. The request to Anthropic is
+[claude-code issue 81138](https://github.com/anthropics/claude-code/issues/81138), which
+is open. The CLI writes the line only when its login has an account record with an
+address, so a session on an API key has none. Reports there say that one agent sent the
+address to a web service, and another used it in a commit.
+
+To do when that issue closes, or when the SDK gains an option: set it in
+`boxSessionSettings`. The production check in the note above is still open.

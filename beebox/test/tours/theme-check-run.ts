@@ -98,6 +98,30 @@ export function retryJobs(last: LastRun, available: readonly ThemeJob[]): { jobs
   return { jobs: [...selected.values()], completeCoverage: allScreens.every((job) => selected.has(jobKey(job))) };
 }
 
+/** Where the studio is scrolled, its last scroll position, and the distance between audits. */
+export interface ScrollExtent { top: number; last: number; step: number }
+
+/**
+ * Call `measure` at each scroll position from the top to the real bottom. The
+ * browser clamps a request past the bottom, and a figure or image that loads
+ * late then moves the bottom down, so the end is judged by where the page is.
+ */
+export async function scrollToBottom({ read, measure }: { read: () => Promise<ScrollExtent>; measure: (top: number) => Promise<void> }): Promise<void> {
+  let extent = await read();
+  let reached = -1;
+  for (let top = 0; ;) {
+    await measure(top);
+    // Each read is a browser call; none is needed short of the last known bottom.
+    if (top < extent.last) { top += extent.step; continue; }
+    extent = await read();
+    // scrollTop is fractional and the extent is rounded.
+    if (extent.last - extent.top <= 1) return;
+    if (extent.top <= reached) throw new ThemeCheckError(`the studio stays at scroll position ${String(extent.top)} of ${String(extent.last)}`);
+    reached = extent.top;
+    top = extent.top + extent.step;
+  }
+}
+
 /** Detect edits even when Vite swaps CSS without reloading the document. */
 export async function sourceFingerprint(): Promise<string> {
   const roots = [

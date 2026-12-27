@@ -23,7 +23,7 @@ const fakeTurn = { sessionId: "s", output: "done", resultText: "done", durationM
 
 // ## The session options become Codex settings
 void test("The session options become Codex settings", async (t) => {
-  const base = { cwd: "/box", systemPrompt: "", analytics: false };
+  const base = { cwd: "/box", systemPrompt: "", analytics: false, connectedApps: false };
   t.check(codexSdkThreadOptions({ ...base, readOnly: true }), {
     workingDirectory: "/box",
     sandboxMode: "read-only",
@@ -40,6 +40,7 @@ void test("The session options become Codex settings", async (t) => {
     analytics: {
       enabled: false,
     },
+    features: { apps: false },
     project_doc_max_bytes: 0,
     feedback: {
       enabled: false,
@@ -51,6 +52,7 @@ void test("The session options become Codex settings", async (t) => {
     analytics: {
       enabled: false,
     },
+    features: { apps: false },
     feedback: {
       enabled: false,
     },

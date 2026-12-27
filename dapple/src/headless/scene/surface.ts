@@ -301,7 +301,7 @@ export class SceneSurface implements TickSurface {
       const site = this.#recorder.markSite(p.node);
       if (site === undefined) return [];
       if (site.symbol === undefined && this.#offCanvas(markBox(p.node.geom, site.matrix), p.alpha)) return [];
-      return [{ call: p.node.call, alpha: p.alpha, bristle: p.node.style.brush?.brush.kind === "bristle", symbol: site.symbol, get line() { return site.line.line; }, get center() { return markCenter(p.node.geom, site.matrix); } }];
+      return [{ call: p.node.call, alpha: p.alpha, clipped: p.clipped, bristle: p.node.style.brush?.brush.kind === "bristle", symbol: site.symbol, get line() { return site.line.line; }, get center() { return markCenter(p.node.geom, site.matrix); } }];
     });
     for (const message of faintWarnings(marks, this.#faint)) this.#o.host.recordLog({ level: "warn", message });
   }

@@ -1,6 +1,7 @@
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { getTitle, getUrl, screenshot as runScreenshot } from "agent-browser-typed";
+import { holdDisplayOn } from "../../bin/lib/display-wake.ts";
 import { CAPTURE_TIMEOUT_MS, noAnswer } from "./stuck.ts";
 import type { WorktreeContext } from "./worktree.ts";
 
@@ -35,11 +36,14 @@ export async function runEnhancedScreenshot(invocation: ScreenshotInvocation, ct
   await mkdir(dirOf(imagePath), { recursive: true });
   const optsForCall = invocation.full ? { path: imagePath, full: true } : { path: imagePath };
   const optsFinal = invocation.annotate ? { ...optsForCall, annotate: true } : optsForCall;
+  const releaseDisplay = holdDisplayOn();
   try {
     await runScreenshot(optsFinal, { timeoutMs: CAPTURE_TIMEOUT_MS });
   } catch (e) {
     if (noAnswer(e)) throw new CaptureNoAnswerError(e);
     throw e;
+  } finally {
+    releaseDisplay();
   }
   const [url, title] = await Promise.all([getUrl(), getTitle()]);
   const sidecar: ScreenshotSidecar = {

@@ -12,11 +12,13 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { ProfileMenu } from "../../../src/components/AppNav/nav.js";
+import { PointSelectionButton, PointSelectionMenuItem } from "../../../src/components/AppNav/PointSelection.js";
+import { PointSelectionProvider } from "../../../src/components/point-selection-context.js";
 
 globalThis.React = React;
 
 void test("The Web browser row follows Admin and opens /<box>/browser/ in a new tab", async (t) => {
-  const menu = React.createElement(ProfileMenu, { user: null, boxSlug: "test1", onToggleDebugLog: () => {}, onToggleSourceView: () => {} });
+  const menu = React.createElement(ProfileMenu, { user: null, boxSlug: "test1", standalone: false, onToggleDebugLog: () => {}, onToggleSourceView: () => {} });
   const root = createRootRoute({ staticData: { title: null }, component: () => menu });
   const router = createRouter({ routeTree: root, history: createMemoryHistory({ initialEntries: ["/test1/chat"] }) });
   await router.load();
@@ -37,3 +39,31 @@ void test("The Web browser row follows Admin and opens /<box>/browser/ in a new 
   );
 });
 
+// ## Select content on a phone
+//
+// The app bar has no room for the button there, so the way in is a menu row.
+// The bar's button then shows as the way out.
+void test("Select content is a menu row on a narrow window only, and starts the mode", async (t) => {
+  const realMatchMedia = window.matchMedia;
+  t.teardown(() => { window.matchMedia = realMatchMedia; });
+  const show = (wide: boolean) => {
+    window.matchMedia = (query) => Object.assign(new EventTarget(), {
+      matches: wide, media: query, onchange: null, addListener: () => {}, removeListener: () => {},
+    });
+    return mount(React.createElement(PointSelectionProvider, null,
+      React.createElement(PointSelectionButton, { standalone: false }),
+      React.createElement(PointSelectionMenuItem, { standalone: false })));
+  };
+  const labels = (container: HTMLElement) => [...container.querySelectorAll("button")].map((b) => b.getAttribute("aria-label") ?? b.textContent);
+
+  const desktop = await show(true);
+  t.check(labels(desktop.container), ["Select content"]);
+  await desktop.unmount();
+
+  const phone = await show(false);
+  t.teardown(() => phone.unmount());
+  t.check(phone.container.querySelector("#bbx-point-select")?.classList.contains("hidden"), true);
+  await phone.act(() => { byId(phone.container, "bbx-profile-menu-point-select").click(); });
+  t.check(labels(phone.container), ["Done selecting"]);
+  t.check(phone.container.querySelector("#bbx-point-select")?.classList.contains("hidden"), false);
+});

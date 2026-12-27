@@ -109,7 +109,7 @@ export class HarnessStore {
 }
 
 /** Finalize changes that replace keyed nodes or move a pending bubble. */
-export function changeTail(prev: HarnessContent, operation: "remove" | "remove-and-rekey" | "swap"): HarnessContent {
+export function changeTail(prev: HarnessContent, operation: "remove" | "remove-and-rekey" | "rekey-user" | "swap"): HarnessContent {
   const messages = prev.messages.slice();
   const last = messages.pop();
   switch (operation) {
@@ -118,6 +118,13 @@ export function changeTail(prev: HarnessContent, operation: "remove" | "remove-a
     case "swap":
       if (last) messages.splice(-1, 0, last);
       break;
+    case "rekey-user": {
+      if (last) messages.push(last);
+      const at = messages.findLastIndex((message) => message.role === "user");
+      const user = messages[at];
+      if (user) messages[at] = { ...user, id: prev.nextId };
+      break;
+    }
     case "remove-and-rekey": {
       const user = messages.at(-1);
       if (user) messages[messages.length - 1] = { ...user, id: prev.nextId };

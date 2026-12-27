@@ -902,6 +902,13 @@ queue_remote stdin install -o root -g root -m 0755 /dev/stdin /usr/local/sbin/bb
 # scheduler-pass` (docs/plans/per-box-units.md, Track C), installed the same way.
 queue_remote stdin install -o root -g root -m 0755 /dev/stdin /usr/local/sbin/bbx-box-run \
   < "$CHECKOUT/beebox/deploy/server-bin/bbx-box-run"
+# Ubuntu's daily upgrade restarts running services, so it runs at 03:20 in the
+# boxes' timezone. A failure leaves the old time, which is no reason to fail the
+# deploy. A clean environment: it runs commands as box users, who must not see
+# this script's secrets, and this script's PATH lacks /usr/sbin (runuser).
+queue_remote stdin install -o root -g root -m 0755 /dev/stdin /usr/local/sbin/bbx-upgrade-time \
+  < "$CHECKOUT/beebox/deploy/server-bin/bbx-upgrade-time"
+queue_remote command bash -c 'env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/local/sbin/bbx-upgrade-time || echo "Warning: could not set the time of the automatic upgrade (bbx-upgrade-time)" >&2'
 queue_remote stdin bash -s <<'SUDOERS'
   set -euo pipefail
   tmp=$(mktemp)
@@ -1121,19 +1128,30 @@ TOOLCHECK
 
     # (2) Canary: actively cold-start one box and confirm it answers its own
     # /healthz 200 (the route fetches the box's healthz server-side). Require
-    # BOTH HTTP 200 and body status:"ok".
-    ccode=$($CURL -o /tmp/canary.out -w '%{http_code}' \
-      -H "Authorization: Bearer $KEY" \
-      http://localhost:3210/healthz/canary 2>/dev/null || echo "000")
+    # BOTH HTTP 200 and body status:"ok". A refused or dropped connection is
+    # asked again for up to 30 s, as in the maintenance controller's
+    # verifyHubBox: the server's daily package upgrade can restart the hub for
+    # a few seconds here (the deploy of 2026-12-25). Any whole answer is final,
+    # and so is a timeout (curl exit 28). An answer cut short can still carry
+    # code 200 and a readable body, so a pass also needs curl to succeed.
+    canary_deadline=$((SECONDS + 30))
+    while true; do
+      curl_rc=0
+      ccode=$($CURL -o /tmp/canary.out -w '%{http_code}' \
+        -H "Authorization: Bearer $KEY" \
+        http://localhost:3210/healthz/canary 2>/dev/null) || curl_rc=$?
+      if [ "$curl_rc" -eq 0 ] || [ "$curl_rc" -eq 28 ] || (( SECONDS >= canary_deadline )); then break; fi
+      sleep 1
+    done
     cstatus=$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync("/tmp/canary.out","utf8")).status)' 2>/dev/null || echo "unparseable")
     # A host with no box yet (freshly provisioned; add-box.sh adds the first)
     # has nothing to cold-start: the hub says so, and only then is that a pass.
-    if [ "$cstatus" = "no-boxes" ] && ! ls -d /var/lib/beebox/*/box/ >/dev/null 2>&1; then
+    if [ "$curl_rc" -eq 0 ] && [ "$cstatus" = "no-boxes" ] && ! ls -d /var/lib/beebox/*/box/ >/dev/null 2>&1; then
       echo "  Box canary skipped: no box on this host yet"
       cstatus=ok; ccode=200
     fi
-    if [ "$ccode" != "200" ] || [ "$cstatus" != "ok" ]; then
-      echo "  Box canary FAILED (code: $ccode, status: $cstatus) — a box could not start and serve:"
+    if [ "$curl_rc" -ne 0 ] || [ "$ccode" != "200" ] || [ "$cstatus" != "ok" ]; then
+      echo "  Box canary FAILED (curl exit: $curl_rc, code: $ccode, status: $cstatus) — a box could not start and serve:"
       [ -f /tmp/canary.out ] && cat /tmp/canary.out
       # The canary body names the slug but not why (launch() records the error
       # on the box, not on the returned failure). Re-fetch /healthz — it now

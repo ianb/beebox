@@ -88,6 +88,13 @@ export class Sampler {
     this.anchor = null;
   }
 
+  /** Run a scenario's setup step: movement during it is not the controller's. */
+  async duringSetup(step: () => Promise<void>): Promise<void> {
+    this.markIntent(Infinity);
+    await step();
+    this.intentUntil = -Infinity;
+  }
+
   observeReadingPosition(): void {
     this.intentUntil = -Infinity;
     const el = this.ctx.scroller();

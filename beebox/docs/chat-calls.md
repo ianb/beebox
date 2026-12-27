@@ -33,7 +33,7 @@ caller's own `peerId`, and the server accepts it only when that peer is on
 that call and belongs to `ctx.user`. The client also calls `leave`
 explicitly, because tRPC drops a subscription stop that arrives before the
 subscription registers
-(`issues/bugs/2026-11-12-trpc-ws-drops-early-subscription-stop.md`).
+(`issues/closed/bugs/2026-11-12-trpc-ws-drops-early-subscription-stop.md`).
 
 ## Media
 

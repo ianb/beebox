@@ -194,3 +194,24 @@ the round trip returns to the same `scrollTop`. Window resizes keep both. Harnes
 
 Desktop only. The device half above (iOS keyboard, `visualViewport`,
 rubber-band, momentum) is untouched, so this issue stays open for it.
+
+## 2026-12-26: a card over the chat lost the reader's place; fixed
+
+Checked in a real browser at 1280×800 and 390×844 on a 60-turn chat. These
+reported cases are correct now, at the bottom and partway up: opening and
+closing cards beside the chat, resizing the window, growing the composer, and
+the button to the bottom.
+
+One case still failed. A card that takes the whole screen hides the chat. On a
+phone every open card does this. On a laptop the focused card does. A reader
+partway up who opened a card and came back landed at the bottom of the chat. A
+hidden chat measures as zero, and the controller read that as "at the bottom".
+
+Fixed: the controller now keeps the place it had before the chat was hidden and
+returns to it. A message sent while a card covers the chat is at the top when the
+chat shows again. Three `card-over-chat-*` harness scenarios cover this, and all
+37 scenarios pass at both sizes. The `pane-*` scenarios had started to fail
+because the harness counted its own setup as movement; that is fixed too.
+
+Still open, and only a real phone can show it: touch momentum, rubber-band, and
+the iPhone keyboard opening and closing in the web view.

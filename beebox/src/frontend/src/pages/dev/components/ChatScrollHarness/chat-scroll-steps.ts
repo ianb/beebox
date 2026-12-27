@@ -16,7 +16,7 @@ export type Step =
    *  spacer remains to protect the reading position. */
   | { k: "finalize"; shrinkBy: number }
   /** Completion removes, replaces, or reorders the final items. */
-  | { k: "changeTail"; operation: "remove" | "remove-and-rekey" | "swap" }
+  | { k: "changeTail"; operation: "remove" | "remove-and-rekey" | "rekey-user" | "swap" }
   /** Load `count` older messages above (captureForPrepend runs first). */
   | { k: "prepend"; count: number }
   /** Set the below-list chrome height — clientHeight moves, content doesn't. */
@@ -25,6 +25,9 @@ export type Step =
   | { k: "wrapWidth"; px: number }
   /** Resize that wrapping transcript as a pane is shown or hidden. */
   | { k: "resizeWidth"; px: number }
+  /** A card takes the whole screen, so the transcript is `display: none`; then it is shown again. */
+  | { k: "hide" }
+  | { k: "show" }
   /** An existing message grows in place (an image finishing decode). */
   | { k: "imageDecode"; msgIndex: number; px: number }
   /** Mount a real lazy img without a source. Its intrinsic size is unknown. */

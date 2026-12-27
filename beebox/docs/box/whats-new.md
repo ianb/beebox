@@ -5,6 +5,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-12-26 **Changed**: On a phone, Select content is now in the menu behind your profile button. The top bar shows more of the name of the place you are in.
 - 2026-12-26 **Changed**: In a recipe's Table, tick off single ingredients. Steps that simply follow one another now read down one column, and amounts mention packages, like 1 stick of butter.
 - 2026-12-26 **New**: In a web browser, you can start talking by saying a phrase such as "hey friday". It is off until you pick one in the voice settings, on each device.
 - 2026-12-26 **New**: On a wall or kitchen touch screen, you can stop the message box from opening the on-screen keyboard by itself. Ask the agent how.

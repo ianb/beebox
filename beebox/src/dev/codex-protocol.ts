@@ -146,7 +146,7 @@ import type { PermissionsRequestApprovalResponse } from ${generated("v2/Permissi
 import { APPROVAL_ANSWERS, threadResumeParams, threadStartParams, turnInterruptParams, turnStartParams, type AppServerUserInput } from ${JSON.stringify(requests)};
 import { initializeParams } from ${JSON.stringify(transport)};
 
-const thread = threadStartParams({ cwd: "/box", model: "m", systemPrompt: "p", analytics: false });
+const thread = threadStartParams({ cwd: "/box", model: "m", systemPrompt: "p", analytics: false, connectedApps: false });
 const input: AppServerUserInput[] = [{ type: "text", text: "t", text_elements: [] }, { type: "localImage", path: "/i.png" }];
 export const checked: [
   InitializeParams, ThreadStartParams, ThreadResumeParams, TurnStartParams, TurnInterruptParams,

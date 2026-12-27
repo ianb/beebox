@@ -39,7 +39,7 @@ import {
   stopAllChildren,
   stopWorktree,
 } from "./worktree-teardown.js";
-import { touch } from "./idle-stop.js";
+import { recentlyIdleStopped, touch } from "./idle-stop.js";
 
 /**
  * Bind a server to loopback only. The router has unauthenticated control
@@ -65,6 +65,12 @@ export interface RouterCore {
   /** Record activity + (re)arm the idle timer on a ready handle (no-op else). */
   touch(handle: WorktreeHandle): void;
   getHandle(name: string): WorktreeHandle | undefined;
+  /** Is `name` still cold from an idle stop moments before `at`, a request's
+   *  arrival? A page's automatic answer to the stop (Vite's restart ping) must
+   *  not undo it. */
+  recentlyIdleStopped(name: string, at: number): boolean;
+  /** The core's clock, in epoch milliseconds. */
+  now(): number;
   /** Snapshot of the map for status/index/tab-title/shutdown iteration. */
   entries(): [string, WorktreeHandle][];
   /** Drop a `failed` record so the next ensureRunning retries; returns whether
@@ -151,6 +157,7 @@ export function createRouterCore(effects: RouterEffects, config: RouterCoreConfi
     config,
     worktrees: new Map<string, WorktreeHandle>(),
     retryAttempts: new Map<string, number>(),
+    idleStoppedAt: new Map<string, number>(),
     log: config.log,
   };
   const { worktrees } = state;
@@ -159,6 +166,8 @@ export function createRouterCore(effects: RouterEffects, config: RouterCoreConfi
     stopWorktree: (name) => stopWorktree(state, name),
     touch: (handle) => touch(state, handle),
     getHandle: (name) => worktrees.get(name),
+    recentlyIdleStopped: (name, at) => recentlyIdleStopped(state, { name, at }),
+    now: () => state.effects.now(),
     entries: () => [...worktrees.entries()],
     clearFailed: (name) => clearFailed(state, name),
     stopAllChildren: () => stopAllChildren(state),

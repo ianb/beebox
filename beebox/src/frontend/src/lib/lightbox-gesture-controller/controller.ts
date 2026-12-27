@@ -12,7 +12,7 @@
  * anchor is directly usable as a transform anchor.
  */
 
-import { isAtFit, SWIPE_GUTTER_PX, type Point } from "../lightbox-gesture-math.js";
+import { isAtFit, type Point } from "../lightbox-gesture-math.js";
 import {
   initialGestureState,
   reduceGesture,
@@ -22,13 +22,15 @@ import {
 } from "./lightbox-gesture-reducer.js";
 import { LightboxPointerTracker } from "./lightbox-pointer-tracker.js";
 import { LightboxRenderTarget, type LightboxElements } from "./lightbox-render-target.js";
+import { LightboxSwipeFlight } from "./lightbox-swipe-flight.js";
 import { computePan, computePinch, type PanBase, type PinchBase } from "./lightbox-transform.js";
 
 export class LightboxGestureController {
   private readonly els: LightboxElements;
   private readonly render: LightboxRenderTarget;
   private readonly onClose: () => void;
-  private readonly onNavigate: (step: -1 | 1) => void;
+  /** A committed swipe whose image has not changed yet. */
+  private readonly flight: LightboxSwipeFlight;
   private readonly canSwipe: () => boolean;
 
   private gesture: GestureState = initialGestureState;
@@ -39,9 +41,6 @@ export class LightboxGestureController {
   private dismissPointerStartY = 0;
   private swipeBaseX = 0;
   private swipePointerStartX = 0;
-  /** A committed swipe is parked off-screen awaiting the index change that
-   *  {@link reset} will follow. See {@link settleStrayOffsets}. */
-  private navigating = false;
   private resizeObserver: ResizeObserver | null = null;
 
   constructor({
@@ -59,7 +58,7 @@ export class LightboxGestureController {
     this.render = new LightboxRenderTarget(elements);
     this.pointers = new LightboxPointerTracker(elements.wrapper);
     this.onClose = onClose;
-    this.onNavigate = onNavigate;
+    this.flight = new LightboxSwipeFlight(this.render, onNavigate);
     this.canSwipe = canSwipe;
   }
 
@@ -74,6 +73,7 @@ export class LightboxGestureController {
     wrapper.addEventListener("pointerup", this.onPointerUp);
     wrapper.addEventListener("pointercancel", this.onPointerCancel);
     wrapper.addEventListener("lostpointercapture", this.onPointerCancel);
+    root.addEventListener("pointerdown", this.onPointerDownCapture, { capture: true });
     root.addEventListener("click", this.onClickCapture, { capture: true });
     this.render.measure();
     return () => this.detach();
@@ -90,6 +90,7 @@ export class LightboxGestureController {
     wrapper.removeEventListener("pointerup", this.onPointerUp);
     wrapper.removeEventListener("pointercancel", this.onPointerCancel);
     wrapper.removeEventListener("lostpointercapture", this.onPointerCancel);
+    root.removeEventListener("pointerdown", this.onPointerDownCapture, { capture: true });
     root.removeEventListener("click", this.onClickCapture, { capture: true });
   }
 
@@ -99,7 +100,7 @@ export class LightboxGestureController {
     this.gesture = initialGestureState;
     this.panBase = null;
     this.pinchBase = null;
-    this.navigating = false;
+    this.flight.reset();
     this.render.reset();
   }
 
@@ -119,18 +120,15 @@ export class LightboxGestureController {
    * promoted out) would otherwise leave the figure stuck part-way off —
    * faded for a dismiss, or slid off-screen for a swipe.
    *
-   * A COMMITTED swipe is the deliberate exception: it ends parked a full
-   * viewport off-screen on purpose, waiting for the index change to swap the
-   * image under it. Without the `navigating` guard this fires the instant the
-   * commit spring reports done, springing the OLD image back to center — a
-   * visible bounce-back of the image you just swiped away. `reset()` clears
-   * the flag when the new image arrives.
+   * A COMMITTED swipe is the deliberate exception: it is in `flight` until its
+   * image has changed, and `reset()` has put the strip back in the same call.
+   * Springing it to center before that would bounce the OLD image back in.
    */
   private settleStrayOffsets(actions: GestureAction[]): void {
     const { mode } = this.gesture;
     if (mode !== "idle" && mode !== "panning" && mode !== "pinching") return;
     if (actions.some((a) => a.type === "close")) return;
-    if (this.navigating) return;
+    if (this.flight.active()) return;
     const springdone = () => this.dispatch({ type: "springdone" });
     if (this.render.getDismissY() !== 0 && !this.render.isDismissSettling()) {
       this.render.springDismiss({ velocity: 0, onDone: springdone });
@@ -201,25 +199,12 @@ export class LightboxGestureController {
           onDone: () => this.dispatch({ type: "springdone" }),
         });
         return;
-      case "commitSwipe": {
-        // Fly the figure out the way the finger went (step +1 = next = the
-        // image leaves to the LEFT) and only then change image: at that point
-        // the incoming peer already sits dead center, so the React swap that
-        // follows exchanges identical pixels rather than flashing. The travel
-        // is one viewport PLUS the strip gutter — the distance the peers are
-        // actually parked at; one viewport alone lands them a gutter off.
-        const { step } = action;
-        this.navigating = true;
-        this.render.springSwipe({
-          to: -step * (this.render.getViewportWidth() + SWIPE_GUTTER_PX),
+      case "commitSwipe":
+        this.flight.commit(action.step, {
           velocity: this.releaseVelocity().x,
-          onDone: () => {
-            this.onNavigate(step);
-            this.dispatch({ type: "springdone" });
-          },
+          onDone: () => this.dispatch({ type: "springdone" }),
         });
         return;
-      }
       case "settlePan":
         this.render.springSettle({
           velocity: this.releaseVelocity(),
@@ -282,6 +267,23 @@ export class LightboxGestureController {
 
   private onMeasure = (): void => this.render.measure();
 
+  /**
+   * A touch while a swipe is in flight. It is caught at the root because the
+   * image that is arriving takes no pointer events: the finger is on the
+   * backdrop, whose click would close the lightbox. A touch on a control
+   * finishes the swipe and leaves the touch to the control.
+   */
+  private onPointerDownCapture = (e: PointerEvent): void => {
+    if (!this.flight.active()) return;
+    const { wrapper, backdrop } = this.els;
+    this.flight.land();
+    if (e.target === backdrop) this.onPointerDown(e);
+    else if (!(e.target instanceof Node && wrapper.contains(e.target))) {
+      this.flight.touchEnded(); // no gesture follows, so none will end it
+      this.settleStrayOffsets([]);
+    }
+  };
+
   private onPointerDown = (e: PointerEvent): void => {
     // A grab during the double-tap CSS transition must take over from the
     // visual (interpolated) transform, not the already-set target.
@@ -292,12 +294,6 @@ export class LightboxGestureController {
       // mode is idle, and left alive it would fight the new gesture's writes
       // every frame. Cancelling freezes the current values for adoption.
       this.render.cancelSprings();
-      // Grabbing the strip mid-commit cancels that navigation: the spring that
-      // would have called onNavigate is now dead, so no index change (and thus
-      // no reset) is coming to clear the flag. Leaving it set would suppress
-      // the stray-offset invariant forever — release without moving and the
-      // figure stays parked off-screen with nothing to bring it back.
-      this.navigating = false;
       this.render.captureCenter();
     }
     const point = this.render.toCentered(e.clientX, e.clientY);
@@ -343,10 +339,11 @@ export class LightboxGestureController {
       time: e.timeStamp,
       velocity: this.pointers.velocityOf(e.pointerId),
       dismissOffset: this.render.getDismissY(),
-      swipeOffset: this.render.getSwipeX(),
+      swipeOffset: this.flight.travel(),
       viewportWidth: this.render.getViewportWidth(),
       viewportHeight: this.render.getViewportHeight(),
     });
+    this.flight.touchEnded();
     // Safety net alongside the reducer's releasePointer action: no pointerup
     // path may leave its pointer in the map.
     if (!(e.pointerId in this.gesture.pointers)) this.pointers.drop(e.pointerId);
@@ -355,6 +352,7 @@ export class LightboxGestureController {
   private onPointerCancel = (e: PointerEvent): void => {
     if (!this.pointers.has(e.pointerId)) return;
     this.dispatch({ type: "pointercancel", pointerId: e.pointerId, time: e.timeStamp });
+    this.flight.touchEnded();
     if (!(e.pointerId in this.gesture.pointers)) this.pointers.drop(e.pointerId);
   };
 
