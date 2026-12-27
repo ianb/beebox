@@ -47,7 +47,7 @@ export function ProgressLine({ items, hint, started, unsaved, onStartOver }: {
       <div className="flex items-baseline gap-3 mb-2 text-sm">
         {doneCount === 0 && waiting !== null ? waiting : (
           <p role="status" className="flex-1">
-            {doneCount === items.length
+            {doneCount > 0 && doneCount === items.length
               ? "All done."
               : <>{doneCount} of {items.length} done{next.length > 0 ? <> · Next: <FractionText text={next.join("; ")} /></> : null}</>}
           </p>

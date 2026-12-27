@@ -5961,6 +5961,8 @@ tests:
   # below are `knows_about` — the agent reads the recipe doc on
   # demand when asked about recipes.
   #
+  # Status (2026-12-26): rerun after ingredient checks and stacked steps; both pass (claude), and the agent reads `ingredients` too.
+  #
   # Status (2026-12-21): recipe-operations and recipe-cooking-progress added; both pass on first run (claude).
   #
   # Status (2026-10-10): rerun after the recipe plugin move; all 3 content-correct; should_read repointed to the box-generated doc.

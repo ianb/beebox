@@ -56,13 +56,13 @@ const PACKAGES: readonly Package[] = [
     // The can is 14 ounces by weight; verybestbaking.com (Carnation) gives 1 1/4 cups.
     name: "sweetened condensed milk",
     describing: words("of the full fat free low nonfat"),
-    never: /\b(?:homemade|evaporated)\b/,
+    never: /\bevaporated\b/,
     one: "can", many: "cans", grams: 14 * OUNCE, teaspoons: 1.25 * CUP, halves: false,
   },
 ];
 
-/** The text says how it is packaged already. */
-const PACKAGED = /\b(?:sticks?|packets?|packages?|envelopes?|blocks?|bricks?|cans?|tins?)\b/;
+/** The text says how it is packaged already, or that it never was. */
+const SETTLED = /\b(?:homemade|home-made|sticks?|packets?|packages?|envelopes?|blocks?|bricks?|cans?|tins?)\b/;
 
 function isNamed(entry: Package, text: string): boolean {
   if (entry.never.test(text) || entry.needs?.test(text) === false) return false;
@@ -75,7 +75,7 @@ function isNamed(entry: Package, text: string): boolean {
 /** An ingredient's amount at `scale` as packages, "1 1/2 sticks"; null when it is no known package or an awkward part of one. */
 export function packageEquivalent({ name, amount, unit, scale }: { name: string; amount: string; unit: string; scale: number }): string | null {
   const text = name.toLowerCase();
-  const entry = PACKAGED.test(text) ? undefined : PACKAGES.find((candidate) => isNamed(candidate, text));
+  const entry = SETTLED.test(text) ? undefined : PACKAGES.find((candidate) => isNamed(candidate, text));
   const measured = comparable(amount, unit);
   if (entry === undefined || measured === null) return null;
   const size = measured.kind === "volume" ? entry.teaspoons : measured.kind === "weight" ? entry.grams : null;

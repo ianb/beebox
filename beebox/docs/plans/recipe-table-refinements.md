@@ -332,3 +332,10 @@ for checks, with rows that follow their operation until ticked; no check on
 portions of earlier results; evaporated milk cut; forms named after a comma;
 the focused run test; per-recipe fit; the `wordsOf` fix. Not adopted: shipping
 butter alone.
+
+It reviewed the diff the same day. Fixed: a homemade ingredient is no package;
+an empty list is not "All done". Not adopted: stacking only operations written
+next to each other, because the table shows what depends on what, not the order
+of the text. Accepted: a row unchecked by hand stays unchecked when the agent
+later marks its operation; swapping two inputs with the same text swaps their
+checks.

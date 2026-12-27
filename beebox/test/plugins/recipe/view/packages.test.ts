@@ -45,7 +45,7 @@ void test("Other ingredients, other forms, and text that names the package get n
   ];
   t.check(names.filter((name) => says(["1/2", "cup"], { name }) !== null), []);
   t.check(["fresh yeast", "yeast", "yeast, fresh", "nutritional yeast"].filter((name) => says(["7", "g"], { name }) !== null), []);
-  t.check(["cream cheese, whipped", "cream cheese frosting", "cream"].filter((name) => says(["8", "oz"], { name }) !== null), []);
+  t.check(["cream cheese, whipped", "cream cheese frosting", "cream cheese (homemade)", "cream"].filter((name) => says(["8", "oz"], { name }) !== null), []);
   t.check(["condensed milk", "condensed tomato soup"].filter((name) => says(["14", "oz"], { name }) !== null), []);
   t.check(says(["1/2", "cup"], { name: "butter or margarine, at room temperature" }), "1 stick");
   t.end();
