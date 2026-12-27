@@ -1,6 +1,6 @@
 # Stage 5 (c): box figures on a VM like the server
 
-Notes for C5 of `beebox/docs/plans/dapple-box-figures.subplan.md`. This
+Notes for C5 of `beebox/docs/implemented-plans/dapple-box-figures.subplan.md`. This
 first half answers one question before C1 is committed: does Dawn find an
 adapter on Mesa's software Vulkan driver on the server's OS and on the Docker
 image's base? The timing on the final code, the chemistry port and C2's Linux

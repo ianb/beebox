@@ -1,6 +1,6 @@
 ---
 title: "dapple: layout boxes, text runs and named hits"
-status: active
+status: implemented
 workstream: canvas-brushes
 issues: []
 ---

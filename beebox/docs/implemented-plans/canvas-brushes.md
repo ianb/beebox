@@ -1,6 +1,6 @@
 ---
 title: "dapple brushes: an iterative drawing space for agents"
-status: active
+status: implemented
 workstream: canvas-brushes
 issues: []
 ---

@@ -46,7 +46,7 @@ Under the 2,000-line BIG CHANGE line.
 - **Principle 8** (one way to do each thing) and the memory "minimize invented concepts; prefer primitives": the shader is one more `effects` key, ordered and nested like the others, not a new node kind.
 - **"Bias toward strict"**: the check refuses derivative builtins, bindings, textures and directives at the call rather than letting them reach the GPU compiler; the shader cannot change alpha.
 - **Coordinator input (PixiJS performance guide):** settings baked into shader source compile a new pipeline when they change, and the compile can stall that frame. So pipelines are cached by source text, changing values go only through `inputs`, a run that keeps producing new source warns, compiles happen before the frame starts drawing, and the wrapper around the author's function stays small.
-- **Precedent:** the painterly effects (`gpu/painterly.ts`), the most recent effect added the same way, and the image-assets plan (`beebox/docs/plans/dapple-images.md`) for plan shape.
+- **Precedent:** the painterly effects (`gpu/painterly.ts`), the most recent effect added the same way, and the image-assets plan (`beebox/docs/implemented-plans/dapple-images.md`) for plan shape.
 
 ## What already exists
 

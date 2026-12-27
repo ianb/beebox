@@ -2,7 +2,7 @@
 title: "Let box figures use dapple's motion helpers"
 workstream: canvas-brushes
 area: beebox
-design: ../../../beebox/docs/plans/dapple-motion.md
+design: ../../../beebox/docs/implemented-plans/dapple-motion.md
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-canvas-brushes — dapple gained pure motion helpers importable as values from @ianb/dapple/motion

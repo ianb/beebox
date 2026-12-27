@@ -3,7 +3,7 @@
 // The canary step of `deploy.sh` runs on the server and asks the hub to start
 // one box. It made one request, so a hub restart in that second failed a good
 // deploy; the server's daily package upgrade restarts the hub for a few seconds
-// (issues/bugs/2026-12-25-ubuntu-auto-upgrade-restarts-hub-during-deploy.md).
+// (issues/closed/bugs/2026-12-25-ubuntu-auto-upgrade-restarts-hub-during-deploy.md).
 // The test runs that step's own lines with a `curl` that answers from a script.
 
 import { test, type Test } from "tap";

@@ -63,3 +63,6 @@ This stops the leak by default. It leaves these points open:
 - On the development Mac a box session still lists the host's `computer-use`,
   `cua_repl` and `node_repl` tool servers. These do not come from connected services.
   Whether a box session should have them was not examined.
+- Whether a production box relied on them. One local box defaults to Codex. None of its
+  94 recorded sessions on the development Mac called a connected service (checked
+  2026-12-26). Production was not checked.

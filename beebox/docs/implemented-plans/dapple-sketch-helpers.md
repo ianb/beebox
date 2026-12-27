@@ -1,6 +1,6 @@
 ---
 title: "dapple sketch helpers: random, geometry, color, creature"
-status: draft
+status: implemented
 workstream: canvas-brushes
 issues:
   - ../../../issues/closed/features/2026-11-21-motion-helpers-in-box-figures.md

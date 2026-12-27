@@ -1,10 +1,12 @@
 ---
 title: "dapple wheel and pinch: declared gestures, engaged wheel"
-status: partial
+status: implemented
 workstream: canvas-brushes
 issues: []   # partial: see "Issues addressed"; the originating issue stays open
 ---
 # dapple wheel and pinch: declared gestures, engaged wheel
+
+**Touch moved (2026-12-26):** everything but the touch section shipped. What is left of it is [ianb/dapple#25](https://github.com/ianb/dapple/issues/25).
 
 **Status (2026-11-27):** desktop wheel and ctrl-wheel routing, click-to-engage, the `gestures` export and the grouped `Msg` union are implemented. The touch section (touch-action table, held press, touch pinch, tap-only engagement, "Done") is not built; it waits on a phone check by the boxholder.
 

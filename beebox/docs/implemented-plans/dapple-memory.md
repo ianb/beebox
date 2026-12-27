@@ -1,12 +1,14 @@
 ---
 title: "dapple memory: drop duplicate data, size caches to the view, and guard headless figure runs"
-status: partial
+status: implemented
 workstream: canvas-brushes
 issues:
   - ../../../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md
   - ../../../issues/closed/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md
 ---
 # dapple memory
+
+**Leftovers moved (2026-12-26):** the process-memory report of Track 0 and the further headless reductions are [ianb/dapple#26](https://github.com/ianb/dapple/issues/26). The limit outside the box stays in `issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md`.
 
 A large dapple figure (a neighborhood map) holds 431 MB in the renderer's own counters in the browser (`held`, after a pan-and-zoom session), and its page process is about 1 GB above a blank page's. A headless `bbx figure run` of it peaks at 1.1–1.4 GB. On production, a box agent ran it twice through `run-one` directly; each run, beside the box's other processes, pushed the box past its `MemoryHigh` and stalled every process in it, the first for an hour. This plan cuts the duplicate and oversized memory, makes caches follow the view, and stops a headless run before it can stall its box.
 

@@ -1,6 +1,6 @@
 ---
 title: "dapple: reuse a picture's raster while it turns and scales"
-status: draft
+status: implemented
 workstream: canvas-brushes
 issues: []
 ---
@@ -10,7 +10,7 @@ A picture placed at a new rotation or scale is drawn again from its recording, e
 
 The boxholder, 2026-11-21: "we shouldn't have performance foot-guns"; "It's okay to change features to be more performance, even if it also changes the pixels rendered (but keeps the general _purpose_ of the tool; actual backward compatibility is not a requirement!)".
 
-**Issues addressed:** none filed; this is the deferral named in `beebox/docs/plans/dapple-performance.md` ("Deferred to its own plan").
+**Issues addressed:** none filed; this is the deferral named in `beebox/docs/implemented-plans/dapple-performance.md` ("Deferred to its own plan").
 
 ## Design
 

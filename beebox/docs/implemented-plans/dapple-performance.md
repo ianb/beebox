@@ -1,6 +1,6 @@
 ---
 title: "dapple performance: measure, warn, remove foot-guns"
-status: draft
+status: implemented
 workstream: canvas-brushes
 issues: []
 ---

@@ -902,6 +902,13 @@ queue_remote stdin install -o root -g root -m 0755 /dev/stdin /usr/local/sbin/bb
 # scheduler-pass` (docs/plans/per-box-units.md, Track C), installed the same way.
 queue_remote stdin install -o root -g root -m 0755 /dev/stdin /usr/local/sbin/bbx-box-run \
   < "$CHECKOUT/beebox/deploy/server-bin/bbx-box-run"
+# Ubuntu's daily upgrade restarts running services, so it runs at 03:20 in the
+# boxes' timezone. A failure leaves the old time, which is no reason to fail the
+# deploy. A clean environment: it runs commands as box users, who must not see
+# this script's secrets, and this script's PATH lacks /usr/sbin (runuser).
+queue_remote stdin install -o root -g root -m 0755 /dev/stdin /usr/local/sbin/bbx-upgrade-time \
+  < "$CHECKOUT/beebox/deploy/server-bin/bbx-upgrade-time"
+queue_remote command bash -c 'env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/local/sbin/bbx-upgrade-time || echo "Warning: could not set the time of the automatic upgrade (bbx-upgrade-time)" >&2'
 queue_remote stdin bash -s <<'SUDOERS'
   set -euo pipefail
   tmp=$(mktemp)

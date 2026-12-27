@@ -6,6 +6,7 @@ filed-by: agent
 discovered-by: agent
 discovered-in: worktree-chip-icon-design — verifying the revised chat properties chip
 priority: normal
+needs: [manual-testing]
 ---
 
 > **Re-encountered 2026-09-23 after the fix (weekly tour check).** At 375px
@@ -147,3 +148,14 @@ button leave the bar on phones and move into the profile menu?
 
 Cost: small, under a day, with a phone check. Lean: yes. A long place name
 still truncates either way, and 320px screens may need more.
+
+**Answer (boxholder, 2026-12-26):** "Sure move something into the profile menu".
+
+Done: below 640px the select-content button is a "Select content" row in the profile
+menu. While selecting, the bar shows the button as "Done selecting", so stopping is one
+tap. In Chromium at 375px the right-hand group is 40px narrower. Not yet seen on a phone:
+
+1. Open a chat with questions and todos both counted. The place name shows a readable
+   word or part of one, not a bare symbol.
+2. Profile menu, Select content, tap a paragraph: it is added to your message. The bar's
+   Done button ends it.

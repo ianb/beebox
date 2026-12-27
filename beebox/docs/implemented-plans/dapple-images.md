@@ -1,6 +1,6 @@
 ---
 title: "dapple image assets"
-status: draft
+status: implemented
 workstream: canvas-brushes
 issues: []
 ---

@@ -2,7 +2,7 @@
 title: "A box's own tsc should resolve dapple's helper modules in shared code"
 workstream: canvas-brushes
 area: beebox
-design: ../../../beebox/docs/plans/dapple-sketch-helpers.md
+design: ../../../beebox/docs/implemented-plans/dapple-sketch-helpers.md
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-canvas-brushes — box figures gained value imports from @ianb/dapple/motion, /random, /geometry, /color and /creature

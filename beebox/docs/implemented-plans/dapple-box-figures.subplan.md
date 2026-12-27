@@ -1,6 +1,6 @@
 ---
 title: "dapple scene, subplan (c): box figures"
-status: partial
+status: implemented
 workstream: canvas-brushes
 issues:
   - ../../../issues/decisions/2026-11-13-isolate-view-and-figure-code.md

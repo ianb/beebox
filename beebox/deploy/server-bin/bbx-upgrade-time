@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+#
+# Puts Ubuntu's daily automatic upgrade at 03:20 in the boxes' timezone. An
+# upgrade that replaces a library restarts the hub and any running box, which
+# cuts off a chat that is answering; Ubuntu's own time for it is 06:00 server
+# time plus up to an hour. 03:20 is before a box's first nightly job (04:00,
+# src/core/box/structure/default-schedules.ts) and clear of the hourly and
+# quarter-hourly ones.
+#
+# The timezone is the one most boxes set in _config/box.json; with none set,
+# the server's own. deploy.sh runs this on every deploy, so a changed timezone
+# is picked up by the next one. Runs as root.
+#
+# A timer whose new time has passed since its last run fires at once, on the
+# daemon-reload as well as on a start, which here would be in the middle of a
+# deploy. So the timer is stopped first, and its stamp says it ran just now.
+#
+# Usage: env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin bbx-upgrade-time
+set -euo pipefail
+
+BOXES_DIR="${BBX_UPGRADE_TIME_BOXES_DIR:-/var/lib/beebox}"
+UNITS_DIR="${BBX_UPGRADE_TIME_UNITS_DIR:-/etc/systemd/system}"
+STAMPS_DIR="${BBX_UPGRADE_TIME_STAMPS_DIR:-/var/lib/systemd/timers}"
+TIMER=apt-daily-upgrade.timer
+AT="*-*-* 03:20:00"
+
+if ! systemctl cat "$TIMER" >/dev/null 2>&1; then
+  echo "  no $TIMER on this host; automatic upgrades left alone"
+  exit 0
+fi
+
+# Each file is read as the box's own user: a box can put anything at that path.
+box_timezone() { # box_timezone <slug>
+  runuser -u "bbx-$1" -- timeout 5 head -c 1000000 "$BOXES_DIR/$1/box/_config/box.json" 2>/dev/null \
+    | python3 -I -c 'import json, sys; z = json.load(sys.stdin).get("timezone"); print(z if isinstance(z, str) else "")' 2>/dev/null || true
+}
+
+zones=""
+for home in "$BOXES_DIR"/*/; do
+  [[ -e "$home/box/.git" ]] || continue
+  slug=$(basename "$home")
+  zone=$(box_timezone "$slug")
+  [[ "$zone" =~ ^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$ ]] || continue
+  systemd-analyze calendar "$AT $zone" >/dev/null 2>&1 || continue
+  zones+="$zone"$'\n'
+done
+# The most common zone; the name decides a tie, so repeat deploys agree.
+zone=$(printf %s "$zones" | sort | uniq -c | sort -k1,1nr -k2,2 | awk 'NR == 1 { print $2 }')
+
+dest="$UNITS_DIR/$TIMER.d/beebox.conf"
+wanted=$(printf '# Written by bbx-upgrade-time on each deploy.\n[Timer]\nOnCalendar=\nOnCalendar=%s\nRandomizedDelaySec=0\nPersistent=true' "$AT${zone:+ $zone}")
+if [[ -f "$dest" && "$(cat "$dest")" == "$wanted" ]]; then
+  # A no-op when it runs; repairs a timer an earlier run stopped and could not start.
+  if systemctl is-enabled --quiet "$TIMER"; then systemctl start "$TIMER"; fi
+  exit 0
+fi
+if systemctl is-active --quiet "$TIMER"; then
+  systemctl stop "$TIMER"
+  trap 'systemctl start "$TIMER"' EXIT
+fi
+install -d -m 0755 "$(dirname "$dest")" "$STAMPS_DIR"
+touch "$STAMPS_DIR/stamp-$TIMER"
+printf '%s\n' "$wanted" > "$dest"
+chmod 0644 "$dest"
+systemctl daemon-reload
+echo "  automatic upgrades now run at 03:20 ${zone:-server time}"

@@ -1,6 +1,6 @@
 ---
 title: "dapple motion helpers: seconds, spans, waves, walks, springs, easing"
-status: draft
+status: implemented
 workstream: canvas-brushes
 issues: []
 ---

@@ -1,12 +1,15 @@
 ---
 title: "Ubuntu's daily automatic upgrade can restart the hub during a deploy and fail it"
-workstream: unattached
+workstream: bug-burn-down
 area: beebox
 labels: [deploy, production]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-sdk-update — deploying Agent SDK 0.3.357 and Codex 0.180.0
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-26):** Ubuntu's daily upgrade now runs at 03:20 in the boxes' timezone, set by each deploy; deploys already retry a hub restart.
 
 The deploy of `eeae97e8e` (2026-12-25) is recorded as `failed`, exit 1, although
 the new release is live and the hub check and box canary passed. Six of eight
@@ -69,3 +72,12 @@ services running?
 Either way the change is small: one configuration file on the server. Lean: keep
 the restart. Deploys now survive it, the time is fixed and early, and the server
 faces the internet.
+
+**Answer (boxholder, 2026-12-26):** "Ideally the restarts happen at the box's 3am or
+something, where I think it'll be reasonably safe."
+
+Done: every deploy runs `beebox/deploy/server-bin/bbx-upgrade-time`, which puts
+Ubuntu's daily upgrade at 03:20 in the timezone most boxes use. A box's first default
+nightly job is at 04:00. Checked on an Ubuntu 24.04 VM: the upgrade runs at 03:20, and
+setting or changing the time does not start one. The production server gets it with the
+next deploy; not yet seen there.

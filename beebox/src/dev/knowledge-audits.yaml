@@ -9956,7 +9956,7 @@ tests:
   # performance work landed, 8/8 right answers (one marked fail only because
   # should_read named TEA.md; the answer came from BRUSHES.md/RENDERER.md,
   # since widened). The two performance entries leaned on the plan doc
-  # beebox/docs/plans/dapple-performance.md as much as on BRUSHES.md;
+  # beebox/docs/implemented-plans/dapple-performance.md as much as on BRUSHES.md;
   # re-run after the performance work's docs land to see the docs alone carry it.
   # Status (2026-11-22, second run, after images and performance landed):
   # 10/10 right answers. dev-cl-walk and dev-cl-perf-turning-picture are marked
@@ -9964,7 +9964,7 @@ tests:
   # (creature.ts, placement-scales.ts) and the plan doc instead of TEA.md or
   # BRUSHES.md; the answers matched the docs. dev-cl-images answered from
   # TEA.md "Images"; dev-cl-cost-warning from BRUSHES.md plus gpu/budget.ts.
-  # Performance answers still cite beebox/docs/plans/dapple-performance.md.
+  # Performance answers still cite beebox/docs/implemented-plans/dapple-performance.md.
   # Status (2026-11-22, third run, before landing): 10/10 right answers.
   # dev-cl-walk and dev-cl-random marked fail only on should_read (answers from
   # source and BRUSHES.md); dev-cl-random hit max_turns once in the batch run

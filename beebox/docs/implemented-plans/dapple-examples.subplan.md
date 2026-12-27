@@ -1,6 +1,6 @@
 ---
 title: "dapple: one set of minimal, instructional examples"
-status: active
+status: implemented
 workstream: canvas-brushes
 issues:
   - ../../../issues/closed/code-quality/2026-11-16-dapple-gallery-check-has-no-subset.md

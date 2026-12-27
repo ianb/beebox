@@ -22,7 +22,7 @@ Two ways to meet the need, and they differ in cost:
 - A `rasterize(picture)` primitive that renders a picture once into a kept image and returns it for `place`. It removes the pre-render and stitch step and the file budget, but the image still costs decoded GPU memory, which the box measured as the problem.
 - A larger or per-zoom image budget. It keeps the current declared-file model, but raises the memory a figure can hold and the bytes a card stores.
 
-Related: [a placed picture's kept raster and lit groups](2026-11-22-dapple-lit-group-shades-cached-picture.md) and [large picture pan cost](2026-11-27-dapple-large-picture-pan-cost.md). Design context: [dapple images plan](../../../beebox/docs/plans/dapple-images.md) and [dapple memory plan](../../../beebox/docs/plans/dapple-memory.md).
+Related: [a placed picture's kept raster and lit groups](2026-11-22-dapple-lit-group-shades-cached-picture.md) and [large picture pan cost](2026-11-27-dapple-large-picture-pan-cost.md). Design context: [dapple images plan](../../../beebox/docs/implemented-plans/dapple-images.md) and [dapple memory plan](../../../beebox/docs/implemented-plans/dapple-memory.md).
 
 ## Partly resolved (2026-11-30)
 
