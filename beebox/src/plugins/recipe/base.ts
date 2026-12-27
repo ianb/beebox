@@ -130,8 +130,9 @@ alongside the tags for sections that don't need structure.
 ## Operations
 
 Operations let the recipe view draw the recipe as a table: ingredients down
-the side, and to their right a box for each thing done to them. A person taps
-each box as they cook. Write them for any recipe that combines ingredients;
+the side, and to their right a box for each thing done to them. A box that only
+continues the one before goes below it, not beside it. A person taps each box
+as they cook. Write them for any recipe that combines ingredients;
 without them it still reads, scales and tracks by step.
 
 Give every ingredient an \`id\` (except grease for the pan), then wrap the

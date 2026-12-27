@@ -194,6 +194,20 @@ void test("A card with operations offers the table, and layout=table opens it", 
   ]);
 });
 
+// ## A run is a list of buttons, each with its own state
+void test("A run's operations are separate buttons, in order", async (t) => {
+  const box = await makeTmpBox({ deps: true, git: true });
+  await activateRecipe(box);
+  const path = "_content/recipes/Braise.recipe.card";
+  await box.write(path, `${CHICKEN}\n{% step %}{% op do="rest" %}Rest.{% /op %} {% op do="carve" %}Carve.{% /op %}{% /step %}\n`);
+  const html = await renderRecipe(box, { path, layout: "table" });
+  t.check([...html.matchAll(/<li data-status="(\w+)">.*?<button type="button" aria-pressed="(\w+)">(.*?)<\/button>/g)].map(([, status, pressed, label]) => `${status ?? ""} ${pressed ?? ""}: ${(label ?? "").replace(/<!-- -->|<span.*<\/span>/g, "")}`), [
+    "waiting false: simmer 30 min",
+    "waiting false: rest",
+    "waiting false: carve",
+  ]);
+});
+
 void test("A broken operation keeps the steps and says what to fix", async (t) => {
   const box = await makeTmpBox({ deps: true, git: true });
   await activateRecipe(box);

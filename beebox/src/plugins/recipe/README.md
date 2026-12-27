@@ -13,7 +13,7 @@ one view:
 - The `recipe` view, in two layouts. **Steps** is the recipe as written.
   **Table**, offered when the recipe has operations (`op` tags), has a row for
   each ingredient and a box for each thing done to them, sized to fit the
-  screen.
+  screen. Steps that only continue the one before are stacked in its column.
 - In both: scaling by a fixed step or from the amount of a core ingredient on
   hand, amounts rounded to what a kitchen can measure, and progress. Tapping a
   box or a step number marks it done, with its ingredients, and what comes next

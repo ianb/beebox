@@ -44,10 +44,10 @@ void test("Operations default to the one before; steps know their operations", (
 void test("An operation covers the rows it acts on and the grid has no hole or overlap", (t) => {
   const layout = layoutTable(readRecipe(COOKIES));
   t.check(tilingFaults(layout), []);
-  t.checkText(drawTable(layout), `butter (most) | cream | mix | bake 12 min | brush
-sugar | cream | mix | bake 12 min | brush
-flour | · | mix | bake 12 min | brush
-butter (the rest) | melt | · | · | brush`);
+  t.checkText(drawTable(layout), `butter (most) | cream | mix > bake 12 min | brush
+sugar | cream | mix > bake 12 min | brush
+flour | · | mix > bake 12 min | brush
+butter (the rest) | melt | · | brush`);
   t.end();
 });
 
@@ -55,9 +55,33 @@ void test("A separate dish has its own rows, and an operation that takes nothing
   const layout = layoutTable(readRecipe(`{% step %}{% op do="boil water" with=[] %}Boil.{% /op %}{% /step %}
 {% step %}{% op do="toss" with=[{text: "greens"}, {text: "oil"}] %}Toss.{% /op %} {% op do="plate" %}Plate.{% /op %}{% /step %}`));
   t.check(tilingFaults(layout), []);
-  t.checkText(drawTable(layout), `· | boil water | ·
-greens | toss | plate
-oil | toss | plate`);
+  t.checkText(drawTable(layout), `· | boil water
+greens | toss > plate
+oil | toss > plate`);
+  t.end();
+});
+
+// ## Operations that only continue the one before share its column
+//
+// "coat" joins two mixes, so it starts a column. "bake" and "cool" take only
+// what came before, so they go below it, in order. "serve" joins the granola
+// and the yogurt, so it starts another. Half of a result is not all of it:
+// "pack" takes half the coated oats and stands apart.
+void test("A run reads down one column and stops at the next join", (t) => {
+  const layout = layoutTable(readRecipe(`{% step %}{% op do="dry" with=[{text: "oats"}, {text: "nuts"}] %}a{% /op %} {% op do="wet" with=[{text: "syrup"}] %}b{% /op %}{% /step %}
+{% step %}{% op do="coat" with=["dry", "wet"] %}c{% /op %} {% op do="bake" %}d{% /op %} {% op do="cool" %}e{% /op %}{% /step %}
+{% step %}{% op do="serve" with=["cool", {text: "yogurt"}] %}f{% /op %}{% /step %}`));
+  t.check(tilingFaults(layout), []);
+  t.checkText(drawTable(layout), `oats | dry | coat > bake > cool | serve
+nuts | dry | coat > bake > cool | serve
+syrup | wet | coat > bake > cool | serve
+yogurt | · | · | serve`);
+
+  const halved = layoutTable(readRecipe("{% step %}{% op do=\"coat\" with=[{text: \"oats\"}] %}a{% /op %} {% op do=\"bake\" with=[{id: \"coat\", note: \"half\"}] %}b{% /op %} {% op do=\"pack\" with=[{id: \"coat\", note: \"half\"}] %}c{% /op %}{% /step %}"));
+  t.check(tilingFaults(halved), []);
+  t.checkText(drawTable(halved), `oats | coat
+coat (half) | bake
+coat (half) | pack`);
   t.end();
 });
 
