@@ -16,6 +16,12 @@ Add an entry in the same commit that lands the idea. Name the source as its proj
 - **What we took:** The browser automation CLI and its dashboard as the box browser that the box agent and the person share; beebox runs it unmodified and proxies the dashboard.
 - **Where it landed:** `beebox/package.json` (pinned dependency); the box browser per `beebox/docs/plans/shared-browser.md`.
 
+### openWakeWord, by dscripka
+
+- **Source:** [dscripka/openWakeWord](https://github.com/dscripka/openWakeWord) (Apache-2.0 code).
+- **What we took:** The streaming steps that turn microphone audio into a wake phrase score: mel frames, speech embeddings, then a small model per phrase, with its window sizes and scaling. Rewritten in TypeScript for the browser.
+- **Where it landed:** `beebox/src/frontend/src/lib/audio/wake-word/engine/detector.ts`
+
 ### marked, by the marked.js project
 
 - **Source:** [markedjs/marked](https://github.com/markedjs/marked) (MIT).
@@ -319,6 +325,12 @@ Code dependencies are not listed; their licenses travel in `node_modules`. This 
 - **License:** artwork [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/); code MIT
 - **Used for:** a box's mark wherever a surface needs a raster rather than a character: the Apple touch icon, the web-app manifest icons, and notification icons (`beebox/src/core/box/icon.ts`, `beebox/src/lib/twemoji.ts`).
 - **Why the artwork rather than a font:** librsvg renders emoji as monochrome line art, and the deployed server installs no emoji font, so drawing emoji as text would give a blank square in production. Twemoji ships each emoji as shapes, which need no font and come out in color at any size. There is no in-app credit today because the app has no About surface; if one is added, this credit belongs on it.
+
+### Wake word models, by dscripka and the wakewords collection
+
+- **Source:** [openWakeWord](https://github.com/dscripka/openWakeWord) by dscripka (two shared models, the speech embedding after Google's [speech_embedding](https://tfhub.dev/google/speech_embedding/1)); [home-assistant-wakewords-collection](https://github.com/fwartner/home-assistant-wakewords-collection) by Florian Wartner and contributors (three phrases).
+- **License:** the shared models are [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), non-commercial. The collection is MIT as a whole, but it lists these phrases' own terms as unclear. The files are unchanged.
+- **Used for:** starting dictation by a spoken phrase. Files, terms and checksums are in `beebox/src/frontend/src/lib/audio/wake-word/engine/models/README.md`.
 
 ### Kenney audio packs, by Kenney Vleugels
 

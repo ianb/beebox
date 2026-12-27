@@ -131,7 +131,7 @@ export function useSpeechDispatch(opts: {
     if (current === "idle" && prev === "refreshing") {
       const cs = composerSnapshotRef.current;
       if (!speechPlayedRef.current && cs.context.turnTaking && cs.matches({ voice: "idle" })) {
-        composerSend({ type: "START_DICTATION" });
+        composerSend({ type: "START_DICTATION", rearm: true });
       }
       speechPlayedRef.current = false;
     }

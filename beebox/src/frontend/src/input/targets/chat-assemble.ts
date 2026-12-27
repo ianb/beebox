@@ -157,12 +157,16 @@ export function assembleChatMessage(
     const sttServiceAttr = emission.hqText === true && emission.hqService
       ? ` stt-service="${emission.hqService}"`
       : "";
+    // Nobody may have meant to speak to the box: a wake phrase opened the mic,
+    // and it can be heard by mistake. The agent's voice guidance says how to
+    // weigh that.
+    const wakeAttr = emission.wakePhrase === undefined ? "" : ` wake-word="${escapeAttr(emission.wakePhrase)}"`;
     // `message-id` (retranscription-in-chat plan, Vocabulary lock-ins) is the
     // emission id — the same value returned as `messageId` below — stamped on every voice send so the
     // message stays addressable after the pending→authoritative uuid swap.
     // Typed sends carry no recording to point back at, so they don't get it.
     const messageIdAttr = ` message-id="${emission.id}"`;
-    wrapped = `<speech${sttAttr}${sttServiceAttr}${diarizedAttr}${messageIdAttr}${attrs}>${body}</speech>`;
+    wrapped = `<speech${sttAttr}${sttServiceAttr}${diarizedAttr}${wakeAttr}${messageIdAttr}${attrs}>${body}</speech>`;
   }
 
   // File attachments emit a sibling <attachments> block of markdown-style

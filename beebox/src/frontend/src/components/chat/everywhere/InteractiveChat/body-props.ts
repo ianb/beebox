@@ -90,6 +90,8 @@ export interface ChatBodyProps {
   onEnterCapture: () => void;
   /** Whether the capture affordance is offered (suppressed for native shells). */
   captureEnabled: boolean;
+  /** Capture covers the chat, with its own microphone. */
+  captureOpen: boolean;
   /**
    * When set, the capture affordance is shown but disabled, with this string as
    * its tooltip — used before a fresh chat has a server-assigned session id, so

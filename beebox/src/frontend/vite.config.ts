@@ -129,7 +129,8 @@ export default defineConfig({
     // importer of this CommonJS glue, and the dep scan does not crawl worker
     // entries. Unlisted, the first HEIC of a dev session made Vite optimize it
     // then and reload the page, dropping whatever was in the composer.
-    include: ["libheif-js/libheif-wasm/libheif.js"],
+    // The wake word worker's runtime is listed for the same reason.
+    include: ["libheif-js/libheif-wasm/libheif.js", "onnxruntime-web/wasm"],
   },
   build: {
     outDir: "dist",

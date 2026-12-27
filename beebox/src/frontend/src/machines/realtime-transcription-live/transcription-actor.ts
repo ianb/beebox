@@ -43,8 +43,7 @@
 
 import { fromCallback } from "xstate";
 import { delay, jitteredBackoff } from "@shared/backoff.js";
-import { enqueueChunk, enqueueCreate, enqueueDiscard, enqueueFinalize } from "../../lib/audio/voice-staging-queue/queue";
-import { startStagedRecording, type StagedRecording } from "../../lib/audio/voice-stager";
+import { SegmentRecording } from "./transcription-segment-recording";
 import { TranscriptionServiceResolver } from "../../lib/audio/transcription-config-cache";
 import { MicCapture } from "../../lib/audio/mic-capture/core";
 import { startBrowserSpeech, type BrowserSpeechLink } from "./transcription-browser-speech";
@@ -63,8 +62,6 @@ import { SegmentTranscript } from "./transcription-segment-text";
 import { LIVE_TEXT_GAVE_UP_NOTICE, type TranscriptionActorCommand, type TranscriptionActorInput, type TranscriptionEvent } from "../transcription-events";
 
 type SendBack = (event: TranscriptionEvent) => void;
-
-const VOICE_STAGING_SINK = { enqueueCreate, enqueueChunk, enqueueFinalize, enqueueDiscard };
 
 /** Per-attempt cap on waiting for a socket to open. */
 const OPEN_TIMEOUT_MS = 2500;
@@ -91,12 +88,10 @@ const NON_RETRYABLE_CLOSE_CODES: ReadonlySet<number> = new Set([1003, 1008]);
 
 class TranscriptionSession {
   private readonly sendBack: SendBack;
-  private readonly recording: StagedRecording;
+  private readonly recording: SegmentRecording;
   private readonly services = new TranscriptionServiceResolver();
   private readonly replay = new ReplayRing({ capacity: REPLAY_CAP_CHUNKS });
   private readonly text = new SegmentTranscript();
-  /** TRANSCRIPTION_DONE carried the recording out; it is no longer ours. */
-  private handedOff = false;
   private cancelled = false;
   private connection: ConnectionHandle | null = null;
   /** Experimental: on-device live text in place of `connection` (lib/audio/live-engine.ts). */
@@ -120,6 +115,8 @@ class TranscriptionSession {
   private held = false;
   /** An intentional stop is in progress: a close now is the end of stream. */
   private stopping = false;
+  /** The wake that started this segment, until its earlier audio is taken. */
+  private wake: TranscriptionActorInput["wake"];
   private readonly watchdog = new LivenessWatchdog({
     idle: () => this.disposed || this.stopping,
     micPresent: () => this.mic !== null,
@@ -139,8 +136,8 @@ class TranscriptionSession {
       this.sendBack({ type: "TEXT_UPDATE", finalText: merged.text, interimText, finalWords: merged.words });
     },
     onDone: (text) => {
-      if (this.disposed || this.handedOff) return;
-      this.sendBack({ type: "TRANSCRIPTION_DONE", text: this.text.textWith(text ?? ""), recording: this.handOff() });
+      if (this.disposed || this.recording.isHandedOff()) return;
+      this.sendBack({ type: "TRANSCRIPTION_DONE", text: this.text.textWith(text ?? ""), recording: this.recording.handOff() });
     },
     onServerError: (message) => {
       if (this.disposed || !this.connection) return;
@@ -149,19 +146,11 @@ class TranscriptionSession {
     },
   };
 
-  constructor(opts: { sendBack: SendBack; targetSessionId: string | null; held: boolean }) {
+  constructor(opts: TranscriptionActorInput & { sendBack: SendBack }) {
     this.sendBack = opts.sendBack;
+    this.wake = opts.wake;
     this.held = opts.held;
-    this.recording = startStagedRecording({
-      recordingId: crypto.randomUUID(),
-      targetSessionId: opts.targetSessionId,
-      sink: VOICE_STAGING_SINK,
-    });
-  }
-
-  private handOff(): StagedRecording {
-    this.handedOff = true;
-    return this.recording;
+    this.recording = new SegmentRecording(opts.targetSessionId);
   }
 
   /** Lifecycle handlers for an adopted (open) socket; `onmessage` is the service helper's. */
@@ -186,7 +175,7 @@ class TranscriptionSession {
 
   /** A closing socket after stop(): Deepgram/OpenAI keep the final transcript on the handle. */
   private finalizeFromHandle(ws: WebSocket) {
-    if (this.handedOff) return; // stop() already ended the segment
+    if (this.recording.isHandedOff()) return; // stop() already ended the segment
     const finalFn = socketFinalText(ws);
     if (!finalFn) {
       this.sendBack({ type: "WS_CLOSED" });
@@ -194,7 +183,7 @@ class TranscriptionSession {
     }
     const wordsFn = socketFinalWords(ws);
     const words = this.text.wordsWith(wordsFn ? wordsFn() : null);
-    this.sendBack({ type: "TRANSCRIPTION_DONE", text: this.text.textWith(finalFn()), words, recording: this.handOff() });
+    this.sendBack({ type: "TRANSCRIPTION_DONE", text: this.text.textWith(finalFn()), words, recording: this.recording.handOff() });
   }
 
   /** A live socket went away: keep recording, and reconnect. */
@@ -303,6 +292,14 @@ class TranscriptionSession {
     this.dropLink();
   };
 
+  /** Record one frame and send it to the live socket, if there is one. */
+  private forward(samples: ArrayBuffer) {
+    // The stager and the ring copy the frame; forwarding may transfer it.
+    this.recording.push(samples);
+    this.replay.push(samples.slice(0));
+    if (this.connection) this.connection.sendPcm(samples);
+  }
+
   async start(): Promise<void> {
     try {
       this.mic = new MicCapture({
@@ -311,10 +308,12 @@ class TranscriptionSession {
           // Held: same-length silence keeps the recording's timeline and the
           // live socket going without the speech the mic hears.
           const samples = this.held ? new ArrayBuffer(captured.byteLength) : captured;
-          // The stager and the ring copy the frame; forwarding may transfer it.
-          if (!this.handedOff) this.recording.push(samples);
-          this.replay.push(samples.slice(0));
-          if (this.connection) this.connection.sendPcm(samples);
+          // Audio from before this first frame, when a wake phrase started the
+          // segment. The on-device recognizer listens to the track, so there
+          // these words reach only the recording and its final transcript.
+          const earlier = this.wake?.takePreroll() ?? [];
+          this.wake = null;
+          for (const frame of [...earlier, samples]) this.forward(frame);
         },
         onMicLost: () => {
           if (this.disposed || this.stopping) return;
@@ -377,7 +376,7 @@ class TranscriptionSession {
     // Finalize now rather than waiting on the socket's transcription.done
     // (seconds, or never): the machine already holds the realtime text, and
     // the recording is what carries the words.
-    this.sendBack({ type: "TRANSCRIPTION_DONE", recording: this.handOff() });
+    this.sendBack({ type: "TRANSCRIPTION_DONE", recording: this.recording.handOff() });
   }
 
   cancel() {
@@ -385,21 +384,10 @@ class TranscriptionSession {
     this.cleanup();
   }
 
-  /**
-   * A recording nobody received: CANCEL or an empty one is discarded; one with
-   * audio (the chat unmounted mid-segment) is kept, sealed without HQ.
-   * Idempotent — cleanup can run twice when a stop races start().
-   */
-  private settleRecording() {
-    if (this.handedOff) return;
-    if (this.cancelled || !this.recording.hasAudio()) this.recording.discard();
-    else this.recording.seal({ emissionId: null, hq: null });
-  }
-
   cleanup() {
     this.disposed = true;
     this.linking = false;
-    this.settleRecording();
+    this.recording.settle({ cancelled: this.cancelled });
     this.watchdog.stop();
     window.removeEventListener("offline", this.onOffline);
     if (this.mic) {
@@ -414,7 +402,7 @@ class TranscriptionSession {
 
 export const transcriptionActor = fromCallback<TranscriptionActorCommand, TranscriptionActorInput, TranscriptionEvent>(
   ({ sendBack, receive, input }) => {
-    const session = new TranscriptionSession({ sendBack, targetSessionId: input.targetSessionId, held: input.held });
+    const session = new TranscriptionSession({ ...input, sendBack });
     void session.start();
 
     receive((event) => {

@@ -23,7 +23,8 @@ import {
   realtimeTranscriptionMachine,
   transcriptionStateOf,
 } from "../../src/machines/realtimeTranscriptionMachine.js";
-import { NO_LIVE_TEXT_TIMEOUT_MS, type TranscriptionActorCommand, type TranscriptionActorInput, type TranscriptionEvent } from "../../src/machines/transcription-events.js";
+import type { Wake } from "../../src/lib/audio/wake-word/wake.js";
+import { NO_LIVE_TEXT_TIMEOUT_MS, WAKE_CLOSE_NOTICE, type TranscriptionActorCommand, type TranscriptionActorInput, type TranscriptionEvent } from "../../src/machines/transcription-events.js";
 
 // Most examples leave a segment mid-recording with its long timers pending
 // (MAX_DURATION is an hour); unref'd timers let the test process exit anyway.
@@ -38,7 +39,7 @@ const unrefClock = {
 
 const EARCON_ACTIONS = ["playMicLost", "playRecordingResumed", "playLiveTextPaused", "playLiveTextResumed", "playMicOffSound", "playStartFailedSound"] as const;
 
-function segment(opts?: { delays?: Record<string, number>; autoDone?: boolean; cues?: boolean; clock?: SimulatedClock }) {
+function segment(opts?: { delays?: Record<string, number>; autoDone?: boolean; cues?: boolean; clock?: SimulatedClock; wake?: Wake }) {
   const log: string[] = [];
   const cues: string[] = [];
   const earcons = Object.fromEntries(
@@ -72,7 +73,7 @@ function segment(opts?: { delays?: Record<string, number>; autoDone?: boolean; c
   actor.on("maxDurationReached", (event) => emitted.push(event.type));
   actor.on("micAutoClosed", (event) => emitted.push(event.type));
   actor.start();
-  actor.send({ type: "START", targetSessionId: "chat-1" });
+  actor.send({ type: "START", targetSessionId: "chat-1", wake: opts?.wake });
   return {
     actor,
     log,
@@ -95,6 +96,8 @@ const contextWith = (over: Partial<Ctx>): Ctx => ({
   recording: null,
   liveTextCue: "none",
   targetSessionId: "chat-1",
+  wake: null,
+  wakePhrase: null,
   held: false,
   ...over,
 });
@@ -523,4 +526,68 @@ void test("On expiry the machine emits maxDurationReached (the hook parks a subm
   t.check(s.context().recording, is(s.recording));
 
   t.check(s.log, ["actor start target=chat-1", "STOP", "actor stopped"]);
+});
+
+// ## A wake nobody follows with words
+//
+// The wake phrase can be heard by mistake. Ten seconds with no words but the
+// phrase end the segment: discarded when live text was up, since nothing was
+// said, and kept when it was not, since nobody could see what was said.
+const wake: Wake = { phrase: "hey potato", takePreroll: () => [] };
+const text = (interimText: string): TranscriptionEvent => ({ type: "TEXT_UPDATE", finalText: "", interimText, finalWords: null });
+
+void test("a wake with only the phrase in the text is discarded", async (t) => {
+  const warnings = consoleLines(t, "warn");
+  const clock = new SimulatedClock();
+  const s = segment({ clock, wake });
+  s.emit({ type: "MIC_LIVE" });
+  s.emit({ type: "WS_CONNECTED" });
+  s.emit(text("tato"));
+  clock.increment(9_000);
+  t.check(s.state(), "recording");
+  clock.increment(1_000);
+  t.check({ state: s.state(), log: s.log.slice(1), emitted: s.emitted }, { state: "idle", log: ["CANCEL", "discard", "actor stopped"], emitted: ["micAutoClosed"] });
+  t.check(warnings(), ['[wake-word] no words followed "hey potato" — closing the mic']);
+});
+
+void test("a wake followed by words goes on", async (t) => {
+  const clock = new SimulatedClock();
+  const s = segment({ clock, wake });
+  s.emit({ type: "MIC_LIVE" });
+  s.emit({ type: "WS_CONNECTED" });
+  s.emit(text("potato add rice"));
+  clock.increment(60_000);
+  t.check(s.state(), "recording");
+});
+
+void test("without live text the recording is kept, with a notice", async (t) => {
+  consoleLines(t, "warn");
+  const clock = new SimulatedClock();
+  const s = segment({ clock, wake });
+  s.emit({ type: "MIC_LIVE" });
+  clock.increment(10_000);
+  t.check({ state: s.state(), error: s.context().error, log: s.log.slice(1) }, { state: "idle", error: WAKE_CLOSE_NOTICE, log: ["STOP", "actor stopped"] });
+});
+
+void test("a hold only puts the limit off", async (t) => {
+  consoleLines(t, "warn");
+  const clock = new SimulatedClock();
+  const s = segment({ clock, wake });
+  s.emit({ type: "MIC_LIVE" });
+  s.emit({ type: "WS_CONNECTED" });
+  s.actor.send({ type: "HOLD", held: true });
+  clock.increment(15_000);
+  t.check(s.state(), "recording");
+  s.actor.send({ type: "HOLD", held: false });
+  clock.increment(10_000);
+  t.check(s.state(), "idle");
+});
+
+void test("a press has no such limit", async (t) => {
+  const clock = new SimulatedClock();
+  const s = segment({ clock });
+  s.emit({ type: "MIC_LIVE" });
+  s.emit({ type: "WS_CONNECTED" });
+  clock.increment(60_000);
+  t.check(s.state(), "recording");
 });

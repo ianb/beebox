@@ -75,3 +75,5 @@ Two packages are MIT-licensed for standalone reuse, each carrying its own `LICEN
 
 - **tap-check/** — MIT
 - **personal-vibe-check/** — MIT
+
+The wake word model files are third-party and not under GPLv3; two are for non-commercial use only. See [their terms](beebox/src/frontend/src/lib/audio/wake-word/engine/models/README.md).

@@ -10,9 +10,10 @@ import type { EmissionDispatch } from "../../conversation/use-bound-emission/hoo
  * body stays focused on composition.
  */
 
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { getChatHistory, restartChatSubprocess, type SessionEntry } from "../../../../api";
+import { composerAutofocus } from "../../../../lib/device-settings";
 import { extractTransferFiles } from "../../../../lib/image-paste";
 import { unlockAudioContext } from "../../../../lib/audio/context";
 import { href, toSearch } from "../../../../lib/routing";
@@ -263,6 +264,9 @@ export function useChatActions(opts: ChatActionsOpts) {
  * Keep the composer textarea focused when it's visible (Safari needs a short
  * delay after the element appears for the keyboard to open) and scroll it to
  * the bottom as the live transcript streams in.
+ *
+ * With `composerAutofocus` off, only opening the keyboard row focuses it: the
+ * end of dictation is not a person asking to type.
  */
 function useTextareaFocus(opts: {
   isTranscribing: boolean;
@@ -272,15 +276,20 @@ function useTextareaFocus(opts: {
 }) {
   const { isTranscribing, typingMode, textareaRef, transcriptTick } = opts;
 
+  const wasTypingRef = useRef(false);
+
   // On mobile (< sm), the textarea is only visible in typing mode or while transcribing.
   useEffect(() => {
-    if (!isTranscribing && textareaRef.current) {
+    const opened = typingMode && !wasTypingRef.current;
+    wasTypingRef.current = typingMode;
+    const auto = composerAutofocus.get() === "on";
+    if (auto && !isTranscribing && textareaRef.current) {
       // Only focus if the textarea is actually visible (not hidden by mobile bar)
       if (textareaRef.current.offsetParent !== null) {
         textareaRef.current.focus();
       }
     }
-    if (typingMode) {
+    if (opened || (auto && typingMode)) {
       setTimeout(() => {
         const ta = textareaRef.current;
         if (ta !== null) ta.focus();

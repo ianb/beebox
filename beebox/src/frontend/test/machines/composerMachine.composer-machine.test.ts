@@ -366,3 +366,33 @@ void test("MESSAGESENT resets turnTaking via the voice region even as the keyboa
     turnTaking: false,
   });
 });
+
+// ## A turn the wake phrase opened
+//
+// Every message of the turn carries the phrase, so it lasts through the mic
+// reopening after a reply, and ends when the turn does or a person presses.
+const wake = { phrase: "hey potato", takePreroll: () => [] };
+
+void test("the wake phrase stays for the whole turn", async (t) => {
+  const { actor } = mk();
+  const phrase = () => actor.getSnapshot().context.wakePhrase;
+  // The segment reads the phrase while the startMic command runs.
+  const atStart: (string | null)[] = [];
+  actor.on("command", ({ command }) => { if (command.type === "startMic") atStart.push(phrase()); });
+
+  actor.send({ type: "START_DICTATION", wake });
+  actor.send(queued);
+  actor.send({ type: "SPEECH_DONE" });
+  actor.send({ type: "START_DICTATION", rearm: true });
+  t.check(atStart, ["hey potato", "hey potato", "hey potato"]);
+
+  actor.send({ type: "STOP_DICTATION" });
+  t.check(phrase(), null);
+});
+
+void test("a press during a wake-started turn makes it the person's own", async (t) => {
+  const { actor } = mk();
+  actor.send({ type: "START_DICTATION", wake });
+  actor.send({ type: "START_DICTATION" });
+  t.check(actor.getSnapshot().context.wakePhrase, null);
+});

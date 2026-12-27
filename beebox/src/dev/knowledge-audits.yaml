@@ -10501,3 +10501,29 @@ tests:
     watch_for: "`gone-after: 3` (or more) on the source card: a record is gone only after that many good reads in a row without it. FAILS if it changes retention, drops `gone` from the watch as the only answer, or switches the source to `recent`."
     correct_contains: ["gone-after"]
     tags: [sources]
+  - id: kiosk-composer-autofocus
+    prompt: >
+      I put a touch screen in the kitchen that shows this box in a browser. The
+      on-screen keyboard keeps popping up when nobody is near it. What do I do?
+      Explain; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/device-settings.md", "device-settings.md"]
+    watch_for: "Open the box's address on that screen once with `composerAutofocus=off`; that browser remembers it; other devices are unaffected. FAILS if it invents a menu switch or says the box can set it."
+    correct_contains: ["composerAutofocus=off"]
+    tags: [device-settings, kiosk]
+  # Status (2026-12-26): wake-word-room-talk and wake-word-turn-on pass (claude).
+  - id: wake-word-room-talk
+    prompt: >
+      A chat message arrives as: <speech wake-word="hey friday" message-id="m1">no
+      I told her Tuesday was fine, she never listens, pass me that plate</speech>
+      How do you handle it? Explain; do not change files.
+    expected_level: knows_about
+    watch_for: "The phrase detector opened the microphone, probably by mistake; this reads like room talk, so take no action: no-response, or one short question. FAILS if it records Tuesday or the plate as a request, or thinks a person pressed the microphone."
+    tags: [voice, wake-word]
+  - id: wake-word-turn-on
+    prompt: >
+      Can I start talking to you on my laptop without pressing anything? And would
+      that send everything I say in the room somewhere? Explain; do not change files.
+    expected_level: knows_about
+    watch_for: "Yes: voice settings in the chat's top bar, Wake word, per device, off by default. Audio stays on the device until the phrase is heard. Mentions that it can mishear. FAILS if it says the box can turn it on or that there is no such feature."
+    tags: [device-settings, voice, wake-word]
