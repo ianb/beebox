@@ -1,0 +1,100 @@
+/**
+ * The line above the composer while the wake word is on for this device. It
+ * says that the microphone is open, or why the phrase would not be heard, and
+ * it runs the listener. `view.tsx` loads it only when the setting is on.
+ */
+
+import { useEffect, useRef, useState } from "react";
+import { getTTSClient } from "../../../../../lib/audio/tts-client/client";
+import { WakeListener, type WakeStatus } from "../../../../../lib/audio/wake-word/listener/wake-listener";
+import { WAKE_PHRASES, type WakePhrase } from "../../../../../lib/audio/wake-word/phrases";
+import type { Wake } from "../../../../../lib/audio/wake-word/wake";
+import { trpcClient } from "../../../../../lib/trpc/client";
+import { InlineAction } from "../../../../ui/InlineAction";
+
+export interface WakeWordLineProps {
+  phrase: WakePhrase;
+  /** The composer's own microphone is in use, or about to be. */
+  dictating: boolean;
+  onWake: (wake: Wake) => void;
+}
+
+function statusText(status: Exclude<WakeStatus, "idle">, label: string): string {
+  switch (status) {
+    case "loading": return "Wake word is loading…";
+    case "listening": return `Mic on. Say “${label}”. Audio stays on this device until then.`;
+    case "another-tab": return "Another tab has the microphone. The wake word waits.";
+    case "needs-touch": return "Tap anywhere to turn the wake word on.";
+    case "denied": return "Wake word is off: this browser blocks the microphone.";
+    case "no-microphone": return "Wake word is off: no microphone found.";
+    case "failed": return "Wake word is not working.";
+    case "too-slow": return "Wake word is off: this device is too slow for it.";
+  }
+}
+
+/** One line in the box's client debug log per wake, so the agent can look back at false ones. */
+function logWake(phrase: string, score: number): void {
+  trpcClient.debugLog.submit
+    .mutate({ entries: [{ level: "info", message: `[wake-word] heard "${phrase}" (score ${score.toFixed(2)}) — dictation started` }] })
+    .catch((e: unknown) => { console.warn("[wake-word] could not log the wake:", e); });
+}
+
+export function WakeWordLine({ phrase, dictating, onWake }: WakeWordLineProps) {
+  const [status, setStatus] = useState<WakeStatus>("idle");
+  const [visible, setVisible] = useState(() => document.visibilityState === "visible");
+  const listenerRef = useRef<WakeListener | null>(null);
+  const onWakeRef = useRef(onWake);
+  useEffect(() => { onWakeRef.current = onWake; });
+
+  useEffect(() => {
+    const listener = new WakeListener({
+      phrase,
+      onStatus: setStatus,
+      onWake: (wake, score) => {
+        logWake(wake.phrase, score);
+        onWakeRef.current(wake);
+      },
+    });
+    listenerRef.current = listener;
+    const stopFollowingSpeech = getTTSClient().onPlayingChange((playing) => listener.setSounding(playing));
+    const onTouch = () => listener.touched();
+    const onDevices = () => listener.retry();
+    window.addEventListener("pointerdown", onTouch);
+    window.addEventListener("keydown", onTouch);
+    // Absent on an insecure origin, where there is no microphone either.
+    const devices = "mediaDevices" in navigator ? navigator.mediaDevices : null;
+    devices?.addEventListener("devicechange", onDevices);
+    return () => {
+      listenerRef.current = null;
+      stopFollowingSpeech();
+      window.removeEventListener("pointerdown", onTouch);
+      window.removeEventListener("keydown", onTouch);
+      devices?.removeEventListener("devicechange", onDevices);
+      listener.dispose();
+    };
+  }, [phrase]);
+
+  useEffect(() => {
+    const follow = () => {
+      const nowVisible = document.visibilityState === "visible";
+      setVisible(nowVisible);
+      // Permission may have been changed in the browser's settings meanwhile.
+      if (nowVisible) listenerRef.current?.retry();
+    };
+    document.addEventListener("visibilitychange", follow);
+    return () => document.removeEventListener("visibilitychange", follow);
+  }, []);
+
+  useEffect(() => {
+    listenerRef.current?.setWanted(visible && !dictating);
+  }, [phrase, visible, dictating]);
+
+  if (status === "idle") return null;
+  const canRetry = status === "failed" || status === "too-slow" || status === "denied";
+  return (
+    <div role="status" className="px-3 py-1 text-xs text-warm-700">
+      {statusText(status, WAKE_PHRASES[phrase].label)}
+      {canRetry ? <>{"  "}<InlineAction material={false} id="bbx-wake-word-retry" intent="subtle" onClick={() => listenerRef.current?.retry()}>Try again</InlineAction></> : null}
+    </div>
+  );
+}

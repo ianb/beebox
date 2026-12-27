@@ -38,6 +38,7 @@ interface SpeechQueueItem {
 export class TTSClient {
   private queue: SpeechQueueItem[] = [];
   private playing = false;
+  private readonly playingListeners = new Set<(playing: boolean) => void>();
   private currentStop: (() => void) | null = null;
   private currentAbort: (() => void) | null = null;
   private readonly cache = getAudioCache();
@@ -167,7 +168,22 @@ export class TTSClient {
   }
 
   private setPlaying(value: boolean): void {
+    if (this.playing === value) return;
     this.playing = value;
+    for (const listener of this.playingListeners) listener(value);
+  }
+
+  /**
+   * Follow whether this client is speaking or about to (`true` comes before the
+   * audio is fetched). Every spoken sound goes through here, schedule
+   * announcements included. It goes `false` briefly between two segments.
+   */
+  onPlayingChange(listener: (playing: boolean) => void): () => void {
+    this.playingListeners.add(listener);
+    listener(this.playing);
+    return () => {
+      this.playingListeners.delete(listener);
+    };
   }
 
   private label(text: string): string {

@@ -24,6 +24,7 @@ import { segmentCapturing, type FinalWord, type TranscriptionEvent, type Transcr
 import type { PendingRecording } from "../../lib/audio/voice-stager";
 import { stillListening, recordingStart } from "../../lib/audio/earcons";
 import { claimMicAcrossTabs } from "../../lib/audio/mic-tab-lock";
+import type { Wake } from "../../lib/audio/wake-word/wake";
 import type { VoiceIntent } from "../../input/voice-intent";
 import { dispatchKeyword, useKeywordSpotting, type PendingSend } from "./transcription-keywords";
 
@@ -37,6 +38,8 @@ export interface UseRealtimeTranscriptionOptions {
    * segment starts; null while the chat has no session yet.
    */
   targetSessionId: () => string | null;
+  /** Read when a segment starts: the wake phrase that opened the voice turn, or null. */
+  wakePhrase?: () => string | null;
   /**
    * The four spoken commands the keyword spotter recognizes, as one
    * `VoiceIntent` stream (plan:input-extraction, chunk 5).
@@ -80,7 +83,7 @@ export interface UseRealtimeTranscriptionResult {
    * audio is staging — not the socket), never before the mic-permission
    * dialog settles. Auto-disarmed if the attempt errors out first.
    */
-  start: (opts?: { earcon?: boolean }) => void;
+  start: (opts?: { earcon?: boolean; wake?: Wake | null }) => void;
   /**
    * Stop recording and wait for the final transcript and its words (Fix D,
    * plan:transcript-confidence). The segment's recording is sealed
@@ -130,14 +133,14 @@ function combine(finalText: string, interimText: string): string {
 function useSegmentEnd(opts: {
   state: TranscriptionState;
   transcript: string;
-  context: { finalWords: FinalWord[] | null; recording: PendingRecording | null };
+  context: { finalWords: FinalWord[] | null; recording: PendingRecording | null; wakePhrase: string | null };
   actorRef: Actor<typeof liveTranscriptionMachine>;
   optionsRef: React.MutableRefObject<UseRealtimeTranscriptionOptions>;
   pendingSendRef: React.MutableRefObject<PendingSend | null>;
   doneResolveRef: React.MutableRefObject<((result: { text: string; words: FinalWord[] | null }) => void) | null>;
 }): void {
   const { state, transcript, context, actorRef, optionsRef, pendingSendRef, doneResolveRef } = opts;
-  const { finalWords, recording } = context;
+  const { finalWords, recording, wakePhrase } = context;
   /**
    * Set when this segment's text was handed to a consumer (stop() promise
    * resolution or a send); read and reset by the idle-transition effect.
@@ -191,8 +194,9 @@ function useSegmentEnd(opts: {
       recording,
       // The words the machine finalized for the parked text, at the same transition.
       words: finalWords,
+      wakePhrase,
     });
-  }, [state, recording, finalWords, optionsRef, pendingSendRef]);
+  }, [state, recording, finalWords, wakePhrase, optionsRef, pendingSendRef]);
 
   // Resolve stop() when the machine returns to idle — words from context at
   // this same transition (Fix D), not from a caller's stale closure.
@@ -245,11 +249,15 @@ export function useRealtimeTranscription(
   const prevEarconStateRef = useRef<TranscriptionState>("idle");
 
   const state = transcriptionStateOf(snapshot);
-  const { finalTranscript, finalWords, interimTranscript, error, errorLevel, recording, held } = snapshot.context;
+  const { finalTranscript, finalWords, interimTranscript, error, errorLevel, recording, held, wakePhrase } = snapshot.context;
   const transcript = combine(finalTranscript, interimTranscript);
 
   const startEvent = useCallback(
-    (): TranscriptionEvent => ({ type: "START", targetSessionId: optionsRef.current.targetSessionId() }),
+    (): Extract<TranscriptionEvent, { type: "START" }> => ({
+      type: "START",
+      targetSessionId: optionsRef.current.targetSessionId(),
+      wakePhrase: optionsRef.current.wakePhrase?.() ?? null,
+    }),
     [],
   );
 
@@ -265,7 +273,7 @@ export function useRealtimeTranscription(
   );
 
   useSegmentEnd({
-    state, transcript, context: { finalWords, recording }, actorRef, optionsRef, pendingSendRef, doneResolveRef,
+    state, transcript, context: { finalWords, recording, wakePhrase }, actorRef, optionsRef, pendingSendRef, doneResolveRef,
   });
 
   const keywordSpotting = useKeywordSpotting({ state, finalTranscript, interimTranscript, fireKeyword });
@@ -295,10 +303,10 @@ export function useRealtimeTranscription(
     }
   }, [state]);
 
-  const start = useCallback((opts?: { earcon?: boolean }) => {
+  const start = useCallback((opts?: { earcon?: boolean; wake?: Wake | null }) => {
     keywordSpotting.reset();
     if (opts?.earcon === true) playStartEarconRef.current = true;
-    send(startEvent());
+    send({ ...startEvent(), wake: opts?.wake });
   }, [send, keywordSpotting, startEvent]);
 
   const stop = useCallback((): Promise<{ text: string; words: FinalWord[] | null }> => {

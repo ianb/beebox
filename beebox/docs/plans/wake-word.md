@@ -67,7 +67,7 @@ The line above the composer always says which case holds:
 | Permission refused | Wake word is off: this browser blocks the microphone. |
 | No microphone | Wake word is off: no microphone found. |
 | Page needs one touch before audio may run | Tap anywhere to turn the wake word on. |
-| Files missing or runtime failed | Wake word could not load. |
+| Files missing or runtime failed | Wake word is not working. |
 | Scoring cannot keep up | Wake word is off: this device is too slow for it. |
 
 A connected microphone is noticed (`devicechange`), and permission is retried
@@ -271,7 +271,10 @@ No existing exported signature changes; three components gain one optional prop.
 
 - **What:** rows in Voice settings: Off and the three phrases. Hidden in the
   iOS shell, where the app owns the microphone. A script fetches the model
-  files, pinned by SHA-256, into a gitignored directory under `public/`.
+  files, pinned by SHA-256, into a gitignored directory beside the worker,
+  which bundles whatever is there as hashed assets. (First tried under
+  `public/`: the dev router's and the hub's sign-in walls answer 401 for any
+  public directory they do not list.)
 - **Direction:** `.onnx` and `.wasm` join `STATIC_FILE_PATH`
   (`webapp/static-file-path.ts`), so a missing file is a 404 and not the index
   page. A gitignored file is not in a release. How approved files reach a
@@ -382,5 +385,5 @@ fake microphone. No new test tier.
 
 ## Rollout shape
 
-No data changes. With no model files on a server, the option shows "could not
-load". Merge waits for the boxholder's license decision and finish ask.
+No data changes. With no model files in a build, the line says "Wake word is not
+working." Merge waits for the boxholder's license decision and finish ask.

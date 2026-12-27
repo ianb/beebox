@@ -16,6 +16,12 @@ Add an entry in the same commit that lands the idea. Name the source as its proj
 - **What we took:** The browser automation CLI and its dashboard as the box browser that the box agent and the person share; beebox runs it unmodified and proxies the dashboard.
 - **Where it landed:** `beebox/package.json` (pinned dependency); the box browser per `beebox/docs/plans/shared-browser.md`.
 
+### openWakeWord, by dscripka
+
+- **Source:** [dscripka/openWakeWord](https://github.com/dscripka/openWakeWord) (Apache-2.0 code).
+- **What we took:** The streaming steps that turn microphone audio into a wake phrase score: mel frames, speech embeddings, then a small model per phrase, with its window sizes and scaling. Rewritten in TypeScript for the browser.
+- **Where it landed:** `beebox/src/frontend/src/lib/audio/wake-word/engine/detector.ts`
+
 ### marked, by the marked.js project
 
 - **Source:** [markedjs/marked](https://github.com/markedjs/marked) (MIT).

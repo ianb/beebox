@@ -356,6 +356,33 @@ setting of one browser, turns the first two off for screens where each focus
 opens an on-screen keyboard. A page address sets it; the box agent reads how in
 [device settings](../box/device-settings.md).
 
+## Wake word
+
+An option of one browser (`wakeWord` in `lib/device-settings.ts`), off by
+default, that starts dictation when a phrase is heard. `WakeWord/view.tsx` reads
+the setting and loads the rest only when it is on: the status line, a module
+worker with onnxruntime-web, and the model files. `lib/audio/wake-word/` holds
+the detector and the `WakeListener` that owns the microphone and the worker.
+
+- **Microphone.** The listener and dictation share the Web Lock `bbx-mic`:
+  dictation holds it shared and never waits; the listener needs it exclusively,
+  so one tab listens and it stops wherever dictation runs.
+- **First words.** The listener keeps recording until dictation's first frame.
+  That start takes the audio since just before the phrase ended, so nothing said
+  during the change is lost.
+- **The box's own voice.** The listener ignores audio while the speech client
+  plays, and for a moment after.
+- **No words.** A segment a wake started closes after 10 seconds without words
+  other than the phrase. It is discarded if live text was up, and transcribed
+  if it was not.
+- **The mark.** The phrase stays with the voice turn and is written on the
+  message as `<speech wake-word="…">`.
+
+The model files are not in the repository (their license is unsettled).
+`node --import tsx bin/fetch-wake-models.ts` puts them where the build picks
+them up; a build without them offers the phrases, and the line says it is not
+working.
+
 ## Regenerating the screenshots
 
 The idle / typing / muted shots come from a live chat session; the

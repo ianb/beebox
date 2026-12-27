@@ -106,7 +106,7 @@ async function sendVoiceSegment(opts: RunKeywordSendOpts, slot: VoiceSendSlot): 
   priorInput = captured.draft.text.trim();
   const { images: imagesSnapshot, files: filesSnapshot } = captured.attachments;
   const prepared = buildVoiceSubmitEmission({ priorInput, finalText: text, selectionsSnapshot: captured.draft.selections,
-    imagesSnapshot, filesSnapshot, diarized: false, words: intent.words });
+    imagesSnapshot, filesSnapshot, diarized: false, words: intent.words, wakePhrase: intent.wakePhrase });
   try { dispatchCaptured.stage(prepared, recording === null ? {} : { recordingId: recording.recordingId }); }
   catch (error) {
     dispatchCaptured.release();

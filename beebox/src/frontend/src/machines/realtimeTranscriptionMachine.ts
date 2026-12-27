@@ -44,13 +44,19 @@
 import { setup, assign, cancel, emit, enqueueActions, forwardTo, fromCallback, not, stateIn, type SnapshotFrom } from "xstate";
 import { recordingStop, recordingError, micLost, recordingResumed, liveTextPaused, liveTextResumed } from "../lib/audio/earcons";
 import type { PendingRecording } from "../lib/audio/voice-stager";
+import type { Wake } from "../lib/audio/wake-word/wake";
 import {
+  EMPTY_SEGMENT,
   IDLE_CLOSE_NOTICE,
   MachineActionError,
-  NO_LIVE_TEXT_TIMEOUT_MS,
+  TRANSCRIPTION_DELAYS,
+  WAKE_CLOSE,
+  WAKE_CLOSE_NOTICE,
   isNewLiveText,
   requireEvent,
+  wakeUnanswered,
   type FinalWord,
+  type LiveTextCue,
   type MicAutoClosed,
   type MaxDurationReached,
   type TranscriptionActorCommand,
@@ -67,23 +73,6 @@ const unprovidedTranscriptionActor = fromCallback<TranscriptionActorCommand, Tra
   const message = "transcriptionActor was not provided; use liveTranscriptionMachine";
   throw new MachineActionError(message);
 });
-
-const EMPTY_SEGMENT = {
-  finalTranscript: "",
-  interimTranscript: "",
-  finalWords: null,
-  error: null,
-  errorLevel: "error",
-  recording: null,
-  liveTextCue: "none",
-} as const;
-
-/**
- * Where a live-text loss is in its cue cycle: `dropped` (live text went away
- * mid-recording, no sound yet), `announced` (the pause cue played, so its
- * return gets the matching cue), or `none`.
- */
-type LiveTextCue = "none" | "dropped" | "announced";
 
 export type TranscriptionErrorLevel = "error" | "warning";
 
@@ -127,6 +116,9 @@ export const realtimeTranscriptionMachine = setup({
       recording: PendingRecording | null;
       /** Chat the segment started in, passed to the actor as input. */
       targetSessionId: string | null;
+      /** See `SegmentOrigin`. Both outlive the segment, for the message it becomes. */
+      wake: Wake | null;
+      wakePhrase: string | null;
       /** The mic is held while speech plays (HOLD); outlives a segment. */
       held: boolean;
     },
@@ -141,6 +133,7 @@ export const realtimeTranscriptionMachine = setup({
     liveTextDropped: ({ context }) => context.liveTextCue === "dropped",
     // Held: the silence is ours, not the person's.
     notHeld: ({ context }) => !context.held,
+    wakeUnanswered: ({ context }) => wakeUnanswered(context),
     newLiveText: ({ context, event }) => isNewLiveText(context, requireEvent(event, { type: "TEXT_UPDATE", action: "newLiveText" })),
   },
   actions: {
@@ -150,7 +143,7 @@ export const realtimeTranscriptionMachine = setup({
     }),
     beginSegment: assign(({ event }) => {
       const e = requireEvent(event, { type: "START", action: "beginSegment" });
-      return { ...EMPTY_SEGMENT, targetSessionId: e.targetSessionId };
+      return { ...EMPTY_SEGMENT, targetSessionId: e.targetSessionId, wake: e.wake ?? null, wakePhrase: e.wakePhrase ?? null };
     }),
     clearTranscript: assign(EMPTY_SEGMENT),
     setError: assign(({ event }) => {
@@ -180,6 +173,7 @@ export const realtimeTranscriptionMachine = setup({
     setMicInterrupted: assign({ error: "Microphone interrupted — recovering…", errorLevel: "warning" as const }),
     setMicDropEnded: assign({ error: "Recording stopped — the microphone was taken away", errorLevel: "warning" as const }),
     setIdleClosed: assign({ error: IDLE_CLOSE_NOTICE, errorLevel: "warning" as const }),
+    setWakeClosed: assign({ error: WAKE_CLOSE_NOTICE, errorLevel: "warning" as const }),
     clearError: assign({ error: null }),
     playMicLost: () => {
       micLost.play();
@@ -226,30 +220,19 @@ export const realtimeTranscriptionMachine = setup({
       enqueue.raise({ type: "IDLE_TIMEOUT" }, { delay: "NO_LIVE_TEXT_TIMEOUT", id: "idleClose" });
     }),
     disarmIdleClose: cancel("idleClose"),
+    armWakeClose: enqueueActions(({ context, enqueue }) => {
+      if (context.wake !== null) enqueue.raise({ type: "WAKE_TIMEOUT" }, { delay: "NO_WORDS_AFTER_WAKE", id: "wakeClose" });
+    }),
+    disarmWakeClose: cancel("wakeClose"),
+    // A warning, so it reaches the box's client debug log: this was a false wake.
+    logWakeUnanswered: ({ context }) => console.warn(`[wake-word] no words followed "${context.wake?.phrase ?? ""}" — closing the mic`),
     logIdleClose: () => console.info("[realtime-transcription] No new live text — closing the mic"),
   },
-  delays: {
-    FINALIZE_TIMEOUT: 10000,
-    NO_LIVE_TEXT_TIMEOUT: NO_LIVE_TEXT_TIMEOUT_MS,
-    // Memory no longer grows with the segment (audio stages to the box), so
-    // a conversation is sent in hour-long parts rather than stopping.
-    MAX_DURATION: 60 * 60 * 1000,
-    // How long live text may stay lost before its pause cue plays. Most
-    // drops on a flaky uplink reconnect within a second or two; those stay
-    // silent (the overlay chip still shows the pause).
-    LIVE_TEXT_CUE_DELAY: 2000,
-    // How long the microphone may stay lost before the segment ends. Bounds
-    // only a mic loss: a network drop keeps recording in `recordingLocal`.
-    RECONNECT_WINDOW: 8000,
-    // How long mic permission + worklet startup may take before the start
-    // counts as failed. Generous enough not to fire while a first-time
-    // permission dialog is still open. The socket is not part of it.
-    CONNECT_TIMEOUT: 8000,
-  },
+  delays: TRANSCRIPTION_DELAYS,
 }).createMachine({
   id: "realtimeTranscription",
   initial: "idle",
-  context: { ...EMPTY_SEGMENT, targetSessionId: null, held: false },
+  context: { ...EMPTY_SEGMENT, targetSessionId: null, wake: null, wakePhrase: null, held: false },
   states: {
     idle: {
       on: {
@@ -263,7 +246,7 @@ export const realtimeTranscriptionMachine = setup({
         id: "transcriber",
         systemId: "transcriber",
         src: "transcriptionActor",
-        input: ({ context }) => ({ targetSessionId: context.targetSessionId, held: context.held }),
+        input: ({ context }) => ({ targetSessionId: context.targetSessionId, wake: context.wake, held: context.held }),
       },
       on: {
         // A hold's release starts the countdown over (a held timeout is ignored).
@@ -272,7 +255,7 @@ export const realtimeTranscriptionMachine = setup({
         LIVE_TEXT_GAVE_UP: { target: ".finalizing", actions: ["setError", "emitMicAutoClosed", "sendStopToTranscriber", "playMicOffSound"] },
       },
       entry: "armIdleClose",
-      exit: "disarmIdleClose",
+      exit: ["disarmIdleClose", "disarmWakeClose"],
       after: {
         // The segment is SUBMITTED, not folded: the emitted event lets the
         // hook park a send (the path a spoken "send" takes) before STOP's
@@ -304,7 +287,7 @@ export const realtimeTranscriptionMachine = setup({
             },
           },
           on: {
-            MIC_LIVE: "recordingLocal",
+            MIC_LIVE: { target: "recordingLocal", actions: "armWakeClose" },
             SETUP_ERROR: {
               target: "#realtimeTranscription.idle",
               actions: ["setError", "playStartFailedSound"],
@@ -327,6 +310,7 @@ export const realtimeTranscriptionMachine = setup({
           },
           on: {
             IDLE_TIMEOUT: IDLE_CLOSE,
+            WAKE_TIMEOUT: WAKE_CLOSE.keep,
             WS_CONNECTED: { target: "recording", actions: "settleLiveTextReturned" },
             CONNECTION_RESTORED: {
               target: "recording",
@@ -348,6 +332,7 @@ export const realtimeTranscriptionMachine = setup({
         recording: {
           on: {
             IDLE_TIMEOUT: IDLE_CLOSE,
+            WAKE_TIMEOUT: WAKE_CLOSE.discard,
             TEXT_UPDATE: TEXT_UPDATE_HANDLER,
             CONNECTION_DEGRADED: [
               { guard: "micDrop", target: "reconnecting", actions: ["playMicLost", "setMicInterrupted"] },

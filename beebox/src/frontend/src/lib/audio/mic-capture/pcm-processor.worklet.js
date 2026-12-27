@@ -1,6 +1,7 @@
 /**
  * AudioWorklet processor that captures mic input and outputs
- * PCM s16le at 16kHz mono in ~300ms chunks.
+ * PCM s16le at 16kHz mono in ~300ms chunks, or in chunks of
+ * `processorOptions.chunkSamples` 16 kHz samples.
  *
  * Must be loaded via audioContext.audioWorklet.addModule().
  */
@@ -10,9 +11,10 @@ const CHUNK_DURATION_MS = 300;
 const CHUNK_SAMPLES = (TARGET_SAMPLE_RATE * CHUNK_DURATION_MS) / 1000; // 4800
 
 class PcmProcessor extends AudioWorkletProcessor {
-  constructor() {
+  constructor(options) {
     super();
-    this._buffer = new Float32Array(CHUNK_SAMPLES);
+    this._chunkSamples = options.processorOptions?.chunkSamples ?? CHUNK_SAMPLES;
+    this._buffer = new Float32Array(this._chunkSamples);
     this._offset = 0;
     // 16 kHz samples produced, and source samples consumed, since the start.
     // Each target sample's source position is computed from the count, never
@@ -25,9 +27,9 @@ class PcmProcessor extends AudioWorkletProcessor {
 
   _push(sample) {
     this._buffer[this._offset++] = sample;
-    if (this._offset < CHUNK_SAMPLES) return;
-    const int16 = new Int16Array(CHUNK_SAMPLES);
-    for (let i = 0; i < CHUNK_SAMPLES; i++) {
+    if (this._offset < this._chunkSamples) return;
+    const int16 = new Int16Array(this._chunkSamples);
+    for (let i = 0; i < this._chunkSamples; i++) {
       const s = Math.max(-1, Math.min(1, this._buffer[i]));
       int16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
     }

@@ -35,6 +35,7 @@ import { type SelectionItem } from "../../../../lib/selection/serialize";
 import type { SpeechSegment } from "../../../../lib/audio/speech-parsing/parse";
 import type { ReplaySpeechOptions } from "../../ChatMessages/view";
 import type { InputStore } from "../../input-store";
+import type { Wake } from "../../../../lib/audio/wake-word/wake";
 
 interface SnapshotLike {
   // Flat machine → plain state-name string (see useSpeechDispatch's SnapshotLike).
@@ -49,7 +50,7 @@ interface SnapshotLike {
  * transcription / playback handles.
  */
 interface VoiceDevices {
-  transcription: { start: (o?: { earcon?: boolean }) => void; hold: (held: boolean) => void } | null;
+  transcription: { start: (o?: { earcon?: boolean; wake?: Wake | null }) => void; hold: (held: boolean) => void } | null;
   speechPlayback: {
     playSegments: (o: { messageId: string; segments: SpeechSegment[]; baseIndex: number }) => void;
     stop: () => void;
@@ -133,7 +134,7 @@ export function useChatVoice(opts: {
     const sub = composerActor.on("command", ({ command }) => {
       const d = devicesRef.current;
       switch (command.type) {
-        case "startMic": d.transcription?.hold(false); d.transcription?.start({ earcon: true }); break;
+        case "startMic": d.transcription?.hold(false); d.transcription?.start({ earcon: true, wake: command.wake }); break;
         case "resumeMic": d.transcription?.hold(false); break;
         case "holdMic": d.transcription?.hold(true); break;
         case "stopSpeech": d.speechPlayback?.stop(); break;
@@ -162,6 +163,7 @@ export function useChatVoice(opts: {
 
   const transcription = useRealtimeTranscription({
     targetSessionId: () => sessionIdRef.current,
+    wakePhrase: () => composerActor.getSnapshot().context.wakePhrase,
     // One handler for the whole VoiceIntent stream (docs/plans/
     // input-extraction.md, chunk 5) instead of four separate callbacks.
     onVoiceIntent: (intent) => {
@@ -291,6 +293,11 @@ export function useChatVoice(opts: {
     composerSend({ type: "START_DICTATION" });
   }, [composerSend]);
 
+  /** As `startVoice`, because the wake phrase was heard and not because a person pressed. */
+  const handleWake = useCallback((wake: Wake) => {
+    composerSend({ type: "START_DICTATION", wake });
+  }, [composerSend]);
+
   const unpauseVoice = useCallback(() => {
     composerSend({ type: "RESUME" });
   }, [composerSend]);
@@ -313,6 +320,7 @@ export function useChatVoice(opts: {
     handleReplaySpeech,
     handleCancelTranscription,
     startVoice,
+    handleWake,
     unpauseVoice,
     handleStopForEdit,
     /** The latest stopped dictation's HQ wait, as a status line; null when none runs. */

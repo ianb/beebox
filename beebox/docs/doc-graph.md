@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-27T00:27:57Z
+Generated: 2026-12-27T00:52:32Z
 Total documents: 796
 
 ## Issues
@@ -3000,7 +3000,7 @@ Referenced by:
 
 #### docs/box/device-settings.md
 
-Title: "Settings of one screen or browser" | 28 lines | current reference
+Title: "Settings of one screen or browser" | 49 lines | current reference
 
 Referenced by:
 - docs/chat/composer.md:357 (link) — [device settings](../box/device-settings.md).
@@ -3269,7 +3269,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 86 lines | current reference
+Title: "What's new in Bee Box" | 87 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -3463,7 +3463,7 @@ References:
 
 #### docs/chat/composer.md
 
-Title: "Composer" | 378 lines | current reference
+Title: "Composer" | 405 lines | current reference
 
 Referenced by:
 - docs/chat.md:14 (link) — | [Composer](chat/composer.md) | The input bar: its coordination machine and a map of its rendered states. |

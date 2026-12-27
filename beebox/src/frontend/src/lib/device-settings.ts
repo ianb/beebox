@@ -13,6 +13,7 @@
  */
 
 import { useSyncExternalStore } from "react";
+import type { WakePhrase } from "./audio/wake-word/phrases";
 
 type SettingStorage = Pick<Storage, "getItem" | "setItem">;
 
@@ -98,4 +99,15 @@ export const composerAutofocus = createDeviceSetting({
   values: ["on", "off"],
   initial: "on",
   urlParam: "composerAutofocus",
+});
+
+/**
+ * The phrase that starts dictation on this device, or `off`. Off by default,
+ * and then nothing of the feature loads. It has no `urlParam`: a link must not
+ * be able to open a microphone.
+ */
+export const wakeWord = createDeviceSetting<"off" | WakePhrase>({
+  key: "bbx:wake-word",
+  values: ["off", "hey_friday", "ok_computer", "hey_potato"],
+  initial: "off",
 });
