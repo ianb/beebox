@@ -1,6 +1,6 @@
 ---
 title: "Wake word: start dictation by saying a phrase"
-status: active
+status: implemented
 workstream: wake-word-frontend
 issues: []
 ---
@@ -408,5 +408,7 @@ speech in another tab can still wake it.
 
 ## Rollout shape
 
-No data changes. The model files ship with the build. Merge waits for the
+No data changes. The model files ship with the build. Not yet tried with a
+real person, room or Pi microphone: tests used synthetic voices, a simulated
+browser microphone and a stand-in for live transcription. Merge waited for the
 boxholder's finish ask.

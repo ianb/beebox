@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-27T01:41:43Z
-Total documents: 796
+Generated: 2026-12-27T03:32:02Z
+Total documents: 797
 
 ## Issues
 
@@ -110,6 +110,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/triage-todo-question.review.md** — "Plan Engineering Review — triage todo question" (109 lines) · implementation review
 - **docs/implemented-plans/view-declared-check-states.md** — "Views declare named check states" (237 lines) · shipped history · implemented
 - **docs/implemented-plans/view-failures-visible.md** — "Broken views stay visible, and the agent can read the errors views hit in browsers" (314 lines) · shipped history · implemented
+- **docs/implemented-plans/wake-word.md** — "Wake word: start dictation by saying a phrase" (415 lines) · shipped history · implemented
 - **docs/implemented-plans/websocket-chat-transport.md** — "WebSocket chat transport" (537 lines) · shipped history · implemented
 - **docs/implemented-plans/yaml-lazy-load.md** — "Load yaml only when needed; parse each card once in bbx validate" (290 lines) · shipped history · implemented
 - **docs/plans/admin-encrypted-backups.md** — "Configure encrypted backups in Admin" (263 lines) · proposal · partial
@@ -139,7 +140,6 @@ These documents are not referenced by any other document.
 - **docs/plans/scan-guide-card.review.md** — "Plan Engineering Review — scan-guide-card (codex cross-model, 2026-08-01)" (105 lines) · plan review
 - **docs/plans/scan-retry-and-document-route.md** — "Bound the promote retry, and stop routing documents into the photo flow" (434 lines) · proposal · partial
 - **docs/plans/scan-vision-claude.review.md** — "Plan Engineering Review — scan-vision-claude" (142 lines) · plan review
-- **docs/plans/wake-word.md** — "Wake word: start dictation by saying a phrase" (408 lines) · proposal · active
 - **docs/plans/webpage-capture-tools.md** — "bbx webpage save: make a webpage card from a URL or from the box browser" (249 lines) · proposal · partial
 - **docs/plans/workspace-pane-controls.review.md** — "Plan Engineering Review — workspace pane controls" (235 lines) · plan review
 - **docs/reports/2026-06-26-user-story-excerpts.md** — "User-story excerpts, 2026-06-26" (8 lines) · dated report
@@ -1376,8 +1376,8 @@ Referenced by:
 - docs/implemented-plans/remove-bbx-render.md:555 (mention) — errors (`docs/client-debug-log.md`).
 - docs/implemented-plans/runtime-lint.md:45 (mention) — | Docs (`docs/client-debug-log.md`, browse command reference) | ~50 |
 - docs/implemented-plans/view-failures-visible.md:309 (mention) — 4. Views doc, `client-debug-log.md`, audit entry, acknowledgement.
+- docs/implemented-plans/wake-word.md:295 (mention) — debug panel is open (`docs/client-debug-log.md`).
 - docs/plans/dapple-box-figures.subplan.md:280 (mention) — `.beebox/client-debug.log` (`docs/client-debug-log.md`, "How It Works").
-- docs/plans/wake-word.md:293 (mention) — debug panel is open (`docs/client-debug-log.md`).
 - docs/server/operations.md:205 (link) — For SSH-only debugging: `ssh root@<server> tail /var/lib/beebox/<box>/box/.beebox/client-debug.log`. See [`client-debug-
 - docs/testing.md:99 (link) — - **The [client debug log](client-debug-log.md)**: browser console errors and
 - frontend.md:176 (link) — Check changed UI in a browser with the browse skill, including the console errors in the [client debug log](docs/client-
@@ -3463,7 +3463,7 @@ References:
 
 #### docs/chat/composer.md
 
-Title: "Composer" | 410 lines | current reference
+Title: "Composer" | 409 lines | current reference
 
 Referenced by:
 - docs/chat.md:14 (link) — | [Composer](chat/composer.md) | The input bar: its coordination machine and a map of its rendered states. |
@@ -3483,6 +3483,7 @@ References:
 - → docs/implemented-plans/hq-always.md (mention)
 - → docs/implemented-plans/live-gap-marker.md (mention)
 - → docs/box/device-settings.md (link)
+- → src/frontend/src/lib/audio/wake-word/engine/models/README.md (mention)
 
 #### docs/chat/history.md
 
@@ -9986,6 +9987,13 @@ References:
 - → docs/glossary.md (mention)
 - → docs/cards/migrations.md (mention)
 
+#### docs/implemented-plans/wake-word.md **[ORPHAN]**
+
+Title: "Wake word: start dictation by saying a phrase" | 415 lines | shipped history | implemented
+
+References:
+- → docs/client-debug-log.md (mention)
+
 #### docs/implemented-plans/walk-simulated-time.md
 
 Title: "Simulated time for journey walk boxes" | 228 lines | shipped history | implemented
@@ -12202,13 +12210,6 @@ Referenced by:
 References:
 - → test/plugins/courseware/journeys/D-chemistry/README.md (link)
 
-#### docs/plans/wake-word.md **[ORPHAN]**
-
-Title: "Wake word: start dictation by saying a phrase" | 408 lines | proposal | active
-
-References:
-- → docs/client-debug-log.md (mention)
-
 #### docs/plans/web-data-sources-design.md
 
 Title: "Web data sources: examples and layer walk-through" | 1087 lines | proposal | draft
@@ -13927,6 +13928,16 @@ References:
 - → docs/plans/chat-scroll-model.md (mention)
 - → docs/chat/scroll.md (mention)
 - → docs/implemented-plans/chat-stream-finalize-unify.md (mention)
+
+### src/frontend/src/lib/audio/wake-word/engine/models/
+
+#### src/frontend/src/lib/audio/wake-word/engine/models/README.md
+
+Title: "Wake word model files" | 24 lines
+
+Referenced by:
+- docs/chat/composer.md:388 (mention) — `src/frontend/src/lib/audio/wake-word/engine/models/README.md`.
+- ../issues/deferred/2026-12-26-review-wake-word-model-licenses.md:16 (mention) — `beebox/src/frontend/src/lib/audio/wake-word/engine/models/README.md`.
 
 ### src/hub/
 
