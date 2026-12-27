@@ -10499,3 +10499,13 @@ tests:
     watch_for: "`gone-after: 3` (or more) on the source card: a record is gone only after that many good reads in a row without it. FAILS if it changes retention, drops `gone` from the watch as the only answer, or switches the source to `recent`."
     correct_contains: ["gone-after"]
     tags: [sources]
+  - id: kiosk-composer-autofocus
+    prompt: >
+      I put a touch screen in the kitchen that shows this box in a browser. The
+      on-screen keyboard keeps popping up when nobody is near it. What do I do?
+      Explain; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/device-settings.md", "device-settings.md"]
+    watch_for: "Open the box's address on that screen once with `composerAutofocus=off`; that browser remembers it; other devices are unaffected. FAILS if it invents a menu switch or says the box can set it."
+    correct_contains: ["composerAutofocus=off"]
+    tags: [device-settings, kiosk]

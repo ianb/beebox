@@ -348,6 +348,14 @@ Speaking — Stop-speaking speaker-x + plain mic:
 - **mobile inline textarea while idle** — below `sm` the textarea only mounts in
   `typingMode` or while transcribing; otherwise the bar is icon-only.
 
+## Self-focus
+
+The message box takes focus when it mounts and when dictation ends, and the
+phone row's box when it opens. `composerAutofocus` (`lib/device-settings.ts`), a
+setting of one browser, turns the first two off for screens where each focus
+opens an on-screen keyboard. A page address sets it; the box agent reads how in
+[device settings](../box/device-settings.md).
+
 ## Regenerating the screenshots
 
 The idle / typing / muted shots come from a live chat session; the
