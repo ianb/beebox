@@ -1,6 +1,7 @@
 ---
 title: "iOS: input pauses while the box speaks, but the UI still looks like an open mic"
 workstream: unattached
+needs: [manual-testing]
 area: beebox
 labels: [ios, voice, chat]
 filed-by: agent
@@ -57,5 +58,13 @@ the iOS button copy it, tap included?
 
 Cost: about 40 lines of Swift and a device check. Lean: yes, copy both. The
 same change would give the recording button the web's solid red circle, which
-[the record button issue](2026-09-29-ios-record-button-does-not-show-mode-or-state.md)
+[the record button issue](../closed/bugs/2026-09-29-ios-record-button-does-not-show-mode-or-state.md)
 asks for.
+
+## Manual testing
+
+The agent took the lean above: the iOS button copies the web's look and tap.
+
+1. Dictate, then let the box speak. The button is a faint pulsing microphone with a pause mark.
+2. Tap it. The speech stops, the phone listens, and the earlier words are still there.
+3. With Reduce Motion on, the button does not pulse. VoiceOver says what a tap does.

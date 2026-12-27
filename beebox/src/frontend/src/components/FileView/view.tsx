@@ -43,6 +43,9 @@ import { OpenInPanelButton } from "../ui/OpenInPanelButton";
 import { CardActions } from "../card-actions/CardActions";
 import { MissingCardState } from "../card-actions/MissingCardState";
 import { FileStaleNotice } from "./FileStaleNotice";
+import { FileNoticeBar } from "./FileNoticeBar";
+import { Badge } from "../ui/Badge";
+import { isInTrash } from "@shared/trash-path";
 import { CardTodos } from "../todo/CardTodos";
 import { TodoActionsProvider } from "../todo/TodoActionsProvider";
 import { isFrameless, type FileViewProps } from "../file-view-types";
@@ -190,15 +193,17 @@ function fragmentRootFor({ mode, workspacePdf, onRoot }: {
 }
 
 /**
- * One-line markers above the body: a stale load, a section that could not be
- * found. Always the same shape, so the body keeps its place in the tree, and
+ * One-line markers above the body: a file in the trash (an open card follows
+ * its file there), a stale load, a section that could not be found. Always the same shape, so the body keeps its place in the tree, and
  * stays mounted, while a marker comes and goes.
  */
-export function withBodyNotices({ stale, onRefresh, sectionMissed }: {
+export function withBodyNotices({ inTrash, stale, onRefresh, sectionMissed }: {
+  inTrash: boolean;
   stale: LoadFailure | null; onRefresh: () => void; sectionMissed: boolean;
 }, content: ReactNode): ReactNode {
   return (
     <>
+      {inTrash ? <FileNoticeBar><span role="status"><Badge tone="warning">In the trash</Badge></span></FileNoticeBar> : null}
       {stale === null ? null : <FileStaleNotice failure={stale} onRefresh={onRefresh} />}
       {sectionMissed ? (
         <div role="status" className="flex-shrink-0 px-3 py-1.5 border-b border-accent/30 bg-accent-50 text-xs text-warm-700 print:hidden">
@@ -332,7 +337,7 @@ function FileViewContent({ path, mode: modeProp, workspacePdf, rendererName, onS
   // The markers ride with the body rather than with each mode's chrome, so a
   // card reports the same state wherever it renders — in chat, in the sidecar,
   // and on its own page.
-  const body = withBodyNotices({ stale, onRefresh: refresh, sectionMissed }, captured);
+  const body = withBodyNotices({ inTrash: isInTrash(path), stale, onRefresh: refresh, sectionMissed }, captured);
 
   if (isFrameless(mode)) {
     // Frameless: just the renderer output, no header/toggle/border. For figures

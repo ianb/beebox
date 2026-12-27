@@ -5,10 +5,10 @@
  */
 
 import { useState, useEffect, useRef, useCallback, type Dispatch, type SetStateAction } from "react";
-import { ChunkedRecorder, type ChunkCallbackParams } from "../../../lib/audio/recorder";
 import { loadDevicePrefs, saveResumeSessionId, type UploadState } from "../api";
 import { useCaptureApi } from "../api-context";
 import { reportDeviceError } from "./device-error";
+import { useRecorder } from "./useRecorder";
 import { useCaptureDevices } from "./useCaptureDevices";
 import { useCaptureUploads } from "./useCaptureUploads";
 import { useCaptureInputs } from "./useCaptureInputs";
@@ -18,12 +18,6 @@ import { useRetryFeedback } from "../retry-feedback";
 import { registerReloadBlocker } from "../../../lib/reload-blockers";
 
 export type { CaptureExit };
-
-/**
- * Capture-mode recorder timeslice: 5s (vs the recorder's 20s default) shortens
- * the crash loss window to the tail since the last `dataavailable` (Track 5).
- */
-const CAPTURE_TIMESLICE_MS = 5_000;
 
 /**
  * A staging session the user chose to resume (Track 5). Adopting it means new
@@ -64,6 +58,7 @@ export function useCaptureSession(opts: {
   const capturing = sessionId !== null;
   useEffect(() => (capturing ? registerReloadBlocker("recording", () => true) : undefined), [capturing]);
   const [recordingTime, setRecordingTime] = useState(0);
+  const [savedMicMissing, setSavedMicMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const isMobile = "ontouchstart" in window;
@@ -79,7 +74,7 @@ export function useCaptureSession(opts: {
   });
   const { videoRef, cameraOn, startCamera, triggerFlash } = camera;
 
-  const recorderRef = useRef<ChunkedRecorder | null>(null);
+  const { start: startMicrophone, stop: stopMicrophone, allow: allowMicrophone } = useRecorder();
   const timerRef = useRef<number | null>(null);
   const recordStartRef = useRef<number>(0);
   // Each recording start is a new segment (toggle-off → toggle-on = new segment).
@@ -90,12 +85,9 @@ export function useCaptureSession(opts: {
   // Stops the recorder and awaits the final `dataavailable`, so the tail chunk
   // is enqueued before anything waits on the upload queue.
   const stopRecorder = useCallback(async () => {
-    if (recorderRef.current) {
-      await recorderRef.current.stopAsync();
-      recorderRef.current = null;
-    }
+    await stopMicrophone();
     setRecording(false);
-  }, []);
+  }, [stopMicrophone]);
 
   // A resumed capture already has media on the box from before this page.
   const resumedMedia = resume !== null && resume.photoCount + resume.fileCount + resume.segmentCount > 0;
@@ -134,6 +126,9 @@ export function useCaptureSession(opts: {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [recording]);
 
+
+  useEffect(() => { allowMicrophone(!finalizing); }, [allowMicrophone, finalizing]);
+
   const toggleRecording = useCallback(async () => {
     // Gated here, not only on the button: the space/R shortcuts below call this
     // directly, and a recorder started after Done would outlive the seal.
@@ -141,8 +136,7 @@ export function useCaptureSession(opts: {
     if (recording) {
       // Await the final dataavailable so the tail chunk uploads before the
       // segment closes (a bare stop() would drop it — Track 5 loss window).
-      if (recorderRef.current) { await recorderRef.current.stopAsync(); recorderRef.current = null; }
-      setRecording(false);
+      await stopRecorder();
       setRecordingTime(0);
     } else {
       if (!sessionId) return;
@@ -154,21 +148,17 @@ export function useCaptureSession(opts: {
         segmentCountRef.current += 1;
         const segmentId = crypto.randomUUID();
         const segmentStartedAt = new Date().toISOString();
-        const recorder = new ChunkedRecorder({
-          onChunk: (chunk: ChunkCallbackParams) =>
-            handleChunk({ sessionId, segmentId, segmentIndex, segmentStartedAt, ...chunk }),
-          deviceId: prefs.audioDeviceId ?? undefined,
-          timesliceMs: CAPTURE_TIMESLICE_MS,
-        });
-        recorderRef.current = recorder;
-        await recorder.start();
+        const opened = await startMicrophone(prefs.audioDeviceId, (chunk) =>
+          handleChunk({ sessionId, segmentId, segmentIndex, segmentStartedAt, ...chunk }));
+        if (opened === null) return;
+        setSavedMicMissing(opened.savedMissing);
         setRecording(true);
         refreshDevices();
       } catch (err) {
-        setError(reportDeviceError("Microphone access failed", { error: err, device: prefs.audioDeviceId === null ? "default" : "saved" }));
+        setError(reportDeviceError("Microphone access failed", { error: err, device: prefs.audioDeviceId === null ? "default" : "saved", kind: "microphone" }));
       }
     }
-  }, [recording, finalizing, sessionId, handleChunk, refreshDevices]);
+  }, [recording, finalizing, startMicrophone, stopRecorder, sessionId, handleChunk, refreshDevices]);
 
   const photoTotal = uploads.counts.photoTotal;
   // Photo indices handed out so far. Two shutter taps can both be awaiting
@@ -222,7 +212,7 @@ export function useCaptureSession(opts: {
   });
 
   return {
-    state: { sessionId, recording, recordingTime, error, finalizing, showSettings, retryFeedback },
+    state: { sessionId, recording, savedMicMissing: recording && savedMicMissing, recordingTime, error, finalizing, showSettings, retryFeedback },
     devices, uploads, inputs, camera,
     videoRef,
     actions: {

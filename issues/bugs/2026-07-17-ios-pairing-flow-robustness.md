@@ -1,6 +1,7 @@
 ---
 title: "iOS pairs with a box from an opened link without asking \"Add this box?\" first"
 workstream: unknown
+needs: [manual-testing]
 area: beebox
 filed-by: agent
 discovered-in: 2026-07-17 iOS companion review — beebox/docs/plans/ios-companion-review-2026-07-17.md
@@ -44,10 +45,20 @@ only.
   redeemed once (2026-10-17).
 - Silent failures: the app shows "Pairing Failed" with the reason (2026-10-17).
 - Plain `http` to a public address: refused before redeem
-  (`apple-shared/Sources/BeeBoxShared/PairingTransport.swift`, 2026-10-17).
+  (`apple-shared/Sources/BeeBoxShared/PairingTransport.swift`). The Mac app did this
+  from 2026-10-17. The iOS app did not, although this file said so; it does since
+  2026-12-26.
 - The ticket lost to an idle stop, on a hosted box: checked 2026-12-26. A
   ticket lives 10 minutes in the server's memory. A hosted box now sleeps only
   after 30 minutes without a request (`beebox/deploy/systemd/beebox-box@.service`,
   `--idle-exit 1800000`), and making the ticket is a request. The dev router
   still stops an idle box after 5 minutes, and a server restart still drops a
   ticket. In both cases a new QR code works.
+
+## Manual testing
+
+The agent took the lean above: an opened link asks "Add this box?" with its name and
+address before anything is sent. A code scanned in the app is still one step.
+
+1. With the app closed, tap a pairing link in Messages. One question appears. Cancel adds nothing.
+2. Make a new link and tap it with the app open. Add pairs the box.

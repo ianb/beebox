@@ -22,7 +22,7 @@ The box browser is agent-browser driving headless Chrome (`beebox/src/core/brows
 ## Open questions
 
 - Does the installed Chrome build expose WebGPU headless with a software Vulkan driver (SwiftShader or lavapipe) on the production host? Which flags does that need (for example `--enable-unsafe-webgpu`, `--use-angle=swiftshader`, `--enable-features=Vulkan`)?
-- Does a software adapter fit the box's memory limit? See [the headless render memory issue](../../bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md): a headless map render already peaks near 1 GB.
+- Does a software adapter fit the box's memory limit? See [the headless render memory issue](../bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md): a headless map render already peaks near 1 GB.
 - Alternative: give the box agent a screenshot path that does not need the browser to draw, such as the headless render plus an HTML-layer check.
 
 ## Status 2026-11-29

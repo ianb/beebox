@@ -31,7 +31,7 @@ first-class **health + notification** condition with a direct re-authorize CTA.
 
 Context: this is the operational tail of the BYO model
 ([byo-google-oauth-self-host-story](../decisions/2026-07-28-byo-google-oauth-self-host-story.md),
-[google-oauth-pairing-broken](../bugs/2026-07-28-google-oauth-pairing-broken.md)).
+[google-oauth-pairing-broken](../closed/bugs/2026-07-28-google-oauth-pairing-broken.md)).
 The 7-day expiry is a real BYO condition across the ecosystem, not our defect —
 but *handling it gracefully* is where we can be better than the field.
 

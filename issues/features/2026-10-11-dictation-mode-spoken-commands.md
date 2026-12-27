@@ -80,7 +80,7 @@ command ("add that to the recipe") without help.
   [keyword finish and HQ fixup](../closed/features/2026-08-06-keyword-finish-and-hq-transcribe-fixup.md)
   and the hq-always workstream's "keyword lost in retranscription" marker).
 - iOS parity: the keyword list and mode state cross the bridge
-  ([iOS record button does not show mode](../bugs/2026-09-29-ios-record-button-does-not-show-mode-or-state.md)).
+  ([iOS record button does not show mode](../closed/bugs/2026-09-29-ios-record-button-does-not-show-mode-or-state.md)).
 
 Related: [listening/note mode](2026-08-29-listening-note-mode.md),
 [voice keyword for photo capture](2026-03-04-voice-keyword-photo-capture.md).

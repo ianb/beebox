@@ -476,7 +476,7 @@ export class ChatSession extends EventEmitter {
       // → stopping: the close handler reads this phase as the intentional-stop
       // signal and won't drain the queue.
       this.transition({ phase: "stopping", run, wasBusy: lifecycleBusy(this.state) });
-      endRun(run, { tasks: this.liveTasks, sessionId: this.sessionId, cause });
+      endRun(run, { tasks: this.liveTasks, sessionId: this.sessionId, cause, discard: { graceMs: this.options.closeGraceMs } });
     }
     if (dropped.length > 0) this.emit("queue-dropped", dropped);
     this.settleLeftovers(); // the dropped queue may be the turn they waited for

@@ -562,7 +562,7 @@ void test("on a unit host the secrets surface is box-scoped", async (t) => {
   t.check(codes, { grant: "BAD_REQUEST", setAccess: "BAD_REQUEST", revoke: "BAD_REQUEST", setValueGranting: "BAD_REQUEST", remove: "BAD_REQUEST" });
   t.checkText(
     await explain(owner.secrets.grant({ box: "otherbox", name: "mistral", access: "server" })),
-    `On this host each box holds its own copy of the secret store, so this page reaches only "${slug}". Grant to "otherbox" on the host instead: bbx engine secrets grant otherbox <name>, then bbx engine secrets export-box otherbox.`,
+    `On this host each box holds its own copy of the secret store, so this page reaches only "${slug}". Grant to "otherbox" on the host instead, as root: bbx engine secrets grant otherbox <name>.`,
   );
   // Nothing was written by the refused calls: the other box has no grant and the value is still here.
   t.check((await owner.secrets.machineView()).boxes, [slug]);

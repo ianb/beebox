@@ -27,7 +27,7 @@ hint about the cause.
 agent that suspects the server. Watching for the directory's creation would fix
 the two known cases with no command. One does not replace the other.
 
-Related: [a stale server schema shows nowhere](../bugs/2026-12-21-server-schema-staleness-invisible-to-agents.md).
+Related: [a stale server schema shows nowhere](../closed/bugs/2026-12-21-server-schema-staleness-invisible-to-agents.md).
 
 **From Pi Roam (2026-12-22).** Roam's agent makes its edits live with one
 command, and the answer says what each running process loaded and what failed,

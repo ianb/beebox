@@ -4,7 +4,7 @@ status: partial
 workstream: code-accounting-survey
 issues:
   - ../../../issues/features/2026-10-11-dictation-mode-spoken-commands.md
-  - ../../../issues/bugs/2026-09-29-ios-record-button-does-not-show-mode-or-state.md
+  - ../../../issues/closed/bugs/2026-09-29-ios-record-button-does-not-show-mode-or-state.md
   - ../../../issues/features/2026-08-29-listening-note-mode.md
   - ../../../issues/features/2026-09-18-hq-dictation-default-when-a-key-exists.md
 ---

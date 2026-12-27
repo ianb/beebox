@@ -47,6 +47,14 @@ void test("the outline is the tree's headings with their text, in order", async 
   ]);
 });
 
+void test("hidden headings and hidden words are not listed", async (t) => {
+  const tree = new Tag("Fragment", {}, [
+    new Tag("RedactedBlock", {}, [new Tag("h2", { id: "answer" }, ["The answer"])]),
+    new Tag("h2", { id: "quiz" }, ["Quiz", new Tag("RedactedInline", {}, [" 42"])]),
+  ]);
+  t.check(outlineEntries(tree), [{ id: "quiz", level: 2, text: "Quiz" }]);
+});
+
 void test("same headings compare equal; a changed text or level does not", async (t) => {
   const a = [h("plan", 2), h("costs", 3)];
   t.check([sameEntries(a, [h("plan", 2), h("costs", 3)]), sameEntries(a, [h("plan", 2), h("costs", 2)]),

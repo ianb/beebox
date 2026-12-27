@@ -25,7 +25,9 @@ This skill orchestrates five card types. Each has its own card-rule with the fie
 
 The actual teaching material lives as \`doc\`/\`figure\` cards in the course's \`material/\` subdirectory (never a stray \`README.md\`). Once built, a course is *run* as a tutoring chat scoped to its attach directory — reached from a \`landmark\` (step 7).
 
-Write all of these cards with **neutral pronouns** (they/them) for the learner, whoever they are.
+Cards the learner reads (lessons, exercises, recaps, summaries) call them **"you"**; a course made for someone else speaks to that learner. Planning cards (the five types above) use they/them.
+
+Write a course's parts before the \`course\` card that links them: the learner may follow a link while you build.
 
 ## The process
 
@@ -91,7 +93,7 @@ A \`material\` segment must end up either with its card ref'd or \`planned: true
 
 A built course still needs an **entry point** so it can be *taught*. A tutoring session is just a chat **scoped to the course's attach directory** (the folder holding all the components): opening it there makes the course-local \`AGENTS.md\`, presentation rules included, auto-load. Create three files in that attach scope:
 
-1. A **landmark card** (\`<Course>.landmark.card\`) with a \`navigation\` role — this is what turns the course into a **chat destination** on the Landmarks page. Give it a short \`label\` (the course name), a \`symbol\`, and \`links\` to the course guide and the lesson-plan, each written as a full box path with a leading \`/\` (the guide is the \`*.course.card\` in the parent directory). (See the landmark card-rule for the fields.)
+1. A **landmark card** (\`<Course>.landmark.card\`) with a \`navigation\` role — this is what turns the course into a **chat destination** on the Landmarks page. Give it a short \`label\` (the course name), a \`symbol\`, and \`links\` to the course guide and the lesson-plan, each written as a full box path with a leading \`/\` (the guide is the \`*.course.card\` in the parent directory). Give the course card no \`prominence\`, or the box lists the course twice. (See the landmark card-rule for the fields.)
 2. A thin, **editable \`AGENTS.md\`** — a line or two naming the course and pointing at \`../<Course>.course.card\` (the guide), the exposition-plan's presentation rules under a \`## Presentation rules\` heading (step 5), then \`@course-runner.md\` to include the generic runner instructions. Keep the rest minimal so you (or a later session) can amend it with course-specific notes; the boilerplate lives in the included file.
 3. The **\`course-runner.md\`** it includes — the same for every course, so write it verbatim:
 
@@ -107,15 +109,15 @@ side, where the course already exists.)
   (conduct it live, in chat) or \`material\` (put the card it refs under \`material/\`
   in front of the learner with \`bbx chat open <card> --why "<what it is for>"\`).
 - Read the **\`*.progress.card\`** before starting, and **update it with evidence** as
-  you go — every level needs what the learner actually said or did (no anonymous
-  ratings).
+  you go: what the learner actually said or did. Change its entries and its summary
+  body together.
 - The **presentation rules** are in this directory's \`AGENTS.md\`, already loaded — they're
   *how* to present. Follow them.
 
 Probe first if there's no progress yet (a new learner — the \`courseware\` skill's
 probe step is the guide). Work dialog-first, be Socratic, steer with answer keys
 rather than reading them out, and amend the course cards when the plan needs to
-change. Material (figures, recaps, sources) lives in \`material/\`.
+change. Material (figures, recaps, sources) lives in \`material/\`; it calls the learner "you".
 \`\`\`
 
 Opening a chat from the landmark scopes it to this directory, so its \`AGENTS.md\` (presentation rules included) loads automatically — the runner reads the course guide, follows the lesson-plan, and updates progress. You're not teaching in *this* build session; you're setting up so a future tutoring chat can.

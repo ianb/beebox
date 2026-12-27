@@ -5,8 +5,8 @@ import Foundation
 /// to any IP address, so this check, not ATS, is the boundary.
 public enum PairingTransport: Equatable, Sendable {
     case encrypted
-    /// Plain http to loopback, a `.local` name, or a private or link-local
-    /// address: the network a person's own Mac and box share.
+    /// Plain http to loopback, a `.local` or one-word name, or a private or
+    /// link-local address: the network a person's own Mac and box share.
     case localPlainHTTP
     /// Plain http to anything else. Refused before redeem.
     case refusedPlainHTTP
@@ -40,6 +40,11 @@ public enum PairingTransport: Equatable, Sendable {
             case (100, 64...127): return true // Tailscale's CGNAT range
             default: return false
             }
+        }
+        // A one-word name (`http://studio`) resolves only on the local network.
+        // One that starts with a digit can be an IP address in another spelling.
+        if host.contains(where: { $0 == "." || $0 == ":" }) == false {
+            return host.first?.isLetter == true
         }
         if host.contains(":") {
             return host == "::1" || host.hasPrefix("fc") || host.hasPrefix("fd") || isLinkLocalIPv6(host)

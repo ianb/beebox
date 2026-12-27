@@ -54,9 +54,13 @@ composer not suppressed, wrong attribution — with no error surfaced).
   | box link generator | `src/frontend/src/components/settings/CompanionPairingSection.tsx` — `pairingDeepLink(token)`, `boxBaseUrl()`, `qrSvg()` |
   | box render site | `src/frontend/src/pages/SettingsPage.tsx` — `<CompanionPairingSection />` |
 - **Drift:** CLEAR. A bad `beebox://pair` link returns `.notAPairingLink`, and a failed redeem
-  returns `.failed(…)`; the QR scanner and the deep-link path both show the message.
+  returns `.failed(…)`; the QR scanner and the deep-link path both show the message. Plain
+  `http` to a public address is refused before redeem (`PairingTransport.allowsRedeem`).
+- **Confirmation:** iOS asks "Add this box?" with the name and address before it redeems a link
+  opened from outside the app (`ios-app/BeeBox/Models/PairingPrompt.swift`). A QR code scanned in
+  the app is redeemed at once.
 - **Duplicate dispatch:** both `BeeBoxApp.onOpenURL` and `BeeBoxAppDelegate.application(open:)`
-  feed `PairingURLInbox`, whose handler is the only caller of `pair(from:)`. `PairedBoxStore`
+  feed `PairingURLInbox`, whose handler passes the link to `PairingPrompt`. `PairedBoxStore`
   remembers pairing tickets in flight and tickets it redeemed, so a second delivery of one link
   returns `.duplicate` without a second POST.
 

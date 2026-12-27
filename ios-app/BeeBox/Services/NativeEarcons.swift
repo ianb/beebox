@@ -20,7 +20,7 @@ enum NativeEarcon: CaseIterable, Equatable {
         case .send:
             NativeEarconResource(filename: "beeprising.wav", volume: 0.3)
         case .tick:
-            NativeEarconResource(filename: "tick2.wav", volume: 0.6)
+            NativeEarconResource(filename: "tick2.wav", volume: 0.3)
         case .stillListening:
             NativeEarconResource(filename: "book-close.wav", volume: 0.3)
         case .recordingStart:

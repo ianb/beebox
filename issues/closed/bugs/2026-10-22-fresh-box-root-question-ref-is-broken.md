@@ -21,7 +21,7 @@ The card does exist. `installRootQuestion` (`beebox/src/core/box/structure/root-
 
 Every new box therefore starts with a validation warning. An agent that runs `bbx validate` on a new box sees a fault it did not cause. The fix is probably a one-character change, plus a migration or a tolerant reader for boxes that already hold the question. Check how the question follow-up job reads `learning.ref` (`beebox/src/schemas/question-followup-job.ts`) before changing the form.
 
-Related: [retro sinkRef shape](../../bugs/2026-08-12-retro-sinkref-invalid-path-and-shape.md).
+Related: [retro sinkRef shape](2026-08-12-retro-sinkref-invalid-path-and-shape.md).
 
 ## Re-encounter 2026-10-22 (journey walks)
 

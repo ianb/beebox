@@ -21,6 +21,7 @@ states=(
   rejected-send
   stuck-pending
   expired-attachment
+  paused-for-speech
   keyboard-shown
   control-registry
   quick-chat

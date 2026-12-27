@@ -19,7 +19,8 @@ import { RequestError } from "../lib/errors";
 import { resolveLoadState, type LoadFailure } from "../lib/file-load-state";
 import { boxRecovery, untilBoxAnswers } from "../lib/trpc/box-recovery";
 import { fetchFromBox } from "../lib/trpc/transient";
-import { fileChangeAt } from "../lib/live-refresh";
+import { anyFileChange, fileChangeAt } from "../lib/live-refresh";
+import { isInTrash } from "@shared/trash-path";
 import type { FileData } from "../file-type-registry";
 import { cardLoadRecovery, type CardLoadRecovery } from "../lib/moved-card-recovery";
 import { noteRequestStart } from "../lib/runtime-lint/fetch-storm";
@@ -165,11 +166,16 @@ export function useFileData(path: string, options?: { recoverMoved?: boolean }):
   // all reconnect at once coalesces, and a backgrounded tab does not fetch.
   // `fileChangeAt` compares box-relative, so a stray leading slash on this
   // view's path cannot drop the event (the original refresh bug).
-  useLiveRefresh({ when: fileChangeAt(path), refresh: resync });
+  // The box does not watch the trash (`core/box/file-watcher.ts`), so a file
+  // open from there re-reads on any change: a move out shows only as a change
+  // at the place it went.
+  const unwatched = isInTrash(path);
+  useLiveRefresh({ when: unwatched ? anyFileChange : fileChangeAt(path), refresh: resync, ...(unwatched ? { burstMs: 1000 } : {}) });
 
   const cardState = resolveLoadState(cardQuery);
   const textState = resolveLoadState(textQuery);
-  const cardRecovery = cardLoadRecovery(cardQuery.error);
+  // As for a text file: while a new read runs, the card may be back at this path.
+  const cardRecovery = cardLoadRecovery(cardQuery.isFetching ? null : cardQuery.error);
   const recovery = useMemo<CardLoadRecovery | null>(
     () => textMovedTo === undefined ? cardRecovery : { kind: "moved", path: textMovedTo },
     [textMovedTo, cardRecovery],

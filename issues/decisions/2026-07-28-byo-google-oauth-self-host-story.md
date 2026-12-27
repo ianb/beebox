@@ -10,7 +10,7 @@ priority: backlog
 
 The Google OAuth verification pain (unverified-app warning, restricted-scope
 CASA assessment — see
-[google-oauth-pairing-broken](../bugs/2026-07-28-google-oauth-pairing-broken.md))
+[google-oauth-pairing-broken](../closed/bugs/2026-07-28-google-oauth-pairing-broken.md))
 is only a problem if there's a **central, shared** OAuth app. beebox
 already avoids that: it's **bring-your-own**. This item is about deciding to lean
 into that explicitly and smoothing it.
@@ -75,7 +75,7 @@ redirect_uri registration.
 
 ## Related
 
-- [google-oauth-pairing-broken](../bugs/2026-07-28-google-oauth-pairing-broken.md)
+- [google-oauth-pairing-broken](../closed/bugs/2026-07-28-google-oauth-pairing-broken.md)
   — where the verification/unverified-app friction was diagnosed.
 - [investigate-composio-tool-layer](../exploration/2026-07-09-investigate-composio-tool-layer.md)
   — the managed-broker option.

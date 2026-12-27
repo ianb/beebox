@@ -1,5 +1,5 @@
 /**
- * `/auth/login` — email + password sign-in, with an optional "Sign in with
+ * `/auth/login` — email + password sign-in, under an optional "Sign in with
  * Google" button when the server has Google configured (`GET /auth/methods`).
  * The page owns its own `<main>` landmark (components own their a11y
  * elements — see frontend.md).
@@ -12,6 +12,7 @@ import { Stack } from "../../components/ui/Stack";
 import { Text } from "../../components/ui/Text";
 import { withBase } from "../../api";
 import { GoogleSignInButton } from "./components/GoogleSignInButton";
+import { LoginDivider } from "./components/LoginDivider";
 import { LoginFields } from "./components/LoginFields";
 import { StatusMessage } from "../../components/ui/StatusMessage";
 
@@ -96,6 +97,9 @@ export function LoginPage() {
               <StatusMessage variant="inline" busy>Loading sign-in options…</StatusMessage>
             ) : (
               <>
+                {methods.google ? <GoogleSignInButton returnTo={returnTo} /> : null}
+                {methods.google && methods.password ? <LoginDivider /> : null}
+
                 {methods.password ? (
                   <form onSubmit={(e) => void handleSubmit(e)}>
                     <LoginFields
@@ -107,15 +111,6 @@ export function LoginPage() {
                       submitting={submitting}
                     />
                   </form>
-                ) : null}
-
-                {methods.google ? (
-                  <>
-                    {methods.password ? (
-                      <Text size="xs" tone="muted" uppercase center>or</Text>
-                    ) : null}
-                    <GoogleSignInButton returnTo={returnTo} />
-                  </>
                 ) : null}
 
                 {methods.setupRequired ? (

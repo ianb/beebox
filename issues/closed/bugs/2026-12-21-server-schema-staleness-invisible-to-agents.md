@@ -1,11 +1,14 @@
 ---
 title: "A server using old box schemas shows nowhere: `bbx health` and `bbx status` check their own process"
-workstream: unattached
+workstream: bug-burn-down
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-schema-watch-linux — while fixing schema hot reload on Linux
 area: beebox
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-12-26):** The server now finds a missed reload itself. The report for agents is part of issues/features/2026-12-21-agent-forces-schema-reload.md.
 
 A running box server kept an early version of an edited box schema. Cards that
 the command-line tools accepted were missing from the box's views. No health or
@@ -31,14 +34,14 @@ equally silent.
 agent would need a command that asks the server and not its own process. Which
 command does that, and what it says when no server runs, is not decided.
 
-Related: [no way to force a schema reload](../features/2026-12-21-agent-forces-schema-reload.md).
+Related: [no way to force a schema reload](../../features/2026-12-21-agent-forces-schema-reload.md).
 
 **From Pi Roam (2026-12-22).** One command could both reload and report; the
-sketch is on [the reload issue](../features/2026-12-21-agent-forces-schema-reload.md).
+sketch is on [the reload issue](../../features/2026-12-21-agent-forces-schema-reload.md).
 Roam also keeps the last record on disk, so the answer survives a restart.
 
 **Direction (2026-12-22).** The developer wants some box-recovery problems solved
-by [a management agent above the boxes](../features/2026-12-22-management-agent-above-the-boxes.md).
+by [a management agent above the boxes](../../features/2026-12-22-management-agent-above-the-boxes.md).
 It would still need the server to report what it loaded.
 
 ## Update 2026-12-26
@@ -52,4 +55,4 @@ an edit that no watcher reported, now corrects itself.
 What remains: `bbx health` and `bbx status` still check their own process. A
 schema that fails to load only in the server shows in the dashboard and
 `/healthz`, but not to the agent that wrote it. The command for that is part of
-[the reload issue](../features/2026-12-21-agent-forces-schema-reload.md).
+[the reload issue](../../features/2026-12-21-agent-forces-schema-reload.md).

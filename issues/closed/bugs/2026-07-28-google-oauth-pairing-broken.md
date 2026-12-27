@@ -1,12 +1,15 @@
 ---
 title: "Google OAuth: unverified-app screen + Testing-mode token expiry (not a code bug)"
-workstream: unknown
+workstream: bug-burn-down
 area: beebox
 filed-by: agent
 discovered-in: main session — boxholder hit it
 needs: [decision]
 priority: backlog
+resolution: wontfix
 ---
+
+**Closed (wontfix, 2026-12-26):** Both code problems are fixed. The agent took the lean of the question above: the app stays unverified. Only the boxholder uses Bee Box, and verification needs a paid assessment every year. Look again before other people connect Google accounts.
 
 **Update 3 — RESOLVED as not-a-code-bug (2026-07-28).** Boxholder traced the full
 flow. The authorize URL carried the **canonical, registered** redirect_uri
@@ -82,7 +85,7 @@ the boxholder saw is the missing piece.
 - **`BBX_PUBLIC_URL` is clean** (`https://<host>`, no trailing slash, no box-slug
   segment) → the login redirect_uri resolves to `https://<host>/auth/callback`
   correctly. So this is **not** the earlier double-slash redirect_uri bug
-  ([closed: google-oauth-callback-unauthenticated](../closed/bugs/2026-07-19-google-oauth-callback-unauthenticated.md)).
+  ([closed: google-oauth-callback-unauthenticated](2026-07-19-google-oauth-callback-unauthenticated.md)).
 - **No `[auth]` / `redirect_uri` / token-exchange errors in the `beebox-hub`
   journal in the last 24h.** The app isn't logging a failure — so the break may
   happen *before* the request reaches the app, or logs to the box-local
@@ -170,7 +173,7 @@ responsible for this failure.
 1. **Cloudflare Access intercepting the callback.** Google's redirect back to
    `/auth/callback` or `/auth/google-services/callback` may hit the Access wall
    instead of the app — no app log, exactly the observed signature. Ties to
-   [cloudflare-access-walling-prod-box](../closed/bugs/2026-07-21-cloudflare-access-walling-prod-box.md).
+   [cloudflare-access-walling-prod-box](2026-07-21-cloudflare-access-walling-prod-box.md).
 2. **Google Cloud console redirect-URI registration mismatch.** If the app now
    sends a redirect_uri the console's Authorized Redirect URIs list doesn't
    contain, Google rejects at its own screen (again, no app log).

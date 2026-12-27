@@ -37,4 +37,4 @@ were not checked here.
 If the warnings move to `bbx validate --hook`, the rest of the old hook (about
 138 lines) has no use. A related report assumes that the third-person check
 runs:
-[Cards refer to the person as "they"](../../bugs/2026-10-09-cards-refer-to-the-person-as-they.md).
+[Cards refer to the person as "they"](2026-10-09-cards-refer-to-the-person-as-they.md).

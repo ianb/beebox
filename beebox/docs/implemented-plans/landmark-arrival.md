@@ -31,7 +31,7 @@ does not close them:
 - [The front door is an empty text box](../../../issues/closed/features/2026-08-23-first-screen-says-nothing-about-what-this-is.md)
   and [First-run experience](../../../issues/features/2026-07-20-first-run-experience.md):
   the openers fix restores the two stock openers on a new box's first chat.
-- [A course landmark in the attach folder shows twice](../../../issues/bugs/2026-10-08-course-landmark-in-attach-folder-shows-twice.md):
+- [A course landmark in the attach folder shows twice](../../../issues/closed/bugs/2026-10-08-course-landmark-in-attach-folder-shows-twice.md):
   same nested-landmark resolution; not changed here.
 - [Directories as viewable things](../../../issues/features/2026-07-28-directories-as-viewable-things.md):
   the place page is a card renderer, not a directory view.

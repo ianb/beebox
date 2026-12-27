@@ -16,12 +16,11 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import {
   runDeclareSecret,
-  runGrantSecret,
   runListSecrets,
-  runRevokeSecret,
   runSecretsStatus,
   runSetSecret,
 } from "../../../../src/cli/commands/secrets/command.js";
+import { runGrantSecret, runRevokeSecret } from "../../../../src/cli/commands/secrets/grants.js";
 import { listSecrets, setSecret } from "../../../../src/core/secrets/lifecycle.js";
 
 // The guard is deliberately loose — a non-TTY stdin alone reads as "agent".

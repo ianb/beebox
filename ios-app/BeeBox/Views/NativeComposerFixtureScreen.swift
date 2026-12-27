@@ -90,6 +90,7 @@ struct NativeComposerFixtureScreen: View {
                     submitTarget: fixtureSubmitTarget,
                     automaticallyResumeVoicePreparations: false,
                     voiceStateOverride: fixtureVoiceState,
+                    pausedForSpeechOverride: fixture == "paused-for-speech",
                     initiallyFocused: fixture == "keyboard-shown",
                     initialDetailedSelection: fixture == "selection-detail" ? fixtureSelection : nil
                 )

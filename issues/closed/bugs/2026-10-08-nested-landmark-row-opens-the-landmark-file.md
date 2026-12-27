@@ -44,4 +44,4 @@ found the same mechanism itself (box commit noted in the report).
 - [Collection views are badly defined](../../features/2026-08-19-collection-views-are-badly-defined.md)
 - The D-chemistry walk also listed the course twice because the landmark sits
   in the course's `.attach` folder; filed separately as
-  [course landmark in an attach folder shows twice](../../bugs/2026-10-08-course-landmark-in-attach-folder-shows-twice.md).
+  [course landmark in an attach folder shows twice](2026-10-08-course-landmark-in-attach-folder-shows-twice.md).

@@ -1,13 +1,16 @@
 ---
 title: "Stop does nothing while a spoken reply that cannot stream is still downloading"
-workstream: unattached
+workstream: bug-burn-down
 area: beebox
 labels: [voice, chat]
 filed-by: agent
 discovered-by: codex review
 discovered-in: wake-word-frontend workstream, diff review of the speech client
 priority: backlog
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-26):** Stop and Replay cancel the download, and a finished playback clears only its own handle.
 
 `playAudioResponse` in `beebox/src/frontend/src/lib/audio/tts-client/playable.ts`
 downloads the whole reply first when its type cannot stream (WAV, for example).

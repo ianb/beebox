@@ -9,6 +9,8 @@
  *  - raw HTML, rebuilt through the allow-list (`html-tokens.ts`);
  *  - HTML comments, which render as nothing;
  *  - GFM footnotes (`footnote-tokens.ts`);
+ *  - a `{% redacted %}` span that hides all its paragraphs, wherever its
+ *    markers stand (`hidden-tokens.ts`);
  *  - optionally, bare-URL autolinking for explicit-scheme URLs only. Fuzzy
  *    links are off: in a Markdown-centric box, `README.md` would otherwise
  *    become a link (`.md` is a TLD), and `i.e.`-style prose could misfire.
@@ -25,6 +27,7 @@ import type MarkdownIt from "markdown-it";
 import footnote from "markdown-it-footnote";
 import { rewriteHtmlTokens } from "./html-tokens.js";
 import { rewriteFootnoteTokens } from "./footnote-tokens.js";
+import { hideWholeSpans } from "./hidden-tokens.js";
 import { mathPlugin } from "./math-rule.js";
 import { rewriteMathTokens } from "./math-tokens.js";
 
@@ -48,17 +51,37 @@ interface ExposedTokenizer {
   parser: MarkdownIt;
 }
 
+/**
+ * A `{% /redacted %}` whose open tag is in an earlier paragraph closes nothing
+ * that markdown-it knows of. It then drops the paragraph's bold and link marks,
+ * and throws at the next one. Keep them: `hidden-tokens.ts` pairs the tags.
+ */
+function keepDelimitersPastStrayClose(md: MarkdownIt): void {
+  const State = md.inline.State;
+  md.inline.State = class extends State {
+    override push(...args: Parameters<InstanceType<typeof State>["push"]>): ReturnType<InstanceType<typeof State>["push"]> {
+      const { delimiters } = this;
+      const token = super.push(...args);
+      // Typed as always set; popping past the first open tag leaves it undefined.
+      const after: unknown = this.delimiters;
+      if (after === undefined) this.delimiters = delimiters;
+      return token;
+    }
+  };
+}
+
 export function createMarkdownParser({ linkify, math }: { linkify: boolean; math: boolean }): MarkdownParser {
   const tokenizer = new Tokenizer({ html: true, allowComments: true, linkify });
   // eslint-disable-next-line no-restricted-syntax -- Tokenizer.parser is private and no public Markdoc API exposes the markdown-it instance; centralized one-time cast (see interface docstring above).
   const md = (tokenizer as unknown as ExposedTokenizer).parser;
   md.linkify.set({ fuzzyLink: false, fuzzyEmail: false, fuzzyIP: false });
+  keepDelimitersPastStrayClose(md);
   md.use(footnote);
   if (math) md.use(mathPlugin);
   return {
     md,
     parse: (source) => {
-      const tokens = rewriteFootnoteTokens(rewriteHtmlTokens(tokenizer.tokenize(source), md));
+      const tokens = rewriteFootnoteTokens(hideWholeSpans(rewriteHtmlTokens(tokenizer.tokenize(source), md), md));
       return parse(math ? rewriteMathTokens(tokens) : tokens);
     },
   };

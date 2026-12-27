@@ -484,7 +484,7 @@ master_store="\${master_store:-$BBX_HOME/.config/beebox/secrets.json}"
 token_state=\$(node -e 'const f=require("fs");const s=f.existsSync(process.argv[1])?JSON.parse(f.readFileSync(process.argv[1],"utf8")):{};const n="claude-oauth-token";process.stdout.write(!(n in (s.secrets??{}))?"absent":(n in (s.grants?.[process.argv[2]]??{}))?"granted":"grant")' "\$master_store" "$BOX_NAME")
 case "\$token_state" in
   grant)
-    if ! su - $BBX_USER -c "bbx engine secrets grant '$BOX_NAME' claude-oauth-token --agent-confirmed"; then
+    if ! su - $BBX_USER -c "bbx engine secrets grant '$BOX_NAME' claude-oauth-token --no-refresh --agent-confirmed"; then
       echo "Secrets: granting claude-oauth-token FAILED — stopping before the box is registered."
       exit 1
     fi ;;
@@ -497,7 +497,7 @@ esac
 # entry means this host runs no relay, and calls use Cloudflare TURN or STUN.
 relay_state=\$(node -e 'const f=require("fs");const s=f.existsSync(process.argv[1])?JSON.parse(f.readFileSync(process.argv[1],"utf8")):{};const n="turn-server";process.stdout.write(!(n in (s.secrets??{}))?"absent":(n in (s.grants?.[process.argv[2]]??{}))?"granted":"grant")' "\$master_store" "$BOX_NAME")
 if [[ "\$relay_state" == grant ]]; then
-  if ! su - $BBX_USER -c "bbx engine secrets grant '$BOX_NAME' turn-server --agent-confirmed"; then
+  if ! su - $BBX_USER -c "bbx engine secrets grant '$BOX_NAME' turn-server --no-refresh --agent-confirmed"; then
     echo "Secrets: granting turn-server FAILED — stopping before the box is registered."
     exit 1
   fi
@@ -506,8 +506,8 @@ fi
 # Re-chown everything (bbx engine init / the writes above ran as root in places).
 chown -R $BOX_OWNER:$BOX_OWNER "$BOX_PATH"
 # The box's own secret store: its share of the hub user's master, verified.
-  # Grants are still made on the master (bbx engine secrets grant as beebox);
-  # this copies the result (per-box-units.subplan.md).
+  # Grants are made on the master; this installs the first copy, and a later
+  # "bbx engine secrets grant" or "revoke" run as root keeps it current.
   store="$BOX_HOME/.config/beebox/secrets.json"
   install -d -o "$BOX_OWNER" -g "$BOX_OWNER" -m 0700 "$BOX_HOME/.config/beebox"
   # A re-run keeps what the box saved on its own Admin page (a value or grant

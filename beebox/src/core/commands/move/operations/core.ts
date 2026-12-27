@@ -245,6 +245,16 @@ export async function findOutsideReferrers(boxRoot: string, move: CardMove): Pro
   return found;
 }
 
+/** Whether `filePath`, under `dir`, is a symlink or is reached through one below `dir`. */
+async function isThroughLink(filePath: string, dir: string): Promise<boolean> {
+  try {
+    return await fs.realpath(filePath) !== path.join(await fs.realpath(dir), path.relative(dir, filePath));
+  } catch (e) {
+    console.warn(`Skipping file that can't be resolved during ref rewrite: ${filePath}:`, e);
+    return true;
+  }
+}
+
 /**
  * Rewrite refs in every *other* referrer — card or plain `.md` dossier — that
  * points at the moved card or into its attach directory. Resolution-based (see
@@ -281,6 +291,8 @@ async function rewriteOtherReferrers({
       ? attachDirs.from + referrerPath.slice(attachDirs.to.length) : null;
     if (movedFrom !== null && referrerPath.endsWith(".tsx")) continue;
     if (movedFrom === null && leaveOthers === true) continue;
+    // A link in the attach scope names somebody else's document; writing through it would change that one.
+    if (movedFrom !== null && attachDirs !== null && await isThroughLink(referrerPath, attachDirs.to)) continue;
     const updated = await rewriteReferrer(referrerPath, { boxRoot: ctx.boxRoot, remap, movedFrom });
     if (updated === null) continue;
     const relPath = path.relative(ctx.boxRoot, referrerPath);

@@ -11,7 +11,7 @@
  *
  * A blob plays either one, so anything unstreamable is buffered whole instead.
  */
-import { playAudioBlob } from "../context";
+import { playAudioBlob, type Playback } from "../context";
 import { playAudioStream } from "./stream-playback";
 
 /** The media type from a `Content-Type` header, keeping only the `codecs`
@@ -41,19 +41,30 @@ export function playAudioResponse(
   if (contentType !== null && MediaSource.isTypeSupported(contentType)) {
     return playAudioStream(body, { ...playOpts, mimeType: contentType });
   }
-  const downloaded = new Response(body).arrayBuffer();
-  let stop = (): void => {};
-  const finished = downloaded.then(async (full) => {
-    const playing = playAudioBlob(full, {
+  // Stop before the download ends cancels it, as the streaming path does.
+  const download = new AbortController();
+  const downloaded = new Response(
+    body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>(), { signal: download.signal }),
+  ).arrayBuffer();
+  const stopped = new Promise<void>((resolve) => {
+    download.signal.addEventListener("abort", () => { resolve(); }, { once: true });
+  });
+  let playing: Playback | null = null;
+  const played = downloaded.then(async (full) => {
+    // Stop can land after the last byte and before this runs.
+    if (download.signal.aborted) return;
+    playing = playAudioBlob(full, {
       ...playOpts,
       ...(contentType === null ? {} : { mimeType: contentType }),
     });
-    stop = playing.stop;
     await playing.finished;
   });
   return {
-    stop: () => { stop(); },
-    finished,
+    stop: () => {
+      if (playing === null) download.abort();
+      else playing.stop();
+    },
+    finished: Promise.race([played, stopped]),
     buffer: downloaded.then((full) => full, () => null),
   };
 }

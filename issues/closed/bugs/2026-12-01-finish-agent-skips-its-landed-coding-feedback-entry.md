@@ -1,12 +1,15 @@
 ---
 title: "The finish agent sometimes lands a branch without writing its landed CODING_FEEDBACK entry"
-workstream: unattached
+workstream: bug-burn-down
 area: bin
 labels: [finish, dev-tooling]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261201-022325
+resolution: wontfix
 ---
+
+**Closed (wontfix, 2026-12-26):** The agent took the lean of the question above: git records the merge, and a forced note says little. The retrospective works from the notes that exist.
 
 `.claude/agents/finish.md` tells the finish agent to run
 `bin/coding-feedback add --checkpoint landed` before every return. Three sessions

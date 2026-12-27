@@ -43,6 +43,12 @@ struct NativeVoiceTurnState: Equatable {
     /// already commanded.
     private var waitingForSpeech = false
 
+    /// The turn is open and the box is speaking, so nothing is being heard.
+    /// `.microphoneStarted` (a tap) leaves this state without ending the turn.
+    var isPausedForSpeech: Bool {
+        isActive && waitingForSpeech
+    }
+
     mutating func handle(_ event: NativeVoiceTurnEvent) -> NativeVoiceTurnCommand {
         switch event {
         case .microphoneStarted:

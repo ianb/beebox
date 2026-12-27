@@ -65,7 +65,7 @@ then print, for each file, the version loaded, whether it matches the disk, and
 any error. It must ask the server and fail plainly when none answers. This
 closes both open issues with one mechanism.
 Noted on: [force a reload](../../issues/features/2026-12-21-agent-forces-schema-reload.md),
-[stale schema is invisible](../../issues/bugs/2026-12-21-server-schema-staleness-invisible-to-agents.md).
+[stale schema is invisible](../../issues/closed/bugs/2026-12-21-server-schema-staleness-invisible-to-agents.md).
 
 **3. A broken view should not silently vanish.** Roam keeps the last good code
 in memory and loses it on restart. Bee Box can do the same for views, as it does

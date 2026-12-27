@@ -17,12 +17,15 @@ export interface OutlineEntry {
   text: string;
 }
 
+/** Text hidden until a tap (`markdoc-config/tags/core.ts`): listed, it would show. */
+const HIDDEN_TAGS = new Set(["RedactedInline", "RedactedBlock"]);
+
 const HEADING_TAG = /^h([1-6])$/;
 
 /**
  * The headings of a transformed Markdoc tree, in document order: each
  * `h1`–`h6` tag with an id (`makeHeadingNode` gives every heading one), with
- * the text under it.
+ * the text under it. Hidden headings and hidden words are left out.
  */
 export function outlineEntries(tree: RenderableTreeNode | readonly RenderableTreeNode[]): OutlineEntry[] {
   const entries: OutlineEntry[] = [];
@@ -31,7 +34,7 @@ export function outlineEntries(tree: RenderableTreeNode | readonly RenderableTre
       for (const child of node) visit(child);
       return;
     }
-    if (!Tag.isTag(node)) return;
+    if (!Tag.isTag(node) || HIDDEN_TAGS.has(node.name)) return;
     const level = HEADING_TAG.exec(node.name)?.[1];
     const id: unknown = node.attributes["id"];
     if (level !== undefined && typeof id === "string") {
@@ -48,7 +51,7 @@ function textOf(nodes: readonly RenderableTreeNode[]): string {
   return nodes.map((node) => {
     if (typeof node === "string" || typeof node === "number") return String(node);
     if (Array.isArray(node)) return textOf(node);
-    return Tag.isTag(node) ? textOf(node.children) : "";
+    return Tag.isTag(node) && !HIDDEN_TAGS.has(node.name) ? textOf(node.children) : "";
   }).join("");
 }
 

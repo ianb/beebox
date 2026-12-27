@@ -44,7 +44,7 @@ class EarCon {
 }
 
 export const sendSound = new EarCon({ name: "send", filename: "beeprising.wav", volume: 0.3 });
-export const tick = new EarCon({ name: "tick", filename: "tick2.wav", volume: 0.6 });
+export const tick = new EarCon({ name: "tick", filename: "tick2.wav", volume: 0.3 });
 export const stillListening = new EarCon({ name: "stillListening", filename: "book-close.wav", volume: 0.3 });
 export const recordingStart = new EarCon({ name: "recordingStart", filename: "recording-start.mp3", volume: 0.7 });
 export const recordingStop = new EarCon({ name: "recordingStop", filename: "recording-stop.mp3", volume: 0.7 });

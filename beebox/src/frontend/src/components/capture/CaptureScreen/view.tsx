@@ -23,6 +23,7 @@ import { StatusBar } from "./StatusBar";
 import { DeviceSettings } from "./DeviceSettings";
 import { CameraViewport } from "./CameraViewport";
 import { CaptureErrorBanner } from "./CaptureErrorBanner";
+import { CaptureDeviceNotice } from "./CaptureDeviceNotice";
 import { CapturePhotoStrip } from "./CapturePhotoStrip";
 import { CaptureControls } from "../CaptureControls";
 import { CaptureResumeDialog } from "./CaptureResumeDialog";
@@ -152,6 +153,8 @@ function CaptureSurface({ targetSessionId, resume, onExit, includeControlIds }: 
       ) : null}
 
       {error ? <CaptureErrorBanner message={error} onDismiss={() => setError(null)} includeControlIds={includeControlIds} /> : null}
+
+      <CaptureDeviceNotice camera={camera.savedCameraMissing} microphone={state.savedMicMissing} />
 
       <CameraViewport
         includeControlIds={includeControlIds}

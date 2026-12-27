@@ -17,7 +17,7 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { any, not } from "@ianbicking/tap-check/check";
 import { makeTestServer } from "../../../helpers/test-route-server.js";
-import { sanitizeReturnTo } from "../../../../src/webapp/routes/auth/login-page.js";
+import { renderLoginPage, sanitizeReturnTo } from "../../../../src/webapp/routes/auth/login-page.js";
 import { escapeHtml } from "../../../../src/lib/escape-html.js";
 
 process.env.BBX_SESSION_SECRET = "test-session-secret-for-login-page-test";
@@ -103,4 +103,19 @@ void test("The bare login page renders with no gated/external resources", async 
   t.check(withToken.payload, any(String).includes("action=\"/auth/setup\""));
   t.check(withToken.payload, any(String).includes("name=\"token\" value=\"abc123\""));
   t.check(withToken.payload, any(String).includes("name=\"confirmPassword\""));
+});
+
+// ## Google comes first, and only when it is configured
+//
+// People missed Google below the form (issue
+// 2026-11-16-google-sign-in-button-hard-to-notice). The logo is drawn inline:
+// this page may not request anything.
+void test("Sign in with Google stands above the form, with its logo, only when configured", async (t) => {
+  const page = (googleConfigured: boolean) => renderLoginPage({
+    prefix: "/main", returnTo: "/main/", error: false, googleConfigured, setupRequired: false, passwordReset: false,
+  });
+  /** The parts of the page this is about, in the order they appear. */
+  const parts = (html: string) => html.match(/href="[^"]*"|<svg|Sign in with Google|class="divider"|<form|<img|url\(/g);
+  t.check(parts(page(true)), ["href=\"/main/auth/google?returnTo=%2Fmain%2F\"", "<svg", "Sign in with Google", "class=\"divider\"", "<form"]);
+  t.check(parts(page(false)), ["<form"]);
 });

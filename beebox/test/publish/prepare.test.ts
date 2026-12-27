@@ -325,7 +325,7 @@ void test("Each .md file becomes a sibling .html page styled by the box's Markdo
     "![map](assets/map.svg)",
     "",
   ].join("\n"));
-  await box.write("_content/Example.attach/static/packing.md", "# Packing list\n\nWrite to someone@example.org.\n");
+  await box.write("_content/Example.attach/static/packing.md", "{% redacted %}\n# Secret plan\n{% /redacted %}\n\n# Packing list\n\nWrite to someone@example.org.\n");
   await box.write("_content/Example.attach/static/days/one.md", "No heading here; back to [the index](../index.md).\n");
   await box.write("_content/Example.attach/static/assets/map.svg", "<svg xmlns='http://www.w3.org/2000/svg'/>");
   const result = await preparePublication({ boxRoot: box.root, card: CARD }, { ownerEmail: null });
@@ -353,6 +353,7 @@ void test("Each .md file becomes a sibling .html page styled by the box's Markdo
 
   const packing = await readFile(path.join(result.prepared.stagedDir, "packing.html"), "utf-8");
   t.check(packing, any(String).includes("<title>Packing list</title>"));
+  t.check(packing, not(any(String).includes("Secret")));
 
   const dayOne = await readFile(path.join(result.prepared.stagedDir, "days/one.html"), "utf-8");
   t.check(dayOne, any(String).includes("<title>one</title>"));

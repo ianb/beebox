@@ -21,6 +21,7 @@
  */
 
 import { escapeHtml } from "../../../lib/escape-html.js";
+import { GOOGLE_LOGO } from "../../../shared/google-logo.js";
 
 /**
  * Sanitize an untrusted `returnTo` to a same-origin path, failing safe to
@@ -70,11 +71,14 @@ export function pageShell({ title, body }: { title: string; body: string }): str
     "background:#fde8e8;color:#9b1c1c;border:1px solid #f5c2c2}" +
     ".success{margin:0 0 1rem;padding:.6rem .7rem;border-radius:8px;font-size:.9rem;" +
     "background:#e8f8ee;color:#176b3a;border:1px solid #b7e4c7}" +
-    ".alt{margin:1rem 0 0;text-align:center}" +
-    ".alt a{color:#2563eb;text-decoration:none;font-weight:600}" +
-    ".alt a:hover{text-decoration:underline}" +
-    ".divider{margin:1rem 0;text-align:center;font-size:.75rem;letter-spacing:.05em;" +
-    "text-transform:uppercase;color:#888}" +
+    ".google{display:flex;align-items:center;justify-content:center;gap:.75rem;width:100%;" +
+    "padding:.65rem;font-size:1rem;font-weight:600;color:#1f1f1f;background:#fff;" +
+    "border:1px solid #747775;border-radius:8px;text-decoration:none}" +
+    ".google:hover{background:#f2f2f2}" +
+    ".google svg{width:1.25rem;height:1.25rem;flex:none}" +
+    ".divider{display:flex;align-items:center;gap:.75rem;margin:1.25rem 0;font-size:.75rem;" +
+    "letter-spacing:.05em;text-transform:uppercase;color:#666}" +
+    ".divider::before,.divider::after{content:\"\";flex:1;height:1px;background:#ccc}" +
     ".hint{margin:1.25rem 0 0;font-size:.8rem;color:#666;text-align:center}" +
     ".hint code{background:#eee;padding:.1rem .3rem;border-radius:4px}" +
     "@media(prefers-color-scheme:dark){" +
@@ -83,7 +87,8 @@ export function pageShell({ title, body }: { title: string; body: string }): str
     "input{background:#2a2a2c;border-color:#444}" +
     ".error{background:#3b1414;color:#f5b5b5;border-color:#7a2626}" +
     ".success{background:#123522;color:#a7e8bd;border-color:#276b43}" +
-    ".hint{color:#aaa}.hint code{background:#2a2a2c}.divider{color:#999}}" +
+    ".hint{color:#aaa}.hint code{background:#2a2a2c}.divider{color:#aaa}" +
+    ".divider::before,.divider::after{background:#444}}" +
     "</style></head><body>" +
     `<div class="card">${body}</div>` +
     "</body></html>"
@@ -93,6 +98,12 @@ export function pageShell({ title, body }: { title: string; body: string }): str
 function errorBanner(message: string | null): string {
   if (message === null) return "";
   return `<div class="error" role="alert">${escapeHtml(message)}</div>`;
+}
+
+/** Drawn inline: this page may not reference an asset. */
+function googleLogo(): string {
+  const paths = GOOGLE_LOGO.paths.map(({ fill, d }) => `<path fill="${fill}" d="${d}"/>`).join("");
+  return `<svg viewBox="${GOOGLE_LOGO.viewBox}" aria-hidden="true">${paths}</svg>`;
 }
 
 export interface LoginPageState {
@@ -109,9 +120,9 @@ export function renderLoginPage(state: LoginPageState): string {
   const { prefix, returnTo, error, googleConfigured, setupRequired, passwordReset } = state;
   const returnToAttr = escapeHtml(returnTo);
   const google = googleConfigured
-    ? "<div class=\"divider\">or</div>" +
-      `<p class="alt"><a href="${escapeHtml(`${prefix}/auth/google?returnTo=${encodeURIComponent(returnTo)}`)}">` +
-      "Sign in with Google</a></p>"
+    ? `<a class="google" href="${escapeHtml(`${prefix}/auth/google?returnTo=${encodeURIComponent(returnTo)}`)}">` +
+      `${googleLogo()}Sign in with Google</a>` +
+      "<div class=\"divider\">or</div>"
     : "";
   const hint = setupRequired
     ? "<p class=\"hint\">No account yet? Run the first-run setup (see the server console for the link), " +
@@ -120,6 +131,7 @@ export function renderLoginPage(state: LoginPageState): string {
   const body =
     "<h1>Sign in</h1>" +
     (passwordReset ? '<div class="success" role="status">Password reset. Sign in with your new password.</div>' : "") +
+    google +
     errorBanner(error ? "Incorrect email or password." : null) +
     `<form method="POST" action="${escapeHtml(`${prefix}/auth/login`)}">` +
     `<input type="hidden" name="returnTo" value="${returnToAttr}">` +
@@ -129,7 +141,6 @@ export function renderLoginPage(state: LoginPageState): string {
     "<input id=\"password\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required></div>" +
     "<button type=\"submit\">Sign in</button>" +
     "</form>" +
-    google +
     hint;
   return pageShell({ title: "Bee Box — Sign in", body });
 }

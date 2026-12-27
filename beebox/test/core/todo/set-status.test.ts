@@ -224,3 +224,22 @@ Body.`);
     "---\ntitle: Kitchen\ncontains: Notes on the kitchen remodel.\ntodos:\n  - text: Renew permit\n---\nBody.\n",
   );
 });
+
+// ## A paragraph over several lines
+//
+// Every todo in a paragraph is addressed by the paragraph's first line and `nth`.
+void test("a todo on a later line of its paragraph is the one that changes", async (t) => {
+  const body = "Shopping:\n{% todo %}Buy milk{% /todo %} and\n{% todo id=\"50% off\" %}bread{% /todo %}\n\n{% todo %}Paint{% /todo %}\n";
+  const set = (nth?: number) => setTodoStatus(doc(body), { locator: { kind: "body", line: 5, ...(nth !== undefined && { nth }) }, status: "done" });
+  t.check(set(), doc(body.replace("{% todo %}Buy", "{% todo status=\"done\" %}Buy")));
+  t.check(set(2), doc(body.replace("{% todo id=", "{% todo status=\"done\" id=")));
+  await t.checkThrows(async () => set(3), "TodoLocatorNotFoundError");
+});
+
+void test("a tag in a comment or in code is not counted, and a quoted attribute may hold a quote", async (t) => {
+  const set = (body: string, nth: number) => setTodoStatus(doc(body), { locator: { kind: "body", line: 5, ...(nth > 1 && { nth }) }, status: "done" });
+  const comment = "Shopping: <!-- {% todo %}milk{% /todo %} --> `{% todo %}`\n{% todo %}bread{% /todo %}\n{% todo %}eggs{% /todo %}\n";
+  t.check(set(comment, 2), doc(comment.replace("{% todo %}eggs", "{% todo status=\"done\" %}eggs")));
+  const quote = "{% todo id=\"5\\\" drill\" %}drill{% /todo %} {% todo %}milk{% /todo %}\n";
+  t.check(set(quote, 1), doc(quote.replace("{% todo id", "{% todo status=\"done\" id")));
+});

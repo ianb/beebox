@@ -7,7 +7,7 @@
 import { test, type Test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { execFileSync } from "node:child_process";
-import { chmodSync } from "node:fs";
+import { chmodSync, symlinkSync } from "node:fs";
 import { toJSONSchema } from "zod";
 import { fileRoutineMail } from "../../../../../src/cli/commands/wakeup/routine-mail.js";
 import { createGmailConnector } from "../../../../../src/connectors/gmail/connector.js";
@@ -196,4 +196,27 @@ void test("Every engine accepts the small model's answer shape", (t) => {
   const schema = toJSONSchema(answerSchema(["bills"]));
   t.check(schema.required?.toSorted(), Object.keys(schema.properties ?? {}).toSorted());
   t.end();
+});
+
+void test("A card that cannot be read when the commit is refused still goes back to the inbox", async (t) => {
+  const { box, cards } = await mailBox(t, [message("aaaa1111")]);
+  const [card = ""] = cards;
+  await box.write(".git/hooks/pre-commit", "#!/bin/sh\nchmod 000 _content/bills/thread-Mail_aaaa1111-aaaa1111.email-thread.card\nexit 1\n");
+  chmodSync(box.path(".git/hooks/pre-commit"), 0o755);
+  const warnings = consoleLines(t, "warn");
+  t.check((await runRoutineMail(box.root, { cards, judge: filesIn("bills") })).filed, []);
+  t.check(await mailIn(box, "_content/bills"), []);
+  chmodSync(box.path(card), 0o644);
+  t.check((await box.read(card)).split("\n").filter((line) => line.startsWith("contains:")), ["contains: Receipt RC-1."]);
+  t.check(warnings().filter((line) => line.includes("cannot be read back")).map((line) => line.split(":")[0]), ["[routine-mail] _content/bills/thread-Mail_aaaa1111-aaaa1111.email-thread.card cannot be read back; it goes to the inbox as it is"]);
+});
+
+void test("A link to another document among the attachments is not written through", async (t) => {
+  const { box, cards } = await mailBox(t, [message("aaaa1111")]);
+  const notes = "See [the other page](./Other.md).\n";
+  await box.write("_content/notes/Plans.md", notes);
+  await box.write("_content/notes/Other.md", "Other.\n");
+  symlinkSync(box.path("_content/notes/Plans.md"), box.path((cards[0] ?? "").replace(".email-thread.card", ".attach/plans.md")));
+  t.check((await runRoutineMail(box.root, { cards, judge: filesIn("bills") })).left, []);
+  t.check(await box.read("_content/notes/Plans.md"), notes);
 });

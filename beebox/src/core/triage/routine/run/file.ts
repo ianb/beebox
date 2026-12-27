@@ -64,6 +64,7 @@ interface Written {
 
 /** Takes back this step's own changes; an edit that somebody made since the move goes back with the mail. */
 async function undoFiling(boxRoot: string, { sourcePath, destPath, written, filesToStage }: Written): Promise<void> {
+  // A card that cannot be read or written back goes to the inbox as it is.
   try {
     if (written !== null) {
       const { moved, described } = written;
@@ -73,6 +74,10 @@ async function undoFiling(boxRoot: string, { sourcePath, destPath, written, file
         console.warn(`[routine-mail] ${path.relative(boxRoot, destPath)} was edited while its commit was refused; the edit is kept`);
       }
     }
+  } catch (error) {
+    console.warn(`[routine-mail] ${path.relative(boxRoot, destPath)} cannot be read back; it goes to the inbox as it is:`, error);
+  }
+  try {
     // The mail first: a busy index can refuse the unstaging too.
     await moveOne({ ctx: createCollectorContext(boxRoot).ctx, sourcePath: destPath, destPath: sourcePath, leaveOthers: true });
   } catch (error) {
