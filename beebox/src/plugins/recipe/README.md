@@ -13,10 +13,11 @@ one view:
 - The `recipe` view, in two layouts. **Steps** is the recipe as written.
   **Table**, offered when the recipe has operations (`op` tags), has a row for
   each ingredient and a box for each thing done to them, sized to fit the
-  screen.
+  screen. Steps that only continue the one before are stacked in its column.
 - In both: scaling by a fixed step or from the amount of a core ingredient on
   hand, amounts rounded to what a kitchen can measure, and progress. Tapping a
-  box or a step number marks it done, and what comes next is highlighted.
+  box or a step number marks it done, with its ingredients, and what comes next
+  is highlighted. In the table an ingredient can also be checked by itself.
   Every open copy of the card shows the same marks. They are gone the next
   day and are never committed.
 - A `recipe` card template for `bbx create`, seeded with a yield, one
@@ -85,8 +86,10 @@ section is what loads.
 - A scaled amount goes to the nearest kitchen measure, with the exact amount
   beside it when that is more than 2% off. `round="loose"` on an ingredient
   lets it go to the simplest measure within 15%.
+- An amount that is a common US package says so, "8 Tbsp (1 stick)": butter, dry
+  yeast, cream cheese and sweetened condensed milk. The list is `view/packages.tsx`.
 - Progress is `_tmp/cooking/<card path without its first underscore>.json`:
-  `{at, done, scale, by}`. A file whose `at` is over 24 hours old is ignored.
+  `{at, done, ingredients, scale, by}`. A file whose `at` is over 24 hours old is ignored.
   A box that draws its own recipe view can read and write the same file.
 - The view's CSS classes start with `bbx-recipe-`.
 - Extend the base with `extendSchema` from `beebox/cards`, not by copying it.

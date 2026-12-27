@@ -4,7 +4,7 @@
  * housekeeping sweeps, so every open copy of the card and the box's agent
  * read the same progress and none of it is kept.
  */
-import type { RecipeModel } from "./body-model.js";
+import { distinct, type OperationInput, type RecipeModel } from "./body-model.js";
 import { operationInputs } from "./operations.js";
 import * as z from "zod/mini";
 
@@ -19,6 +19,8 @@ const cookingSchema = z.object({
   /** When it last changed. */
   at: z.iso.datetime({ offset: true }),
   done: z._default(z.array(z.string()), []),
+  /** Ingredients checked or unchecked by hand or with their operation, by operation, then by row name. */
+  ingredients: z._default(z.record(z.string(), z.record(z.string(), z.boolean())), {}),
   scale: z._default(z.number().check(z.positive()), 1),
   by: z._default(z.nullable(scaleBySchema), null),
 });
@@ -52,24 +54,70 @@ export function formatCooking(cooking: Cooking): string {
   return `${JSON.stringify(cooking, null, 2)}\n`;
 }
 
+/** An ingredient as one operation takes it: a row of the table, checked by itself. */
+export interface IngredientRow { operation: string; name: string }
+
+function rowName(input: OperationInput): string {
+  if (input.kind === "text") return input.text;
+  const portion = [input.amount === undefined ? "" : `${input.amount} ${input.unit ?? ""}`.trim(), input.note ?? ""].filter((part) => part !== "");
+  return portion.length === 0 ? input.id : `${input.id} (${portion.join(", ")})`;
+}
+
+/** The row of each input that is an ingredient. A result of another operation, whole or in part, has none. */
+export function ingredientRows(model: RecipeModel): ReadonlyMap<OperationInput, IngredientRow> {
+  const operations = new Set(model.operations.map((op) => op.key));
+  return new Map(model.operations.flatMap((op) => {
+    const taken = new Set<string>();
+    return op.inputs.filter((input) => input.kind === "text" || !operations.has(input.id)).map((input): [OperationInput, IngredientRow] => {
+      const name = distinct(rowName(input), taken);
+      taken.add(name);
+      return [input, { operation: op.key, name }];
+    });
+  }));
+}
+
+/** What was last set for a row, or undefined when nothing was. */
+function ownCheck(ingredients: Cooking["ingredients"], { operation, name }: IngredientRow): boolean | undefined {
+  const rows = Object.hasOwn(ingredients, operation) ? ingredients[operation] : undefined;
+  return rows !== undefined && Object.hasOwn(rows, name) ? rows[name] : undefined;
+}
+
+/** Whether a row is checked. One never set follows its operation, so marking only the operation is enough. */
+export function isChecked(cooking: Cooking | null, row: IngredientRow): boolean {
+  if (cooking === null) return false;
+  return ownCheck(cooking.ingredients, row) ?? cooking.done.includes(row.operation);
+}
+
+function withCheck(ingredients: Cooking["ingredients"], { row, checked }: { row: IngredientRow; checked: boolean }): Cooking["ingredients"] {
+  const rows = Object.hasOwn(ingredients, row.operation) ? ingredients[row.operation] : {};
+  return { ...ingredients, [row.operation]: { ...rows, [row.name]: checked } };
+}
+
 /**
  * A change someone asked for, as its outcome ("mark cream done"), so applying
  * it to progress that moved on elsewhere cannot undo the other change.
  */
 export type CookingChange =
-  | { kind: "mark"; keys: readonly string[]; done: boolean }
+  /** `rows` are the ingredients of the operations in `keys`. */
+  | { kind: "mark"; keys: readonly string[]; done: boolean; rows: readonly IngredientRow[] }
+  | { kind: "check"; row: IngredientRow; checked: boolean }
   | { kind: "scale"; scale: number; by: ScaleBy | null }
   | { kind: "start-over" };
 
 export function applyChange(cooking: Cooking | null, { change, now }: { change: CookingChange; now: number }): Cooking {
-  const base = cooking ?? { at: "", done: [], scale: 1, by: null };
+  const base = cooking ?? { at: "", done: [], ingredients: {}, scale: 1, by: null };
   // A tap saved late does not make newer progress look old.
   const at = new Date(Math.max(now, Date.parse(base.at) || 0)).toISOString();
   if (change.kind === "scale") return { ...base, at, scale: change.scale, by: change.by };
   // The scale belongs to the food on the counter, not to the marks.
-  if (change.kind === "start-over") return { ...base, at, done: [] };
+  if (change.kind === "start-over") return { ...base, at, done: [], ingredients: {} };
+  if (change.kind === "check") return { ...base, at, ingredients: withCheck(base.ingredients, change) };
   const others = base.done.filter((key) => !change.keys.includes(key));
-  return { ...base, at, done: change.done ? [...others, ...change.keys] : others };
+  // Finishing an operation checks its ingredients. Undoing it leaves them as they looked.
+  const ingredients = change.rows
+    .filter((row) => change.done || isChecked(base, row))
+    .reduce((checks, row) => withCheck(checks, { row, checked: true }), base.ingredients);
+  return { ...base, at, done: change.done ? [...others, ...change.keys] : others, ingredients };
 }
 
 export type OperationStatus = "done" | "ready" | "waiting";

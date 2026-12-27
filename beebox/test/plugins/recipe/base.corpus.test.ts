@@ -38,6 +38,9 @@ for (const file of files) {
     const model = readRecipe(body);
     const layout = layoutTable(model);
     t.check({ operations: model.operations.length === 0 ? "none" : "some", faults: tilingFaults(layout) }, { operations: "some", faults: [] });
+    // Every operation is in the table once, whichever column it shares.
+    t.check(layout.cells.flatMap((cell) => (cell.content.kind === "run" ? cell.content.operations.map((op) => op.key) : [])).toSorted(),
+      model.operations.map((op) => op.key).toSorted());
 
     // Every amount with a number in it scales, and a careful one is close or says so.
     const amounts = model.ingredients.filter((i) => /\d/.test(i.amount));

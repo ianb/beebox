@@ -51,7 +51,7 @@ function device(files: CookingFiles, now?: () => number) {
   return { sync, done: () => shown.cooking?.done ?? [], shown: () => shown };
 }
 
-const mark = (key: string) => ({ kind: "mark", keys: [key], done: true }) as const;
+const mark = (key: string) => ({ kind: "mark", keys: [key], done: true, rows: [] }) as const;
 
 // ## Taps on two devices are both kept
 void test("Two devices that both think there is no file keep both marks", async (t) => {

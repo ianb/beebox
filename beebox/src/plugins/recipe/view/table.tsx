@@ -1,12 +1,14 @@
 /**
  * The recipe as a table: a row for each ingredient, and to its right a box
  * for each operation, spanning the rows it acts on. Tapping a box marks it
- * done.
+ * done, with its ingredients; tapping an ingredient checks that one. Operations
+ * that only continue the one above share a box, divided by a downward arrow.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import type { Ingredient, OperationInput, RecipeModel } from "../body-model.js";
-import type { OperationStatus } from "../cooking.js";
-import { layoutTable, type Cell } from "../operations.js";
+import type { IngredientRow, OperationStatus } from "../cooking.js";
+import { layoutTable, type Cell, type RunOperation } from "../operations.js";
+import { PackageNote } from "./packages.js";
 import { Amount, FractionText, PlainText, RestatedNote } from "./text.js";
 
 /** Measures before paint in a browser; `bbx view check` renders without one, where a layout effect warns. */
@@ -58,7 +60,14 @@ function useFit(content: unknown): { frame: RefObject<HTMLDivElement>; table: Re
   return { frame, table };
 }
 
-export function RecipeTable({ model, statuses, scale, onMark }: {
+/** The ingredients that can be checked, and how. */
+interface Checks {
+  rows: ReadonlyMap<OperationInput, IngredientRow>;
+  isRowChecked: (row: IngredientRow) => boolean;
+  onCheck: (row: IngredientRow, checked: boolean) => void;
+}
+
+export function RecipeTable({ model, statuses, scale, onMark, ...checks }: Checks & {
   model: RecipeModel;
   statuses: ReadonlyMap<string, OperationStatus>;
   scale: number;
@@ -76,7 +85,7 @@ export function RecipeTable({ model, statuses, scale, onMark }: {
             {Array.from({ length: layout.rows }, (_row, row) => (
               <tr key={row}>
                 {layout.cells.filter((cell) => cell.row === row).toSorted((a, b) => a.col - b.col).map((cell) => (
-                  <TableCell key={cell.id} cell={cell} model={model} scale={scale} onMark={onMark}
+                  <TableCell key={cell.id} cell={cell} model={model} scale={scale} onMark={onMark} checks={checks} statuses={statuses}
                     status={cell.operation === null ? "waiting" : statuses.get(cell.operation) ?? "waiting"} />
                 ))}
               </tr>
@@ -98,7 +107,7 @@ function IngredientLine({ ingredient, scale }: { ingredient: Ingredient; scale: 
   return (
     <>
       <Amount amount={ingredient.amount} unit={ingredient.unit} scale={scale} isLoose={ingredient.loose} />
-      {ingredient.amount === "" ? null : " "}<FractionText text={ingredient.name} /><RestatedNote text={ingredient.name} scale={scale} />
+      {ingredient.amount === "" ? null : " "}<PackageNote name={ingredient.name} amount={ingredient.amount} unit={ingredient.unit} scale={scale} /><FractionText text={ingredient.name} /><RestatedNote text={ingredient.name} scale={scale} />
     </>
   );
 }
@@ -107,7 +116,7 @@ function InputText({ input, model, scale }: { input: OperationInput; model: Reci
   const unit = input.unit ?? "";
   if (input.kind === "text") {
     if (input.amount === undefined) return <PlainText text={input.text} scale={scale} />;
-    return <><Amount amount={input.amount} unit={unit} scale={scale} isLoose={false} /> <FractionText text={input.text} /></>;
+    return <><Amount amount={input.amount} unit={unit} scale={scale} isLoose={false} /> <PackageNote name={input.text} amount={input.amount} unit={unit} scale={scale} /><FractionText text={input.text} /></>;
   }
   const ingredient = model.ingredients.find((i) => i.id === input.id);
   const note = input.note === undefined ? null : <span className="bbx-recipe-note"> ({input.note})</span>;
@@ -127,23 +136,86 @@ function InputText({ input, model, scale }: { input: OperationInput; model: Reci
   return <><IngredientLine ingredient={part} scale={scale} />{note}</>;
 }
 
-function TableCell({ cell, model, scale, status, onMark }: {
+/** An input's row. One that is an ingredient is a button that checks it. */
+function InputCell({ cell, input, model, scale, status, checks }: {
   cell: Cell;
+  input: OperationInput;
   model: RecipeModel;
+  scale: number;
+  status: OperationStatus;
+  checks: Checks;
+}) {
+  const span = { rowSpan: cell.rowSpan, colSpan: cell.colSpan };
+  const text = <InputText input={input} model={model} scale={scale} />;
+  const row = checks.rows.get(input);
+  if (row === undefined) return <td {...span} data-status={status} className="bbx-recipe-input"><span className="bbx-recipe-input-text">{text}</span></td>;
+  const checked = checks.isRowChecked(row);
+  // Left out of an operation that is done: plain, not crossed out.
+  const shown = checked ? "done" : status === "done" ? "waiting" : status;
+  return (
+    <td {...span} data-status={shown} className="bbx-recipe-input bbx-recipe-checkable">
+      <button type="button" aria-pressed={checked} onClick={() => checks.onCheck(row, !checked)}>
+        <span aria-hidden="true" className="bbx-recipe-check">{checked ? "✓" : "☐"}</span>
+        <span className="bbx-recipe-input-text">{text}</span>
+      </button>
+    </td>
+  );
+}
+
+/** One operation's button; its label is what is done, in the recipe's words. */
+function OperationButton({ operation, scale, status, onMark }: {
+  operation: RunOperation;
   scale: number;
   status: OperationStatus;
   onMark: (keys: readonly string[], done: boolean) => void;
 }) {
-  const { content, operation } = cell;
-  const span = { rowSpan: cell.rowSpan, colSpan: cell.colSpan, "data-status": status };
-  if (content.kind === "gap") return <td {...span} className="bbx-recipe-gap" />;
-  if (content.kind === "input") return <td {...span} className="bbx-recipe-input"><InputText input={content.input} model={model} scale={scale} /></td>;
   const isDone = status === "done";
   return (
-    <td {...span} className="bbx-recipe-op">
-      <button type="button" aria-pressed={isDone} onClick={() => { if (operation !== null) onMark([operation], !isDone); }}>
-        <PlainText text={content.label} scale={scale} />
-      </button>
+    <button type="button" aria-pressed={isDone} onClick={() => onMark([operation.key], !isDone)}>
+      <PlainText text={operation.label} scale={scale} />
+    </button>
+  );
+}
+
+/** The edge between two operations of a run: a line that points down the column. */
+function DownEdge() {
+  return (
+    <svg className="bbx-recipe-down" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+      <polyline points="0,0 50,10 100,0" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+function TableCell({ cell, model, scale, status, statuses, onMark, checks }: {
+  cell: Cell;
+  model: RecipeModel;
+  scale: number;
+  status: OperationStatus;
+  statuses: ReadonlyMap<string, OperationStatus>;
+  onMark: (keys: readonly string[], done: boolean) => void;
+  checks: Checks;
+}) {
+  const { content } = cell;
+  const span = { rowSpan: cell.rowSpan, colSpan: cell.colSpan };
+  if (content.kind === "gap") return <td {...span} data-status={status} className="bbx-recipe-gap" />;
+  if (content.kind === "input") return <InputCell cell={cell} input={content.input} model={model} scale={scale} status={status} checks={checks} />;
+  const [only, ...others] = content.operations;
+  if (only !== undefined && others.length === 0) {
+    return <td {...span} data-status={status} className="bbx-recipe-op"><OperationButton operation={only} scale={scale} status={status} onMark={onMark} /></td>;
+  }
+  return (
+    <td {...span} className="bbx-recipe-op bbx-recipe-run">
+      <ol>
+        {content.operations.map((operation, i) => {
+          const own = statuses.get(operation.key) ?? "waiting";
+          return (
+            <li key={operation.key} data-status={own}>
+              {i > 0 ? <DownEdge /> : null}
+              <OperationButton operation={operation} scale={scale} status={own} onMark={onMark} />
+            </li>
+          );
+        })}
+      </ol>
     </td>
   );
 }

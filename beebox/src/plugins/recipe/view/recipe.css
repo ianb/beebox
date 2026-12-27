@@ -7,6 +7,7 @@
 
 .bbx-recipe-amount { font-weight: 600; }
 .bbx-recipe-aside { font-size: 0.8em; font-weight: 400; opacity: 0.75; }
+.bbx-recipe-package { white-space: nowrap; }
 .bbx-recipe-note { font-style: italic; opacity: 0.85; }
 
 /* A fraction: both numbers near full size, one raised and one lowered. The gap
@@ -50,18 +51,51 @@
 .bbx-recipe-table td { border: 1px solid color-mix(in srgb, currentColor 40%, transparent); padding: 0.3em 0.5em; }
 .bbx-recipe-input { min-width: 8em; }
 .bbx-recipe-input .bbx-recipe-amount { white-space: nowrap; }
+/* An ingredient's button fills its cell, so the whole row is the target. */
+.bbx-recipe-table .bbx-recipe-checkable { padding: 0; height: 1px; }
+.bbx-recipe-checkable button { display: flex; align-items: center; gap: 0.35em; width: 100%; height: 100%; padding: 0.3em 0.5em; text-align: left; }
+.bbx-recipe-check { flex: none; width: 1em; text-align: center; opacity: 0.6; }
 .bbx-recipe-table .bbx-recipe-op { padding: 0; text-align: center; height: 1px; min-width: 4.5em; }
 .bbx-recipe-op button { width: 100%; height: 100%; min-height: 2.75rem; padding: 0.3em 0.5em; }
+/* A run: boxes stacked in one cell, each ending in a point that reaches into
+   the next. The fills are cut to that shape and the edge is a drawn line, so
+   it is there on paper too. */
+.bbx-recipe-run { --bbx-recipe-point: 1.1em; }
+.bbx-recipe-run ol { display: flex; flex-direction: column; height: 100%; margin: 0; padding: 0; list-style: none; }
+.bbx-recipe-run li { position: relative; flex: 1 0 auto; display: flex; margin: 0; padding: 0; }
+.bbx-recipe-run li::before {
+  content: ""; position: absolute; inset: 0 0 calc(-1 * var(--bbx-recipe-point)) 0;
+  clip-path: polygon(0 0, 50% var(--bbx-recipe-point), 100% 0, 100% calc(100% - var(--bbx-recipe-point)), 50% 100%, 0 calc(100% - var(--bbx-recipe-point)));
+}
+.bbx-recipe-run li:first-child::before { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--bbx-recipe-point)), 50% 100%, 0 calc(100% - var(--bbx-recipe-point))); }
+.bbx-recipe-run li:last-child::before { bottom: 0; clip-path: polygon(0 0, 50% var(--bbx-recipe-point), 100% 0, 100% 100%, 0 100%); }
+.bbx-recipe-down { position: absolute; top: 0; left: 0; width: 100%; height: var(--bbx-recipe-point); overflow: visible; pointer-events: none; }
+.bbx-recipe-down polyline { fill: none; stroke: color-mix(in srgb, currentColor 40%, transparent); stroke-width: 1px; }
+.bbx-recipe-run button { position: relative; height: auto; }
+.bbx-recipe-run li + li button { padding-top: calc(var(--bbx-recipe-point) + 0.3em); }
+.bbx-recipe-run li[data-status="ready"] { font-weight: 600; }
+.bbx-recipe-run li[data-status="ready"]::before { background: var(--bbx-recipe-next); box-shadow: inset 2px 0 0 var(--bbx-recipe-next-edge), inset -2px 0 0 var(--bbx-recipe-next-edge); }
+.bbx-recipe-table .bbx-recipe-run:has(> ol > li:first-child[data-status="ready"]) { border-top: 2px solid var(--bbx-recipe-next-edge); }
+.bbx-recipe-table .bbx-recipe-run:has(> ol > li:last-child[data-status="ready"]) { border-bottom: 2px solid var(--bbx-recipe-next-edge); }
+.bbx-recipe-run li[data-status="ready"] .bbx-recipe-down polyline, .bbx-recipe-run li[data-status="ready"] + li .bbx-recipe-down polyline { stroke: var(--bbx-recipe-next-edge); stroke-width: 2px; }
+.bbx-recipe-run li[data-status="done"]::before { background: color-mix(in srgb, currentColor 10%, transparent); }
+.bbx-recipe-run li[data-status="done"] button { color: color-mix(in srgb, currentColor 55%, transparent); }
 .bbx-recipe-gap { background: color-mix(in srgb, currentColor 5%, transparent); }
 .bbx-recipe-table td[data-status="done"] { background: color-mix(in srgb, currentColor 10%, transparent); }
-.bbx-recipe-input[data-status="done"] { text-decoration: line-through; }
+.bbx-recipe-input[data-status="done"] .bbx-recipe-input-text { text-decoration: line-through; }
 .bbx-recipe-input[data-status="done"], .bbx-recipe-op[data-status="done"] button { color: color-mix(in srgb, currentColor 55%, transparent); }
 .bbx-recipe-input[data-status="ready"] { background: color-mix(in srgb, #f0a830 13%, transparent); }
-.bbx-recipe-op[data-status="ready"] { background: var(--bbx-recipe-next); box-shadow: inset 0 0 0 2px var(--bbx-recipe-next-edge); font-weight: 600; }
+/* The outline is the cell's own border, so two such boxes that touch share one line. */
+.bbx-recipe-op[data-status="ready"] { background: var(--bbx-recipe-next); font-weight: 600; }
+.bbx-recipe-table .bbx-recipe-op[data-status="ready"] { border: 2px solid var(--bbx-recipe-next-edge); }
 
 @media (max-width: 480px) {
   .bbx-recipe-table td { padding: 0.2em 0.3em; }
   .bbx-recipe-input { min-width: 6em; }
   .bbx-recipe-table .bbx-recipe-op { min-width: 0; font-size: 0.92em; }
   .bbx-recipe-op button { padding: 0.15em; }
+  .bbx-recipe-run { --bbx-recipe-point: 0.7em; }
+  /* The check runs in with the words, so lines after the first have the whole width. */
+  .bbx-recipe-checkable button { display: block; padding: 0.2em 0.3em; }
+  .bbx-recipe-check { margin-right: 0.15em; }
 }
