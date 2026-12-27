@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-26T18:02:24Z
-Total documents: 791
+Generated: 2026-12-27T03:32:02Z
+Total documents: 797
 
 ## Issues
 
@@ -110,6 +110,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/triage-todo-question.review.md** — "Plan Engineering Review — triage todo question" (109 lines) · implementation review
 - **docs/implemented-plans/view-declared-check-states.md** — "Views declare named check states" (237 lines) · shipped history · implemented
 - **docs/implemented-plans/view-failures-visible.md** — "Broken views stay visible, and the agent can read the errors views hit in browsers" (314 lines) · shipped history · implemented
+- **docs/implemented-plans/wake-word.md** — "Wake word: start dictation by saying a phrase" (415 lines) · shipped history · implemented
 - **docs/implemented-plans/websocket-chat-transport.md** — "WebSocket chat transport" (537 lines) · shipped history · implemented
 - **docs/implemented-plans/yaml-lazy-load.md** — "Load yaml only when needed; parse each card once in bbx validate" (290 lines) · shipped history · implemented
 - **docs/plans/admin-encrypted-backups.md** — "Configure encrypted backups in Admin" (263 lines) · proposal · partial
@@ -142,6 +143,9 @@ These documents are not referenced by any other document.
 - **docs/plans/webpage-capture-tools.md** — "bbx webpage save: make a webpage card from a URL or from the box browser" (249 lines) · proposal · partial
 - **docs/plans/workspace-pane-controls.review.md** — "Plan Engineering Review — workspace pane controls" (235 lines) · plan review
 - **docs/reports/2026-06-26-user-story-excerpts.md** — "User-story excerpts, 2026-06-26" (8 lines) · dated report
+- **docs/reports/agent-changes-history/2026-10.md** — "Changes for box agents, 2026-10" (17 lines) · dated report
+- **docs/reports/agent-changes-history/2026-11.md** — "Changes for box agents, 2026-11" (59 lines) · dated report
+- **docs/reports/agent-changes-history/2026-12.md** — "Changes for box agents, 2026-12" (23 lines) · dated report
 - **docs/unimplemented-plans/sticky-hq-ios-parity.md** — "Sticky HQ dictation on iOS" (105 lines) · past proposal · superseded
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (141 lines)
@@ -378,6 +382,7 @@ Referenced by:
 - docs/questions.md:62 (mention) — # the box AGENTS.md — see below)
 - docs/reports/activities-design-2026-04-19.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/reports/activities-retrospective-2026-05-14.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
+- docs/reports/agent-changes-history/2026-10.md:15 (mention) — - 2026-10-09 (55d385e3a): Box instruction files are `AGENTS.md`. `bbx validate` reports a `CLAUDE.md` in a converted box
 - docs/reports/chat-scroll-investigation-2026-09-04.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/reports/knowledge-audit-rerun-2026-07-03.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/reports/knowledge-taxonomy-catalog-2026-02-23.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
@@ -1371,6 +1376,7 @@ Referenced by:
 - docs/implemented-plans/remove-bbx-render.md:555 (mention) — errors (`docs/client-debug-log.md`).
 - docs/implemented-plans/runtime-lint.md:45 (mention) — | Docs (`docs/client-debug-log.md`, browse command reference) | ~50 |
 - docs/implemented-plans/view-failures-visible.md:309 (mention) — 4. Views doc, `client-debug-log.md`, audit entry, acknowledgement.
+- docs/implemented-plans/wake-word.md:295 (mention) — debug panel is open (`docs/client-debug-log.md`).
 - docs/plans/dapple-box-figures.subplan.md:280 (mention) — `.beebox/client-debug.log` (`docs/client-debug-log.md`, "How It Works").
 - docs/server/operations.md:205 (link) — For SSH-only debugging: `ssh root@<server> tail /var/lib/beebox/<box>/box/.beebox/client-debug.log`. See [`client-debug-
 - docs/testing.md:99 (link) — - **The [client debug log](client-debug-log.md)**: browser console errors and
@@ -2950,7 +2956,7 @@ References:
 
 #### docs/box/agent-changes.md
 
-Title: "What changed for box agents" | 54 lines | current reference
+Title: "What changed for box agents" | 37 lines | current reference
 
 Referenced by:
 - docs/agent-guide.md:146 (link) — [agent-changes.md](box/agent-changes.md), a box doc the `agent-changes` schedule
@@ -2959,6 +2965,9 @@ Referenced by:
 - docs/implemented-plans/dapple-december-migration.md:360 (mention) — `docs/box/agent-changes.md`, `dev/dapple.html` and
 - docs/implemented-plans/whats-new.md:96 (mention) — - **Box `agent-changes` precedent** (`docs/box/agent-changes.md`): the same
 - docs/plans/dapple-box-figures.subplan.md:276 (mention) — - **Box changelog.** `docs/box/agent-changes.md` is written by the
+- docs/reports/agent-changes-history/2026-10.md:3 (mention) — Every line that was in `docs/box/agent-changes.md`, as written. Newest first.
+- docs/reports/agent-changes-history/2026-11.md:3 (mention) — Every line that was in `docs/box/agent-changes.md`, as written. Newest first.
+- docs/reports/agent-changes-history/2026-12.md:3 (mention) — Every line that was in `docs/box/agent-changes.md`, as written. Newest first.
 - ../issues/features/2026-09-23-smoke-gate-skipped-by-scheduled-and-direct-landings.md:291 (mention) — `beebox/docs/box/agent-changes.md` only).
 - ../research/pi-roam/comparison.md:134 (link) — changes in [agent-changes](../../beebox/docs/box/agent-changes.md). Revisit when
 
@@ -2970,9 +2979,6 @@ References:
 - → docs/box/markdown.md (mention)
 - → docs/implemented-plans/dapple-pixel-art.md (mention)
 - → docs/implemented-plans/dapple-html-layer.md (mention)
-- → docs/plans/dapple-motion.md (mention)
-- → docs/box/triggers.md (mention)
-- → docs/box/conversation-strip.md (mention)
 
 #### docs/box/card-themes.md
 
@@ -2990,8 +2996,14 @@ Referenced by:
 Title: "Conversation strip" | 40 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:45 (mention) — - 2026-11-12 (d57ab0b4f): New: `bbx chat strip set <card>` docks a `tour` card, or a view listing `strip` in `modes`, ac
 - docs/implemented-plans/conversation-strip.md:363 (mention) — - Box doc `docs/box/conversation-strip.md` with a `read-when`, mapped in
+
+#### docs/box/device-settings.md
+
+Title: "Settings of one screen or browser" | 49 lines | current reference
+
+Referenced by:
+- docs/chat/composer.md:357 (link) — [device settings](../box/device-settings.md).
 
 #### docs/box/history.md
 
@@ -3035,6 +3047,8 @@ Referenced by:
 - docs/implemented-plans/chat-math-rendering.md:73 (mention) — - Docs: `docs/box/markdown.md` (~15 lines), agent-guide ledger/guide line (~2),
 - docs/implemented-plans/publication-card-home.md:166 (mention) — - `docs/publishing.md` section at line 156; `docs/box-layout.md:78,197,256,262`; `docs/box-guidance.md:43,46`; `docs/box
 - docs/implemented-plans/published-math.md:142 (mention) — `docs/box/markdown.md`.
+- docs/reports/agent-changes-history/2026-11.md:34 (mention) — - 2026-11-17 (43e6d9d8c): TeX math renders in chat, card bodies, and published pages: `$…$`, `$$…$$`, `\(…\)`, `\[…\]`,
+- docs/reports/agent-changes-history/2026-12.md:19 (mention) — - 2026-12-07 (d624c6d51): New: `{% button %}` in a card body sends its words to the chat as the person's message; `actio
 - src/core/agent-guide/guide.md:266 (mention) — `markdown.md` for body line breaks, HTML, footnotes, math. Each type's
 - ../issues/closed/bugs/2026-10-02-markdown-line-breaks-and-html-undefined-for-agents.md:11 (mention) — > Closed: implemented on branch worktree-markdown-expressiveness (merge commit in `git log`). Diverges from the proposal
 - ../issues/closed/docs-and-chores/2026-10-02-agent-guide-over-word-budget.md:18 (mention) — `docs/box/markdown.md`).
@@ -3053,6 +3067,7 @@ Referenced by:
 - docs/implemented-plans/doc-structure-media.md:72 (mention) — `docs/box/phone-photos.md` (box-facing), the card format's attachment rules.
 - docs/implemented-plans/scan-uploader-removal.md:66 (mention) — - `docs/box/phone-photos.md`, `what-you-could-do.md`: use Bee Box Desktop's Watched Folders (osxphotos and token steps g
 - docs/media.md:18 (link) — - Getting phone photos into a box, for box agents: [phone photos](box/phone-photos.md).
+- docs/reports/agent-changes-history/2026-10.md:5 (mention) — - 2026-10-30 (4a541cf78): `scan-uploader` is gone. Photos albums and scans go through Bee Box Desktop, paired in Setting
 
 #### docs/box/prominence.md
 
@@ -3137,6 +3152,7 @@ Referenced by:
 - docs/box/tricks.md:64 (mention) — result and stores nothing. `sources.md` has the rules for a recipe.
 - docs/implemented-plans/source-runs-and-readers.md:628 (mention) — - `docs/box/sources.md` is 34 KB. Each stage removes as much as it adds. The
 - docs/plans/web-data-sources.md:1059 (mention) — - `docs/box/sources.md` (a box doc with `read-when:`), in this order:
+- docs/reports/agent-changes-history/2026-12.md:14 (mention) — - 2026-12-17 (6d7f24cd1): `bbx source changes --after` takes the printed position, not a number. A record is gone after
 - ../research/lifestreams-review.md:74 (mention) — | Substreams as monitors of arriving information | **no change** | Present: web source watches (`beebox/docs/box/sources
 
 #### docs/box/speaking-to-the-person.md
@@ -3157,6 +3173,7 @@ Referenced by:
 - docs/implemented-plans/agent-changes.md:77 (mention) — - `- 2026-10-20 (b28d11ae2): bbx todos takes --now and --group status. --on-plate and --group plate are gone. See box-do
 - docs/implemented-plans/doc-structure-box-guidance.md:444 (mention) — TODOS mechanics → `box-docs/todos.md` (the one-paragraph "what a todo is"
 - docs/plans/gmail-admission-and-preparation.md:90 (mention) — - `beebox/docs/box/todos.md:39`: `by="agent" assigned="agent"` already represents
+- docs/reports/agent-changes-history/2026-10.md:8 (mention) — - 2026-10-20 (b28d11ae2): `bbx todos` takes `--now` and `--group status`. `--on-plate` and `--group plate` are gone. See
 - src/core/agent-guide/guide.md:350 (mention) — against). Mechanics: `node_modules/beebox/box-docs/todos.md`, before adding
 - test/user-stories/journeys/C-reconnecting/reports/2026-10-08.md:89 (mention) — | 14 | Every todo shows a gray "user" tag | Product. The agent wrote `assigned="user"`, a value the todo docs do not def
 - test/user-stories/journeys/C-reconnecting/reports/2026-10-09.md:29 (mention) — - `9791d3a` added two todos: "Reply to Marisol about Sunday lunch" (`due` 2026-10-09) and "Check in on this list" (`due`
@@ -3195,6 +3212,8 @@ Referenced by:
 - docs/implemented-plans/doc-structure-box-guidance.md:395 (mention) — | tricks | new `tricks.md` (execution model, auto-commit, parent process, deps, from the issue) | pointer + box conventi
 - docs/implemented-plans/secrets-add-grant.md:315 (mention) — - `docs/box/tricks.md` "Secrets": "declare it with `--access agent`".
 - docs/plans/web-data-sources.md:420 (mention) — or a *trick* (existing: `beebox/docs/box/tricks.md`,
+- docs/reports/agent-changes-history/2026-11.md:31 (mention) — - 2026-11-22 (d4c06d6f4): Every trick must `export const usage` (call form, arguments, what it writes) or its commit is
+- docs/reports/agent-changes-history/2026-12.md:13 (mention) — - 2026-12-18 (53f6c01d0): `bbx secrets declare` needs `--access agent|server` (`agent`: code you write reads the key); `
 - src/core/agent-guide/guide.md:565 (mention) — (`node_modules/beebox/box-docs/tricks.md`), and a scheduled script or
 - ../issues/closed/bugs/2026-09-21-trick-auto-commit-whole-tree-race-and-secrets.md:160 (mention) — `beebox/docs/box/tricks.md`.
 - ../issues/closed/docs-and-chores/2026-09-21-trick-smoke-test-exit-code-masking.md:12 (mention) — **Closed (superseded, 2026-10-30):** Re-reviewed 2026-10-30: the premise is gone. The trick engine commits only the path
@@ -3209,12 +3228,12 @@ References:
 Title: "Activity triggers" | 168 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:43 (mention) — - 2026-11-14 (c9951d645): Activity triggers: a function in `src/triggers/` watches the person in a view or figure; `bbx
 - docs/box/markdown.md:160 (mention) — trigger can react as it lands (`triggers.md`). A log button takes no
 - docs/implemented-plans/activity-triggers.md:183 (mention) — Docs about 220 lines (`box-docs/triggers.md`, views and figure instruction
 - docs/implemented-plans/card-action-buttons.md:424 (mention) — (`docs/box/triggers.md`) and can answer in the chat; that is the trigger's
 - docs/plans/web-data-sources-design.md:871 (link) — - **Activity triggers** ([triggers.md](../box/triggers.md)) are armed per
 - docs/plans/web-data-sources.md:248 (link) — the box agent composes": activity triggers ([triggers.md](../box/triggers.md))
+- docs/reports/agent-changes-history/2026-11.md:37 (mention) — - 2026-11-14 (05a1a80de): New: activity triggers. A function in `src/triggers/` watches what the person does in a view o
 - docs/unimplemented-plans/bbxdocs.md:52 (mention) — | Agent cites a doc | Show | Chat link `_bbxdocs/triggers.md` opens the doc as a card | Waits to be found |
 - ../issues/closed/features/2026-12-06-action-buttons-in-any-card.md:18 (mention) — `reportActivity`, read by an armed trigger (`beebox/box-docs/triggers.md`).
 
@@ -3250,7 +3269,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 85 lines | current reference
+Title: "What's new in Bee Box" | 87 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -3444,7 +3463,7 @@ References:
 
 #### docs/chat/composer.md
 
-Title: "Composer" | 370 lines | current reference
+Title: "Composer" | 409 lines | current reference
 
 Referenced by:
 - docs/chat.md:14 (link) — | [Composer](chat/composer.md) | The input bar: its coordination machine and a map of its rendered states. |
@@ -3463,6 +3482,8 @@ References:
 - → docs/plans/composer-child-actors.md (link)
 - → docs/implemented-plans/hq-always.md (mention)
 - → docs/implemented-plans/live-gap-marker.md (mention)
+- → docs/box/device-settings.md (link)
+- → src/frontend/src/lib/audio/wake-word/engine/models/README.md (mention)
 
 #### docs/chat/history.md
 
@@ -5837,6 +5858,7 @@ Title: "dapple HTML layer: anchored Markdown popups and overlay buttons from dra
 
 Referenced by:
 - docs/box/agent-changes.md:33 (mention) — - 2026-11-28 (ca7c820a4): New: a dapple figure draws `d.popup` (a Markdown card, with links) and `d.buttons` over the pi
+- docs/reports/agent-changes-history/2026-11.md:12 (mention) — - 2026-11-28 (ca7c820a4): New: a dapple figure draws `v.popup` (a Markdown card, with links) and `v.buttons` over the pi
 - ../issues/features/2026-11-24-figure-html-layer-around-canvas.md:56 (mention) — The boxholder: "inside boxes we should allow for an HTML wrapper, but it'll be box-specific". Split of ownership: dapple
 
 References:
@@ -5880,6 +5902,7 @@ Title: "dapple: pixel-art helpers, an animation export, and a pixel-art doc" | 3
 Referenced by:
 - docs/box/agent-changes.md:30 (mention) — - 2026-12-04 (1510042b5): New: dapple figures draw pixel art with `ramp`, `rampShader` and `snapShader`, imported from `
 - docs/implemented-plans/dapple-sheet-lossy-docs.md:57 (mention) — `beebox/docs/implemented-plans/dapple-pixel-art.md`) wired a topic
+- docs/reports/agent-changes-history/2026-12.md:22 (mention) — - 2026-12-04 (1510042b5): New: dapple figures draw pixel art with `ramp`, `rampShader` and `snapShader`, imported from `
 
 References:
 - → README.md (mention)
@@ -7803,6 +7826,7 @@ Referenced by:
 - docs/implemented-plans/doc-structure-box-guidance.md:778 (mention) — | narration mode | 5 | `narration-mode.md` | none |
 - docs/plans/retire-narration-mode.md:152 (mention) — Delete `NARRATION_OVERLAY` and its three users. `narration-mode.md` in the
 - docs/reports/activities-retrospective-2026-05-14.md:50 (mention) — The original design docs ([activities-design-2026-04-19.md](activities-design-2026-04-19.md), and references in `narrati
+- docs/reports/agent-changes-history/2026-12.md:9 (mention) — - 2026-12-23 (fad1cfec5): Narration mode and `narration-mode.md` are gone. Stay silent when a message asks for nothing.
 - docs/reports/plan-directory-migration-history-2026-09-13.md:27 (mention) — to `plans/narration-mode.md` — the doc opens "Status: proposal, for
 - ../issues/features/2026-05-19-spark-mode.md:9 (link) — Conceptual inverse of narration mode (see [narration-mode.md](../../beebox/docs/implemented-plans/narration-mode.md)). N
 - ../issues/features/2026-09-27-ack-badge-design-review.md:52 (mention) — `docs/narration-mode.md` in the box package docs to change. Prompt
@@ -9963,6 +9987,13 @@ References:
 - → docs/glossary.md (mention)
 - → docs/cards/migrations.md (mention)
 
+#### docs/implemented-plans/wake-word.md **[ORPHAN]**
+
+Title: "Wake word: start dictation by saying a phrase" | 415 lines | shipped history | implemented
+
+References:
+- → docs/client-debug-log.md (mention)
+
 #### docs/implemented-plans/walk-simulated-time.md
 
 Title: "Simulated time for journey walk boxes" | 228 lines | shipped history | implemented
@@ -11052,8 +11083,8 @@ References:
 Title: "dapple motion helpers: seconds, spans, waves, walks, springs, easing" | 169 lines | proposal | draft
 
 Referenced by:
-- docs/box/agent-changes.md:41 (mention) — - 2026-11-22 (3b766ea07): Figures import values from `@ianb/dapple/motion`, `/random`, `/geometry`, `/color`, `/creature
 - docs/plans/dapple-sketch-helpers.md:11 (mention) — Four more pure helper modules for dapple sketches, importable as values like `@ianb/dapple/motion` (plan `dapple-motion.
+- docs/reports/agent-changes-history/2026-11.md:33 (mention) — - 2026-11-22 (3b766ea07): Figures import values from `@ianb/dapple/motion`, `/random`, `/geometry`, `/color`, `/creature
 - ../issues/closed/features/2026-11-21-motion-helpers-in-box-figures.md:5 (frontmatter) — design: ../../../beebox/docs/plans/dapple-motion.md
 - ../research/dapple-animation/sketch-patterns.md:3 (mention) — Survey of 77 sketch files (54 pieces, 13 examples, 10 site files) against `dapple-motion.md` (the draft plan). Dated 202
 
@@ -12992,6 +13023,42 @@ References:
 - → docs/questions.md (mention)
 - → docs/implemented-plans/questions-end-to-end.md (mention)
 
+### docs/reports/agent-changes-history/
+
+#### docs/reports/agent-changes-history/2026-10.md **[ORPHAN]**
+
+Title: "Changes for box agents, 2026-10" | 17 lines | dated report
+
+References:
+- → docs/box/agent-changes.md (mention)
+- → docs/box/phone-photos.md (mention)
+- → docs/box/todos.md (mention)
+- → AGENTS.md (mention)
+
+#### docs/reports/agent-changes-history/2026-11.md **[ORPHAN]**
+
+Title: "Changes for box agents, 2026-11" | 59 lines | dated report
+
+References:
+- → docs/box/agent-changes.md (mention)
+- → docs/implemented-plans/dapple-html-layer.md (mention)
+- → docs/box/tricks.md (mention)
+- → docs/plans/dapple-motion.md (mention)
+- → docs/box/markdown.md (mention)
+- → docs/box/triggers.md (mention)
+
+#### docs/reports/agent-changes-history/2026-12.md **[ORPHAN]**
+
+Title: "Changes for box agents, 2026-12" | 23 lines | dated report
+
+References:
+- → docs/box/agent-changes.md (mention)
+- → docs/implemented-plans/narration-mode.md (mention)
+- → docs/box/tricks.md (mention)
+- → docs/box/sources.md (mention)
+- → docs/box/markdown.md (mention)
+- → docs/implemented-plans/dapple-pixel-art.md (mention)
+
 ### docs/server/
 
 #### docs/server/boxes.md
@@ -13861,6 +13928,16 @@ References:
 - → docs/plans/chat-scroll-model.md (mention)
 - → docs/chat/scroll.md (mention)
 - → docs/implemented-plans/chat-stream-finalize-unify.md (mention)
+
+### src/frontend/src/lib/audio/wake-word/engine/models/
+
+#### src/frontend/src/lib/audio/wake-word/engine/models/README.md
+
+Title: "Wake word model files" | 24 lines
+
+Referenced by:
+- docs/chat/composer.md:388 (mention) — `src/frontend/src/lib/audio/wake-word/engine/models/README.md`.
+- ../issues/deferred/2026-12-26-review-wake-word-model-licenses.md:16 (mention) — `beebox/src/frontend/src/lib/audio/wake-word/engine/models/README.md`.
 
 ### src/hub/
 

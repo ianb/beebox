@@ -6,6 +6,7 @@
 
 import { LIVE_GAP_MARKER } from "../lib/audio/live-gap-marker";
 import type { PendingRecording } from "../lib/audio/voice-stager";
+import { NO_WORDS_AFTER_WAKE_MS, saidMoreThanPhrase, type Wake } from "../lib/audio/wake-word/wake";
 
 /**
  * Why a live recording degraded mid-segment: the network transport stalled
@@ -60,9 +61,17 @@ export class MachineActionError extends Error {
   }
 }
 
+/** How a segment came to start; both are absent when a person opened the mic. */
+interface SegmentOrigin {
+  /** The wake that started this very segment; it has audio from before the mic opened. */
+  wake?: Wake | null;
+  /** The phrase that opened the voice turn this segment belongs to. */
+  wakePhrase?: string | null;
+}
+
 export type TranscriptionEvent =
   /** `targetSessionId` names the chat the recording starts in (null for a new chat). */
-  | { type: "START"; targetSessionId: string | null }
+  | { type: "START"; targetSessionId: string | null } & SegmentOrigin
   | { type: "STOP" }
   | { type: "CANCEL" }
   /**
@@ -96,6 +105,8 @@ export type TranscriptionEvent =
   | { type: "LIVE_TEXT_GAVE_UP"; message: string }
   /** Raised by the machine itself: the segment brought no new words for `NO_LIVE_TEXT_TIMEOUT_MS`. */
   | { type: "IDLE_TIMEOUT" }
+  /** Raised by the machine itself: `NO_WORDS_AFTER_WAKE_MS` have passed since a wake started the segment. */
+  | { type: "WAKE_TIMEOUT" }
   | { type: "SETUP_ERROR"; message: string };
 
 /** Emitted (not a transition event): the segment hit `MAX_DURATION` and is being submitted. */
@@ -111,6 +122,7 @@ export interface MicAutoClosed {
 /** Input the machine hands the actor for one segment. */
 export interface TranscriptionActorInput {
   targetSessionId: string | null;
+  wake: Wake | null;
   /** Start recording silence (the mic is held; see the HOLD event). */
   held: boolean;
 }
@@ -145,6 +157,9 @@ export const NO_LIVE_TEXT_TIMEOUT_MS = 5 * 60 * 1000;
 /** Shown after the idle close, so a closed mic is not mistaken for a lost one. */
 export const IDLE_CLOSE_NOTICE = "Mic closed — no new words for 5 minutes";
 
+/** Shown when a wake brought no live text at all, so words may be missing from the screen. */
+export const WAKE_CLOSE_NOTICE = "Mic closed — no live text after the wake word";
+
 /** Shown after on-device live text gave up and closed the mic. */
 export const LIVE_TEXT_GAVE_UP_NOTICE = "Mic closed — on-device live text stopped working";
 
@@ -163,3 +178,65 @@ export function isNewLiveText(
   if (withoutGapMarkers(next.finalText) !== withoutGapMarkers(prev.finalTranscript)) return true;
   return next.interimText.trim() !== "" && next.interimText !== prev.interimTranscript;
 }
+
+/**
+ * A wake that nobody followed with words. With live text up, nothing was said
+ * and the recording is discarded. Without it there may be words nobody could
+ * see, so the segment ends as a STOP does and its recording is kept.
+ */
+export const WAKE_CLOSE = {
+  discard: { guard: "wakeUnanswered", target: "cancelling", actions: ["logWakeUnanswered", "emitMicAutoClosed", "playMicOffSound"] },
+  keep: { guard: "wakeUnanswered", target: "finalizing", actions: ["logWakeUnanswered", "setWakeClosed", "emitMicAutoClosed", "sendStopToTranscriber", "playMicOffSound"] },
+  // Held for speech, or the microphone is away: ask again after another wait.
+  wait: { guard: "wakePending", actions: "armWakeClose" },
+} as const;
+/** The microphone went away and did not come back: end the segment and the voice turn, keeping what was recorded. */
+export const MIC_DROP_CLOSE = {
+  target: "finalizing",
+  actions: ["logMicDropClose", "setMicDropEnded", "emitMicAutoClosed", "sendStopToTranscriber", "playMicOffSound"],
+} as const;
+
+/** Whether a wake started the segment and no words but the phrase itself have come. */
+export function wakePending(segment: { wake: Wake | null; finalTranscript: string; interimTranscript: string }): boolean {
+  const { wake, finalTranscript, interimTranscript } = segment;
+  return wake !== null && !saidMoreThanPhrase(`${finalTranscript} ${interimTranscript}`, wake.phrase);
+}
+
+/** The machine's named delays, in milliseconds. */
+export const TRANSCRIPTION_DELAYS = {
+  FINALIZE_TIMEOUT: 10000,
+  NO_LIVE_TEXT_TIMEOUT: NO_LIVE_TEXT_TIMEOUT_MS,
+  // Memory no longer grows with the segment (audio stages to the box), so
+  // a conversation is sent in hour-long parts rather than stopping.
+  MAX_DURATION: 60 * 60 * 1000,
+  // How long live text may stay lost before its pause cue plays. Most
+  // drops on a flaky uplink reconnect within a second or two; those stay
+  // silent (the overlay chip still shows the pause).
+  LIVE_TEXT_CUE_DELAY: 2000,
+  // How long the microphone may stay lost before the segment ends. Bounds
+  // only a mic loss: a network drop keeps recording in `recordingLocal`.
+  RECONNECT_WINDOW: 8000,
+  // How long mic permission + worklet startup may take before the start
+  // counts as failed. Generous enough not to fire while a first-time
+  // permission dialog is still open. The socket is not part of it.
+  CONNECT_TIMEOUT: 8000,
+  NO_WORDS_AFTER_WAKE: NO_WORDS_AFTER_WAKE_MS,
+};
+
+/** The machine context of a segment that has heard nothing yet. */
+export const EMPTY_SEGMENT = {
+  finalTranscript: "",
+  interimTranscript: "",
+  finalWords: null,
+  error: null,
+  errorLevel: "error",
+  recording: null,
+  liveTextCue: "none",
+} as const;
+
+/**
+ * Where a live-text loss is in its cue cycle: `dropped` (live text went away
+ * mid-recording, no sound yet), `announced` (the pause cue played, so its
+ * return gets the matching cue), or `none`.
+ */
+export type LiveTextCue = "none" | "dropped" | "announced";
