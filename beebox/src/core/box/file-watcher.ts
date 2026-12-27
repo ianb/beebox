@@ -408,6 +408,7 @@ class BoxWatcher implements BoxWatcherHandle {
    * whose own event was dropped. Nothing else would ever report them.
    */
   private async watchMissedDirs(): Promise<void> {
+    // oxlint-disable-next-line unicorn/no-useless-spread -- snapshot: addDir inserts here, and Map iteration would re-read every directory it just walked
     for (const dir of [...this.dirs.keys()]) {
       const entries = await fsp.readdir(dir, { withFileTypes: true }).catch(() => []);
       for (const entry of entries) {
