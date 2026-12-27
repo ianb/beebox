@@ -16,7 +16,8 @@ one view:
   screen.
 - In both: scaling by a fixed step or from the amount of a core ingredient on
   hand, amounts rounded to what a kitchen can measure, and progress. Tapping a
-  box or a step number marks it done, and what comes next is highlighted.
+  box or a step number marks it done, with its ingredients, and what comes next
+  is highlighted. In the table an ingredient can also be checked by itself.
   Every open copy of the card shows the same marks. They are gone the next
   day and are never committed.
 - A `recipe` card template for `bbx create`, seeded with a yield, one
@@ -86,7 +87,7 @@ section is what loads.
   beside it when that is more than 2% off. `round="loose"` on an ingredient
   lets it go to the simplest measure within 15%.
 - Progress is `_tmp/cooking/<card path without its first underscore>.json`:
-  `{at, done, scale, by}`. A file whose `at` is over 24 hours old is ignored.
+  `{at, done, ingredients, scale, by}`. A file whose `at` is over 24 hours old is ignored.
   A box that draws its own recipe view can read and write the same file.
 - The view's CSS classes start with `bbx-recipe-`.
 - Extend the base with `extendSchema` from `beebox/cards`, not by copying it.

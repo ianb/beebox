@@ -123,7 +123,7 @@ function readInputs(node: Node, previous: string | null): { inputs: OperationInp
 }
 
 /** `text`, or `text (2)` when the key is taken. */
-function distinct(text: string, taken: ReadonlySet<string>): string {
+export function distinct(text: string, taken: ReadonlySet<string>): string {
   if (!taken.has(text)) return text;
   let n = 2;
   while (taken.has(`${text} (${String(n)})`)) n += 1;

@@ -200,7 +200,9 @@ While someone cooks, the view keeps their progress in
 without its first underscore). It is not versioned; ignore one whose \`at\` is
 over 24 hours old. \`done\` lists what is finished: an operation's \`id\` or
 \`do\`, \`step: <opening words>\` for a step without operations, and
-\`before: <item>\`. \`scale\` multiplies the amounts. To answer "what's
+\`before: <item>\`. \`ingredients\` holds what is checked one by one, by
+operation: \`{"brown": {"chicken": true}}\`; an ingredient that is not there
+follows its operation. \`scale\` multiplies the amounts. To answer "what's
 next?", read it with the card. To mark something done for them, add its name
 to \`done\` and set \`at\` to now; an open view follows.
 

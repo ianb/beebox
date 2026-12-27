@@ -184,13 +184,13 @@ void test("A card with operations offers the table, and layout=table opens it", 
   const cells = [...table.matchAll(/<td rowspan="(\d)" colspan="(\d)" data-status="(\w+)"[^>]*>(.*?)<\/td>/gi)]
     .map(([, rows, cols, status, inner]) => `${rows ?? ""}x${cols ?? ""} ${status ?? ""}: ${(inner ?? "").replace(/<[^>]+>/g, "")}`);
   t.check(cells, [
-    "1x1 ready: 3 lb chicken thighs",
+    "1x1 ready: ☐3 lb chicken thighs",
     "2x1 ready: brown",
     "4x1 waiting: simmer 30 min",
-    "1x1 ready: 1 Tbsp olive oil",
-    "1x1 waiting: olive oil (the rest)",
+    "1x1 ready: ☐1 Tbsp olive oil",
+    "1x1 waiting: ☐olive oil (the rest)",
     "2x1 waiting: ",
-    "1x1 waiting: 1/2 cup stock",
+    "1x1 waiting: ☐1/2 cup stock",
   ]);
 });
 
