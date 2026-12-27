@@ -5,6 +5,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-12-26 **Changed**: In a recipe's Table, tick off single ingredients. Steps that simply follow one another now read down one column, and amounts mention packages, like 1 stick of butter.
 - 2026-12-26 **Changed**: If a display the agent made for your cards breaks, the card now says what is wrong. Properties → View still offers the plain display.
 - 2026-12-26 **Agent**: When a display the agent made shows an error on your phone or computer, the agent can now look up that error. Just tell it something broke.
 - 2026-12-25 **Changed**: When you ask the chat for something, it first says in a sentence what it is about to do, so you are not left waiting in silence.
