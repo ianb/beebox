@@ -1,6 +1,6 @@
 ---
 title: "Recipe table: ingredient checks, stacked steps, package amounts"
-status: active
+status: implemented
 workstream: recipe-table-refinements
 issues: []
 ---
@@ -10,7 +10,7 @@ Three independent changes to the recipe plugin's view: each ingredient in the
 table can be checked off; steps that only continue the step before stack in one
 column; an amount that is a common US package says so ("8 Tbsp (1 stick)").
 The table and its progress file came from
-[recipe-cooking](../implemented-plans/recipe-cooking.md).
+[recipe-cooking](recipe-cooking.md).
 
 **Issues addressed:** none. Searched the queue for "recipe" and "stick butter
 package unit". `issues/features/2026-12-21-box-cannot-add-a-second-view-for-a-card-type.md`
@@ -197,7 +197,7 @@ would make "mix, then bake" read differently from recipe to recipe.
 is a shallow arrow pointing down across the column, not a straight line. Each
 box is its own button with its own state: lit when ready, plain when waiting,
 gray when done. Text for screen readers: the run is an ordered list.
-The hint adds "then down, where the edge points down" when a table has a run.
+The hint adds "and down where a box points down" when a table has a run.
 
 **Phone, fit, print.** Fewer columns make the table narrower, so text gets
 larger. Boxes in a run keep the 2.75rem touch height, so a long run over few
