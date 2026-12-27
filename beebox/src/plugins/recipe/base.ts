@@ -92,7 +92,9 @@ Markdoc-annotated markdown. Vocabulary:
 - \`{% ingredient amount="2" unit="cups" id="flour" %}all-purpose
   flour{% /ingredient %}\` — inline (within a step's prose) or block
   (typically inside a list item). The view shows the amount, the unit, then
-  the text, and scales the amount; do not repeat the amount in the text.
+  the text, and scales the amount; do not repeat the amount in the text. It
+  adds common US packages by itself, "8 Tbsp (1 stick)" for butter; do not
+  write them in.
   Words that tell it apart go inside the tag, because the table shows only the
   tag: \`amount="4" id="whites"\`, then "egg whites".
   - \`amount\` takes \`2\`, \`1/4\`, \`1 1/2\`, \`1½\` or a range \`2-3\`. Write
@@ -130,8 +132,9 @@ alongside the tags for sections that don't need structure.
 ## Operations
 
 Operations let the recipe view draw the recipe as a table: ingredients down
-the side, and to their right a box for each thing done to them. A person taps
-each box as they cook. Write them for any recipe that combines ingredients;
+the side, and to their right a box for each thing done to them. A box that only
+continues the one before goes below it, not beside it. A person taps each box
+as they cook. Write them for any recipe that combines ingredients;
 without them it still reads, scales and tracks by step.
 
 Give every ingredient an \`id\` (except grease for the pan), then wrap the
@@ -200,7 +203,9 @@ While someone cooks, the view keeps their progress in
 without its first underscore). It is not versioned; ignore one whose \`at\` is
 over 24 hours old. \`done\` lists what is finished: an operation's \`id\` or
 \`do\`, \`step: <opening words>\` for a step without operations, and
-\`before: <item>\`. \`scale\` multiplies the amounts. To answer "what's
+\`before: <item>\`. \`ingredients\` holds what is checked one by one, by
+operation: \`{"brown": {"chicken": true}}\`; an ingredient that is not there
+follows its operation. \`scale\` multiplies the amounts. To answer "what's
 next?", read it with the card. To mark something done for them, add its name
 to \`done\` and set \`at\` to now; an open view follows.
 

@@ -2,6 +2,7 @@
  * The operation table: what is wrong with a recipe's operations, and where
  * each ingredient and operation goes in the grid. Ingredients are rows;
  * operations are columns to their right, each covering the rows it acts on.
+ * Operations that only continue the one before share its column.
  */
 import type { Ingredient, Operation, OperationInput, RecipeModel } from "./body-model.js";
 import { comparable, parseAmount } from "./quantity.js";
@@ -16,6 +17,23 @@ function isPortion(input: OperationInput): boolean {
 export function operationInputs(model: RecipeModel, op: Operation): string[] {
   const keys = new Set(model.operations.map((other) => other.key));
   return op.inputs.flatMap((input) => (input.kind === "ref" && keys.has(input.id) ? [input.id] : []));
+}
+
+/** The operation an input takes whole, not a portion of it. */
+function wholeResult(byKey: ReadonlyMap<string, Operation>, input: OperationInput): Operation | undefined {
+  return input.kind === "ref" && !isPortion(input) ? byKey.get(input.id) : undefined;
+}
+
+/** The operation `op` only continues: its one input is that operation's whole result. */
+function continues(byKey: ReadonlyMap<string, Operation>, op: Operation): Operation | undefined {
+  const [only, ...others] = op.inputs;
+  return only === undefined || others.length > 0 ? undefined : wholeResult(byKey, only);
+}
+
+/** Whether the table has a column that is read downward. */
+export function hasRun(model: RecipeModel): boolean {
+  const byKey = new Map(model.operations.map((op) => [op.key, op]));
+  return model.operations.some((op) => continues(byKey, op) !== undefined);
 }
 
 /** Operations that wait, through their inputs, for themselves. */
@@ -123,6 +141,9 @@ export function recipeProblems(model: RecipeModel, core: readonly string[]): Rec
   return [...errors.map((message): RecipeProblem => ({ severity: "error", message })), ...crowded, ...usageProblems(model)];
 }
 
+/** An operation as the table shows it. */
+export interface RunOperation { key: string; label: string }
+
 /** A cell of the grid. Columns count from 0, the ingredients. */
 export interface Cell {
   id: string;
@@ -130,9 +151,9 @@ export interface Cell {
   rowSpan: number;
   col: number;
   colSpan: number;
-  /** The operation this cell is, or feeds, or (`gap`) waits for; null after a dish is finished. */
+  /** The operation this cell feeds, or (`gap`) waits for, or (`run`) starts with; null after a dish is finished. */
   operation: string | null;
-  content: { kind: "input"; input: OperationInput } | { kind: "operation"; label: string } | { kind: "gap" };
+  content: { kind: "input"; input: OperationInput } | { kind: "run"; operations: RunOperation[] } | { kind: "gap" };
 }
 
 export interface TableLayout { rows: number; cols: number; cells: Cell[] }
@@ -142,23 +163,34 @@ export interface TableLayout { rows: number; cols: number; cells: Cell[] }
  * finished dish back to its ingredients, so an operation always covers
  * adjacent rows; dishes follow each other in the order they are written. An
  * operation stands as far left as its inputs allow, and gaps fill the columns
- * where a result waits. A portion of a result is a row of its own, because
+ * where a result waits. An operation whose only input is another's whole
+ * result stands in that one's column, below it: together they are a run. A portion of a result is a row of its own, because
  * the result itself is somewhere else in the table.
  *
  * Requires a model `recipeProblems` finds no error in.
  */
 export function layoutTable(model: RecipeModel): TableLayout {
   const byKey = new Map(model.operations.map((op) => [op.key, op]));
-  /** The operation an input takes whole, which is laid out as part of its consumer. */
-  const whole = (input: OperationInput): Operation | undefined =>
-    input.kind === "ref" && !isPortion(input) ? byKey.get(input.id) : undefined;
+  /** A result taken whole is laid out as part of its consumer. */
+  const whole = (input: OperationInput): Operation | undefined => wholeResult(byKey, input);
+  /** The run that ends with `last`, first operation first. */
+  const runTo = (last: Operation): { head: Operation; run: Operation[] } => {
+    let head = last;
+    const run = [last];
+    for (let before = continues(byKey, head); before !== undefined; before = continues(byKey, head)) {
+      head = before;
+      run.unshift(before);
+    }
+    return { head, run };
+  };
+  /** The column of an input's result: 0 for an ingredient, else how many runs lead to it. */
   const depths = new Map<string, number>();
   const depth = (input: OperationInput): number => {
     const op = whole(input);
     if (op === undefined) return 0;
     const known = depths.get(op.key);
     if (known !== undefined) return known;
-    const found = 1 + Math.max(0, ...op.inputs.map(depth));
+    const found = 1 + Math.max(0, ...runTo(op).head.inputs.map(depth));
     depths.set(op.key, found);
     return found;
   };
@@ -178,25 +210,29 @@ export function layoutTable(model: RecipeModel): TableLayout {
     }
     cells.push({ id: `gap ${String(at.row)} ${String(at.col)}`, row: at.row, rowSpan: at.end - at.row, col: at.col, colSpan: at.until - at.col, operation, content: { kind: "gap" } });
   };
-  const place = (op: Operation): void => {
+  const place = (last: Operation): void => {
+    const { head, run } = runTo(last);
     const first = rows;
-    const col = depth({ kind: "ref", id: op.key });
-    for (const input of op.inputs) {
+    const col = depth({ kind: "ref", id: last.key });
+    for (const input of head.inputs) {
       const row = rows;
       const source = whole(input);
       if (source === undefined) {
-        cells.push({ id: `row ${String(row)}`, row, rowSpan: 1, col: 0, colSpan: 1, operation: op.key, content: { kind: "input", input } });
+        cells.push({ id: `row ${String(row)}`, row, rowSpan: 1, col: 0, colSpan: 1, operation: head.key, content: { kind: "input", input } });
         rows += 1;
       } else {
         place(source);
       }
-      gap({ row, end: rows, col: depth(input) + 1, until: col }, op.key);
+      gap({ row, end: rows, col: depth(input) + 1, until: col }, head.key);
     }
-    if (op.inputs.length === 0) {
+    if (head.inputs.length === 0) {
       rows += 1;
-      gap({ row: first, end: rows, col: 0, until: col }, op.key);
+      gap({ row: first, end: rows, col: 0, until: col }, head.key);
     }
-    cells.push({ id: `op ${op.key}`, row: first, rowSpan: rows - first, col, colSpan: 1, operation: op.key, content: { kind: "operation", label: op.label } });
+    cells.push({
+      id: `op ${head.key}`, row: first, rowSpan: rows - first, col, colSpan: 1, operation: head.key,
+      content: { kind: "run", operations: run.map(({ key, label }) => ({ key, label })) },
+    });
   };
   for (const dish of dishes) {
     const row = rows;

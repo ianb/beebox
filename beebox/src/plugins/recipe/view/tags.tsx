@@ -15,6 +15,7 @@ import { CardLink } from "beebox/view-widgets";
 import type { Step as RecipeStep } from "../body-model.js";
 import { stepMarks, type OperationStatus } from "../cooking.js";
 import { plainAmounts, scaleYield } from "../quantity.js";
+import { PackageNote } from "./packages.js";
 import { Amount, FractionText, legible, RestatedNote, wordsOf } from "./text.js";
 
 export interface RecipeState {
@@ -54,11 +55,17 @@ function hasAmount(props: Record<string, unknown>): boolean {
   return (strProp(props, "amount") ?? "") !== "";
 }
 
-/** An ingredient's own words. */
+/** An ingredient's own words, after its amount as a package. */
 function IngredientName({ from }: { from: Record<string, unknown> }) {
   const { scale } = useContext(RecipeContext);
   const children = childrenOf(from);
-  return <>{legible(children)}<RestatedNote text={wordsOf(children)} scale={scale} /></>;
+  const name = wordsOf(children);
+  return (
+    <>
+      <PackageNote name={name} amount={strProp(from, "amount") ?? ""} unit={strProp(from, "unit") ?? ""} scale={scale} />
+      {legible(children)}<RestatedNote text={name} scale={scale} />
+    </>
+  );
 }
 
 function IngredientInline(props: Record<string, unknown>) {

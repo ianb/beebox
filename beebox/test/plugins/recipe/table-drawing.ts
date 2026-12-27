@@ -8,14 +8,14 @@ function covering(layout: TableLayout, { row, col }: { row: number; col: number 
 function label(cell: Cell | undefined): string {
   if (cell === undefined) return "?";
   if (cell.content.kind === "gap") return "·";
-  if (cell.content.kind === "operation") return cell.content.label;
+  if (cell.content.kind === "run") return cell.content.operations.map((op) => op.label).join(" > ");
   const { input } = cell.content;
   if (input.kind === "text") return input.text;
   const portion = input.note ?? input.amount;
   return portion === undefined ? input.id : `${input.id} (${portion})`;
 }
 
-/** One line per row, one label per column; `·` is a gap. */
+/** One line per row, one label per column; `·` is a gap, `>` leads down a column. */
 export function drawTable(layout: TableLayout): string {
   return Array.from({ length: layout.rows }, (_r, row) =>
     Array.from({ length: layout.cols }, (_c, col) => label(covering(layout, { row, col })[0])).join(" | ")).join("\n");

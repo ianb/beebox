@@ -140,7 +140,8 @@ export interface Measure {
   unscaled: boolean;
 }
 
-const NOTICEABLE = 0.02;
+/** How far off a rounded amount may be without saying so. */
+export const NOTICEABLE = 0.02;
 
 function withUnit(amount: string, unit: string): string {
   return unit === "" ? amount : `${amount} ${unit}`;

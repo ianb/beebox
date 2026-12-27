@@ -16,9 +16,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CardLink, Markdown, type ViewCard, type ViewProps } from "beebox/view-widgets";
 import { readRecipe, type RecipeModel } from "./body-model.js";
-import { beforeKey, COOKING_LIFETIME_MS, operationStatuses, stepMarks, type CookingChange, type OperationStatus } from "./cooking.js";
+import { beforeKey, COOKING_LIFETIME_MS, ingredientRows, isChecked, operationStatuses, stepMarks, type CookingChange, type OperationStatus } from "./cooking.js";
 import { CookingSync, type CookingSnapshot } from "./view/cooking-sync.js";
-import { recipeProblems } from "./operations.js";
+import { hasRun, recipeProblems } from "./operations.js";
 import { parseAmount, scaleYield } from "./quantity.js";
 import { recipeTags } from "./tags.js";
 import { BeforeYouStart, ProgressLine, type ProgressItem } from "./view/progress.js";
@@ -109,7 +109,11 @@ function RecipeCard(props: ViewProps & { card: ViewCard }) {
   const done = useMemo(() => new Set(cooking?.done), [cooking?.done]);
   const operations = useMemo(() => operationStatuses(model, done), [model, done]);
   const steps = useMemo(() => stepStatuses(model, { done, operations }), [model, done, operations]);
-  const onMark = useCallback((keys: readonly string[], isDone: boolean) => change({ kind: "mark", keys, done: isDone }), [change]);
+  const rows = useMemo(() => ingredientRows(model), [model]);
+  const onMark = useCallback((keys: readonly string[], isDone: boolean) => {
+    change({ kind: "mark", keys, done: isDone, rows: [...rows.values()].filter((row) => keys.includes(row.operation)) });
+  }, [change, rows]);
+  const hasMarks = done.size > 0 || Object.values(cooking?.ingredients ?? {}).some((checks) => Object.values(checks).includes(true));
 
   const work: ProgressItem[] = layout === "table"
     ? model.operations.map((op) => ({ name: op.label, status: operations.get(op.key) ?? "waiting" }))
@@ -128,9 +132,10 @@ function RecipeCard(props: ViewProps & { card: ViewCard }) {
       {layout === "table" ? <TableYield model={model} scale={scale} /> : null}
       <BeforeYouStart items={before} done={done} onMark={onMark} />
       <ScalePanel scale={scale} by={cooking?.by ?? null} core={core} onScale={(next, by) => change({ kind: "scale", scale: next, by })} />
-      <ProgressLine items={items} unsaved={unsaved} onStartOver={() => change({ kind: "start-over" })}
-        hint={layout === "table" ? "Read left to right. Tap a box when it is done; what comes next is highlighted. Steps has the full directions." : null} />
-      {layout === "table" ? <RecipeTable model={model} statuses={operations} scale={scale} onMark={onMark} /> : (
+      <ProgressLine items={items} started={hasMarks} unsaved={unsaved} onStartOver={() => change({ kind: "start-over" })}
+        hint={layout === "table" ? tableHint(model) : null} />
+      {layout === "table" ? <RecipeTable model={model} statuses={operations} scale={scale} onMark={onMark}
+        rows={rows} isRowChecked={(row) => isChecked(cooking, row)} onCheck={(row, checked) => change({ kind: "check", row, checked })} /> : (
         <RecipeContext.Provider value={state}>
           <div className="bbx-recipe-body">
             <Markdown card={card} tags={recipeTags} components={components}>{body}</Markdown>
@@ -145,6 +150,12 @@ function RecipeCard(props: ViewProps & { card: ViewCard }) {
       ) : null}
     </div>
   );
+}
+
+/** How to use the table, until something is marked. */
+function tableHint(model: RecipeModel): string {
+  const down = hasRun(model) ? ", and down where a box points down" : "";
+  return `Read left to right${down}. Tap an ingredient or a box when it is done; what comes next is highlighted. Steps has the full directions.`;
 }
 
 /** What the recipe makes, which Steps shows from the body. */

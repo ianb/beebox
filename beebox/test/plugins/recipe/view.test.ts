@@ -184,13 +184,49 @@ void test("A card with operations offers the table, and layout=table opens it", 
   const cells = [...table.matchAll(/<td rowspan="(\d)" colspan="(\d)" data-status="(\w+)"[^>]*>(.*?)<\/td>/gi)]
     .map(([, rows, cols, status, inner]) => `${rows ?? ""}x${cols ?? ""} ${status ?? ""}: ${(inner ?? "").replace(/<[^>]+>/g, "")}`);
   t.check(cells, [
-    "1x1 ready: 3 lb chicken thighs",
+    "1x1 ready: ☐3 lb chicken thighs",
     "2x1 ready: brown",
     "4x1 waiting: simmer 30 min",
-    "1x1 ready: 1 Tbsp olive oil",
-    "1x1 waiting: olive oil (the rest)",
+    "1x1 ready: ☐1 Tbsp olive oil",
+    "1x1 waiting: ☐olive oil (the rest)",
     "2x1 waiting: ",
-    "1x1 waiting: 1/2 cup stock",
+    "1x1 waiting: ☐1/2 cup stock",
+  ]);
+});
+
+// ## A package follows the amount, in the list, in a step and in the table
+//
+// Inside a step the words have been redrawn for fractions by the time the tag
+// renders, so this also covers reading them back.
+void test("Eight tablespoons of butter are a stick wherever the amount shows", async (t) => {
+  const box = await makeTmpBox({ deps: true, git: true });
+  await activateRecipe(box);
+  const path = "_content/recipes/Toast.recipe.card";
+  await box.write(path, `---
+title: Toast
+---
+- {% ingredient amount="8" unit="tablespoons" id="butter" %}unsalted butter, melted{% /ingredient %}
+
+{% step %}{% op do="brush" with=["butter", {text: "bread"}] %}Brush with {% ingredient amount="1/4" unit="cup" %}butter{% /ingredient %}.{% /op %}{% /step %}
+`);
+  const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<span aria-hidden="true">.*?<\/span><\/span>/g, "").replace(/<[^>]+>/g, "");
+  const steps = words(await renderRecipe(box, { path }));
+  t.check(steps, any(String).includes("8 Tbsp (1 stick) unsalted butter, melted"));
+  t.check(steps, any(String).includes("1/4 cup (1/2 stick) butter"));
+  t.check(words(await renderRecipe(box, { path, layout: "table" })), any(String).includes("8 Tbsp (1 stick) unsalted butter, melted"));
+});
+
+// ## A run is a list of buttons, each with its own state
+void test("A run's operations are separate buttons, in order", async (t) => {
+  const box = await makeTmpBox({ deps: true, git: true });
+  await activateRecipe(box);
+  const path = "_content/recipes/Braise.recipe.card";
+  await box.write(path, `${CHICKEN}\n{% step %}{% op do="rest" %}Rest.{% /op %} {% op do="carve" %}Carve.{% /op %}{% /step %}\n`);
+  const html = await renderRecipe(box, { path, layout: "table" });
+  t.check([...html.matchAll(/<li data-status="(\w+)">.*?<button type="button" aria-pressed="(\w+)">(.*?)<\/button>/g)].map(([, status, pressed, label]) => `${status ?? ""} ${pressed ?? ""}: ${(label ?? "").replace(/<!-- -->|<span.*<\/span>/g, "")}`), [
+    "waiting false: simmer 30 min",
+    "waiting false: rest",
+    "waiting false: carve",
   ]);
 });
 
