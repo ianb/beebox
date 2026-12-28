@@ -1,13 +1,15 @@
 ---
 title: "The real browser host test fails when many tests run at once"
 workstream: bug-burn-down
-needs: [decision]
 area: beebox
 labels: [tests, flake]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-bug-burn-down — two runs of the change-selected tests
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-27):** Decided by the boxholder, 2026-12-27: yes. The test is listed in beebox/test/careful.txt and runs alone in the full run.
 
 `beebox/test/core/browser/host/start.e2e.test.ts`, "A real browser host starts, serves the
 dashboard through the relay, and leaves nothing behind", failed in two runs of

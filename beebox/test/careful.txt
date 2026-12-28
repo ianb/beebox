@@ -12,4 +12,6 @@
 # belongs here only when making it deterministic would mock away the thing it
 # exists to test. Any other timing-sensitive file is a flake to fix, not to add.
 #
-# Nothing is listed now; an empty tier passes.
+# A real Chrome: with many tests beside it, Chrome can restart midway and lose
+# its page and login (issues/closed/bugs/2026-12-26-browser-host-e2e-times-out-under-load.md).
+test/core/browser/host/start.e2e.test.ts
