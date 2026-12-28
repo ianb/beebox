@@ -56,6 +56,7 @@ async function resolveTarget(opts: GrantChange): Promise<Target> {
 /** Run a master-store change; as root on a unit host, on the hub user's store and as the hub user. */
 async function onMaster<T>(target: Target, change: () => Promise<T>): Promise<T> {
   if (target.box === null || target.layout.uid !== 0) return change();
+  // `store.ts` reads this on each call; it stays set for the rest of this one-command process.
   process.env.BBX_SECRETS_FILE = await masterStorePath(target.layout);
   // A host may have no master store yet; its home still names the hub user.
   const owner = await fs.stat(secretsFilePath()).catch((e: unknown) => {

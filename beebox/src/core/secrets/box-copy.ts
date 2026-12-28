@@ -62,6 +62,7 @@ export function unitBoxSlug(boxRoot: string, layout: UnitHostLayout): string | n
 
 /** The hub user's master store, as `deploy/add-box.sh` finds it: root's own `HOME` holds a different one. */
 export async function masterStorePath(layout: UnitHostLayout): Promise<string> {
+  // Read live, as `store.ts` does: `withStoreAt` and `grants.ts` set it during the run.
   const override = process.env.BBX_SECRETS_FILE;
   if (override !== undefined && override !== "") return override;
   let env = "";
@@ -127,7 +128,11 @@ function mergedCopy(opts: { master: SecretStoreData; box: SecretStoreData; slug:
   };
 }
 
-/** Run `fn` with the store functions pointed at `storePath`. */
+/**
+ * Run `fn` with the store functions pointed at `storePath`. They read
+ * `BBX_SECRETS_FILE` from `process.env` on each call, so the swap goes there;
+ * only the one-operation `bbx engine secrets` process calls this.
+ */
 async function withStoreAt<T>(storePath: string, fn: () => Promise<T>): Promise<T> {
   const previous = process.env.BBX_SECRETS_FILE;
   process.env.BBX_SECRETS_FILE = storePath;
