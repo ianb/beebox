@@ -83,8 +83,8 @@ export function SecretsSection() {
             {machine.data?.scope === "box" ? (
               <Hint>
                 This page cannot see keys the server holds for other boxes. To use one here, the person who runs the
-                server runs <Text mono size="sm">bbx engine secrets grant {machine.data.thisBox} KEY-NAME</Text> there,
-                then runs <Text mono size="sm">deploy/add-box.sh</Text> for this box again, which copies the key over.
+                server runs{" "}
+                <Text mono size="sm">sudo bbx engine secrets grant {machine.data.thisBox} KEY-NAME</Text> there.
               </Hint>
             ) : null}
             {/* Not before the machine's names are known: the form warns about replacing one. */}

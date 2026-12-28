@@ -34,9 +34,16 @@ const { transform, renderers, validate, Tag } = Markdoc;
 
 const parser = createMarkdownParser({ linkify: false, math: true });
 
-/** The first level-1 heading's text becomes the document title. */
+/** Every node a published page shows: hidden text is left out of it. */
+function* visibleNodes(node: Node): Generator<Node> {
+  if (node.type === "tag" && node.tag === "redacted") return;
+  yield node;
+  for (const child of node.children) yield* visibleNodes(child);
+}
+
+/** The first visible level-1 heading's text becomes the document title. */
 function extractTitle(ast: Node): string | null {
-  for (const node of ast.walk()) {
+  for (const node of visibleNodes(ast)) {
     if (node.type !== "heading" || node.attributes["level"] !== 1) continue;
     const text = headingText(node).trim();
     if (text !== "") return text;

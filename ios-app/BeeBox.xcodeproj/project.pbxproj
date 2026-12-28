@@ -130,6 +130,7 @@
 		C48468E556191E0C86B5A2DB /* BeeBoxControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = C45483E955389DDC242BA267; };
 		C4A39068F637DE770285A41A /* BeeBoxControls.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C441F3223F31C2796FE1A30E; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA5E00012F10000100000001 /* PairingOutcome.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA5E00022F10000100000001 /* PairingOutcome.swift */; };
+		BB7C00012F10000100000001 /* PairingPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB7C00022F10000100000001 /* PairingPrompt.swift */; };
 		AA5E00032F10000100000001 /* BeeBoxShared in Frameworks */ = {isa = PBXBuildFile; productRef = AA5E00042F10000100000001 /* BeeBoxShared */; };
 		AA5E00062F10000100000001 /* PairingFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA5E00072F10000100000001 /* PairingFlowTests.swift */; };
 		AA5E00082F10000100000001 /* BeeBoxShared in Frameworks */ = {isa = PBXBuildFile; productRef = AA5E00092F10000100000001 /* BeeBoxShared */; };
@@ -289,6 +290,7 @@
 		C4FD31EBADC0B0727077CFCE /* BeeBoxControls.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BeeBoxControls.entitlements; sourceTree = "<group>"; };
 		C441F3223F31C2796FE1A30E /* BeeBoxControls.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BeeBoxControls.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA5E00022F10000100000001 /* PairingOutcome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingOutcome.swift; sourceTree = "<group>"; };
+		BB7C00022F10000100000001 /* PairingPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingPrompt.swift; sourceTree = "<group>"; };
 		AA5E00072F10000100000001 /* PairingFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingFlowTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -366,6 +368,7 @@
 				C4AF4E9D07B219D273E629A1 /* VoiceNoteActivityAttributes.swift */,
 				5A1000122C3C000100000001 /* PairedBox.swift */,
 				AA5E00022F10000100000001 /* PairingOutcome.swift */,
+				BB7C00022F10000100000001 /* PairingPrompt.swift */,
 				F1A000052E00000100000001 /* NotificationTarget.swift */,
 				B0C500012F00000100000001 /* RootSurface.swift */,
 				B0C500102F00000100000001 /* QuickChatView.swift */,
@@ -711,6 +714,7 @@
 				B0C500102F00000100000002 /* QuickChatView.swift in Sources */,
 				5A1000032C3C000100000001 /* PairedBoxStore.swift in Sources */,
 				AA5E00012F10000100000001 /* PairingOutcome.swift in Sources */,
+				BB7C00012F10000100000001 /* PairingPrompt.swift in Sources */,
 				5A1000042C3C000100000001 /* RootView.swift in Sources */,
 				B0C500142F00000100000002 /* BoxScreenView.swift in Sources */,
 				5A1000052C3C000100000001 /* PairBoxView.swift in Sources */,

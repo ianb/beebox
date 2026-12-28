@@ -151,7 +151,8 @@ authenticated worktree test box, the existing `BBX_BROWSE_API_KEY` can act as
 the owner when the box has `agentBrowsing: "owner"` (the test1 clone does).
 Use it as the `bbx_browse_key` cookie to create a ticket with
 `POST /<worktree>/test1/api/trpc/pairing.createTicket`, then pair through the
-normal `beebox://pair?...&pairingToken=...` link. DEBUG builds also accept a
+normal `beebox://pair?...&pairingToken=...` link (the app asks "Add this box?"
+first, which needs a tap). DEBUG builds also accept a
 `beebox://pair?...&authToken=...` link containing the redeemed device credential,
 with no `pairingToken` or `token` parameter, to skip ticket redemption. This uses existing
 test-box authority and does not require the boxholder's password. After
@@ -200,7 +201,7 @@ For deterministic composer layout checks, launch a DEBUG build with
 `multiline`, `many-attachments`, `uploading`, `failed-upload`,
 `selection-detail`, `recording`, `starting-dictation`, `hq-preparation`, `two-pending`,
 `sending`, `interrupted`, `rejected-send`, `stuck-pending`,
-`expired-attachment`, `keyboard-shown`, `quick-chat` (the composer with the
+`expired-attachment`, `keyboard-shown`, `paused-for-speech`, `quick-chat` (the composer with the
 quick chat submit target and a new-thought draft, as the box screen hosts it),
 and `control-registry` (which reads back the native control registry the web's
 `scan-controls` command answers from — see `../beebox/docs/mobile-contract.md`

@@ -1,6 +1,7 @@
 ---
 title: "Capture on desktop reports a permission error while the site's camera and mic permission is granted"
 workstream: unattached
+needs: [manual-testing]
 area: beebox
 labels: [capture, desktop]
 filed-by: agent
@@ -31,3 +32,15 @@ Each camera or microphone error in capture now goes to the box's client debug lo
 ## Question for the boxholder (2026-12-26)
 
 Capture remembers the camera and microphone you last chose. If that device is not connected, capture fails with the browser's raw error. Should capture switch to the computer's default device by itself? **Switch:** capture works at once and shows a line such as "Your saved camera is not connected. Using the default camera." You could record with a microphone you did not expect if you miss the line. **Do not switch:** capture stays stopped and the message tells you to choose another device in capture's settings. Both also replace the raw text for a blocked browser ("Allow this browser to use the camera in System Settings, Privacy & Security") and a busy camera ("Another app is using the camera"). The cost is about half a day either way. Lean: switch, and keep the line on screen while the default is in use.
+
+## Manual testing
+
+Changed 2026-12-26; the agent took the lean above. Capture uses the computer's default
+camera or microphone when the saved one is not connected, says so on screen, and keeps the
+saved choice for the next start. Checked in a browser with stubbed devices only.
+
+1. Choose an external microphone or camera in capture's settings, unplug it, and start a
+   capture. It works, and a line names the default in use.
+2. Plug it in and start again. The saved device is used and the line is gone.
+
+Not changed: an error banner stays after a later start succeeds, until it is dismissed.

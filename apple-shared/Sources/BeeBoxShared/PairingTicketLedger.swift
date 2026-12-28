@@ -11,6 +11,11 @@ public struct PairingTicketLedger: Sendable {
 
     public init() {}
 
+    /// In flight or stored: `begin` would refuse it.
+    public func isClaimed(_ ticket: String) -> Bool {
+        stored.contains(ticket) || inFlight.contains(ticket)
+    }
+
     /// False when this ticket is in flight or already stored; otherwise marks it
     /// in flight and returns true. Every true must be followed by `finish`.
     public mutating func begin(_ ticket: String) -> Bool {

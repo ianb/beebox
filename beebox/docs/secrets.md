@@ -348,8 +348,8 @@ and never taken from argv.
 | `bbx secrets rm <name>` | Remove an entry; grants naming it become dangling grants. |
 | `bbx secrets declare <name> --access agent\|server --note …` | Create an empty, ungranted slot — the **agent-facing** subcommand. `--access` is required: the level the agent needs. Records the declaring box (`declaredBy`) and the level (`declaredAccess`) for `status` and the admin page. |
 | `bbx secrets list` | Names + metadata across the machine, never values. The machine-wide view, so it carries the agent refusal. |
-| `bbx secrets grant <box> <name> [--access server\|agent]` | Per-box opt-in; refuses for a `shareable: false` secret. |
-| `bbx secrets revoke <box> <name>` | Withdraw a grant. |
+| `bbx secrets grant <box> <name> [--access server\|agent]` | Per-box opt-in; refuses for a `shareable: false` secret. With per-box users, [run it as root](server/boxes.md#connector-secrets) so the box's own copy is written. |
+| `bbx secrets revoke <box> <name>` | Withdraw a grant; the same root rule as `grant`. |
 | `bbx secrets status <box>` | One box's grants, empty slots, and dangling grants. In an agent session, only the box the command runs in. |
 | `bbx secrets copy-grants <from> <to>` | Give one box the same grants another holds — what `deploy/add-box.sh --secrets-from` runs. Access levels carry over; `shareable: false` entries are skipped and named. |
 

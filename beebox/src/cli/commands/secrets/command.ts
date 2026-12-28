@@ -34,13 +34,11 @@ import { findBoxRoot } from "../../../lib/paths/core.js";
 import {
   boxSecretStatus,
   declareSecret,
-  grantSecret,
   listSecrets,
   removeSecret,
-  revokeSecret,
   setSecret,
 } from "../../../core/secrets/lifecycle.js";
-import { secretAccessLevelSchema, type SecretAccessLevel } from "../../../core/secrets/store.js";
+import { secretAccessLevelSchema } from "../../../core/secrets/store.js";
 import { formatSecretUsesLines } from "../../../core/secrets/uses.js";
 import { promptHidden } from "../../lib/prompt-hidden.js";
 import {
@@ -49,6 +47,7 @@ import {
   refuseIfUnconfirmedAgent,
   resolveSlugArgument,
 } from "../../lib/secrets-guard.js";
+import { runGrantSecret, runRevokeSecret } from "./grants.js";
 import { copyGrantsCommand, exportBoxCommand } from "./provisioning.js";
 
 /** Read a piped value from stdin (everything up to EOF, one trailing newline stripped). */
@@ -68,16 +67,6 @@ async function readSecretValue(name: string): Promise<string> {
     label: `Value for "${name}" (input hidden): `,
     noTtyMessage: "stdin is not an interactive terminal; pipe the value in instead.",
   });
-}
-
-function parseAccess(raw: string | undefined): SecretAccessLevel {
-  if (raw === undefined) return "server";
-  const parsed = secretAccessLevelSchema.safeParse(raw);
-  if (!parsed.success) {
-    console.error(`Unknown access level "${raw}" — use "server" (default) or "agent".`);
-    process.exit(1);
-  }
-  return parsed.data;
 }
 
 // --- subcommand bodies (exported for direct testing) --------------------------
@@ -202,38 +191,6 @@ export async function runListSecrets(opts?: { agentConfirmed?: boolean | undefin
   }
 }
 
-export async function runGrantSecret(opts: {
-  boxOrRoot: string;
-  name: string;
-  access?: string | undefined;
-  agentConfirmed?: boolean | undefined;
-}): Promise<void> {
-  refuseIfUnconfirmedAgent({ action: "grant a secret to a box", agentConfirmed: opts.agentConfirmed });
-  const access = parseAccess(opts.access);
-  try {
-    const slug = await resolveSlugArgument(opts.boxOrRoot);
-    await grantSecret({ slug, name: opts.name, access });
-    console.log(`Granted "${opts.name}" to "${slug}" with ${access} access.`);
-  } catch (e) {
-    failWith(e);
-  }
-}
-
-export async function runRevokeSecret(opts: {
-  boxOrRoot: string;
-  name: string;
-  agentConfirmed?: boolean | undefined;
-}): Promise<void> {
-  refuseIfUnconfirmedAgent({ action: "revoke a grant", agentConfirmed: opts.agentConfirmed });
-  try {
-    const slug = await resolveSlugArgument(opts.boxOrRoot);
-    await revokeSecret({ slug, name: opts.name });
-    console.log(`Revoked "${opts.name}" from "${slug}".`);
-  } catch (e) {
-    failWith(e);
-  }
-}
-
 export async function runSecretsStatus(opts: {
   boxOrRoot: string;
   /** The box the command ran in; omitted, it is found from the working directory. */
@@ -288,6 +245,7 @@ interface SetOptions {
 
 interface GrantOptions {
   access?: string;
+  refresh?: boolean;
   agentConfirmed?: boolean;
 }
 
@@ -347,10 +305,11 @@ secretsCommand
 
 const grantCmd = secretsCommand
   .command("grant")
-  .description("Grant a box access to a secret")
+  .description("Grant a box access to a secret (on a server with per-box users, run as root)")
   .argument("<box>", "Box slug or box root path")
   .argument("<name>", "Secret name")
   .option("--access <level>", "server (default) or agent")
+  .option("--no-refresh", "Change the master store only (deploy/add-box.sh installs the box's copy itself)")
   .option("--agent-confirmed", AGENT_CONFIRMED_HELP);
 
 grantCmd.action(async (boxOrRoot: string, name: string) => {

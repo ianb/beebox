@@ -21,6 +21,8 @@ export type ChatBootstrap = (boxRoot: string) => Promise<void>;
 export interface ChatSessionOptions {
   /** Deadline clock for the background-task stall limit. Default: `Date.now`. */
   now?: () => number;
+  /** How long a stopped run's harness may take to exit on closed input. Default: `STOP_EXIT_GRACE_MS`. */
+  closeGraceMs?: number;
   /** Resolves the system prompt at process-start. Default: chatSystemPrompt() + tzContext. */
   systemPrompt?: (boxRoot: string) => Promise<string>;
   /**

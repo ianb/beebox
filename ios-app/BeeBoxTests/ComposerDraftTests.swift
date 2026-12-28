@@ -146,6 +146,45 @@ final class NativeVoiceTurnTests: XCTestCase {
         XCTAssertTrue(turn.isActive)
     }
 
+    func testATurnPausedForSpeechReportsItAndATapResumesTheSameTurn() {
+        var turn = NativeVoiceTurnState()
+        _ = turn.handle(.microphoneStarted)
+        XCTAssertFalse(turn.isPausedForSpeech)
+        _ = turn.handle(.speechPlaybackChanged(playing: true))
+        XCTAssertTrue(turn.isPausedForSpeech)
+
+        XCTAssertEqual(turn.handle(.microphoneStarted), .startDictationInterruptingSpeech)
+        XCTAssertTrue(turn.isActive)
+        XCTAssertFalse(turn.isPausedForSpeech)
+        // The stop the tap asked for must not restart or end anything.
+        XCTAssertEqual(turn.handle(.speechPlaybackChanged(playing: false)), .none)
+        XCTAssertTrue(turn.isActive)
+    }
+
+    /// The speech can end between the button being drawn and the tap landing.
+    func testATapAfterTheSpeechAlreadyEndedKeepsTheTurn() {
+        var turn = NativeVoiceTurnState()
+        _ = turn.handle(.microphoneStarted)
+        _ = turn.handle(.speechPlaybackChanged(playing: true))
+        _ = turn.handle(.speechPlaybackChanged(playing: false))
+
+        XCTAssertEqual(turn.handle(.microphoneStarted), .startDictation)
+        XCTAssertTrue(turn.isActive)
+        XCTAssertFalse(turn.isPausedForSpeech)
+    }
+
+    /// A reopen deferred after a send is the same pause; a closed turn is not.
+    func testPausedForSpeechAfterASendAndNeverOnAClosedTurn() {
+        var turn = NativeVoiceTurnState()
+        _ = turn.handle(.speechPlaybackChanged(playing: true))
+        XCTAssertFalse(turn.isPausedForSpeech)
+        _ = turn.handle(.microphoneStarted)
+        _ = turn.handle(.voiceMessageSent(closeMicrophone: false))
+        XCTAssertTrue(turn.isPausedForSpeech)
+        _ = turn.handle(.microphoneStopped)
+        XCTAssertFalse(turn.isPausedForSpeech)
+    }
+
     /// The automatic reopen after a send is the system resuming, not the user
     /// talking, so it keeps waiting for the box to finish its reply.
     func testSendingWhileTheBoxSpeaksStillWaitsForTheReplyToEnd() {
@@ -291,7 +330,7 @@ final class NativeEarconStateTests: XCTestCase {
 
     func testEarconsUseTheSameFilesAndVolumesAsWeb() {
         XCTAssertEqual(NativeEarcon.send.resource, .init(filename: "beeprising.wav", volume: 0.3))
-        XCTAssertEqual(NativeEarcon.tick.resource, .init(filename: "tick2.wav", volume: 0.6))
+        XCTAssertEqual(NativeEarcon.tick.resource, .init(filename: "tick2.wav", volume: 0.3))
         XCTAssertEqual(NativeEarcon.stillListening.resource, .init(filename: "book-close.wav", volume: 0.3))
         XCTAssertEqual(NativeEarcon.recordingStart.resource, .init(filename: "recording-start.mp3", volume: 0.7))
         XCTAssertEqual(NativeEarcon.recordingStop.resource, .init(filename: "recording-stop.mp3", volume: 0.7))

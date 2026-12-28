@@ -1,7 +1,6 @@
 ---
 title: "A new chat's accepted first message is invisible after a box restart before the transcript is written"
 workstream: unattached
-needs: [decision]
 area: beebox
 filed-by: agent
 discovered-by: agent
@@ -37,3 +36,7 @@ you get an empty new chat. Should the box show you the message it lost?
 
 Lean: yes. It is rare, but it loses the person's words after the box accepted
 them.
+
+**Decided by the boxholder, 2026-12-27: yes.** The new chat shows the lost
+message as "not delivered", with buttons to send it again or remove it. Not built
+yet.

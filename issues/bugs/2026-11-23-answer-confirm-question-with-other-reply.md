@@ -41,3 +41,6 @@ Correction to the text above: `bbx dismiss` was removed on 2026-12-23
 
 Lean: keep your words. Today the agent answers "no" and edits the card by hand,
 which records an answer you did not give.
+
+**Decided by the boxholder, 2026-12-27: keep the words, as a general rule.** The
+question is dismissed and the reply is saved on the card as a note. Not built yet.

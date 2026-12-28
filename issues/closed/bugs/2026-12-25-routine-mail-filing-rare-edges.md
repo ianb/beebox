@@ -1,12 +1,15 @@
 ---
 title: "Filing routine mail can lose an edit or touch another file in rare cases"
-workstream: fast-cheap-box
+workstream: bug-burn-down
 area: beebox
 labels: [git, triage]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-fast-cheap-box — cross-model review of the mail move, 2026-12-25
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-26):** Fixed: a symlinked attachment is not written through, and an unreadable card goes back to the inbox. Accepted as too rare: an edit in the same instant, and a half-staged mail.
 
 `routineMail` is off by default. When it is on, `bbx wakeup` moves a mail card to
 its landmark's folder and commits it

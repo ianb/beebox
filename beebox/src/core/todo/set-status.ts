@@ -112,7 +112,8 @@ function setBodyAttribute(content: string, edit: AttributeEdit<{ kind: "body"; l
   } catch (e) {
     throw new TodoLocatorNotFoundError(locator, `body failed to parse as Markdoc: ${errorMessage(e)}`);
   }
-  const node = findTodoNode(assignLocators(ast, split.lineOffset), locator);
+  const locators = assignLocators(ast, split.lineOffset);
+  const node = findTodoNode(locators, locator);
   if (node === undefined) throw new TodoLocatorNotFoundError(locator);
 
   // The line assignLocators gave this node is the FILE line (already
@@ -121,15 +122,23 @@ function setBodyAttribute(content: string, edit: AttributeEdit<{ kind: "body"; l
   // frontmatter prefix is copied through untouched below.
   const bodyLines = split.body.split("\n");
   const bodyLineIndex = locator.line - split.lineOffset - 1;
-  const lineText = bodyLines[bodyLineIndex];
-  if (lineText === undefined) throw new TodoLocatorNotFoundError(locator);
+  if (bodyLines[bodyLineIndex] === undefined) throw new TodoLocatorNotFoundError(locator);
 
-  const rewritten = rewriteNthOpeningTag({ lineText, occurrence: locator.nth ?? 1, edit });
-  if (rewritten === null) throw new TodoLocatorNotFoundError(locator, "opening tag not found on its own line");
-  bodyLines[bodyLineIndex] = rewritten;
+  // Every todo in a paragraph has the paragraph's first line and is told apart
+  // by `nth`, so the tag may stand on a later line of it.
+  const blank = bodyLines.findIndex((line, i) => i > bodyLineIndex && line.trim() === "");
+  const paragraphEnd = blank === -1 ? bodyLines.length : blank;
+  // The count must agree with the parser's, or the tag found may be another
+  // todo's; then only the first line is searched.
+  const parsed = [...locators.values()].filter((l) => l.kind === "body" && l.line >= locator.line && l.line <= paragraphEnd + split.lineOffset).length;
+  const agrees = openingTags(bodyLines.slice(bodyLineIndex, paragraphEnd).join("\n")).length === parsed;
+  const end = agrees ? paragraphEnd : bodyLineIndex + 1;
+  const text = bodyLines.slice(bodyLineIndex, end).join("\n");
+  const rewritten = rewriteNthOpeningTag({ text, occurrence: locator.nth ?? 1, edit });
+  if (rewritten === null) throw new TodoLocatorNotFoundError(locator, "opening tag not found in its paragraph");
 
   const prefixLength = content.length - split.body.length;
-  return content.slice(0, prefixLength) + bodyLines.join("\n");
+  return content.slice(0, prefixLength) + [...bodyLines.slice(0, bodyLineIndex), rewritten, ...bodyLines.slice(end)].join("\n");
 }
 
 /** The node `assignLocators` gave exactly `locator`, or `undefined` if none did. */
@@ -144,8 +153,12 @@ function sameBodyLocator(a: TodoLocator, b: TodoLocator): boolean {
   return a.kind === "body" && b.kind === "body" && a.line === b.line && (a.nth ?? 1) === (b.nth ?? 1);
 }
 
-/** An opening `{% todo … %}` tag, stopping at its first `%}` — attributes never carry a bare `%`. */
-const OPENING_TODO_TAG_RE = /{%\s*todo\b[^%]*%}/g;
+/** An opening `{% todo … %}` tag (its quoted attributes may hold a `%`), or an HTML comment or inline code, where a tag is only text. */
+const TODO_TAG_OR_TEXT_RE = /<!--[\S\s]*?-->|(?<!`)(`+)(?!`)[\S\s]*?(?<!`)\1(?!`)|{%\s*todo\b(?:"(?:\\.|[^"\\])*"|[^"%])*%}/g;
+
+function openingTags(text: string): RegExpExecArray[] {
+  return [...text.matchAll(TODO_TAG_OR_TEXT_RE)].filter((m) => m[0].startsWith("{%"));
+}
 
 /** A `name="…"` (or `'…'`) attribute anywhere in an opening tag's text, one per writable attribute. */
 const ATTRIBUTE_RE: Record<TodoAttributeName, RegExp> = {
@@ -153,17 +166,17 @@ const ATTRIBUTE_RE: Record<TodoAttributeName, RegExp> = {
   recheck: /(\srecheck=)(["'])[^"']*\2/,
 };
 
-/** Rewrite the `occurrence`-th (1-based) opening todo tag on one line; `null` if there is no such occurrence. */
+/** Rewrite the `occurrence`-th (1-based) opening todo tag in `text`; `null` if there is no such occurrence. */
 function rewriteNthOpeningTag(input: {
-  lineText: string;
+  text: string;
   occurrence: number;
   edit: { name: TodoAttributeName; value: string | null };
 }): string | null {
-  const { lineText, occurrence, edit } = input;
-  const match = [...lineText.matchAll(OPENING_TODO_TAG_RE)][occurrence - 1];
+  const { text, occurrence, edit } = input;
+  const match = openingTags(text)[occurrence - 1];
   if (match === undefined) return null;
   const rewrittenTag = rewriteAttribute(match[0], edit);
-  return lineText.slice(0, match.index) + rewrittenTag + lineText.slice(match.index + match[0].length);
+  return text.slice(0, match.index) + rewrittenTag + text.slice(match.index + match[0].length);
 }
 
 function rewriteAttribute(tagText: string, { name, value }: { name: TodoAttributeName; value: string | null }): string {

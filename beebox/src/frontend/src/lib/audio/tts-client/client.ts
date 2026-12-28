@@ -252,6 +252,11 @@ export class TTSClient {
     });
   }
 
+  /** Forget a settled playback's stop. After a Replay, the handle is the newer playback's and stays. */
+  private releaseStop(stop: () => void): void {
+    if (this.currentStop === stop) this.currentStop = null;
+  }
+
   private async playBuffer(
     buffer: ArrayBuffer,
     opts: { text: string; onPlaybackStarted?: () => void },
@@ -264,7 +269,7 @@ export class TTSClient {
     try {
       await finished;
     } finally {
-      this.currentStop = null;
+      this.releaseStop(stop);
     }
   }
 
@@ -314,7 +319,7 @@ export class TTSClient {
     try {
       await finished;
     } finally {
-      this.currentStop = null;
+      this.releaseStop(stop);
     }
   }
 

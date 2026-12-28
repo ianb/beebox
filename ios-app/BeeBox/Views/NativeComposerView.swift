@@ -80,6 +80,8 @@ struct NativeComposerView: View {
     var automaticallyResumeVoicePreparations = true
     var backgroundTaskApplication: any BackgroundTaskApplication = UIApplication.shared
     var voiceStateOverride: VoiceCompositionState?
+    /// Fixture screens only: draw the button for a turn paused by speech.
+    var pausedForSpeechOverride = false
     var initiallyFocused = false
     var initialDetailedSelection: DraftSelection?
 
@@ -615,6 +617,8 @@ struct NativeComposerView: View {
             ProgressView()
                 .frame(width: 58, height: 58)
                 .background(.quaternary, in: Circle())
+        } else if isVoicePausedForSpeech {
+            pausedMicrophoneButton
         } else if voiceTurn.isActive || isVoiceRecording || isVoiceStarting {
             if isVoiceRecording == false, isVoiceStarting {
                 startingDictationButton
@@ -676,6 +680,29 @@ struct NativeComposerView: View {
         )
         .disabled(callActive)
         .accessibilityHint(voiceKeywordAccessibilityHint)
+    }
+
+    /// Not during a call, which owns the microphone: the tap would open it.
+    private var isVoicePausedForSpeech: Bool {
+        pausedForSpeechOverride || (voiceTurn.isPausedForSpeech && callActive == false
+            && isVoiceRecording == false && isVoiceStarting == false)
+    }
+
+    /// The web composer's paused face. A tap is a press on record: the speech
+    /// stops, the microphone opens, and the turn carries on.
+    private var pausedMicrophoneButton: some View {
+        let label = "Paused while the box speaks. Tap to stop the speech and talk."
+        return Button(action: requestMicrophone) {
+            PausedMicrophoneFace()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .controlAnchor(
+            "bbx-composer-mic",
+            label: label,
+            does: "resumes dictation — recording is paused while the box speaks; "
+                + "tap to stop the speech and pick the mic back up"
+        )
     }
 
     private var isVoiceRecording: Bool {
@@ -2427,5 +2454,31 @@ private struct SelectionDetailView: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+/// A half-strength microphone with a small pause mark, pulsing as the web's
+/// `animate-pulse` does (2s, down to half and back) unless Reduce Motion is on.
+private struct PausedMicrophoneFace: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Image(systemName: "mic.fill")
+            .font(.system(size: 25, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 58, height: 58)
+            .background(Color.accentColor.opacity(0.5), in: Circle())
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: "pause.fill")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 21, height: 21)
+                    .background(.white, in: Circle())
+            }
+            .phaseAnimator(reduceMotion ? [1.0] : [1.0, 0.5]) { face, opacity in
+                face.opacity(opacity)
+            } animation: { _ in
+                .timingCurve(0.4, 0, 0.6, 1, duration: 1)
+            }
     }
 }

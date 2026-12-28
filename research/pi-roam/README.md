@@ -73,7 +73,7 @@ Filed from the developer's direction in the same session:
 Extended with a dated note:
 
 - [An agent cannot force a schema reload](../../issues/features/2026-12-21-agent-forces-schema-reload.md)
-- [A stale server schema shows nowhere](../../issues/bugs/2026-12-21-server-schema-staleness-invisible-to-agents.md)
+- [A stale server schema shows nowhere](../../issues/closed/bugs/2026-12-21-server-schema-staleness-invisible-to-agents.md)
 - [Isolate view and figure code](../../issues/decisions/2026-11-13-isolate-view-and-figure-code.md)
 - [Box schemas load inside the server process](../../issues/bugs/2026-10-30-box-schemas-load-inside-the-server-process.md)
 

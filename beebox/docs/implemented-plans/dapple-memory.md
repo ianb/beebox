@@ -3,7 +3,7 @@ title: "dapple memory: drop duplicate data, size caches to the view, and guard h
 status: implemented
 workstream: canvas-brushes
 issues:
-  - ../../../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md
+  - ../../../issues/closed/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md
   - ../../../issues/closed/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md
 ---
 # dapple memory

@@ -1,11 +1,14 @@
 ---
 title: "An open card panel follows the card into the trash with no sign"
-workstream: unattached
+workstream: bug-burn-down
 area: beebox
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-journey-walks-oct — A-lending journey walk, 2026-10-08
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-26):** The agent took the lean of the question above: the open card stays and is marked In the trash. No Restore button yet.
 
 In the A-lending walk the agent replaced a first-draft page ("Who has what")
 with structured cards and trashed the draft with `bbx rm`. The page was open
@@ -14,7 +17,7 @@ changed from `_content/lending/Lending_Ledger.doc.card` to
 `_bookkeeping/trash/Lending_Ledger.doc.card` (shots 04, 05, 06). Nothing on
 the panel said the card was now in the trash. The walker later asked whether
 the page was gone; it was recoverable, but no control restores it
-([report](../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-08.md), rows 14, 81).
+([report](../../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-08.md), rows 14, 81).
 
 ## Mechanism
 

@@ -63,3 +63,10 @@ command detaches. The turn was a large eval, so commands that each start their
 own `claude` are now the likelier source. The next step is the process list with
 parents on the server during such a turn. The test asked for above is still
 missing.
+
+**2026-12-26, later:** the missing test exists
+(`beebox/test/core/chat/session/registry/cap.processes.test.ts`) and found a leak. An agent
+process that stayed alive after its input closed survived the idle eviction, with its
+children. Now a run that has not exited after 30 seconds is ended outright. The real
+`claude` was not seen to do this, so it may not explain the incident. Commands that detach
+themselves can still stay. Open until the process list on the server is read during a large turn.

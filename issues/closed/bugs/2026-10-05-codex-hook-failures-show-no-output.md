@@ -1,12 +1,15 @@
 ---
 title: "Codex sessions report \"hook failed, exit code 1\" with no output the agent can see"
-workstream: codex-plugin-hooks
+workstream: bug-burn-down
 area: dev-tooling
 labels: [codex]
 filed-by: agent
 discovered-by: Ian
 discovered-in: main — boxholder saw it in Codex dev-session transcripts
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-26):** Failures now show as text, and the lint hook reads apply_patch edits. Left as is: Codex skips the lint hook in a worktree, because it trusts a hook file by its full path. Pre-commit lint covers those edits.
 
 Codex sessions in this repo show "hook failed, exit code 1". The agent
 cannot see the hook's output, so it cannot fix the cause. Example: the

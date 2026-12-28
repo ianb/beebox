@@ -33,7 +33,7 @@ that place's own chat and leaves this one. The button calls the same hook as the
 place menu (`useOpenLandmarkChat`), so the old conversation stays in Recent
 chats but is not the one that opens.
 
-Related: [chats-bind-to-a-landmark-once-and-never-move](../../bugs/2026-08-25-chats-bind-to-a-landmark-once-and-never-move.md)
+Related: [chats-bind-to-a-landmark-once-and-never-move](2026-08-25-chats-bind-to-a-landmark-once-and-never-move.md)
 (why the conversation does not follow the person to the new place).
 
 Reports: [A-lending](../../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-09.md) rows 24, 37, and 62,

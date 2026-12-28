@@ -30,7 +30,7 @@ a decision:
 | Issue | What the management agent changes |
 |---|---|
 | [Force a schema reload](2026-12-21-agent-forces-schema-reload.md) | It can restart or reload a box from outside. The box agent asks it, or it acts on a report. |
-| [Stale server schema shows nowhere](../bugs/2026-12-21-server-schema-staleness-invisible-to-agents.md) | It can compare the server with the files. The server must still report what it loaded. |
+| [Stale server schema shows nowhere](../closed/bugs/2026-12-21-server-schema-staleness-invisible-to-agents.md) | It can compare the server with the files. The server must still report what it loaded. |
 | [Undo the last change to box code](2026-12-22-undo-the-last-change-to-box-code.md) | It can restore an earlier version when the box agent is the cause or is down. |
 | [Schemas load in the server process](../bugs/2026-10-30-box-schemas-load-inside-the-server-process.md) | It can repair a box whose schema stops it from starting. It does not remove the credential exposure. |
 

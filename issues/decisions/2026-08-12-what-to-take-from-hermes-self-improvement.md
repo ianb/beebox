@@ -42,7 +42,7 @@ reason, so it isn't re-litigated).
 - **A background review loop.** Closest existing thing is the retro pipeline
   (scan → observations → integrate into a sink). Does Hermes' counter-based
   trigger beat the current cadence? Note the sink machinery has a live bug
-  ([retro sinkRef](../bugs/2026-08-12-retro-sinkref-invalid-path-and-shape.md))
+  ([retro sinkRef](../closed/bugs/2026-08-12-retro-sinkref-invalid-path-and-shape.md))
   that would need settling either way.
 - **Runtime-enforced write permissions.** A whitelist enforced pre-dispatch
   rather than prompted is a materially different safety posture from

@@ -233,7 +233,7 @@ const lastRecheck = new Map<string, number>();
  * moment of an edit; this covers an edit it missed, and a `src/schemas/`
  * directory made or replaced after it started, which it cannot see. Without it
  * a server kept old schemas until a restart and nothing said so
- * (issues/bugs/2026-12-21-server-schema-staleness-invisible-to-agents.md).
+ * (issues/closed/bugs/2026-12-21-server-schema-staleness-invisible-to-agents.md).
  */
 function recheckSchemaFiles(boxRoot: string, served: BoxSchemas): void {
   const now = performance.now();

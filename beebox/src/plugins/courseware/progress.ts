@@ -88,5 +88,5 @@ entries:
 
 ## Session log
 
-The running narrative of each sitting — what was covered, notable utterances, ratings changed and why — lives as a plain file in this card's \`<basename>.attach/\` scope, **not** in the card body. The body is a short running summary.`,
+The running narrative of each sitting — what was covered, notable utterances, ratings changed and why — lives as a plain file in this card's \`<basename>.attach/\` scope, **not** in the card body. The body is a short running summary: when an assessment changes, update it in the same edit as the entry.`,
 };

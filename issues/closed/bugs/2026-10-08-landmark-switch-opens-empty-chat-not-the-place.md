@@ -45,6 +45,6 @@ what "place" means in the pill. Decide before fixing.
 ## Related
 
 - [Landmarks can restore a pinned baseline of cards](../../features/2026-09-08-landmark-scoped-pinned-card-baseline.md)
-- [Chats bind to a landmark once and never move](../../bugs/2026-08-25-chats-bind-to-a-landmark-once-and-never-move.md)
+- [Chats bind to a landmark once and never move](2026-08-25-chats-bind-to-a-landmark-once-and-never-move.md)
 - [Stuck in one landmark](2026-08-20-cannot-switch-landmarks-from-chat.md) (closed; the switch itself works)
 - [Landmark card shows its config, not its places](2026-10-08-landmark-card-shows-its-config-not-its-places.md)

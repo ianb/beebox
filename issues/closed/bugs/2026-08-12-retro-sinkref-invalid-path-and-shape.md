@@ -1,6 +1,6 @@
 ---
 title: "Retro scan emits an impossible sinkRef, and sink/sinkRef should nest like `learning`"
-workstream: unattached
+workstream: bug-burn-down
 area: beebox
 needs: [design]
 labels: [retro, vocabulary]
@@ -8,7 +8,10 @@ filed-by: agent
 discovered-by: agent
 discovered-in: main session — bbx feedback triage from a real box
 priority: important
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-26):** Part 1 is fixed: no lesson is lost. Part 2, one nested shape for both records, is not done: it changes no result and needs a reader for both shapes.
 
 Two related problems in how a retrospective observation names where its learning
 belongs.

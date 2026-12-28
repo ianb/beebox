@@ -117,22 +117,21 @@ from its admin page.
 Without a granted key the affected connector emits a health warning but the box
 still runs; `bbx secrets status` names exactly which grant is missing.
 
-On the server each box reads its own copy of the store, exported from the
-master with `bbx engine secrets export-box <box>` (`add-box.sh` does this).
-Grant on the master as `beebox`, then re-export that box;
-a box's Admin page reaches only its own copy there and refuses a grant to
-another box with that instruction.
+On the server each box reads its own copy of the store, and only root can
+write it. Run `grant` and `revoke` as root (`sudo bbx engine secrets grant
+<box> <name>`): the command changes the hub user's master and the box's copy.
+Run as `beebox`, it changes the master, prints the root command that finishes
+the job, and exits non-zero. A box's Admin page reaches only its own copy and
+refuses a grant to another box with that instruction. `add-box.sh` installs
+the first copy; `rm`, `set` and `copy-grants` do not refresh one.
 
 To give an existing box the host's call relay
-([provisioning](provisioning.md#call-relay)) once coturn is running, re-run
-`deploy/add-box.sh` for it. When the master holds `turn-server` it grants it,
-then re-exports the box's copy.
+([provisioning](provisioning.md#call-relay)) once coturn is running, grant it
+`turn-server` as above, or re-run `deploy/add-box.sh` for it.
 
-A re-export keeps what the box saved on its own Admin page: a value or grant
-in the box's copy that the master lacks is laid back over the master's share,
-and `add-box.sh` names each one it kept. To drop one, remove it on the box's
-Admin page. The script cannot tell a box's own grant from one the master
-revoked, so revoking a grant on the master also takes removing it there.
+A refresh keeps what the box saved on its own Admin page: a value or grant in
+the box's copy that the master lacks stays (`add-box.sh` names each one it
+kept). `revoke` run as root removes the named grant from the copy too.
 
 Legacy `_config/connectors/*.secret.json` API-key files no longer work as a
 fallback; the machine secret store is the only source a connector reads a key

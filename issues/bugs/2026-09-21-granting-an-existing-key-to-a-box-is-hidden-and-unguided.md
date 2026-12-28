@@ -133,3 +133,15 @@ out to need a page"
 
 Lean: no page. Make `grant` refresh the box's copy itself, so that it is one
 command.
+
+## Changed 2026-12-26
+
+The agent took the lean above: no page, one command. `bbx engine secrets grant` and `revoke`
+run as root now also update the box's own copy of its keys, and Admin names the command.
+Without root the command changes the main list, prints the command that finishes, and fails.
+
+Left:
+
+- See it work once on the server. The change from root to the box's account was only simulated.
+- `bbx engine secrets set`, `rm` and `copy-grants` do not update the boxes' copies, so a
+  changed key reaches a box only when it is granted again.

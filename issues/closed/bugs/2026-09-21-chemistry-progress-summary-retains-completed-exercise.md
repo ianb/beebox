@@ -1,13 +1,16 @@
 ---
 title: "Chemistry progress summary still says the completed fluoride exercise is outstanding"
-workstream: unattached
+workstream: bug-burn-down
 area: courseware
 labels: [progress]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-journey-walk — D chemistry journey saved-state review
 priority: backlog
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-26):** The courseware guidance now has the progress entries and summary changed together. No walk has tested it.
 
 The Chemistry Foundations progress card has contradictory saved state after the
 second session. Its structured entries record that the learner completed the
@@ -34,7 +37,7 @@ exercise that the detailed record says is complete. The summary should agree
 with the structured entries while preserving the separate warning that all
 ratings are same-session evidence and that delayed recall remains untested.
 
-Evidence: [journey D report](../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-09-21.md).
+Evidence: [journey D report](../../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-09-21.md).
 
 ## Candidate authoring guidance
 

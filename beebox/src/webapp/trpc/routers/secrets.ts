@@ -90,7 +90,7 @@ async function assertReachableBox(boxRoot: string, box: string): Promise<void> {
   throw new TRPCError({
     code: "BAD_REQUEST",
     message: `On this host each box holds its own copy of the secret store, so this page reaches only "${slug}". `
-      + `Grant to "${box}" on the host instead: bbx engine secrets grant ${box} <name>, then bbx engine secrets export-box ${box}.`,
+      + `Grant to "${box}" on the host instead, as root: bbx engine secrets grant ${box} <name>.`,
   });
 }
 

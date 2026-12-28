@@ -1,11 +1,14 @@
 ---
 title: "Cards refer to the person as \"they\": \"Their summary\", \"for themselves\""
-workstream: unattached
+workstream: bug-burn-down
 area: beebox
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-journey-walks-oct — D-chemistry journey walk, 2026-10-09 (report row 36)
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-26):** The agent took the lean of the question above: cards a learner reads say you; planning cards keep they. The briefing guidance already asks for the person's own voice (beebox/src/schemas/briefing.tsx). No walk has tested either.
 
 A doc card the agent wrote for the D-chemistry walker said "Their summary"
 and "Worked out a strategy for themselves". The same card said "Asked what
@@ -14,7 +17,7 @@ one card. The walker is the person whose box it is, so "their" and
 "themselves" should be "your" and "yourself".
 
 This is the pronoun form of
-[agents write "the user" on pages the person reads](../closed/bugs/2026-10-08-agent-writes-the-user-on-boxholder-pages.md).
+[agents write "the user" on pages the person reads](2026-10-08-agent-writes-the-user-on-boxholder-pages.md).
 The fix for that issue does not catch it. The card-write hook
 (`beebox/src/core/card-lint/third-person.ts`) flags only "the user" and "the
 boxholder", and "they"/"their" usually refers to someone else ("Sam brought
@@ -48,7 +51,7 @@ it in a box without the skill. The fix is in the courseware guidance.
 
 ## Re-encounter 2026-10-22 (journey walks): a core-box case
 
-[C-reconnecting](../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-22.md) (R4): the briefing body gained "They send messages themselves from their phone and are not connecting any accounts" (box commit `efb592f`). The same card's "Reaching me" section speaks as "me". The person can open the briefing from the Box page's "Also here". This is not a courseware card, and the card-write hook (`beebox/src/core/card-lint/third-person.ts`) is core code, so the area is now `beebox`.
+[C-reconnecting](../../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-22.md) (R4): the briefing body gained "They send messages themselves from their phone and are not connecting any accounts" (box commit `efb592f`). The same card's "Reaching me" section speaks as "me". The person can open the briefing from the Box page's "Also here". This is not a courseware card, and the card-write hook (`beebox/src/core/card-lint/third-person.ts`) is core code, so the area is now `beebox`.
 
 ## Decision needed (2026-12-26)
 

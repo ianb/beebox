@@ -5,6 +5,7 @@ import AppIntents
 enum AppRuntime {
     static let pairedBoxStore = PairedBoxStore()
     static let boxScreenStore = BoxScreenStore()
+    static let pairingPrompt = PairingPrompt(store: pairedBoxStore, alerts: TopmostAlerts())
 }
 
 @main
@@ -15,7 +16,6 @@ struct BeeBoxApp: App {
     @StateObject private var boxLockManager = BoxLockManager()
     @State private var captureLogStates: [UUID: String] = [:]
     @StateObject private var pairingURLInbox = PairingURLInbox.shared
-    @State private var pairingFailureMessage: String?
 
     private var captureFixtureActive: Bool {
         #if DEBUG
@@ -90,8 +90,8 @@ struct BeeBoxApp: App {
                     }
                 }
                 // Both URL callbacks (this one and the app delegate's) feed the
-                // inbox, so the inbox handler below is the only place a link
-                // is paired.
+                // inbox, so the inbox handler below is the only place an opened
+                // link is asked about and paired.
                 .onOpenURL { url in
                     pairingURLInbox.accept(url)
                 }
@@ -108,22 +108,8 @@ struct BeeBoxApp: App {
                             BoxLog.info("open url ignored reason=unhandled-link", category: .lifecycle)
                             return
                         }
-                        let outcome = await store.pair(from: url)
-                        if let message = outcome.failureMessage {
-                            pairingFailureMessage = message
-                        }
+                        await AppRuntime.pairingPrompt.open(url)
                     }
-                }
-                .alert(
-                    "Pairing Failed",
-                    isPresented: Binding(
-                        get: { pairingFailureMessage != nil },
-                        set: { if !$0 { pairingFailureMessage = nil } }
-                    )
-                ) {
-                    Button("OK", role: .cancel) { pairingFailureMessage = nil }
-                } message: {
-                    Text(pairingFailureMessage ?? "")
                 }
         }
     }

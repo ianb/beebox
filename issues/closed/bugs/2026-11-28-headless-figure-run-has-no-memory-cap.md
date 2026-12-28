@@ -1,18 +1,21 @@
 ---
 title: "A headless figure run has no memory cap, so one large run can stall every box on the server"
-workstream: unattached
+workstream: bug-burn-down
 area: figures
 labels: [production, resources]
 filed-by: agent
 discovered-by: human
 discovered-in: worktree-canvas-brushes — a figure card on production failed to load its module and a chat message stayed queued (2026-11-28)
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-26):** The run watches its memory and stops itself; no stall is recorded since 2026-11-29. The agent took the lean of the question above: no outside limit for now, because it needs a new helper with root rights. Reopen if a render stalls a box again.
 
 On production (3.8 GB RAM, 4 GB swap, 3 cores), a headless render of a large dapple figure (350 frames) grew to 1.4 GB resident. The box hit its cgroup `MemoryHigh` (2G) with swap capped at 512M, so it never reached `MemoryMax`. Every process in the box sat in reclaim for an hour, and chat turns and figure module requests stalled.
 
 ## Shipped
 
-`bbx figure run` now caps the child heap, refuses to start when the box's cgroup headroom is below the run's need, and stops the child when the box nears `memory.high`. `run-one` refuses a call that did not come from `runFigureJob`. See [dapple memory plan](../../beebox/docs/implemented-plans/dapple-memory.md) (Outcome section). The guard is best-effort and was tested only against fake cgroup trees, not a live Linux cgroup.
+`bbx figure run` now caps the child heap, refuses to start when the box's cgroup headroom is below the run's need, and stops the child when the box nears `memory.high`. `run-one` refuses a call that did not come from `runFigureJob`. See [dapple memory plan](../../../beebox/docs/implemented-plans/dapple-memory.md) (Outcome section). The guard is best-effort and was tested only against fake cgroup trees, not a live Linux cgroup.
 
 ## Open human decisions
 

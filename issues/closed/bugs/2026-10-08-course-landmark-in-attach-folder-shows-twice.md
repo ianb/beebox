@@ -1,12 +1,15 @@
 ---
 title: "A course landmark in the attach folder names the folder and lists the course twice"
-workstream: unattached
+workstream: bug-burn-down
 area: courseware
 labels: [low]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-journey-walks-oct — D-chemistry journey walk, 2026-10-08
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-26):** Symptom 1 was fixed before. For symptom 2 the courseware skill now gives the course card no prominence.
 
 Two symptoms in the D-chemistry walk share one cause.
 
@@ -32,13 +35,13 @@ step 7). Then:
 
 Name the pill from the landmark's `label`, not its directory. Decide
 whether a nested landmark should hide a card it already points at. Related:
-[a nested landmark row opens the landmark file](../closed/bugs/2026-10-08-nested-landmark-row-opens-the-landmark-file.md).
+[a nested landmark row opens the landmark file](2026-10-08-nested-landmark-row-opens-the-landmark-file.md).
 
-Report: [D](../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-08.md) (rows 65, 70).
+Report: [D](../../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-08.md) (rows 65, 70).
 
 ## Re-encounter 2026-10-09 (journey walks)
 
-Re-checked in [D2](../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09-2.md) (row 47; reproduced in `aa-d4`). Symptom 1 is still present: the place pill reads "Here: Intro_Chemistry.attach" (`PlacePill.tsx` shows the landmark directory's basename; the landmark is in the attach folder, `skills-content.ts:97`). Symptom 2 did not reproduce: "Places inside" lists Chemistry once and the place menu shows "Chemistry" and the box only, because the agent gave the course no `prominence`. The mechanism (`derived-links.ts`) is unchanged, so a `primary` course would still list twice.
+Re-checked in [D2](../../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09-2.md) (row 47; reproduced in `aa-d4`). Symptom 1 is still present: the place pill reads "Here: Intro_Chemistry.attach" (`PlacePill.tsx` shows the landmark directory's basename; the landmark is in the attach folder, `skills-content.ts:97`). Symptom 2 did not reproduce: "Places inside" lists Chemistry once and the place menu shows "Chemistry" and the box only, because the agent gave the course no `prominence`. The mechanism (`derived-links.ts`) is unchanged, so a `primary` course would still list twice.
 
 ## 2026-10-17 bug burn-down: skipped, needs a decision
 

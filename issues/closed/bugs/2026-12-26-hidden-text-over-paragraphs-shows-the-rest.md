@@ -1,12 +1,15 @@
 ---
 title: "In a card body, hidden text over more than one paragraph shows everything after the first"
-workstream: unattached
+workstream: bug-burn-down
 area: beebox
 labels: [cards]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-bug-burn-down — fixing callouts inside hidden text
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-26):** The shared Markdown parser hides the whole span, for chat, cards, lint and publishing, and keeps the file's line numbers for todos.
 
 An agent hides text from the reader until a tap with `{% redacted %}` and
 `{% /redacted %}`. When the opening marker shares a line with text and the hidden

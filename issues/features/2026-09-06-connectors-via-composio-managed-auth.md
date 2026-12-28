@@ -13,7 +13,7 @@ Connecting Google today means the operator creates their own Cloud project,
 consent screen, and OAuth client, registers the redirect, sets two env vars,
 and then clicks through Google's "unverified app" interstitial for restricted
 scopes (Gmail, Drive) — see
-[google-oauth-pairing-broken](../bugs/2026-07-28-google-oauth-pairing-broken.md).
+[google-oauth-pairing-broken](../closed/bugs/2026-07-28-google-oauth-pairing-broken.md).
 Bring-your-own is the right architecture for a self-hosted box, but it is an
 afternoon a stranger will not spend.
 

@@ -11,7 +11,6 @@
 
 import { calloutSpans, type CalloutSpan } from "../../../shared/callout-spans.js";
 import { stripChatAppTags } from "../../../shared/chat-tags.js";
-import { hiddenSpansAsBlocks } from "../../../shared/hidden-spans.js";
 import { decodeXmlAttr } from "../../../shared/self-note.js";
 
 export interface AckKindDescriptor {
@@ -229,7 +228,7 @@ function stripCallouts(content: string): string {
     unwrapped += out.slice(cursor, m.index) + words;
     cursor = m.index + m[0].length;
   }
-  return hiddenSpansAsBlocks(unwrapped + out.slice(cursor));
+  return unwrapped + out.slice(cursor);
 }
 
 /**

@@ -83,39 +83,6 @@ export function carryHiddenAcross(blocks: readonly string[]): string[] {
   });
 }
 
-/** A later line that may start a new block (a blank line, a list, a table) rather than go on with the paragraph. */
-const MAY_LEAVE_PARAGRAPH = /\n(?![\t ]*[\p{L}"'(])/u;
-
-/** Whether the span's markers already hide it whole: inline in one paragraph, or each alone on its line. */
-function hidesWhole(text: string, { start, end }: TextRange): boolean {
-  if (!MAY_LEAVE_PARAGRAPH.test(text.slice(start, end))) return true;
-  const aloneAt = (from: number, to: number): boolean =>
-    /(?:^|\n)[\t ]*$/.test(text.slice(0, from)) && /^[\t ]*(?:\n|$)/.test(text.slice(to));
-  const inside = markers(text).filter((marker) => marker.start >= start && marker.end <= end);
-  const last = inside.at(-1);
-  const closed = last !== undefined && !last.opens && last.end === end;
-  return inside.slice(0, 1).every((open) => aloneAt(open.start, open.end)) && (!closed || aloneAt(last.start, last.end));
-}
-
-/**
- * Put a hidden span's own markers on their own lines where it may run over more
- * than one paragraph. Markdown ends an inline marker with its paragraph, so the
- * rest of the span would show.
- */
-export function hiddenSpansAsBlocks(text: string): string {
-  let out = "";
-  let cursor = 0;
-  for (const range of redactedRanges(text)) {
-    if (hidesWhole(text, range)) continue;
-    const { start, end } = range;
-    out += text.slice(cursor, start) + text.slice(start, end)
-      .replace(/^{%\s*redacted\s*%}/i, "\n\n$&\n\n")
-      .replace(/{%\s*\/\s*redacted\s*%}$/i, "\n\n$&\n\n");
-    cursor = end;
-  }
-  return out + text.slice(cursor);
-}
-
 /** The text with `…` in place of each hidden span, for a place that cannot hide text, such as a lock screen. */
 export function elideHidden(text: string): string {
   let out = "";

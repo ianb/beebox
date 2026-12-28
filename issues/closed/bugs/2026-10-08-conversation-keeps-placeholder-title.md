@@ -41,7 +41,7 @@ the first exchange. F-newcomer's 2026-09-21 walk (row 54) saw the same.
 Who writes the title: the agent after the first turn, a cheap model call, or
 a truncated first message. The pill label and the chat list both need the
 same source. Related:
-[chats bind to a landmark once](../../bugs/2026-08-25-chats-bind-to-a-landmark-once-and-never-move.md).
+[chats bind to a landmark once](2026-08-25-chats-bind-to-a-landmark-once-and-never-move.md).
 
 Reports:
 [B](../../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-08.md) (rows 44, 46),

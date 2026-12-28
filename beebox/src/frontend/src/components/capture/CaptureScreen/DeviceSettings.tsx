@@ -19,9 +19,15 @@ interface DeviceSettingsProps {
   onUpdate: (key: keyof DevicePrefs, value: string | null) => void;
 }
 
-function deviceOptions(devices: MediaDeviceInfo[], fallbackName: string): SelectOption[] {
+/**
+ * The saved device keeps an entry while it is not connected. Without one the
+ * menu shows "Default", and choosing "Default" then changes nothing.
+ */
+function deviceOptions(devices: MediaDeviceInfo[], { fallbackName, savedId }: { fallbackName: string; savedId: string | null }): SelectOption[] {
+  const missing = savedId !== null && !devices.some((d) => d.deviceId === savedId);
   return [
     { value: "", label: "Default" },
+    ...(missing ? [{ value: savedId, label: `Saved ${fallbackName.toLowerCase()}` }] : []),
     ...devices.map((d) => ({ value: d.deviceId, label: d.label || `${fallbackName} ${d.deviceId.slice(0, 8)}` })),
   ];
 }
@@ -37,7 +43,7 @@ export function DeviceSettings(props: DeviceSettingsProps) {
         label="Camera"
         value={props.devicePrefs.videoDeviceId ?? ""}
         onChange={(value) => props.onUpdate("videoDeviceId", value === "" ? null : value)}
-        options={deviceOptions(props.videoDevices, "Camera")}
+        options={deviceOptions(props.videoDevices, { fallbackName: "Camera", savedId: props.devicePrefs.videoDeviceId })}
       />
       <SelectField
         tone="dark"
@@ -46,7 +52,7 @@ export function DeviceSettings(props: DeviceSettingsProps) {
         label="Microphone"
         value={props.devicePrefs.audioDeviceId ?? ""}
         onChange={(value) => props.onUpdate("audioDeviceId", value === "" ? null : value)}
-        options={deviceOptions(props.audioDevices, "Mic")}
+        options={deviceOptions(props.audioDevices, { fallbackName: "Microphone", savedId: props.devicePrefs.audioDeviceId })}
       />
     </div>
   );

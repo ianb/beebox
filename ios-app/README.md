@@ -14,7 +14,8 @@ Agent and contributor build/test guidance lives in [`AGENTS.md`](AGENTS.md).
 - No external dependencies
 - Pairing: scan/open a `beebox://pair?...&pairingToken=...` URL from a
   box Settings QR code. The app redeems that token for a per-device mobile
-  auth token.
+  auth token. A link opened from outside the app asks "Add this box?" before
+  anything is sent; scanning the QR code inside the app does not ask.
 - Manual/dev pairing is still available from the app and URL scheme. In release
   builds, raw `authToken=` URL imports are ignored; use a pairing token instead.
 - **Quick chat** above the native composer opens a separate web sheet for routed

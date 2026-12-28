@@ -121,6 +121,11 @@ final class PairedBoxStore: ObservableObject {
         return true
     }
 
+    /// Whether this ticket is being redeemed, or already added its box.
+    func hasClaimedTicket(_ ticket: String) -> Bool {
+        tickets.isClaimed(ticket)
+    }
+
     func pair(from url: URL) async -> PairingOutcome {
         #if DEBUG
         let allowDirectAuthToken = true
@@ -129,6 +134,10 @@ final class PairedBoxStore: ObservableObject {
         #endif
         guard let link = PairingLink.parse(url, allowDirectAuthToken: allowDirectAuthToken) else {
             return .notAPairingLink
+        }
+        guard PairingTransport(baseURL: link.baseURL).allowsRedeem else {
+            BoxLog.warn("pairing refused reason=plain-http", category: .pairing)
+            return .failed(.refusedTransport)
         }
         guard let pairingToken = link.pairingToken else {
             return storeBox(from: link, authToken: link.directAuthToken)

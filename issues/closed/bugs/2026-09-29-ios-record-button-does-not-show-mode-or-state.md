@@ -1,13 +1,16 @@
 ---
 title: "The iOS record button doesn't show recording and paused the way the web button does"
-workstream: unattached
+workstream: bug-burn-down
 area: ios
 labels: [voice]
 filed-by: agent
 discovered-by: Ian
 discovered-in: main — boxholder report, 2026-09-29
 priority: normal
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-26):** The recording and idle colors are done, and the paused look is done with issues/bugs/2026-08-30-ios-mic-pause-during-speech-not-shown.md, which holds the phone check.
 
 On web, the record button shows which mode and state voice input is in. The native iOS composer's button does not.
 

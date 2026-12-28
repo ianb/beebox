@@ -26,6 +26,9 @@ enum PairingOutcome: Equatable {
 
 enum PairingFailure: Equatable {
     case redeem(PairingError)
+    /// Plain http to a public address: the ticket and the device token would
+    /// travel in the open.
+    case refusedTransport
     /// The box paired, but the device credential could not be saved here.
     case storeFailed
 
@@ -40,6 +43,8 @@ enum PairingFailure: Equatable {
             return "Could not reach the box. Check that it is running and that this phone can reach it."
         case .redeem(.malformedResponse):
             return "The box answered, but not with a pairing. It may be running an older version."
+        case .refusedTransport:
+            return "This link has no encryption (http) and points outside your network, so it was not used. Use the box's https address."
         case .storeFailed:
             return "The box paired, but this phone could not save the credential. Make a new pairing link on the box and try again."
         }

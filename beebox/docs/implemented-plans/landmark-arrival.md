@@ -26,12 +26,12 @@ does not close them:
   "entry point, else place page" is the default until that exists (design, "Decided").
 - [Collection views are badly defined](../../../issues/features/2026-08-19-collection-views-are-badly-defined.md):
   the place page lists the landmark's existing resolved links; it is not a collection view.
-- [A chat binds to a landmark once and never moves](../../../issues/bugs/2026-08-25-chats-bind-to-a-landmark-once-and-never-move.md):
+- [A chat binds to a landmark once and never moves](../../../issues/closed/bugs/2026-08-25-chats-bind-to-a-landmark-once-and-never-move.md):
   arrival keys on the chat's existing binding and does not change it.
 - [The front door is an empty text box](../../../issues/closed/features/2026-08-23-first-screen-says-nothing-about-what-this-is.md)
   and [First-run experience](../../../issues/features/2026-07-20-first-run-experience.md):
   the openers fix restores the two stock openers on a new box's first chat.
-- [A course landmark in the attach folder shows twice](../../../issues/bugs/2026-10-08-course-landmark-in-attach-folder-shows-twice.md):
+- [A course landmark in the attach folder shows twice](../../../issues/closed/bugs/2026-10-08-course-landmark-in-attach-folder-shows-twice.md):
   same nested-landmark resolution; not changed here.
 - [Directories as viewable things](../../../issues/features/2026-07-28-directories-as-viewable-things.md):
   the place page is a card renderer, not a directory view.

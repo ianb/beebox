@@ -74,6 +74,20 @@ final class PairingFlowTests: XCTestCase {
         XCTAssertTrue(store.boxes.isEmpty)
     }
 
+    func testPlainHTTPToAPublicAddressIsRefusedBeforeRedeem() async throws {
+        let transport = GatedTransport(status: 200, body: "{}")
+        await transport.open()
+        let (store, _) = makeStore(transport: transport)
+        let link = try XCTUnwrap(URL(string: "beebox://pair?baseURL=http%3A%2F%2F203.0.113.9%2Fhome&pairingToken=t-1"))
+
+        let outcome = await store.pair(from: link)
+
+        XCTAssertEqual(outcome, .failed(.refusedTransport))
+        let requestCount = await transport.requestCount
+        XCTAssertEqual(requestCount, 0)
+        XCTAssertTrue(store.boxes.isEmpty)
+    }
+
     func testFailedTicketCanBeRetried() async {
         let transport = GatedTransport(status: 503, body: "Box is closed")
         await transport.open()
@@ -126,6 +140,139 @@ final class PairingFlowTests: XCTestCase {
         XCTAssertEqual(requestCount, 0)
     }
 
+    func testOpenedLinkAsksBeforeRedeeming() async {
+        let transport = GatedTransport(status: 200, body: #"{"token":"device-token"}"#)
+        let (store, _) = makeStore(transport: transport)
+        let alerts = FakePairingAlerts()
+        let prompt = PairingPrompt(store: store, alerts: alerts)
+
+        await prompt.open(link)
+
+        XCTAssertEqual(alerts.questions, [PairingQuestion(name: "Home", address: "https://box.example.test/home")])
+        XCTAssertTrue(store.boxes.isEmpty)
+        let requestCount = await transport.requestCount
+        XCTAssertEqual(requestCount, 0)
+    }
+
+    func testTwoCallbacksForOneLinkAskOnceAndAddRedeemsOnce() async {
+        let transport = GatedTransport(status: 200, body: #"{"token":"device-token"}"#)
+        await transport.open()
+        let (store, _) = makeStore(transport: transport)
+        let alerts = FakePairingAlerts()
+        let prompt = PairingPrompt(store: store, alerts: alerts)
+
+        await prompt.open(link)
+        await prompt.open(link)
+        await alerts.add?()
+        // A late second callback, after the answer.
+        await prompt.open(link)
+
+        XCTAssertEqual(alerts.questions.count, 1)
+        XCTAssertEqual(store.boxes.count, 1)
+        XCTAssertTrue(alerts.failures.isEmpty)
+        let requestCount = await transport.requestCount
+        XCTAssertEqual(requestCount, 1)
+    }
+
+    func testCancelAddsNothingAndTheLinkCanBeOpenedAgain() async {
+        let transport = GatedTransport(status: 200, body: #"{"token":"device-token"}"#)
+        let (store, credentials) = makeStore(transport: transport)
+        let alerts = FakePairingAlerts()
+        let prompt = PairingPrompt(store: store, alerts: alerts)
+
+        await prompt.open(link)
+        alerts.cancel?()
+        await alerts.add?()
+
+        XCTAssertTrue(store.boxes.isEmpty)
+        XCTAssertTrue(credentials.tokens.isEmpty)
+        let requestCount = await transport.requestCount
+        XCTAssertEqual(requestCount, 0)
+        await prompt.open(link)
+        XCTAssertEqual(alerts.questions.count, 2)
+    }
+
+    /// The words under the person's finger never change to another box's.
+    func testASecondLinkDoesNotReplaceTheQuestionOnScreen() async {
+        let transport = GatedTransport(status: 200, body: #"{"token":"device-token"}"#)
+        await transport.open()
+        let (store, _) = makeStore(transport: transport)
+        let alerts = FakePairingAlerts()
+        let prompt = PairingPrompt(store: store, alerts: alerts)
+
+        await prompt.open(link)
+        await prompt.open(URL(string: "beebox://pair?baseURL=https%3A%2F%2Fother.example.test&pairingToken=ticket-2")!)
+        await alerts.add?()
+
+        XCTAssertEqual(alerts.questions.count, 1)
+        XCTAssertEqual(store.boxes.map(\.baseURL.host), ["box.example.test"])
+    }
+
+    /// An alert that never appeared, or vanished with the screen under it,
+    /// must not swallow the next opening of the link.
+    func testAQuestionThatIsNotOnScreenDoesNotBlockTheNextOne() async {
+        let (store, _) = makeStore(transport: GatedTransport(status: 200, body: "{}"))
+        let alerts = FakePairingAlerts()
+        let prompt = PairingPrompt(store: store, alerts: alerts)
+
+        await prompt.open(link)
+        alerts.isShowingQuestion = false
+        await prompt.open(link)
+
+        XCTAssertEqual(alerts.questions.count, 2)
+    }
+
+    func testQuestionHidesUserInfoAndOmitsAnUnknownName() async {
+        let (store, _) = makeStore(transport: GatedTransport(status: 200, body: "{}"))
+        let alerts = FakePairingAlerts()
+        let prompt = PairingPrompt(store: store, alerts: alerts)
+
+        await prompt.open(URL(string: "beebox://pair?baseURL=https%3A%2F%2Ftrusted.example%40evil.example%2Fhome&pairingToken=t")!)
+
+        XCTAssertEqual(alerts.questions, [PairingQuestion(name: nil, address: "https://evil.example/home")])
+    }
+
+    func testUnusableLinkAndRefusedTicketReportWithoutAddingABox() async {
+        let transport = GatedTransport(status: 503, body: "Box is closed")
+        await transport.open()
+        let (store, _) = makeStore(transport: transport)
+        let alerts = FakePairingAlerts()
+        let prompt = PairingPrompt(store: store, alerts: alerts)
+
+        await prompt.open(URL(string: "beebox://pair?label=Nope")!)
+        XCTAssertTrue(alerts.questions.isEmpty)
+        await prompt.open(link)
+        await alerts.add?()
+
+        XCTAssertEqual(alerts.failures.count, 2)
+        XCTAssertTrue(store.boxes.isEmpty)
+    }
+
+    /// Against the test host's real window: the alert must show over a sheet.
+    func testTheQuestionReachesTheScreenOverASheet() async throws {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        var top = try XCTUnwrap(scenes.compactMap(\.keyWindow).first?.rootViewController)
+        while let next = top.presentedViewController {
+            top = next
+        }
+        let sheet = UIViewController()
+        await withCheckedContinuation { done in
+            top.present(sheet, animated: false) { done.resume() }
+        }
+        let alerts = TopmostAlerts()
+
+        await alerts.ask(PairingQuestion(name: "Home", address: "https://box.example.test"), add: {}, cancel: {})
+
+        XCTAssertTrue(alerts.isShowingQuestion)
+        let alert = try XCTUnwrap(sheet.presentedViewController as? UIAlertController)
+        XCTAssertEqual(alert.title, "Add this box?")
+        XCTAssertEqual(alert.message, "Name: Home\nAddress: https://box.example.test")
+        XCTAssertEqual(alert.actions.map(\.title), ["Cancel", "Add"])
+        await withCheckedContinuation { done in
+            top.dismiss(animated: false) { done.resume() }
+        }
+    }
+
     private func makeStore(transport: GatedTransport) -> (PairedBoxStore, FakeCredentialStore) {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("beebox-ios-pairing-tests-\(UUID().uuidString)")
@@ -138,6 +285,36 @@ final class PairingFlowTests: XCTestCase {
             deviceLabel: { "Test Phone" }
         )
         return (store, credentials)
+    }
+}
+
+@MainActor
+private final class FakePairingAlerts: PairingAlerts {
+    var questions: [PairingQuestion] = []
+    var failures: [String] = []
+    var isShowingQuestion = false
+    var add: (@MainActor () async -> Void)?
+    var cancel: (@MainActor () -> Void)?
+
+    func ask(
+        _ question: PairingQuestion,
+        add: @escaping @MainActor () async -> Void,
+        cancel: @escaping @MainActor () -> Void
+    ) async {
+        questions.append(question)
+        isShowingQuestion = true
+        self.add = { [weak self] in
+            self?.isShowingQuestion = false
+            await add()
+        }
+        self.cancel = { [weak self] in
+            self?.isShowingQuestion = false
+            cancel()
+        }
+    }
+
+    func reportFailure(_ message: String) async {
+        failures.append(message)
     }
 }
 
