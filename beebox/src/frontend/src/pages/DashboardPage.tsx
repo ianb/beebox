@@ -38,7 +38,7 @@ export function DashboardPage() {
   };
 
   const { connected } = useLiveRefresh({
-    when: oneOf("file-change", "question-answered", "card-created"),
+    when: oneOf("file-change", "question-answered"),
     refresh: invalidateAll,
   });
 

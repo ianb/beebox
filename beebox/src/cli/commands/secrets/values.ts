@@ -63,7 +63,8 @@ export async function runSetSecret(opts: {
   }
   refuseIfUnconfirmedAgent({ action: "set a secret value", agentConfirmed: opts.agentConfirmed });
   try {
-    const open = () => openHostMaster({
+    const open = (soFar?: string) => openHostMaster({
+      soFar,
       command: `set ${opts.name}${confirmedFlag(opts.agentConfirmed)}`,
       slugsOf: (store) => slugsGranted(store, opts.name),
       layout: opts.layout,
@@ -78,7 +79,7 @@ export async function runSetSecret(opts: {
       await probeSecret({ name: opts.name }).catch((e: unknown) => console.warn(`Could not check "${opts.name}": ${errorMessage(e)}`));
     });
     // Read again: a box may have been granted the key since, during the prompt.
-    const now = await open();
+    const now = await open(`Stored "${opts.name}" in the main store, but a box was granted it meanwhile and still lacks the new value.`);
     const granted = slugsGranted(now.before, opts.name);
     console.log(`Stored "${opts.name}" (${String(value.length)} characters). It is granted to ${granted.length === 0 ? "no box yet" : granted.join(", ")}.`);
     await refreshCopies(now.boxes, { take: [opts.name] });

@@ -54,6 +54,15 @@ export function threadResumeParams(threadId: string, thread: ThreadStartRequest)
   return { threadId, ...thread, excludeTurns: true };
 }
 
+/**
+ * Keep a resumed thread out of the host's Codex memories. `thread/start` stores
+ * that from the config (`CODEX_FIXED_CONFIG`), but a thread keeps the mode it
+ * was made with, and those made before 2026-12-28 were made with memory on.
+ */
+export function threadMemoryOffParams(threadId: string): { threadId: string; mode: "disabled" } {
+  return { threadId, mode: "disabled" };
+}
+
 export function turnStartParams(params: TurnStartRequest): TurnStartRequest {
   return { threadId: params.threadId, input: params.input };
 }

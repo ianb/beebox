@@ -55,7 +55,7 @@ void test("a matching event refreshes once; a non-matching one does nothing", as
   live.send(change("/notes/a.card"));
   await flush();
   live.send(change("notes/b.card"));
-  live.send({ event: "card-created", data: {} });
+  live.send({ event: "question-dismissed", data: {} });
   await flush();
   t.check(live.refreshes(), 1);
 });

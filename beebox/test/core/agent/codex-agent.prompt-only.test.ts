@@ -46,6 +46,7 @@ void test("The session options become Codex settings", async (t) => {
       enabled: false,
     },
     check_for_update_on_startup: false,
+    memories: { generate_memories: false, use_memories: false },
   });
   t.check(codexSdkConfig(base), {
     developer_instructions: "",
@@ -57,6 +58,7 @@ void test("The session options become Codex settings", async (t) => {
       enabled: false,
     },
     check_for_update_on_startup: false,
+    memories: { generate_memories: false, use_memories: false },
   });
 });
 

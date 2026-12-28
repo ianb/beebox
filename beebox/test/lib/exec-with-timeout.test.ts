@@ -94,9 +94,11 @@ oops`,
 });
 
 // A command that outlives its awake-time budget is killed (whole process group,
-// SIGKILL) and rejects with `CommandTimedOutError`:
+// SIGKILL) and rejects with `CommandTimedOutError`. A tick gap of six periods
+// counts as sleep, so the period is long enough that a stall on a busy host does
+// not (a 10ms period failed a nightly run on a 60ms stall):
 void test("A command that outlives its awake-time budget is killed (whole process group,...", async (t) => {
-  const err = await execWithTimeout("sleep 30", { cwd: process.cwd(), stdio: "ignore", timeout: 50, periodMs: 10, env: process.env }).catch((e) => e);
+  const err = await execWithTimeout("sleep 30", { cwd: process.cwd(), stdio: "ignore", timeout: 50, periodMs: 500, env: process.env }).catch((e) => e);
   t.check(err, {
     name: "CommandTimedOutError",
     message: "Command timed out after 50ms of awake runtime",

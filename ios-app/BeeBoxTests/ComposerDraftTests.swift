@@ -405,6 +405,45 @@ final class ComposerDraftReducerTests: XCTestCase {
         XCTAssertEqual(dictation.interruptionCount, 0)
     }
 
+    /// A finished recording that no send took is deleted with the dictation it
+    /// belongs to; one that a send took is that send's to delete.
+    @MainActor
+    func testAnUnsentRecordingIsDeletedAndASentOneIsKept() throws {
+        func recording() throws -> URL {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).wav")
+            try Data("voice".utf8).write(to: url)
+            addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+            return url
+        }
+        let exists = { (url: URL) in FileManager.default.fileExists(atPath: url.path) }
+        let dictation = SpeechDictation()
+
+        let canceled = try recording()
+        dictation.beginRecordingForTesting(to: canceled)
+        dictation.stop()
+        XCTAssertTrue(exists(canceled))
+        dictation.resetDictationState()
+        XCTAssertFalse(exists(canceled))
+
+        let replaced = try recording()
+        let sent = try recording()
+        dictation.beginRecordingForTesting(to: replaced)
+        dictation.stop()
+        dictation.beginRecordingForTesting(to: sent)
+        dictation.stop()
+        XCTAssertFalse(exists(replaced))
+        XCTAssertEqual(dictation.consumeRecordedAudioURL(), sent)
+        dictation.resetDictationState()
+        XCTAssertTrue(exists(sent))
+
+        let abandoned = try recording()
+        var closing: SpeechDictation? = SpeechDictation()
+        closing?.beginRecordingForTesting(to: abandoned)
+        closing?.stop()
+        closing = nil
+        XCTAssertFalse(exists(abandoned))
+    }
+
     @MainActor
     func testCancellationDuringDictationStartupIsExpected() {
         XCTAssertTrue(

@@ -153,6 +153,12 @@ export interface PackageLayout {
    * of `publicSurfaces` (a nested package's export built by its parent).
    */
   enclosingSurfaces: PublicSurface[];
+  /**
+   * Imported file -> importing modules, across every package root and the
+   * script trees. Covers more than this package; a rule reads the entries for
+   * its own files and the importers that are not among them.
+   */
+  outsideImporters: ReadonlyMap<string, ReadonlySet<string>>;
   /** Problems the scanner hit (unresolved import). */
   scanFindings: Finding[];
 }

@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isWithin } from "../../graph.js";
 import type { Finding, ImportEdge, LayoutFile, ModuleFile, PackageLayout, TestFile } from "../../model.js";
-import { classifyFile, listPackageFiles } from "./files.js";
+import { classifyFile, gitListFiles, listPackageFiles } from "./files.js";
 import { extractModuleFacts, parseSourceFile, type RawImportEdge } from "../imports.js";
 import { extractRegistries } from "./registries.js";
 import { type Aliases, loadAliases, resolveImport } from "./resolve.js";
@@ -119,7 +119,12 @@ function compareFindings(a: Finding, b: Finding): number {
   return 0;
 }
 
-export async function scanPackage(params: { repoRoot: string; packageRoot: string }): Promise<PackageLayout> {
+export async function scanPackage(params: {
+  repoRoot: string;
+  packageRoot: string;
+  /** From `scanOutsideImporters`; left out, only this package's imports count. */
+  outsideImporters?: PackageLayout["outsideImporters"];
+}): Promise<PackageLayout> {
   const listed = await listPackageFiles(params);
   const aliases = loadAliases(params);
   const files = new Map<string, LayoutFile>();
@@ -150,5 +155,40 @@ export async function scanPackage(params: { repoRoot: string; packageRoot: strin
     publicSurfaces: scanPublicSurfaces({ ...params, buildEntries }),
     enclosingSurfaces: scanEnclosingSurfaces(params),
     scanFindings: scanFindings.toSorted(compareFindings),
+    outsideImporters: params.outsideImporters ?? new Map(),
   };
+}
+
+/**
+ * Imported file -> importing modules, for every module under `trees`
+ * (repo-relative directories). `scanPackage` reads one root, so without this a
+ * module shared with another root or a script tree looks like a helper of its
+ * in-package importers. Tests are not importers. Each file resolves with the
+ * aliases of the deepest tree holding it.
+ */
+export async function scanOutsideImporters(params: {
+  repoRoot: string;
+  trees: string[];
+}): Promise<Map<string, Set<string>>> {
+  const deepestFirst = params.trees.toSorted((a, b) => b.length - a.length);
+  const aliasesByTree = new Map<string, Aliases>(
+    deepestFirst.map((tree) => [tree, loadAliases({ repoRoot: params.repoRoot, packageRoot: tree })]),
+  );
+  const result = new Map<string, Set<string>>();
+  for (const path of await gitListFiles({ repoRoot: params.repoRoot, paths: params.trees })) {
+    if (classifyFile(path, true) !== "module") continue;
+    const tree = deepestFirst.find((candidate) => isWithin(path, candidate));
+    const aliases = tree === undefined ? undefined : aliasesByTree.get(tree);
+    if (aliases === undefined) continue;
+    const sourceText = readFileSync(join(params.repoRoot, path), "utf8");
+    // Unresolved imports are reported by the scan of the package that owns the file.
+    const edges = importsFromSource({ path, sourceText, fileName: path, repoRoot: params.repoRoot, aliases, findings: [] });
+    for (const { target } of edges) {
+      if (target === null) continue;
+      const importers = result.get(target);
+      if (importers === undefined) result.set(target, new Set([path]));
+      else importers.add(path);
+    }
+  }
+  return result;
 }

@@ -20,3 +20,6 @@ export function defaultRoots(repoRoot: string): string[] {
     .filter((root) => existsSync(join(repoRoot, root, "src")))
     .toSorted();
 }
+
+/** Trees that import package modules whether or not they are package roots themselves. */
+export const IMPORTER_TREES: readonly string[] = ["bin", "schedules", "site"];

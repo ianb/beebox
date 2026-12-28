@@ -14,8 +14,18 @@ export function codexBinaryPath(): string {
 /**
  * Codex settings every Bee Box invocation forces. The box pins Codex's
  * version, so the update check is noise, and nothing here files feedback.
+ *
+ * Codex's memories belong to the host account's owner, who can turn them on in
+ * `~/.codex/config.toml`. `use_memories` keeps their summary out of a box
+ * session. `generate_memories` keeps the box's chats out of the summary: the
+ * thread is stored as not for memory. `features.memories = false` alone does
+ * only the first (checked on 0.180.0).
  */
-export const CODEX_FIXED_CONFIG = { feedback: { enabled: false }, check_for_update_on_startup: false } as const;
+export const CODEX_FIXED_CONFIG = {
+  feedback: { enabled: false },
+  check_for_update_on_startup: false,
+  memories: { generate_memories: false, use_memories: false },
+} as const;
 
 /** What a box chooses for its Codex processes (`loadCodexTelemetry`, `loadCodexConnectedApps`). */
 export interface CodexBoxChoices {
@@ -37,5 +47,7 @@ export interface CodexBoxChoices {
 export function codexCliArgs(args: readonly string[], options?: CodexBoxChoices): string[] {
   const analytics = options?.analytics === true ? "true" : "false";
   const apps = options?.connectedApps === true ? "true" : "false";
-  return ["-c", `analytics.enabled=${analytics}`, "-c", `features.apps=${apps}`, "-c", "feedback.enabled=false", "-c", "check_for_update_on_startup=false", ...args];
+  return ["-c", `analytics.enabled=${analytics}`, "-c", `features.apps=${apps}`, "-c", "feedback.enabled=false",
+    "-c", "check_for_update_on_startup=false",
+    "-c", "memories.generate_memories=false", "-c", "memories.use_memories=false", ...args];
 }

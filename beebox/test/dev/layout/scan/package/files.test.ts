@@ -6,7 +6,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
@@ -93,6 +93,17 @@ void test("Directories are every ancestor of a listed file, from the package roo
     "pkg/scripts",
     "pkg/src",
   ]);
+});
+
+// A file deleted on disk but not staged is still in the index; listing it
+// would make the scan fail to open it.
+void test("A tracked file deleted on disk but not staged is not listed", async (t) => {
+  await write("gone/src/kept.ts", "export {};\n");
+  await write("gone/src/removed.ts", "export {};\n");
+  await execFileAsync("git", ["add", "gone"], { cwd: repoRoot });
+  await unlink(join(repoRoot, "gone/src/removed.ts"));
+
+  t.check((await listPackageFiles({ repoRoot, packageRoot: "gone" })).files, ["gone/src/kept.ts"]);
 });
 
 // `scripts/` holds a TypeScript file and is not `src`/`test`, so it is an extra
