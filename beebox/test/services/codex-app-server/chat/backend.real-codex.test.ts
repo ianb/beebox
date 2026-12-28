@@ -9,9 +9,9 @@
 // **Skipped by default**: real calls cost money and change their answers
 // (docs/testing/real-models.md). Run it with
 // `BBX_TEST_REAL_CODEX=1 pnpm exec tap test/services/codex-app-server/chat/backend.real-codex.test.ts`.
-// It uses the real `~/.codex` (the suite's isolated Codex home has no login),
-// as a dev box does, and skips the plugin install so it leaves that home's
-// config alone. Expect three to six minutes on the cheapest Codex tier.
+// It uses Bee Box's own Codex home (the suite's isolated one has no login), as a
+// dev box does, and skips the plugin install so it leaves that home's config
+// alone. It never uses `~/.codex`, whose threads the ChatGPT app lists. Expect three to six minutes on the cheapest Codex tier.
 
 import { test, type Test } from "tap";
 import "@ianbicking/tap-check/tap";
@@ -25,6 +25,7 @@ import Sharp from "sharp";
 import { createCodexAppChatBackend } from "../../../../src/services/codex-app-server/chat/backend.js";
 import type { ChatBackendRun, ChatContentBlock } from "../../../../src/services/claude-chat-types.js";
 import { buildScriptEnv } from "../../../../src/core/script-env/core.js";
+import { dedicatedCodexHome } from "../../../../src/lib/codex-home.js";
 import { resolveProcedureModel } from "../../../../src/shared/agent-models.js";
 import { makeTmpBox, type TmpBox } from "../../../helpers/test-helpers.js";
 import { line } from "./harness.js";
@@ -35,10 +36,10 @@ import { wakeOnSettledSubagents } from "../../../../src/webapp/routes/chat/subag
 import { AppServerTransport, type ConnectAppServer } from "../../../../src/services/codex-app-server/transport.js";
 import { createCodexSdkSession } from "../../../../src/services/codex-sdk-session/core.js";
 
-const realCodexHome = join(userInfo().homedir, ".codex");
+const realCodexHome = dedicatedCodexHome(userInfo().homedir);
 const skipReason = process.env["BBX_TEST_REAL_CODEX"] !== "1"
   ? "set BBX_TEST_REAL_CODEX=1 to run real Codex calls"
-  : existsSync(join(realCodexHome, "auth.json")) ? null : `no Codex login at ${realCodexHome}`;
+  : existsSync(join(realCodexHome, "auth.json")) ? null : `no Codex login at ${realCodexHome} (setup: docs/server/configuration.md, "A separate Codex home")`;
 const skip = skipReason === null ? false : `codex-chat-real: ${skipReason}`;
 
 const MODEL = resolveProcedureModel({ engine: "codex", model: "efficient" });

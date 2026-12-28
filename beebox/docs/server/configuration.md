@@ -129,6 +129,30 @@ su - bbx-<slug> -c 'codex login status'
 
 Each box user has its own `~/.codex/`, so a Codex login is per box.
 
+### A separate Codex home on a developer's machine
+
+On a developer's machine `~/.codex` also holds the developer's own Codex
+sessions, and the ChatGPT app (on a phone too, with Remote Control) lists the
+threads in it. To keep Bee Box's threads out, make Bee Box its own Codex home:
+
+```bash
+mkdir -p -m 700 ~/.local/share/beebox/codex-home
+ln -s ~/.codex/auth.json ~/.local/share/beebox/codex-home/auth.json
+```
+
+While that folder exists, every Codex process Bee Box starts for any local box
+uses it, unless `CODEX_HOME` is set (`src/lib/codex-home.ts`). Codex sessions the
+developer starts, workstreams included, stay in `~/.codex`. Without the folder,
+as on a server or in the container, Bee Box uses `~/.codex`.
+
+- **Sign-in.** The link shares one login: a token refresh on either side writes
+  the same file. Signing in from Admin → Codex therefore replaces the developer's
+  login. Signing out there removes the link; run the `ln` command again to restore it.
+- **Settings.** The developer's `~/.codex/config.toml`, memories, skills, and
+  hooks do not apply to Bee Box's runs.
+- **Existing chats.** Codex chats made before the folder existed stay in
+  `~/.codex`, where Bee Box no longer reads them.
+
 The direct `@openai/codex` and `@openai/codex-sdk` dependencies are pinned to
 the same version. Login, plugin management, and history resolve the direct
 package runtime; SDK turns keep the SDK's version-matched vendored binary so
