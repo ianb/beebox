@@ -243,6 +243,7 @@ final class SpeechDictation: ObservableObject {
             NotificationCenter.default.removeObserver(configurationChangeObserver)
         }
         // The composer closed with a finished recording that no send took.
+        // A failed delete is ignored: the file stays temporary, and iOS clears it.
         if let recordedAudioURL {
             try? FileManager.default.removeItem(at: recordedAudioURL)
         }
