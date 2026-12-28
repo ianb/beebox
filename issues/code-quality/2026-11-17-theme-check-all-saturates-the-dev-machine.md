@@ -162,3 +162,15 @@ One entry asks theme-check to retry a failed navigation.
 
 - `focus-callouts-tab-arrows/20261222T215925Z-landed.md`
 - `code-accounting-survey/20261224T024411Z-landed.md`
+
+## Re-encounter 2026-12-26
+
+`bug-burn-down/20261226T184212Z-landed.md`: one `--all` run crashed when the
+display slept, a second ended on the studio render timeout after 14 minutes, and
+a third was stopped by the boxholder. A crash also skips the rule-coverage report, the
+summary and `last-run.json`, which come last; one real miss was found only by a
+single-theme run. The entry asks for results saved per job, so that a crash can
+resume, and for the coverage report before the long backdrop pass. A failed case
+has been run again in a new session since 2026-12-26
+([theme misses](../bugs/2026-12-21-theme-check-all-reports-misses-on-main-themes.md));
+no full run has confirmed it.
