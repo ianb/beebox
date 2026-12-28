@@ -2,8 +2,8 @@
  * Install the beebox Codex plugin from the package's local marketplace.
  *
  * The registration this writes is GLOBAL machine state — one `beebox`
- * marketplace entry in `~/.codex/config.toml`, shared by every checkout on the
- * machine. Two rules follow from that, and both are load-bearing:
+ * marketplace entry in the Codex home's `config.toml` (`lib/codex-home.ts`),
+ * shared by every checkout on the machine. Two rules follow from that, and both are load-bearing:
  *
  * - **Don't fight over it.** A worktree, a temp checkout, and the main
  *   checkout all run this code. If each re-pointed the entry at itself, the

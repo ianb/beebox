@@ -6,6 +6,7 @@
  * without an import cycle through `script-env/core.ts`.
  */
 
+import { configuredCodexHome } from "./codex-home.js";
 import { inheritedCredentials } from "./credential-env.js";
 
 /**
@@ -64,7 +65,7 @@ const SCRIPT_ENV_PLAIN: readonly string[] = [
   "HF_HOME", // the host's shared Docling model cache (hub/box-env-file.ts); without it each box downloads the weights again.
 
   // --- Claude Agent SDK / codex config knobs (not credentials) ---
-  "CODEX_HOME", // Keep explicit agent env aligned with auth preflight and plugin installation.
+  "CODEX_HOME", // Keep explicit agent env aligned with auth preflight and plugin installation. Unset, `pickBoxSubprocessEnv` fills in Bee Box's own home (lib/codex-home.ts).
   "CLAUDE_CONFIG_DIR", // relocates the ~/.claude/ credentials dir the SDK reads.
   "BBX_CLAUDE_PROJECTS_DIR", // src/core/chat/session/transcript-paths.ts, delete-storage.ts -- transcript-dir override tests rely on.
   "BBX_ORIGIN_ID_FILE", // src/core/chat/session/origin.ts -- machine-id file override tests rely on.
@@ -153,7 +154,7 @@ function pickAllowed(sourceEnv: NodeJS.ProcessEnv, names: readonly string[]): No
 
 /**
  * Build the inherited base env for a box-spawned subprocess: the allowlisted
- * names only. `connectorCreds` adds `CONNECTOR_ENV_ALLOWLIST` for the
+ * names only, with `CODEX_HOME` naming Bee Box's own Codex home where there is one. `connectorCreds` adds `CONNECTOR_ENV_ALLOWLIST` for the
  * `bbx`-tooling spawn profile — see `buildToolingScriptEnv` in
  * `script-env/core.ts`. An `execa` call passing this env also needs
  * `extendEnv: false`; without it execa merges `process.env` back in.
@@ -162,7 +163,10 @@ export function pickBoxSubprocessEnv(
   sourceEnv: NodeJS.ProcessEnv,
   { connectorCreds }: { connectorCreds: boolean }
 ): NodeJS.ProcessEnv {
-  return pickAllowed(sourceEnv, connectorCreds ? TOOLING_ENV_ALLOWLIST : SCRIPT_ENV_ALLOWLIST);
+  const env = pickAllowed(sourceEnv, connectorCreds ? TOOLING_ENV_ALLOWLIST : SCRIPT_ENV_ALLOWLIST);
+  const codexHome = configuredCodexHome(sourceEnv);
+  if (codexHome !== undefined) env.CODEX_HOME = codexHome;
+  return env;
 }
 
 /**

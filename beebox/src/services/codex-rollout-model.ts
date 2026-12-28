@@ -13,6 +13,7 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { z } from "zod";
+import { configuredCodexHome } from "../lib/codex-home.js";
 import { errnoCode } from "../shared/error-guards.js";
 
 const turnContextSchema = z.looseObject({
@@ -35,10 +36,10 @@ class CodexRolloutParseError extends Error {
 /**
  * The Codex home a session with this environment uses. A supplied environment
  * is the child's whole environment (the SDK does not merge it with ours), so
- * only an omitted one inherits this process's `CODEX_HOME`.
+ * only an omitted one gets this process's Codex home (`lib/codex-home.ts`).
  */
 export function codexHomeDir(env: Record<string, string | undefined> | undefined): string {
-  const home = env === undefined ? process.env.CODEX_HOME : env.CODEX_HOME;
+  const home = env === undefined ? configuredCodexHome(process.env) : env.CODEX_HOME;
   return home ?? path.join(os.homedir(), ".codex");
 }
 

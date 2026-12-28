@@ -43,7 +43,7 @@ const ENGINE_DENIED = ["private-issues", "exhibits", "scratch", "beebox/.env", "
 const HOME_DENIED = [
   "src/boxes", "src/box-worktrees", "src/box-backups", "src/replay-data", "src/private-issues-worktrees", "src/beebox-private-issues",
   "Library", "Documents", "Desktop", "Downloads", "Pictures", "Movies", "Music",
-  ".ssh", ".config", ".bbx-auth.json", ".bbx-session-secret", ".claude", ".claude.json", ".codex",
+  ".ssh", ".config", ".bbx-auth.json", ".bbx-session-secret", ".claude", ".claude.json", ".codex", ".local/share/beebox/codex-home",
   ".aws", ".gnupg", ".netrc", ".npmrc", ".git-credentials",
 ];
 

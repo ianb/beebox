@@ -42,6 +42,11 @@ There are two routes, and they are separate.
   them into the script's own environment. Read the names you need; never print
   or copy a value into a file, commit, log, or message.
 
+A probe that starts `codex` itself sets
+`CODEX_HOME=~/.local/share/beebox/codex-home`. In the default `~/.codex` its
+threads show up in the developer's ChatGPT app
+([a separate Codex home](../server/configuration.md#a-separate-codex-home-on-a-developers-machine)).
+
 If the key a test box needs is not granted, do not grant it and do not change
 the secret store. A missing grant is a question for the boxholder; say which
 secret, which box, and why.
