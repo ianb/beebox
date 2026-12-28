@@ -46,3 +46,20 @@ gives two runs:
   crowd the smoke run.
 - A skipped test that would have failed is found later by the complete run.
   The bisect that names the landing must still work.
+
+## 2026-12-28: what the wide selections cost
+
+Entries from four workstreams in three days report long runs for narrow edits:
+
+| Edit | Selected | Time | Entry |
+|---|---|---|---|
+| one new field in `core/box/config.ts` | 765 | stopped at a 7 min limit | `agent-a8734ac3d846c73a5/20261225T191349Z-review-adjudicated.md` |
+| recipe plugin view and body model | 768 | 24 min | `recipe-table-refinements/20261227T033905Z-landed.md` |
+| `prompts.ts`, `static-file-path.ts` | 252 | 869 s | `wake-word-frontend/20261227T033243Z-landed.md` |
+| box config, credential env, webpage schema | 993 | 838 s | `bug-burn-down/20261228T051749Z-landed.md` |
+
+The counts and causes are the sessions' own; `node --import tsx bin/test-select.ts --why`
+was not rerun. Three entries ask for narrower import seams instead: the plugin registry,
+`STATIC_FILE_PATH` with the chat prompts, and the box config. An earlier issue
+did that for the docs generator and kept the rule for the schema registry
+([closed](../closed/code-quality/2026-12-01-test-changed-selects-700-files-for-narrow-changes.md)).
