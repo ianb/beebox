@@ -31,7 +31,7 @@ import { createParentTurn, publishTurnResult, type ChatRunContext } from "./cont
 import { routeChatNotification, type NotificationRouter } from "./notifications.js";
 import { interruptParentTurn, runParentTurn } from "./parent-turn.js";
 import { threadIdOf } from "./protocol.js";
-import { threadResumeParams, threadStartParams, type ThreadStartRequest } from "./requests.js";
+import { threadMemoryOffParams, threadResumeParams, threadStartParams, type ThreadStartRequest } from "./requests.js";
 import { answerChatServerRequest } from "./server-requests.js";
 import { createThreadUsage } from "./thread-usage.js";
 import { AppServerExitError, type ConnectAppServer } from "../transport.js";
@@ -157,6 +157,12 @@ export function startCodexAppChatRun(opts: ChatBackendStartOptions, deps: CodexA
     // abort() may have ended the run while the thread request was out.
     if (isEnded()) return;
     run.threadId = threadIdOf(resume === undefined ? "thread/start" : "thread/resume", response);
+    if (resume !== undefined) {
+      // A refusal must not cost the person their chat, so it is only logged.
+      await connection.request({ operation: "thread/memoryMode/set", params: threadMemoryOffParams(run.threadId), timeoutMs: THREAD_REQUEST_TIMEOUT_MS })
+        .catch((error: unknown) => { console.error(`[codex-app-chat] could not turn memory off for thread ${run.threadId}:`, error); });
+      if (isEnded()) return;
+    }
     run.pendingNotes.unshift(...(deps.carriedNotes.get(run.threadId) ?? []));
     deps.carriedNotes.delete(run.threadId);
     router = routeChatNotification({ run, now: deps.now, newId: deps.newId });

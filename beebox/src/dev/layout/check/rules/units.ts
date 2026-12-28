@@ -9,10 +9,15 @@
  * `registries[].directory`), which rule 1 governs at its own top level.
  * Only `module` files are siblings and importers here; tests never count
  * as importers for this rule (tests import internals freely).
+ *
+ * A module that another package root, `bin/`, `schedules/` or `site/` imports
+ * is shared: never a helper, and never told to move to an importer. It is an entry for
+ * reachability only, so it does not by itself give its directory a second
+ * unit; outside importers only ever withhold a finding.
  * Rules: plan:file-layout, rules 3 and 5.
  */
 import type { Finding, LayoutRule, ModuleFile, PackageLayout } from "../../model.js";
-import { baseOf, childrenOf, dirOf, isWithin, modules, stemOf } from "../../graph.js";
+import { baseOf, childrenOf, dirOf, isWithin, moduleImportersOf, modules, outsideImportersOf, stemOf } from "../../graph.js";
 
 interface UnitsContext {
   layout: PackageLayout;
@@ -26,6 +31,8 @@ interface UnitsContext {
    * candidate (plan:file-layout, Ontology).
    */
   fixedEntries: Set<string>;
+  /** This package's files that a module outside it imports, with those importers. */
+  outsideImporters: Map<string, string[]>;
 }
 
 function computeFixedEntries(layout: PackageLayout): Set<string> {
@@ -39,22 +46,6 @@ function computeFixedEntries(layout: PackageLayout): Set<string> {
     }
   }
   return fixed;
-}
-
-function moduleImportersOf(layout: PackageLayout): Map<string, Set<string>> {
-  const result = new Map<string, Set<string>>();
-  for (const module of modules(layout)) {
-    for (const edge of module.imports) {
-      if (edge.target === null) continue;
-      let importers = result.get(edge.target);
-      if (importers === undefined) {
-        importers = new Set();
-        result.set(edge.target, importers);
-      }
-      importers.add(module.path);
-    }
-  }
-  return result;
 }
 
 function inScope(layout: PackageLayout, dir: string): boolean {
@@ -157,7 +148,8 @@ function entryReason(params: { ctx: UnitsContext; dir: string; path: string }): 
   if (ctx.fixedEntries.has(path)) return "registry-fixed";
   const importers = [...(ctx.importersByTarget.get(path) ?? new Set<string>())].toSorted();
   const outside = importers.find((importer) => dirOf(importer) !== dir);
-  return outside === undefined ? "no importers" : `imported by ${outside}`;
+  const importer = outside ?? ctx.outsideImporters.get(path)?.[0];
+  return importer === undefined ? "no importers" : `imported by ${importer}`;
 }
 
 /** `importer -> imported` sibling edges inside one unit, by basename, sorted. */
@@ -212,6 +204,8 @@ interface DirectoryGraph {
   dir: string;
   siblings: ModuleFile[];
   entries: Set<string>;
+  /** The entries that make units: not those that are entries only through an outside importer. */
+  unitEntries: Set<string>;
   adjacency: Map<string, Set<string>>;
   owners: Map<string, Set<string>>;
 }
@@ -219,7 +213,7 @@ interface DirectoryGraph {
 function directoryGraph(ctx: UnitsContext, dir: string): DirectoryGraph {
   const siblings = childrenOf(ctx.layout, dir).files.filter((file): file is ModuleFile => file.kind === "module");
   const siblingPaths = new Set(siblings.map((sibling) => sibling.path));
-  const entries = new Set(
+  const unitEntries = new Set(
     siblings
       .filter(
         (sibling) =>
@@ -228,7 +222,8 @@ function directoryGraph(ctx: UnitsContext, dir: string): DirectoryGraph {
       .map((sibling) => sibling.path),
   );
   const adjacency = buildAdjacency(siblings, siblingPaths);
-  return { dir, siblings, entries, adjacency, owners: computeOwners(adjacency, entries) };
+  const entries = new Set([...unitEntries, ...[...siblingPaths].filter((path) => ctx.outsideImporters.has(path))]);
+  return { dir, siblings, entries, unitEntries, adjacency, owners: computeOwners(adjacency, entries) };
 }
 
 /** The siblings only `entryPath` reaches: its exclusive helpers. */
@@ -245,10 +240,10 @@ function unitMembers(entryPath: string, helpers: ModuleFile[]): Set<string> {
 }
 
 function unitDirectoryFindings(ctx: UnitsContext, graph: DirectoryGraph): Finding[] {
-  const { dir, siblings, entries, adjacency } = graph;
-  if (entries.size < 2) return [];
+  const { dir, siblings, entries, unitEntries, adjacency } = graph;
+  if (unitEntries.size < 2) return [];
   const findings: Finding[] = [];
-  for (const entryPath of [...entries].toSorted()) {
+  for (const entryPath of [...unitEntries].toSorted()) {
     // A registry fixes this entry's location (itself, or as a set member's
     // source): it stays an entry of its directory and is never swept into
     // a unit-directory move, whatever helpers it exclusively reaches.
@@ -277,16 +272,17 @@ interface SharedInfrastructureSpec {
   importersByTarget: Map<string, Set<string>>;
   setDirs: Set<string>;
   fixedEntries: Set<string>;
+  outsideImporters: Map<string, string[]>;
 }
 
 function sharedInfrastructureFindings(spec: SharedInfrastructureSpec): Finding[] {
-  const { dir, siblings, importersByTarget, setDirs, fixedEntries } = spec;
+  const { dir, siblings, importersByTarget, setDirs, fixedEntries, outsideImporters } = spec;
   const findings: Finding[] = [];
   for (const sibling of siblings) {
     // A module whose location a registry fixes (it declares the registry,
     // or it is a set member's source) is never a shared-infrastructure move
     // candidate.
-    if (fixedEntries.has(sibling.path)) continue;
+    if (fixedEntries.has(sibling.path) || outsideImporters.has(sibling.path)) continue;
     const importers = importersByTarget.get(sibling.path) ?? new Set<string>();
     if (importers.size === 0) continue;
     const target = sharedTarget({ dir, importers, setDirs });
@@ -311,6 +307,7 @@ function checkDirectory(ctx: UnitsContext, dir: string): Finding[] {
       importersByTarget: ctx.importersByTarget,
       setDirs: ctx.setDirs,
       fixedEntries: ctx.fixedEntries,
+      outsideImporters: ctx.outsideImporters,
     }),
   ];
 }
@@ -327,6 +324,7 @@ function unitsContext(layout: PackageLayout): UnitsContext {
     importersByTarget: moduleImportersOf(layout),
     setDirs: new Set(modules(layout).flatMap((module) => module.registries.map((registry) => registry.directory))),
     fixedEntries: computeFixedEntries(layout),
+    outsideImporters: outsideImportersOf(layout),
   };
 }
 

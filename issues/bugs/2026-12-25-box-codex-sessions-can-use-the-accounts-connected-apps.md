@@ -73,8 +73,9 @@ The Mac's extra tool servers in a box session, and what turns each off (Codex 0.
 
 - `cua_repl` (computer use) comes from the plugin `unified-computer-use@openai-bundled`.
   A `plugins={"unified-computer-use@openai-bundled"={enabled=false}}` override removes
-  it. The dotted form, `plugins."…".enabled=false`, has no effect. The Codex SDK writes
-  only the dotted form, so the one-shot runs cannot pass the working one.
+  it. The dotted form, `plugins."…".enabled=false`, has no effect. The SDK's
+  `config` option writes only the dotted form; its `configOverrides` option takes the
+  working one as text.
 - `node_repl` comes from `[mcp_servers.node_repl]`, which the ChatGPT app writes. An
   override that disables it works here, but on a host without that entry Codex refuses
   to start ("invalid transport"). It must not be set for every host.

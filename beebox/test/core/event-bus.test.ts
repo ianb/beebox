@@ -37,7 +37,6 @@ const samples = {
   "ui-scan-request": { requestId: "req-2", session: "s1", expiresAt: TS },
   "open-card-request": { requestId: "req-3", session: "s1", target: "Lesson.doc.card#intro", expiresAt: TS },
   "trigger-changed": { sessionId: "s1" },
-  "card-created": { path: "Voice.doc.card", template: "doc", timestamp: TS, audioPath: "attach/a.webm" },
   "question-answered": { path: "Q.question.card", answer: "yes", selectedId: "opt-1", timestamp: TS },
   "question-dismissed": { path: "Q.question.card", timestamp: TS },
   "question-expired": { path: "Q.question.card", timestamp: TS },
@@ -90,7 +89,7 @@ void test("An answer carries only answer OR selectedId; JSON.stringify drops the
 // ## A persisted event reads back byte-identical
 //
 // Validation gates, it never transforms: a valid row reaches consumers exactly as
-// emitted. Persist a card-created (with its optional `audioPath`) and read it back:
+// emitted. Persist a question-answered (with its optional fields) and read it back:
 void test("Validation gates, it never transforms:", async (t) => {
   t.teardown(async () => {
     try {
@@ -102,9 +101,9 @@ void test("Validation gates, it never transforms:", async (t) => {
   });
   const box = await makeTmpBox();
   const bus = createEventBus(box.root);
-  bus.emit("card-created", samples["card-created"]);
+  bus.emit("question-answered", samples["question-answered"]);
   const rows = bus.readSince(0);
-  t.check(rows, [{ id: 1, event: "card-created", data: samples["card-created"], createdAt }]);
+  t.check(rows, [{ id: 1, event: "question-answered", data: samples["question-answered"], createdAt }]);
 });
 
 // ## readRecent — a bounded tail of one event type
@@ -151,9 +150,10 @@ void test("readSince(afterId) answers \"what have I missed\", which needs a curs
 
 // ## A bad row degrades to a sentinel without breaking its siblings
 //
-// Emit one valid row, then hand-write three broken ones directly into SQLite: a
-// schema violation, malformed JSON, and an unknown event name. All four rows
-// dispatch — the three bad ones as `unknown` sentinels, the valid one intact:
+// Emit one valid row, then hand-write broken ones directly into SQLite: a schema
+// violation, malformed JSON, an unknown event name and a BLOB. The unknown name
+// is `card-created`, a removed event an old row can still carry. All rows
+// dispatch — the bad ones as `unknown` sentinels, the valid one intact:
 void test("Emit one valid row, then hand-write three broken ones directly into SQLite:", async (t) => {
   t.teardown(async () => {
     try {
@@ -170,9 +170,9 @@ void test("Emit one valid row, then hand-write three broken ones directly into S
   const dbPath = join(box.root, ".beebox/events.db");
   const raw = new DatabaseSync(dbPath);
   const ins = raw.prepare("INSERT INTO events (event, data) VALUES (?, ?)");
-  ins.run("card-created", JSON.stringify({ path: 123 }));   // schema mismatch
+  ins.run("question-expired", JSON.stringify({ path: 123 }));   // schema mismatch
   ins.run("chat-session-assigned", "{not json");                     // syntax-level failure
-  ins.run("mystery-event", JSON.stringify({ x: 1 }));        // unknown event name
+  ins.run("card-created", JSON.stringify({ path: "a.doc.card" })); // a removed event name
   // SQLite stores a BLOB in a TEXT column; node:sqlite reads it back as bytes.
   raw.exec("INSERT INTO events (event, data) VALUES ('chat-session-assigned', x'ff')");
   raw.close();
@@ -182,7 +182,7 @@ void test("Emit one valid row, then hand-write three broken ones directly into S
   // Each broken row logs once, with a running count, and says what consumers do with it:
   const surfaced = "Surfaced as an \"unknown\" sentinel; downstream consumers ignore it.";
   t.check(warnings(), [
-    `[EventBus] Row id=2 event="card-created" failed read validation: [
+    `[EventBus] Row id=2 event="question-expired" failed read validation: [
   {
     "expected": "string",
     "code": "invalid_type",
@@ -195,28 +195,20 @@ void test("Emit one valid row, then hand-write three broken ones directly into S
     "expected": "string",
     "code": "invalid_type",
     "path": [
-      "template"
-    ],
-    "message": "Invalid input: expected string, received undefined"
-  },
-  {
-    "expected": "string",
-    "code": "invalid_type",
-    "path": [
       "timestamp"
     ],
     "message": "Invalid input: expected string, received undefined"
   }
 ] (count=1). ${surfaced}`,
     str`[EventBus] Row id=3 event="chat-session-assigned" failed read validation: JSON parse failed: SyntaxError: ${any(String)} (count=2). ${surfaced}`,
-    `[EventBus] Row id=4 event="mystery-event" failed read validation: unknown event name "mystery-event" (count=3). ${surfaced}`,
+    `[EventBus] Row id=4 event="card-created" failed read validation: unknown event name "card-created" (count=3). ${surfaced}`,
     `[EventBus] Row id=5 event="chat-session-assigned" failed read validation: a stored column is not text (count=4). ${surfaced}`,
   ]);
   t.check(rows, [
     { id: 1, event: "chat-session-assigned", data: { sessionId: "gmail" }, createdAt },
-    { id: 2, event: "unknown", data: { originalEvent: "card-created", raw: { path: 123 }, error: any(String) }, createdAt },
+    { id: 2, event: "unknown", data: { originalEvent: "question-expired", raw: { path: 123 }, error: any(String) }, createdAt },
     { id: 3, event: "unknown", data: { originalEvent: "chat-session-assigned", raw: "{not json", error: any(String).startsWith("JSON parse failed: SyntaxError") }, createdAt },
-    { id: 4, event: "unknown", data: { originalEvent: "mystery-event", raw: { x: 1 }, error: 'unknown event name "mystery-event"' }, createdAt },
+    { id: 4, event: "unknown", data: { originalEvent: "card-created", raw: { path: "a.doc.card" }, error: 'unknown event name "card-created"' }, createdAt },
     { id: 5, event: "unknown", data: { originalEvent: "chat-session-assigned", raw: "x'ff'", error: "a stored column is not text" }, createdAt },
   ]);
 

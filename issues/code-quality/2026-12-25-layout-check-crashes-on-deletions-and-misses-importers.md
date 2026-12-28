@@ -1,5 +1,5 @@
 ---
-title: "layout-check crashes on an unstaged deletion and counts importers in one package only"
+title: "layout-check asks for file moves in rounds instead of naming each final place"
 workstream: unattached
 area: beebox
 labels: [layout-check]
@@ -39,3 +39,7 @@ Evidence (coding-feedback entries):
 - `code-accounting-survey/20261224T000049Z-implemented.md`: `human-bytes.ts`.
 - An earlier run's watch list, 2026-12-13: a worker's unstaged deletions broke
   the check for others in one worktree.
+
+**2026-12-28:** The first two faults are fixed. A listed file that is not on disk is
+skipped. A module that another package, `bin/`, `schedules/` or `site/` imports is no
+longer called a helper or told to move. Open: moves that come in rounds.

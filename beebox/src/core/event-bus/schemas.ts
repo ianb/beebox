@@ -136,13 +136,6 @@ export const eventSchemas = {
     target: z.string().min(1),
     expiresAt: z.string().datetime(),
   }),
-  /** A card was created (optionally with a captured audio attachment). */
-  "card-created": z.object({
-    path: z.string(),
-    template: z.string(),
-    timestamp: z.string(),
-    audioPath: z.string().optional(),
-  }),
   /**
    * A question card was answered via web/cli. `answer`/`selectedId` ride
    * from an untyped HTTP body (raw route) or an optional-string tRPC input, so

@@ -242,6 +242,10 @@ final class SpeechDictation: ObservableObject {
         if let configurationChangeObserver {
             NotificationCenter.default.removeObserver(configurationChangeObserver)
         }
+        // The composer closed with a finished recording that no send took.
+        if let recordedAudioURL {
+            try? FileManager.default.removeItem(at: recordedAudioURL)
+        }
     }
 
     var isRecording: Bool {
@@ -309,6 +313,8 @@ final class SpeechDictation: ObservableObject {
             tapInstalled = false
         }
         if currentRecordingURL != nil {
+            // A recording nobody took is replaced here, so its file goes too.
+            discardRecordedAudio()
             recordedAudioURL = currentRecordingURL
         }
         currentRecordingURL = nil
@@ -354,7 +360,7 @@ final class SpeechDictation: ObservableObject {
         keywordIntent = nil
         heldKeyword = nil
         firedKeywordKey = nil
-        recordedAudioURL = nil
+        discardRecordedAudio()
         keywordSeedText = ""
         VoiceCompositionReducer.reduce(&state, .reset)
     }
@@ -438,6 +444,11 @@ final class SpeechDictation: ObservableObject {
         transcript = text
     }
 
+    /// Stand in for the microphone: `url` is the file being recorded.
+    func beginRecordingForTesting(to url: URL) {
+        currentRecordingURL = url
+    }
+
     func beginRecognitionForTesting() -> UUID {
         let generation = UUID()
         recognitionGeneration = generation
@@ -461,10 +472,22 @@ final class SpeechDictation: ObservableObject {
         VoiceCompositionReducer.reduce(&state, .fail(message: message))
     }
 
+    /// Hand the finished recording to a send, which then owns its file.
     func consumeRecordedAudioURL() -> URL? {
         let url = recordedAudioURL
         recordedAudioURL = nil
         return url
+    }
+
+    /// Delete a finished recording that no send took: it is the person's voice,
+    /// and nothing else removes it from the temporary directory.
+    private func discardRecordedAudio() {
+        guard let url = consumeRecordedAudioURL() else { return }
+        do {
+            try FileManager.default.removeItem(at: url)
+        } catch {
+            BoxLog.warn("unused recording not deleted error=\(type(of: error))", category: .audio)
+        }
     }
 
     func consumeKeywordSeedText() -> String {

@@ -104,7 +104,7 @@ function QuestionsBody() {
   const questions = data?.items ?? [];
 
   useLiveRefresh({
-    when: oneOf("question-answered", "question-dismissed", "question-expired", "card-created", "file-change"),
+    when: oneOf("question-answered", "question-dismissed", "question-expired", "file-change"),
     refresh: () => { void utils.status.questions.invalidate(); },
   });
 
