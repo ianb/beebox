@@ -133,7 +133,9 @@ Each box user has its own `~/.codex/`, so a Codex login is per box.
 
 On a developer's machine `~/.codex` also holds the developer's own Codex
 sessions, and the ChatGPT app (on a phone too, with Remote Control) lists the
-threads in it. To keep Bee Box's threads out, make Bee Box its own Codex home:
+threads in it. To keep Bee Box's threads out, stop the local box servers and the
+scheduler, make Bee Box its own Codex home, and start them again. A chat that is
+already running keeps the home it started with.
 
 ```bash
 mkdir -p -m 700 ~/.local/share/beebox/codex-home
@@ -141,7 +143,8 @@ ln -s ~/.codex/auth.json ~/.local/share/beebox/codex-home/auth.json
 ```
 
 While that folder exists, every Codex process Bee Box starts for any local box
-uses it, unless `CODEX_HOME` is set (`src/lib/codex-home.ts`). Codex sessions the
+uses it, unless the starting process has `CODEX_HOME` set
+(`src/lib/codex-home.ts`; the hub does not pass that name to its box servers). Codex sessions the
 developer starts, workstreams included, stay in `~/.codex`. Without the folder,
 as on a server or in the container, Bee Box uses `~/.codex`.
 
@@ -151,7 +154,10 @@ as on a server or in the container, Bee Box uses `~/.codex`.
 - **Settings.** The developer's `~/.codex/config.toml`, memories, skills, and
   hooks do not apply to Bee Box's runs.
 - **Existing chats.** Codex chats made before the folder existed stay in
-  `~/.codex`, where Bee Box no longer reads them.
+  `~/.codex`, where Bee Box no longer reads them. To keep one, copy its
+  `sessions/…/rollout-…` file to the same place in the new home and send
+  `thread/resume` for it once through `codex app-server`: a copied file alone
+  reads as an empty chat.
 
 The direct `@openai/codex` and `@openai/codex-sdk` dependencies are pinned to
 the same version. Login, plugin management, and history resolve the direct

@@ -40,7 +40,8 @@ calling files: `core/codex-usage.ts`, `core/box-backup/run/inventory.ts`.
   forward".
 - Boxholder, in session, on sign-in: chose "Link to your sign-in" over a second login.
 - Production must keep working unchanged; nothing writes `~/.codex` without the
-  boxholder's yes.
+  boxholder's yes. The linked sign-in is the one exception, and it was chosen: a
+  token refresh writes `~/.codex/auth.json`, as it does today.
 
 ## What already exists
 
@@ -229,9 +230,9 @@ that the child environment carries it. The existing `codexHomeDir` tests keep th
    of the 39 chats in one box: every one came back with its turns, date and
    list entry. The script is not shipped: one machine, once. The roughly 390
    batch-run threads of those boxes stay in `~/.codex`; no chat list shows them.
-4. Land, when the boxholder says so. Restart the local box servers and the
-   scheduler, which switches them to the new home. Run the import again for any
-   chat whose `~/.codex` file changed after step 3.
+4. Land, when the boxholder says so: stop the local box servers and the scheduler,
+   run the import again for any chat whose `~/.codex` file changed after step 3,
+   then start them on the new code, which switches them to the new home.
 5. The boxholder looks at the phone: a new box chat is absent, and a Codex
    workstream session is still listed.
 
@@ -245,3 +246,7 @@ command named `codex` (the person's own command); child overrides of `CODEX_HOME
 (only tests pass one); backup of a linked login (only the container sets
 `BBX_BACKUP_DEDICATED_HOME`); the replay bench's login source (it reads the same
 login the link points to).
+
+Diff review by the same model, same day: no code findings. The guide now says to
+stop the servers before switching and what `CODEX_HOME` reaches; the final import
+moved before the restart.
