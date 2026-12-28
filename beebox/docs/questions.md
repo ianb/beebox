@@ -72,7 +72,7 @@ expires-after: P30D          # optional ISO-8601 duration override
 
 Filled in by the answer/dismiss/expire transitions, never by the asker:
 `answer: { text, selected? }`, `answered-at`, `answered-via` (`web | cli`),
-`dismissed-at`, `expired-at`. The card has no status field: its state is
+`dismissed-at`, `dismissed-note`, `expired-at`. The card has no status field: its state is
 derived by `questionState` (`question.ts`) — `answered-at` means answered,
 else `dismissed-at` dismissed, else `expired-at` expired, else pending. A
 `superRefine` (`refineQuestionLifecycle`) allows at most one of the three
@@ -97,6 +97,8 @@ clears its `dismissed-at`/`expired-at` as part of the transition.
   "yes" | "no"` (the UI sends this directly as Yes/No buttons, with an
   optional free-text `answer` note carried alongside), or accepted as typed
   free text (`yes`/`y`/`true`/`1`, `no`/`n`/`false`/`0`) for API/CLI callers.
+  Typed words that are neither dismiss the question and are kept as
+  `dismissed-note` (see Lifecycle); an empty reply or a bad `selectedId` fails.
   `confirm` and `text` must NOT carry `options` — the same `superRefine`
   rejects one that does.
 
@@ -137,6 +139,14 @@ pending ──answer──> answered
   Dismissed questions **remain answerable**, and the daily question review
   brings each one back (`bbx question reraise`, which sets `asked-at` to now)
   or decides it (see "Figuring it out").
+- **`dismissed-note`** (field, not a state) — the person's words when they
+  replied to a `confirm` question with neither yes nor no. `bbx answer` sets it
+  with `dismissed-at`, from any unanswered state, and records no answer. It
+  writes no follow-up job, whatever the `--via`: like any dismissal, the
+  question review brings the card back, and its agent reads the note. The note
+  stays when the question is asked again, expires, or is answered; a later
+  neither reply replaces it. The card shows it as "Earlier reply" until the
+  question is answered.
 - **`provisional`** (field, not a state) — what the box decided in place of
   an answer (`bbx question decide`): `decision`, `reasoning`, `undo`,
   `decided-at`. It sits on a dismissed or expired card, and stays as history
@@ -229,6 +239,7 @@ exactly as it was on disk and stays retryable, instead of stranding an
 | Command | Allowed from | Sets | Follow-up job |
 |---|---|---|---|
 | `answer` (`src/core/commands/answer.ts`) | `pending`, `expired`, `dismissed` | `answer`, `answered-at`, `answered-via`; removes `dismissed-at`, `expired-at` | Yes |
+| `answer`, a confirm reply that is neither yes nor no | `pending`, `expired`, `dismissed` | `dismissed-at`, `dismissed-note`; removes `expired-at` | No |
 | `dismiss` (`src/core/commands/dismiss.ts`) | `pending` | `dismissed-at` | No |
 | aging sweep's expire (`src/core/question-aging.ts`) | `pending` | `expired-at` | No |
 

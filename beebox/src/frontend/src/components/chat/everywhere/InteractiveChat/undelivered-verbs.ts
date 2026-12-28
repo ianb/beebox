@@ -12,7 +12,7 @@ import type { Receipt } from "../../../../input/targets/receipts";
 import { trpcClient } from "../../../../lib/trpc/client";
 import type { ChatEvent } from "../../../../machines/chat-types";
 import type { EmissionDispatch } from "../../conversation/use-bound-emission/hook";
-import { originalDisplayText, type UndeliveredVerbs } from "../../user-message/view";
+import { entryFileAttachments, originalDisplayText, type UndeliveredVerbs } from "../../user-message/view";
 
 class ResendRefusedError extends Error {
   constructor(reason: string) { super(`Not sent again: ${reason}`); this.name = "ResendRefusedError"; }
@@ -21,11 +21,15 @@ class ResendRefusedError extends Error {
 /**
  * What a Resend sends. A message that was one card press
  * (plan:card-action-buttons) goes again as that press, marked with its card;
- * any other message goes as the displayed words, as before.
+ * any other message goes as the displayed words, with the files it named: they
+ * were uploaded before the first send, so the box still has them.
  */
-export function resendInput(displayed: string): Parameters<typeof createTypedEmission>[0] {
-  const press = wholeCardMessage(displayed);
-  if (press === null) return { text: displayed, images: [], files: [], selections: [] };
+export function resendInput(entry: SessionEntry): Parameters<typeof createTypedEmission>[0] {
+  const press = wholeCardMessage(originalDisplayText(entry));
+  if (press === null) {
+    const files = entryFileAttachments(entry).map(({ id, path, displayName }) => ({ id, path, originalName: displayName }));
+    return { text: originalDisplayText(entry, { keepFileTokens: true }), images: [], files, selections: [] };
+  }
   return { text: press.text, images: [], files: [], selections: [], fromCard: { ref: press.ref } };
 }
 
@@ -50,7 +54,7 @@ export function useUndeliveredVerbs(opts: {
       const dispatch = captureEmissionDispatch();
       let receipt: Promise<Receipt>;
       try {
-        receipt = dispatch(createTypedEmission(resendInput(originalDisplayText(entry))));
+        receipt = dispatch(createTypedEmission(resendInput(entry)));
       } catch (cause) {
         dispatch.release();
         throw cause;

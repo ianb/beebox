@@ -15,7 +15,7 @@ import { Image } from "../../ui/Image/view";
 import { Pre } from "../../ui/Pre";
 import type { SessionEntry } from "../../../api";
 import type { AudioOverlayEntry } from "../audio-overlay-store";
-import { extractFileAttachments, imageBlockSrc, stripUserDisplayTags } from "../message-parsing";
+import { extractFileAttachments, imageBlockSrc, stripUserDisplayTags, type FileAttachmentRef } from "../message-parsing";
 import { CaptureChip } from "../CaptureChip";
 import { UploadChip } from "./UploadChip";
 import { QuestionHandoffChip } from "./QuestionHandoffChip";
@@ -105,9 +105,7 @@ export function UserEntryContent({ entry, debugView, audioOverlay, matchesOverla
   audioOverlay?: AudioOverlayEntry | undefined;
   matchesOverlay?: boolean;
 }) {
-  const fileRefs = entry.content
-    .filter((b) => b.type === "text")
-    .flatMap((b) => extractFileAttachments(b.text ?? ""));
+  const fileRefs = entryFileAttachments(entry);
   // Entry-level, not per-block: `[imageN]` expansion splits a sent message
   // into several text blocks, and a file token can sit in an earlier block
   // than the `<attachments>` declaration it resolves through.
@@ -161,12 +159,20 @@ export function UserEntryContent({ entry, debugView, audioOverlay, matchesOverla
 // the bare word instead of leaking the raw tag.
 const UNSURE_MARK_RE = /<\/?unsure\b[^>]*>/g;
 
-/** The entry's original (never-overlaid) text, stripped for the popover's "realtime transcript" body. */
-export function originalDisplayText(entry: SessionEntry): string {
-  const fileRefs = entry.content
+/** The files the entry's `<attachments>` block names. */
+export function entryFileAttachments(entry: SessionEntry): FileAttachmentRef[] {
+  return entry.content
     .filter((b) => b.type === "text")
     .flatMap((b) => extractFileAttachments(b.text ?? ""));
-  const attachedFileIds = new Set(fileRefs.map((f) => f.id));
+}
+
+/**
+ * The entry's original (never-overlaid) text, stripped for the popover's
+ * "realtime transcript" body. `keepFileTokens` leaves each `[file#N]` where the
+ * person put it, for a Resend that sends the files again.
+ */
+export function originalDisplayText(entry: SessionEntry, opts?: { keepFileTokens: boolean }): string {
+  const attachedFileIds = new Set(opts?.keepFileTokens === true ? [] : entryFileAttachments(entry).map((f) => f.id));
   return entry.content
     .filter((b) => b.type === "text")
     .map((b) => stripUserDisplayTags(b.text ?? "", { attachedFileIds }).replace(UNSURE_MARK_RE, ""))

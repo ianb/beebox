@@ -91,6 +91,21 @@ answered-via: web
   ]);
 });
 
+// ## a reply that is neither yes nor no is reported as a dismissal
+//
+// The form sends Yes or No, but the procedure also takes words alone. Words that
+// are neither put the question away, so the event and message must not say answered.
+void test("a reply that is neither yes nor no is reported as a dismissal", async (t) => {
+  const box = await makeTmpBox({ git: true });
+  t.teardown(async () => { await box.cleanup(); });
+  const questionPath = "_bookkeeping/questions/Archive.question.card";
+  await box.write(questionPath, "---\nprompt: Archive this thread?\ninput:\n  type: confirm\n---\n");
+  const { caller, events } = contextFor(box);
+
+  t.check(await caller.answer({ questionPath, answer: "Ask Dana first" }), { success: true, message: "Question dismissed with a note", path: questionPath });
+  t.check(events, [{ event: "question-dismissed", data: { path: questionPath, timestamp: isoDate() } }]);
+});
+
 // ## answer surfaces a command failure as BAD_REQUEST
 //
 // Answering a card that doesn't exist fails in the command; the procedure turns it

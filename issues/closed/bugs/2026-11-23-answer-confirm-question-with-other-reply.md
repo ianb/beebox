@@ -1,11 +1,14 @@
 ---
 title: "`bbx answer` rejects a reply to a yes/no question that is neither, and names no other route"
-workstream: unattached
+workstream: bug-burn-down
 area: questions
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-chat-turn-speed — production chat timings (2026-11-22)
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-27):** Implemented, 2026-12-27: a reply that is neither yes nor no dismisses the question and is kept on the card as dismissed-note. Yes and No still work afterwards.
 
 A person can reply to a yes/no question card with something that is neither, for example that the question does not apply. `bbx answer <question> "<their words>"` then fails with `Error: Confirm questions require a yes/no answer` (`beebox/src/core/commands/answer.ts:148`). The message does not say what to do with the reply.
 

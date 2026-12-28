@@ -1,11 +1,14 @@
 ---
 title: "A new chat's accepted first message is invisible after a box restart before the transcript is written"
-workstream: unattached
+workstream: bug-burn-down
 area: beebox
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-direct-chat-load — cross-model review of the direct chat load change
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-27):** Implemented, 2026-12-27: the new chat shows the lost message as not delivered, with Resend (uploaded files included) and Discard. Step 3 above was wrong: a first message was never marked undelivered. Not covered: a Codex chat's first message, which has no chat id yet.
 
 The box accepts a new chat's first message, and then restarts before the agent writes a transcript. The message is then on no page the person can reach.
 

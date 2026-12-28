@@ -46,6 +46,27 @@ asked-at: ${isoDate()}
 `);
 });
 
+// ## The person's earlier words stay when the question is asked again
+//
+// `dismissed-note` is what they said in place of yes or no, so the question
+// asked again still shows it.
+void test("The person's earlier words stay when the question is asked again", async (t) => {
+  const box = await boxWith(card("dismissed-at: 2026-10-01T09:00:00-07:00\ndismissed-note: Ask me after the move\n"));
+  t.teardown(async () => { await box.cleanup(); });
+
+  await reraise(box);
+
+  t.check(await box.read(CARD), str`---
+type: question
+prompt: Where does this receipt go?
+input:
+  type: text
+asked-at: ${isoDate()}
+dismissed-note: Ask me after the move
+---
+`);
+});
+
 // ## A pending question is refused
 void test("A pending question is refused", async (t) => {
   const box = await boxWith(card(""));

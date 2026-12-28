@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+#
+# Waits for Ubuntu's own package work to end, so that the deploy's installs do
+# not fail on apt's lock (2026-12-28: the box browser's did, with the new
+# release already live and the later steps skipped).
+#
+# deploy.sh runs this as root before it closes the boxes, so only the deploy
+# waits. It waits for the two services that do the daily update and upgrade.
+# After the limit it goes on, and an install that then fails says why.
+#
+# For an upgrade that starts later, during the deploy, it sets apt's own lock
+# timeout: `apt-get install` then waits, also the one agent-browser runs
+# itself. `apt-get update` ignores it (checked on Ubuntu 24.04). It is short,
+# because the boxes refuse writes while those installs run.
+#
+# Usage: bbx-apt-wait
+set -euo pipefail
+
+CONF="${BBX_APT_WAIT_CONF:-/etc/apt/apt.conf.d/90beebox-lock-timeout}"
+LIMIT_SECONDS="${BBX_APT_WAIT_LIMIT_SECONDS:-900}"
+readonly POLL_SECONDS=5
+
+printf '// Written by bbx-apt-wait on each deploy.\nDPkg::Lock::Timeout "120";\n' > "$CONF"
+chmod 0644 "$CONF"
+
+# A oneshot service is "activating" for as long as it runs.
+package_work_runs() {
+  local states
+  states=$(systemctl is-active apt-daily.service apt-daily-upgrade.service || true)
+  grep -qxE 'active|activating|deactivating|reloading' <<< "$states"
+}
+
+waited=0
+while package_work_runs; do
+  if (( waited >= LIMIT_SECONDS )); then
+    echo "  WARNING: Ubuntu's automatic upgrade still runs after ${waited}s; going on" >&2
+    exit 0
+  fi
+  (( waited > 0 )) || echo "  Waiting for Ubuntu's automatic upgrade to finish..."
+  sleep "$POLL_SECONDS"
+  waited=$((waited + POLL_SECONDS))
+done
+(( waited == 0 )) || echo "  It finished after ${waited}s"

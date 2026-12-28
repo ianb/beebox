@@ -10,7 +10,8 @@
  *  - HTML comments, which render as nothing;
  *  - GFM footnotes (`footnote-tokens.ts`);
  *  - a `{% redacted %}` span that hides all its paragraphs, wherever its
- *    markers stand (`hidden-tokens.ts`);
+ *    markers stand (`hidden-tokens.ts`), and the footnotes that belong to it
+ *    (`hidden-footnotes.ts`);
  *  - optionally, bare-URL autolinking for explicit-scheme URLs only. Fuzzy
  *    links are off: in a Markdown-centric box, `README.md` would otherwise
  *    become a link (`.md` is a TLD), and `i.e.`-style prose could misfire.
@@ -27,6 +28,7 @@ import type MarkdownIt from "markdown-it";
 import footnote from "markdown-it-footnote";
 import { rewriteHtmlTokens } from "./html-tokens.js";
 import { rewriteFootnoteTokens } from "./footnote-tokens.js";
+import { hideFootnotes, linesOfHiddenSpans } from "./hidden-footnotes.js";
 import { hideWholeSpans } from "./hidden-tokens.js";
 import { mathPlugin } from "./math-rule.js";
 import { rewriteMathTokens } from "./math-tokens.js";
@@ -81,7 +83,9 @@ export function createMarkdownParser({ linkify, math }: { linkify: boolean; math
   return {
     md,
     parse: (source) => {
-      const tokens = rewriteFootnoteTokens(hideWholeSpans(rewriteHtmlTokens(tokenizer.tokenize(source), md), md));
+      const written = rewriteHtmlTokens(tokenizer.tokenize(source), md);
+      const spans = linesOfHiddenSpans(written);
+      const tokens = rewriteFootnoteTokens(hideFootnotes(hideWholeSpans(written, md), { spans, md }));
       return parse(math ? rewriteMathTokens(tokens) : tokens);
     },
   };

@@ -23,3 +23,15 @@ void test("Redacted heading words reach neither the id nor the title", (t) => {
   ]);
   t.end();
 });
+
+// A hidden footnote's text is left out too; the visible ones keep their numbers.
+void test("A footnote of hidden text is left out of the page", (t) => {
+  const main = (source: string) => /<main>([\S\s]*)<\/main>/.exec(renderMarkdownPage(source, { fallbackTitle: "T" }))?.[1];
+  const both = main("Q {% redacted %}A[^1]{% /redacted %} b[^2]\n\n[^1]: secret\n[^2]: shown\n") ?? "";
+  t.check([both.includes("secret"), both.match(/<li id="fn-[^"]*">/g)], [false, ['<li id="fn-1">', '<li id="fn-2">']]);
+  t.check(main("Q {% redacted %}A[^1]{% /redacted %}\n\n[^1]: secret\n"), "<article><p>Q </p></article>");
+  t.check(main("Para {% .footnotes %}\n"), '<article><p class="footnotes">Para </p></article>');
+  // A visible reference to a hidden footnote still has its place in the list.
+  t.check((main("Q[^1] {% redacted %}A\n\n[^1]: secret\n\nB{% /redacted %}\n") ?? "").match(/<li id="fn-1"><\/li>/)?.[0], '<li id="fn-1"></li>');
+  t.end();
+});

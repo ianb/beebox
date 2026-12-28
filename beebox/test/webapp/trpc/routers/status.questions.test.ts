@@ -79,6 +79,7 @@ void test("line 46", async (t) => {
       options: undefined,
       learning: undefined,
       answer: undefined,
+      dismissedNote: undefined,
       provisional: undefined,
       askedAt: undefined,
     },
@@ -98,7 +99,8 @@ void test("line 46", async (t) => {
 // ## A decided question carries its `provisional` decision
 //
 // `provisional` is what the box decided in place of an answer; the list passes it
-// through so the Questions page can label the card "The box decided for now".
+// through so the Questions page can label the card "The box decided for now". The
+// person's own earlier reply, `dismissed-note`, comes through beside it.
 void test("A decided question carries its `provisional` decision", async (t) => {
   t.teardown(async () => {
     try {
@@ -113,6 +115,7 @@ prompt: Where does this receipt go?
 input:
   type: text
 dismissed-at: 2026-10-01T09:00:00-07:00
+dismissed-note: Ask Dana first
 provisional:
   decision: Filed it under Taxes
   reasoning: Same vendor as last year
@@ -136,6 +139,7 @@ provisional:
       options: undefined,
       learning: undefined,
       answer: undefined,
+      dismissedNote: "Ask Dana first",
       provisional: {
         decision: "Filed it under Taxes",
         reasoning: "Same vendor as last year",

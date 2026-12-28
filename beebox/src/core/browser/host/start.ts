@@ -32,6 +32,7 @@ import { errnoCode } from "../../../shared/error-guards.js";
 import { resolveBrowserExecutable } from "../install.js";
 import { spawnInNamespace } from "./namespace.js";
 import { agentAllowlistEnv } from "../../script-env/core.js";
+import { stopLeftBrowsers } from "../host-process/run.js";
 import { browserPaths, type BrowserPaths } from "../paths.js";
 
 const READY_TIMEOUT_MS = 20_000;
@@ -112,8 +113,10 @@ function killGroup(pid: number, sig: NodeJS.Signals): void {
   try {
     process.kill(-pid, sig);
   } catch (e) {
-    // ESRCH: the whole group has already exited.
-    if (errnoCode(e) !== "ESRCH") throw e;
+    // ESRCH: the whole group has already exited. EPERM: macOS says so while our
+    // own child is exiting and not yet reaped; its exit event follows.
+    const code = errnoCode(e);
+    if (code !== "ESRCH" && code !== "EPERM") throw e;
   }
 }
 
@@ -250,8 +253,27 @@ export async function ensureBrowserHost(input: EnsureBrowserHostInput): Promise<
   }
 }
 
-/** SIGTERM the host's group, then SIGKILL it if it has not exited after 5 s. */
-async function stopHost(host: RunningHost): Promise<void> {
+/** The stop of each host that is being stopped. */
+const stops = new WeakMap<RunningHost, Promise<void>>();
+
+/**
+ * SIGTERM the host's group, then SIGKILL it and the browsers it started if it
+ * has not exited after 5 s. Every caller waits for the whole stop: a new host
+ * uses the same profile and sockets, which the stop may still be clearing.
+ */
+function stopHost(host: RunningHost): Promise<void> {
+  const running = stops.get(host);
+  if (running !== undefined) return running;
+  const stop = stopHostOnce(host).catch((e: unknown) => {
+    // A failed stop is tried again by the next caller.
+    stops.delete(host);
+    throw e;
+  });
+  stops.set(host, stop);
+  return stop;
+}
+
+async function stopHostOnce(host: RunningHost): Promise<void> {
   if (hasExited(host.child)) return;
   killGroup(host.handle.pid, "SIGTERM");
   let timer: NodeJS.Timeout | undefined;
@@ -264,6 +286,10 @@ async function stopHost(host: RunningHost): Promise<void> {
     console.warn(`Box browser host ${String(host.handle.pid)} did not stop within ${String(STOP_GRACE_MS)} ms; killing it.`);
     killGroup(host.handle.pid, "SIGKILL");
     await host.exited;
+    await stopLeftBrowsers(host.handle.paths);
+    // The killed host could not remove these; a socket file that nobody answers looks like a host.
+    await fs.promises.rm(host.handle.paths.relaySocket, { force: true });
+    await fs.promises.rm(host.handle.paths.cliSocket, { force: true });
   }
 }
 

@@ -32,3 +32,34 @@ void test("A footnote referenced twice gets one back-link per reference, and a d
 void test("The rendered structure validates against the box config:", async (t) => {
   t.check(validate(parseMarkdown("a[^1]\n\n[^1]: one"), markdocConfig), []);
 });
+
+// ## Footnotes and hidden text
+//
+// The plugin moves every definition to the end, out of the `redacted` span it
+// belongs to. Each case names the footnotes whose text is hidden.
+const HIDDEN_CASES: Record<string, { source: string; hidden: string; shown: string }> = {
+  "defined in the span": { source: "Q {% redacted %}Answer[^1]\n\n[^1]: Secret\n\nEnd{% /redacted %}\n", hidden: "Secret", shown: "" },
+  "defined below, referenced only in the span": { source: "Q {% redacted %}A[^1]{% /redacted %} b[^2]\n\n[^1]: Secret\n[^2]: Shown\n", hidden: "Secret", shown: "Shown" },
+  "referenced outside the span too": { source: "Q[^1] {% redacted %}A[^1]{% /redacted %}\n\n[^1]: Shown\n", hidden: "", shown: "Shown" },
+  "defined in the span, referenced outside it": { source: "Q[^1] {% redacted %}A\n\n[^1]: Secret\n\nEnd{% /redacted %}\n", hidden: "Secret", shown: "" },
+  "referenced only from a hidden footnote": { source: "Q {% redacted %}A[^1]{% /redacted %}\n\n[^1]: Secret[^2]\n[^2]: Nested\n", hidden: "Secret Nested", shown: "" },
+  "in a circle with another hidden one": { source: "Q {% redacted %}A[^1]{% /redacted %}\n\n[^1]: Secret[^2]\n[^2]: More[^1]\n", hidden: "Secret More", shown: "" },
+  "in a span that ends in a table": { source: "Q[^1]\n\n{% redacted %}A\n\n[^1]: Secret\n\n| b{% /redacted %} | c |\n|---|---|\n| d | e |\n", hidden: "Secret", shown: "" },
+  "written in place": { source: "Q {% redacted %}A^[Secret]{% /redacted %} z^[Shown]\n", hidden: "Secret", shown: "Shown" },
+  "with markers on their own lines": { source: "{% redacted %}\n\nA[^1]\n\n[^1]: Secret\n\n{% /redacted %}\n", hidden: "Secret", shown: "" },
+};
+
+for (const [name, { source, hidden, shown }] of Object.entries(HIDDEN_CASES)) {
+  void test(`a footnote ${name}`, async (t) => {
+    const ast = parseMarkdown(source);
+    const found: { hidden: string[]; shown: string[] } = { hidden: [], shown: [] };
+    const walk = (node: markdoc.Node, inside: boolean): void => {
+      const content: unknown = node.attributes["content"];
+      if (node.type === "text" && typeof content === "string") found[inside ? "hidden" : "shown"].push(content);
+      for (const child of node.children) walk(child, inside || child.tag === "redacted");
+    };
+    for (const node of ast.walk()) if (node.tag === "footnote") walk(node, false);
+    t.check({ hidden: found.hidden.join(" "), shown: found.shown.join(" ") }, { hidden, shown });
+    t.check(validate(ast, markdocConfig), []);
+  });
+}

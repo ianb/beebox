@@ -188,6 +188,8 @@ function bbxCommandsCore(): string[] {
     "```",
     "",
     "`<answer>` is the answer text, or an option ID (`a`, `b`, `c`, …) for a select question.",
+    "On a confirm question, words that are neither yes nor no dismiss it and are saved as its",
+    "`dismissed-note:`; no answer is recorded.",
     "",
     "## bbx contains",
     "",

@@ -240,7 +240,7 @@ answer: b
 ` }));
 });
 
-// ## Confirm — by selectedId with a note, by typed yes/no, junk rejected
+// ## Confirm — by selectedId with a note, or by typed yes/no
 //
 // The new UI path sends `selectedId: "yes" | "no"`; an optional free-text `answer`
 // rides along as a note into `answer.text`. The follow-up job's answer folds the
@@ -250,19 +250,88 @@ void test("The new UI path sends selectedId:", async (t) => {
   t.check(r, answered({ question: "Archive.question.card", card: answeredCard(ARCHIVE_HEAD, "  text: looks safe to archive\n  selected: yes\n"), job: archiveJob("yes (looks safe to archive)") }));
 });
 
-// A typed free-text `y` still normalizes to `yes`:
+// A typed free-text `y` still normalizes to `yes`, and so does a spoken-style
+// "Yes.", which must not be put away as neither:
 void test("A typed free-text y still normalizes to yes:", async (t) => {
-  const r = await answerOn({ name: "Archive.question.card", content: CONFIRM, args: { answer: "y" } });
-  t.check(r, answered({ question: "Archive.question.card", card: answeredCard(ARCHIVE_HEAD, "  text: yes\n  selected: yes\n"), job: archiveJob("yes") }));
+  for (const answer of ["y", " Yes. "]) {
+    const r = await answerOn({ name: "Archive.question.card", content: CONFIRM, args: { answer } });
+    t.check(r, answered({ question: "Archive.question.card", card: answeredCard(ARCHIVE_HEAD, "  text: yes\n  selected: yes\n"), job: archiveJob("yes") }));
+  }
 });
 
-// Junk is rejected — both a junk free-text answer and a junk `selectedId` — and
-// the card stays pending after a rejected answer:
-void test("Junk is rejected — both a junk free-text answer and a junk selectedId — and t...", async (t) => {
-  const typedJunk = await answerOn({ name: "Archive.question.card", content: CONFIRM, args: { answer: "maybe" } });
+// In a shared chat the agent writes who answered. That is still a yes, and the
+// name stays on the card:
+void test("A yes with the person's name in front is a yes", async (t) => {
+  const r = await answerOn({ name: "Archive.question.card", content: CONFIRM, args: { answer: "Juni: yes" } });
+  t.check(r, answered({ question: "Archive.question.card", card: answeredCard(ARCHIVE_HEAD, '  text: "Juni: yes"\n  selected: yes\n'), job: archiveJob('"yes (Juni: yes)"') }));
+});
+
+// A `selectedId` that is not yes/no and a blank reply are rejected, and the card
+// stays pending:
+void test("A junk selectedId and a blank reply are rejected", async (t) => {
   const idJunk = await answerOn({ name: "Archive.question.card", content: CONFIRM, args: { selectedId: "maybe" } });
-  t.check(typedJunk, rejected("Confirm questions require a yes/no answer", CONFIRM));
+  const idJunkWithWords = await answerOn({ name: "Archive.question.card", content: CONFIRM, args: { selectedId: "maybe", answer: "not sure" } });
+  const blank = await answerOn({ name: "Archive.question.card", content: CONFIRM, args: { answer: "  " } });
   t.check(idJunk, rejected('Confirm answer must be "yes" or "no" (got "maybe")', CONFIRM));
+  t.check(idJunkWithWords, rejected('Confirm answer must be "yes" or "no" (got "maybe")', CONFIRM));
+  t.check(blank, rejected("Confirm questions require a yes/no answer", CONFIRM));
+});
+
+// ## Confirm — a reply that is neither yes nor no
+//
+// The person's words are kept and no answer is invented
+// (issues/closed/bugs/2026-11-23-answer-confirm-question-with-other-reply.md): the
+// question is dismissed with the words as `dismissed-note`, in a commit of the
+// card alone. Like any dismissal it writes no follow-up job, from the CLI or
+// from a chat. An expired question goes the same way and loses `expired-at`.
+const NEITHER = "That thread doesn't apply any more";
+
+/** The card after a neither reply. */
+const putAwayCard = str`---
+${ARCHIVE_HEAD}dismissed-at: ${isoDate()}
+dismissed-note: ${NEITHER}
+---
+`;
+
+void test("A confirm reply that is neither dismisses the question and keeps the words", async (t) => {
+  const expired = CONFIRM.replace("---\n", "---\nexpired-at: 2026-01-01T00:00:00-07:00\n");
+  const putAway = { success: true, error: undefined, card: putAwayCard, job: null, jobFiles: [], committed: [`${QUESTIONS}/Archive.question.card`] };
+  t.check(await answerOn({ name: "Archive.question.card", content: CONFIRM, args: { answer: NEITHER } }), putAway);
+  t.check(await answerOn({ name: "Archive.question.card", content: CONFIRM, args: { answer: NEITHER, via: "chat" } }), putAway);
+  t.check(await answerOn({ name: "Archive.question.card", content: expired, args: { answer: NEITHER } }), putAway);
+  // Not a name before a yes: a sentence that happens to end in one of the accepted words.
+  const sentence = await answerOn({ name: "Archive.question.card", content: CONFIRM, args: { answer: "Do not delete it. Copies left: 1" } });
+  t.check(sentence.job, null);
+});
+
+// The output must not read as an answer: the agent that ran the command would
+// otherwise do the directive.
+void test("The output of a neither reply says no answer was recorded", async (t) => {
+  const box = await makeTmpBox({ git: true });
+  t.teardown(async () => { await box.cleanup(); });
+  await box.write(`${QUESTIONS}/Archive.question.card`, CONFIRM);
+  const { ctx, getOutput } = createCollectorContext(box.root);
+  await executeAnswer(ctx, { question: `${QUESTIONS}/Archive.question.card`, answer: NEITHER });
+  t.check(getOutput(), `Dismissed, not answered: ${QUESTIONS}/Archive.question.card
+  The reply is neither yes nor no, so no answer was recorded and no follow-up job was created.
+  Saved as a note: ${NEITHER}
+  If the person did mean yes or no, answer again with just that word.
+`);
+});
+
+// It stays answerable, and the earlier words stay on the card beside the answer:
+void test("A question put away with a note can still be answered", async (t) => {
+  const noted = CONFIRM.replace("---\n", `---\ndismissed-at: 2026-01-01T00:00:00-07:00\ndismissed-note: ${NEITHER}\n`);
+  const r = await answerOn({ name: "Archive.question.card", content: noted, args: { answer: "yes" } });
+  t.check(r, answered({ question: "Archive.question.card", card: str`---
+${ARCHIVE_HEAD}dismissed-note: ${NEITHER}
+answer:
+  text: yes
+  selected: yes
+answered-at: ${isoDate()}
+answered-via: cli
+---
+`, job: archiveJob("yes") }));
 });
 
 // ## Text

@@ -23,15 +23,15 @@ import {
   stripUserDisplayTags,
   type TaskNotification,
 } from "../message-parsing";
-import { UserEntryContent, originalDisplayText } from "./user-entry-content";
+import { UserEntryContent, entryFileAttachments, originalDisplayText } from "./user-entry-content";
 import { isOtherChatUser } from "./chat-message-sender";
 import { UNDELIVERED_EDGE, UndeliveredActions, UndeliveredLine, type UndeliveredVerbs } from "./undelivered";
 import { StatusMessage } from "../../ui/StatusMessage";
 import { lateNoticeTime } from "./task-notice-time";
 
 export type { UndeliveredVerbs };
-// The words a Resend sends again (`undelivered-verbs.ts`).
-export { originalDisplayText };
+// The words and files a Resend sends again (`undelivered-verbs.ts`).
+export { entryFileAttachments, originalDisplayText };
 
 /** A message not yet sent: a dashed edge inside the bubble, in its own ink. */
 export const QUEUED_EDGE = "outline-dashed outline-1 outline-current -outline-offset-4";

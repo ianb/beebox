@@ -333,8 +333,10 @@ export function useChatWs(opts: {
           });
         }
       } else if (undelivered) {
-        if (!forSession(undelivered.sessionId, sessionId)) return;
-        send({ type: "MESSAGE_UNDELIVERED", messageId: undelivered.messageId });
+        // Marked in another chat: it moved to the chat that replaced this one
+        // (`chat.adoptUndelivered`), so a copy still shown here goes.
+        const type = forSession(undelivered.sessionId, sessionId) ? "MESSAGE_UNDELIVERED" : "MESSAGE_DISCARDED";
+        send({ type, messageId: undelivered.messageId });
       } else if (discarded) {
         if (!forSession(discarded.sessionId, sessionId)) return;
         send({ type: "MESSAGE_DISCARDED", messageId: discarded.messageId });

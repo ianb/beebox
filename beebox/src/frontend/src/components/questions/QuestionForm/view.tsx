@@ -49,7 +49,7 @@ interface QuestionFormProps extends FormPlace {
 
 /**
  * Shared preamble shown above every widget: the prompt (as the heading) always fully
- * visible, supporting prose (memo, learning) height-capped with its own
+ * visible, supporting prose (an earlier reply, memo, learning) height-capped with its own
  * scroll.
  *
  * The question and its answer controls are the card's point, and long prose
@@ -61,6 +61,7 @@ interface QuestionFormProps extends FormPlace {
 export function QuestionContext({ question, headingId }: { question: QuestionInfo; headingId?: string }) {
   const hasMemo = question.memo !== undefined && question.memo !== "";
   const hasLearning = question.learning?.proposal !== undefined;
+  const earlierReply = question.dismissedNote;
   // On a material (the question patch) the panel is the material's tint.
   const material = useMaterial(undefined);
   return (
@@ -68,8 +69,11 @@ export function QuestionContext({ question, headingId }: { question: QuestionInf
       <Heading level={2} id={headingId} className="mb-2">
         {question.prompt}
       </Heading>
-      {hasMemo || hasLearning ? (
+      {hasMemo || hasLearning || earlierReply !== undefined ? (
         <div className="max-h-[30vh] overflow-y-auto mb-4">
+          {earlierReply === undefined ? null : (
+            <Text as="p" size="sm" className="mb-2">Earlier reply: “{earlierReply}”</Text>
+          )}
           {hasMemo ? (
             <Text as="div" tone="subtle" size="sm" className="mb-2">
               <QuestionMemo memo={question.memo ?? ""} path={question.relativePath} />

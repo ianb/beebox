@@ -22,7 +22,7 @@ interface Marker { opens: boolean; index: number; child: number | null }
 /** An outermost span over more than one token. `close` is null when nothing closes it. */
 interface Span { open: Marker; close: Marker | null }
 
-const isMarker = (token: Token): boolean => {
+export const isMarker = (token: Token): boolean => {
   const meta: unknown = token.meta;
   return (token.type === "tag_open" || token.type === "tag_close")
     && typeof meta === "object" && meta !== null && "tag" in meta && meta.tag === "redacted";
@@ -32,6 +32,14 @@ const nesting = (token: Token): number => (token.type.endsWith("_open") ? 1 : to
 
 /** The token's lines, copied: Markdoc extends a node's own array when the node closes. */
 const linesOf = (token: Token | undefined): [number, number] | null => (token?.map ? [...token.map] : null);
+
+/** A redacted marker that stands where `at` does. */
+export function redactedMarker(md: MarkdownIt, { type, at }: { type: "tag_open" | "tag_close"; at: Token | undefined }): Token {
+  const token = new md.core.State.prototype.Token(type, "", type === "tag_open" ? 1 : -1);
+  token.map = linesOf(at);
+  token.meta = { tag: "redacted", attributes: [] };
+  return token;
+}
 
 /** Blocks that may stand in a hidden block whole. */
 const WHOLE_BLOCKS = new Set(["tag_open", "blockquote_open", "bullet_list_open", "ordered_list_open", "table_open"]);
@@ -105,9 +113,7 @@ class HiddenSpanRewriter extends TokenFactory {
   }
 
   private marker(type: "tag_open" | "tag_close", at: Token | undefined): Token {
-    const token = this.token(type, { nesting: type === "tag_open" ? 1 : -1, map: linesOf(at) });
-    token.meta = { tag: "redacted", attributes: [] };
-    return token;
+    return redactedMarker(this.md, { type, at });
   }
 
   /** `children` as a paragraph with the lines of `like`; nothing when there is no text in them. */
