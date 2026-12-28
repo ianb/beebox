@@ -16,11 +16,10 @@ mechanics; you own review and whether passing verification remains applicable.
 ## 1. Preflight — `bin/finish-preflight [--tested <rev>]`
 Confirms the worktree, lists stragglers, merges `main` (conflicts it has a rule
 for: check in step 4), prints the decision sheet (`--json` for fields). Pass the
-caller's tested revision, as a SHA, in `--tested` on every run (one sheet per revision, if passes differ). Exit 2 (wrong place, private
+caller's tested SHA in `--tested` on every run (one sheet per revision, if passes differ). Exit 2 (wrong place, private
 mount, bad revision) or 3 (a conflict or merge state it will not clear, named) →
-BLOCKED. Resolve one exit 3 yourself: the only conflict is `beebox/docs/box/whats-new.md`
-and both sides only added dated entries. Keep every line, newest date first; `pnpm install
---frozen-lockfile` if main changed the lockfile; `git add` that file; `git commit --no-edit`; rerun.
+BLOCKED. Resolve one exit 3 yourself: `beebox/docs/box/whats-new.md`, alone or with `beebox/docs/doc-graph.md`,
+where both sides only added dated entries. Keep every line, newest first; rebuild a conflicted graph (`pnpm --dir beebox doc-graph`); `git add` them; `git commit --no-edit`; rerun.
 
 ## 2. Stragglers — the sheet lists them and commits nothing
 Caller said intentional (or obviously this session's work) → commit, with a
@@ -44,7 +43,7 @@ Rerun only for a concrete interaction: conflict resolution, overlapping behavior
 shared dependency, schema, build configuration, or test fixture this work uses.
 
 Run only affected checks: save a `bin/finish-preflight --json --no-merge [--tested <sha>]` sheet (re-save after any edit), pass it to each `bin/finish-verify --sheet <file> --only
-tests|typecheck|lint|smoke|site|apple|theme` one at a time (parallel preflights contend), or named tests (`pnpm --dir beebox test <files>`). In Claude Code a call past 180 s moves to the background: wait for its completion notice; never `sleep`, poll its log, or loop on `pgrep`.
+tests|typecheck|lint|smoke|site|apple|theme` one at a time (parallel preflights contend), or named tests (`pnpm --dir beebox test <files>`). In Claude Code a call past 180 s moves to the background: end your turn; its notice resumes you. No `until`, `sleep` or `pgrep` loop.
 
 The verifier reruns failing test files once in isolation. Green proceeds; a named flake (passes alone at the same
 content hash) is green: report it, no flake issue (`beebox/test/careful.txt` owns

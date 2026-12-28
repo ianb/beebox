@@ -31,3 +31,11 @@ Evidence (coding-feedback entries):
 - `code-accounting-survey/20261224T003538Z-landed.md`
 - `code-accounting-survey/20261224T024411Z-landed.md`
 - `code-accounting-survey/20261224T051431Z-landed.md`
+
+## 2026-12-28 re-encounter
+
+`bug-burn-down/20261228T051749Z-landed.md` asks for a pass recorded by tree
+hash: the caller's full run predated its last edits, so an 838 s run was
+repeated. `fast-cheap-box/20261226T112620Z-landed.md` reran every check for a
+landing of docs and one dev-page data file, because the sheet called the branch
+a code change.

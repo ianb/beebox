@@ -78,8 +78,8 @@ Do not promote optional issue/plan ideas into requirements.
 ```
 
 5. **Evidence.** Spot-check `file:line` citations and claims such as "we already
-   do X", "free reuse", and "validation catches it". Ask for ranked, concrete
-   findings without padding.
+   do X". Ask for ranked, concrete findings from reading alone (no scripts,
+   tests or builds), with what it has after 10 minutes (20 for `--hard`).
 6. **Mode instructions** from below. In diff prompts, put the required diff
    moves after the authority block and before the findings cap.
 
@@ -117,9 +117,8 @@ silent data corruption. No compliments, just the problems."
 If you wrote or delegated the change, first pipe your answers to the four
 prompts (`bin/coding-feedback help`) into `bin/coding-feedback add --checkpoint implemented`.
 
-Write the prompt to `scratch/cross-model/<name>.prompt.md`, then run it in
-the background and wait for its completion notice (a review can outlast the
-10-minute foreground limit):
+Write the prompt to `scratch/cross-model/<name>.prompt.md`. Run this alone in one
+background call, chained to nothing, and wait for its notice:
 
 ```bash
 bin/cross-model-run --engine codex --prompt-file scratch/cross-model/<name>.prompt.md
@@ -146,6 +145,5 @@ way with `--checkpoint review-adjudicated`.
 Validating other work: lead with the outcome; mention the review only for a
 material change, an open risk, or a decision the human may override; no transcript.
 
-When the review is the deliverable: give a concise ranked summary in your own
-words, then your adjudication. Quote the reviewer only where exact wording
+When the review is the deliverable: a concise ranked summary, then your adjudication. Quote the reviewer only where exact wording
 matters; raw output is opt-in. Never comment on the review's worth.

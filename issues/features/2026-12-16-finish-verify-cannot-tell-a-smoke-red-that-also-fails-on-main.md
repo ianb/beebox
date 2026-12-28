@@ -40,3 +40,11 @@ way under comparable conditions. A main walk that stops at an earlier step
 says nothing about the branch's step. The report is diagnostic: the landing
 stays blocked, and whether a red that also fails on main may land is a
 decision for the developer.
+
+## 2026-12-28 re-encounter
+
+`research-pi-roam/20261226T122223Z-landed.md`: at load averages of 200 to 300
+the chat page step took 90 s against a usual 7 s and went red; a second run
+passed with no code change. This is the second red caused by load, after
+`mute-speech`. The entry asks for a verdict that names a slowdown from load
+apart from a red.

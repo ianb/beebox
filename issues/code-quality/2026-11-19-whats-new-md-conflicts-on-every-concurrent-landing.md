@@ -62,3 +62,16 @@ preflight run. It also covers a merge where `doc-graph.md` conflicts too:
 `resolveConflicts` leaves both unresolved today, because one path has no rule. One entry
 suggests `merge=union`; the header of `bin/finish-preflight-merge.ts` says why
 that driver was rejected for the other append-only files.
+
+## 2026-12-28 re-encounter
+
+Three more landings: `bug-burn-down/20261227T035105Z-landed.md` (main moved
+twice, a conflict each time, once together with `doc-graph.md`),
+`recipe-table-refinements/20261227T034248Z-landed.md` (the retry conflicted in
+both files) and `research-pi-roam/20261226T115417Z-landed.md` (asks for the rule
+per file: one conflict without a rule left `context-history.yaml` unresolved,
+although that file has one).
+
+`.claude/agents/finish.md` step 1 now also covers `whats-new.md` together with
+`doc-graph.md`. Applying each file's rule even when another file stays
+conflicted would leave a person only the files that need judgment.
