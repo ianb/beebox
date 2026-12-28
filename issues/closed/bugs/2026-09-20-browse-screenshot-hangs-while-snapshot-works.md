@@ -121,7 +121,7 @@ helper, `bin/lib/display-wake.ts`. It runs only on macOS. If it cannot wake the
 display, the capture runs as before and fails after 30 s with a hint.
 
 The display log explains the nightly failures of the
-[card screenshot test](../../bugs/2026-11-08-full-suite-red-child-env-allowlist-5ba73ccf.md):
+[card screenshot test](2026-11-08-full-suite-red-child-env-allowlist-5ba73ccf.md):
 14 of 14 runs with the display off failed.
 
 Not tested: a capture that starts while the display is asleep, because the

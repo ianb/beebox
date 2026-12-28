@@ -1,12 +1,15 @@
 ---
 title: "Full-suite red: test/core/browser/card-shot/run.e2e.test.ts"
-workstream: child-env-allowlist
+workstream: bug-burn-down
 area: beebox
 priority: important
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-child-env-allowlist — the hourly full-suite run on main
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-28):** The nightly run on `main` at `085e9f042` (2026-12-28) passed this file in 9.4 s with the display asleep. The Mac's power log shows the display off from 01:41, turned on at 02:33:03 by the `caffeinate` that the test starts, and the captures finishing by 02:33:11. Before the fix, all 14 runs with the display off the whole time failed.
 
 The hourly batched full-suite run (`schedules/full-suite/`) went red on `main` at
 `5ba73ccf`. Bisecting the landings since the last tested
@@ -91,7 +94,7 @@ Closed earlier today as not reproducible; that was wrong. In worktree-test-quiet
 
 ## Note 2026-11-24 (agent-work-idle)
 
-The hourly run went red again on this file at `2fd78f4c` and bisect blamed the agent-work-idle landing, which changes no browser code ([closed report](../closed/bugs/2026-11-24-full-suite-red-agent-work-idle-2fd78f4c.md), closed as superseded by this issue). Isolated re-run in that worktree failed the same way: the screenshot step got "Failed to read: Resource temporarily unavailable (os error 35)". The same file also failed in that worktree's change-selected run before the merge. The bisect blames whichever landing came last; the failure is intermittent and environmental.
+The hourly run went red again on this file at `2fd78f4c` and bisect blamed the agent-work-idle landing, which changes no browser code ([closed report](2026-11-24-full-suite-red-agent-work-idle-2fd78f4c.md), closed as superseded by this issue). Isolated re-run in that worktree failed the same way: the screenshot step got "Failed to read: Resource temporarily unavailable (os error 35)". The same file also failed in that worktree's change-selected run before the merge. The bisect blames whichever landing came last; the failure is intermittent and environmental.
 
 ## Note 2026-12-26
 
@@ -116,7 +119,7 @@ does not fail, the fix is the upgrade.
 
 Cause found: the display was asleep. A capture then gets no frame, and
 agent-browser's client gives up after 30 s with "os error 35".
-[The browse screenshot issue](../closed/bugs/2026-09-20-browse-screenshot-hangs-while-snapshot-works.md)
+[The browse screenshot issue](2026-09-20-browse-screenshot-hangs-while-snapshot-works.md)
 has the mechanism.
 
 The test ledger was compared with the Mac's display log for 2026-12-19 to 12-26:
