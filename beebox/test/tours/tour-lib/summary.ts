@@ -5,7 +5,7 @@
  * are listed at the top so you see them first when opening the file.
  */
 
-import { writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { CheckpointRecord, Finding, TourDefinition, TourResult } from "./types.js";
 
@@ -22,6 +22,8 @@ export async function writeSummary(input: SummaryInput): Promise<TourResult> {
   const summaryPath = path.join(input.artifactsDir, "summary.md");
   const body = renderSummary(input);
 
+  // A tour that ends before its first checkpoint has no folder yet, and its findings say why it ended.
+  await mkdir(input.artifactsDir, { recursive: true });
   await writeFile(summaryPath, body, "utf8");
   return {
     tour: input.tour,

@@ -39,6 +39,11 @@ void test("The overrides every Codex run gets", async (t) => {
       enabled: false,
     },
     check_for_update_on_startup: false,
+    // The host account's own Codex memories stay out of a box, and box chats out of them.
+    memories: {
+      generate_memories: false,
+      use_memories: false,
+    },
   });
 
   t.check(codexSdkConfig({ systemPrompt: "", analytics: true, connectedApps: false }).analytics.enabled, true);
@@ -57,6 +62,10 @@ void test("Direct CLI calls (plugin install, login, the auth and history app-ser
     "feedback.enabled=false",
     "-c",
     "check_for_update_on_startup=false",
+    "-c",
+    "memories.generate_memories=false",
+    "-c",
+    "memories.use_memories=false",
     "plugin",
     "add",
     "beebox@beebox",

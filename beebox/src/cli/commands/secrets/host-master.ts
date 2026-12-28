@@ -54,6 +54,8 @@ async function loadMaster(): Promise<SecretStoreData> {
 export async function openHostMaster(opts: {
   command: string;
   slugsOf: (master: SecretStoreData) => string[];
+  /** What the refusal says first. Omitted, that nothing changed. */
+  soFar?: string | undefined;
   /** Omitted, this machine's real layout. */
   layout?: UnitHostLayout | undefined;
 }): Promise<HostMaster> {
@@ -70,7 +72,7 @@ export async function openHostMaster(opts: {
   if (boxes.length > 0 && !asRoot) {
     console.error(
       [
-        `Nothing changed. This reaches the own key copy of ${boxes.map((b) => `"${b.slug}"`).join(", ")}, which only root can write.`,
+        `${opts.soFar ?? "Nothing changed."} This reaches the own key copy of ${boxes.map((b) => `"${b.slug}"`).join(", ")}, which only root can write.`,
         "Run it as root:",
         `  sudo bbx engine secrets ${opts.command}`,
       ].join("\n"),

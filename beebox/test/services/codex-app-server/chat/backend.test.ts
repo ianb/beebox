@@ -59,7 +59,7 @@ void test("One turn publishes init, the person's message, the steps, the reply a
         approvalPolicy: "never",
         sandbox: "danger-full-access",
         developerInstructions: str`Be brief.${any(String)}`,
-        config: { analytics: { enabled: false }, features: { apps: false }, feedback: { enabled: false }, check_for_update_on_startup: false },
+        config: { analytics: { enabled: false }, features: { apps: false }, feedback: { enabled: false }, check_for_update_on_startup: false, memories: { generate_memories: false, use_memories: false } },
       },
     },
     { operation: "turn/start", params: { threadId: "thr-parent", input: [{ type: "text", text: "hello", text_elements: [] }] } },
@@ -81,7 +81,7 @@ void test("A resumed chat resumes its thread with the same settings and without 
       params: {
         threadId: "thr-old", model: "gpt-test", cwd: chat.box.root, approvalPolicy: "never", sandbox: "danger-full-access",
         developerInstructions: str`Be brief.${any(String)}`,
-        config: { analytics: { enabled: false }, features: { apps: false }, feedback: { enabled: false }, check_for_update_on_startup: false },
+        config: { analytics: { enabled: false }, features: { apps: false }, feedback: { enabled: false }, check_for_update_on_startup: false, memories: { generate_memories: false, use_memories: false } },
         excludeTurns: true,
       },
     },
