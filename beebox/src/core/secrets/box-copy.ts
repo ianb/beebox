@@ -1,6 +1,6 @@
 /**
  * A unit host box's own copy of the secret store, refreshed from the host
- * (`bbx engine secrets grant` / `revoke` run as root). The box's store is
+ * (`bbx engine secrets grant`, `revoke`, `set`, `rm` and `copy-grants` run as root). The box's store is
  * `0600` under its own home, so only root can reach it; root writes it *as the
  * box user*, so a link planted in that home reaches nothing the box could not.
  * `deploy/add-box.sh` installs the first copy, with the same keep rule.
@@ -11,7 +11,7 @@ import * as path from "node:path";
 import { errnoCode } from "../../shared/error-guards.js";
 import { onUnitHost } from "../../lib/unit-host.js";
 import { boxShareOf } from "./export-box.js";
-import { loadSecretStore, mutateSecretStore, secretsFilePath, type SecretStoreData } from "./store.js";
+import { loadSecretStore, mutateSecretStore, secretsFilePath, type SecretEntry, type SecretStoreData } from "./store.js";
 import { SecretStoreAccessError } from "./errors.js";
 
 /** Where a unit host keeps things, and who is running; tests point these at a temp tree. */
@@ -47,6 +47,17 @@ export async function findUnitBox(slug: string, layout: UnitHostLayout): Promise
     return stat.isDirectory() ? { home, uid: stat.uid, gid: stat.gid } : null;
   } catch (e) {
     if (errnoCode(e) === "ENOENT") return null;
+    throw e;
+  }
+}
+
+/** Whether this is a unit host seen from outside any box's own unit. */
+export async function isUnitHost(layout: UnitHostLayout): Promise<boolean> {
+  if (onUnitHost()) return false;
+  try {
+    return (await fs.stat(layout.boxesRoot)).isDirectory();
+  } catch (e) {
+    if (errnoCode(e) === "ENOENT") return false;
     throw e;
   }
 }
@@ -99,22 +110,57 @@ function onlyInBox<T>(own: Record<string, T> | undefined, master: Record<string,
   return Object.fromEntries(Object.entries(own ?? {}).filter(([key]) => !Object.hasOwn(master ?? {}, key)));
 }
 
+/** Which names a refresh was asked for; every other name keeps the value saved last and the access the box has. */
+export interface CopyChange {
+  /** Set or granted on the master just now: the master's value replaces the box's own. */
+  take?: readonly string[] | undefined;
+  /** Granted just now: the master's access level replaces the one the box has. */
+  regrant?: readonly string[] | undefined;
+  /** Revoked or removed: the box loses the grant. */
+  drop?: string | undefined;
+  /** The entry `drop` has on the master, when it is being removed there: the box's copy of it goes too. */
+  removed?: SecretEntry | undefined;
+}
+
+/** Whether the box saved `own` itself after the master's `entry` was stored. */
+function savedLater(own: SecretEntry, entry: SecretEntry): boolean {
+  return own.value !== undefined && own.value !== entry.value && Date.parse(own.updated) > Date.parse(entry.updated);
+}
+
+/** The master as it will be once the entry being removed is gone. */
+function withoutRemoved(master: SecretStoreData, change: CopyChange): SecretStoreData {
+  if (change.removed === undefined) return master;
+  return { ...master, secrets: Object.fromEntries(Object.entries(master.secrets).filter(([name]) => name !== change.drop)) };
+}
+
 /**
- * The master's share for `slug`, plus what the box saved on its own Admin page
- * (values, grants and publish records the master does not hold), minus the
- * grant for `drop`, the revoked name. A value the master does not hold stays,
- * also under a name the master uses for another key: this may be its only copy.
+ * The master's share for `slug`, plus what the box saved on its own Admin page:
+ * values, grants and publish records the master does not hold, and a value the
+ * box saved over a granted one later than the master's. An access level the box
+ * lowered or raised stays, and a grant it withdrew stays withdrawn. A value of the box's own stays also when its grant
+ * is revoked: this may be its only copy.
  */
-function mergedCopy(opts: { master: SecretStoreData; box: SecretStoreData; slug: string; drop: string | undefined }): SecretStoreData {
-  const { master, box, slug, drop } = opts;
+function mergedCopy(opts: { master: SecretStoreData; box: SecretStoreData; slug: string; change: CopyChange }): SecretStoreData {
+  const { box, slug, change } = opts;
+  const master = withoutRemoved(opts.master, change);
   const share = boxShareOf(master, slug);
   const secrets = { ...share.secrets };
   for (const [name, entry] of Object.entries(box.secrets)) {
-    if (master.secrets[name]?.value !== entry.value && !(name in secrets)) secrets[name] = entry;
+    const held = secrets[name];
+    if (held !== undefined) {
+      if (change.take?.includes(name) !== true && savedLater(entry, held)) secrets[name] = entry;
+      continue;
+    }
+    if (name === change.drop && change.removed !== undefined && !savedLater(entry, change.removed)) continue;
+    if (master.secrets[name]?.value !== entry.value) secrets[name] = entry;
   }
-  const grants = { ...share.grants[slug] };
+  // A key the copy holds with no grant for it: the box withdrew the grant itself.
+  const withdrew = (name: string): boolean =>
+    box.secrets[name] !== undefined && box.grants[slug]?.[name] === undefined && change.regrant?.includes(name) !== true;
+  const grants = Object.fromEntries(Object.entries(share.grants[slug] ?? {}).filter(([name]) => !withdrew(name)));
   for (const [name, access] of Object.entries(box.grants[slug] ?? {})) {
-    if (name === drop || master.grants[slug]?.[name] !== undefined || name in grants) continue;
+    if (name in grants && change.regrant?.includes(name) !== true) grants[name] = access;
+    if (name === change.drop || master.grants[slug]?.[name] !== undefined || name in grants) continue;
     grants[name] = access;
     const entry = box.secrets[name];
     if (entry !== undefined && !(name in secrets)) secrets[name] = entry;
@@ -162,17 +208,18 @@ async function readMaster(masterPath: string): Promise<SecretStoreData> {
  * Rewrite the box's copy from the master store this process reads. The master
  * is read under the copy's lock, so of two overlapping refreshes the later
  * writer has the later master. Answers whether the copy held a grant for
- * `drop` before.
+ * `change.drop` before.
  */
-export async function refreshBoxCopy(opts: { slug: string; box: UnitBox; drop?: string | undefined }): Promise<{ dropped: boolean }> {
+export async function refreshBoxCopy(opts: { slug: string; box: UnitBox; change: CopyChange }): Promise<{ dropped: boolean }> {
   const masterPath = secretsFilePath();
+  const { drop } = opts.change;
   const dir = path.join(opts.box.home, ".config", "beebox");
   return withStoreAt(path.join(dir, "secrets.json"), () => asAccount(opts.box, async () => {
     await fs.mkdir(dir, { recursive: true, mode: 0o700 });
     return mutateSecretStore({ purpose: "refresh-box-copy" }, async (store) => {
       const master = await readMaster(masterPath);
-      const dropped = opts.drop !== undefined && store.grants[opts.slug]?.[opts.drop] !== undefined;
-      Object.assign(store, mergedCopy({ master, box: store, slug: opts.slug, drop: opts.drop }));
+      const dropped = drop !== undefined && store.grants[opts.slug]?.[drop] !== undefined;
+      Object.assign(store, mergedCopy({ master, box: store, slug: opts.slug, change: opts.change }));
       return { dropped };
     });
   }));

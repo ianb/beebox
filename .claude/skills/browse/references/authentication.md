@@ -10,7 +10,7 @@ When you land on `/auth/login`, check these in order before suspecting credentia
 
 | path | what authenticates it |
 |---|---|
-| `/<wt>/<box>/…` | browse key ✅ |
+| `/<wt>/<box>/…` | browse key ✅, when the box allows it (below) |
 | `/<wt>/dev/…` (GET/HEAD) | browse key ✅ |
 | `/workstreams/…` (GET/HEAD) | browse key ✅ |
 | `/` (worktree index) | owner session only |
@@ -27,18 +27,23 @@ A navigation denied at the owner-only rows returns 401, which the router renders
 
 ### The key is the owner only on a box that says so
 
-The browse key clears the auth wall. What it *means* inside a box is the box's
-call: a box whose `_config/box.json` has `"agentBrowsing": "owner"` treats the key
-as the box owner — capture, device pairing, Settings, anything behind
-`ownerProcedure`, and chat sends attributed to the owner. `test1` sets it, so
-every worktree clone and journey box built from it does too. Panels behind
-`authenticatedOwnerProcedure` (Secrets, encrypted backups) still refuse it
-behind the dev hub, which turns the key into open access:
-[the open bug](../../../../issues/bugs/2026-10-09-browse-key-is-not-a-signed-in-owner.md).
+A box whose `_config/box.json` has `"agentBrowsing": "owner"` treats the key as
+its signed-in owner: every page, capture, device pairing, Settings, and chat
+sends attributed to the owner. `test1` sets it, so every worktree clone and
+journey box does too. Four things still refuse the key there:
 
-On a box **without** the field, the
-key is nobody: you get **403 "Owner access required"** on owner surfaces and
-**401** on capture. That is the fence working, not a key problem. Do not add
+- **Anything that acts on a login**: password change (401), sign-out (403),
+  inviting people and resetting their passwords (401), and finishing a Google
+  connection (login page).
+- **Secrets, Cloudflare and encrypted-backup panels on `main`** (403), because
+  `main` uses the machine's real secret store. A worktree's box has its own
+  store, so the panels work there.
+- **The box browser page** `/<box>/browser/` (403): it is for people.
+- **Chat presence and calls** do not show an agent's browser as a person.
+
+On a box **without** the field the key is nobody: every page goes to the login
+page and every API call answers **401**, as with no key, and the box is missing
+from `/api/boxes`. That is the fence working, not a key problem. Do not add
 the field to such a box to get past it; if a check genuinely needs the owner
 there, log in as a person:
 
@@ -61,6 +66,7 @@ KEY=$(grep '^BBX_BROWSE_API_KEY=' beebox/.env | cut -d= -f2-)
 curl -s -o /dev/null -w '%{http_code}\n' \
   -H "Cookie: bbx_browse_key=$KEY" http://localhost:3210/main/test1/
 # 200 → the router has this key. 401 → it doesn't.
+# (Use a box that sets `agentBrowsing`; test1 does.)
 ```
 
 **Do not probe with `Authorization: Bearer`.** The router's gate accepts the key only as a cookie and returns 401 for a bearer header *even when the key is correct* — so a bearer probe produces a false "the key is rejected" every time. (`beebox/src/core/browse-key.ts` documents both forms because the box wall and hub accept both; the dev router does not.)

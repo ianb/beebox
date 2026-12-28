@@ -10,6 +10,9 @@
  *
  * `chat.adoptUndelivered` — a chat that cannot be opened was replaced by a new
  * one; its messages the agent never got move there.
+ *
+ * `chat.startUndelivered` — a new chat with no session id yet asks what became
+ * of the first message the box accepted for it.
  */
 
 import { z } from "zod";
@@ -17,6 +20,8 @@ import { TRPCError } from "@trpc/server";
 import { publicProcedure } from "../../procedures.js";
 import { adoptUndelivered, discardUndelivered } from "../../../../core/chat/session/undelivered.js";
 import { readAcceptedMessages, type AcceptedMessage } from "../../../../core/chat/session/accepted-messages.js";
+import { markLostStart, undeliveredOfStart } from "../../../../core/chat/session/undelivered-start.js";
+import { AGENT_ENGINES } from "../../../../shared/agent-models.js";
 import { resolveSessionAvailability } from "../../../../core/chat/session/availability.js";
 import { getChatRuntime } from "../../../chat-runtime.js";
 
@@ -34,10 +39,11 @@ export const chatUndeliveredProcedures = {
   /**
    * Move what the agent never got in chat `from` to `to`, and answer with it as
    * the new chat shows it. Nothing moves while `from` can still be opened: a
-   * chat that is only starting has a reservation or a live run.
+   * chat that is only starting has a reservation or a live run. `to` is null
+   * for a new chat with no session id yet.
    */
   adoptUndelivered: publicProcedure
-    .input(z.object({ from: z.string().min(1), to: z.string().min(1) }))
+    .input(z.object({ from: z.string().min(1), to: z.string().min(1).nullable() }))
     .mutation(async ({ input: { from, to }, ctx }): Promise<{ pending: AcceptedMessage[] }> => {
       const runtime = getChatRuntime(ctx.boxRoot);
       if (runtime === undefined) {
@@ -47,7 +53,27 @@ export const chatUndeliveredProcedures = {
       if (availability.kind !== "unavailable" || availability.reason !== "missing-local-transcript") return { pending: [] };
       const viewerEmail = ctx.user?.email ?? null;
       const now = new Date();
-      adoptUndelivered(ctx.eventBus, { from, to, viewerEmail, now });
-      return { pending: readAcceptedMessages(ctx.eventBus, { sessionId: to, now, viewerEmail, history: [] }) };
+      const moved = adoptUndelivered(ctx.eventBus, { from, to, viewerEmail, now });
+      const messageIds = to === null ? new Set(moved) : undefined;
+      return { pending: readAcceptedMessages(ctx.eventBus, { sessionId: to, messageIds, now, viewerEmail, history: [] }) };
+    }),
+
+  /**
+   * The undelivered messages a new chat without a session id holds, found by
+   * the first message its page sent or was given. A first message lost to a
+   * restart is marked here; one still starting, or in a thread, is not.
+   */
+  startUndelivered: publicProcedure
+    .input(z.object({ messageId: z.string().min(1), contextDir: z.string(), engine: z.enum(AGENT_ENGINES) }))
+    .mutation(async ({ input: { messageId, contextDir, engine }, ctx }): Promise<{ pending: AcceptedMessage[] }> => {
+      const runtime = getChatRuntime(ctx.boxRoot);
+      if (runtime === undefined) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Chat runtime not initialized for this box" });
+      }
+      const viewerEmail = ctx.user?.email ?? null;
+      const now = new Date();
+      await markLostStart(ctx.boxRoot, { eventBus: ctx.eventBus, messageId, contextDir, engine, viewerEmail, runsSince: runtime.registry.openedAt, now });
+      const messageIds = undeliveredOfStart(ctx.eventBus, messageId);
+      return { pending: readAcceptedMessages(ctx.eventBus, { sessionId: null, messageIds, now, viewerEmail, history: [] }) };
     }),
 };

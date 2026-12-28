@@ -18,6 +18,7 @@
  */
 
 import type http from "node:http";
+import { BROWSE_KEY_COOKIE, verifyBrowseKey } from "../../core/browse-key.js";
 import { bearerMatchesHashes, hubMetaReadsEnabled, readHubMeta, recheckHubMeta, type HubMeta } from "../../core/hub-meta.js";
 import { verifyAgentBearer } from "../../core/agent/token.js";
 import { verifyMobileRequest } from "../../core/mobile/request-auth.js";
@@ -25,6 +26,7 @@ import { deriveMobileSessionKey, MOBILE_COOKIE_NAME, verifyMobileSessionWithKey 
 import { resolveScanRequestAuth } from "../../core/scan/tokens.js";
 import { parseCookieHeaderAll } from "../../lib/cookies.js";
 import { COOKIE_NAME } from "../../webapp/auth.js";
+import { browseKeyOwner } from "../../webapp/box-identity.js";
 import { appOrigin } from "../../core/browser/app-url.js";
 import { boxPassVerifyKey, passKeyFromHubSecret, passValueValid, stripForeignBrowserPasses, verifyBrowserPassWithKey } from "../../core/browser/pass.js";
 
@@ -114,14 +116,25 @@ export function stripForeignPasses(headers: GateHeaders, box: { boxRoot: string;
 }
 
 /**
- * Remove the person's session cookie before a request goes to a box. A box
- * behind a hub never reads it, and one that kept it could act as that person at
- * the hub, for every box and for account administration. Mutates `headers.cookie`.
+ * Does the request carry the browse key, for a box that lets the key act as its
+ * owner? In any other box the key opens nothing, so the hub answers as it does
+ * an anonymous request and wakes no box. The box checks its setting again.
  */
-export function stripSessionCookie(headers: GateHeaders): void {
+export async function browseKeyAuthed(boxRoot: string | undefined, headers: GateHeaders): Promise<boolean> {
+  return boxRoot !== undefined && verifyBrowseKey(headers) && (await browseKeyOwner(boxRoot)) !== null;
+}
+
+/**
+ * Remove the person's session cookie and the browse key before a request goes to
+ * a box. A box behind a hub reads neither, and one that kept them could replay
+ * them at the hub: the cookie as that person, for every box and for account
+ * administration, and the key in every box that opted in. Mutates `headers`.
+ */
+export function stripHubCredentials(headers: GateHeaders): void {
+  if (verifyBrowseKey({ authorization: headers.authorization })) delete headers.authorization;
   const cookie = cookieHeader(headers);
   if (cookie === undefined) return;
-  const kept = cookie.split(";").filter((part) => part.split("=", 1)[0]?.trim() !== COOKIE_NAME).join(";").trim();
+  const kept = cookie.split(";").filter((part) => ![COOKIE_NAME, BROWSE_KEY_COOKIE].includes(part.split("=", 1)[0]?.trim() ?? "")).join(";").trim();
   if (kept === "") delete headers.cookie;
   else headers.cookie = kept;
 }

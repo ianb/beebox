@@ -32,7 +32,6 @@ import {
 } from "./auth.js";
 import { resolveBoxIdentity } from "./box-identity.js";
 import { verifyAgentBearer } from "../core/agent/token.js";
-import { verifyBrowseKey } from "../core/browse-key.js";
 import { requestHasBrowserPass } from "./browser-pass-request.js";
 import { resolveMobileRequestAuth } from "../core/mobile/request-auth.js";
 import { renewMobileSessionCookie } from "./mobile-cookie.js";
@@ -100,11 +99,6 @@ function addBoxAuthHook(instance: FastifyInstance, box: BoxSpec): void {
     if (requestHasBrowserPass(box.boxRoot, request.headers)) {
       return;
     }
-    // An agent driving a real browser, when the operator has opted in by
-    // setting BBX_BROWSE_API_KEY. No-op when unset. See core/browse-key.ts.
-    if (verifyBrowseKey(request.headers)) {
-      return;
-    }
     // Mobile devices authenticate with either the durable device token in an
     // Authorization header or the short-lived bbx_mobile cookie; one resolver
     // decides for every gate (see core/mobile/request-auth.ts).
@@ -126,9 +120,9 @@ function addBoxAuthHook(instance: FastifyInstance, box: BoxSpec): void {
         return reply.status(503).send({ error: "Authentication temporarily unavailable" });
       case "open":
         return; // hub-wide (or standalone opt-out) auth is off
-      // `browse` is unreachable here (the browse-key bypass above already
-      // returned), but it answers the same way the others do: a browse identity
-      // carries the owner's email, so it goes through the access check below.
+      // An agent's browser on a box that lets it act as the owner carries the
+      // owner's email, so it goes through the access check below like a person.
+      // On any other box the browse key resolves to nobody (`null`).
       case "hub":
       case "cookie":
       case "browse":
@@ -187,13 +181,12 @@ function actorFor(options: {
  * paired it (`createdBy`), and that person is who the device acts as.
  */
 async function machineCredentials(boxRoot: string, headers: CreateFastifyContextOptions["req"]["headers"]): Promise<{
-  passOk: boolean;
   bearerOk: boolean;
   mobileAuth: Awaited<ReturnType<typeof resolveMobileRequestAuth>>;
 }> {
   const passOk = requestHasBrowserPass(boxRoot, headers);
   const bearerOk = passOk || verifyAgentBearer(boxRoot, headers["authorization"]);
-  return { passOk, bearerOk, mobileAuth: passOk ? null : await resolveMobileRequestAuth(boxRoot, headers) };
+  return { bearerOk, mobileAuth: passOk ? null : await resolveMobileRequestAuth(boxRoot, headers) };
 }
 
 interface BoxScopeDeps {
@@ -268,24 +261,15 @@ async function registerBoxRoutes(instance: FastifyInstance, deps: BoxScopeDeps):
         request: req,
         openAccess: instance.openAccess,
       });
-      const { passOk, bearerOk, mobileAuth } = await machineCredentials(box.boxRoot, req.headers);
+      const { bearerOk, mobileAuth } = await machineCredentials(box.boxRoot, req.headers);
       const mobileOk = mobileAuth !== null;
-      // The browse key must be recognized HERE too, not only in the preHandler:
-      // a request it let through would otherwise reach a protected procedure
-      // with `authed: false`, so the credential would open every public read
-      // and nothing else — and the WS path has no preHandler at all, so this is
-      // the only place it can be checked there. On a box that opted in, the
-      // resolver above already turned it into a `user`; this flag is what keeps
-      // the OTHER box — the one that never opted in — reaching `authed`, and
-      // what carries it past a credential-store outage below.
-      const browseOk = !passOk && verifyBrowseKey(req.headers);
       // Fail closed on a corrupt/unreadable credential store (Track D): never
       // build an authed context off an auth store we couldn't verify against.
       // For HTTP the box preHandler already answered 503 before this ran; this
       // is the fail-closed twin for the WS upgrade, which shares this context.
       // Agent- and mobile-authenticated requests don't consult that store, so
       // they stay valid through a store outage (matching the preHandler order).
-      if (identity.source === "unavailable" && !bearerOk && !mobileOk && !browseOk) {
+      if (identity.source === "unavailable" && !bearerOk && !mobileOk) {
         throw new AuthStoreUnavailableAtContextError();
       }
       // One openness signal: the resolver returns `source: "open"` both in
@@ -306,10 +290,9 @@ async function registerBoxRoutes(instance: FastifyInstance, deps: BoxScopeDeps):
         boxSlug: box.slug,
         actor: actorFor({
           bearerOk,
-          // The browse key is an agent driving a browser — but only when it is
-          // what got the request in. A signed-in person whose request also
-          // carries it is still a person, so a resolved session identity wins.
-          browseOk: identity.source === "browse" || (browseOk && user === null),
+          // The browse key is an agent driving a browser, but only when it is
+          // what got the request in: the resolver lets a signed-in person win.
+          browseOk: identity.source === "browse",
           mobileOk,
           user,
           open: identityIsOpen,
@@ -319,11 +302,9 @@ async function registerBoxRoutes(instance: FastifyInstance, deps: BoxScopeDeps):
         eventBus,
         services: options.services ?? {},
         user,
-        // The browse key still grants bare `authed` on a box that did NOT opt
-        // in — it is a machine credential there, not a person. On a box that
-        // did, the resolver already produced `user`, so it arrives as an
-        // identity like any other.
-        authed: identityIsOpen || user !== null || bearerOk || mobileOk || browseOk,
+        // The browse key needs no term here: on a box that opted in it is a
+        // `user`, and on any other box it proves nothing.
+        authed: identityIsOpen || user !== null || bearerOk || mobileOk,
         isOwner: identityIsOpen || (user !== null && user.email === getOwnerEmail()),
         // Deliberately NOT folding in open access, and excluding
         // `source: "browse"` ON THE SHARED STORE: the machine-level secret

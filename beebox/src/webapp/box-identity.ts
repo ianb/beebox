@@ -8,7 +8,8 @@
  * exactly the sessions that exist to drive the app (`bin/browse`, tours,
  * journey walks). A box BUILT for that use declares `agentBrowsing: "owner"`
  * in its `_config/box.json`, and inside that box the key resolves to the
- * owner's identity. A box that never said so keeps today's fence.
+ * owner's identity. In a box that never said so the key opens nothing: the
+ * request is answered as an anonymous one.
  *
  * Every box-scoped reader of identity calls this, not `resolveRequestIdentity`
  * directly — the key's meaning used to be decided in three places (the box
@@ -18,7 +19,8 @@
  */
 
 import { loadBoxConfig } from "../core/box/config.js";
-import { verifyBrowseKey } from "../core/browse-key.js";
+import { hubMetaReadsEnabled } from "../core/hub-meta.js";
+import { requestHasBrowseKey } from "./browse-key-request.js";
 import { requestHasBrowserPass } from "./browser-pass-request.js";
 import {
   getOwnerEmail,
@@ -67,6 +69,32 @@ async function boxGrantsBrowseOwner(boxRoot: string): Promise<boolean> {
 }
 
 /**
+ * The person the browse key acts as in this box: the deployment's owner, when
+ * the box opted in, else null. It does not check that a request has the key.
+ *
+ * Null also in a unit host's hub (production): that hub runs outside the box's
+ * group and cannot read its setting.
+ */
+export async function browseKeyOwner(boxRoot: string): Promise<string | null> {
+  if (hubMetaReadsEnabled() || !(await boxGrantsBrowseOwner(boxRoot))) return null;
+  const owner = getOwnerEmail();
+  if (owner === null) {
+    warnOnce(
+      warnKey("no-owner", boxRoot),
+      `[box-identity] ${boxRoot} sets agentBrowsing: "owner", but this deployment has no owner to act as; agent browsing stays unauthenticated.`,
+    );
+  }
+  return owner;
+}
+
+/** The boxes a request's browse key opens: none without the key. */
+export async function browseKeyBoxes<T extends { boxRoot: string }>(boxes: readonly T[], request: IdentityRequest): Promise<T[]> {
+  if (!requestHasBrowseKey(request)) return [];
+  const owners = await Promise.all(boxes.map(({ boxRoot }) => browseKeyOwner(boxRoot)));
+  return boxes.filter((_box, index) => owners[index] !== null);
+}
+
+/**
  * Resolve a request's identity for one box.
  *
  * In order: the box browser pass (nobody, so the request acts as the agent);
@@ -88,15 +116,8 @@ export async function resolveBoxIdentity(opts: {
   const identity = resolveRequestIdentity(opts.request, { openAccess: opts.openAccess });
   if (identity.email !== null) return identity;
   if (identity.source === "open" || identity.source === "unavailable") return identity;
-  if (!verifyBrowseKey(opts.request.headers)) return identity;
-  if (!(await boxGrantsBrowseOwner(opts.boxRoot))) return identity;
-  const owner = getOwnerEmail();
-  if (owner === null) {
-    warnOnce(
-      warnKey("no-owner", opts.boxRoot),
-      `[box-identity] ${opts.boxRoot} sets agentBrowsing: "owner", but this deployment has no owner to act as; agent browsing stays unauthenticated.`,
-    );
-    return identity;
-  }
+  if (!requestHasBrowseKey(opts.request)) return identity;
+  const owner = await browseKeyOwner(opts.boxRoot);
+  if (owner === null) return identity;
   return { email: owner, name: localUserName(owner) ?? owner, source: "browse" };
 }

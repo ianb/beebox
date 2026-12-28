@@ -58,6 +58,11 @@ const ownerCookie = `bbx_session=${signSession({ email: "owner@example.com", nam
 // The hub's /healthz is diag-key-gated; the spawned hub inherits this env.
 const DIAG_KEY = "test-diag-key-for-e2e-test";
 process.env.BBX_DIAG_API_KEY = DIAG_KEY;
+// The browse key, on a throwaway secret store as a worktree's box has (`plan:secret-custody`).
+const BROWSE_KEY = "test-browse-key-for-e2e-test";
+process.env.BBX_BROWSE_API_KEY = BROWSE_KEY;
+process.env.BBX_SECRETS_FILE = path.join(os.tmpdir(), `bbx-hub-e2e-secrets-${process.pid}.json`);
+process.env.BBX_SECRETS_STORE_ISOLATED = "1";
 const diagAuth = { headers: { authorization: `Bearer ${DIAG_KEY}` } };
 
 // Assigned below. Declared here so the cleanup block can read them even when
@@ -301,6 +306,40 @@ void test("Rebuild the CLI bundle once, up front, outside the timed readiness wa
     { timeoutMs: 30_000, intervalMs: 100, label: "the fixture schema to record its environment" },
   ));
   t.check(probe, []);
+
+  // ## The browse key is the owner in a box that allows it, and nobody in any other
+  //
+  // The box process never holds the key, so this passes only when the hub checks
+  // it and the box believes the hub (issue 2026-10-09-browse-key-is-not-a-signed-in-owner).
+  // `voice.capabilities` needs the owner; `secrets.boxStatus` needs a proven owner.
+
+  const browseStatuses = async (headers: Record<string, string>): Promise<Record<string, number>> => {
+    const paths = { owner: "/fixture/api/trpc/voice.capabilities", secrets: "/fixture/api/trpc/secrets.boxStatus", me: "/auth/me?box=fixture" };
+    const rows = Object.entries(paths).map(async ([name, url]) => {
+      const response = await fetch(`http://127.0.0.1:${hubPort}${url}`, { headers, redirect: "manual" });
+      await response.arrayBuffer();
+      return [name, response.status] as const;
+    });
+    return Object.fromEntries(await Promise.all(rows));
+  };
+  const browseCookie = { cookie: `bbx_browse_key=${BROWSE_KEY}` };
+  const anonymous = { owner: 401, secrets: 401, me: 401 };
+
+  t.check(await browseStatuses({}), anonymous);
+  t.check(await browseStatuses(browseCookie), anonymous);
+
+  const boxConfigPath = path.join(fixture.boxRoot, "_config", "box.json");
+  const boxConfig: unknown = JSON.parse(await fs.readFile(boxConfigPath, "utf-8").catch(() => "{}"));
+  await fs.writeFile(boxConfigPath, JSON.stringify(Object.assign({}, boxConfig, { agentBrowsing: "owner" })));
+
+  t.check(await browseStatuses(browseCookie), { owner: 200, secrets: 200, me: 200 });
+
+  // Writing the hub's own header gets a client nothing, even here.
+  t.check(await browseStatuses({ "x-bbx-browse-key": "verified", "x-bbx-hub-secret": "guess" }), anonymous);
+  // Nor at the box's own port, where no hub has cleaned the request.
+  const childPort = (await execFileP("lsof", ["-nP", "-a", "-p", String(childPid), "-iTCP", "-sTCP:LISTEN", "-Fn"])).stdout.match(/^n.*:(\d+)$/m)?.[1];
+  const direct = await fetch(`http://127.0.0.1:${childPort}/fixture/api/trpc/voice.capabilities`, { headers: { ...browseCookie, "x-bbx-browse-key": "verified", "x-bbx-hub-secret": "guess" } });
+  t.check(direct.status, 401);
 
   // ## SIGTERM kills the hub AND its child -- no orphan
   //

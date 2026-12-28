@@ -594,7 +594,8 @@ answer arrives in chat. Never ask for or type their password.
 <!-- rules: tools.webpage -->
 To keep a copy of a page, run `bbx webpage save <url>`, or `--browser` for the
 page open in the box browser. When a saved or refused page was wrong, add the case to `webpage.ts` in the
-box's tricks folder (`bbx webpage save --help`).
+box's tricks folder (`bbx webpage save --help`). A page shared from the phone is a
+card with only a link; when you need the page, fill it with `--update <card>`.
 
 <!-- rules: tools.pdf-save -->
 To keep a copy of a PDF, run `bbx pdf save <url> --to <folder>`; it records the

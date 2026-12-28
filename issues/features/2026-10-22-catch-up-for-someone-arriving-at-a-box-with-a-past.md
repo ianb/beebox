@@ -22,6 +22,6 @@ Report: [H-handover](../../beebox/test/user-stories/journeys/H-handover/reports/
 - Is this an opener, a root-page section, or a chat behavior on a first visit from a new person?
 - What counts as "since": the newcomer's last visit, the boxholder's last commit, or a date the person gives?
 - The box history holds the "what changed" half. The agent read `git log` in the walk, but nothing on screen offers history.
-- The walk could not tell the box who was visiting: the browse key carries no user ([browse key is not a signed-in owner](../bugs/2026-10-09-browse-key-is-not-a-signed-in-owner.md)).
+- The walk could not tell the box who was visiting: the browse key carries no user ([browse key is not a signed-in owner](../closed/bugs/2026-10-09-browse-key-is-not-a-signed-in-owner.md)).
 
 Related: [most recent conversation should be per person](2026-09-12-most-recent-conversation-should-be-per-person.md).

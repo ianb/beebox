@@ -56,3 +56,9 @@ garbled text in the same script, such as Polish-looking words alone.
 
 Still open: the cause. The command also still posts the new text to the chat as a
 correction, with no check.
+
+## Changed 2026-12-27
+
+The command no longer posts the new text to the chat as a correction when it prints that
+warning. The chat keeps the realtime words. Garbled text in the same script is still
+posted. Still open: the cause.

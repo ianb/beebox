@@ -46,6 +46,8 @@ const log = makeLog("ChatSessionRegistry");
 
 export class ChatSessionRegistry extends EventEmitter {
   private readonly boxRoot: string;
+  /** When this process began holding runs (wall clock, as accepted messages are stamped): no run here holds an older message. */
+  readonly openedAt = Date.now();
   private readonly entries = new Map<string, RegistryEntry>();
   private readonly maxLive: number;
   private readonly idleTimeoutMs: number;
@@ -193,10 +195,8 @@ export class ChatSessionRegistry extends EventEmitter {
   }
 
   stopCleanup(): void {
-    if (this.cleanupTimer !== null) {
-      clearInterval(this.cleanupTimer);
-      this.cleanupTimer = null;
-    }
+    if (this.cleanupTimer !== null) clearInterval(this.cleanupTimer);
+    this.cleanupTimer = null;
   }
 
   /** Number of registry entries (alive subprocesses or not). */

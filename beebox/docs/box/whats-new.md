@@ -5,6 +5,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-12-27 **Agent**: A web page you share from your phone is saved as a link. When you ask about it, the box fetches the page and keeps its text there.
 - 2026-12-27 **Changed**: If the box restarts and loses the first message of a new chat, the chat now shows it as not delivered, so you can send it again or discard it.
 - 2026-12-27 **Changed**: When you reply to a yes/no question with something else, the box puts the question away and keeps your words on it. You can still answer later.
 - 2026-12-26 **Changed**: A card you have open that is moved to the trash now says so at the top, instead of looking the same as before.

@@ -126,6 +126,27 @@ share-id: 00000000-0000-4000-8000-000000000001
   await writeFile(path.join(box.root, oldRel), migratedCard, "utf-8");
   t.check(await caller(box.root).share.saveTextual(oldRequest), { created: [oldRel] });
 
+  // ## A retry finds a card the agent has filled since
+  //
+  // `bbx webpage save --update` replaces the title, text and address.
+
+  const filledRequest = { ...request, shareId: "00000000-0000-4000-8000-000000000004", url: "https://short.example/a" };
+  const filledRel = "_content/inbox/Filled_00000000-0000-4000-8000-000000000004.webpage.card";
+  await writeFile(path.join(box.root, filledRel), [
+    "---",
+    "title: The Real Title",
+    "sources:",
+    "  - href: https://example.com/article",
+    "    retrieved: 2026-08-08T12:00:00.000Z",
+    "share-id: 00000000-0000-4000-8000-000000000004",
+    "capture:",
+    "  via: browser",
+    "---",
+    "What the page says.",
+    "",
+  ].join("\n"), "utf-8");
+  t.check(await caller(box.root).share.saveTextual(filledRequest), { created: [filledRel] });
+
   // ## A reused share id with different immutable content conflicts
 
   const conflict = await caller(box.root).share.saveTextual({

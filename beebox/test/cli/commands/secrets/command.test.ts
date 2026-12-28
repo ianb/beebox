@@ -18,9 +18,9 @@ import {
   runDeclareSecret,
   runListSecrets,
   runSecretsStatus,
-  runSetSecret,
 } from "../../../../src/cli/commands/secrets/command.js";
 import { runGrantSecret, runRevokeSecret } from "../../../../src/cli/commands/secrets/grants.js";
+import { runSetSecret } from "../../../../src/cli/commands/secrets/values.js";
 import { listSecrets, setSecret } from "../../../../src/core/secrets/lifecycle.js";
 
 // The guard is deliberately loose — a non-TTY stdin alone reads as "agent".

@@ -84,16 +84,16 @@ async function fresh(params: { utils: Utils; reserve: Reserve; receipts: Reserva
  *
  * `missing` is the session with no transcript, named by the request or by the
  * box's default. A message the box accepted there just before a restart moves
- * to the new chat, which shows it as not delivered. A replacement that is still
- * a `start` target has no session to hold it.
+ * to the new chat, which shows it as not delivered. A replacement with no
+ * session id yet (`start`) holds it by message id (`ConversationControllerPool`).
  */
 async function replaceMissing(input: { params: Parameters<typeof resolveConversation>[0]; contextDir: string;
   session: string | undefined; reason: string; missing?: string }): Promise<ResolvedConversation> {
   if (input.session !== undefined) console.warn(`Conversation ${input.session} could not be opened (${input.reason}); starting a new one`);
   const replacement = await fresh({ ...input.params, contextDir: input.contextDir });
   const { selection } = replacement;
-  if (input.missing === undefined || selection.kind !== "ready" || selection.target.kind !== "session") return replacement;
-  const { sessionId } = selection.target;
+  if (input.missing === undefined || selection.kind !== "ready") return replacement;
+  const sessionId = selection.target.kind === "session" ? selection.target.sessionId : null;
   const { pending } = await input.params.utils.client.chat.adoptUndelivered.mutate({ from: input.missing, to: sessionId });
   if (pending.length === 0) return replacement;
   return { ...replacement, initial: { status: "loaded", entries: [], total: 0, sessionId, running: false, busy: false, pending } };

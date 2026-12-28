@@ -25,7 +25,7 @@ import type { EventBus } from "../../event-bus/core.js";
 const MARKER_SCAN_LIMIT = 50;
 
 /** How many recent accepted messages and finished turns `adoptUndelivered` considers. */
-const ADOPT_SCAN_LIMIT = 50;
+export const ADOPT_SCAN_LIMIT = 50;
 
 /** The newest undelivered marker's session by message id, and the discarded message ids. */
 export interface DropMarks {
@@ -75,7 +75,10 @@ export function discardUndelivered(
 
 /**
  * Move the messages that never reached the agent in chat `from` to `to`, the
- * new chat that replaced it, by marking each undelivered there.
+ * new chat that replaced it, by marking each undelivered there. Returns the
+ * message ids it moved. `to` is null for a new chat with no session id yet
+ * (Codex names its own); that page keeps a message id to ask by
+ * (`./undelivered-start.ts`).
  *
  * The case is a new chat's first message, accepted just before the box
  * restarted. It went straight to the starting run, so `stop()` found no queue
@@ -90,8 +93,9 @@ export function discardUndelivered(
  */
 export function adoptUndelivered(
   eventBus: EventBus,
-  { from, to, viewerEmail, now }: { from: string; to: string; viewerEmail: string | null; now: Date },
-): void {
+  { from, to, viewerEmail, now }: { from: string; to: string | null; viewerEmail: string | null; now: Date },
+): string[] {
+  const moved: string[] = [];
   const marks = readDropMarks(eventBus);
   const finishedTurn = eventBus.readRecent({ event: "chat-complete", limit: ADOPT_SCAN_LIMIT })
     .some((event) => event.event !== "unknown" && event.data.sessionId === from);
@@ -103,5 +107,7 @@ export function adoptUndelivered(
     if (finishedTurn && !marks.undelivered.has(messageId)) continue;
     if (user !== null && user.email !== viewerEmail) continue;
     eventBus.emit("chat-user-message-undelivered", { sessionId: to, messageId, timestamp: now.toISOString() });
+    moved.push(messageId);
   }
+  return moved;
 }

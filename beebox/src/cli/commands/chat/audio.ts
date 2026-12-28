@@ -340,7 +340,7 @@ export const retranscribeCommand = new Command("retranscribe")
       })) console.log(line);
 
       // Best-effort report of the correction — skips silently for --file
-      // runs or old tabs that never echoed an id. `newText` is the exact
+      // runs, old tabs that never echoed an id, and garbled text. `newText` is the exact
       // string just printed (post relabel/diarization processing).
       const report = buildRetranscriptionReport({
         sessionId: fetchedSessionId,
@@ -349,6 +349,7 @@ export const retranscribeCommand = new Command("retranscribe")
         service: result.service,
         diarized: result.diarized,
         recordedAt,
+        realtimeTranscript,
       });
       if (report !== null) await postAudioReviewReport(report);
     } catch (e) {

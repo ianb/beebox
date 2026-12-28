@@ -4,7 +4,7 @@
 // plus one rung: the machine-wide browse key (`BBX_BROWSE_API_KEY`), on a box whose
 // `_config/box.json` declares `agentBrowsing: "owner"`, resolves to the box owner's
 // identity with `source: "browse"`. Everywhere else the key keeps its old meaning
-// — it clears the auth wall and is nobody.
+// — it is nobody.
 //
 // Three facts must all hold for the rung to fire: a valid key, the box's own
 // opt-in, and an owner to act as. Each row below removes one of them.

@@ -11,8 +11,9 @@
  * cookie; every proxied request first has any client-supplied `x-bbx-*`
  * header stripped (the spoof wall) and its session cookie removed (a box that
  * held it could replay it here as that person), then gets a hub-injected, secret-gated
- * identity header attached (`x-bbx-authenticated-email` or, when hub-wide
- * auth is off, `x-bbx-hub-auth: off`) alongside `x-bbx-hub-secret` -- see
+ * identity header attached (`x-bbx-authenticated-email`; `x-bbx-browse-key` for
+ * an agent's browser, `webapp/browse-key-request.ts`; or, when hub-wide auth is
+ * off, `x-bbx-hub-auth: off`) alongside `x-bbx-hub-secret` -- see
  * `src/webapp/auth.ts`'s `resolveRequestIdentity` for the child side of
  * this contract. `/healthz` and the hub's own `/auth/login|callback|logout|me`
  * (registered by `registerAuthSurface` below, not proxied) are the paths NOT
@@ -47,8 +48,9 @@ import { canAccessBox } from "../../webapp/box-access.js";
 import { HASHED_ASSET_STATIC_OPTIONS } from "../../webapp/static-cache.js";
 import { loginRedirect, injectBasePrefix } from "../../webapp/base-prefix.js";
 import { hasScanAuth } from "./scan-gate.js";
-import { agentAuthed, browserPassAuthed, mobileAuthed as boxMobileAuthed, mobileBearerAuthed, passBoxLookup, stripForeignPasses, stripSessionCookie, takeBrowserPass } from "./box-credentials.js";
-import { verifyBrowseKey } from "../../core/browse-key.js";
+import { agentAuthed, browseKeyAuthed, browserPassAuthed, mobileAuthed as boxMobileAuthed, mobileBearerAuthed, passBoxLookup, stripForeignPasses, stripHubCredentials, takeBrowserPass } from "./box-credentials.js";
+import { browseKeyBoxes } from "../../webapp/box-identity.js";
+import { HUB_BROWSE_HEADER, HUB_BROWSE_VERIFIED } from "../../webapp/browse-key-request.js";
 import type { BoxSpec } from "../../webapp/server-types.js";
 import { PACKAGE_ROOT } from "../../lib/package-root.js";
 import {
@@ -170,14 +172,6 @@ async function respondHubBoxes(opts: {
 }): Promise<{ boxes: BoxListing[]; authRequired?: boolean } | FastifyReply> {
   const { boxes, request, reply, secretFor } = opts;
   if (request.server.openAccess) return { boxes: await describeBoxes(boxes) };
-  // The local-dev browse key is machine-level rather than per-box (one dev
-  // router fronts every box), so it lists them all. This gate is separate from
-  // the proxy gate on purpose, and the SPA depends on it: it resolves the box
-  // in the URL against this list, and an empty list renders "Box not found"
-  // even though every other request authenticates fine.
-  if (verifyBrowseKey(request.headers)) {
-    return { boxes: await describeBoxes(boxes) };
-  }
   // A box's own browser sees that box only, ahead of any session it also holds
   // (the pass acts as the agent; core/browser/pass.ts). Hub-verified, like the
   // mobile listing below, so a made-up cookie lists nothing.
@@ -189,7 +183,12 @@ async function respondHubBoxes(opts: {
   if (identity.source === "unavailable") {
     return reply.status(503).send({ error: "Authentication temporarily unavailable" });
   }
-  if (!identity.email) return { boxes: [], authRequired: true };
+  if (!identity.email) {
+    // The browse key lists the boxes it acts as the owner in. The SPA resolves
+    // the box in the URL against this list, and with none renders "Box not found".
+    const browseBoxes = await browseKeyBoxes(boxes, request);
+    return browseBoxes.length > 0 ? { boxes: await describeBoxes(browseBoxes) } : { boxes: [], authRequired: true };
+  }
   return { boxes: await listAccessibleBoxes(boxes, identity.email) };
 }
 
@@ -215,8 +214,8 @@ interface HubAuthDecision {
  * The one place that decides what a proxied request tells the child about
  * identity. Shared between the plain-HTTP path (Fastify catch-all route)
  * and the WS-upgrade path (raw `http.IncomingMessage`) so they can't drift.
- * It takes the session cookie off `headers` whatever it decides, so no path to
- * a box can forward one.
+ * It takes the session cookie and the browse key off `headers` whatever it
+ * decides, so no path to a box can forward one.
  */
 function takeHubAuth({
   headers,
@@ -230,17 +229,11 @@ function takeHubAuth({
   openAccess: boolean;
 }): HubAuthDecision {
   const cookieHeader = headers.cookie;
-  stripSessionCookie(headers);
+  stripHubCredentials(headers);
   // The hub advertises `x-bbx-hub-auth: off` to its children ONLY when the hub
   // was constructed with `openAccess: true` — i.e. hub-wide open mode. No CLI
   // path sets it (test seam only); Google configuration never decided this.
   if (openAccess) {
-    return {
-      authorized: true,
-      headersToSet: { [HUB_SECRET_HEADER]: hubSecret, [HUB_AUTH_OFF_HEADER]: "off" },
-    };
-  }
-  if (browseAuthed) {
     return {
       authorized: true,
       headersToSet: { [HUB_SECRET_HEADER]: hubSecret, [HUB_AUTH_OFF_HEADER]: "off" },
@@ -258,6 +251,11 @@ function takeHubAuth({
       authorized: true,
       headersToSet: { [HUB_SECRET_HEADER]: hubSecret, [HUB_EMAIL_HEADER]: identity.email, ...hubNameHeader({ email: identity.email, name: identity.name }) },
     };
+  }
+  // An agent's browser, after any person on the same request. The box decides
+  // who that is from its own setting. An unreadable account store still refuses.
+  if (browseAuthed && identity.source !== "unavailable") {
+    return { authorized: true, headersToSet: { [HUB_SECRET_HEADER]: hubSecret, [HUB_BROWSE_HEADER]: HUB_BROWSE_VERIFIED } };
   }
   // Not authenticated, or the store is unavailable — fail closed either way. The
   // hub must NOT inject an identity header when it can't verify the cookie's gen;
@@ -427,7 +425,8 @@ export async function createHubServer(options: HubServerOptions): Promise<http.S
     // so it neither wakes a box nor reveals whether the slug is configured.
     stripHubHeaders(request.raw.headers);
     stripForeignPasses(request.raw.headers, passBoxFor(boxSlug || null));
-    const decision = takeHubAuth({ headers: request.raw.headers, browseAuthed: verifyBrowseKey(request.headers), hubSecret: secretFor(boxSlug || null), openAccess });
+    // Completing a Google grant needs a person's session, so not the browse key.
+    const decision = takeHubAuth({ headers: request.raw.headers, browseAuthed: false, hubSecret: secretFor(boxSlug || null), openAccess });
     if (!decision.authorized) {
       return loginRedirect(request, reply);
     }
@@ -490,7 +489,7 @@ export async function createHubServer(options: HubServerOptions): Promise<http.S
       || (slug !== null && await hasBearerAuth(request, { slug, reqPath, boxRoot: boxRootBySlug.get(slug) }));
 
     stripHubHeaders(request.raw.headers);
-    const decision = takeHubAuth({ headers: request.raw.headers, browseAuthed: slug !== null && verifyBrowseKey(request.headers), hubSecret: secretFor(slug), openAccess });
+    const decision = takeHubAuth({ headers: request.raw.headers, browseAuthed: slug !== null && await browseKeyAuthed(boxRootBySlug.get(slug), request.headers), hubSecret: secretFor(slug), openAccess });
     if (!isMobilePairingRedeem && !perBoxAuthed && !decision.authorized) {
       if (isApiUrl(reqPath)) {
         return reply.status(401).send({ error: "Not authenticated" });
@@ -552,7 +551,7 @@ export async function createHubServer(options: HubServerOptions): Promise<http.S
     const machineAuthed = takeBrowserPass(req.headers, passBoxFor(slug)) || mobileAuthed;
 
     stripHubHeaders(req.headers);
-    const decision = takeHubAuth({ headers: req.headers, browseAuthed: slug !== null && verifyBrowseKey(req.headers), hubSecret: secretFor(slug), openAccess });
+    const decision = takeHubAuth({ headers: req.headers, browseAuthed: slug !== null && await browseKeyAuthed(boxRootBySlug.get(slug), req.headers), hubSecret: secretFor(slug), openAccess });
     if (!machineAuthed && !decision.authorized) {
       socket.write("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
       socket.destroy();

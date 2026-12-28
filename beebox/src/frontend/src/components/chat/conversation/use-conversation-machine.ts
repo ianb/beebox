@@ -6,6 +6,8 @@ import type { ChatEvent, ChatMachineInput } from "../../../machines/chat-types";
 import { useBusSubscription } from "../../../hooks/useBusSubscription";
 import { busEventData } from "../../../lib/bus-events";
 import { ConversationControllerPool, conversationKey, type SessionAssignment } from "./controller-pool/pool";
+import type { FetchStartUndelivered } from "./controller-pool/undelivered-start";
+import { trpcClient } from "../../../lib/trpc/client";
 import { registerReloadBlocker } from "../../../lib/reload-blockers";
 
 /**
@@ -33,6 +35,8 @@ export function conversationTargetFor(input: ChatMachineInput, clientConversatio
   };
 }
 
+const fetchStartUndelivered: FetchStartUndelivered = async (start) => (await trpcClient.chat.startUndelivered.mutate(start)).pending;
+
 export function useConversationMachine(opts: {
   boxSlug: string;
   input: ChatMachineInput;
@@ -44,7 +48,7 @@ export function useConversationMachine(opts: {
     () => opts.target ?? conversationTargetFor(opts.input, freshId),
     [opts.target, opts.input, freshId],
   );
-  const pool = useMemo(() => new ConversationControllerPool(opts.boxSlug, { storage: { getItem: (key) => sessionStorage.getItem(key), setItem: (key, value) => sessionStorage.setItem(key, value) } }), [opts.boxSlug]);
+  const pool = useMemo(() => new ConversationControllerPool(opts.boxSlug, { storage: { getItem: (key) => sessionStorage.getItem(key), setItem: (key, value) => sessionStorage.setItem(key, value) }, fetchStartUndelivered }), [opts.boxSlug]);
   const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
   const key = conversationKey(target);
   const controller = useMemo(() => pool.controller(target, opts.input), [pool, target, opts.input]);

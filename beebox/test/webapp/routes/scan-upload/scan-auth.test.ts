@@ -127,11 +127,11 @@ void test("The token name is what Track 2 records as scan-upload/<name> provenan
   const asMember = await server.inject({ method: "GET", url: "/api/scan/whoami", headers: hubHeaders("guest@example.com") });
   t.check(asMember.statusCode, 401);
 
-  // A hub's auth-off header, which a browse key earns, is not a scan credential either.
+  // Neither the hub's auth-off header nor its browse-key header is a scan credential.
   const asBrowseKey = await server.inject({
     method: "GET",
     url: "/api/scan/whoami",
-    headers: { "x-bbx-hub-secret": "scan-auth-test-hub-secret", "x-bbx-hub-auth": "off" },
+    headers: { "x-bbx-hub-secret": "scan-auth-test-hub-secret", "x-bbx-hub-auth": "off", "x-bbx-browse-key": "verified" },
   });
   t.check(asBrowseKey.statusCode, 401);
 });

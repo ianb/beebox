@@ -55,7 +55,6 @@ await mkdir(join(defaultBoxRoot, "_content"));
 const DIAG_KEY = "test-diag-key-for-router-test";
 process.env.BBX_DIAG_API_KEY = DIAG_KEY;
 const diagAuth = { headers: { authorization: `Bearer ${DIAG_KEY}` } };
-const BROWSE_KEY = "test-browse-key-for-router-test";
 
 /** The JSON the fake box and the hub's own routes answer with; every field a
  *  check below reads is optional because each route answers with its own subset. */
@@ -290,7 +289,7 @@ void test("Identity headers: client-supplied ones are stripped, the hub's own ar
     }
   });
   const router = await startRouter();
-  const { box, hub } = router;
+  const { hub } = router;
 
   // ## Identity headers: client-supplied ones are stripped, the hub's own are injected
   //
@@ -312,33 +311,6 @@ void test("Identity headers: client-supplied ones are stripped, the hub's own ar
 
   const webhook = await getJson(hub, { path: "/webhook/test1/incoming" });
   t.check(webhook.status, 404);
-
-  // ## The browse key reaches hub-mode children through the trusted auth contract
-  //
-  // The machine-wide dev browse key authenticates at the hub. It must continue as
-  // the hub's explicit `auth: off` decision when the child is hub-mode; treating it
-  // as per-box mobile auth would skip those headers and make the child reject the
-  // request.
-
-  process.env.BBX_BROWSE_API_KEY = BROWSE_KEY;
-  const browseHub = await startHub(staticEndpointProvider([{ slug: "test1", origin: box.origin }]), {
-    openAccess: false,
-  });
-  const browse = await getJson(browseHub, { path: "/test1/api/health",
-    headers: { cookie: `bbx_browse_key=${BROWSE_KEY}` },
-  });
-  t.check([browse.status, browse.body.headers], [
-    200,
-    {
-      xBbxAuthenticatedEmail: null,
-      xBbxHubSecret: "test-hub-secret-for-router-test",
-      xBbxHubAuth: "off",
-    },
-  ]);
-
-  await stopHub(browseHub);
-  delete process.env.BBX_BROWSE_API_KEY;
-
 });
 
 void test("WebSocket upgrades and a lazy provider cold-start HTTP requests only", async (t) => {

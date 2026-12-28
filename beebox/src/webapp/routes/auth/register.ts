@@ -9,7 +9,8 @@
  *   POST /auth/setup   — create the owner account from a live setup token
  *   GET  /auth/methods — advertise available login methods to the SPA
  *   GET  /auth/logout  — clear session cookie
- *   GET  /auth/me      — current user, or {open:true} in open mode, or 401
+ *   GET  /auth/me      — current user, or {open:true} in open mode, or 401;
+ *                        `?box=<slug>` lets the browse key answer as the owner
  *   POST /auth/account-status, /auth/invites, /auth/password-resets — owner-only
  *                        account administration (`account-admin.ts`)
  *
@@ -28,6 +29,8 @@ import {
   COOKIE_NAME,
 } from "../../auth.js";
 import { canAccessBox } from "../../box-access.js";
+import { browseKeyBoxes, resolveBoxIdentity } from "../../box-identity.js";
+import { requestHasBrowseKey } from "../../browse-key-request.js";
 import { readBasePrefix } from "../../base-prefix.js";
 import type { BoxSpec, GrantAccess } from "../../server-types.js";
 import { getLoginGoogleClientCreds } from "../../../google/auth.js";
@@ -166,7 +169,12 @@ async function registerPasswordRoutes(server: FastifyInstance, options: AuthRout
       .send(renderSetupPage({ prefix, token: request.query.token ?? null, error: parseSetupError(request.query.error) }));
   });
 
-  server.get("/auth/logout", async (_request, reply) => {
+  server.get("/auth/logout", async (request, reply) => {
+    // The browse key is not a login, so there is no session of its own to end.
+    // A person's session on the same request can still sign out.
+    if (request.cookies[COOKIE_NAME] === undefined && requestHasBrowseKey(request)) {
+      return reply.status(403).send({ error: "Agent browsing has no login session to sign out of." });
+    }
     return reply.clearCookie(COOKIE_NAME, { path: "/" }).redirect("/");
   });
 
@@ -206,9 +214,14 @@ async function registerPasswordRoutes(server: FastifyInstance, options: AuthRout
  * it), returns `{ "open": true }` so the SPA treats it as signed-out rather
  * than misreading it as an error. Otherwise (auth required, no session)
  * returns `401`.
+ *
+ * The browse key is the owner only in a box that says so, and this route has no
+ * box of its own, so the page names one: `?box=<slug>`. That answer carries
+ * `agentBrowsing: true`, no password and only that box; the routes that act on
+ * a login (`/auth/password`, `/auth/logout`, account administration) refuse it.
  */
 function registerAuthMe(server: FastifyInstance, options: AuthRoutesOptions): void {
-  server.get("/auth/me", async (request, reply) => {
+  server.get<{ Querystring: { box?: string } }>("/auth/me", async (request, reply) => {
     // Route through the shared resolver so the `gen` revocation check and the
     // distinct auth-store-unavailable outcome apply here too (Track D): a
     // password change or user removal must stop reporting the old session as
@@ -240,6 +253,13 @@ function registerAuthMe(server: FastifyInstance, options: AuthRoutesOptions): vo
     }
     if (request.server.openAccess) {
       return reply.type("application/json").send(JSON.stringify({ open: true }));
+    }
+    const [box] = await browseKeyBoxes(options.boxes.filter(({ slug }) => slug === request.query.box), request);
+    if (box !== undefined) {
+      const acting = await resolveBoxIdentity({ boxRoot: box.boxRoot, request, openAccess: false });
+      if (acting.source === "browse") {
+        return { email: acting.email, name: acting.name, isOwner: true, hasPassword: false, agentBrowsing: true, boxes: [box.slug] };
+      }
     }
     return reply.status(401).send({ error: "Not authenticated" });
   });

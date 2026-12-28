@@ -8,6 +8,10 @@
  * signed-out user isn't misread as signed-in; `useCurrentUser` exposes just the
  * signed-in user.
  *
+ * The request names the page's box, because an agent's browser is the owner
+ * only in a box that allows it. That answer has `agentBrowsing: true`: the
+ * owner's identity with no login session behind it.
+ *
  * It runs as a react-query query so the several call sites (`AppNav`,
  * `InteractiveChat`, …) share one request per page load instead of each
  * firing its own `fetch` on mount.
@@ -15,6 +19,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { withBase } from "../api";
+import { currentBoxSlug } from "../api-core";
 
 export interface CurrentUser {
   email: string;
@@ -22,6 +27,8 @@ export interface CurrentUser {
   picture?: string;
   isOwner: boolean;
   hasPassword: boolean;
+  /** An agent's browser acting as the owner: there is no session to sign out of and no password to change. */
+  agentBrowsing: boolean;
 }
 
 interface AuthMeResponse {
@@ -30,6 +37,7 @@ interface AuthMeResponse {
   picture?: string;
   isOwner?: boolean;
   hasPassword?: boolean;
+  agentBrowsing?: boolean;
   open?: boolean;
 }
 
@@ -39,10 +47,10 @@ interface AuthMeResponse {
  * also resolves to null — the app's signed-out rendering is the right
  * degradation, and rejecting would only make every consumer handle it.
  */
-async function fetchCurrentUser(): Promise<CurrentUser | null> {
+async function fetchCurrentUser(boxSlug: string): Promise<CurrentUser | null> {
   let data: AuthMeResponse | null;
   try {
-    const resp = await fetch(withBase("/auth/me"));
+    const resp = await fetch(withBase(`/auth/me?${new URLSearchParams({ box: boxSlug }).toString()}`));
     if (!resp.ok) return null;
     data = await resp.json();
   } catch (e) {
@@ -58,6 +66,7 @@ async function fetchCurrentUser(): Promise<CurrentUser | null> {
     picture: data.picture,
     isOwner: data.isOwner ?? false,
     hasPassword: data.hasPassword ?? false,
+    agentBrowsing: data.agentBrowsing ?? false,
   };
 }
 
@@ -69,5 +78,6 @@ export function useCurrentUser(): CurrentUser | null {
 
 /** Full query state for account settings that must distinguish loading from signed out. */
 export function useCurrentUserQuery() {
-  return useQuery({ queryKey: ["auth", "me"], queryFn: fetchCurrentUser });
+  const boxSlug = currentBoxSlug();
+  return useQuery({ queryKey: ["auth", "me", boxSlug], queryFn: () => fetchCurrentUser(boxSlug) });
 }

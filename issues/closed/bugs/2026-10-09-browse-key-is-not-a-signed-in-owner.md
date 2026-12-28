@@ -1,11 +1,14 @@
 ---
 title: "The browse key is not a signed-in owner at /auth/me, so Settings and Admin panels behave as signed out"
-workstream: unattached
+workstream: bug-burn-down
 area: beebox
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-journey-walks-oct — F-newcomer journey walks, 2026-10-09
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-27):** Boxholder's decision, 2026-12-27: owner on boxes that allow it. The browse key is now the signed-in owner on a box that sets `agentBrowsing: "owner"`, and opens nothing on any other box. The hub tells the box that the key was used. Password change, sign-out and account administration stay refused. On a box that uses the machine's real key store (`main`), Secrets, publishing, backups and device pairing stay refused too.
 
 On a box with `agentBrowsing: "owner"`, a browse-key session is treated as the owner by box routes, but `GET /auth/me` answers 401. In the F-newcomer walk (session `aa-f2`, `GET /journey-walks-oct/auth/me` gave 401):
 
@@ -25,14 +28,14 @@ The secret store in the walk was isolated, so the shared-store guard (`server-bo
 
 `/auth/me` is the session-cookie truth, and `auth.ts` states that the browse key is still a machine credential. Making `/auth/me` answer for it widens what the SPA believes about the browse key (password change, sign out). Options: answer `/auth/me` with `resolveBoxIdentity` and a flag such as `source: "browse"` that the SPA reads; or leave it and accept that agent walks cannot exercise these panels. This is the same defect as the 2026-10-08 F walk's harness note; the 2026-10-08 report left it unverified.
 
-Related: [browse cannot authenticate dev pages](../closed/bugs/2026-07-31-browse-cannot-authenticate-dev-pages.md) (closed; the earlier browse-auth work).
+Related: [browse cannot authenticate dev pages](2026-07-31-browse-cannot-authenticate-dev-pages.md) (closed; the earlier browse-auth work).
 
-Report: [F](../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-09.md) (rows 42, 55, 81; harness note H3).
+Report: [F](../../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-09.md) (rows 42, 55, 81; harness note H3).
 
 ## Re-encounter 2026-10-22 (journey walks)
 
-- [F-newcomer](../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-22.md) (row 34, H5): `/auth/me` returns 401 from the browse key on a box with `agentBrowsing: "owner"`.
-- [H-handover](../../beebox/test/user-stories/journeys/H-handover/reports/2026-10-22.md) (rows 32, 53; H5), a journey about a second person using someone else's box. The browse key is not a signed-in user, so `injectUserAttr` (`beebox/src/webapp/routes/chat/helpers.ts:261-266`) adds no `user` attribute and the agent cannot know who typed. It wrote "If Priya already knows" to Priya until she said who she was. The walk therefore cannot test whether updates record who acted. A journey that needs a second identity needs browse to sign in as a second local user.
+- [F-newcomer](../../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-22.md) (row 34, H5): `/auth/me` returns 401 from the browse key on a box with `agentBrowsing: "owner"`.
+- [H-handover](../../../beebox/test/user-stories/journeys/H-handover/reports/2026-10-22.md) (rows 32, 53; H5), a journey about a second person using someone else's box. The browse key is not a signed-in user, so `injectUserAttr` (`beebox/src/webapp/routes/chat/helpers.ts:261-266`) adds no `user` attribute and the agent cannot know who typed. It wrote "If Priya already knows" to Priya until she said who she was. The walk therefore cannot test whether updates record who acted. A journey that needs a second identity needs browse to sign in as a second local user.
 
 ## Re-encounter 2026-10-26 (encrypted backup Admin)
 

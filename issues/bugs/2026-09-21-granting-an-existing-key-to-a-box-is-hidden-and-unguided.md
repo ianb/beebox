@@ -145,3 +145,12 @@ Left:
 - See it work once on the server. The change from root to the box's account was only simulated.
 - `bbx engine secrets set`, `rm` and `copy-grants` do not update the boxes' copies, so a
   changed key reaches a box only when it is granted again.
+
+## Changed 2026-12-27
+
+`bbx engine secrets set`, `rm` and `copy-grants` run as root now also update the copy of
+each box they reach. Without root they change nothing when a box's copy must follow, and
+print the root command. A change to one key no longer replaces a value or access level that
+the box saved on its own Admin page for another key.
+
+Left: see it work once on the server. The change of account was only simulated.

@@ -115,6 +115,15 @@ The readable rendering lives **inline in the .webpage.card body**, after the
 frontmatter — plain markdown, like a \`doc\` card. Don't store it in a separate
 \`attach/readable.md\` file; the card *is* the page.
 
+## A card that holds only a link
+
+A page shared from the phone is saved as its address: the card has a
+\`share-id\`, no \`capture\`, and a body that is one link. Leave it so until you
+need what the page says. Then run \`bbx webpage save --update <card>\` and read
+the result: a sign-in page, a consent page or an error is not the page. For
+those use the box browser (the \`browser\` skill), then \`bbx webpage save
+--browser --update <card>\`. Never describe the page from its title or address.
+
 ## Commentary
 
 The boxholder's remarks about the page are **not** in this card. They live in a
@@ -127,7 +136,7 @@ page — the containing document is the default target.
 
 The Clerk browser extension's "Comment on this page" captures a web page as a
 \`*.webpage.card\`, with the user's remarks in a commentary card in its attach
-scope. "Save page" produces the same \`*.webpage.card\` without the commentary. It lands in the chosen \`[commentary]\` destination landmark dir, or \`_content/inbox/\` by default.
+scope. A page shared from the phone arrives as only a link (above). "Save page" produces the same \`*.webpage.card\` without the commentary. It lands in the chosen \`[commentary]\` destination landmark dir, or \`_content/inbox/\` by default.
 
 ## Layout on disk
 

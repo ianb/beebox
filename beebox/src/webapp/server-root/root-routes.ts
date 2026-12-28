@@ -26,7 +26,7 @@ import { loginRedirect } from "../base-prefix.js";
 import type { BoxSpec } from "../server-types.js";
 import { buildCspPolicy } from "../../lib/csp.js";
 import { verifyMobileRequest } from "../../core/mobile/request-auth.js";
-import { verifyBrowseKey } from "../../core/browse-key.js";
+import { browseKeyBoxes } from "../box-identity.js";
 import type { CardSymbolData } from "../../shared/card-symbol.js";
 import { startupPhases } from "../../lib/startup-timing.js";
 import { serverSecret } from "../../lib/server-secrets.js";
@@ -279,13 +279,6 @@ export function registerRootInfoRoutes(server: FastifyInstance, boxes: BoxSpec[]
   // Root-level box list endpoint (filtered by user access when auth required)
   server.get("/api/boxes", async (request, reply) => {
     if (!request.server.openAccess) {
-      // The browse key already passes the box-scoped auth gate for every box
-      // on this server (server-box-scope.ts), so listing them here grants
-      // nothing new — without this branch the SPA's box resolution sees an
-      // empty list and renders "Box not found" for a browse-key session.
-      if (verifyBrowseKey(request.headers)) {
-        return { boxes: await describeBoxes(boxes) };
-      }
       // A box's own browser sees that box only (core/browser/pass.ts), ahead of
       // any session it also holds, as at the hub.
       const passBoxes = boxes.filter((box) => requestHasBrowserPass(box.boxRoot, request.headers));
@@ -307,7 +300,10 @@ export function registerRootInfoRoutes(server: FastifyInstance, boxes: BoxSpec[]
         return { boxes: await describeBoxes(boxes) };
       }
       if (!identity.email) {
-        return { boxes: [], authRequired: true };
+        // The browse key lists the boxes it acts as the owner in. Without this
+        // the SPA finds no box for the URL and renders "Box not found".
+        const browseBoxes = await browseKeyBoxes(boxes, request);
+        return browseBoxes.length > 0 ? { boxes: await describeBoxes(browseBoxes) } : { boxes: [], authRequired: true };
       }
       return { boxes: await listAccessibleBoxes(boxes, identity.email) };
     }
@@ -362,15 +358,11 @@ export function registerSpaFallback(
     // there is no share feature in the tree, and an unused hole in the wall is
     // exactly the exception that outlives its rationale (always-on-auth plan).
     if ((!request.server.openAccess || isHubMode()) && url !== "/" && !url.startsWith("/auth/")) {
-      // Browse-key sessions pass the box-scoped auth gate; a page navigation
-      // that falls through to here must not bounce them to login.
-      if (verifyBrowseKey(request.headers)) {
-        return reply.type("text/html").send(await spaDocument(url));
-      }
       // The box's own browser, with its pass for the box this URL names
       // (core/browser/pass.ts): the page's API calls then act as the agent.
-      const passBox = boxForUrl(request.url, opts.boxes);
-      if (passBox !== undefined && requestHasBrowserPass(passBox.boxRoot, request.headers)) {
+      // Likewise a browse key, for a box that lets it act as the owner.
+      const urlBox = boxForUrl(request.url, opts.boxes);
+      if (urlBox !== undefined && (requestHasBrowserPass(urlBox.boxRoot, request.headers) || (await browseKeyBoxes([urlBox], request)).length > 0)) {
         return reply.type("text/html").send(await spaDocument(url));
       }
       const identity = resolveRequestIdentity(request, { openAccess: request.server.openAccess });

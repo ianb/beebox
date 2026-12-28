@@ -36,9 +36,9 @@ function fakeUtils(options: {
   bootstraps?: object[];
   /** What `chat.adoptUndelivered` moves out of a missing chat; nothing by default. */
   lost?: object[];
-}): { utils: ResolveParams["utils"]; bootstrapCalls: () => number; adoptions: Array<{ from: string; to: string }> } {
+}): { utils: ResolveParams["utils"]; bootstrapCalls: () => number; adoptions: Array<{ from: string; to: string | null }> } {
   let bootstrapCalls = 0;
-  const adoptions: Array<{ from: string; to: string }> = [];
+  const adoptions: Array<{ from: string; to: string | null }> = [];
   return {
     // A test double built on a null prototype: it implements only the router
     // procedures exercised below (the pattern clerk.send.test.ts uses).
@@ -49,7 +49,7 @@ function fakeUtils(options: {
         bootstrap: { fetch: async () => options.bootstraps?.[bootstrapCalls++] },
         directoryFor: { setData: () => {} },
       },
-      client: { chat: { adoptUndelivered: { mutate: async (input: { from: string; to: string }) => {
+      client: { chat: { adoptUndelivered: { mutate: async (input: { from: string; to: string | null }) => {
         adoptions.push(input);
         return { pending: options.lost ?? [] };
       } } } },
@@ -229,8 +229,8 @@ void test("An id named in the URL that this box has no transcript for is replace
 // `issues/closed/bugs/2026-11-13-accepted-first-message-invisible-after-restart.md`.
 // The box moves it to the new chat's id, and that chat mounts with it already
 // loaded. This also holds for bare `/chat`, where the box's default names the
-// missing chat. A chat being deleted has nothing to recover, and a `start`
-// replacement (a Codex box) has no id to move a message to.
+// missing chat. A chat being deleted has nothing to recover. A `start`
+// replacement (a Codex box) has no id yet, so the message moves to no session.
 void test("a missing chat's undelivered message is loaded into the chat that replaces it", async (t) => {
   t.capture(console, "warn");
   const lost: PendingSessionEntry[] = [{ uuid: "accepted-1", type: "user", timestamp: "2026-10-27T09:00:00.000Z",
@@ -253,7 +253,8 @@ void test("a missing chat's undelivered message is loaded into the chat that rep
     byDefault: { target: "session", adoptions: [{ from: "gone", to: "replacement" }],
       initial: { status: "loaded", entries: [], total: 0, sessionId: "replacement", running: false, busy: false, pending: lost } },
     deleting: { target: "session", adoptions: [], initial: null },
-    codexBox: { target: "start", adoptions: [], initial: null },
+    codexBox: { target: "start", adoptions: [{ from: "gone", to: null }],
+      initial: { status: "loaded", entries: [], total: 0, sessionId: null, running: false, busy: false, pending: lost } },
   });
 });
 
