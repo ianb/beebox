@@ -23,3 +23,14 @@ Evidence (coding-feedback entries):
 - `code-accounting-survey/20261224T051431Z-landed.md` (asks for the flag)
 - An earlier run's watch list, 2026-12-22: a finisher read deploy log files by
   hand to learn a deploy result.
+
+## 2026-12-28 re-encounter
+
+Two more workstreams wrote their own wait after a landing. Two entries ask for a
+command that blocks until the deploy ends and exits with its result:
+`bug-burn-down/20261228T002803Z-landed.md` (a search of the log for success or
+error words matched nothing until the run ended) and
+`bug-burn-down/20261228T010749Z-landed.md` (a `read -t` loop failed with
+`/dev/fd` permission errors and spun until its time limit). The finisher in
+`wake-word-frontend/20261227T033243Z-landed.md` also ran an `until grep` loop on `.last-deploy.log` that
+moved to the background after 180 s.

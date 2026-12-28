@@ -31,3 +31,9 @@ packages that are not there, not about a change in this repository.
 Decide which dapple checks apply to the copy. Either upstream makes these tests
 skip when `site/` and `gallery/` are absent and declares what they need, or the
 finish sheet stops naming dapple's own checks and leaves them to upstream.
+
+## Other sightings
+
+An earlier run's watch list, 2026-12-22, had the same failure, and
+`bug-burn-down/20261227T035105Z-landed.md` spent a comparison against main to
+classify it.
