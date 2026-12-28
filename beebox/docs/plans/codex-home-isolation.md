@@ -1,6 +1,6 @@
 ---
 title: "A separate Codex home for Bee Box on a developer's machine"
-status: active
+status: partial
 workstream: codex-home-isolation
 issues: []
 ---
@@ -13,6 +13,15 @@ plan gives Bee Box its own Codex home on a machine where that folder exists.
 
 **Issues addressed:** none. Searched `issues/` for `codex`, `CODEX_HOME`,
 `.codex/sessions`, `remote control`, `codex home`.
+
+## Where it stands
+
+The code and docs are in place: [`src/lib/codex-home.ts`](../../src/lib/codex-home.ts)
+chooses the home, and [configuration.md](../server/configuration.md#a-separate-codex-home-on-a-developers-machine)
+describes the setup. A chat turn on this worktree's test box wrote its thread in the
+new home. A batch agent run there is not recorded. Still to do at landing
+([Rollout shape](#rollout-shape), steps 3 to 5): the import of existing chats, the
+switch-over of the local box servers and scheduler, and the boxholder's phone check.
 
 ## Design
 
