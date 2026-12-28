@@ -72,9 +72,11 @@ export const actionsRouter = router({
 
       const result = await answerWithAdmission({ ctx: cmdCtx, args: {
         question: input.questionPath, answer: input.answer, selectedId: input.selectedId, via: "web",
-      }, onAnswered: () => { ctx.eventBus.emit("question-answered", {
-        path: input.questionPath, answer: input.answer, selectedId: input.selectedId, timestamp: new Date().toISOString(),
-      }); } }).catch((error: unknown) => {
+      }, onRecorded: ({ data }) => {
+        const timestamp = new Date().toISOString();
+        if (data?.dismissedNote !== undefined) ctx.eventBus.emit("question-dismissed", { path: input.questionPath, timestamp });
+        else ctx.eventBus.emit("question-answered", { path: input.questionPath, answer: input.answer, selectedId: input.selectedId, timestamp });
+      } }).catch((error: unknown) => {
         if (error instanceof BoxMaintenanceError) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: error.message });
         throw error;
       });
@@ -82,7 +84,8 @@ export const actionsRouter = router({
         throw new TRPCError({ code: "BAD_REQUEST", message: result.error ?? "Failed to answer" });
       }
 
-      return { success: true, message: "Question answered", path: input.questionPath };
+      const message = result.data?.dismissedNote === undefined ? "Question answered" : "Question dismissed with a note";
+      return { success: true, message, path: input.questionPath };
     }),
 
   dismiss: publicProcedure

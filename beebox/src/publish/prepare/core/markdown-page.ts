@@ -153,6 +153,17 @@ function omitRedacted(node: RenderableTreeNode): RenderableTreeNode {
 }
 
 /**
+ * The page without its footnote list, when nothing visible refers to one. In
+ * any other page a hidden footnote is an empty item, so the numbers and links
+ * of the others hold.
+ */
+function withoutUnusedFootnotes(tree: RenderableTreeNode, ast: Node): RenderableTreeNode {
+  if (!Tag.isTag(tree) || [...visibleNodes(ast)].some((node) => node.tag === "footnote-ref")) return tree;
+  const isList = (child: RenderableTreeNode): boolean => Tag.isTag(child) && child.name === "section" && child.attributes["class"] === "footnotes";
+  return new Tag(tree.name, tree.attributes, tree.children.filter((child) => !isList(child)));
+}
+
+/**
  * Render a Markdown/Markdoc source to one complete HTML page: the box's Markdoc
  * config, inline CSS, no JavaScript, and `redacted` content omitted.
  * `rewriteTree` adjusts the transformed Markdoc tree before HTML output;
@@ -169,7 +180,7 @@ export function renderMarkdownPage(
   const ast = parser.parse(source);
   const formulas: Formula[] = [];
   const transformed = transform(ast, docRenderConfig(formulas));
-  const tree = Array.isArray(transformed) ? transformed.map(omitRedacted) : omitRedacted(transformed);
+  const tree = Array.isArray(transformed) ? transformed.map(omitRedacted) : withoutUnusedFootnotes(omitRedacted(transformed), ast);
   const body = renderers.html(options.rewriteTree === undefined ? tree : options.rewriteTree(tree));
   // Formulas go in after link rewriting, so it never sees MathML.
   const rewritten = placeFormulas(options.rewriteHtml === undefined ? body : options.rewriteHtml(body), formulas);

@@ -33,7 +33,7 @@ import { startRelay, type Relay } from "./relay.js";
 import { pidsNaming, processTable, signalPids } from "./processes.js";
 import { settleReader } from "./reader-settle.js";
 
-export { pidsNaming, processTable } from "./processes.js";
+export { pidsNaming, processTable, stopLeftBrowsers } from "./processes.js";
 
 /** The deploy's sandbox check (`../host/sandbox-check.ts`) runs the same binary. */
 export { agentBrowserBinary } from "./agent-browser.js";

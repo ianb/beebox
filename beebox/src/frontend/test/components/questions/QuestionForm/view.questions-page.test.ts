@@ -74,6 +74,17 @@ void test("A pending question offers Later, which puts it away", async (t) => {
   await view.unmount();
 });
 
+// ## An earlier reply that was neither yes nor no shows above the buttons
+//
+// The question is still answerable, so the person sees what they said and can
+// still choose Yes or No.
+void test("An earlier reply that was neither yes nor no shows above the buttons", async (t) => {
+  const { view } = await render({ question: question({ state: "dismissed", inputType: "confirm", dismissedNote: "Ask me after the move" }), onAnswered: () => {} });
+  t.check([...view.container.querySelectorAll("p")].map((p) => p.textContent), ["Earlier reply: “Ask me after the move”"]);
+  t.check(controls(view), { buttons: ["Yes", "No"], textBoxes: 1 });
+  await view.unmount();
+});
+
 // ## A dismissed row offers "Answer in chat" and no Later
 //
 // A dismissed question stays answerable (docs/questions.md, Lifecycle), so the

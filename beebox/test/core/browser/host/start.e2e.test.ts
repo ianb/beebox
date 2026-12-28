@@ -152,7 +152,10 @@ void test("A real browser host starts, serves the dashboard through the relay, a
   // A stale dev bundle is rebuilt on first run; do that outside the host's 20 s start window.
   await execFileAsync(path.join(PACKAGE_ROOT, "bin", "bbx"), ["--version"]);
   const box = { boxRoot, stateDir };
-  const warnings = consoleLines(t, "warn");
+  const allWarnings = consoleLines(t, "warn");
+  // On a loaded machine a host can miss its 5 s to stop; it is then killed with a line that says so.
+  const isLateStop = (line: string): boolean => line.includes("did not stop within");
+  const warnings = (): string[] => allWarnings().filter((line) => !isLateStop(line));
 
   // First run: open a page, log in, stop gracefully.
   const first = await ensureBrowserHost(box);
@@ -236,6 +239,12 @@ void test("A real browser host starts, serves the dashboard through the relay, a
   t.check(warnings(), [`Box browser host ${String(third.pid)} for ${boxRoot}: the dashboard does not answer; starting a new host.`]);
   // The old host was stopped; a new dashboard serves the relay.
   t.check({ oldHost: alive(third.pid), oldDashboard: alive(thirdPids.dashboard), newDashboard: alive(fourthPids.dashboard) }, { oldHost: false, oldDashboard: false, newDashboard: true });
+
+  // A host that cannot stop in its 5 s (here it is frozen; a loaded machine is enough) is killed, and so are its browsers.
+  process.kill(fourth.pid, "SIGSTOP");
+  await stopBrowserHosts();
+  t.check(await eventually(() => survivors(fourthPids).length === 0 && "gone", { label: "the killed host's browsers exit", timeoutMs: 10_000 }), "gone");
+  t.check(allWarnings(), [`Box browser host ${String(fourth.pid)} did not stop within 5000 ms; killing it.`]);
 });
 
 // An engine that exits while its host is still starting (a dev reload) left the

@@ -1195,6 +1195,13 @@ rsync -az "$REMOTE_SCRIPT" "$SSH_TARGET:$STAGE_DIR/.activate-deploy.sh"
 rm -f "$REMOTE_SCRIPT"
 # The release helper, root-owned, from the build checkout: never from a tree
 # the hub user owns (see the root helpers above).
+# The activation installs packages, and Ubuntu's automatic upgrade can hold apt's
+# lock. Wait here, while the boxes are open: they refuse writes until the
+# activation has ended, its installs included. This script's own copy: an older
+# ref being deployed again may not have the helper.
+step "Checking for a running system upgrade..."
+ssh "$SSH_TARGET" bash -s < "$SCRIPT_DIR/server-bin/bbx-apt-wait"
+
 step "Installing the release helper..."
 # shellcheck disable=SC2029 # RELEASES_LIB expands locally, by design
 ssh "$SSH_TARGET" "mkdir -p $RELEASES_LIB"

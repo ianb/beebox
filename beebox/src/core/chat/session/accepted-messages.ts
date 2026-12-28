@@ -202,10 +202,12 @@ export function readAcceptedMessages(
     if (message === "") continue;
     if (messageId !== undefined && marks.discarded.has(messageId)) continue;
     const undelivered = messageId !== undefined && marks.undelivered.has(messageId);
-    // A send accepted before the engine assigned an id records no session; its
-    // drop marker records the id assigned since, which the reload asks with.
+    // The marker's session wins: a send accepted before the engine assigned an
+    // id records no session and its marker has the id assigned since, and a
+    // message moved to a replacement chat is marked with that chat
+    // (`adoptUndelivered`).
     const markedSessionId = messageId === undefined ? undefined : marks.undelivered.get(messageId);
-    if (!matchesSession(eventSessionId ?? markedSessionId ?? null, sessionId)) continue;
+    if (!matchesSession(markedSessionId ?? eventSessionId, sessionId)) continue;
     const rowEmail = rowUser?.email ?? null;
     if (eventSessionId === null && !matchesUser(rowEmail, viewerEmail)) continue;
     const at = Date.parse(timestamp);

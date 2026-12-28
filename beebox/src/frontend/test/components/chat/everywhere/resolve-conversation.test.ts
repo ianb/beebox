@@ -11,6 +11,7 @@ import { resolveConversation } from "../../../../src/components/chat/everywhere/
 import { ReservationReceipts } from "../../../../src/components/chat/everywhere/reservation-receipts.js";
 import { ReservationRecoveryUnsupportedError } from "../../../../src/components/chat/everywhere/reservation-recovery.js";
 import { QueryClient } from "@tanstack/react-query";
+import type { PendingSessionEntry } from "../../../../src/api.js";
 
 type ResolveParams = Parameters<typeof resolveConversation>[0];
 class MemoryStorage {
@@ -33,8 +34,11 @@ function fakeUtils(options: {
   boxEngine?: "claude" | "codex";
   features?: Record<string, string>;
   bootstraps?: object[];
-}): { utils: ResolveParams["utils"]; bootstrapCalls: () => number } {
+  /** What `chat.adoptUndelivered` moves out of a missing chat; nothing by default. */
+  lost?: object[];
+}): { utils: ResolveParams["utils"]; bootstrapCalls: () => number; adoptions: Array<{ from: string; to: string }> } {
   let bootstrapCalls = 0;
+  const adoptions: Array<{ from: string; to: string }> = [];
   return {
     // A test double built on a null prototype: it implements only the router
     // procedures exercised below (the pattern clerk.send.test.ts uses).
@@ -45,8 +49,13 @@ function fakeUtils(options: {
         bootstrap: { fetch: async () => options.bootstraps?.[bootstrapCalls++] },
         directoryFor: { setData: () => {} },
       },
+      client: { chat: { adoptUndelivered: { mutate: async (input: { from: string; to: string }) => {
+        adoptions.push(input);
+        return { pending: options.lost ?? [] };
+      } } } },
     }),
     bootstrapCalls: () => bootstrapCalls,
+    adoptions,
   };
 }
 function cachedBootstrapUtils(options: {
@@ -213,6 +222,39 @@ void test("An id named in the URL that this box has no transcript for is replace
     warnings: 3,
   },
   );
+});
+
+// ## A message lost with the missing chat loads into its replacement
+//
+// `issues/closed/bugs/2026-11-13-accepted-first-message-invisible-after-restart.md`.
+// The box moves it to the new chat's id, and that chat mounts with it already
+// loaded. This also holds for bare `/chat`, where the box's default names the
+// missing chat. A chat being deleted has nothing to recover, and a `start`
+// replacement (a Codex box) has no id to move a message to.
+void test("a missing chat's undelivered message is loaded into the chat that replaces it", async (t) => {
+  t.capture(console, "warn");
+  const lost: PendingSessionEntry[] = [{ uuid: "accepted-1", type: "user", timestamp: "2026-10-27T09:00:00.000Z",
+    content: [{ type: "text", text: "<typed>add oat milk</typed>" }], messageId: "m-oat", undelivered: true, reconcileKnownUuids: [] }];
+  async function load(options: Parameters<typeof fakeUtils>[0], request: ResolveParams["request"]) {
+    const fake = fakeUtils({ ...options, lost });
+    const { selection, initial } = await resolveConversation({ utils: fake.utils, request,
+      reserve: async () => ({ kind: "reserved", sessionId: "replacement" }), receipts: new ReservationReceipts(new MemoryStorage(), "paper-cards/test1") });
+    return { target: selection.kind === "ready" ? selection.target.kind : null, initial: initial ?? null, adoptions: fake.adoptions };
+  }
+  const named = { kind: "session" as const, sessionId: "gone" };
+  t.check({
+    named: await load({ bootstraps: [unavailable("gone")] }, named),
+    byDefault: await load({ bootstraps: [unavailable("gone")] }, { kind: "default" }),
+    deleting: await load({ bootstraps: [{ ...unavailable("gone"), reason: "deletion-in-progress" }] }, named),
+    codexBox: await load({ boxEngine: "codex", bootstraps: [unavailable("gone")] }, named),
+  }, {
+    named: { target: "session", adoptions: [{ from: "gone", to: "replacement" }],
+      initial: { status: "loaded", entries: [], total: 0, sessionId: "replacement", running: false, busy: false, pending: lost } },
+    byDefault: { target: "session", adoptions: [{ from: "gone", to: "replacement" }],
+      initial: { status: "loaded", entries: [], total: 0, sessionId: "replacement", running: false, busy: false, pending: lost } },
+    deleting: { target: "session", adoptions: [], initial: null },
+    codexBox: { target: "start", adoptions: [], initial: null },
+  });
 });
 
 // A matching receipt never makes `taken` mean success. Bootstrap is retried for

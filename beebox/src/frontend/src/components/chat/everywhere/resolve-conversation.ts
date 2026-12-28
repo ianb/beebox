@@ -81,11 +81,22 @@ async function fresh(params: { utils: Utils; reserve: Reserve; receipts: Reserva
  * A load always lands on a usable chat: a session this box cannot open (never
  * created, expired, ran elsewhere, being deleted) is replaced by a new one in
  * the same place. The conversation menu is how the person picks another.
+ *
+ * `missing` is the session with no transcript, named by the request or by the
+ * box's default. A message the box accepted there just before a restart moves
+ * to the new chat, which shows it as not delivered. A replacement that is still
+ * a `start` target has no session to hold it.
  */
-function replaceMissing(input: { params: Parameters<typeof resolveConversation>[0]; contextDir: string;
-  session: string | undefined; reason: string }): Promise<ResolvedConversation> {
+async function replaceMissing(input: { params: Parameters<typeof resolveConversation>[0]; contextDir: string;
+  session: string | undefined; reason: string; missing?: string }): Promise<ResolvedConversation> {
   if (input.session !== undefined) console.warn(`Conversation ${input.session} could not be opened (${input.reason}); starting a new one`);
-  return fresh({ ...input.params, contextDir: input.contextDir });
+  const replacement = await fresh({ ...input.params, contextDir: input.contextDir });
+  const { selection } = replacement;
+  if (input.missing === undefined || selection.kind !== "ready" || selection.target.kind !== "session") return replacement;
+  const { sessionId } = selection.target;
+  const { pending } = await input.params.utils.client.chat.adoptUndelivered.mutate({ from: input.missing, to: sessionId });
+  if (pending.length === 0) return replacement;
+  return { ...replacement, initial: { status: "loaded", entries: [], total: 0, sessionId, running: false, busy: false, pending } };
 }
 function retireUsedReceipt(data: Extract<Bootstrap, { kind: "resumable" }>, receipts: ReservationReceipts | null): void {
   if (data.history.total === 0) return;
@@ -140,7 +151,10 @@ export async function resolveConversation(params: { utils: Utils; reserve: Reser
     if (receipt !== null) data = await bootstrap();
   }
   if (data.kind === "empty") return replaceMissing({ params, contextDir, session, reason: "no transcript" });
-  if (data.kind === "unavailable") return replaceMissing({ params, contextDir, session, reason: data.reason });
+  if (data.kind === "unavailable") {
+    return replaceMissing({ params, contextDir, session, reason: data.reason,
+      ...(data.reason === "missing-local-transcript" ? { missing: data.sessionId } : {}) });
+  }
   retireUsedReceipt(data, params.receipts);
   // Bootstrap answers the session's directory too, read after any reservation
   // recovery above. Seeding the `chat.directoryFor` cache saves the chat's own

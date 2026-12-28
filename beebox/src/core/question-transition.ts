@@ -20,6 +20,8 @@
 
 import * as path from "node:path";
 import * as fs from "node:fs/promises";
+import { renderFrontmatterBlock, splitCardContent } from "../exports/cards.js";
+import { getBoxTimeISO } from "../lib/time.js";
 import { stageAndCommitPaths, unstageFiles } from "../lib/git/core/operations.js";
 import { toRelativePath, isCardFile } from "../lib/paths/core.js";
 import { withCardLock } from "../lib/card-lock.js";
@@ -113,6 +115,26 @@ export function resolveContainedQuestionPath(
     return { ok: false, error: `Question path escapes the box: ${question}` };
   }
   return { ok: true, fullPath, relativePath };
+}
+
+/**
+ * The writes and commit that put a question away. `note` is the person's reply
+ * to a yes/no question that was neither (`commands/answer.ts`), kept as
+ * `dismissed-note`; it replaces an earlier note, which stays in git. There is no
+ * follow-up job either way: the daily question review brings the card back, and
+ * its agent reads the note.
+ */
+export function dismissPlan({ boxRoot, fullPath, fields, content, note }: {
+  boxRoot: string; fullPath: string; fields: QuestionFields; content: string; note?: string;
+}): TransitionPlan {
+  fields["dismissed-at"] = getBoxTimeISO(boxRoot);
+  if (note !== undefined) fields["dismissed-note"] = note;
+  // A card carries one lifecycle timestamp; a reply can reach an expired question.
+  delete fields["expired-at"];
+  return {
+    writes: [{ absPath: fullPath, content: renderFrontmatterBlock(fields, splitCardContent(content).body) }],
+    commit: { message: `Dismiss question${note === undefined ? "" : " with a note"}: ${path.basename(fullPath, ".card")}` },
+  };
 }
 
 function questionLockPath(boxRoot: string, fullPath: string): string {

@@ -21,7 +21,7 @@ A question card is something the box asked the person. Here they have not answer
 
 ## First, read
 
-- The card: \`prompt\`, \`memo\`, \`input\` (options), \`directive\`, \`learning\`, \`context\` (read each card it links).
+- The card: \`prompt\`, \`memo\`, \`input\` (options), \`directive\`, \`learning\`, \`context\` (read each card it links), and \`dismissed-note\`: what the person said when they replied without answering. Your decision or the new wording must take it into account.
 - Its history: \`git log --follow -p <path>\`. How often was it put away (\`dismissed-at\` set again and again)? Was it asked again before, and how?
 - What the box already knows that bears on it: the briefing, the guides, similar answered questions in \`_bookkeeping/questions/\`.
 

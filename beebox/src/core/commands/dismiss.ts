@@ -7,8 +7,6 @@
  * boxholder's prerogative; see the answer command's allowed states).
  */
 
-import * as path from "node:path";
-import { renderFrontmatterBlock, splitCardContent } from "../../exports/cards.js";
 import { z } from "zod";
 import {
   parseCommandArgs,
@@ -16,8 +14,7 @@ import {
   type CommandDefinition,
   type CommandResult,
 } from "../command-types.js";
-import { getBoxTimeISO } from "../../lib/time.js";
-import { withQuestionTransition, resolveContainedQuestionPath } from "../question-transition.js";
+import { withQuestionTransition, resolveContainedQuestionPath, dismissPlan } from "../question-transition.js";
 
 const DismissArgsSchema = z.object({
   question: z.string().optional(),
@@ -48,20 +45,7 @@ async function executeDismiss(
     allowedStates: ["pending"],
     disallowedMessage: (state) =>
       `Question is ${state}, not pending; only a pending question can be dismissed`,
-    plan: async ({ fields, content }) => {
-      fields["dismissed-at"] = getBoxTimeISO(ctx.boxRoot);
-
-      const split = splitCardContent(content);
-      const cardContent = renderFrontmatterBlock(fields, split.body);
-
-      return {
-        ok: true,
-        plan: {
-          writes: [{ absPath: fullPath, content: cardContent }],
-          commit: { message: `Dismiss question: ${path.basename(question, ".card")}` },
-        },
-      };
-    },
+    plan: async ({ fields, content }) => ({ ok: true, plan: dismissPlan({ boxRoot: ctx.boxRoot, fullPath, fields, content }) }),
   });
   if (!outcome.ok) {
     return outcome.result;

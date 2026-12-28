@@ -135,7 +135,9 @@ export type AnsweredViaValue = z.infer<typeof AnsweredVia>;
  * and `answered-via` appear only with `answered-at`; `provisional` requires
  * one of the three timestamps (a later answer keeps it as history). Answering a dismissed or
  * expired question clears their timestamp to keep this holding (see
- * `core/commands/answer.ts`).
+ * `core/commands/answer.ts`). `dismissed-note` has no rule here: it arrives with
+ * `dismissed-at`, and the person's words stay when the question is asked again,
+ * expires, or is answered.
  */
 function refineQuestionLifecycle(fields: Record<string, unknown>, ctx: z.core.$RefinementCtx): void {
   const present = STATE_TIMESTAMPS.filter((key) => fields[key] !== undefined);
@@ -181,6 +183,7 @@ export const QuestionSchema = cardSchema("question", {
     "answered-at": z.string().datetime({ offset: true }).optional(),
     "answered-via": AnsweredVia.optional(),
     "dismissed-at": z.string().datetime({ offset: true }).optional(),
+    "dismissed-note": z.string().optional(),
     "expired-at": z.string().datetime({ offset: true }).optional(),
     provisional: QuestionProvisional.optional(),
   },
@@ -210,9 +213,9 @@ A question card asks the user something and routes the answer back for processin
 After the user answers, the system fills in:
 - \`answer:\` — \`{text, selected?}\` where \`selected\` is the option id for select questions.
 - \`answered-at:\` — ISO 8601 timestamp.
-- \`answered-via:\` — \`web\`, \`cli\`, or \`chat\`. A \`chat\` answer (\`bbx answer <path> --via chat "<their words>"\`) is one you record from a conversation in which the person answered a pending card; it writes no follow-up job, because you do the directive yourself, in that conversation, before you answer the card. Answering is the last step: while the work is not done the card stays pending, and the pending card is the work item. For a select question pass the option's label; for a confirm question pass yes or no. If the briefing already holds the answer, answer the card from it without asking again. In a shared chat the message's \`user\` attribute names who answered; put it in the answer text ("Juni: mostly lending").
+- \`answered-via:\` — \`web\`, \`cli\`, or \`chat\`. A \`chat\` answer (\`bbx answer <path> --via chat "<their words>"\`) is one you record from a conversation in which the person answered a pending card; it writes no follow-up job, because you do the directive yourself, in that conversation, before you answer the card. Answering is the last step: while the work is not done the card stays pending, and the pending card is the work item. For a select question pass the option's label; for a confirm question pass yes or no (their words, when they are neither, dismiss it with a \`dismissed-note:\`). If the briefing already holds the answer, answer the card from it without asking again. In a shared chat the message's \`user\` attribute names who answered; put it in the answer text ("Juni: mostly lending").
 
-Dismissing sets \`dismissed-at:\`; the aging sweep expiring a question sets \`expired-at:\`.
+Dismissing sets \`dismissed-at:\`; \`dismissed-note:\` is what the person said when they replied to a confirm question with neither yes nor no. It is not an answer, and it stays if the question is asked again or answered. The aging sweep expiring a question sets \`expired-at:\`.
 
 \`provisional:\` — \`{decision, reasoning, undo, decided-at}\`: what the box decided in place of an answer. It is not the person's answer, and only \`bbx question decide\` writes it. A later answer keeps it as history; before recording that answer (any \`--via\`), reverse what the box did where the answer differs, as far as \`undo\` and git allow, and say what you reversed.
 

@@ -4,6 +4,9 @@
  * This is the core logic shared by both CLI and web API. The state change,
  * the answered-card write, and the follow-up-job write all land in ONE guarded,
  * atomic commit (see `question-transition.ts`).
+ *
+ * A typed reply to a confirm question that is neither yes nor no is not an
+ * answer: it dismisses the question and keeps the words as `dismissed-note`.
  */
 
 import { withBoxWork } from "../../lib/box-maintenance/admission.js";
@@ -21,7 +24,7 @@ import { getBoxTimeISO } from "../../lib/time.js";
 import { assertNever } from "../../shared/invariant.js";
 import { AnsweredVia, type AnsweredViaValue, type QuestionFields } from "../../schemas/question.js";
 import { createQuestionFollowupJobTemplate } from "../../schemas/question-followup-job.js";
-import { withQuestionTransition, resolveContainedQuestionPath } from "../question-transition.js";
+import { withQuestionTransition, resolveContainedQuestionPath, dismissPlan } from "../question-transition.js";
 import { getBoxDir } from "../../lib/paths/core.js";
 
 
@@ -46,6 +49,11 @@ interface ResolvedAnswer {
   answerText: string;
   selectedId: string | undefined;
   jobAnswer: string;
+}
+
+/** `dismissedNote` is set when the reply put the question away instead of answering it. */
+interface AnswerResult extends CommandResult {
+  data?: { path: string; answer?: string | undefined; selectedId?: string | undefined; dismissedNote?: string };
 }
 
 type ResolveResult = ({ ok: true } & ResolvedAnswer) | { ok: false; result: CommandResult };
@@ -109,10 +117,30 @@ function resolveSelect(
   return { ok: true, answerText: option.label, selectedId: option.id, jobAnswer: option.label };
 }
 
+/** "Juni: yes": in a shared chat the agent puts the person's name, at most three words, before a plain yes or no. */
+const NAMED_YES_NO = /^[\p{L}'’.-]+(?: [\p{L}'’.-]+){0,2}: *(yes|no)[!.]*$/iu;
+
+/** The yes or no a typed confirm answer means, or undefined when it is neither. */
+function typedYesNo(answer: string): "yes" | "no" | undefined {
+  const words = answer.trim();
+  const normalized = (NAMED_YES_NO.exec(words)?.[1] ?? words).toLowerCase().replace(/[!.]+$/, "");
+  if (["yes", "y", "true", "1"].includes(normalized)) return "yes";
+  if (["no", "n", "false", "0"].includes(normalized)) return "no";
+  return undefined;
+}
+
+/** The person's words when they typed a reply to a confirm question that is neither yes nor no. */
+function neitherReply(fields: QuestionFields, args: { answer: string | undefined; selectedId: string | undefined }): string | undefined {
+  if (fields.input.type !== "confirm" || args.selectedId !== undefined) return undefined;
+  const words = (args.answer ?? "").trim();
+  return words === "" || typedYesNo(words) !== undefined ? undefined : words;
+}
+
 /**
  * Resolve a confirm question. The new UI path sends `selectedId: "yes" | "no"`
  * directly with an optional free-text `answer` note; a typed free-text answer
- * still normalizes to yes/no.
+ * still normalizes to yes/no. Words that are neither were taken by
+ * {@link neitherReply}, so only an empty reply fails here.
  */
 function resolveConfirm(
   args: { answer: string | undefined; selectedId: string | undefined }
@@ -136,12 +164,12 @@ function resolveConfirm(
     };
   }
 
-  const normalized = (args.answer ?? "").toLowerCase();
-  if (["yes", "y", "true", "1"].includes(normalized)) {
-    return { ok: true, answerText: "yes", selectedId: "yes", jobAnswer: "yes" };
-  }
-  if (["no", "n", "false", "0"].includes(normalized)) {
-    return { ok: true, answerText: "no", selectedId: "no", jobAnswer: "no" };
+  const typed = typedYesNo(args.answer ?? "");
+  if (typed !== undefined) {
+    // Keep the name of the person who answered.
+    const words = (args.answer ?? "").trim();
+    const named = NAMED_YES_NO.test(words);
+    return { ok: true, answerText: named ? words : typed, selectedId: typed, jobAnswer: named ? `${typed} (${words})` : typed };
   }
   return {
     ok: false,
@@ -208,7 +236,7 @@ function followupJob({ boxRoot, questionRef, fields, answer }: { boxRoot: string
 async function executeAnswer(
   ctx: CommandContext,
   args: Record<string, unknown>
-): Promise<CommandResult> {
+): Promise<AnswerResult> {
   const answerArgs = parseCommandArgs(args, AnswerArgsSchema);
 
   if (!answerArgs.question) {
@@ -228,6 +256,7 @@ async function executeAnswer(
   const { fullPath, relativePath } = contained;
   let resolved: ResolvedAnswer | undefined;
   let jobRelative: string | undefined;
+  let dismissedNote: string | undefined;
 
   const outcome = await withQuestionTransition({
     ctx,
@@ -238,10 +267,13 @@ async function executeAnswer(
     allowedStates: ["pending", "expired", "dismissed"],
     disallowedMessage: () => "Question is already answered; an answered question is terminal",
     plan: async ({ fields, content }) => {
-      const r = resolveAnswer(fields, {
-        answer: answerArgs.answer,
-        selectedId: answerArgs.selectedId,
-      });
+      const reply = { answer: answerArgs.answer, selectedId: answerArgs.selectedId };
+      const note = neitherReply(fields, reply);
+      if (note !== undefined) {
+        dismissedNote = note;
+        return { ok: true, plan: dismissPlan({ boxRoot: ctx.boxRoot, fullPath, fields, content, note }) };
+      }
+      const r = resolveAnswer(fields, reply);
       if (!r.ok) return { ok: false, result: r.result };
       resolved = r;
 
@@ -286,7 +318,15 @@ async function executeAnswer(
     },
   });
   if (!outcome.ok) {
-    return outcome.result;
+    return { success: false, error: outcome.result.error ?? "Failed to answer" };
+  }
+
+  if (dismissedNote !== undefined) {
+    ctx.writeLine(`Dismissed, not answered: ${relativePath}`);
+    ctx.writeLine("  The reply is neither yes nor no, so no answer was recorded and no follow-up job was created.");
+    ctx.writeLine(`  Saved as a note: ${dismissedNote}`);
+    ctx.writeLine("  If the person did mean yes or no, answer again with just that word.");
+    return { success: true, data: { path: relativePath, dismissedNote } };
   }
 
   ctx.writeLine(`Answered: ${relativePath}`);
@@ -311,11 +351,11 @@ async function executeAnswer(
 }
 
 /** HTTP and CLI answers share one admitted span; a migration's question is answered like any other once its owner is gone. */
-export function answerWithAdmission(opts: { ctx: CommandContext; args: Record<string, unknown>; onAnswered?: () => void }): Promise<CommandResult> {
+export function answerWithAdmission(opts: { ctx: CommandContext; args: Record<string, unknown>; onRecorded?: (result: AnswerResult) => void }): Promise<AnswerResult> {
   const { ctx, args } = opts;
   return withBoxWork({ boxRoot: ctx.boxRoot, reason: "answer" }, async () => {
     const result = await executeAnswer(ctx, args);
-    if (result.success) opts.onAnswered?.();
+    if (result.success) opts.onRecorded?.(result);
     return result;
   });
 }
@@ -332,7 +372,7 @@ export const answerCommand: CommandDefinition = {
     },
     {
       name: "answer",
-      description: "Answer text or option ID (a, b, c, etc.)",
+      description: "Answer text or option ID (a, b, c, etc.); on a yes/no question, other words dismiss it and are kept as a note",
       required: true,
       type: "string",
     },

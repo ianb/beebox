@@ -6,7 +6,10 @@ labels: [markdown, redacted]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-bug-burn-down — review of the fix for hidden text over several paragraphs
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-27):** Implemented, 2026-12-27: a footnote defined inside hidden text, or referenced only from it, is hidden too, and a published page leaves its text out.
 
 `{% redacted %}…{% /redacted %}` hides text until a tap, and a published page leaves it out.
 A footnote defined inside such a span is not hidden: the footnote plugin moves every
