@@ -39,6 +39,27 @@ void test("The Web browser row follows Admin and opens /<box>/browser/ in a new 
   );
 });
 
+// ## Sign out is a row for a login session only
+//
+// An agent's browser acts as the owner with the browse key, which is not a login:
+// the server refuses to sign it out (issue 2026-10-09-browse-key-is-not-a-signed-in-owner).
+void test("Sign out shows for a signed-in person and not for an agent's browser", async (t) => {
+  const signOutShown = async (agentBrowsing: boolean): Promise<boolean> => {
+    const user = { email: "owner@example.com", name: "Owner", isOwner: true, hasPassword: !agentBrowsing, agentBrowsing };
+    const menu = React.createElement(ProfileMenu, { user, boxSlug: "test1", standalone: false, onToggleDebugLog: () => {}, onToggleSourceView: () => {} });
+    const root = createRootRoute({ staticData: { title: null }, component: () => menu });
+    const router = createRouter({ routeTree: root, history: createMemoryHistory({ initialEntries: ["/test1/chat"] }) });
+    await router.load();
+    const view = await mount(React.createElement(RouterProvider, { router }));
+    await view.act(() => { view.container.querySelector("button")?.click(); });
+    byId(document.body, "bbx-profile-menu-reload");
+    const shown = document.querySelector("#bbx-profile-menu-sign-out") !== null;
+    await view.unmount();
+    return shown;
+  };
+  t.check([await signOutShown(false), await signOutShown(true)], [true, false]);
+});
+
 // ## Select content on a phone
 //
 // The app bar has no room for the button there, so the way in is a menu row.

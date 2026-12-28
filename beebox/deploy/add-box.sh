@@ -464,7 +464,7 @@ if [[ -n "$SECRETS_FROM" ]]; then
   # crash would otherwise register a box with NO credentials and restart the
   # services in front of users, with the reason scrolled off the operator's
   # screen. The box is cloned and inited; fix the cause and re-run.
-  if ! COPY_OUT=\$(su - $BBX_USER -c "bbx engine secrets copy-grants '$SECRETS_FROM' '$BOX_NAME' --agent-confirmed" 2>&1); then
+  if ! COPY_OUT=\$(su - $BBX_USER -c "bbx engine secrets copy-grants '$SECRETS_FROM' '$BOX_NAME' --no-refresh --agent-confirmed" 2>&1); then
     echo "\$COPY_OUT"
     echo "Secrets: 'bbx engine secrets copy-grants $SECRETS_FROM $BOX_NAME' FAILED — stopping before the box is registered."
     exit 1
@@ -507,7 +507,7 @@ fi
 chown -R $BOX_OWNER:$BOX_OWNER "$BOX_PATH"
 # The box's own secret store: its share of the hub user's master, verified.
   # Grants are made on the master; this installs the first copy, and a later
-  # "bbx engine secrets grant" or "revoke" run as root keeps it current.
+  # "bbx engine secrets" change run as root keeps it current.
   store="$BOX_HOME/.config/beebox/secrets.json"
   install -d -o "$BOX_OWNER" -g "$BOX_OWNER" -m 0700 "$BOX_HOME/.config/beebox"
   # A re-run keeps what the box saved on its own Admin page (a value or grant
@@ -519,9 +519,9 @@ chown -R $BOX_OWNER:$BOX_OWNER "$BOX_PATH"
   rm -f "\$store.tmp"
   [[ -z "\$kept" ]] || echo "Secrets: kept the box's own entries the master lacks (\$kept); remove one on the box's Admin page."
   # Verify against the master file itself (root reads both): every grant the
-  # master holds for this box is in the copy. A missing store reads as empty,
+  # master holds for this box, and still has the key for, is in the copy. A missing store reads as empty,
   # so a copy that lost a grant is exactly what this catches.
-  missing=\$(node -e 'const f=require("fs");const load=(p)=>f.existsSync(p)?JSON.parse(f.readFileSync(p,"utf8")):{grants:{}};const [m,c,slug]=process.argv.slice(1);const C=load(c);process.stdout.write(Object.keys(load(m).grants?.[slug]??{}).filter((n)=>!(n in (C.grants?.[slug]??{}))||!(n in (C.secrets??{}))).join(","))' "\$master_store" "\$store" "$BOX_NAME")
+  missing=\$(node -e 'const f=require("fs");const load=(p)=>f.existsSync(p)?JSON.parse(f.readFileSync(p,"utf8")):{grants:{}};const [m,c,slug]=process.argv.slice(1);const C=load(c),M=load(m);process.stdout.write(Object.keys(M.grants?.[slug]??{}).filter((n)=>n in (M.secrets??{})).filter((n)=>!(n in (C.grants?.[slug]??{}))||!(n in (C.secrets??{}))).join(","))' "\$master_store" "\$store" "$BOX_NAME")
   if [[ -n "\$missing" ]]; then
     echo "Secrets: the box's store lacks the master's grants (\$missing) — stopping before the box is registered."
     exit 1

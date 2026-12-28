@@ -16,8 +16,7 @@
  * **Scope: the whole machine, not one box.** There is no box parameter here on
  * purpose — one dev router fronts every worktree and every box, so its gate has
  * exactly one key to compare against. A holder of this key reaches every box
- * the router serves, the hub's box list, and the worktree's Vite dev assets
- * (`@fs` included). Do not read it as a per-box credential the way the agent
+ * that opted in (below) and the worktree's Vite dev assets (`@fs` included). Do not read it as a per-box credential the way the agent
  * token or a mobile device token is.
  *
  * The property that makes that acceptable is that it is **opt-in and absent by
@@ -26,13 +25,12 @@
  * it on a publicly-reachable deployment hands whoever holds it the whole
  * fleet, so don't, unless that is exactly what you want.
  *
- * **What the key means inside a box is the box's call.** By default it clears
- * the auth wall and is nobody — `authed`, never a `user`. A box built for
+ * **What the key means inside a box is the box's call.** By default it opens
+ * nothing: the request is answered as an anonymous one. A box built for
  * agent-driven browsing declares `agentBrowsing: "owner"` in its
  * `_config/box.json`, and inside that box the key resolves to the owner's
- * identity (`webapp/box-identity.ts`). A box that never said so keeps the
- * fence, so a machine-wide key does not silently become a person on a box
- * somebody actually uses.
+ * identity (`webapp/box-identity.ts`), except for anything that acts on a login
+ * session (password change, sign-out, account administration).
  *
  * Accepted from a bearer header OR a cookie. The cookie is what a browser
  * needs: it rides every request to the origin including the WebSocket
@@ -40,9 +38,10 @@
  * `curl` probes and other non-browser callers.
  *
  * Header-based (not Fastify-typed) so the three gates that need it can share
- * one implementation: the box's own wall (`webapp/server-box-scope.ts`), the
- * hub (`hub/hub-server.ts`, both its HTTP and upgrade paths), and the dev
- * router (`workstreams-app/src/router/server/auth-deps.ts`).
+ * one implementation: a standalone box (`webapp/browse-key-request.ts`), the
+ * hub (`hub/server/core.ts`, both its HTTP and upgrade paths), and the dev
+ * router (`workstreams-app/src/router/server/auth-deps.ts`). A box behind a hub
+ * never holds the key; the hub tells it the key was used.
  */
 
 import * as crypto from "node:crypto";

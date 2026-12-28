@@ -22,7 +22,6 @@
 
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { verifyAgentBearer } from "../../../../core/agent/token.js";
-import { verifyBrowseKey } from "../../../../core/browse-key.js";
 import { resolveMobileRequestAuth } from "../../../../core/mobile/request-auth.js";
 import { resolveBoxPublicUrl } from "../../../../lib/public-url.js";
 import { assertNever } from "../../../../shared/invariant.js";
@@ -30,6 +29,7 @@ import { getOwnerEmail, isHubMode } from "../../../auth.js";
 import { loginRedirect } from "../../../base-prefix.js";
 import { canAccessBox } from "../../../box-access.js";
 import { resolveBoxIdentity } from "../../../box-identity.js";
+import { requestHasBrowseKey } from "../../../browse-key-request.js";
 import { requestHasBrowserPass } from "../../../browser-pass-request.js";
 
 const AGENTS_REFUSED = "the browser page is for people; agents use bbx browser";
@@ -92,7 +92,7 @@ export async function checkPerson(ctx: PersonGateContext, request: FastifyReques
   const { boxRoot } = ctx;
   // The box browser's own pass is the agent too: the box browser must not
   // open its own dashboard (core/browser/pass.ts).
-  if (verifyAgentBearer(boxRoot, request.headers.authorization) || verifyBrowseKey(request.headers) || requestHasBrowserPass(boxRoot, request.headers)) {
+  if (verifyAgentBearer(boxRoot, request.headers.authorization) || requestHasBrowseKey(request) || requestHasBrowserPass(boxRoot, request.headers)) {
     return { status: 403, error: AGENTS_REFUSED };
   }
   if (!(await isSameOrigin(ctx, request))) {

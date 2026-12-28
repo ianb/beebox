@@ -5,6 +5,7 @@ import type { ConversationTarget, SendBinding } from "../../../../../../shared/c
 import { expectReceipt, settleReceipt } from "../../../../input/targets/receipts";
 import { getApiBase } from "../../../../api-core";
 import { StartRecords, ConversationRoutingError, type RoutingStorage } from "./start-records";
+import { holdUndelivered, type FetchStartUndelivered } from "./undelivered-start";
 import { startAwakeTimeout } from "../../../../../../shared/awake-timeout.js";
 import { storageScopeFor } from "../../../../lib/storage-scope";
 
@@ -18,6 +19,8 @@ interface Entry {
   started: boolean;
   awaitingAssignment: boolean;
   startRejected: boolean;
+  /** This page has looked for an undelivered first message (`holdUndelivered`). */
+  startChecked: boolean;
   alias: string | null;
   assigned: boolean;
   waiters: Set<() => void>;
@@ -38,6 +41,7 @@ export class ConversationControllerPool {
   readonly storageScope: string;
   private readonly createController: (input: ChatMachineInput) => ChatController;
   private readonly aliasWaitMs: number;
+  private readonly fetchStartUndelivered: FetchStartUndelivered | undefined;
   private readonly starts: StartRecords | null;
   private recoveryNotice: string | null = null;
   private onRecovery: ((notice: string | null) => void) | undefined;
@@ -47,6 +51,7 @@ export class ConversationControllerPool {
     createController?: (input: ChatMachineInput) => ChatController;
     getApiBase?: () => string;
     aliasWaitMs?: number;
+    fetchStartUndelivered?: FetchStartUndelivered;
   }) {
     this.readApiBase = options.getApiBase ?? getApiBase;
     this.apiBase = this.readApiBase();
@@ -57,6 +62,7 @@ export class ConversationControllerPool {
       this.recoveryNotice = error instanceof Error ? error.message : "Conversation startup records need recovery";
     }
     this.createController = options.createController ?? ((input) => createActor(chatMachine, { input }));
+    this.fetchStartUndelivered = options.fetchStartUndelivered;
     this.aliasWaitMs = options.aliasWaitMs ?? 30000;
   }
   setRecoveryHandler(handler: (notice: string | null) => void): void {
@@ -92,7 +98,7 @@ export class ConversationControllerPool {
       }),
       ...(target.kind === "start" ? { pendingChat: target.clientConversationId } : {}),
     });
-    const entry: Entry = { actor, target, pins: 0, started: false, awaitingAssignment: false, startRejected: false, alias: null, assigned: false, waiters: new Set() };
+    const entry: Entry = { actor, target, pins: 0, started: false, awaitingAssignment: false, startRejected: false, startChecked: false, alias: null, assigned: false, waiters: new Set() };
     this.entries.set(key, entry);
     actor.subscribe((snapshot) => {
       if (target.kind === "start" && snapshot.context.sessionId !== null) {
@@ -109,6 +115,11 @@ export class ConversationControllerPool {
     const actor = this.controller(target, input);
     this.selected = conversationKey(target);
     actor.start();
+    const entry = this.entries.get(conversationKey(target));
+    if (entry !== undefined && target.kind === "start" && !entry.startChecked && this.starts !== null) {
+      entry.startChecked = true;
+      holdUndelivered({ actor, target, given: input?.initial, starts: this.starts, fetchStartUndelivered: this.fetchStartUndelivered });
+    }
     this.collect();
     return actor;
   }

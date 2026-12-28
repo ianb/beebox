@@ -174,7 +174,7 @@ void test("An auth-on server (openAccess:", async (t) => {
   await authServer.cleanup();
 });
 
-// ## The browse key in the tRPC context: an owner on an opted-in box, `authed` elsewhere
+// ## The browse key in the tRPC context: an owner on an opted-in box, nobody elsewhere
 //
 // `createContext` (`server-box-scope.ts`) resolves identity through
 // `resolveBoxIdentity`, so on a box that declares `agentBrowsing: "owner"` the
@@ -249,12 +249,12 @@ void test("createContext (server-box-scope.ts) resolves identity through resolve
   // The hint list is generated from the secret registry, so only its presence is pinned.
   t.check(atIsolatedSecrets, { statusCode: 200, body: { result: { data: containing([anything()]) } } });
 
-  // On a box that never opted in, the key means what it always did: it clears the
-  // wall and reaches an authenticated procedure, and nothing owner-gated.
+  // On a box that never opted in, the key opens nothing: the answer is the one an
+  // anonymous request gets (issue 2026-10-09-browse-key-is-not-a-signed-in-owner).
 
   const plain = await makeTestServer({ openAccess: false });
 
-  const authedCall = await plain.request({ method: "GET", url: "/api/trpc/inventory.summary", headers: browseHeaders });
+  const contentCall = await plain.request({ method: "GET", url: "/api/trpc/inventory.summary", headers: browseHeaders });
   const kindCall = await plain.request({
     method: "GET",
     url: `/api/trpc/files.kind?input=${encodeURIComponent(JSON.stringify({ path: "_content" }))}`,
@@ -262,23 +262,10 @@ void test("createContext (server-box-scope.ts) resolves identity through resolve
   });
   const ownerCall = await plain.request({ method: "GET", url: "/api/trpc/voice.capabilities", headers: browseHeaders });
 
-  // The inventory summary is a large generated report; the status shows the call reached the procedure.
-  t.check(authedCall.statusCode, 200);
-  t.check(kindCall, { statusCode: 200, body: { result: { data: { kind: "directory" } } } });
-  t.check(ownerCall, {
-    statusCode: 403,
-    body: {
-      error: {
-        message: "Owner access required",
-        code: -32003,
-        data: { code: "FORBIDDEN", httpStatus: 403, path: "voice.capabilities", recovery: null },
-      },
-    },
-  });
+  t.check([contentCall, kindCall, ownerCall], [NOT_AUTHENTICATED, NOT_AUTHENTICATED, NOT_AUTHENTICATED]);
   // Each refusal reaches the server log with its procedure, in request order:
   t.check(errors(), [
     `[trpc] query secrets.formatHints failed: ${SECRETS_REFUSAL}`,
     `[trpc] query secrets.formatHints failed: ${SECRETS_REFUSAL}`,
-    "[trpc] query voice.capabilities failed: Owner access required",
   ]);
 });

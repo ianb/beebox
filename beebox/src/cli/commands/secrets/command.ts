@@ -35,12 +35,9 @@ import {
   boxSecretStatus,
   declareSecret,
   listSecrets,
-  removeSecret,
-  setSecret,
 } from "../../../core/secrets/lifecycle.js";
 import { secretAccessLevelSchema } from "../../../core/secrets/store.js";
 import { formatSecretUsesLines } from "../../../core/secrets/uses.js";
-import { promptHidden } from "../../lib/prompt-hidden.js";
 import {
   failWith,
   refuseIfAgentAskingAboutAnotherBox,
@@ -49,69 +46,9 @@ import {
 } from "../../lib/secrets-guard.js";
 import { runGrantSecret, runRevokeSecret } from "./grants.js";
 import { copyGrantsCommand, exportBoxCommand } from "./provisioning.js";
-
-/** Read a piped value from stdin (everything up to EOF, one trailing newline stripped). */
-async function readStdinValue(): Promise<string> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of process.stdin) chunks.push(Buffer.from(chunk));
-  return Buffer.concat(chunks).toString("utf-8").replace(/\r?\n$/, "");
-}
-
-/**
- * Where the value comes from: piped stdin when this is not a terminal,
- * otherwise a no-echo prompt. Never argv.
- */
-async function readSecretValue(name: string): Promise<string> {
-  if (process.stdin.isTTY !== true) return readStdinValue();
-  return promptHidden({
-    label: `Value for "${name}" (input hidden): `,
-    noTtyMessage: "stdin is not an interactive terminal; pipe the value in instead.",
-  });
-}
+import { runRemoveSecret, runSetSecret } from "./values.js";
 
 // --- subcommand bodies (exported for direct testing) --------------------------
-
-export async function runSetSecret(opts: {
-  name: string;
-  argvValue?: string | undefined;
-  note?: string | undefined;
-  formatHint?: string | undefined;
-  agentConfirmed?: boolean | undefined;
-}): Promise<void> {
-  // Both guards run OUTSIDE the try: they end the process themselves, and
-  // funnelling them through the lifecycle catch would reprint their exit as an
-  // error message.
-  if (opts.argvValue !== undefined) {
-    console.error(
-      [
-        "Refusing to take a secret value from the command line: arguments are visible to",
-        "every process on the machine (`ps`) and land in shell history.",
-        "",
-        `Pipe it instead:  printf %s "$VALUE" | bbx secrets set ${opts.name}`,
-        "or run the command with no value argument to be prompted (input hidden).",
-      ].join("\n"),
-    );
-    process.exit(1);
-  }
-  refuseIfUnconfirmedAgent({ action: "set a secret value", agentConfirmed: opts.agentConfirmed });
-  try {
-    const value = await readSecretValue(opts.name);
-    await setSecret({ name: opts.name, value, note: opts.note, formatHint: opts.formatHint });
-    console.log(`Stored "${opts.name}" (${value.length} characters). It is granted to no box yet.`);
-  } catch (e) {
-    failWith(e);
-  }
-}
-
-async function runRemoveSecret(opts: { name: string; agentConfirmed?: boolean | undefined }): Promise<void> {
-  refuseIfUnconfirmedAgent({ action: "remove a secret", agentConfirmed: opts.agentConfirmed });
-  try {
-    await removeSecret(opts.name);
-    console.log(`Removed "${opts.name}". Any grant naming it now reads as a dangling grant.`);
-  } catch (e) {
-    failWith(e);
-  }
-}
 
 export async function runDeclareSecret(opts: {
   name: string;
@@ -258,7 +195,7 @@ export const secretsCommand = new Command("secrets").description(
 // precedent).
 const setCmd = secretsCommand
   .command("set")
-  .description("Store or rotate a secret's value (piped stdin, or a hidden prompt — never an argument)")
+  .description("Store or rotate a secret's value; on a server with per-box users, run as root (piped stdin, or a hidden prompt — never an argument)")
   .argument("<name>", "Secret name")
   .argument("[value]", "REFUSED — a value in argv leaks to `ps` and shell history")
   .option("--note <note>", "What this secret is for")
@@ -271,7 +208,7 @@ setCmd.action(async (name: string, value: string | undefined) => {
 
 secretsCommand
   .command("rm")
-  .description("Remove a secret (grants naming it become dangling grants)")
+  .description("Remove a secret (grants naming it become dangling grants); on a server with per-box users, run as root")
   .argument("<name>", "Secret name")
   .option("--agent-confirmed", AGENT_CONFIRMED_HELP)
   .action(async (name: string, options: { agentConfirmed?: boolean }) => {

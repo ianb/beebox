@@ -107,7 +107,7 @@ export const CREDENTIAL_ENV: Readonly<Record<string, CredentialRule>> = {
   },
   BBX_BROWSE_API_KEY: {
     visibility: DENY_ALL,
-    why: "The dev browse-service bearer: full app access machine-wide. A dev box server verifies it in process (core/browse-key.ts); no box subprocess reads it.",
+    why: "The dev browse-service bearer: full app access machine-wide. A standalone dev box server or the hub verifies it in process (core/browse-key.ts); a box behind a hub is told by header (webapp/browse-key-request.ts), and no box subprocess reads it.",
   },
   BBX_WORK_PROBE_KEY: {
     visibility: DENY_ALL,

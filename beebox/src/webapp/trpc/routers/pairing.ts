@@ -36,6 +36,12 @@ export const pairingRouter = router({
         message: "Pairing records who paired the device, so it needs a signed-in person.",
       });
     }
+    // The browse key as owner, on the machine's shared secret store
+    // (`server-box-scope.ts`): a phone it paired would be the signed-in owner,
+    // which the key itself is not there, and would outlive the box's setting.
+    if (createdBy !== null && ctx.isOwner && !ctx.isAuthenticatedOwner) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "Agent browsing cannot pair a device on this box. Sign in as a person." });
+    }
     return createMobilePairingTicket(ctx.boxRoot, { createdBy });
   }),
 

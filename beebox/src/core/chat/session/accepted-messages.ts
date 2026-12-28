@@ -63,7 +63,7 @@ const ACCEPTED_SCAN_LIMIT = 50;
  * the line naming that image's original file, which the transcript keeps as
  * text too (`shared/chat-content-blocks.ts`).
  */
-const IMAGE_TOKEN_RE = /\[image#?\d+]/g;
+export const IMAGE_TOKEN_RE = /\[image#?\d+]/g;
 
 /**
  * An accepted message in the shape the client's pending list already takes.
@@ -165,8 +165,14 @@ function entryIdentity(
  */
 export function readAcceptedMessages(
   eventBus: EventBus,
-  { sessionId, now, viewerEmail, history }: {
+  { sessionId, messageIds, now, viewerEmail, history }: {
     sessionId: string | null;
+    /**
+     * Exactly these messages, whatever session they were accepted in: how a new
+     * chat with no session id names its own (`./undelivered-start.ts`). Without
+     * it, `sessionId: null` is every unassigned message of the viewer.
+     */
+    messageIds?: ReadonlySet<string> | undefined;
     now: Date;
     /** The asking user's identity, for the id-less rows — see {@link matchesUser}. */
     viewerEmail: string | null;
@@ -207,9 +213,11 @@ export function readAcceptedMessages(
     // message moved to a replacement chat is marked with that chat
     // (`adoptUndelivered`).
     const markedSessionId = messageId === undefined ? undefined : marks.undelivered.get(messageId);
-    if (!matchesSession(markedSessionId ?? eventSessionId, sessionId)) continue;
+    if (messageIds === undefined
+      ? !matchesSession(markedSessionId ?? eventSessionId, sessionId)
+      : messageId === undefined || !messageIds.has(messageId)) continue;
     const rowEmail = rowUser?.email ?? null;
-    if (eventSessionId === null && !matchesUser(rowEmail, viewerEmail)) continue;
+    if ((eventSessionId === null || messageIds !== undefined) && !matchesUser(rowEmail, viewerEmail)) continue;
     const at = Date.parse(timestamp);
     if (!Number.isFinite(at) || (!undelivered && at < cutoff)) continue;
 

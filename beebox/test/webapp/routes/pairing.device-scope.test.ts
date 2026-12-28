@@ -13,9 +13,12 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeTestServer } from "../../helpers/test-route-server.js";
-import { bodyField } from "../../helpers/test-helpers.js";
+import { bodyField, makeTmpBox } from "../../helpers/test-helpers.js";
+import { trpcContext } from "../../helpers/trpc-context.js";
 import { consoleLines } from "../../helpers/console-lines.js";
 import { z } from "zod";
+import { getOrCreateAgentToken } from "../../../src/core/agent/token.js";
+import { appRouter } from "../../../src/webapp/trpc/routers.js";
 import { signSession } from "../../../src/webapp/auth.js";
 import { createMobilePairingTicket, redeemMobilePairingTicket } from "../../../src/core/mobile/pairing.js";
 
@@ -97,22 +100,33 @@ void test("The owner sees the whole box", async (t) => {
 
   // ## A caller with no person behind it cannot pair at all
   //
-  // A machine credential — an agent's loopback bearer, or the browse key on a box
-  // that did not opt into treating it as the owner — clears the auth wall as nobody.
+  // The box agent's loopback bearer clears the auth wall as nobody.
   // Left alone it could mint a device recorded against nobody, which is owner-only
   // forever: it could pair a phone it could never unpair. `createTicket` refuses
   // instead, so the rule holds in both directions.
 
-  process.env.BBX_BROWSE_API_KEY = "browse-key-for-pairing-scope-test";
   const plain = await makeTestServer({ openAccess: false });
   const asMachine = await plain.request({
     method: "POST",
     url: "/api/trpc/pairing.createTicket",
-    headers: { authorization: "Bearer browse-key-for-pairing-scope-test" },
+    headers: { authorization: `Bearer ${getOrCreateAgentToken(plain.boxRoot)}` },
     payload: {},
   });
-  delete process.env.BBX_BROWSE_API_KEY;
 
   t.check(`${asMachine.statusCode} ${bodyField(asMachine.body, "error", "data", "code")}`, "403 FORBIDDEN");
   t.check(errors(), ["[trpc] mutation pairing.createTicket failed: Pairing records who paired the device, so it needs a signed-in person."]);
+});
+
+// ## The browse key cannot pair a device on the machine's shared key store
+//
+// There it is the owner, but not the signed-in owner. A phone it paired would
+// be the signed-in owner, so the pairing would hand it what it was refused.
+void test("agent browsing on the shared store cannot pair a device", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  const user = { email: "owner@example.com", name: "Owner" };
+  const pairAs = (isAuthenticatedOwner: boolean) =>
+    appRouter.createCaller(trpcContext({ boxRoot: box.root, user, isOwner: true, isAuthenticatedOwner, actor: "agent" })).pairing.createTicket()
+      .then(() => "ok", (e) => e.code);
+  t.check([await pairAs(false), await pairAs(true)], ["FORBIDDEN", "ok"]);
 });

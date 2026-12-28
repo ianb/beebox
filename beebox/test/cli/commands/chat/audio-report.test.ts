@@ -143,6 +143,7 @@ void test("`buildRetranscriptionReport`: full payload", async (t) => {
       service: "voxtral",
       diarized: true,
       recordedAt: "2026-06-11T12:00:00Z",
+      realtimeTranscript: "the corrected test",
     }),
     {
     kind: "retranscription",
@@ -166,6 +167,7 @@ void test("`buildRetranscriptionReport`: unknown service and no recordedAt omit 
       service: undefined,
       diarized: false,
       recordedAt: null,
+      realtimeTranscript: null,
     }),
     {
     kind: "retranscription",
@@ -182,8 +184,19 @@ void test("`buildRetranscriptionReport`: unknown service and no recordedAt omit 
 // `--file` runs and old browser tabs that answered without echoing an id both
 // land here — no report is attempted.
 void test("--file runs and old browser tabs that answered without echoing an id both lan...", async (t) => {
-  t.check(buildRetranscriptionReport({ sessionId: null, messageId: "msg-1", newText: "t", service: undefined, diarized: false, recordedAt: null }), null);
-  t.check(buildRetranscriptionReport({ sessionId: "sess-1", messageId: null, newText: "t", service: undefined, diarized: false, recordedAt: null }), null);
+  t.check(buildRetranscriptionReport({ sessionId: null, messageId: "msg-1", newText: "t", service: undefined, diarized: false, recordedAt: null, realtimeTranscript: null }), null);
+  t.check(buildRetranscriptionReport({ sessionId: "sess-1", messageId: null, newText: "t", service: undefined, diarized: false, recordedAt: null, realtimeTranscript: null }), null);
+});
+
+// ## A garbled result does not replace the person's words in the chat
+void test("`buildRetranscriptionReport`: text in another script is not reported", (t) => {
+  const report = (newText: string) => buildRetranscriptionReport({
+    sessionId: "sess-1", messageId: "msg-1", newText, service: undefined, diarized: false, recordedAt: null,
+    realtimeTranscript: "can you add the photosynthesis section",
+  });
+  t.check(report("ご視聴ありがとうございました"), null);
+  t.check(report("can you add a photosynthesis section")?.newText, "can you add a photosynthesis section");
+  t.end();
 });
 
 // ## `buildConsultedReport`: present ids build the report; absent ones skip
@@ -236,6 +249,7 @@ void test("The retranscribe footer warns when the two transcripts are in differe
     warned("ご視聴ありがとうございました", null),
     warned("ご視聴ありがとうございました", "добавь раздел про фотосинтез"),
     warned("東京駅前集合", "とうきょうえきまえ しゅうごう"),
-  ], [true, false, false, false, false, true, false]);
+    warned("Speaker 1A: はい\nSpeaker 2A: いいえ\nunknown: うん", "はい いいえ"),
+  ], [true, false, false, false, false, true, false, false]);
   t.end();
 });

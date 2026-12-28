@@ -44,6 +44,17 @@ export function withBase(p: string): string {
   return joinBaseAndPath(viteBase(), p);
 }
 
+/** The box slug in the page's URL, "" on a page outside any box. */
+export function currentBoxSlug(): string {
+  const base = import.meta.env.BASE_URL; // e.g. "/main/" or "/"
+  const pathname = window.location.pathname;
+  // Strip the base prefix if present.
+  const stripped = pathname.startsWith(base)
+    ? pathname.slice(base.length - (base.endsWith("/") ? 1 : 0))
+    : pathname;
+  return stripped.split("/")[1] || "";
+}
+
 /**
  * Get the API base URL for the current box, derived from the URL's first
  * path segment after the Vite base path.
@@ -56,14 +67,8 @@ export function withBase(p: string): string {
  * In prod (and dev without a base) the URL shape is just /<box>/...
  */
 export function getApiBase(): string {
-  const base = import.meta.env.BASE_URL; // e.g. "/main/" or "/"
-  const pathname = window.location.pathname;
-  // Strip the base prefix if present.
-  const stripped = pathname.startsWith(base)
-    ? pathname.slice(base.length - (base.endsWith("/") ? 1 : 0))
-    : pathname;
-  const firstSegment = stripped.split("/")[1] || "";
-  const prefix = base.replace(/\/$/, "");
+  const firstSegment = currentBoxSlug();
+  const prefix = import.meta.env.BASE_URL.replace(/\/$/, "");
   if (!firstSegment) return `${prefix}/api`;
   return `${prefix}/${firstSegment}/api`;
 }

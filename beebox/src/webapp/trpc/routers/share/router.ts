@@ -63,7 +63,11 @@ export const shareRouter = router({
       return withCardLock(absPath, async () => {
         const existing = await findShareCard(ctx.boxRoot, input.shareId);
         if (existing !== null) {
-          if (!existing.relPath.endsWith(`.${extension}.card`) || existing.content !== cardText) {
+          // A `capture` means the page was saved into the card since (`bbx webpage
+          // save --update`): its text, title and address may all differ now.
+          const filled = input.kind === "url" && parseFrontmatterObject(existing.content)?.["capture"] !== undefined;
+          const sameShare = filled || existing.content === cardText;
+          if (!existing.relPath.endsWith(`.${extension}.card`) || !sameShare) {
             throw new TRPCError({ code: "CONFLICT", message: "Share ID already belongs to different content" });
           }
           return { created: [existing.relPath] };

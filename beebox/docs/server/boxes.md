@@ -118,12 +118,13 @@ Without a granted key the affected connector emits a health warning but the box
 still runs; `bbx secrets status` names exactly which grant is missing.
 
 On the server each box reads its own copy of the store, and only root can
-write it. Run `grant` and `revoke` as root (`sudo bbx engine secrets grant
-<box> <name>`): the command changes the hub user's master and the box's copy.
-Run as `beebox`, it changes the master, prints the root command that finishes
-the job, and exits non-zero. A box's Admin page reaches only its own copy and
+write it. Run `grant`, `revoke`, `set`, `rm` and `copy-grants` as root (`sudo
+bbx engine secrets grant <box> <name>`): the command changes the hub user's
+master and the copy of each box it reaches. Run as `beebox`, `grant` and
+`revoke` change the master, print the root command that finishes the job, and
+exit non-zero; the other three change nothing when a box's copy must follow. A box's Admin page reaches only its own copy and
 refuses a grant to another box with that instruction. `add-box.sh` installs
-the first copy; `rm`, `set` and `copy-grants` do not refresh one.
+the first copy.
 
 To give an existing box the host's call relay
 ([provisioning](provisioning.md#call-relay)) once coturn is running, grant it
@@ -131,7 +132,11 @@ To give an existing box the host's call relay
 
 A refresh keeps what the box saved on its own Admin page: a value or grant in
 the box's copy that the master lacks stays (`add-box.sh` names each one it
-kept). `revoke` run as root removes the named grant from the copy too.
+kept), and so does a value the box saved over a granted key later than the
+master's. The key a command names always takes the master's value. `revoke` and
+`rm` run as root remove the named grant from the copy too; `rm` also removes the
+value, unless the box saved its own. Running `add-box.sh` again puts the master's
+value back over a granted key.
 
 Legacy `_config/connectors/*.secret.json` API-key files no longer work as a
 fallback; the machine secret store is the only source a connector reads a key

@@ -1,12 +1,15 @@
 ---
 title: "Share-sheet webpage/doc saves land as inert stubs with no path to fill them in"
-workstream: unattached
+workstream: bug-burn-down
 area: beebox
 filed-by: agent
 discovered-by: agent
 discovered-in: main — production box feedback triage (bbx feedback)
 priority: normal
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-27):** Boxholder's decision, 2026-12-27: the agent, when it needs the page. A shared page stays a link-only card. The webpage card instructions and the agent guide say to fill it with `bbx webpage save --update <card>` when its content is needed, and to use the box browser for a page behind a login. A retried share now accepts a filled card. The audit `shared-page-link-only` passed 1 of 1.
 
 A card saved through the `share.saveTextual` tRPC route (used by the iOS
 share-sheet extension) never gets its real content. For a shared URL, the
@@ -41,7 +44,7 @@ notices and hand-fills it (one observed case sat for 2+ weeks before a
 session doing unrelated work in the box noticed and fetched it by hand).
 
 This is not fully covered by
-[server-side webpage capture](../closed/features/2026-09-11-server-side-webpage-capture.md),
+[server-side webpage capture](../features/2026-09-11-server-side-webpage-capture.md),
 which frames the gap as "nothing writes a webpage card outside Clerk" — that
 premise is already out of date, since `share.ts` does write one, just an
 inert one. The fix likely lives in the same place: once a real server-side

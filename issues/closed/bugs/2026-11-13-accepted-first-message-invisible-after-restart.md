@@ -43,3 +43,11 @@ them.
 **Decided by the boxholder, 2026-12-27: yes.** The new chat shows the lost
 message as "not delivered", with buttons to send it again or remove it. Not built
 yet.
+
+**Codex chats, 2026-12-27.** A new Codex chat's lost first message now shows as not
+delivered too, after the page is reloaded, also when a lost Claude chat is replaced by
+a Codex one. It needs the same browser tab: the tab keeps the message's id. Pi chats
+are not covered.
+Accepted: the notice is lost if the person sends something else first and reloads, or if
+another chat finished and was deleted since. After a refused Resend, pressing both Retry
+and Resend sends the words twice.

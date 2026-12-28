@@ -114,8 +114,8 @@ void test("GET /api/capture/sessions/resumable resolves its owner through resolv
   "resumable": []
 }`);
 
-  // A box that never opted in still refuses — the key clears the wall there but is
-  // nobody, so there is no capture owner to answer for.
+  // A box that never opted in still refuses: the key is nobody there, so there is no
+  // capture owner to answer for.
 
   const plain = await makeTestServer({ openAccess: false });
 

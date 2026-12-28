@@ -5,12 +5,8 @@
  * prints the one command that finishes the job, and exits non-zero.
  */
 
-import * as fs from "node:fs/promises";
-import { errnoCode } from "../../../shared/error-guards.js";
 import {
-  asAccount,
   findUnitBox,
-  masterStorePath,
   refreshBoxCopy,
   systemLayout,
   unitBoxSlug,
@@ -19,8 +15,9 @@ import {
 } from "../../../core/secrets/box-copy.js";
 import { SecretGrantNotFoundError } from "../../../core/secrets/errors.js";
 import { grantSecret, revokeSecret } from "../../../core/secrets/lifecycle.js";
-import { secretAccessLevelSchema, secretsFilePath, type SecretAccessLevel } from "../../../core/secrets/store.js";
+import { secretAccessLevelSchema, type SecretAccessLevel } from "../../../core/secrets/store.js";
 import { failWith, refuseIfUnconfirmedAgent, resolveSlugArgument } from "../../lib/secrets-guard.js";
+import { asHubUser } from "./host-master.js";
 
 interface GrantChange {
   boxOrRoot: string;
@@ -55,15 +52,7 @@ async function resolveTarget(opts: GrantChange): Promise<Target> {
 
 /** Run a master-store change; as root on a unit host, on the hub user's store and as the hub user. */
 async function onMaster<T>(target: Target, change: () => Promise<T>): Promise<T> {
-  if (target.box === null || target.layout.uid !== 0) return change();
-  // `store.ts` reads this on each call; it stays set for the rest of this one-command process.
-  process.env.BBX_SECRETS_FILE = await masterStorePath(target.layout);
-  // A host may have no master store yet; its home still names the hub user.
-  const owner = await fs.stat(secretsFilePath()).catch((e: unknown) => {
-    if (errnoCode(e) === "ENOENT") return fs.stat(target.layout.hubHome);
-    throw e;
-  });
-  return asAccount(owner, change);
+  return target.box !== null && target.layout.uid === 0 ? asHubUser(target.layout, change) : change();
 }
 
 /** The box's copy is still the old one and only root can write it: name the command, and fail. */
@@ -88,7 +77,7 @@ export async function runGrantSecret(opts: GrantChange & { access?: string | und
     await onMaster(target, () => grantSecret({ slug, name: opts.name, access }));
     console.log(`Granted "${opts.name}" to "${slug}" with ${access} access.`);
     if (box !== null && layout.uid === 0) {
-      await refreshBoxCopy({ slug, box });
+      await refreshBoxCopy({ slug, box, change: { take: [opts.name], regrant: [opts.name] } });
       console.log("Updated the box's own copy of its keys.");
     }
   } catch (e) {
@@ -115,7 +104,7 @@ export async function runRevokeSecret(opts: GrantChange): Promise<void> {
       missing = e;
     }
     if (box !== null && layout.uid === 0) {
-      const { dropped } = await refreshBoxCopy({ slug, box, drop: opts.name });
+      const { dropped } = await refreshBoxCopy({ slug, box, change: { drop: opts.name } });
       if (missing !== null && !dropped) throw missing;
     }
     console.log(`Revoked "${opts.name}" from "${slug}".`);

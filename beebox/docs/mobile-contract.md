@@ -1139,7 +1139,8 @@ An iOS build from before that date gets a **404** when it starts a batch and kee
   destination}` or `{kind:"text",shareId,text,title?,capturedAt,destination}`. A URL creates one
   `.webpage.card` with the Clerk-compatible Markdown-link fallback; text creates one `.doc.card`.
   Both carry optional `share-id` provenance. A retry finds the id even after the card moves and
-  returns that path only for identical immutable content; changed content or card type is 409.
+  returns that path only for identical immutable content, or for a URL whose card the box's agent
+  has since filled with the page; changed content or card type is 409.
 - **Current native activation:** URL and plain text, one provider at a time. Image, audio, and file
   activation remains deferred until capture staging supports exact chat and save targets; the
   extension does not advertise unsupported types.

@@ -1026,11 +1026,11 @@ rows:
     audits: [host-package-install]
     mechanics: box-docs/bbx-commands.md
   - id: tools.webpage
-    rule: "To keep a copy of a page, use `bbx webpage save`; a saved or refused page that was wrong becomes a case in the tricks folder's `webpage.ts`."
+    rule: "To keep a copy of a page, use `bbx webpage save`; a saved or refused page that was wrong becomes a case in the tricks folder's `webpage.ts`. A page shared from the phone is a link-only card, filled with `--update` when the page is needed."
     handle: TOOLS
     bin: indirect
     reason: The options and the function's shape are mechanics, so they live in the command's help.
-    audits: [webpage-keep-a-page, webpage-bad-page, webpage-redirect]
+    audits: [webpage-keep-a-page, webpage-bad-page, webpage-redirect, shared-page-link-only]
     mechanics: bbx webpage save --help
   - id: tools.pdf-save
     rule: "To keep a copy of a PDF, use `bbx pdf save <url>`, not `curl` into a folder; it records the address and hash on the card, and a reply that is not a PDF is refused."

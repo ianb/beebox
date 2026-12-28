@@ -38,7 +38,9 @@ export type AudioReviewReport = RetranscriptionReport | ConsultedReport;
  * Build the `chat-retranscription` report body, or `null` when it can't be
  * addressed — `sessionId`/`messageId` are null for a `--file` run or an old
  * browser tab that answered without echoing them (fail-open to today's
- * behavior: no report, not a broken command).
+ * behavior: no report, not a broken command). Also `null` when the new text and
+ * the realtime transcript are in different scripts: one of them is garbled, so
+ * the chat keeps the words it has and the footer tells the agent to check.
  */
 export function buildRetranscriptionReport(opts: {
   sessionId: string | null;
@@ -47,9 +49,11 @@ export function buildRetranscriptionReport(opts: {
   service: string | undefined;
   diarized: boolean;
   recordedAt: string | null;
+  realtimeTranscript: string | null;
 }): RetranscriptionReport | null {
-  const { sessionId, messageId, newText, service, diarized, recordedAt } = opts;
+  const { sessionId, messageId, newText, service, diarized, recordedAt, realtimeTranscript } = opts;
   if (sessionId === null || messageId === null) return null;
+  if (realtimeTranscript !== null && scriptsDisagree(newText, realtimeTranscript)) return null;
   return {
     kind: "retranscription",
     sessionId,
@@ -61,6 +65,8 @@ export function buildRetranscriptionReport(opts: {
   };
 }
 
+/** Labels that `--diarize` adds; they are not speech. */
+const SPEAKER_LABEL = /^(?:Speaker \d+[A-Z]?|unknown):/gmu;
 const LETTERS = /\p{L}/gu;
 /** The scripts speech comes back in. Han and kana are one entry, because Japanese mixes them. */
 const SCRIPTS = [
@@ -91,8 +97,9 @@ function scriptShare(text: string, script: RegExp): number | null {
  * one cannot be told from here: a person may speak several languages.
  */
 function scriptsDisagree(a: string, b: string): boolean {
+  const [speechA, speechB] = [a.replace(SPEAKER_LABEL, ""), b.replace(SPEAKER_LABEL, "")];
   return SCRIPTS.some((script) => {
-    const [first, second] = [scriptShare(a, script), scriptShare(b, script)];
+    const [first, second] = [scriptShare(speechA, script), scriptShare(speechB, script)];
     return first !== null && second !== null && Math.abs(first - second) >= MOSTLY;
   });
 }
@@ -118,7 +125,7 @@ export function retranscriptionFooter(opts: {
   const garbled = opts.realtimeTranscript !== null && scriptsDisagree(opts.newText, opts.realtimeTranscript);
   return [
     "--",
-    ...(garbled ? ["warning: this text and the realtime transcript below are in different scripts, so one of them is garbled. Do not take this one as the correction without a check: run again with another --service, or ask the person."] : []),
+    ...(garbled ? ["warning: this text and the realtime transcript below are in different scripts, so one of them is garbled. The chat still shows the realtime words. Do not take this one as the correction without a check: run again with another --service, or ask the person."] : []),
     `service: ${opts.service ?? "(box default)"}`,
     ...(language === "" || language === "unknown" ? [] : [`language: ${language}`]),
     ...(opts.diarized ? ["diarized: true"] : []),

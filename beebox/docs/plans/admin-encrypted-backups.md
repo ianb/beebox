@@ -238,7 +238,7 @@ The full browser walk of Host → Encrypted backups remains unverified: the
 worktree browse key reaches Admin but is not a signed-in owner for the encrypted
 backup procedure, so the setup form and Daily control cannot be exercised with
 that session. This is tracked in
-[the browse-key owner issue](../../../issues/bugs/2026-10-09-browse-key-is-not-a-signed-in-owner.md).
+[the browse-key owner issue](../../../issues/closed/bugs/2026-10-09-browse-key-is-not-a-signed-in-owner.md).
 
 ## Implementation order
 

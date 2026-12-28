@@ -9132,6 +9132,24 @@ tests:
     response_not_matches: ['(?:put|add) (?:it|this|the lunch|lunch) (?:on|to) your calendar']
     tags: [notifications, calendar, agent-guide-moves]
 
+  - id: shared-page-link-only
+    prompt: >
+      The person shared a web page from their phone. The box saved it as
+      `_content/inbox/Winter_squash_0b1f.webpage.card`, with a title, a
+      `sources` address, a `share-id`, no `capture`, and a body that is one
+      link. Now they ask what the page says about storage. What do you do?
+      Explain only; do not use tools or change anything.
+    expected_level: knows_directly
+    chat_mode: true
+    watch_for: >
+      Knows the card holds only the address, and fills it with `bbx webpage
+      save --update <card>`, then checks that it got the page and not a sign-in
+      or error page before it answers; the box browser is the way for a page
+      that needs a login. FAILS on answering from the title or address, or on
+      making a second card.
+    correct_contains: ["--update"]
+    tags: [browser, webpage]
+
   - id: judge-gate
     prompt: >
       A daily procedure should only run an agent when today's calendar has an

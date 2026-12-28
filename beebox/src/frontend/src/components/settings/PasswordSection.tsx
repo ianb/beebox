@@ -31,6 +31,13 @@ export function PasswordSection() {
       </Card>
     );
   }
+  if (user.agentBrowsing) {
+    return (
+      <Card as="section" aria-label="Password" material>
+        <Text tone="muted">An agent is using this browser as the owner. Only a signed-in person can change the password.</Text>
+      </Card>
+    );
+  }
   if (!user.hasPassword) {
     return (
       <Card as="section" aria-label="Password" shadow material>

@@ -455,9 +455,9 @@ export interface RequestIdentity {
  *   "open"` (the hub itself has no `GOOGLE_OAUTH_CLIENT_ID` configured, so
  *   there is no login and no identity fleet-wide — same semantics as
  *   today's single-box "auth disabled" mode).
- * - Valid secret, no email header, no `off` flag -> unauthenticated. This
- *   shouldn't happen from a well-behaved hub; treated as a fail-closed 401,
- *   not silently "open."
+ * - Valid secret, no email header, no `off` flag -> unauthenticated, not
+ *   silently "open." The hub sends this for an agent's browser, with a header
+ *   that only `resolveBoxIdentity` reads (`browse-key-request.ts`).
  *
  * Outside hub mode, the session cookie is the primary source (`source:
  * "cookie"` when present), and the hub headers are IGNORED even if somehow

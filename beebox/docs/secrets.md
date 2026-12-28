@@ -344,7 +344,7 @@ and never taken from argv.
 
 | Command | What it does |
 |---|---|
-| `printf %s "$KEY" \| bbx secrets set <name>` | Store or rotate a value (stdin, or a hidden prompt). A value in argument position is refused. |
+| `printf %s "$KEY" \| bbx secrets set <name>` | Store or rotate a value (stdin, or a hidden prompt). A value in argument position is refused. With per-box users, [run it as root](server/boxes.md#connector-secrets), as `rm` and `copy-grants`. |
 | `bbx secrets rm <name>` | Remove an entry; grants naming it become dangling grants. |
 | `bbx secrets declare <name> --access agent\|server --note …` | Create an empty, ungranted slot — the **agent-facing** subcommand. `--access` is required: the level the agent needs. Records the declaring box (`declaredBy`) and the level (`declaredAccess`) for `status` and the admin page. |
 | `bbx secrets list` | Names + metadata across the machine, never values. The machine-wide view, so it carries the agent refusal. |

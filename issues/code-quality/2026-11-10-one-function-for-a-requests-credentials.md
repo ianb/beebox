@@ -13,6 +13,6 @@ The agent-self-view workstream added a browser pass. The dev walk passed, but th
 
 A gate-by-credential table in `beebox/docs/security-report.md` or `beebox/docs/server/` was also asked for. It would show the current differences before any code changes.
 
-Related: [browse key is not a signed-in owner](../bugs/2026-10-09-browse-key-is-not-a-signed-in-owner.md) (one effect of the split between the two resolvers).
+Related: [browse key is not a signed-in owner](../closed/bugs/2026-10-09-browse-key-is-not-a-signed-in-owner.md) (one effect of the split between the two resolvers).
 
 Evidence: `agent-self-view/20261108T164003Z-plan-reviewed.md`, `agent-self-view/20261108T181514Z-review-adjudicated.md`.

@@ -90,8 +90,8 @@ export interface BoxConfig {
   googleServices?: Partial<Record<"calendar" | "gmail" | "drive", boolean>>;
   /**
    * Agent browsing acts as the box owner. Set on boxes BUILT for agent-driven
-   * testing (test1 and its clones); absent, the browse key clears the wall and
-   * is nobody. A box a person actually uses must not set this.
+   * testing (test1 and its clones); absent, the browse key opens nothing in
+   * the box. A box a person actually uses must not set this.
    */
   agentBrowsing?: "owner";
   /**

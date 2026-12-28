@@ -13085,6 +13085,14 @@ test1:
       peak: 46601
       added: 577
       turns: 4
+  shared-page-link-only:
+    - date: 2026-12-28T02:53:48.473Z
+      boxCommit: ccdd2790288e454fa23072bbe3de9c2c13129901
+      repoCommit: c8ba8336e2e2d585f18b272c79dfb2e61b783043
+      initial: 38714
+      peak: 38714
+      added: 0
+      turns: 2
 content:
   search-query-phrasing:
     - date: 2026-07-11T02:31:07.204Z
