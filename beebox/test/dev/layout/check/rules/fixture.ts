@@ -115,6 +115,7 @@ export function layout(spec: FixtureSpec): PackageLayout {
     publicSurfaces,
     enclosingSurfaces,
     scanFindings: [],
+    outsideImporters: new Map(),
   };
 }
 

@@ -20,8 +20,9 @@ function samplesFor(opts: { sampleRate: number; seconds: number }): number {
     AudioWorkletProcessor: class {
       port = { postMessage: (m: { samples: ArrayBuffer }) => { posted += m.samples.byteLength / 2; } };
     },
-    registerProcessor: (_name: string, Processor: new () => typeof instance) => {
-      instance = new Processor();
+    registerProcessor: (_name: string, Processor: new (options: object) => typeof instance) => {
+      // A browser always passes the node options, here none set.
+      instance = new Processor({});
     },
   });
   if (instance === null) throw new Error("the worklet registered no processor");

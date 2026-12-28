@@ -59,7 +59,7 @@ void test("One turn publishes init, the person's message, the steps, the reply a
         approvalPolicy: "never",
         sandbox: "danger-full-access",
         developerInstructions: str`Be brief.${any(String)}`,
-        config: { analytics: { enabled: false }, features: { apps: false }, feedback: { enabled: false }, check_for_update_on_startup: false },
+        config: { analytics: { enabled: false }, features: { apps: false }, feedback: { enabled: false }, check_for_update_on_startup: false, memories: { generate_memories: false, use_memories: false } },
       },
     },
     { operation: "turn/start", params: { threadId: "thr-parent", input: [{ type: "text", text: "hello", text_elements: [] }] } },
@@ -70,18 +70,20 @@ void test("One turn publishes init, the person's message, the steps, the reply a
   t.check({ closed: chat.run.closed, reaped: chat.connection.closedByOwner() }, { closed: true, reaped: true });
 });
 
-// Resume reads back only the thread id, so it asks for no history.
+// Resume reads back only the thread id, so it asks for no history. A thread
+// keeps the memory mode it was made with, so resume also turns memory off.
 void test("A resumed chat resumes its thread with the same settings and without its history", async (t) => {
   const chat = await startChat(t, { resumeSessionId: "thr-old" });
   await chat.waitForLines(1);
-  t.check({ lines: chat.lines, resume: chat.connection.requests[1] }, {
+  t.check({ lines: chat.lines, resume: chat.connection.requests[1], memory: chat.connection.requests[2] }, {
     lines: ["init thr-old"],
+    memory: { operation: "thread/memoryMode/set", params: { threadId: "thr-old", mode: "disabled" } },
     resume: {
       operation: "thread/resume",
       params: {
         threadId: "thr-old", model: "gpt-test", cwd: chat.box.root, approvalPolicy: "never", sandbox: "danger-full-access",
         developerInstructions: str`Be brief.${any(String)}`,
-        config: { analytics: { enabled: false }, features: { apps: false }, feedback: { enabled: false }, check_for_update_on_startup: false },
+        config: { analytics: { enabled: false }, features: { apps: false }, feedback: { enabled: false }, check_for_update_on_startup: false, memories: { generate_memories: false, use_memories: false } },
         excludeTurns: true,
       },
     },

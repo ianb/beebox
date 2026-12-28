@@ -3,6 +3,8 @@
  * needs `git ls-files` and a path, no parsing.
  */
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { promisify } from "node:util";
 import { dirOf, isWithin } from "../../graph.js";
 
@@ -41,13 +43,17 @@ export function classifyFile(path: string, isSourceRoot: boolean): FileKind {
   return "data";
 }
 
-async function gitListFiles(params: { repoRoot: string; packageRoot: string }): Promise<string[]> {
+/**
+ * Tracked and untracked, unignored files under `paths` that exist on disk:
+ * `--cached` still lists a file deleted but not yet staged.
+ */
+export async function gitListFiles(params: { repoRoot: string; paths: string[] }): Promise<string[]> {
   const { stdout } = await execFileAsync(
     "git",
-    ["ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", params.packageRoot],
+    ["ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", ...params.paths],
     { cwd: params.repoRoot, maxBuffer: 64 * 1024 * 1024 },
   );
-  return stdout.split("\0").filter((path) => path.length > 0);
+  return stdout.split("\0").filter((path) => path.length > 0 && existsSync(join(params.repoRoot, path)));
 }
 
 /** Directories that directly contain a `package.json`, strictly below `packageRoot`, minimal set only. */
@@ -109,7 +115,7 @@ export interface ScannedFiles {
 }
 
 export async function listPackageFiles(params: { repoRoot: string; packageRoot: string }): Promise<ScannedFiles> {
-  const rawFiles = await gitListFiles(params);
+  const rawFiles = await gitListFiles({ repoRoot: params.repoRoot, paths: [params.packageRoot] });
   const nestedPackages = findNestedPackageRoots({ packageRoot: params.packageRoot, files: rawFiles });
   const files = rawFiles
     .filter((path) => !nestedPackages.some((nested) => isWithin(path, nested)))

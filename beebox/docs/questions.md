@@ -304,7 +304,7 @@ evidence model.
   the todo count (`AttentionBadgesFace.tsx`, `id="bbx-nav-questions"`),
   linking to the Questions page. The Dashboard's attention cards
   (fed by the same `status.questions` tRPC query, invalidated on
-  `question-answered`/`card-created`/`question-expired` bus events) carry
+  `file-change`/`question-answered` bus events) carry
   the same signal.
 - **Questions page** (`QuestionsPage` / `QuestionsList.tsx`) — the full list:
   pending at the top, an archive of answered/dismissed/expired below

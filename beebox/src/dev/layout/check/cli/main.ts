@@ -16,9 +16,9 @@
  * repo scans in a few seconds.
  */
 import { dirname, resolve } from "node:path";
-import { defaultRoots } from "./default-roots.js";
+import { defaultRoots, IMPORTER_TREES } from "./default-roots.js";
 import type { Finding } from "../../model.js";
-import { scanPackage } from "../../scan/package/scan.js";
+import { scanOutsideImporters, scanPackage } from "../../scan/package/scan.js";
 import { renderFindings, renderSummary } from "./report.js";
 import { layoutRules } from "../rules.js";
 import { explainDirectory } from "../rules/units.js";
@@ -85,8 +85,10 @@ function parseArgs(argv: string[]): Args {
 
 const REPO_ROOT = resolve(dirname(new URL(import.meta.url).pathname), "../../../../../..");
 
-async function checkRoot(root: string): Promise<Finding[]> {
-  const layout = await scanPackage({ repoRoot: REPO_ROOT, packageRoot: root });
+type OutsideImporters = Awaited<ReturnType<typeof scanOutsideImporters>>;
+
+async function checkRoot(root: string, outsideImporters: OutsideImporters): Promise<Finding[]> {
+  const layout = await scanPackage({ repoRoot: REPO_ROOT, packageRoot: root, outsideImporters });
   const findings: Finding[] = [...layout.scanFindings];
   for (const rule of layoutRules.list) findings.push(...rule.check(layout));
   return findings;
@@ -105,9 +107,12 @@ const PINNED_COPIES: ReadonlySet<string> = new Set(["dapple"]);
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
-  const roots = args.roots.length > 0 ? args.roots : defaultRoots(REPO_ROOT);
+  const allRoots = defaultRoots(REPO_ROOT);
+  const roots = args.roots.length > 0 ? args.roots : allRoots;
+  // Every root and script tree, even under --root: any of them can import the checked package.
+  const outsideImporters = await scanOutsideImporters({ repoRoot: REPO_ROOT, trees: [...allRoots, ...IMPORTER_TREES] });
   if (args.explain !== null) {
-    const layout = await scanPackage({ repoRoot: REPO_ROOT, packageRoot: rootOf(roots, args.explain) });
+    const layout = await scanPackage({ repoRoot: REPO_ROOT, packageRoot: rootOf(roots, args.explain), outsideImporters });
     console.log(explainDirectory(layout, args.explain).join("\n"));
     return;
   }
@@ -116,7 +121,7 @@ async function main(): Promise<void> {
   // default run does not check it; naming it as a root, or --explain, still does.
   const checked = args.roots.length > 0 ? roots : roots.filter((root) => !PINNED_COPIES.has(root));
   for (const root of checked) {
-    const findings = await checkRoot(root);
+    const findings = await checkRoot(root, outsideImporters);
     if (findings.length === 0) continue;
     total += findings.length;
     console.log(`layout-check: ${findings.length} findings in ${root}`);

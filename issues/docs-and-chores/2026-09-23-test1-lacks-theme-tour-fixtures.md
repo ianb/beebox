@@ -90,7 +90,7 @@ Tours that miss for this reason, at both viewports:
   aborts.
 - `card-theme-previews`: both passes abort before the first checkpoint, so
   no summary is written
-  ([separate issue](../code-quality/2026-10-21-tour-summary-lost-when-no-checkpoint-ran.md)).
+  ([separate issue](../closed/code-quality/2026-10-21-tour-summary-lost-when-no-checkpoint-ran.md)).
 - `bloom-theme`, `deck-theme`, `ribbon-theme`: the "A little room to grow"
   and "A note on blue paper" headings and the "unthemed card inherits" and
   "explicit Paper material stays intact" claims miss. `deck-theme` aborts at

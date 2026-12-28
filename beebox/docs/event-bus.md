@@ -24,8 +24,8 @@ The system also had two separate `broadcastEvent` instances per box (one for the
 
 | Page | Events consumed | Action |
 |------|-----------------|--------|
-| DashboardPage | `file-change`, `question-answered`, `card-created`, `wakeup-complete` | Invalidate tRPC queries |
-| QuestionsPage | `question-answered`, `card-created`, `file-change` | Invalidate questions query |
+| DashboardPage | `file-change`, `question-answered` | Invalidate tRPC queries |
+| QuestionsPage | `question-answered`, `question-dismissed`, `question-expired`, `file-change` | Invalidate questions query |
 | ChatPage (`InteractiveChat-ws.ts`) | `schedule-fired`, `chat-history` | Alarm/TTS, update messages |
 
 ## Implementation

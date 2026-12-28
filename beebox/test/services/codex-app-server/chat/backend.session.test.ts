@@ -161,7 +161,7 @@ void test("After Stop with no sub-agent, the run closes and the next send resume
   }, {
     results: ["interrupted"],
     first: { reaped: true },
-    fresh: ["initialize", "thread/resume thr-parent", "turn/start"],
+    fresh: ["initialize", "thread/resume thr-parent", "thread/memoryMode/set", "turn/start"],
   });
 });
 

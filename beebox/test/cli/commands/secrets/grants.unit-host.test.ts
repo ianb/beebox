@@ -216,6 +216,24 @@ void test("without root, a change that reaches a box is refused before it is mad
   t.check((await run(() => runSetSecret({ name: "new", agentConfirmed: true, readValue, layout: layout(1000) }))).exitCode, undefined);
 });
 
+void test("without root, a key granted during the prompt is reported as stored in the main store only", async (t) => {
+  const { dir, layout } = await host();
+  t.teardown(() => rm(dir, { recursive: true, force: true }));
+  await run(() => runSetSecret({ name: "late", agentConfirmed: true, readValue: async () => "placeholder-old", layout: layout(1000) }));
+  const readValue = async () => {
+    await runGrantSecret({ ...change, name: "late", layout: layout(0) });
+    return "placeholder-new";
+  };
+  const result = await run(() => runSetSecret({ name: "late", agentConfirmed: true, readValue, layout: layout(1000) }));
+  t.check(result.exitCode, 1);
+  t.check(result.lines.at(-1), [
+    "Stored \"late\" in the main store, but a box was granted it meanwhile and still lacks the new value. This reaches the own key copy of \"demo\", which only root can write.",
+    "Run it as root:",
+    "  sudo bbx engine secrets set late --agent-confirmed",
+  ].join("\n"));
+  t.check(await boxFile(dir).values(), { late: "placeholder-old" });
+});
+
 void test("as root, a removed key leaves the box's copy, and the box's own replacement loses only its grant", async (t) => {
   const { dir, layout, boxStore } = await host();
   t.teardown(() => rm(dir, { recursive: true, force: true }));

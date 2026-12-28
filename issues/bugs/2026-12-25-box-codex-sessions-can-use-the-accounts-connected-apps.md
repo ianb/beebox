@@ -66,3 +66,25 @@ This stops the leak by default. It leaves these points open:
 - Whether a production box relied on them. One local box defaults to Codex. None of its
   94 recorded sessions on the development Mac called a connected service (checked
   2026-12-26). Production was not checked.
+
+## Host tools examined 2026-12-28
+
+The Mac's extra tool servers in a box session, and what turns each off (Codex 0.180.0):
+
+- `cua_repl` (computer use) comes from the plugin `unified-computer-use@openai-bundled`.
+  A `plugins={"unified-computer-use@openai-bundled"={enabled=false}}` override removes
+  it. The dotted form, `plugins."…".enabled=false`, has no effect. The SDK's
+  `config` option writes only the dotted form; its `configOverrides` option takes the
+  working one as text.
+- `node_repl` comes from `[mcp_servers.node_repl]`, which the ChatGPT app writes. An
+  override that disables it works here, but on a host without that entry Codex refuses
+  to start ("invalid transport"). It must not be set for every host.
+- `features.computer_use=false` and the `browser_use` features remove neither.
+- `features.plugins=false` removes the plugin tools and Bee Box's own plugin with them.
+
+Not changed. A box session already runs commands with the host user's access, so these
+tools add convenience more than reach. A separate Codex home for boxes would remove
+all of it, with the host's own skills, which a box session also lists.
+
+The host's Codex memories were a separate leak, now
+[fixed](../closed/bugs/2026-12-28-box-codex-sessions-read-and-feed-the-hosts-codex-memories.md).

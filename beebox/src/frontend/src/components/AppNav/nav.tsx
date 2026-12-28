@@ -110,17 +110,17 @@ export function AppNav({ onToggleDebugLog, onToggleSourceView, standalone: stand
   const escalatedTodos = statusQuery.data ? statusQuery.data.counts.escalatedTodos : 0;
   const pendingQuestions = statusQuery.data ? statusQuery.data.counts.pendingQuestions : 0;
 
-  // A burst of card-created/file-change events (e.g. a bulk upload) would
+  // A burst of file-change events (e.g. a bulk upload) would
   // otherwise fire one invalidate per event; coalesce to one per burst, and
   // skip it entirely while the tab is hidden — nothing on screen needs the
   // count refreshed until the bar is looked at again.
   //
   // Todos live in cards and files; a question card's arrival is a
-  // card-created. The question lifecycle events are what the count cannot see
+  // file-change. The question lifecycle events are what the count cannot see
   // from a file write alone — an answered/dismissed/expired question leaves
   // the pending set without a new card appearing.
   useLiveRefresh({
-    when: oneOf("card-created", "file-change", "question-answered", "question-dismissed", "question-expired"),
+    when: oneOf("file-change", "question-answered", "question-dismissed", "question-expired"),
     refresh: () => { void utils.status.navStatus.invalidate(); },
     burstMs: 500,
   });
