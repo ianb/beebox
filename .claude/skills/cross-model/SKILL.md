@@ -118,7 +118,8 @@ If you wrote or delegated the change, first pipe your answers to the four
 prompts (`bin/coding-feedback help`) into `bin/coding-feedback add --checkpoint implemented`.
 
 Write the prompt to `scratch/cross-model/<name>.prompt.md`. Run this alone in one
-background call, chained to nothing, and wait for its notice:
+background call, chained to nothing, and wait for its notice (a scheduled run
+has no background: use the foreground with a long timeout):
 
 ```bash
 bin/cross-model-run --engine codex --prompt-file scratch/cross-model/<name>.prompt.md
@@ -143,7 +144,7 @@ After adjudicating a diff review, write a second CODING_FEEDBACK entry the same
 way with `--checkpoint review-adjudicated`.
 
 Validating other work: lead with the outcome; mention the review only for a
-material change, an open risk, or a decision the human may override; no transcript.
+material change, an open risk, or a decision the human may override.
 
-When the review is the deliverable: a concise ranked summary, then your adjudication. Quote the reviewer only where exact wording
-matters; raw output is opt-in. Never comment on the review's worth.
+When the review is the deliverable: a concise ranked summary, then your adjudication. Raw output is
+opt-in. Never comment on the review's worth.

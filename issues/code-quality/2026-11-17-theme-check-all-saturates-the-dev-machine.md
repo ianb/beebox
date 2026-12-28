@@ -167,8 +167,8 @@ One entry asks theme-check to retry a failed navigation.
 
 `bug-burn-down/20261226T184212Z-landed.md`: one `--all` run crashed when the
 display slept, a second ended on the studio render timeout after 14 minutes, and
-a third was stopped by the boxholder. A crash also hides the rule-coverage and
-contrast results, which print last; one real miss was found only by a
+a third was stopped by the boxholder. A crash also skips the rule-coverage report, the
+summary and `last-run.json`, which come last; one real miss was found only by a
 single-theme run. The entry asks for results saved per job, so that a crash can
 resume, and for the coverage report before the long backdrop pass. A failed case
 has been run again in a new session since 2026-12-26

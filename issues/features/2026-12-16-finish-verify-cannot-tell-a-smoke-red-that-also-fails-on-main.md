@@ -45,6 +45,6 @@ decision for the developer.
 
 `research-pi-roam/20261226T122223Z-landed.md`: at load averages of 200 to 300
 the chat page step took 90 s against a usual 7 s and went red; a second run
-passed with no code change. This is the second red caused by load, after
-`mute-speech`. The entry asks for a verdict that names a slowdown from load
+passed with no code change. This is the second red seen under high load, after
+`mute-speech`; the cause is not established. The entry asks for a verdict that names a slowdown from load
 apart from a red.

@@ -73,5 +73,6 @@ per file: one conflict without a rule left `context-history.yaml` unresolved,
 although that file has one).
 
 `.claude/agents/finish.md` step 1 now also covers `whats-new.md` together with
-`doc-graph.md`. Applying each file's rule even when another file stays
-conflicted would leave a person only the files that need judgment.
+`doc-graph.md`. The content rules could also run when another file stays
+conflicted, so that a person gets only the files that need judgment. The
+generated `doc-graph.md` must still wait until its inputs are resolved.

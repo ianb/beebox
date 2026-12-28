@@ -58,8 +58,8 @@ Entries from four workstreams in three days report long runs for narrow edits:
 | `prompts.ts`, `static-file-path.ts` | 252 | 869 s | `wake-word-frontend/20261227T033243Z-landed.md` |
 | box config, credential env, webpage schema | 993 | 838 s | `bug-burn-down/20261228T051749Z-landed.md` |
 
-The counts and causes are the sessions' own; `bin/test-select.ts --why` was not
-rerun. Three entries ask for narrower import seams instead: the plugin registry,
+The counts and causes are the sessions' own; `node --import tsx bin/test-select.ts --why`
+was not rerun. Three entries ask for narrower import seams instead: the plugin registry,
 `STATIC_FILE_PATH` with the chat prompts, and the box config. An earlier issue
 did that for the docs generator and kept the rule for the schema registry
 ([closed](../closed/code-quality/2026-12-01-test-changed-selects-700-files-for-narrow-changes.md)).
