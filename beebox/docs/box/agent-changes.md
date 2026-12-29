@@ -11,11 +11,14 @@ Newest first. Each line says what changed; the doc it names has the details.
 If an entry and a note of yours disagree, check the current docs or command,
 then fix what is out of date.
 
+- 2026-12-28 (457a45f76): Changed: Drive sync rereads an unchanged spreadsheet only every 6–12 hours, so `TODAY()` and import values in `.gsheet` tabs can be stale. See `card-gsheet.md`.
+- 2026-12-27 (b09e5b11b): Changed: `bbx answer` no longer rejects other words on a yes/no question; it dismisses the question and keeps them as `dismissed-note:`. See `card-question.md`.
+- 2026-12-26 (1cf54b57b): New: people can turn on a wake word per browser; `?composerAutofocus=off` stops a kiosk's keyboard opening by itself. See `device-settings.md`.
+- 2026-12-26 (b55aa45f5): Fixed: `bbx calendar` picks days and prints times in the box's time zone, not the server's (often UTC). Do not convert them. See the `calendar` skill.
+- 2026-12-26 (e7f3993ad): New: `bbx view errors` lists errors your views hit in people's browsers, and views that do not load. See `views.md`.
 - 2026-12-23 (a895c4cca): Views and figures can no longer load scripts from other sites or use `eval`. Keep libraries in `src/lib/`. See `views.md` and `card-figure.md`.
-- 2026-12-23 (a895c4cca): `bbx browser ask` is gone. Ask in chat with the link `[Open the web browser](box-browser:)`, then end your turn. See the `browser` skill.
-- 2026-12-23 (a895c4cca): Gone: `bbx extfile` and `.extfile.card`; `bbx migrate-fields` (see `schemas.md`); `bbx dismiss`; `bbx finalize` (wakeups send output themselves).
+- 2026-12-23 (a895c4cca): Gone: `bbx browser ask` (link `[Open the web browser](box-browser:)`, end your turn; `browser` skill); `bbx extfile`/`.extfile.card`; `bbx migrate-fields` (`schemas.md`); `bbx dismiss`; `bbx finalize`; narration mode (`dictation.md`).
 - 2026-12-23 (fad1cfec5): Fixed: `bbx chat retranscribe --diarize` labels speakers with an OpenRouter or OpenAI key too, not only Mistral. See `bbx-commands.md`.
-- 2026-12-23 (fad1cfec5): Narration mode and `narration-mode.md` are gone. Stay silent when a message asks for nothing. Before writing down dictation, read `dictation.md`.
 - 2026-12-21 (1ffc91165): New: recipe plugin cards take `{% op %}` for a table layout and keep cooking progress. Older boxes: follow Migration in the plugin README (`bbx plugins list`). See `card-recipe.md`.
 - 2026-12-21 (1ffc91165): Fixed: a box schema's `validate` issue at `warning` severity no longer blocks a commit.
 - 2026-12-21 (8cba9db42): Web chat now takes attachments up to 1 GB, after asking the person. Only the iPhone app still stops at 50 MB.
@@ -30,7 +33,3 @@ then fix what is out of date.
 - 2026-12-04 (1510042b5): New: dapple figures draw pixel art with `ramp`, `rampShader` and `snapShader`, imported from `@ianb/dapple/pixel`. See `dapple-pixel-art.md`.
 - 2026-11-30 (da248383f): `bbx figure run` keeps an image per `snapshot` frame (else the last), not every 30th; `--out` and `bbx figure diff` compare runs. `bbx browser` cannot draw figures. See `card-figure.md`.
 - 2026-11-29 (560b0e628): New: a dapple figure reads the date as `u.clock.date` (declare `clock: "date"` in `accepts`), not `Date`; `bbx figure run --date YYYY-MM-DD` sets it. See `dapple-contract.md`.
-- 2026-11-28 (ca7c820a4): New: a dapple figure draws `d.popup` (a Markdown card, with links) and `d.buttons` over the picture, anchored to a point. See `dapple-html-layer.md`.
-- 2026-11-27 (66535c862): A Google Doc with tabs syncs one file per tab under `attach/tabs/`, not one `.md`. A push that cannot go sets `sync_problem:` on the card. See the `drive` skill.
-- 2026-11-27 (dda0d8ba1): dapple `mousedown`, `mouseup`, `mousemove`, `mouseleave`, `keydown`, `keyup` are gone; use `pointer` and `key` with a `phase`. `wheel: true` and `pinch: true` in `accepts` get those messages. See `dapple-input-messages.md`.
-- 2026-11-27 (f82d40fb6): New: `<persona name="…">` labels part of a chat reply, text or `<speech>`, as a named role, shown as a named block. `voice` stays on `<speech>`. See `chat-voice.md`.
