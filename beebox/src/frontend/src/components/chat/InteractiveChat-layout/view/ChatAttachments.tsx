@@ -8,8 +8,11 @@
  * The image's original file uploads silently alongside (`ImageItem.original`);
  * nothing here shows it — the user attached one image, and sees one.
  *
- * The parallel `FileAttachmentPanel` shows uploaded non-image files which
- * the composer references via `[fileN]` tokens.
+ * A picture that went up as a file (one past the inline limit) is a tile in
+ * the same strip, tagged with its `[file#N]` token.
+ *
+ * The parallel `FileAttachmentPanel` shows the other uploaded files, which
+ * the composer references via `[file#N]` tokens.
  */
 
 import { Image } from "../../../ui/Image/view";
@@ -17,7 +20,10 @@ import { CloseButton } from "../../../ui/CloseButton";
 import { useLightbox } from "../../../LightboxProvider";
 import { humanBytes } from "@shared/human-bytes";
 import { timeLeftLabel } from "../../../../lib/time-left";
-import type { ImageItem, FileItem } from "../../../../input/emission-store";
+import { uploadedPath, type ImageItem, type FileItem } from "../../../../input/emission-store";
+import { isImagePath } from "../../../../lib/binary-files";
+import { useBoxSlug } from "../../../../lib/box-slug";
+import { apiFileUrl } from "../../../../lib/view-url";
 import { Spinner } from "../../../ui/Spinner";
 import { InlineAction } from "../../../ui/InlineAction";
 import { ComposerStrip, TokenTag } from "./ComposerStrip";
@@ -30,86 +36,125 @@ import { ComposerStrip, TokenTag } from "./ComposerStrip";
  */
 export type AttachmentItem = ImageItem;
 
+/**
+ * Whether an uploaded file shows as a picture tile beside the inline images.
+ * A photo past the inline limit travels as a file (`file-routing.ts`); that is
+ * a difference in transport, and the person attached a picture either way. A
+ * failed upload stays a chip, which has room for the reason and a retry.
+ */
+export function showsAsImageTile(file: FileItem): boolean {
+  if (!file.mimetype.startsWith("image/") || file.state.status === "failed") return false;
+  // A format the browser cannot draw (a HEIC the box kept) stays a chip.
+  return file.state.status === "uploading" || isImagePath(file.state.path);
+}
+
+interface Tile {
+  key: string;
+  /** The `data-bbx-source` value: the one this item's chip would carry. */
+  source: string;
+  /** The token's text without brackets: `image#1`, `file#2`. */
+  token: string;
+  /** What the corner tag shows. */
+  tag: string;
+  /** Absent while the bytes are still on their way to the box. */
+  src: string | undefined;
+  title: string;
+  onRemove: () => void;
+}
+
 export function AttachmentPanel({
   attachments,
+  imageFiles,
   pendingCount,
   onRemove,
+  onRemoveFile,
 }: {
   attachments: AttachmentItem[];
+  /** Uploaded files that are pictures ({@link showsAsImageTile}), shown as tiles after the inline images. */
+  imageFiles: FileItem[];
   /** Images pasted/dropped but still encoding — shown as placeholder tiles. */
   pendingCount: number;
   onRemove: (id: number) => void;
+  onRemoveFile: (id: number) => void;
 }) {
   const lightbox = useLightbox();
+  const boxSlug = useBoxSlug();
 
-  if (attachments.length === 0 && pendingCount === 0) return null;
+  if (attachments.length === 0 && imageFiles.length === 0 && pendingCount === 0) return null;
 
-  const openAt = (clickedId: number) => {
-    const images = attachments.map((a) => ({
+  const tiles: Tile[] = [
+    ...attachments.map((a) => ({
+      key: `image-${String(a.id)}`,
+      source: `attachment-${String(a.id)}`,
+      token: `image#${String(a.id)}`,
+      tag: String(a.id),
       src: a.objectUrl,
-      alt: `image#${String(a.id)}`,
-    }));
-    const index = attachments.findIndex((a) => a.id === clickedId);
-    if (index !== -1) lightbox.openList(images, index);
+      title: `image#${String(a.id)} · ${humanBytes(a.byteLength)} · click to zoom`,
+      onRemove: () => { onRemove(a.id); },
+    })),
+    ...imageFiles.map((f) => {
+      const path = uploadedPath(f);
+      return {
+        key: `file-${String(f.id)}`,
+        source: `file-attachment-${String(f.id)}`,
+        token: `file#${String(f.id)}`,
+        // The inline images and the files count separately, so the tag says which.
+        tag: `file#${String(f.id)}`,
+        src: path !== null && boxSlug !== undefined ? apiFileUrl(boxSlug, path) : undefined,
+        title: `file#${String(f.id)} · ${f.originalName} · ${humanBytes(f.size)}${path === null ? " · uploading…" : " · click to zoom"}`,
+        onRemove: () => { onRemoveFile(f.id); },
+      };
+    }),
+  ];
+
+  const openAt = (key: string) => {
+    const shown = tiles.flatMap((tile) => (tile.src === undefined ? [] : [{ key: tile.key, src: tile.src, alt: tile.token }]));
+    const index = shown.findIndex((tile) => tile.key === key);
+    if (index !== -1) lightbox.openList(shown.map(({ src, alt }) => ({ src, alt })), index);
   };
 
   return (
     <ComposerStrip>
-      {attachments.map((att) => (
-        <ThumbTile
-          key={att.id}
-          attachment={att}
-          onClick={() => openAt(att.id)}
-          onRemove={() => onRemove(att.id)}
-        />
+      {tiles.map((tile) => (
+        <ThumbTile key={tile.key} tile={tile} onClick={() => { openAt(tile.key); }} />
       ))}
       {Array.from({ length: pendingCount }, (_unused, i) => (
-        <PendingThumb key={`pending-${i}`} />
+        <PendingThumb key={`pending-${i}`} label="Processing image" />
       ))}
     </ComposerStrip>
   );
 }
 
-/** Placeholder tile shown while a pasted image is still being encoded. */
-function PendingThumb() {
+/** Placeholder tile for an image that is still encoding, or still on its way to the box. */
+function PendingThumb({ label }: { label: string }) {
   return (
     <div
       className="w-16 h-16 rounded border border-warm-300 bg-warm-200 text-warm-600 flex items-center justify-center"
       role="status"
-      title="Processing image…"
-      aria-label="Processing image"
+      title={`${label}…`}
+      aria-label={label}
     >
       <Spinner size="md" />
     </div>
   );
 }
 
-function ThumbTile({
-  attachment,
-  onClick,
-  onRemove,
-}: {
-  attachment: AttachmentItem;
-  onClick: () => void;
-  onRemove: () => void;
-}) {
+function ThumbTile({ tile, onClick }: { tile: Tile; onClick: () => void }) {
+  const handleRemove = tile.onRemove;
   return (
-    <div className="relative group" data-bbx-source={`attachment-${attachment.id}`}>
-      <button
-        type="button"
-        onClick={onClick}
-        className="block rounded bg-warm-200 overflow-hidden hover:ring-2 hover:ring-accent focus:outline-none focus:ring-2 focus:ring-accent"
-        title={`image#${String(attachment.id)} · ${humanBytes(attachment.byteLength)} · click to zoom`}
-      >
-        <Image
-          src={attachment.objectUrl}
-          alt={`image#${String(attachment.id)}`}
-          size="thumb"
-          bordered
-        />
-      </button>
-      <TokenTag corner>{attachment.id}</TokenTag>
-      <CloseButton variant="bubble" label="Remove attachment" onClick={onRemove} className="absolute -top-2 -right-2" />
+    <div className="relative group" data-bbx-source={tile.source}>
+      {tile.src === undefined ? <PendingThumb label={`Uploading ${tile.token}`} /> : (
+        <button
+          type="button"
+          onClick={onClick}
+          className="block rounded bg-warm-200 overflow-hidden hover:ring-2 hover:ring-accent focus:outline-none focus:ring-2 focus:ring-accent"
+          title={tile.title}
+        >
+          <Image src={tile.src} alt={tile.token} size="thumb" bordered />
+        </button>
+      )}
+      <TokenTag corner>{tile.tag}</TokenTag>
+      <CloseButton variant="bubble" label="Remove attachment" onClick={handleRemove} className="absolute -top-2 -right-2" />
     </div>
   );
 }

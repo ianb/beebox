@@ -12,7 +12,7 @@
 
 import { ComposerMaterial } from "../../ComposerMaterial";
 import type { ReactNode, SyntheticEvent } from "react";
-import { AttachmentPanel, FileAttachmentPanel, type AttachmentItem, type FileAttachmentItem } from "./ChatAttachments";
+import { AttachmentPanel, FileAttachmentPanel, showsAsImageTile, type AttachmentItem, type FileAttachmentItem } from "./ChatAttachments";
 import { SelectionPanel } from "./ChatSelections";
 import { WaitingSendLine } from "./WaitingSendLine";
 import { type SelectionItem } from "../../../../lib/selection/serialize";
@@ -147,13 +147,13 @@ export function ChatComposerSection(props: ComposerSectionProps) {
       {expiredAttachmentsNotice}
 
       {/* Image attachment panel: shows thumbnails above the composer */}
-      <AttachmentPanel attachments={attachments} pendingCount={pendingImageCount} onRemove={onRemoveAttachment} />
+      <AttachmentPanel attachments={attachments} imageFiles={fileAttachments.filter(showsAsImageTile)} pendingCount={pendingImageCount} onRemove={onRemoveAttachment} onRemoveFile={onRemoveFileAttachment} />
 
       {/* Selection panel: pills for document text attached from the companion pane */}
       <SelectionPanel selections={selections} onRemove={onRemoveSelection} />
 
       {/* File attachment panel: chips for non-image uploads */}
-      <FileAttachmentPanel attachments={fileAttachments} onRemove={onRemoveFileAttachment} onRetry={onRetryFileAttachment} />
+      <FileAttachmentPanel attachments={fileAttachments.filter((file) => !showsAsImageTile(file))} onRemove={onRemoveFileAttachment} onRetry={onRetryFileAttachment} />
 
       <WaitingSendLine />
 
