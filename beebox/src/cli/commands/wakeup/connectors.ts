@@ -122,6 +122,7 @@ export async function runConnectors(
         updated: counts.updated,
         pushed: counts.pushed,
         jobs: counts.jobs,
+        ...(result.deferred === undefined ? {} : { deferred: result.deferred.length }),
         ...(result.skipped === undefined ? {} : { skipped: result.skipped }),
         ...(result.error === undefined ? {} : { error: result.error }),
       });

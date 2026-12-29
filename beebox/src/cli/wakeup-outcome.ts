@@ -49,6 +49,8 @@ export interface WakeupConnectorOutcome {
   readonly updated: number;
   readonly pushed: number;
   readonly jobs: number;
+  /** Cards left for the next sync because the service is limiting requests. */
+  readonly deferred?: number | undefined;
   readonly skipped?: SyncSkipped | undefined;
   readonly error?: string | undefined;
 }
@@ -96,6 +98,7 @@ const connectorSchema = z.object({
   updated: z.number(),
   pushed: z.number(),
   jobs: z.number(),
+  deferred: z.number().optional(),
   skipped: z.object({ reason: z.enum(["not-configured", "not-allowed"]), detail: z.string() }).optional(),
   error: z.string().optional(),
 });

@@ -207,7 +207,8 @@ lets the box notice. `connectors/activity-verdict.ts` holds the rule:
 
 - Only days with at least one sync attempt count. Days with no syncs neither
   extend nor break a stretch.
-- **failing**: every attempt errored on the latest 2 or more run days. Once
+- **failing**: every attempt errored on the latest 2 or more run days, and the
+  errors since the last success span at least 24 hours. Once
   open, it lasts while at least 90% of the attempts on the last two run days
   errored, and its start day reaches back over earlier days that were as bad.
   After a fix, the warning therefore clears some hours later on a frequent

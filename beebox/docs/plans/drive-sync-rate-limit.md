@@ -171,8 +171,8 @@ already wrote, with `quotaStopped: true`: their hashes have advanced, so a
 thrown error would lose their paths. `syncDriveFile` catches the same error
 from pull and returns `deferred: true` with whatever was pushed. The connector goes
 on: unchanged sheets, Docs, links and folders still sync. `SyncResult`
-gains `deferred` (card paths), and `bbx drive sync`, `bbx sync` and the wakeup
-print it, so a pass that left work does not say "up to date". The run is a success, unless a file has been
+gains `deferred` (card paths), and `bbx drive sync`, `bbx sync`, the wakeup
+and `bbx force-wakeup` (the verb a box agent uses) print it, so a pass that left work does not say "up to date". The run is a success, unless a file has been
 deferred for more than 6 hours; that file is a failure in `result.error`.
 `extra.deferredSince` is set at the first deferral and removed when the file
 next syncs. `folder-sync.ts` skips `claimCreated` for a deferred new child, so
@@ -190,7 +190,10 @@ refused sheet marks the whole pass failed.
 ### Track C: the notice
 
 **Direction.**
-- `failing` opens as today. An open failing episode stays open while the last
+- `failing` opens as today, and only when the errors since the last success
+  span 24 hours (boxholder, 2026-12-28: "24 hours is fine"). The activity record
+  gains `errorRun: { from, to }` for that; an older record starts one at its
+  next error. An open failing episode stays open while the last
   two run days together had errors on at least 90% of attempts. Two days, not
   one, so that a lucky first sync after midnight does not close it.
 - `since` reaches back over earlier run days that were at least 90% failed.
@@ -270,14 +273,12 @@ entry stays, as today, and is not read.
   units and about 6 of 300 Docs reads a pass.
 - Gmail and Calendar. Both read changes only (`gmail/discovery.ts` `historyId`,
   Calendar `syncTokens`) and have no per-item full read each pass.
-- Whether a run that updated some cards but failed on one counts as errored.
-  A proposal for the boxholder, with the notice wording true either way.
-- Requiring 24 hours, not 2 calendar days, before the first notice. Today two
-  failures either side of midnight can open an episode. Also a proposal.
+- Counting a run that updated some cards but failed on one as anything but
+  errored. Boxholder, 2026-12-28: "that can be failed, I suppose".
 
 ## Open design questions
 
-None that block. The two proposals above go to the boxholder.
+None.
 
 ## Knowledge audits
 

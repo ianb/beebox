@@ -320,3 +320,17 @@ void test("The refusal points at the spawn site, not at the box.", async (t) => 
 
   t.check(box.calls, []);
 });
+
+// A sync that Google's rate limit cut short is not "up to date":
+void test("Cards left for the next sync are in the report", (t) => {
+  const lines = forceWakeupLines({
+    ok: true,
+    detail: "",
+    outcome: {
+      connectorErrors: 0, connectors: [{ ...DRIVE_SYNCED, deferred: 4 }],
+      reactorOk: true, reactorSkipped: false, jobsProcessed: 0, jobsRemaining: 0,
+    },
+  });
+  t.check(lines.find((line) => line.includes("google-drive")), "  google-drive: 3 created, 1 updated, 2 jobs, 4 left for the next sync (rate limit)");
+  t.end();
+});

@@ -10,7 +10,8 @@
  * - Only **run days** count — days with at least one sync attempt. A week with
  *   the scheduler stopped neither extends nor breaks a stretch.
  * - **failing**: the latest run days, at least 2 of them, errored on every
- *   attempt. Once open, the episode lasts while at least 90% of the attempts on
+ *   attempt, for at least 24 hours: two failures either side of midnight are
+ *   not two days of failing (boxholder decision, 2026-12-28). Once open, the episode lasts while at least 90% of the attempts on
  *   the last two run days errored, and its start reaches back over earlier run
  *   days that were as bad. One lucky sync in a month of errors neither ends
  *   the episode nor starts a new one. Two days, so that a day whose first sync
@@ -31,7 +32,7 @@
  */
 
 import { assertNever } from "../shared/invariant.js";
-import { addDays, type ActivityFile, type ConnectorDay, type ConnectorEpisode } from "./core.js";
+import { addDays, type ActivityFile, type ConnectorDay, type ConnectorEpisode, type ErrorRun } from "./core.js";
 import { dayWords } from "../shared/source-wording.js";
 import { plural } from "../shared/plural.js";
 
@@ -40,6 +41,7 @@ const MIN_HISTORY_DAYS = 21;
 const MIN_PRODUCING_SHARE = 0.6;
 const MIN_ALLOWED_QUIET_DAYS = 2;
 const MIN_FAILING_DAYS = 2;
+const MIN_FAILING_MS = 24 * 60 * 60_000;
 const MOSTLY_FAILING_SHARE = 0.9;
 
 export type ConnectorVerdict =
@@ -69,6 +71,8 @@ interface VerdictInput {
   days: Record<string, ConnectorDay>;
   /** Box-local `YYYY-MM-DD`; days after it are ignored. */
   today: string;
+  /** The errors since the last successful sync, or null when it succeeded. */
+  errorRun: ErrorRun | null;
   /** The stored episode, so an open one continues instead of aging out. */
   openEpisode: Pick<ConnectorEpisode, "kind" | "since"> | null;
 }
@@ -94,7 +98,10 @@ function mostlyFailing(records: ConnectorDay[]): boolean {
 
 /** The failing verdict, or null when the connector is not in a failing stretch. */
 function failingVerdict(runDays: Entry[], input: VerdictInput): FailingVerdict | null {
-  const opens = trailing(runDays, (record) => record.errored === record.runs).length >= MIN_FAILING_DAYS;
+  const run = input.errorRun;
+  const opens = run !== null
+    && Date.parse(run.to) - Date.parse(run.from) >= MIN_FAILING_MS
+    && trailing(runDays, (record) => record.errored === record.runs).length >= MIN_FAILING_DAYS;
   const continues = input.openEpisode?.kind === "failing" && mostlyFailing(runDays.slice(-2).map(([, record]) => record));
   if (!opens && !continues) return null;
   const latest = runDays.at(-1);
@@ -223,7 +230,7 @@ export function evaluateConnectors(file: ActivityFile, today: string): Connector
   return Object.entries(file.connectors)
     .toSorted(([a], [b]) => a.localeCompare(b))
     .map(([connector, activity]) => {
-      const verdict = connectorVerdict({ days: activity.days, today, openEpisode: activity.episode });
+      const verdict = connectorVerdict({ days: activity.days, today, errorRun: activity.errorRun ?? null, openEpisode: activity.episode });
       return { connector, verdict, episode: nextEpisode(activity.episode, verdict) };
     });
 }

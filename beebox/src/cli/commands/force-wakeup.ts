@@ -39,6 +39,7 @@ function connectorLine(entry: WakeupConnectorOutcome): string {
   const parts = [`${String(entry.created)} created`, `${String(entry.updated)} updated`];
   if (entry.pushed > 0) parts.push(`${String(entry.pushed)} pushed`);
   if (entry.jobs > 0) parts.push(`${String(entry.jobs)} jobs`);
+  if (entry.deferred !== undefined) parts.push(`${String(entry.deferred)} left for the next sync (rate limit)`);
   return `  ${entry.name}: ${parts.join(", ")}`;
 }
 
