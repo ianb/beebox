@@ -14,11 +14,18 @@ export interface SyncPaths {
   pushed: string[];
 }
 
+export interface FileSyncResult extends SyncPaths {
+  /** When Google's quota first left this file for a later pass; null when it synced. */
+  deferredSince: string | null;
+}
+
 export interface FolderSyncResult extends SyncPaths {
   /** Real failures — these make the whole sync unsuccessful. */
   failures: string[];
   /** Things a human should know that are not failures (a child left, a cap). */
   notes: string[];
+  /** Box-relative paths of cards left for the next pass (see `deferral.ts`). */
+  deferred: string[];
 }
 
 /** Everything the mirror needs from the connector around it. */
@@ -38,7 +45,7 @@ export interface FolderSyncDeps {
    * `capped` turns true once a depth or folder cap left part of a tree unmirrored.
    */
   budget: { foldersMirrored: number; capped: boolean };
-  syncFile(opts: { driveId: string; cardPath: string }): Promise<SyncPaths>;
+  syncFile(opts: { driveId: string; cardPath: string }): Promise<FileSyncResult>;
   /** Drop retained transient hashes before a fresh mount of an old Drive ID. */
   forgetFileState(driveId: string): void;
   /**

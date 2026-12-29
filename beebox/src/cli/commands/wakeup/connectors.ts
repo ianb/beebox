@@ -12,7 +12,7 @@ import {
   type Connector,
   type ConnectorProcedureTrigger,
 } from "../../../connectors.js";
-import { ConnectorFatalError } from "../../../connector.js";
+import { ConnectorFatalError, deferredLine } from "../../../connector.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 import type { WakeupConnectorOutcome } from "../../wakeup-outcome.js";
 import { createCliContext } from "../../../core/command-runner.js";
@@ -213,6 +213,8 @@ function reportSyncResult(
   if (result.updated.length > 0) {
     console.log(`  Updated ${result.updated.length} card(s)`);
   }
+  const left = deferredLine(result);
+  if (left !== null) console.log(`  ${left}`);
 
   if (result.error) {
     console.error(`  Error: ${result.error}`);

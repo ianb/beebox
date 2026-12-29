@@ -16,6 +16,7 @@ import type {
   SpreadsheetMetadata,
 } from "./types.js";
 import { createExportPacer, exportDocTab } from "./doc-tab-export.js";
+import { createSheetsQuota } from "./sheets-quota.js";
 import { batchUpdateDocument, importMarkdownAsDocument, listScratchDocuments } from "./doc-writes.js";
 import {
   driveGetFileSchema,
@@ -67,15 +68,18 @@ const DRIVE_FILE_FIELDS =
 const SHARED_DRIVE_GET = { supportsAllDrives: "true" };
 const SHARED_DRIVE_LIST = { supportsAllDrives: "true", includeItemsFromAllDrives: "true" };
 
+/** ky's own list without 429, which `sheets-quota.ts` handles: ky would retry within a second. */
+const SHEETS_RETRY_STATUS_CODES = [408, 413, 500, 502, 503, 504];
+
 function createAuthedApi(
   prefixUrl: string,
-  opts: { auth: GoogleAuthService; manualStatus?: boolean },
+  opts: { auth: GoogleAuthService; manualStatus?: boolean; retryStatusCodes?: number[] },
 ): KyInstance {
-  const { auth } = opts;
+  const { auth, retryStatusCodes } = opts;
   return ky.create({
     prefixUrl,
     // `manualStatus`: the caller reads every status itself (no retry, no throw).
-    ...(opts.manualStatus === true ? { retry: 0, throwHttpErrors: false } : { retry: 2 }),
+    ...(opts.manualStatus === true ? { retry: 0, throwHttpErrors: false } : { retry: { limit: 2, ...(retryStatusCodes === undefined ? {} : { statusCodes: retryStatusCodes }) } }),
     hooks: {
       beforeRequest: [
         async (request) => {
@@ -89,7 +93,8 @@ function createAuthedApi(
 
 export function createGoogleDriveService(auth: GoogleAuthService): GoogleDriveService {
   const driveApi = createAuthedApi("https://www.googleapis.com/drive/v3", { auth });
-  const sheetsApi = createAuthedApi("https://sheets.googleapis.com/v4", { auth });
+  const sheetsApi = createAuthedApi("https://sheets.googleapis.com/v4", { auth, retryStatusCodes: SHEETS_RETRY_STATUS_CODES });
+  const sheetsQuota = createSheetsQuota();
   const docsApi = createAuthedApi("https://docs.googleapis.com/v1", { auth });
   const uploadApi = createAuthedApi("https://www.googleapis.com/upload/drive/v3", { auth });
   const editorApi = createAuthedApi("https://docs.google.com/document/d", { auth, manualStatus: true });
@@ -149,39 +154,39 @@ export function createGoogleDriveService(auth: GoogleAuthService): GoogleDriveSe
     },
 
     async getSpreadsheet(fileId) {
-      const data = await sheetsApi
+      const data = await sheetsQuota.run(() => sheetsApi
         .get(`spreadsheets/${encodeURIComponent(fileId)}`, {
           searchParams: {
             fields: "spreadsheetId,properties.title,sheets.properties(sheetId,title)",
           },
         })
-        .json<SpreadsheetMetadata>();
+        .json<SpreadsheetMetadata>());
       validateResponse(data, { schema: spreadsheetMetadataSchema, service: "drive", operation: "getSpreadsheet" });
       return data;
     },
 
     async getSheetValues(fileId, opts) {
       const renderOption = opts.valueRenderOption || "FORMULA";
-      const data = await sheetsApi
+      const data = await sheetsQuota.run(() => sheetsApi
         .get(
           `spreadsheets/${encodeURIComponent(fileId)}/values/${encodeURIComponent(opts.sheetTitle)}`,
           {
             searchParams: { valueRenderOption: renderOption },
           },
         )
-        .json<{ values?: string[][] }>();
+        .json<{ values?: string[][] }>());
       validateResponse(data, { schema: sheetValuesSchema, service: "drive", operation: "getSheetValues" });
       return data.values || [];
     },
 
     async updateSheetValues(fileId, opts) {
-      await sheetsApi.put(
+      await sheetsQuota.run(() => sheetsApi.put(
         `spreadsheets/${encodeURIComponent(fileId)}/values/${encodeURIComponent(opts.sheetTitle)}`,
         {
           searchParams: { valueInputOption: "USER_ENTERED" },
           json: { values: opts.values },
         },
-      );
+      ));
     },
 
     async exportFile(fileId, mimeType) {
@@ -265,4 +270,5 @@ export type {
   FakeGoogleDriveService,
 } from "./fake.js";
 export { createFakeGoogleDrive } from "./fake.js";
+export { SheetsQuotaError } from "./sheets-quota.js";
 export { isScratchDocument, RevisionMismatchError } from "./doc-writes.js";

@@ -13,6 +13,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
+import { basename } from "node:path";
 import { any, str } from "@ianbicking/tap-check/check";
 import { makeTmpBox } from "../../../helpers/test-helpers.js";
 import { trpcContext } from "../../../helpers/trpc-context.js";
@@ -106,7 +107,7 @@ void test("Thirty days of new mail, then three days of successful syncs that onl
   t.check(warning, {
     name: "connector-activity:gmail",
     ok: false,
-    message: "gmail has brought in nothing new on its last 3 days of syncing since 2026-09-14 (more than 2 days without something new is unusual for it). Syncs are still succeeding, so check whether a filter, permission or upstream change stopped it.",
+    message: "gmail has brought in nothing new on its last 3 days of syncing since Sep 14 (more than 2 days without something new is unusual for it). Syncs are still succeeding, so check whether a filter, permission or upstream change stopped it.",
     severity: "warning",
     actions: ["dismiss-connector-episode"],
   });
@@ -128,7 +129,7 @@ void test("Thirty days of new mail, then three days of successful syncs that onl
   t.check(check, {
     name: "connector-activity:gmail",
     ok: false,
-    message: "gmail has brought in nothing new on its last 4 days of syncing since 2026-09-14 (more than 2 days without something new is unusual for it). Syncs are still succeeding, so check whether a filter, permission or upstream change stopped it.",
+    message: "gmail has brought in nothing new on its last 4 days of syncing since Sep 14 (more than 2 days without something new is unusual for it). Syncs are still succeeding, so check whether a filter, permission or upstream change stopped it.",
     severity: "warning",
     actions: ["dismiss-connector-episode"],
   });
@@ -163,7 +164,7 @@ void test("Thirty days of new mail, then three days of successful syncs that onl
     {
       name: "connector-activity:gmail",
       ok: false,
-      message: "gmail has failed every sync on its last 2 days of running, since 2026-09-19: invalid_grant",
+      message: "gmail has failed every sync on its last 2 days of running, since Sep 19. Last error: invalid_grant",
       severity: "warning",
       actions: ["dismiss-connector-episode"],
     },
@@ -176,10 +177,10 @@ void test("Thirty days of new mail, then three days of successful syncs that onl
 
   const notice = {
     loudness: "quiet" as const,
-    title: "Gmail has stopped syncing",
+    title: `Gmail has stopped syncing on ${basename(box.root)}`,
     target: "admin:google-services",
-    body: `Gmail has failed every sync since 2026-09-19.
-New items may not be arriving. The error is on the dashboard.
+    body: `Gmail has failed every sync since Sep 19. New items may not be arriving.
+The error is on the dashboard.
 Reconnect Google in Admin, in the Google Services section.`,
   };
   t.check(await sent(box), [notice]);
@@ -219,13 +220,41 @@ void test("A failure with a working grant does not say reconnect", async (t) => 
   t.check(await sent(box), [
     {
       loudness: "quiet",
-      title: "Gmail and Google Drive have stopped syncing",
+      title: `Gmail and Google Drive have stopped syncing on ${basename(box.root)}`,
       target: "dashboard",
-      body: `Gmail has failed every sync since 2026-10-08.
-Google Drive has failed every sync since 2026-10-09.
-New items may not be arriving. The error is on the dashboard.`,
+      body: `Gmail has failed every sync since Oct 8. New items may not be arriving.
+Google Drive has failed every sync since Oct 9. New items may not be arriving.
+The error is on the dashboard.`,
     },
   ]);
+});
+
+// ## A connector that mostly fails says so
+//
+// Nearly every sync was refused on one file while others updated. "Stopped
+// syncing" would be false, and the cause is known:
+void test("A connector that mostly fails says so", async (t) => {
+  const box = await seedBox();
+  t.teardown(() => box.cleanup());
+  await seedWorkingGrant(box);
+  const sync = (day: string, error?: string) => {
+    const result: SyncResult = { success: error === undefined, created: [], updated: ["_content/drive/a.gsheet.card"], ...(error === undefined ? {} : { error }) };
+    return syncConnector({ name: "google-drive", inboxPaths: [], sync: async () => result }, { boxRoot: box.root, now: at(day) });
+  };
+  const refused = "Sync failed for b.gsheet.card: Request failed with status code 429 Too Many Requests";
+  await sync("2026-10-07");
+  await sync("2026-10-08");
+  for (let i = 0; i < 12; i++) await sync("2026-10-08", refused);
+  await sync("2026-10-09", refused);
+  await sync("2026-10-10", refused);
+  await updateConnectorEpisodes(box.root, { now: at("2026-10-10") });
+  t.check(await sent(box), [{
+    loudness: "quiet",
+    title: `Google Drive is having trouble syncing on ${basename(box.root)}`,
+    target: "dashboard",
+    body: `Google Drive has had errors on almost every sync since Oct 8. Some items did update in that time, but others may be out of date. The last error says the service refused requests because it got too many at once.
+The error is on the dashboard.`,
+  }]);
 });
 
 // ## A damaged record is a warning, not a reset

@@ -9,6 +9,7 @@
 
 import { Command } from "commander";
 import { requireBoxRoot } from "../../lib/paths/core.js";
+import { deferredLine } from "../../connector.js";
 import { createGmailConnector } from "../../connectors/gmail/connector.js";
 import { createGoogleCalendarConnector } from "../../connectors/google-calendar/connector.js";
 import { createGoogleDriveConnector } from "../../connectors/google-drive/connector.js";
@@ -104,6 +105,9 @@ export const finalizeCommand = new Command("finalize")
           }
           totalPushed += result.pushed.length;
         }
+
+        const left = deferredLine(result);
+        if (left !== null) console.log(`  ${left}`);
 
         if (result.error) {
           console.error(`  Error: ${result.error}`);

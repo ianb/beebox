@@ -30,6 +30,7 @@ import { createGoogleAuthService } from "../../services/google-auth.js";
 import { createGoogleDriveService } from "../../services/google-drive/core.js";
 import type { GoogleDriveService } from "../../services/google-drive/core.js";
 import { findDriveCardTracking, type TrackedDriveCard } from "./tracking.js";
+import { reportDeferral } from "./deferral.js";
 import { stampGlinkCard } from "./card-stamp.js";
 import { syncDriveFile } from "./file-sync.js";
 import { syncFolderCard } from "./folder-sync.js";
@@ -113,6 +114,8 @@ class GoogleDriveConnector implements Connector {
     const created: string[] = [];
     const updated: string[] = [];
     const pushed: string[] = [];
+    // Cards left for the next pass because Google refused more requests.
+    const deferred: string[] = [];
     // Anything that went wrong. Flattened into `result.error` at the end —
     // wakeup counts a connector error only from `error`, never from `success`,
     // so a failure that never lands here is a silent failure.
@@ -171,6 +174,7 @@ class GoogleDriveConnector implements Connector {
             created.push(...result.created);
             updated.push(...result.updated);
             pushed.push(...result.pushed);
+            reportDeferral({ relPath: card.relPath, since: result.deferredSince, now: getBoxTime(this.boxRoot) }, { deferred, failures });
             break;
           }
           case "link": {
@@ -213,6 +217,7 @@ class GoogleDriveConnector implements Connector {
           updated.push(...folder.updated);
           pushed.push(...folder.pushed);
           failures.push(...folder.failures);
+          deferred.push(...folder.deferred);
           // Not failures — a child that left the mirror, or a recursion cap.
           // Absorbing them silently is exactly what the mirror must not do.
           for (const note of folder.notes) console.warn(`[google-drive] ${card.relPath}: ${note}`);
@@ -262,6 +267,7 @@ class GoogleDriveConnector implements Connector {
       created,
       updated,
       ...(pushed.length > 0 ? { pushed } : {}),
+      ...(deferred.length > 0 ? { deferred } : {}),
       ...(failures.length > 0 ? { error: failures.join("; ") } : {}),
     };
   }

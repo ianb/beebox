@@ -9,6 +9,8 @@ import { contentHash } from "../../../../lib/content-hash.js";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { errnoCode } from "../../../../shared/error-guards.js";
+import { invariant } from "../../../../shared/invariant.js";
+import { getBoxTime } from "../../../../lib/time.js";
 import { isRecord } from "../../../../shared/is-record.js";
 import { safeFilename } from "../../../../lib/safe-filename.js";
 import {
@@ -17,17 +19,52 @@ import {
   parseSheetData,
   sheetDataToValues,
 } from "./sheet-data.js";
+import { forgetRead, isReadCurrent, readKey, recordRead } from "./last-read.js";
 import type {
   DriveTypeHandler,
   InspectResult,
   PullResult,
   PushResult,
 } from "../../types.js";
-import type { GoogleDriveService, DriveFile } from "../../../../services/google-drive/core.js";
+import { SheetsQuotaError, type GoogleDriveService, type DriveFile } from "../../../../services/google-drive/core.js";
 import { createGsheetTemplate } from "../../../../schemas/gsheet.js";
 import { preserveAgentFields } from "../../../../preserve-agent-fields.js";
 import { reconcileCommentsSidecar } from "../../comments-sidecar.js";
 
+/** A local file's text, or "" when there is none. */
+async function readExisting(filePath: string): Promise<string> {
+  try {
+    return await fs.readFile(filePath, "utf-8");
+  } catch (e) {
+    if (errnoCode(e) !== "ENOENT") {
+      console.debug(`drive-handler-sheets: could not read ${filePath}, treating as absent:`, e);
+    }
+    return "";
+  }
+}
+
+/** One tab as the JSON the box stores: formulas with their computed values. */
+async function readTab(service: GoogleDriveService, tab: { fileId: string; sheetTitle: string }): Promise<string> {
+  const { fileId, sheetTitle } = tab;
+  const formulas = await service.getSheetValues(fileId, { sheetTitle, valueRenderOption: "FORMULA" });
+  const formatted = await service.getSheetValues(fileId, { sheetTitle, valueRenderOption: "FORMATTED_VALUE" });
+  return serializeSheetData(buildSheetData(formulas, formatted));
+}
+
+/** Write one edited tab to Google; false when the spreadsheet no longer has it. */
+async function pushTab(
+  service: GoogleDriveService,
+  tab: { fileId: string; gid: string; localContent: string },
+): Promise<boolean> {
+  const spreadsheet = await service.getSpreadsheet(tab.fileId);
+  const sheet = spreadsheet.sheets.find((s) => String(s.properties.sheetId) === tab.gid);
+  if (!sheet) return false;
+  await service.updateSheetValues(tab.fileId, {
+    sheetTitle: sheet.properties.title,
+    values: sheetDataToValues(parseSheetData(tab.localContent)),
+  });
+  return true;
+}
 
 export const sheetsHandler: DriveTypeHandler = {
   mimeTypes: ["application/vnd.google-apps.spreadsheet"],
@@ -54,14 +91,27 @@ export const sheetsHandler: DriveTypeHandler = {
 
   async pull(opts): Promise<PullResult> {
     const { file, localDir, cardPath, boxRoot, service, state } = opts;
-    const [spreadsheet, comments] = await Promise.all([
-      service.getSpreadsheet(file.id),
-      service.listComments(file.id),
-    ]);
+    const comments = await service.listComments(file.id);
+    const existingCard = await readExisting(cardPath);
+    const now = getBoxTime(boxRoot);
+    const reconcileComments = () => reconcileCommentsSidecar({
+      localDir, basename: path.basename(cardPath, ".gsheet.card"), comments, boxRoot,
+    });
+    if (isReadCurrent(state, { key: readKey({ file, comments, cardText: existingCard }), driveId: file.id, now })) {
+      // Same comments as the last read, so this only repairs a sidecar edited or deleted here.
+      const { written, changed } = await reconcileComments();
+      return { written, changed };
+    }
+
+    // Read every tab before writing any: Google can refuse a request part way.
+    const spreadsheet = await service.getSpreadsheet(file.id);
+    const contents = new Map<number, string>();
+    for (const { properties } of spreadsheet.sheets) {
+      contents.set(properties.sheetId, await readTab(service, { fileId: file.id, sheetTitle: properties.title }));
+    }
+
     const written: string[] = [];
     let changed = false;
-
-    // Ensure attach directory exists
     await fs.mkdir(localDir, { recursive: true });
 
     const sheetRefs: Array<{ ref: string; title: string; gid: string }> = [];
@@ -78,33 +128,14 @@ export const sheetsHandler: DriveTypeHandler = {
 
       sheetRefs.push({ ref: `attach/${jsonFileName}`, title: tabTitle, gid });
 
-      // Fetch formula values and formatted values
-      const formulaValues = await service.getSheetValues(file.id, {
-        sheetTitle: tabTitle,
-        valueRenderOption: "FORMULA",
-      });
-      const formattedValues = await service.getSheetValues(file.id, {
-        sheetTitle: tabTitle,
-        valueRenderOption: "FORMATTED_VALUE",
-      });
-
-      const sheetData = buildSheetData(formulaValues, formattedValues);
-      const jsonContent = serializeSheetData(sheetData);
+      const jsonContent = contents.get(sheet.properties.sheetId);
+      invariant(jsonContent !== undefined, "every tab was read above");
       const newHash = contentHash(jsonContent);
       const storedHash = state.contentHashes[jsonRelPath];
 
       if (storedHash) {
         // Check if local file was edited
-        let localContent = "";
-        try {
-          localContent = await fs.readFile(jsonPath, "utf-8");
-        } catch (e) {
-          // File missing (or unreadable) — leave localContent empty so it
-          // hashes as a mismatch and gets written below; note why we ignored.
-          if (errnoCode(e) !== "ENOENT") {
-            console.debug(`drive-handler-sheets: could not read ${jsonPath}, treating as absent:`, e);
-          }
-        }
+        const localContent = await readExisting(jsonPath);
         const localHash = contentHash(localContent);
 
         if (localHash !== storedHash) {
@@ -158,13 +189,7 @@ export const sheetsHandler: DriveTypeHandler = {
 
     // Capture collaborative feedback as a read-only sidecar in the attach
     // scope. Regenerated every pull, never pushed back.
-    const cardBasename = path.basename(cardPath, ".gsheet.card");
-    const sidecar = await reconcileCommentsSidecar({
-      localDir,
-      basename: cardBasename,
-      comments,
-      boxRoot,
-    });
+    const sidecar = await reconcileComments();
     written.push(...sidecar.written);
     if (sidecar.changed) changed = true;
 
@@ -181,17 +206,6 @@ export const sheetsHandler: DriveTypeHandler = {
       commentsFile: sidecar.commentsFile,
     });
 
-    let existingCard = "";
-    try {
-      existingCard = await fs.readFile(cardPath, "utf-8");
-    } catch (e) {
-      // No card yet (first pull) — leave existingCard empty so the compare
-      // below treats it as new and writes it; note why we ignored.
-      if (errnoCode(e) !== "ENOENT") {
-        console.debug(`drive-handler-sheets: no existing card at ${cardPath}, treating as new:`, e);
-      }
-    }
-
     // Re-inject agent-owned fields (contains) before the change comparison,
     // so a card that only differs by preserved fields counts as unchanged.
     const preserved = await preserveAgentFields(cardContent, { existingPath: cardPath });
@@ -201,6 +215,7 @@ export const sheetsHandler: DriveTypeHandler = {
       written.push(path.relative(boxRoot, cardPath));
       changed = true;
     }
+    recordRead(state, { key: readKey({ file, comments, cardText: preserved }), now });
 
     return { written, changed };
   },
@@ -234,19 +249,16 @@ export const sheetsHandler: DriveTypeHandler = {
       const gid = tabGids[relPath];
       if (typeof gid !== "string" || gid === "") continue;
 
-      const spreadsheet = await service.getSpreadsheet(file.id);
-      const sheet = spreadsheet.sheets.find(
-        (s) => String(s.properties.sheetId) === gid,
-      );
-      if (!sheet) continue;
+      let wrote: boolean;
+      try {
+        wrote = await pushTab(service, { fileId: file.id, gid, localContent });
+      } catch (e) {
+        if (e instanceof SheetsQuotaError) return { pushed, quotaStopped: true };
+        throw e;
+      }
+      if (!wrote) continue;
 
-      const sheetData = parseSheetData(localContent);
-      const values = sheetDataToValues(sheetData);
-      await service.updateSheetValues(file.id, {
-        sheetTitle: sheet.properties.title,
-        values,
-      });
-
+      forgetRead(state);
       state.contentHashes[relPath] = localHash;
       pushed.push(path.relative(boxRoot, filePath));
     }

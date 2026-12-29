@@ -213,7 +213,7 @@ void test("The card itself can run; the tick checks the connectors it requires j
       loudness: "loud",
       title: "Your watch could not run",
       target: "admin:google-services",
-      body: `It depends on gmail. gmail has failed every sync on its last 2 days of running, since 2026-09-20: invalid_grant
+      body: `It depends on gmail. gmail has failed every sync on its last 2 days of running, since Sep 20. Last error: invalid_grant
 Reconnect Google in Admin, in the Google Services section.`,
     },
   ]);
@@ -256,7 +256,7 @@ void test("A requirement name finds its connector's episode; a working grant get
       loudness: "loud",
       title: "Your watch could not run",
       target: "dashboard",
-      body: "It depends on google-calendar. google-calendar has failed every sync on its last 2 days of running, since 2026-09-20: Request failed with status code 500",
+      body: "It depends on google-calendar. google-calendar has failed every sync on its last 2 days of running, since Sep 20. Last error: Request failed with status code 500",
     },
   ]);
 });

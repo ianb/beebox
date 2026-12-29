@@ -10,7 +10,11 @@
  * - Only **run days** count — days with at least one sync attempt. A week with
  *   the scheduler stopped neither extends nor breaks a stretch.
  * - **failing**: the latest run days, at least 2 of them, errored on every
- *   attempt.
+ *   attempt. Once open, the episode lasts while at least 90% of the attempts on
+ *   the last two run days errored, and its start reaches back over earlier run
+ *   days that were as bad. One lucky sync in a month of errors neither ends
+ *   the episode nor starts a new one. Two days, so that a day whose first sync
+ *   succeeded does not end it either.
  * - **quiet**: the latest run days with a successful sync (`ok > 0`) brought
  *   no new items. A run day whose attempts all errored or skipped is passed
  *   over; the failing check covers errors, and a skip already says why.
@@ -28,6 +32,7 @@
 
 import { assertNever } from "../shared/invariant.js";
 import { addDays, type ActivityFile, type ConnectorDay, type ConnectorEpisode } from "./core.js";
+import { dayWords } from "../shared/source-wording.js";
 import { plural } from "../shared/plural.js";
 
 const BASELINE_DAYS = 28;
@@ -35,6 +40,7 @@ const MIN_HISTORY_DAYS = 21;
 const MIN_PRODUCING_SHARE = 0.6;
 const MIN_ALLOWED_QUIET_DAYS = 2;
 const MIN_FAILING_DAYS = 2;
+const MOSTLY_FAILING_SHARE = 0.9;
 
 export type ConnectorVerdict =
   | { kind: "healthy" }
@@ -46,7 +52,18 @@ export type ConnectorVerdict =
       /** Quiet run days this connector's own baseline allows; null once the baseline has aged out. */
       allowedDays: number | null;
     }
-  | { kind: "failing"; since: string; failingDays: number; lastError: string };
+  | FailingVerdict;
+
+export interface FailingVerdict {
+  kind: "failing";
+  since: string;
+  failingDays: number;
+  /** Every attempt in the stretch errored; false when a few succeeded. */
+  everySync: boolean;
+  /** Something was still created or updated during the stretch. */
+  someUpdated: boolean;
+  lastError: string;
+}
 
 interface VerdictInput {
   days: Record<string, ConnectorDay>;
@@ -67,6 +84,34 @@ function trailing(entries: Entry[], matches: (record: ConnectorDay) => boolean):
     out.unshift(entry);
   }
   return out;
+}
+
+function mostlyFailing(records: ConnectorDay[]): boolean {
+  const runs = records.reduce((sum, record) => sum + record.runs, 0);
+  const errored = records.reduce((sum, record) => sum + record.errored, 0);
+  return runs > 0 && errored / runs >= MOSTLY_FAILING_SHARE;
+}
+
+/** The failing verdict, or null when the connector is not in a failing stretch. */
+function failingVerdict(runDays: Entry[], input: VerdictInput): FailingVerdict | null {
+  const opens = trailing(runDays, (record) => record.errored === record.runs).length >= MIN_FAILING_DAYS;
+  const continues = input.openEpisode?.kind === "failing" && mostlyFailing(runDays.slice(-2).map(([, record]) => record));
+  if (!opens && !continues) return null;
+  const latest = runDays.at(-1);
+  // A latest day that is not itself mostly failing (one good sync so far) still
+  // belongs to the stretch the episode continues.
+  const earlier = trailing(runDays.slice(0, -1), (record) => mostlyFailing([record]));
+  const stretch = latest === undefined ? earlier : [...earlier, latest];
+  const first = stretch[0];
+  if (first === undefined) return null;
+  return {
+    kind: "failing",
+    since: episodeSince(input, { kind: "failing", since: first[0] }),
+    failingDays: stretch.length,
+    everySync: stretch.every(([, record]) => record.errored === record.runs),
+    someUpdated: stretch.some(([, record]) => record.created + record.updated > 0),
+    lastError: stretch.findLast(([, record]) => record.lastError !== null)?.[1].lastError ?? "no error message recorded",
+  };
 }
 
 /** Allowed quiet run days from the 28 calendar days before `since`, or null when not a steady producer. */
@@ -98,16 +143,8 @@ export function connectorVerdict(input: VerdictInput): ConnectorVerdict {
     .filter(([day, record]) => day <= input.today && record.runs > 0)
     .toSorted(([a], [b]) => a.localeCompare(b));
 
-  const failing = trailing(runDays, (record) => record.errored === record.runs);
-  const lastFailing = failing.at(-1);
-  if (failing.length >= MIN_FAILING_DAYS && lastFailing !== undefined && failing[0] !== undefined) {
-    return {
-      kind: "failing",
-      since: episodeSince(input, { kind: "failing", since: failing[0][0] }),
-      failingDays: failing.length,
-      lastError: lastFailing[1].lastError ?? "no error message recorded",
-    };
-  }
+  const failing = failingVerdict(runDays, input);
+  if (failing !== null) return failing;
 
   const activeDays = runDays.filter(([, record]) => record.ok > 0);
   const quiet = trailing(activeDays, (record) => record.newItems === 0);
@@ -132,12 +169,21 @@ export function connectorVerdict(input: VerdictInput): ConnectorVerdict {
 /**
  * The stored episode after this verdict: unchanged while the same episode
  * continues (so its notification and dismissal stick), fresh when a new one
- * starts, and gone when the condition clears.
+ * starts, and gone when the condition clears. A start day that moves back, as
+ * more of the stretch is recognized, is still the same episode.
  */
 export function nextEpisode(previous: ConnectorEpisode | null, verdict: ConnectorVerdict): ConnectorEpisode | null {
   if (verdict.kind === "healthy" || verdict.kind === "unwatched") return null;
-  if (previous !== null && previous.kind === verdict.kind && previous.since === verdict.since) return previous;
+  if (previous !== null && previous.kind === verdict.kind) {
+    return previous.since === verdict.since ? previous : { ...previous, since: verdict.since };
+  }
   return { kind: verdict.kind, since: verdict.since, notifiedAt: null, dismissedAt: null };
+}
+
+/** What the stretch's syncs did, true of all of them: "has failed every sync". */
+export function failingWords(verdict: FailingVerdict): string {
+  if (!verdict.everySync) return "has had errors on almost every sync";
+  return verdict.someUpdated ? "has had errors on every sync" : "has failed every sync";
 }
 
 /** One line for the boxholder, used by the dashboard check and the schedule promotion. */
@@ -150,10 +196,12 @@ export function describeVerdict(connector: string, verdict: ConnectorVerdict): s
       const usual = verdict.allowedDays === null
         ? ""
         : ` (more than ${plural(verdict.allowedDays, "day")} without something new is unusual for it)`;
-      return `${connector} has brought in nothing new on its last ${plural(verdict.quietDays, "day")} of syncing since ${verdict.since}${usual}. Syncs are still succeeding, so check whether a filter, permission or upstream change stopped it.`;
+      return `${connector} has brought in nothing new on its last ${plural(verdict.quietDays, "day")} of syncing since ${dayWords(verdict.since)}${usual}. Syncs are still succeeding, so check whether a filter, permission or upstream change stopped it.`;
     }
-    case "failing":
-      return `${connector} has failed every sync on its last ${plural(verdict.failingDays, "day")} of running, since ${verdict.since}: ${verdict.lastError}`;
+    case "failing": {
+      const some = verdict.someUpdated ? " Some items did update in that time." : "";
+      return `${connector} ${failingWords(verdict)} on its last ${plural(verdict.failingDays, "day")} of running, since ${dayWords(verdict.since)}.${some} Last error: ${verdict.lastError}`;
+    }
     default:
       return assertNever(verdict);
   }

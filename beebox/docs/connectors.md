@@ -66,7 +66,8 @@ connector that only refreshes old threads as productive.
 A connector reports what it did through `SyncResult` as before. To be counted
 correctly it must put new top-level cards in `created`, and set `error` when
 part of the sync failed even if the rest succeeded (Gmail does this for a draft
-that fails to upload).
+that fails to upload). Work left for the next sync because the service is
+limiting requests goes in `deferred`, not `error`.
 
 `connector-activity/verdict.ts` evaluates the activity record and decides whether a
 connector has gone quiet or keeps failing; the scheduler records each episode

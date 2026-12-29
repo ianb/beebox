@@ -27,7 +27,7 @@ The cases, and what the person reads (box `kitchen`):
 | Case | Title | Body |
 |---|---|---|
 | Every sync failed, nothing came in | Gmail has stopped syncing on kitchen | Gmail has failed every sync since Sep 19. New items may not be arriving. The error is on the dashboard. |
-| Almost every sync had an error, some items still updated, Google refused requests | Google Drive is having trouble syncing on kitchen | Google Drive has had errors on almost every sync since Nov 30. Some items did update in that time, but others may be out of date. The last error says Google refused requests because it got too many at once. The error is on the dashboard. |
+| Almost every sync had an error, some items still updated, Google refused requests | Google Drive is having trouble syncing on kitchen | Google Drive has had errors on almost every sync since Nov 30. Some items did update in that time, but others may be out of date. The last error says the service refused requests because it got too many at once. The error is on the dashboard. |
 
 The dashboard line and the schedule promotion use the same facts through
 `describeVerdict`.

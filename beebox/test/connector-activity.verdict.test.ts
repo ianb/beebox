@@ -100,15 +100,15 @@ void test("A day whose syncs all errored or skipped is passed over by the quiet 
 
   t.check(verdict(daily + "ZE"), { kind: "healthy" });
 
-  t.check(verdict(daily + "ZEE"), { kind: "failing", since: "2026-09-17", failingDays: 2, lastError: "invalid_grant" });
+  t.check(verdict(daily + "ZEE"), { kind: "failing", since: "2026-09-17", failingDays: 2, everySync: true, someUpdated: false, lastError: "invalid_grant" });
 });
 
 // A connector that fails every sync for two run days is failing, whatever its
 // history, and an ok day ends it:
 void test("A connector that fails every sync for two run days is failing, whatever its h...", async (t) => {
-  t.check(verdict("EE"), { kind: "failing", since: "2026-09-17", failingDays: 2, lastError: "invalid_grant" });
+  t.check(verdict("EE"), { kind: "failing", since: "2026-09-17", failingDays: 2, everySync: true, someUpdated: false, lastError: "invalid_grant" });
 
-  t.check(verdict("E.....E"), { kind: "failing", since: "2026-09-12", failingDays: 2, lastError: "invalid_grant" });
+  t.check(verdict("E.....E"), { kind: "failing", since: "2026-09-12", failingDays: 2, everySync: true, someUpdated: false, lastError: "invalid_grant" });
 
   t.check(verdict("EEEP"), { kind: "healthy" });
 });
@@ -153,7 +153,43 @@ void test("nextEpisode keeps the stored episode while the same one continues, so
 
   // ## The message names the connector and what to look at
 
-  t.check(describeVerdict("gmail", quiet), "gmail has brought in nothing new on its last 3 days of syncing since 2026-09-16 (more than 2 days without something new is unusual for it). Syncs are still succeeding, so check whether a filter, permission or upstream change stopped it.");
+  t.check(describeVerdict("gmail", quiet), "gmail has brought in nothing new on its last 3 days of syncing since Sep 16 (more than 2 days without something new is unusual for it). Syncs are still succeeding, so check whether a filter, permission or upstream change stopped it.");
 
-  t.check(describeVerdict("gmail", connectorVerdict({ days: history("PEE"), today, openEpisode: null })), "gmail has failed every sync on its last 2 days of running, since 2026-09-17: invalid_grant");
+  t.check(describeVerdict("gmail", connectorVerdict({ days: history("PEE"), today, openEpisode: null })), "gmail has failed every sync on its last 2 days of running, since Sep 17. Last error: invalid_grant");
+});
+
+// ## One lucky sync does not end a month of errors
+//
+// A day here is 96 syncs. Most errored on one item while updating others, and
+// a few succeeded outright. The episode opens after two days with no success
+// at all, and its start reaches back over the days that were nearly as bad:
+void test("A stretch of mostly errors is one episode", async (t) => {
+  const busyDay = (ok: number, runs: number): ConnectorDay =>
+    ({ runs, ok, newItems: 0, created: 0, updated: 40, errored: runs - ok, skipped: 0, lastError: "status code 429 Too Many Requests" });
+  const days: Record<string, ConnectorDay> = {
+    "2026-09-12": busyDay(90, 96), "2026-09-13": busyDay(3, 96), "2026-09-14": busyDay(5, 96), "2026-09-15": busyDay(0, 96), "2026-09-16": busyDay(0, 96),
+  };
+  const opened = connectorVerdict({ days, today: "2026-09-16", openEpisode: null });
+  t.check(opened, {
+    kind: "failing", since: "2026-09-13", failingDays: 4, everySync: false, someUpdated: true, lastError: "status code 429 Too Many Requests",
+  });
+  t.check(describeVerdict("google-drive", opened), "google-drive has had errors on almost every sync on its last 4 days of running, since Sep 13. Some items did update in that time. Last error: status code 429 Too Many Requests");
+  const episode = nextEpisode(null, opened);
+  assert.ok(episode);
+  const notified = { ...episode, notifiedAt: "2026-09-16T12:00:00.000Z" };
+
+  // The next day starts with a success, then has a few more: the same episode.
+  const lucky = connectorVerdict({ days: { ...days, "2026-09-17": busyDay(1, 1) }, today: "2026-09-17", openEpisode: notified });
+  t.check(nextEpisode(notified, lucky), is(notified));
+  const fewOk = connectorVerdict({ days: { ...days, "2026-09-17": busyDay(4, 96) }, today: "2026-09-17", openEpisode: notified });
+  t.check(nextEpisode(notified, fewOk), is(notified));
+
+  // Without an open episode, a day with any success opens nothing.
+  t.check(connectorVerdict({ days: { ...days, "2026-09-17": busyDay(4, 96) }, today: "2026-09-17", openEpisode: null }), { kind: "unwatched" });
+
+  // A real recovery ends it the same day.
+  t.check(nextEpisode(notified, connectorVerdict({ days: { ...days, "2026-09-17": busyDay(40, 50) }, today: "2026-09-17", openEpisode: notified })), null);
+
+  // An episode stored with a later start is the same one, so it is not announced again.
+  t.check(nextEpisode({ ...notified, since: "2026-09-15" }, opened), notified);
 });
