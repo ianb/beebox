@@ -32,14 +32,15 @@ interface ForceWakeupOptions {
 
 /** One connector's line: what it did, or why it did nothing. */
 function connectorLine(entry: WakeupConnectorOutcome): string {
-  if (entry.error !== undefined) return `  ${entry.name}: error: ${entry.error}`;
+  const left = entry.deferred === undefined ? null : `${String(entry.deferred)} left for the next sync (rate limit)`;
+  if (entry.error !== undefined) return `  ${entry.name}: ${left === null ? "" : `${left}, `}error: ${entry.error}`;
   if (entry.skipped !== undefined) {
     return `  ${entry.name}: skipped (${entry.skipped.reason}): ${entry.skipped.detail}`;
   }
   const parts = [`${String(entry.created)} created`, `${String(entry.updated)} updated`];
   if (entry.pushed > 0) parts.push(`${String(entry.pushed)} pushed`);
   if (entry.jobs > 0) parts.push(`${String(entry.jobs)} jobs`);
-  if (entry.deferred !== undefined) parts.push(`${String(entry.deferred)} left for the next sync (rate limit)`);
+  if (left !== null) parts.push(left);
   return `  ${entry.name}: ${parts.join(", ")}`;
 }
 
