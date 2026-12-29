@@ -14,7 +14,8 @@ import type { CommandContext } from "../../core/command-runner.js";
 import { syncDriveFile } from "./file-sync.js";
 import type { FolderSyncDeps } from "./folder-types.js";
 import type { DriveCardTracking } from "./tracking.js";
-import type { DriveTransientState } from "./state.js";
+import { deferredSince, markDeferred } from "./deferral.js";
+import { emptyFileState, type DriveTransientState } from "./state.js";
 import type { DocsApiOutcome } from "./handlers/docs/api-failure.js";
 
 /** Every Drive ID some card on the box already speaks for. */
@@ -85,7 +86,15 @@ export function createFolderSyncDeps(options: {
     syncFile: (opts) =>
       syncDriveFile({ driveId: opts.driveId, cardPath: opts.cardPath, boxRoot, service, state, docsApiOutcomes }),
     forgetFileState: (driveId) => {
+      const since = deferredSince(state.files[driveId]);
       delete state.files[driveId];
+      // A new child Google keeps refusing is rediscovered on every pass; its
+      // wait must keep counting.
+      if (since !== null) {
+        const fresh = emptyFileState();
+        markDeferred(fresh, since);
+        state.files[driveId] = fresh;
+      }
     },
     forgetDriveTrash: (driveId) => {
       state.driveTrashed = state.driveTrashed.filter((id) => id !== driveId);

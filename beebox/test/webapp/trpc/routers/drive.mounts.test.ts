@@ -193,6 +193,7 @@ void test("mount writes the .gfolder.card and runs one mirror pass, so by the ti
     pushed: [],
     failures: [],
     notes: [],
+    deferred: [],
     cardPath: "_content/drive/recipes/Recipes.gfolder.card",
   });
 

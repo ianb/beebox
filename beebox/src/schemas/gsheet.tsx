@@ -58,7 +58,8 @@ Each tab is a JSON file with one row per line. Cell values are:
 ## Reading spreadsheet data
 1. Read the card to understand structure: title, tabs, Google link
 2. Read the JSON tab files — plain values are bare, formula cells have
-   both the formula and computed result
+   both the formula and computed result. Computed values can be up to
+   about 12 hours old when nobody edits the sheet (\`TODAY()\`, imports)
 
 ## Editing spreadsheet data
 Edit the JSON file directly and commit. For plain cells, just change

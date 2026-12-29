@@ -21,7 +21,9 @@
 
 import { boxLocalDay } from "../../box/local-day.js";
 import { updateConnectorActivity } from "../../../connector-activity/core.js";
-import { evaluateConnectors, withEpisodes, type ConnectorEpisodeState } from "../../../connector-activity/verdict.js";
+import { boxSlug } from "../../../lib/box-slug.js";
+import { dayWords } from "../../../shared/source-wording.js";
+import { evaluateConnectors, failingWords, withEpisodes, type ConnectorEpisodeState, type FailingVerdict } from "../../../connector-activity/verdict.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 import { notifyBoxholder, type NotifyServices } from "../../notify-boxholder.js";
 import { GOOGLE_TARGET, RECONNECT_GOOGLE, googleReconnectApplies } from "../promotion.js";
@@ -34,7 +36,7 @@ interface ConnectorEpisodeResult {
 /** A newly failing connector, as the notice names it. */
 interface FailingConnector {
   connector: string;
-  since: string;
+  verdict: FailingVerdict;
 }
 
 /** How a person knows each connector; others go by their connector name. */
@@ -56,8 +58,34 @@ function joinNames(names: readonly string[]): string {
   return names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`;
 }
 
+/** Whether the recorded error is about a service's request rate. Not a bare 429, which a file name can hold. */
+function isRateLimitError(error: string): boolean {
+  return /status code 429|too many requests|rate limit/i.test(error);
+}
+
+/** The notice's sentences about one connector. */
+function failingLine({ connector, verdict }: FailingConnector): string {
+  const name = displayName(connector);
+  return [
+    `${name} ${failingWords(verdict)} since ${dayWords(verdict.since)}.`,
+    verdict.someUpdated
+      ? "Some items did update in that time, but others may be out of date."
+      : "New items may not be arriving.",
+    ...(isRateLimitError(verdict.lastError) ? ["The last error is about a limit on how many requests the service accepts."] : []),
+  ].join(" ");
+}
+
+/** "Gmail has stopped syncing on kitchen", or the weaker claim when some syncs still did something. */
+function noticeTitle(failing: FailingConnector[], box: string): string {
+  const names = joinNames(failing.map(({ connector }) => displayName(connector)));
+  const one = failing.length === 1;
+  const stopped = failing.every(({ verdict }) => verdict.everySync && !verdict.someUpdated);
+  if (stopped) return `${names} ${one ? "has" : "have"} stopped syncing on ${box}`;
+  return `${names} ${one ? "is" : "are"} having trouble syncing on ${box}`;
+}
+
 /**
- * Tell the boxholder, once, that these connectors fail every sync. One
+ * Tell the boxholder, once, that these connectors keep failing. One
  * attempt: the episodes are already stamped, so a send that throws is logged
  * and never retried, and the dashboard warning still stands.
  */
@@ -68,14 +96,14 @@ async function notifyFailingConnectors(
   const names = failing.map(({ connector }) => displayName(connector));
   const reconnect = await googleReconnectApplies(boxRoot, failing.map(({ connector }) => connector));
   const body = [
-    ...failing.map(({ connector, since }) => `${displayName(connector)} has failed every sync since ${since}.`),
-    "New items may not be arriving. The error is on the dashboard.",
+    ...failing.map(failingLine),
+    "The error is on the dashboard.",
     ...(reconnect ? [RECONNECT_GOOGLE] : []),
   ].join("\n");
   try {
     await notifyBoxholder(boxRoot, {
       intent: {
-        title: `${joinNames(names)} ${failing.length === 1 ? "has" : "have"} stopped syncing`,
+        title: noticeTitle(failing, await boxSlug(boxRoot)),
         body,
         target: reconnect ? GOOGLE_TARGET : { kind: "dashboard" },
         loudness: "quiet",
@@ -107,7 +135,7 @@ export async function updateConnectorEpisodes(
     );
     return withEpisodes(file, stamped);
   });
-  const failing = fresh.flatMap(({ connector, verdict }) => verdict.kind === "failing" ? [{ connector, since: verdict.since }] : []);
+  const failing = fresh.flatMap(({ connector, verdict }) => verdict.kind === "failing" ? [{ connector, verdict }] : []);
   if (failing.length > 0) await notifyFailingConnectors(boxRoot, { failing, now, services });
   return fresh.length === 0 ? null : { connectors: fresh.map(({ connector }) => connector) };
 }

@@ -11,7 +11,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { errorMessage } from "../../shared/error-guards.js";
-import { getBoxTimeISO } from "../../lib/time.js";
+import { getBoxTime, getBoxTimeISO } from "../../lib/time.js";
 import type { DriveFile } from "../../services/google-drive/core.js";
 import {
   driveFolderLink,
@@ -19,6 +19,7 @@ import {
   writeGfolderCard,
   writeGlinkCard,
 } from "./card-stamp.js";
+import { reportDeferral } from "./deferral.js";
 import { mountEntries, planFolderSync } from "./folder-plan.js";
 import { claimPath, probeAbsent, resolveChildren } from "./folder-steps.js";
 import { assertNever } from "../../shared/invariant.js";
@@ -31,7 +32,7 @@ import type {
 } from "./folder-types.js";
 
 const empty = (): FolderSyncResult => ({
-  created: [], updated: [], pushed: [], failures: [], notes: [],
+  created: [], updated: [], pushed: [], failures: [], notes: [], deferred: [],
 });
 
 export async function syncFolderCard(
@@ -113,6 +114,12 @@ export async function syncFolderCard(
     result.created.push(...synced.created);
     result.updated.push(...synced.updated);
     result.pushed.push(...synced.pushed);
+    const relPath = path.relative(deps.boxRoot, cardPath);
+    if (reportDeferral({ relPath, since: synced.deferredSince, now: getBoxTime(deps.boxRoot) }, result)) {
+      // No card yet, so nothing is claimed: the next pass discovers it again.
+      result.notes.push(`deferred: ${relPath} — Google is limiting requests; the next sync tries again`);
+      continue;
+    }
     claimCreated(action.driveId, deps);
   }
 
@@ -152,6 +159,7 @@ export async function syncFolderCard(
     result.pushed.push(...nested.pushed);
     result.failures.push(...nested.failures);
     result.notes.push(...nested.notes);
+    result.deferred.push(...nested.deferred);
   }
 
   const probed = await probeAbsentees({ absent: plan.absent, mountDir }, deps);

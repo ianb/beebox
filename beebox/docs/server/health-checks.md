@@ -203,11 +203,16 @@ notes in [`implemented-plans/google-auth-reauth-health.md`](../implemented-plans
 A connector can stop producing while every sync reports success: a filter that
 no longer matches, a permission revoked upstream, a cursor past everything.
 The connector activity record (see [connectors.md](../connectors.md#activity-record))
-lets the box notice. `connectors/activity-verdict.ts` holds the rule:
+lets the box notice. `connector-activity/verdict.ts` holds the rule:
 
 - Only days with at least one sync attempt count. Days with no syncs neither
   extend nor break a stretch.
-- **failing**: every attempt errored on the latest 2 or more run days.
+- **failing**: every attempt errored on the latest 2 or more run days, and the
+  errors since the last success span at least 24 hours. Once
+  open, it lasts while at least 90% of the attempts on the last two run days
+  errored, and its start day reaches back over earlier days that were as bad.
+  After a fix, the warning therefore clears some hours later on a frequent
+  schedule.
 - **quiet**: successful syncs brought in no new items for longer than
   max(2, 2 × the longest such run in the connector's baseline) run days.
 - Only a steady producer can be quiet: history reaching at least 21 days back,
@@ -220,10 +225,11 @@ Each quiet or failing stretch is an **episode**, stored in the activity record.
 The scheduler daemon records each new episode once in its log, beside the
 task-health and Google-auth passes (`core/schedule/box-alerts.ts`). A new
 **failing** episode also sends one `quiet` notification naming each failing
-connector and the day it began; it says to reconnect Google only when a Google
+connector, the box and the day it began, whether every sync or almost every
+sync had errors, and whether anything still updated; it says to reconnect Google only when a Google
 connector is failing and the grant is missing or dead. A quiet episode sends
 nothing. The dashboard shows a `connector-activity:<name>` warning with a **This is expected**
-button until new items arrive, an ok sync ends the failing stretch, or the owner
+button until new items arrive, enough syncs succeed to end the failing stretch, or the owner
 dismisses it. A dismissed episode stays dismissed; the next episode is new and
 alerts again. An open quiet episode does not end when its baseline ages out of
 the record. A record that fails its schema shows as a `connector-activity`

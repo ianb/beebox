@@ -57,8 +57,13 @@ const episodeSchema = z.strictObject({
   dismissedAt: z.iso.datetime().nullable(),
 });
 
+/** The errors since the last successful sync: when the first and the latest happened. */
+const errorRunSchema = z.strictObject({ from: z.iso.datetime(), to: z.iso.datetime() });
+
 const connectorActivitySchema = z.strictObject({
   days: z.record(dayKey, connectorDaySchema),
+  /** Absent while the last sync succeeded, and in a record written before the field existed. */
+  errorRun: errorRunSchema.optional(),
   /** The open quiet/failing episode, if any — the episode latch. */
   episode: episodeSchema.nullable(),
 });
@@ -69,6 +74,7 @@ const activityFileSchema = z.strictObject({
 });
 
 export type ConnectorDay = z.infer<typeof connectorDaySchema>;
+export type ErrorRun = z.infer<typeof errorRunSchema>;
 export type ConnectorEpisode = z.infer<typeof episodeSchema>;
 export type ActivityFile = z.infer<typeof activityFileSchema>;
 
@@ -153,20 +159,32 @@ function addAttempt(day: ConnectorDay, attempt: Attempt): ConnectorDay {
   return { ...counted, ok: counted.ok + 1 };
 }
 
-function recordAttempt(file: ActivityFile, input: { name: string; today: string; attempt: Attempt }): ActivityFile {
-  const { name, today, attempt } = input;
+/** The error run after a day's counts went from `before` to `after`: an error extends it, a success ends it, a skip leaves it. */
+function nextErrorRun(run: ErrorRun | undefined, opts: { before: ConnectorDay; after: ConnectorDay; now: Date }): ErrorRun | undefined {
+  const { before, after, now } = opts;
+  if (after.ok > before.ok) return undefined;
+  if (after.errored === before.errored) return run;
+  return { from: run?.from ?? now.toISOString(), to: now.toISOString() };
+}
+
+function recordAttempt(file: ActivityFile, input: { name: string; today: string; now: Date; attempt: Attempt }): ActivityFile {
+  const { name, today, now, attempt } = input;
   const existing = file.connectors[name] ?? { days: {}, episode: null };
   const oldest = addDays(today, -(ACTIVITY_RETENTION_DAYS - 1));
   const days = Object.fromEntries(Object.entries(existing.days).filter(([day]) => day >= oldest));
-  days[today] = addAttempt(days[today] ?? EMPTY_DAY, attempt);
-  return { ...file, connectors: { ...file.connectors, [name]: { ...existing, days } } };
+  const before = days[today] ?? EMPTY_DAY;
+  const after = addAttempt(before, attempt);
+  days[today] = after;
+  const errorRun = nextErrorRun(existing.errorRun, { before, after, now });
+  const activity = { days, episode: existing.episode, ...(errorRun === undefined ? {} : { errorRun }) };
+  return { ...file, connectors: { ...file.connectors, [name]: activity } };
 }
 
 async function record(connector: Connector, input: { boxRoot: string; now: Date; attempt: Attempt }): Promise<void> {
   const { boxRoot, now, attempt } = input;
   try {
     const today = await boxLocalDay(boxRoot, now);
-    await updateConnectorActivity(boxRoot, (file) => recordAttempt(file, { name: connector.name, today, attempt }));
+    await updateConnectorActivity(boxRoot, (file) => recordAttempt(file, { name: connector.name, today, now, attempt }));
   } catch (e) {
     // The sync itself is done and its result is real; losing this attempt costs
     // at most a delayed alert (thin history is never watched). A person still

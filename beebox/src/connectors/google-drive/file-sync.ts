@@ -8,10 +8,13 @@
  */
 
 import { attachDirFor } from "../../shared/attach-path.js";
-import type { GoogleDriveService } from "../../services/google-drive/core.js";
+import { SheetsQuotaError, type GoogleDriveService } from "../../services/google-drive/core.js";
 import { getHandlerForMimeType } from "./handlers.js";
+import { getBoxTimeISO } from "../../lib/time.js";
+import { clearDeferred, markDeferred } from "./deferral.js";
 import type { DriveTransientState } from "./state.js";
-import type { SyncPaths } from "./folder-types.js";
+import type { FileSyncResult } from "./folder-types.js";
+import type { PullResult } from "./types.js";
 import type { DocsApiOutcome } from "./handlers/docs/api-failure.js";
 
 export async function syncDriveFile(opts: {
@@ -22,14 +25,14 @@ export async function syncDriveFile(opts: {
   state: DriveTransientState;
   /** This pass's Docs API outcomes; the pull's is appended (see `docs-api-status.ts`). */
   docsApiOutcomes: DocsApiOutcome[];
-}): Promise<SyncPaths> {
+}): Promise<FileSyncResult> {
   const { driveId, cardPath, boxRoot, service, state, docsApiOutcomes } = opts;
 
   const file = await service.getFile(driveId);
   const handler = getHandlerForMimeType(file.mimeType);
   if (!handler) {
     console.warn(`[google-drive] No handler for ${file.mimeType} (${file.name})`);
-    return { created: [], updated: [], pushed: [] };
+    return { created: [], updated: [], pushed: [], deferredSince: null };
   }
 
   if (!state.files[driveId]) {
@@ -42,17 +45,30 @@ export async function syncDriveFile(opts: {
   const pushResult = await handler.push({
     file, localDir, cardPath, boxRoot, service, state: fileState,
   });
+  const deferred = (): FileSyncResult => ({
+    created: [], updated: [], pushed: pushResult.pushed,
+    deferredSince: markDeferred(fileState, getBoxTimeISO(boxRoot)),
+  });
+  if (pushResult.quotaStopped === true) return deferred();
   // A push that wrote to Drive changed `modifiedTime`; the pull records it
   // as the new baseline, so it needs metadata read after the write.
   const pullFile = pushResult.wroteUpstream === true ? await service.getFile(driveId) : file;
-  const pullResult = await handler.pull({
-    file: pullFile, localDir, cardPath, boxRoot, service, state: fileState,
-  });
+  let pullResult: PullResult;
+  try {
+    pullResult = await handler.pull({
+      file: pullFile, localDir, cardPath, boxRoot, service, state: fileState,
+    });
+  } catch (e) {
+    if (e instanceof SheetsQuotaError) return deferred();
+    throw e;
+  }
+  clearDeferred(fileState);
   if (pullResult.docsApi !== undefined) docsApiOutcomes.push(pullResult.docsApi);
 
   return {
     created: isNew && pullResult.changed ? pullResult.written : [],
     updated: !isNew && pullResult.changed ? pullResult.written : [],
     pushed: pushResult.pushed,
+    deferredSince: null,
   };
 }

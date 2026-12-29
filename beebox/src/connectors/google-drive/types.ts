@@ -44,6 +44,12 @@ export interface PushResult {
    * fresh metadata: the `DriveFile` it was handed predates the write.
    */
   wroteUpstream?: boolean;
+  /**
+   * Google's Sheets quota ran out before every edit was pushed. `pushed` still
+   * lists the ones that were: their hashes have advanced, so the next pass
+   * would not report them.
+   */
+  quotaStopped?: boolean;
 }
 
 export interface FileState {

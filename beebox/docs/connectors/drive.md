@@ -114,8 +114,25 @@ On `bbx engine wakeup` or `bbx drive sync`:
 3. Compares local JSON content hashes with stored hashes:
    - **Local file unchanged** -- pull remote changes (overwrite JSON)
    - **Local file edited** -- push changes to Google Sheets via API
+   - **Nothing changed** -- skip the Sheets API. A spreadsheet is read only when
+     its Drive metadata, its comments, or its card changed, and otherwise again
+     after 6 to 12 hours, because `TODAY()` or an import changes values without
+     an edit
 4. Updates the card metadata (`title`, and `drive:` with Drive's modified time)
 5. Stages and commits changes
+
+### Google's request limit
+
+The Sheets API allows 60 reads a minute per user, and reading one spreadsheet
+takes one request plus two per tab. `services/google-drive/sheets-quota.ts`
+sends at most 50 requests a minute per sync. After a 429 it waits (Google's
+`Retry-After`, or 2 to 32 seconds) and tries again, up to 3 minutes of waiting
+in one sync. When that is not enough, the spreadsheets still to read are
+**deferred**: the sync succeeds, prints how many cards it left, and the next
+sync reads them. A card deferred for more than 6 hours is reported as an error.
+The pacing is per sync, so boxes that share a Google account share the quota
+without seeing each other. A spreadsheet of about 100 tabs or more does not fit
+in one sync's waiting time and cannot be synced.
 
 ### Data Format
 

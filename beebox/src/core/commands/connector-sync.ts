@@ -14,6 +14,7 @@ import {
   type CommandDefinition,
   type CommandResult,
 } from "../command-types.js";
+import { deferredLine } from "../../connector.js";
 import { connectorFactories, type Connector } from "../../connectors.js";
 import { errorMessage } from "../../shared/error-guards.js";
 import { runConnectorProcedureTriggers } from "../connector-procedure-triggers.js";
@@ -75,6 +76,8 @@ export async function runConnectorSync(
       if (result.updated.length > 0) {
         ctx.writeLine(`  Updated ${result.updated.length} card(s)`);
       }
+      const left = deferredLine(result);
+      if (left !== null) ctx.writeLine(`  ${left}`);
 
       if (result.error) {
         ctx.writeLine(`  Error: ${result.error}`);

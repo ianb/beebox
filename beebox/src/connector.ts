@@ -66,11 +66,23 @@ export interface SyncResult {
   skipped?: SyncSkipped;
   /** Cards that were pushed to the remote service (two-way sync) */
   pushed?: string[];
+  /**
+   * Cards left for the next sync because the service is limiting requests. The
+   * sync still succeeded, but it is not "up to date": callers must say so.
+   */
+  deferred?: string[];
   /** Job cards created during sync */
   jobs?: string[];
   /** Procedures requested by a connector, run after connector writes complete. */
   procedures?: ConnectorProcedureTrigger[];
   error?: string;
+}
+
+/** The line that says a sync left work for the next one, or null when it did not. */
+export function deferredLine(result: SyncResult): string | null {
+  const count = result.deferred?.length ?? 0;
+  if (count === 0) return null;
+  return `${String(count)} card(s) left for the next sync: the service is limiting how fast it can be read.`;
 }
 
 export interface ConnectorProcedureTrigger {

@@ -27,6 +27,7 @@ import { spawnProfile } from "../../../lib/spawn-profile.js";
 
 import { createGoogleDriveConnector } from "../../../connectors/google-drive/connector.js";
 import type { SyncResult } from "../../../connectors.js";
+import { deferredLine } from "../../../connector.js";
 import { requireDriveId } from "../../../connectors/google-drive/mounts/core.js";
 import {
   reportRefusal,
@@ -93,7 +94,9 @@ const driveSyncCommand = new Command("sync")
       console.log(JSON.stringify(result));
       return;
     }
-    if (result.created.length === 0 && result.updated.length === 0 && (!result.pushed || result.pushed.length === 0)) {
+    const left = deferredLine(result);
+    if (left !== null) console.log(left);
+    if (left === null && result.created.length === 0 && result.updated.length === 0 && (!result.pushed || result.pushed.length === 0)) {
       console.log("Everything up to date.");
       return;
     }
