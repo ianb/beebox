@@ -24,10 +24,10 @@ const MAX_RETRY_AFTER_MS = 64_000;
  */
 const TOTAL_WAIT_MS = 180_000;
 
-/** Google refused a Sheets request for the rate, and waiting did not help. */
+/** The Sheets quota left no room for a request: Google refused it, or this instance used up its waiting time. */
 export class SheetsQuotaError extends Error {
   constructor() {
-    super("Google is limiting how fast this account can use Google Sheets. Try again in a few minutes");
+    super("The Google Sheets rate limit is used up for now. Try again in a few minutes");
     this.name = "SheetsQuotaError";
   }
 }

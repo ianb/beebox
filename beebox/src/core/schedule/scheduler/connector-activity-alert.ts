@@ -58,9 +58,9 @@ function joinNames(names: readonly string[]): string {
   return names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`;
 }
 
-/** Whether the recorded error is a service refusing requests for their rate. */
+/** Whether the recorded error is about a service's request rate. Not a bare 429, which a file name can hold. */
 function isRateLimitError(error: string): boolean {
-  return /\b429\b|too many requests/i.test(error);
+  return /status code 429|too many requests|rate limit/i.test(error);
 }
 
 /** The notice's sentences about one connector. */
@@ -71,7 +71,7 @@ function failingLine({ connector, verdict }: FailingConnector): string {
     verdict.someUpdated
       ? "Some items did update in that time, but others may be out of date."
       : "New items may not be arriving.",
-    ...(isRateLimitError(verdict.lastError) ? ["The last error says the service refused requests because it got too many at once."] : []),
+    ...(isRateLimitError(verdict.lastError) ? ["The last error is about a limit on how many requests the service accepts."] : []),
   ].join(" ");
 }
 

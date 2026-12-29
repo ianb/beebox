@@ -138,7 +138,7 @@ void test("A spreadsheet refused for more than 6 hours is an error", async (t) =
   const late = await sync(0);
   t.check({ success: late.success, error: late.error }, {
     success: false,
-    error: "_content/drive/alpha.gsheet.card has waited since 2026-01-01T00:00:00.000Z: Google keeps refusing requests because of its rate limit (429)",
+    error: "_content/drive/alpha.gsheet.card has waited since 2026-01-01T00:00:00.000Z: the Google Sheets rate limit has left no room to read it",
   });
 });
 

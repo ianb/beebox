@@ -149,6 +149,7 @@ export function DriveMountRow({ mount }: { mount: DriveMount }) {
   };
 
   const busy = syncMutation.isPending || unmountMutation.isPending;
+  const deferred = syncMutation.data?.deferred.length ?? 0;
   const error = syncMutation.error?.message ?? unmountMutation.error?.message ?? null;
 
   return (
@@ -177,6 +178,9 @@ export function DriveMountRow({ mount }: { mount: DriveMount }) {
 
       {mount.error === null ? null : (
         <ErrorText>{mount.error}</ErrorText>
+      )}
+      {deferred === 0 ? null : (
+        <Hint>{deferred} not synced yet: the Google Sheets rate limit is used up for now. The next sync tries again.</Hint>
       )}
 
       <Row gap="sm" align="center" wrap>

@@ -131,7 +131,8 @@ in one sync. When that is not enough, the spreadsheets still to read are
 **deferred**: the sync succeeds, prints how many cards it left, and the next
 sync reads them. A card deferred for more than 6 hours is reported as an error.
 The pacing is per sync, so boxes that share a Google account share the quota
-without seeing each other.
+without seeing each other. A spreadsheet of about 100 tabs or more does not fit
+in one sync's waiting time and cannot be synced.
 
 ### Data Format
 

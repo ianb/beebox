@@ -252,7 +252,7 @@ void test("A connector that mostly fails says so", async (t) => {
     loudness: "quiet",
     title: `Google Drive is having trouble syncing on ${basename(box.root)}`,
     target: "dashboard",
-    body: `Google Drive has had errors on almost every sync since Oct 8. Some items did update in that time, but others may be out of date. The last error says the service refused requests because it got too many at once.
+    body: `Google Drive has had errors on almost every sync since Oct 8. Some items did update in that time, but others may be out of date. The last error is about a limit on how many requests the service accepts.
 The error is on the dashboard.`,
   }]);
 });

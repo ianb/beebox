@@ -27,7 +27,7 @@ The cases, and what the person reads (box `kitchen`):
 | Case | Title | Body |
 |---|---|---|
 | Every sync failed, nothing came in | Gmail has stopped syncing on kitchen | Gmail has failed every sync since Sep 19. New items may not be arriving. The error is on the dashboard. |
-| Almost every sync had an error, some items still updated, Google refused requests | Google Drive is having trouble syncing on kitchen | Google Drive has had errors on almost every sync since Nov 30. Some items did update in that time, but others may be out of date. The last error says the service refused requests because it got too many at once. The error is on the dashboard. |
+| Almost every sync had an error, some items still updated, Google refused requests | Google Drive is having trouble syncing on kitchen | Google Drive has had errors on almost every sync since Nov 30. Some items did update in that time, but others may be out of date. The last error is about a limit on how many requests the service accepts. The error is on the dashboard. |
 
 The dashboard line and the schedule promotion use the same facts through
 `describeVerdict`.
@@ -217,7 +217,7 @@ can be promoted. The text stays true: it speaks of the stretch, not of now.
 ## Could this be simpler?
 
 Track A alone would probably stop this box's failures after a few passes. It
-fails on the first pass after deploy, on a sheet with more than 30 tabs, and on
+fails on the first pass after deploy, on a sheet with 30 to 100 tabs, and on
 two boxes sharing one Google account, where each box sees only its own
 requests. Track B covers those, and the boxholder asked for it.
 
@@ -239,6 +239,8 @@ None.
 | Push writes one tab and is refused on the next, or the pull after it is refused | yes | pushed path still reported and committed | clear |
 | First pass after deploy reads 26 sheets | no | paced, at most 3 minutes of waiting, the rest next pass | printed line |
 | Episode stays open some hours after a real recovery | yes | closes below 90% over two days | dashboard shows it 3 to 5 hours longer |
+
+| A spreadsheet of about 100 tabs or more never fits one pass's 3 minutes | no | failure after 6 h; accepted, none seen | clear |
 
 ## Agent-flow / user-flow edge cases
 

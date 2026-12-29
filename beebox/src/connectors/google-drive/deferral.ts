@@ -39,7 +39,7 @@ export function reportDeferral(
   if (since === null) return false;
   report.deferred.push(relPath);
   if (now.getTime() - Date.parse(since) > MAX_DEFERRAL_MS) {
-    report.failures.push(`${relPath} has waited since ${since}: Google keeps refusing requests because of its rate limit (429)`);
+    report.failures.push(`${relPath} has waited since ${since}: the Google Sheets rate limit has left no room to read it`);
   }
   return true;
 }

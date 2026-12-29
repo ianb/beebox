@@ -187,6 +187,13 @@ void test("A stretch of mostly errors is one episode", async (t) => {
   // Without an open episode, a day with any success opens nothing.
   t.check(connectorVerdict({ days: { ...days, "2026-09-17": busyDay(4, 96) }, today: "2026-09-17", openEpisode: null }), { kind: "unwatched" });
 
+  // The words cover every day since the start, a better day between included.
+  const failed = (ok: number, runs: number): ConnectorDay => ({ ...busyDay(ok, runs), updated: ok });
+  const mixed = { "2026-09-14": failed(0, 10), "2026-09-15": failed(0, 10), "2026-09-16": failed(1, 9), "2026-09-17": failed(0, 1) };
+  t.check(connectorVerdict({ days: mixed, today: "2026-09-17", openEpisode: { ...notified, since: "2026-09-14" } }), {
+    kind: "failing", since: "2026-09-14", failingDays: 4, everySync: false, someUpdated: true, lastError: "status code 429 Too Many Requests",
+  });
+
   // A real recovery ends it the same day.
   t.check(nextEpisode(notified, connectorVerdict({ days: { ...days, "2026-09-17": busyDay(40, 50) }, today: "2026-09-17", openEpisode: notified })), null);
 

@@ -104,13 +104,17 @@ function failingVerdict(runDays: Entry[], input: VerdictInput): FailingVerdict |
   const stretch = latest === undefined ? earlier : [...earlier, latest];
   const first = stretch[0];
   if (first === undefined) return null;
+  const since = episodeSince(input, { kind: "failing", since: first[0] });
+  // An open episode can start before this stretch, across a day with more
+  // successes. The words speak of every day from `since` on.
+  const covered = runDays.filter(([day]) => day >= since);
   return {
     kind: "failing",
-    since: episodeSince(input, { kind: "failing", since: first[0] }),
-    failingDays: stretch.length,
-    everySync: stretch.every(([, record]) => record.errored === record.runs),
-    someUpdated: stretch.some(([, record]) => record.created + record.updated > 0),
-    lastError: stretch.findLast(([, record]) => record.lastError !== null)?.[1].lastError ?? "no error message recorded",
+    since,
+    failingDays: covered.length,
+    everySync: covered.every(([, record]) => record.errored === record.runs),
+    someUpdated: covered.some(([, record]) => record.created + record.updated > 0),
+    lastError: covered.findLast(([, record]) => record.lastError !== null)?.[1].lastError ?? "no error message recorded",
   };
 }
 
