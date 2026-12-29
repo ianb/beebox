@@ -1,6 +1,6 @@
 ---
 title: "Google Drive sync stays inside Google's Sheets quota"
-status: active
+status: implemented
 workstream: drive-sync-rate-limit
 issues: []
 ---
@@ -169,7 +169,7 @@ wait cover those.
 **Defer.** The Sheets push stops at a `SheetsQuotaError` and returns the tabs it
 already wrote, with `quotaStopped: true`: their hashes have advanced, so a
 thrown error would lose their paths. `syncDriveFile` catches the same error
-from pull and returns `deferred: true` with whatever was pushed. The connector goes
+from pull and returns `deferredSince` with whatever was pushed. The connector goes
 on: unchanged sheets, Docs, links and folders still sync. `SyncResult`
 gains `deferred` (card paths), and `bbx drive sync`, `bbx sync`, the wakeup
 and `bbx force-wakeup` (the verb a box agent uses) print it, so a pass that left work does not say "up to date". The run is a success, unless a file has been
@@ -289,7 +289,7 @@ up to 12 hours old when nobody edits the sheet.
 
 Unit tests: the quota guard on a fake clock, the handler against the fake
 Drive with counted calls, the verdict as a pure function, and one test of the
-real service against a local HTTP server that answers 429.
+real service with a stubbed `fetch` that answers 429.
 
 ## Implementation order
 

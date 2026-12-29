@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-28T15:00:12Z
-Total documents: 799
+Generated: 2026-12-29T01:02:10Z
+Total documents: 800
 
 ## Issues
 
@@ -56,6 +56,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/doc-structure-install-server.md** — "Documentation structured like code: install and the production server" (211 lines) · shipped history · implemented
 - **docs/implemented-plans/doc-structure-media.md** — "Documentation structured like code: media" (130 lines) · shipped history · implemented
 - **docs/implemented-plans/doc-structure-prompts.md** — "Documentation structured like code: the prompt surface" (163 lines) · shipped history · implemented
+- **docs/implemented-plans/drive-sync-rate-limit.md** — "Google Drive sync stays inside Google's Sheets quota" (303 lines) · shipped history · implemented
 - **docs/implemented-plans/exhibit-html-controls.md** — "Comment and reply controls on raw index.html exhibits" (250 lines) · shipped history · implemented
 - **docs/implemented-plans/extfile-card.md** — "`extfile` Card — an In-Box Pointer to a Live External File" (723 lines) · shipped history · implemented
 - **docs/implemented-plans/figure-check.md** — "Figure verification: bbx figure run, the figure log, and teaching" (319 lines) · shipped history · implemented
@@ -119,6 +120,7 @@ These documents are not referenced by any other document.
 - **docs/plans/chat-routing.review.md** — "Plan Engineering Review — chat routing" (104 lines) · plan review
 - **docs/plans/chat-session-delete.review.md** — "Plan Engineering Review — Chat Session Delete" (156 lines) · plan review
 - **docs/plans/code-ledger.md** — "Code ledger: what every module does, what every feature costs" (450 lines) · proposal · active
+- **docs/plans/codex-home-isolation.md** — "A separate Codex home for Bee Box on a developer's machine" (262 lines) · proposal · partial
 - **docs/plans/codex-session-startup-auth.md** — "Production Codex session startup and authentication" (161 lines) · proposal · partial
 - **docs/plans/container-first-pass2.review.md** — "Plan Engineering Review 2 — container-first" (536 lines) · plan review
 - **docs/plans/container-first.review.md** — "Plan Engineering Review — container-first" (804 lines) · plan review
@@ -147,8 +149,6 @@ These documents are not referenced by any other document.
 - **docs/reports/agent-changes-history/2026-11.md** — "Changes for box agents, 2026-11" (59 lines) · dated report
 - **docs/reports/agent-changes-history/2026-12.md** — "Changes for box agents, 2026-12" (23 lines) · dated report
 - **docs/unimplemented-plans/sticky-hq-ios-parity.md** — "Sticky HQ dictation on iOS" (105 lines) · past proposal · superseded
-- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
-- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (144 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -1274,6 +1274,7 @@ Referenced by:
 - docs/implemented-plans/journey-simulated-notifications.md:49 (mention) — - **Hand check, 2026-10-23**, throwaway box made per `beebox/docs/box-work.md` ("Making a throwaway box"): `BBX_NOTIFY_F
 - docs/implemented-plans/remove-telegram.md:95 (mention) — - **Keep data, drop code** (`docs/box-work.md`, and the boxholder's standing
 - docs/plans/code-ledger.md:306 (mention) — Read-only, with the owner's access, following `docs/box-work.md` and
+- docs/plans/codex-home-isolation.md:119 (mention) — `docs/box-work.md`, and `docs/testing/real-models.md` (a hand-written probe that
 - docs/testing.md:108 (link) — each lives and what not to touch: [box work](box-work.md).
 - docs/testing/knowledge-audits.md:150 (mention) — (`.claude/skills/bbx-design/SKILL.md`, `beebox/docs/box-work.md`). The text
 - ../.claude/skills/box-work/SKILL.md:8 (mention) — Read `beebox/docs/box-work.md` for the task at hand. Three rules apply before anything runs:
@@ -1398,7 +1399,7 @@ References:
 
 #### docs/connectors.md
 
-Title: "Connectors" | 135 lines | current reference
+Title: "Connectors" | 136 lines | current reference
 
 Referenced by:
 - docs/design/interaction-model.md:44 (link) — cards back out (flushed by `bbx engine finalize`). See [`../connectors.md`](../connectors.md);
@@ -1410,6 +1411,7 @@ Referenced by:
 - docs/implemented-plans/doc-structure-connectors.md:51 (mention) — | connectors.md inventory | Drive card types: `sheet` | `gsheet`, `gdoc` (handlers), `gfolder`, `glink` |
 - docs/implemented-plans/docs-reorg.gap-analysis.md:27 (mention) — `docs/connectors.md`. The strongest "confidently wrong, silent data
 - docs/implemented-plans/docs-reorg.md:99 (mention) — 2. `connectors.md` — Google Calendar row says service-injection "Not yet
+- docs/implemented-plans/drive-sync-rate-limit.md:297 (mention) — `server/health-checks.md`, `connectors.md`.
 - docs/implemented-plans/drive-sync-time-out-of-card.md:60 (mention) — - `docs/connectors.md:94`: *"Sidecar `<file>.sync.json` is usually cleaner
 - docs/implemented-plans/gmail-explicit-action.md:111 (mention) — `docs/connectors.md`. Doctests: `connector-gmail-pull.doctest.md` and
 - docs/implemented-plans/gmail-gc-unlabeled.md:16 (mention) — Lives in `src/connectors/gmail-gc.ts`; reference docs in `docs/connectors.md`.
@@ -1574,6 +1576,7 @@ Referenced by:
 - docs/implemented-plans/doc-structure.md:60 (mention) — (`docs/engineering-principles.md`), and 8, *one way to do each thing*: this
 - docs/implemented-plans/document-comments.md:75 (mention) — - `beebox/docs/engineering-principles.md` — principles traced below by
 - docs/implemented-plans/drive-docs-api-health.md:52 (mention) — - `engineering-principles.md` §4, *"invisible degradation is not"* allowed: this is the reason for the work.
+- docs/implemented-plans/drive-sync-rate-limit.md:60 (mention) — - `docs/engineering-principles.md` principle 6, no handling for unreachable
 - docs/implemented-plans/drive-sync-time-out-of-card.md:54 (mention) — - Principle 13 (`docs/engineering-principles.md:151`, *"A control shows the
 - docs/implemented-plans/dup-sweep-backend-remaining.md:72 (mention) — - `beebox/docs/engineering-principles.md` §8 "One way to do each thing" is the
 - docs/implemented-plans/emission-model.md:102 (mention) — - `docs/engineering-principles.md` — resilient-not-silent (wedges must
@@ -2796,7 +2799,7 @@ Title: "Triage" | 159 lines | current reference
 
 Referenced by:
 - docs/box-layout.md:173 (mention) — | `_content/inbox/unhandled/` | Items with no clear destination after triage. Pre-existing catch-all; predates the forma
-- docs/connectors.md:132 (mention) — - `intake-utils.ts` — `createOrAppendIntakeJob()` for creating reactor inbox-processing jobs (legacy reactor path, disti
+- docs/connectors.md:133 (mention) — - `intake-utils.ts` — `createOrAppendIntakeJob()` for creating reactor inbox-processing jobs (legacy reactor path, disti
 - docs/design/README.md:33 (link) — triage pipeline → [`../triage.md`](../triage.md); calendar →
 - docs/design/processing.md:51 (link) — [`../triage.md`](../triage.md). Possible outcomes for an item: archive it
 - docs/design/representation.md:80 (link) — marker for spot-checking ([`../triage.md`](../triage.md)).
@@ -3648,13 +3651,14 @@ References:
 
 #### docs/connectors/drive.md
 
-Title: "Drive" | 273 lines | current reference
+Title: "Drive" | 290 lines | current reference
 
 Referenced by:
 - docs/connectors.md:37 (link) — | Google Drive | `google-drive.ts` | `gsheet`, `gdoc`, `gfolder`, `glink` | Two-way | [Drive](connectors/drive.md) |
 - docs/implemented-plans/connector-sync-isolation.md:291 (mention) — 1. Update `docs/connectors/drive.md` and the Drive skill text in
 - docs/implemented-plans/doc-structure-connectors.md:61 (mention) — | `google-drive.md` | `connectors/drive.md` |
 - docs/implemented-plans/drive-folder-mounts.md:109 (mention) — after migration, `docs/connectors/drive.md:141-150` "Folder Mounts" section.
+- docs/implemented-plans/drive-sync-rate-limit.md:296 (mention) — 1. Track A. 2. Track B. 3. Track C. 4. Docs: `connectors/drive.md`,
 - docs/implemented-plans/drive-sync-time-out-of-card.md:48 (mention) — - Docs: `docs/connectors/drive.md` about 6 lines.
 - docs/implemented-plans/small-dependency-sweep.md:107 (mention) — `beebox/docs/connectors/drive.md:262`,
 - ../research/fabric-review.md:75 (mention) — - **Connectors cover more than copying.** Gmail, Calendar and Drive copy content into cards and commit it (`beebox/docs/
@@ -3691,7 +3695,7 @@ Referenced by:
 - docs/implemented-plans/google-auth-reauth-health.md:129 (mention) — 7. **Docs** — `docs/connectors/google-auth.md` troubleshooting, `docs/server/health-checks.md`.
 - docs/implemented-plans/small-dependency-sweep.md:106 (mention) — `beebox/docs/connectors/google-auth.md:79-84,144`,
 - docs/server.md:25 (link) — - Google OAuth credentials: [Google setup](connectors/google-auth.md).
-- docs/server/configuration.md:219 (link) — Create the OAuth client as in [Google setup](../connectors/google-auth.md) with the
+- docs/server/configuration.md:249 (link) — Create the OAuth client as in [Google setup](../connectors/google-auth.md) with the
 - docs/server/health-checks.md:198 (link) — in [`google-setup.md`](../connectors/google-auth.md#token-expired--invalid_grant); design
 - ../issues/decisions/2026-07-28-byo-google-oauth-self-host-story.md:25 (mention) — - `docs/connectors/google-auth.md` already walks an operator through consent screen +
 - ../issues/features/2026-10-08-gmail-forwarding-as-the-read-path.md:15 (mention) — (`beebox/docs/connectors/google-auth.md`). A shipped vendor client does not
@@ -6855,6 +6859,16 @@ References:
 - → ../issues/closed/bugs/2026-08-21-drive-folder-mounts-cannot-be-configured-from-anywhere.md (frontmatter)
 - → ../issues/closed/features/2026-06-26-drive-mounting-file-browsing-ui.md (frontmatter)
 - → docs/connectors/drive.md (mention)
+
+#### docs/implemented-plans/drive-sync-rate-limit.md **[ORPHAN]**
+
+Title: "Google Drive sync stays inside Google's Sheets quota" | 303 lines | shipped history | implemented
+
+References:
+- → docs/engineering-principles.md (mention)
+- → docs/connectors/drive.md (mention)
+- → docs/server/health-checks.md (mention)
+- → docs/connectors.md (mention)
 
 #### docs/implemented-plans/drive-sync-time-out-of-card.md
 
@@ -10482,7 +10496,7 @@ Referenced by:
 - docs/plans/operator-member-password-reset.md:491 (mention) — - Update `deploy/README.md`, `docs/install/docker.md`, and
 - docs/plans/self-hosted-turn.md:193 (mention) — - Docker-install self-hosters with public IPs (`docs/install/docker.md`): boxholder scoped this to the cloud deploy.
 - docs/server.md:6 (link) — shape; the supported install is [Docker](install/docker.md). The scripts live
-- docs/server/configuration.md:172 (link) — [box login](../install/docker.md#box-login-on-by-default); owner recovery is
+- docs/server/configuration.md:202 (link) — [box login](../install/docker.md#box-login-on-by-default); owner recovery is
 - docs/server/provisioning.md:9 (link) — > [`../docs/docker-install.md`](../install/docker.md). Read that one.
 - docs/unimplemented-plans/origin-tls.md:174 (mention) — - The container install path. It has its own TLS story (`docs/install/docker.md`).
 - ../issues/closed/bugs/2026-09-30-container-loses-machine-state-on-recreate.md:24 (mention) — > in the old container layer). `beebox/docs/install/docker.md` "Updating"
@@ -11061,6 +11075,15 @@ References:
 - → docs/guides.md (mention)
 - → docs/box-work.md (mention)
 - → docs/server/operations.md (mention)
+
+#### docs/plans/codex-home-isolation.md **[ORPHAN]**
+
+Title: "A separate Codex home for Bee Box on a developer's machine" | 262 lines | proposal | partial
+
+References:
+- → docs/server/configuration.md (link)
+- → docs/box-work.md (mention)
+- → docs/testing/real-models.md (mention)
 
 #### docs/plans/codex-session-startup-auth.md **[ORPHAN]**
 
@@ -12747,7 +12770,7 @@ References:
 Title: "Prompt lenses" | 214 lines | current reference
 
 Referenced by:
-- docs/connectors.md:99 (link) — [prompt lens](prompts/lenses.md#cache-freshness-surfaced-conditionally).
+- docs/connectors.md:100 (link) — [prompt lens](prompts/lenses.md#cache-freshness-surfaced-conditionally).
 - docs/implemented-plans/doc-structure-prompts.md:59 (mention) — | `prompt-audits.md` | `prompts/lenses.md`; gains the three lenses the review page held alone; the cache-freshness lens
 - docs/plans/box-commentary-surface.md:117 (mention) — - **Convention — `ref` for in-box targets** (`docs/prompts/lenses.md:184`:
 - docs/prompts/review.md:7 (link) — The workflow for reviewing or engineering beebox's agent-facing prompt surface — the agent guide, chat/reactor system pr
@@ -13117,17 +13140,19 @@ References:
 
 #### docs/server/configuration.md
 
-Title: "Server configuration" | 239 lines | current reference
+Title: "Server configuration" | 269 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/doc-structure-connectors.md:87 (mention) — `server/configuration.md`'s Google OAuth env vars.
 - docs/implemented-plans/doc-structure-install-server.md:81 (mention) — | `deploy/README.md` Environment variables, Web Push, Authentication, Google OAuth, Per-box access control; `server-oper
 - docs/implemented-plans/on-demand-job-triggers.md:275 (mention) — 2750, as `beebox/docs/server/configuration.md` ("APNs (iPhone push) key")
 - docs/notifications.md:190 (link) — are in [server configuration](server/configuration.md#web-push-vapid-keys). The
+- docs/plans/codex-home-isolation.md:20 (link) — chooses the home, and [configuration.md](../server/configuration.md#a-separate-codex-home-on-a-developers-machine)
 - docs/plans/hub-owned-accounts.md:233 (link) — Updated: [server configuration](../server/configuration.md),
 - docs/server.md:15 (link) — | [Configuration](server/configuration.md) | `/home/beebox/.env`, the boxes' Claude token and Codex logins, box login an
 - docs/server/boxes.md:96 (link) — owner-only when absent: [per-box access control](configuration.md#per-box-access-control).
 - docs/server/deploying.md:169 (link) — ([configuration](configuration.md), "The long-lived token").
+- docs/testing/real-models.md:48 (link) — ([a separate Codex home](../server/configuration.md#a-separate-codex-home-on-a-developers-machine)).
 - ../issues/closed/bugs/2026-10-08-box-chat-agent-inherits-host-claude-account-connectors.md:77 (mention) — (`beebox/docs/server/configuration.md`, "Transferring the Claude login"). If
 - ../issues/closed/bugs/2026-10-25-docker-oauth-token-env-never-reaches-agent.md:30 (mention) — (`src/core/claude-oauth-token.ts`, `docs/server/configuration.md`, "The
 - ../issues/closed/bugs/2026-10-28-add-box-new-box-has-no-claude-token-and-rerun-cannot-pull.md:19 (mention) — new box to start with Claude signed in. `docs/server/configuration.md`
@@ -13171,17 +13196,18 @@ References:
 
 #### docs/server/health-checks.md
 
-Title: "Health Checks" | 323 lines | current reference
+Title: "Health Checks" | 329 lines | current reference
 
 Referenced by:
 - docs/cards/schemas.md:205 (link) — [`health-checks.md`](../server/health-checks.md#template-updates-a-fix-that-never-reached-the-box).
-- docs/connectors.md:75 (link) — [health-checks.md](server/health-checks.md#connector-activity-a-connector-that-went-quiet-or-keeps-failing).
+- docs/connectors.md:76 (link) — [health-checks.md](server/health-checks.md#connector-activity-a-connector-that-went-quiet-or-keeps-failing).
 - docs/implemented-plans/box-growth-health-checks.md:454 (mention) — **What.** Extend `docs/server/health-checks.md` and `docs/box-layout.md` with the scan
 - docs/implemented-plans/connector-silence.md:78 (mention) — Authored docs about 60 lines (`docs/connectors.md`, `docs/server/health-checks.md`).
 - docs/implemented-plans/deferred-recoverable-agent-failures.md:415 (mention) — 8. **Docs + issue reconciliation** — `docs/scheduler.md`, `docs/server/health-checks.md`
 - docs/implemented-plans/doc-structure-install-server.md:14 (mention) — and `health-checks.md`, and they disagree with each other in three places.
 - docs/implemented-plans/docs-reorg.md:181 (mention) — `health-checks.md` are load-bearing but missing from CLAUDE.md's Guides
 - docs/implemented-plans/drive-docs-api-health.md:116 (mention) — - `docs/server/health-checks.md` gets a `google-docs-api` section, and its stale claim that connector episodes send push
+- docs/implemented-plans/drive-sync-rate-limit.md:297 (mention) — `server/health-checks.md`, `connectors.md`.
 - docs/implemented-plans/google-auth-reauth-health.md:129 (mention) — 7. **Docs** — `docs/connectors/google-auth.md` troubleshooting, `docs/server/health-checks.md`.
 - docs/implemented-plans/hub-healthz-box-aggregation.md:408 (mention) — `deploy/README.md`, and `docs/server/health-checks.md`.
 - docs/implemented-plans/idle-stop-spares-agent-work.md:55 (mention) — comment, `docs/server/health-checks.md`); generated 0.
@@ -13387,16 +13413,18 @@ References:
 
 #### docs/testing/real-models.md
 
-Title: "Real model calls" | 61 lines | current reference
+Title: "Real model calls" | 66 lines | current reference
 
 Referenced by:
 - docs/box-work.md:56 (mention) — calls](testing/real-models.md#where-the-keys-are). Frontend and iOS evidence
+- docs/plans/codex-home-isolation.md:119 (mention) — `docs/box-work.md`, and `docs/testing/real-models.md` (a hand-written probe that
 - docs/testing.md:48 (link) — | [Real model calls](testing/real-models.md) | How does the real model or API behave, beyond what a fake shows? Experime
 - ../AGENTS.md:48 (link) — Real model and API calls are allowed for experiments and verification; Jev and small models are cheap. Check which keys
 - ../dev/devprocess-talk/reports/sweep-unattended-multimodel.md:385 (mention) — - **Lives in:** `beebox/docs/testing/real-models.md`; root `CLAUDE.md` ("Real model and API calls are allowed ... Jev an
 
 References:
 - → docs/secrets.md (link)
+- → docs/server/configuration.md (link)
 
 #### docs/testing/session-critiques.md
 
@@ -13920,21 +13948,14 @@ References:
 - → docs/README.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/dist/earcons/
-
-#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
-
-Title: "Earcon sources & attribution" | 23 lines
-
-No references in or out.
-
 ### src/frontend/public/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+#### src/frontend/public/earcons/SOURCES.md
 
 Title: "Earcon sources & attribution" | 23 lines
 
-No references in or out.
+Referenced by:
+- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
 
 ### src/frontend/src/components/chat/
 
@@ -14027,7 +14048,7 @@ Title: "Services" | 104 lines
 
 Referenced by:
 - AGENTS.md:45 (link) — - External dependencies: `src/services/`; read [services guidance](src/services/AGENTS.md). Connectors live in `src/conn
-- docs/connectors.md:114 (mention) — See `src/services/AGENTS.md` for the full service layer documentation.
+- docs/connectors.md:115 (mention) — See `src/services/AGENTS.md` for the full service layer documentation.
 - docs/glossary.md:63 (mention) — **service** — A typed interface wrapping an external dependency, with real and fake implementations. Fakes have observab
 - docs/implemented-plans/agent-field-tests.md:42 (mention) — the services real/fake pattern (`src/services/AGENTS.md`).
 - docs/implemented-plans/capture-mode.md:624 (mention) — `src/services/AGENTS.md`). Scripted word timestamps + fixture image

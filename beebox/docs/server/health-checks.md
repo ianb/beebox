@@ -203,7 +203,7 @@ notes in [`implemented-plans/google-auth-reauth-health.md`](../implemented-plans
 A connector can stop producing while every sync reports success: a filter that
 no longer matches, a permission revoked upstream, a cursor past everything.
 The connector activity record (see [connectors.md](../connectors.md#activity-record))
-lets the box notice. `connectors/activity-verdict.ts` holds the rule:
+lets the box notice. `connector-activity/verdict.ts` holds the rule:
 
 - Only days with at least one sync attempt count. Days with no syncs neither
   extend nor break a stretch.
