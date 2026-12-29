@@ -6,7 +6,8 @@ export function MetaItem({ label, children }: { label: string; children: ReactNo
   return (
     <Text size="xs" tone="muted">
       <span className="uppercase tracking-wide">{label}</span>{" "}
-      <span className="text-warm-700">{children}</span>
+      {/* No color of its own: inside a card theme the value takes the theme's ink with the label. */}
+      <span>{children}</span>
     </Text>
   );
 }
