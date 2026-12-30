@@ -19,8 +19,8 @@ function ChildCardShade({ belowName, onClose }: ChildCard) {
 
 function ChildCardBar({ pane, belowName, onClose, onPromote }: ChildCard) {
   return <div className="bbx-child-bar">
-    <Button id={`bbx-pane-${pane}-child-back`} intent="ghost" size="sm" onClick={onClose} className="min-w-0"
-      icon={<ControlIcon path="M15 5l-7 7 7 7" />}><span className="truncate">Back to {belowName}</span></Button>
+    <Button id={`bbx-pane-${pane}-child-back`} intent="ghost" size="sm" onClick={onClose} className="min-w-0 [&>span]:truncate"
+      icon={<ControlIcon path="M15 5l-7 7 7 7" />}>Back to {belowName}</Button>
     <span className="flex-1" />
     <Button id={`bbx-pane-${pane}-child-tab`} intent="ghost" size="sm" onClick={onPromote} className="shrink-0">Open in its own tab</Button>
     <CloseButton id={`bbx-pane-${pane}-child-close`} size="sm" label={`Close, back to ${belowName}`} onClick={onClose} />
