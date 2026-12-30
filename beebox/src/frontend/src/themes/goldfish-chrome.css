@@ -45,7 +45,7 @@
 [data-chrome-theme="goldfish"] #bbx-chat-load-older:enabled:hover { text-decoration: underline; }
 [data-chrome-theme="goldfish"] #bbx-chat-load-older:disabled { color: #56675a; opacity: .6; }
 [data-chrome-theme="goldfish"] [aria-label="Pane controls"] button { background: #255c70; color: #eff8ed; border: 1px solid #93bfaf; border-radius: 8px; }
-[data-chrome-theme="goldfish"] [aria-label="Pane controls"] button:hover { background: #626aab; }
+[data-chrome-theme="goldfish"] [aria-label="Pane controls"] button:is(:hover, [aria-pressed="true"]) { background: #626aab; }
 .bbx-card-theme[data-card-theme="goldfish"] { --bbx-font: ui-sans-serif, system-ui, sans-serif; --bbx-quote-edge: 3px; }
 .bbx-interface-tab[data-card-theme="goldfish"] { background: #e7e8ef; border-color: #93bfaf; border-radius: 16px 16px 0 0; }
 .bbx-interface-tab[data-card-theme="goldfish"]:not([data-active="true"]):hover { background: #e3e5ef; }

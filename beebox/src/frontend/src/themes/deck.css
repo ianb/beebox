@@ -332,7 +332,7 @@
 .bbx-box-presentation[data-chrome-theme="deck"] [aria-label="Pane controls"] button {
   color: #b2cbc5;
 }
-.bbx-box-presentation[data-chrome-theme="deck"] [aria-label="Pane controls"] button:hover {
+.bbx-box-presentation[data-chrome-theme="deck"] [aria-label="Pane controls"] button:is(:hover, [aria-pressed="true"]) {
   color: #173e42; background: #78dedc;
 }
 .bbx-box-presentation[data-chrome-theme="deck"] :is(#bbx-composer-capture, #bbx-composer-keyboard) {

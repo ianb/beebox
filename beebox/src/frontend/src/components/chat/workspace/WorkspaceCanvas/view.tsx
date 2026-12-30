@@ -63,12 +63,13 @@ function CardTabRow({ tab, tabs, pane, identities, focused, workspacePdf, bar }:
   </div>;
 }
 
-function WorkspaceCard({ tab, pane, visible, covered, editing, onAddSelection }: CardCallbacks & { tab: SidecarTab; pane: PaneId;
+function WorkspaceCard({ tab, pane, visible, covered, editing, barShown, onBarShown, onAddSelection }: CardCallbacks & { tab: SidecarTab; pane: PaneId;
+  /** The app bar shows over full-screen cards: one state for them all, so a step to another tab keeps it. */
+  barShown: boolean; onBarShown: (shown: boolean) => void;
   /** The card in front in its pane. */
   visible: boolean;
   /** The card below the child in front: drawn, and out of reach. */
   covered: boolean; editing: boolean }) {
-  const [barShown, setBarShown] = useState(false);
   // The card element sits above its own PaneScope, so it logs with its path directly.
   const logActivity = useActivityLogger();
   const logScrollHeading = useHeadingScrollLog(tab.target.path);
@@ -105,7 +106,7 @@ function WorkspaceCard({ tab, pane, visible, covered, editing, onAddSelection }:
     data-child-card={child === null ? undefined : true} role="group" aria-label={pane === "left" ? "Left pane" : "Right pane"}
     style={{ gridColumn: workspace.mobile || workspace.state.layout.kind === "focus" ? "1 / -1" : pane === "left" ? "1" : "2", gridRow: "2 / span 2" }}
     className={drawn ? "bbx-companion-desk bbx-workspace-desk relative min-w-0 min-h-0" : "hidden"}>
-    {visible ? <CardTabRow tab={tab} tabs={tabs} pane={pane} identities={identities} focused={focused} workspacePdf={workspacePdf} bar={{ shown: barShown, onToggle: () => setBarShown(!barShown) }} /> : null}
+    {visible ? <CardTabRow tab={tab} tabs={tabs} pane={pane} identities={identities} focused={focused} workspacePdf={workspacePdf} bar={{ shown: barShown, onToggle: () => onBarShown(!barShown) }} /> : null}
     <CardFrame child={child} visible={visible}>
         <div role="tabpanel" id={workspacePanelId(tab.target.path)} {...panelName({ path: tab.target.path, visible, untabbed: focused || child !== null, identities })} tabIndex={0} aria-hidden={!drawn} aria-busy={editing || undefined} data-bbx-scan="exclude"
           data-card-content={themedSurface ? "card" : "neutral"}
@@ -146,6 +147,7 @@ export function WorkspaceCanvas({ children, strip, turnActive, turnTools, onAddS
   const workspace = useWorkspace();
   const edited = useTurnEditedPaths({ turnActive, turnTools, openPaths: Object.values(workspace?.state.tabs ?? {}).map((tab) => tab.target.path) });
   const visiblePaths = Object.values(workspace?.projection.visiblePaths ?? {});
+  const [barShown, setBarShown] = useState(false);
   const [visited, setVisited] = useState<Set<string>>(() => new Set(visiblePaths));
   useEffect(() => {
     setVisited((old) => visiblePaths.every((path) => old.has(path)) ? old : new Set([...old, ...visiblePaths]));
@@ -172,7 +174,7 @@ export function WorkspaceCanvas({ children, strip, turnActive, turnTools, onAddS
       const covered = workspace.displayReady === true && visiblePaths.some((shown) => workspace.state.tabs[shown]?.over === path);
       if (!visited.has(path) && !visiblePaths.includes(path) && !covered) return null;
       const pane = workspace.state.panes.left.paths.includes(path) ? "left" : "right";
-      return <WorkspaceCard key={path} tab={tab} pane={pane} visible={workspace.displayReady === true && visiblePaths.includes(path)} covered={covered} editing={edited.has(path)} onAddSelection={onAddSelection} />;
+      return <WorkspaceCard key={path} tab={tab} pane={pane} visible={workspace.displayReady === true && visiblePaths.includes(path)} covered={covered} editing={edited.has(path)} barShown={barShown} onBarShown={setBarShown} onAddSelection={onAddSelection} />;
     })}
     <div hidden={!workspace.transcriptVisible} {...(!workspace.transcriptVisible ? { inert: "" } : {})} className={workspace.transcriptVisible ? "bbx-conversation-desk flex flex-col min-h-0 min-w-0 relative" : "hidden"}
       style={{ gridRow: split && (transcript === "left" || transcript === "right") ? "1 / -1" : "2 / span 2", gridColumn: transcript === "right" ? "2" : transcript === "left" ? "1" : "1 / -1" }}>

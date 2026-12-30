@@ -234,8 +234,10 @@ function useWorkspaceController({ target: conversationTarget, unresolved, unstar
     }
     if (decision.kind === "restore-snapshot") {
       revision.current = Math.max(revision.current, decision.entry.revision);
+      // Back or Forward; the page's own writes match what is on screen.
+      const arrived = pageOpened || decision.entry.snapshot !== serializeWorkspaceState(store.get());
       if (restoreHistorySnapshot({ store, decision, viewport, incoming, revealConversation })) projectHistory(true, { retainedTarget: incoming ?? undefined });
-      if (pageOpened) keyboardToFullScreenCard(store.get(), viewport);
+      if (arrived) keyboardToFullScreenCard(store.get(), viewport);
       return;
     }
     if (decision.kind === "open-url") {

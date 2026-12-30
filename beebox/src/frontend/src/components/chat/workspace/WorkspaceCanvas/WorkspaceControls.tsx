@@ -17,7 +17,7 @@ export function WorkspaceControls({ pane, pdfPath, tabNames, bar }: { pane: Pane
     adjacent={previous === null || next === null ? null : { previous: tabNames.get(previous) ?? previous, next: tabNames.get(next) ?? next }}
     onStep={(step) => dispatch({ type: "stepTab", pane, step, at: Date.now() })}
     pdfMenu={pdfPath ? <PdfPaneMenu key={pdfPath} path={pdfPath} pane={pane} /> : null}
-    barControls={state.layout.kind === "focus" ? <FullScreenBarControls pane={pane} bar={bar} /> : null}
+    barControls={state.layout.kind === "focus" ? <FullScreenBarControls pane={pane} bar={bar} selects={pdfPath === undefined} /> : null}
     onAction={(action) => dispatch(action === "showChat" ? { type: action, pane, viewport } : { type: action, pane })} />;
 }
 

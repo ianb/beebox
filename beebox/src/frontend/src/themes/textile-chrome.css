@@ -72,7 +72,7 @@
   border: 1px solid var(--textile-edge);
   border-radius: 8px;
 }
-.bbx-box-presentation:is([data-chrome-theme="rose-trellis"], [data-chrome-theme="gold-thread"]) [aria-label="Pane controls"] button:hover { background: var(--textile-sheet); color: var(--textile-ink); }
+.bbx-box-presentation:is([data-chrome-theme="rose-trellis"], [data-chrome-theme="gold-thread"]) [aria-label="Pane controls"] button:is(:hover, [aria-pressed="true"]) { background: var(--textile-sheet); color: var(--textile-ink); }
 .bbx-card-theme[data-card-theme="gold-thread"],
 [data-chrome-theme="gold-thread"] .bbx-composer-material { color-scheme: dark; }
 .bbx-card-theme:is([data-card-theme="rose-trellis"], [data-card-theme="gold-thread"]) { --bbx-font: ui-sans-serif, system-ui, sans-serif; --bbx-quote-edge: 2px; }

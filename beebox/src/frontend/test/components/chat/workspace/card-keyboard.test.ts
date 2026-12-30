@@ -19,6 +19,7 @@ async function focusAfter({ draft, dictating, on }: { draft?: string; dictating?
     h("div", { id: workspacePanelId(path), tabIndex: 0 })));
   document.getElementById(on)?.focus();
   giveCardKeyboard(path);
+  await new Promise((resolve) => { setTimeout(resolve, 100); });
   const focused = document.activeElement?.id;
   await view.unmount();
   return focused === workspacePanelId(path) ? "card" : focused;

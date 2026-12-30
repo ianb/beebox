@@ -6,7 +6,7 @@
 [data-chrome-theme="posy"] :is(.bbx-chat-meta-material,.bbx-chat-pending-material,.bbx-chat-empty-label){color:#67467b;background:color-mix(in srgb, #fff7f0 var(--bbx-meta-backing, 100%), transparent);}
 [data-chrome-theme="posy"] #bbx-chat-load-older{color:#67467b;background:#fff7f0;border:1px solid #c7b6cf;}
 [data-chrome-theme="posy"] [aria-label="Pane controls"] button{color:#201525;background:#ffe2e9;border:1px solid #c7b6cf;border-radius:2px;}
-[data-chrome-theme="posy"] [aria-label="Pane controls"] button:hover{color:#fff4e9;background:#f01978;}
+[data-chrome-theme="posy"] [aria-label="Pane controls"] button:is(:hover, [aria-pressed="true"]){color:#fff4e9;background:#f01978;}
 .bbx-interface-tab[data-card-theme="posy"]{color:#201525;background:#fff7f0;border-color:#c7b6cf;border-radius:2px 2px 0 0;}
 .bbx-interface-tab[data-card-theme="posy"][data-active="true"]{background:#ffd6e1;}
 .bbx-system-theme-preview[data-chrome-theme="posy"]{background:var(--posy-art) center/cover #ef3b82;}

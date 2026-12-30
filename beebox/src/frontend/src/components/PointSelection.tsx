@@ -34,7 +34,7 @@ function useSelectButton() {
     "aria-keyshortcuts": mode.active ? undefined : COMPOSER_FOCUS_KEYS,
     title: mode.active ? "Done selecting" : "Select content (Ctrl+L adds selected text)",
     onPointerDown: (event: PointerEvent) => {
-      if (event.pointerType === "mouse" && !mode.active && captureSelectedText()) {
+      if (event.pointerType === "mouse" && event.button === 0 && !mode.active && captureSelectedText()) {
         event.preventDefault();
         capturedOnPress.current = true;
       }

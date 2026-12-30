@@ -300,7 +300,7 @@
   border: 1px solid #5caaa4;
   border-radius: 8px;
 }
-.bbx-box-presentation[data-chrome-theme="night-atlas"] [aria-label="Pane controls"] button:hover {
+.bbx-box-presentation[data-chrome-theme="night-atlas"] [aria-label="Pane controls"] button:is(:hover, [aria-pressed="true"]) {
   color: #174b4d; background: #ffd38b;
 }
 .bbx-box-presentation[data-chrome-theme="night-atlas"] :is(#bbx-composer-capture, #bbx-composer-keyboard) {

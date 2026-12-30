@@ -10,7 +10,7 @@
 [data-chrome-theme="phosphor"] :is(.bbx-chat-meta-material,.bbx-chat-pending-material,.bbx-chat-empty-label){color:#60bb70;background:color-mix(in srgb, #06130a var(--bbx-meta-backing, 100%), transparent);}
 [data-chrome-theme="phosphor"] #bbx-chat-load-older{color:#80f58d;background:#06130a;border:1px solid #237038;}
 [data-chrome-theme="phosphor"] [aria-label="Pane controls"] button{color:#80f58d;background:#031008;border:1px solid #237038;}
-[data-chrome-theme="phosphor"] [aria-label="Pane controls"] button:hover{color:#020b05;background:#80f58d;}
+[data-chrome-theme="phosphor"] [aria-label="Pane controls"] button:is(:hover,[aria-pressed="true"]){color:#020b05;background:#80f58d;}
 .bbx-interface-tab[data-card-theme="phosphor"]{color:#83ed91;background:#06130a;border-color:#237038;border-radius:0;}
 .bbx-interface-tab[data-card-theme="phosphor"][data-active="true"]{background:#0b2411;}
 .bbx-system-theme-preview[data-chrome-theme="phosphor"]{--bbx-desk-background:#020b05;background:repeating-linear-gradient(0deg,#7eff8c0c 0 1px,transparent 1px 4px),#020b05;}

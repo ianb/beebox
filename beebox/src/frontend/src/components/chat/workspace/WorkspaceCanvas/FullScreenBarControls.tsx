@@ -14,14 +14,16 @@ import type { PaneId } from "../state-types.js";
 /** Whether the app bar shows over the full-screen card, and the way to change it. */
 export interface BarToggle { shown: boolean; onToggle: () => void }
 
-export function FullScreenBarControls({ pane, bar }: { pane: PaneId; bar: BarToggle }) {
+export function FullScreenBarControls({ pane, bar, selects }: { pane: PaneId; bar: BarToggle;
+  /** Whether a passage of this card can be marked: not in the browser's PDF viewer. */
+  selects: boolean }) {
   const errors = useErrorCount();
   // The bar's own query: it stays mounted, so this asks for nothing more.
   const questions = trpc.status.navStatus.useQuery().data?.counts.pendingQuestions ?? 0;
   const waiting = !bar.shown && (questions > 0 || (hasDebugLogBeenOpened() && errors > 0));
   const { onToggle: handleToggle } = bar;
   return <>
-    {bar.shown ? null : <FullScreenSelectButton id={`bbx-pane-${pane}-select`} />}
+    {bar.shown || !selects ? null : <FullScreenSelectButton id={`bbx-pane-${pane}-select`} />}
     <span className="relative inline-flex">
       <Button id={`bbx-pane-${pane}-bar`} intent="ghost" size="sm" aria-expanded={bar.shown} label={bar.shown ? "Hide top bar" : waiting ? "Show top bar (something is waiting)" : "Show top bar"}
         icon={<ControlIcon path={bar.shown ? "M3 4h18v16H3zM3 9h18M9 16l3-3 3 3" : "M3 4h18v16H3zM3 9h18M9 13l3 3 3-3"} />} onClick={handleToggle} />

@@ -45,7 +45,7 @@
 [data-chrome-theme="gilt"] #bbx-chat-load-older:enabled:hover { text-decoration: underline; }
 [data-chrome-theme="gilt"] #bbx-chat-load-older:disabled { color: #c3cbbf; opacity: .6; }
 [data-chrome-theme="gilt"] [aria-label="Pane controls"] button { background: #173f50; color: #f6ecd3; border: 1px solid #667d79; border-radius: 8px; }
-[data-chrome-theme="gilt"] [aria-label="Pane controls"] button:hover { background: #204c5c; }
+[data-chrome-theme="gilt"] [aria-label="Pane controls"] button:is(:hover, [aria-pressed="true"]) { background: #204c5c; }
 .bbx-card-theme[data-card-theme="gilt"] { --bbx-font: ui-sans-serif, system-ui, sans-serif; --bbx-quote-edge: 3px; }
 .bbx-interface-tab[data-card-theme="gilt"] { background: #204c5c; border-color: #667d79; border-radius: 6px 6px 0 0; }
 .bbx-interface-tab[data-card-theme="gilt"]:not([data-active="true"]):hover { background: #2d5662; }

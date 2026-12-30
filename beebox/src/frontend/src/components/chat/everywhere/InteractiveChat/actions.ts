@@ -14,7 +14,7 @@ import { useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { getChatHistory, restartChatSubprocess, type SessionEntry } from "../../../../api";
 import { composerAutofocus } from "../../../../lib/device-settings";
-import { cardFillsWindow } from "../../workspace/card-keyboard";
+import { cardFillsWindow, fullScreenCardHasFocus } from "../../workspace/card-keyboard";
 import { extractTransferFiles } from "../../../../lib/image-paste";
 import { unlockAudioContext } from "../../../../lib/audio/context";
 import { href, toSearch } from "../../../../lib/routing";
@@ -284,8 +284,9 @@ function useTextareaFocus(opts: {
   useEffect(() => {
     const opened = typingMode && !wasTypingRef.current;
     wasTypingRef.current = typingMode;
-    // A page that opens on a full-screen card leaves the keyboard to the card.
-    const auto = composerAutofocus.get() === "on" && (mountedRef.current || !cardFillsWindow());
+    // A page that opens on a full-screen card leaves the keyboard to the card,
+    // and the end of dictation does not take it from one.
+    const auto = composerAutofocus.get() === "on" && !(mountedRef.current ? fullScreenCardHasFocus() : cardFillsWindow());
     mountedRef.current = true;
     if (auto && !isTranscribing && textareaRef.current) {
       // Only focus if the textarea is actually visible (not hidden by mobile bar)
