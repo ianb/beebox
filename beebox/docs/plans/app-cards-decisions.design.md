@@ -44,8 +44,8 @@ with the signed-in person's session, so it can `fetch` any route the person
 can (`docs/security-report.md` §7c). It can write files, change cards, and
 even start an enabled schedule through `scheduler.trigger`
 (`src/webapp/trpc/routers/scheduler/router.ts:168`), which runs a box command
-with no agent. No doc offers that path to a view, and it takes no input and
-returns nothing from the script.
+with no agent and returns the summary the job wrote, if it wrote one. No doc
+offers that path to a view, and it takes no input for one call.
 
 **What is missing** is a route that runs one named box script, passes it the
 row that was pressed, returns its result, and records the press.
@@ -67,8 +67,10 @@ JSON the trick printed, or its error text. An agent runs the same script with
   in Git history.
 - **What a view may call.** Only tricks that opt in. This stops accidents. It
   does not stop a hostile view, which already has the person's session.
-- **Log.** Both callers add one line to one log: the trick, its input, who ran
-  it (view, chat, or schedule), the card, the result, and the time. The commit
+- **Log.** Both callers add one line to one log: the trick, its input, where
+  the call came from (a view, chat, or schedule), the card the view named, the
+  result, and the time. The log cannot prove that a person pressed: view code
+  can make the call by itself. The commit
   keeps the trailer `Run-By: trick/<name>`.
 - **Limits.** A 30-second timeout. A second press of the same trick waits its
   turn, so two presses do not write the same file at once.
@@ -88,7 +90,7 @@ is one of the few calls the isolated view keeps, so the work is not lost.
 | **Tricks that opt in (recommended)** | The button acts in a second or two | One route, one helper, one log |
 | Any trick | The same | A view can run scripts that were never meant for a button |
 | A new "action" card type | The same, and actions are listed as cards | A second kind of thing that does what a trick does |
-| Document `scheduler.trigger` | Works today with no row or result | Views depend on an internal route |
+| Document `scheduler.trigger` | Works today with no row, and only a summary back | Views depend on an internal route |
 
 **Question 1.** Build it with tricks that opt in?
 
@@ -103,8 +105,12 @@ schedule. That commit now checks for active chats itself just before it runs
 
 One hazard is left. A trick or a procedure commits every file that changed
 while it ran (`src/core/agent/invoke/commit.ts`, `changedSince`). Beside a
-chat, it can commit the chat's half-finished edits under its own name. The
-content is kept. The history is wrong about who wrote it.
+chat, it can commit the chat's half-finished edits under its own name. And if
+a schedule and a chat write the same file, the later write can replace the
+earlier one.
+
+The wait does not remove either hazard today. The scheduler looks once, before
+it starts, so a chat that begins a reply while a schedule runs meets both.
 
 **The wait is much longer than a reply.** The chat's lock is taken when its
 agent process starts and released when that process ends
@@ -123,10 +129,10 @@ reading the code; it has not been reproduced.
   (`src/webapp/routes/chat/interrupted-wake.ts:94`), so it needs its own sign
   that the chat process is alive.
 - **B. Let a schedule say it is safe during a reply.** A field on the schedule
-  card, `during-chat: true`. It is right for a script that writes nothing
-  tracked by Git, or commits only its own named files. `bbx source run`
-  commits named paths (`src/core/sources/run/after.ts`), so `bbx source create`
-  sets the field on the schedules it writes. A schedule that runs a procedure
+  card, `during-chat: true`. It is right for a script that writes only files no
+  chat edits, and commits them by name. `bbx source run` does that for its own
+  store, but the recipe it runs is box code that can write anywhere. So the
+  agent sets the field; `bbx source create` does not set it by itself. A schedule that runs a procedure
   cannot set it.
 
 A running script or procedure still holds everything, because two of them can
@@ -142,8 +148,10 @@ whatever a card says. Changing that is separate work.
 | B only | Unmarked schedules still stall through a whole conversation | Smaller; leaves the surprise in place |
 | Document the wait | No change | The reader stays behind |
 
-If a card sets `during-chat` wrongly, a commit carries the wrong name. Nothing
-is lost.
+Part A makes an overlap more frequent, since a schedule can now start between
+two replies and still be running at the next. If that or a wrong `during-chat`
+goes badly, a commit carries the wrong name, or one write replaces another. An
+edit that was never committed cannot be recovered.
 
 **Question 2.** Build A and B?
 
@@ -165,7 +173,8 @@ default (`src/frontend/src/components/FileView/view.tsx`).
   card's tabs, under its title.
 - **Default.** The first by file name, as now, unless a view declares
   `export const trial = true`. A trial view has a tab and a link, and is never
-  the default. To adopt it, the agent removes that line and removes the type
+  the default, including when it fails to compile: the compiler already
+  remembers a broken view's card types, and must remember this too. To adopt it, the agent removes that line and removes the type
   from the old view.
 - **Unknown name.** The card shows its default view under one line: "There is
   no view called board-compact for this card." The line lists the ones there
@@ -206,20 +215,25 @@ next start by a chat already open or by a scheduled procedure.
 the compiled file with ordinary file tools. No Bee Box code runs at that
 moment, so nothing can compare the two.
 
-**Design.** Recompile at two more moments, using the same function:
+**Design.** Recompile where a guide is about to be used, with the same function:
 
 - The start of a procedure run, before its first step.
-- When a guide card is among the changed files at the end of a chat turn.
+- The start of each chat reply. This also catches an edit made in the web page
+  or by another chat, which a check at the end of a reply would miss.
+
+Each is a comparison of file times, and a compile only if a guide is newer. A
+guide that fails to compile is reported to the agent; today the failure goes
+to a debug log.
 
 | Option | For the person | Cost |
 |---|---|---|
 | **Two more moments (recommended)** | A new rule holds from the next pass or the next reply | A file check at each |
 | Agents read the card itself | Never out of date | Loses what compiling does: it drops triage rules that are still guesses, and adds headings |
 | Watch the files | Updates within a second | Works only while the web server watches the box |
-| Leave it | A shell edit can be missed until the next chat or wakeup | None |
+| Leave it | A shell edit can be missed until the next chat process or wakeup | None |
 
 One case remains: an agent edits a guide from a shell and reads the compiled
-document in the same turn. The guide docs will say to use the edit tool.
+document in the same reply. The guide docs will say to use the edit tool.
 
 **Question 4.** Build the two moments?
 
@@ -252,5 +266,5 @@ Priya presses "Mark read" while the agent is rewriting the grouping rule.
 3. The log gains a line. The view gets `{ "ok": true }` and removes the row.
 4. The five-minute check has `during-chat: true`, so it runs and finds the
    message read.
-5. The agent finishes. The guide recompiles at the end of its turn, and the
-   next pass follows the new rule.
+5. The agent finishes. The guide recompiles when the next pass starts, and
+   that pass follows the new rule.

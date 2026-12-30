@@ -41,7 +41,7 @@ not is unchanged. Searched the queue for `full screen`, `focus`, `home`,
 |---|---|---|---|
 | "Show me the board" | Show | The card, full screen | Interrupts: it covers the chat, because she asked |
 | Going into the place | Show | The home card, beside the chat | The place's main content |
-| A notification | Show | The card it names | As now |
+| A notification | Show | The card it names, or only the chat | As now |
 | A card to glance at | Show | Beside the chat, as now | Waits beside the chat |
 | 6:30 check | Act | None | Background |
 | A fake button | Show as text | The reader | None |
@@ -149,13 +149,15 @@ converted back; its own `TZID` support is not used. Evaluated only.
 - **Why.** `openCard` keeps the focused layout only if it was already on
   (`state-reducer.ts`), so nothing can ask for it.
 - **Direction.** `ViewTarget` gains `full?: true`. `parseViewQuery` reads
-  `full=1`. The `openCard` reducer sets
-  `layout: { kind: "focus", pane: destination }` when the viewport is desktop
-  and `target.full` is set, and removes `full` before it stores or compares the
-  target. A phone ignores it. `OpenPlacement` gains `full-screen`, printed as
-  `shown full screen: …`; `parseCardOpenResult` accepts it. `openForAgent`
-  returns it when the layout is focused, which also corrects today's
-  "in front of the chat" for that case.
+  `full=1` and `serializeViewUrl` writes it, because a bookmark is serialized
+  and parsed again before it is opened (`provider.tsx`, `routeNavigation`). The
+  `openCard` reducer sets `layout: { kind: "focus", pane: destination }` when
+  the viewport is desktop and `target.full` is set, and removes `full` before
+  it stores or compares the target, so no saved state holds it. A phone ignores
+  it. `OpenPlacement` gains `full-screen`, printed as `shown full screen: …`.
+  Three readers change with it: `openForAgent`, `openOutcomeLine` in
+  `src/cli/commands/chat/open.ts` (it maps any unknown placement to
+  `beside-chat`), and `parseCardOpenResult`.
 - **Vocabulary lock-ins.** The link key `full`; the words `shown full screen`.
 - **Depends on.** All opens go through the `openCard` reducer: the 6 dispatch
   sites above. The server keeps the agent's query (`canonicalTarget`,
@@ -172,11 +174,16 @@ converted back; its own `TZID` support is not used. Evaluated only.
   answers why the person came. The intention's line still shows above the chat
   with its own Open. A home ref may carry `?full=1`, so a place can open its
   app full screen; the payload keeps the query and `arriveAtPlace` parses it.
-  At the box root, `home` is refused by validation, since the root always opens
-  its own page. The place page lists the home card first, under its title.
-- **What arrival still does not do.** It opens nothing on a phone, never
-  replaces a saved arrangement, and does not run for a card link or a
-  notification.
+  At the box root arrival still opens the root page, and a `home` there gets a
+  validation warning that says so. The place page lists the home card first, under its title.
+- **Notifications.** A notification that opens a place's chat without naming a
+  card opens no place card. Today the notification latch in `usePlaceArrival`
+  stops only the question query, so the place query must read it too.
+- **What arrival still does not do.** It never replaces a saved arrangement and
+  does not run for a card link. On a phone it opens only the root's pending
+  question, as now.
+- **A ref that cannot open.** `home.ref` must end in `.card`; the schema says
+  so. A missing card is the usual broken-ref warning.
 - **Depends on.** `arrivalTarget` (`payload.ts`) is the only producer of
   `arrival`; `arriveAtPlace` (`provider.tsx`) is the only consumer.
   `src/core/intention-review/verify/compare.ts` refuses changes outside
@@ -188,18 +195,20 @@ converted back; its own `TZID` support is not used. Evaluated only.
 
 - **What.** `timezone: America/Chicago` on a scheduled-script card.
 - **Direction.** One module, `src/shared/zoned-time.ts`, holds the wall-time
-  helpers. `cron`: pass `tz` to the parser in `due.ts` and `health.ts`. `at`
-  and `until` without an offset are read in the zone; with an offset they are
-  unchanged. `rrule`: `DTSTART` and the rest are local clock times, evaluated
-  as such and converted to instants; a rule with no `DTSTART` starts at
-  midnight in the zone. A card with `timezone` and an rrule that contains a
-  `Z` time or `TZID` is refused, with a message that says to write local times.
-  An `at` or rrule clock time that does not exist runs at the moment the clocks jump; one that
-  happens twice counts once, at the first.
-  The cadence text names the zone. `bbx source create` takes `--timezone`.
-- **Cron near a clock change.** The parser skips a time that does not exist and
-  repeats one that happens twice. The instructions say so and advise a time
-  outside 1:00 to 3:00.
+  helpers that `bbx remind` has now.
+  - `cron`: pass `tz` to the parser in `due.ts` and `health.ts`.
+  - `at`, `until` without an offset: read in the zone. As in `bbx remind`, a
+    clock time that does not exist or happens twice is refused, with advice to
+    add an offset. With an offset they are unchanged.
+  - `rrule`: a card with `timezone` must give its own `DTSTART`, written as
+    local time with no `Z` and no `TZID`. That gives the due check and the
+    health check one start to count from; today each picks its own. Results are
+    converted to instants; a repeat on a skipped time runs when the clocks jump.
+  - The cadence text names the zone. `bbx source create` takes `--timezone`.
+- **Cron near a clock change.** The parser gives no time on the day it is
+  skipped and two on the day it repeats. The scheduler compares only the latest
+  time with the last run, so a box that was busy past both runs once. The
+  instructions advise a time outside 1:00 to 3:00.
 - **Without the field.** Nothing changes. Using the box's zone by default would
   move existing schedules; that stays open in the time zone issue.
 - **Depends on.** The parser is called with a card's cron in two places,
@@ -212,9 +221,9 @@ converted back; its own `TZID` support is not used. Evaluated only.
 
 | Fault | Reproduced | Fix |
 |---|---|---|
-| `bbx source run` exits 75 when nothing changed, and no help says so | Help text checked 2026-12-29; the exit itself is read from `run.ts`, to be run | Say so in `--help` and `sources.md`. The scheduler relies on 75, so the code stays |
-| `bbx trick` prints its whole help after a deliberate non-zero exit | Yes, 2026-12-29, status 3 | One line: the status, and `bbx trick <name> --help` for usage |
-| `bbx browser screenshot --card` calls any alert a view error | Read in `measure.ts:36`, to be run | Mark the app's own failure panels with `data-view-error`; report only those as `view error`. Report another alert as `notice shown by the view` |
+| `bbx source run` exits 75 when nothing changed, and no help says so | Yes, 2026-12-29: a second run of an unchanged source exits 75, and the help does not mention it | Say so in `--help` and `sources.md`. The scheduler relies on 75, so the code stays |
+| `bbx trick` prints its whole help after a deliberate non-zero exit | Yes, 2026-12-29, status 3 | One line: the status, and `bbx trick <name> --help` for usage. `runTrick` returns "did not start" apart from an exit status; today a spawn error reads as exit 1 |
+| `bbx browser screenshot --card` calls any alert a view error | By a failing test, before the fix | Mark the app's own failure panels with `data-view-error`; report only those as `view error`. Report another alert as `notice shown by the view` |
 
 A trick that did not start keeps its help output, because there the call itself
 is usually wrong. Each fault is one commit with a test.
@@ -224,11 +233,12 @@ is usually wrong. Each fault is one commit with a test.
 - **What.** `<Markdown card={card} trusted>` renders as today. Without
   `trusted`, the text can only be read.
 - **Direction.** Untrusted text goes through `neutralizeIngestedMarkdown`, then
-  renders with a `Link` that keeps only `http`, `https` and `mailto` links and
-  shows any other as its text, and an `Img` that shows a web image as a link
-  and anything else as its alt text. Not loading web images stops a message
-  from learning that it was read. It gets no `sendsFrom`, `tags`, or todo
-  positions. Passing `tags` without `trusted` is a type error.
+  renders with no `basePath`, `sendsFrom`, `tags`, `components`, or todo
+  positions. Without a `basePath`, the renderer does not turn `@file` lines
+  into file lookups. Its `Link` keeps only `http`, `https` and `mailto` links
+  and shows any other as its text. Its `Img` shows a web image as a link and
+  anything else as its alt text, so a message cannot learn that it was read.
+  Passing `tags` or `components` without `trusted` is a type error.
 - **Scope.** The view widget only. The app's own uses of the shared renderer
   show the box's own text, or captured text already escaped when it was saved
   (`webpage/write.ts`, `pdf/write-card.ts`, `quick-capture/source.ts`).
@@ -237,14 +247,16 @@ is usually wrong. Each fault is one commit with a test.
 |---|---|---|
 | `src/plugins/recipe/view.tsx:141` | Recipe card body | Trusted |
 | `src/plugins/courseware/view.tsx:37` | Course card body | Trusted |
-| Example in `src/core/views/doc/examples.ts:27` | A card's own body | Trusted |
-| Sample in `src/core/views/doc/files.ts:183` | A card's own body | Trusted; a second sample shows a message field without it |
+| Example in `src/core/views/doc/examples.ts:27` | Notes the box captured | Trusted, with a comment that says why: the box wrote these notes |
+| Sample in `src/core/views/doc/files.ts:183` | A card's own body | Trusted, beside a sample of a message without it |
 | Test box views (`recipe.tsx`, `todos.tsx`) | No use | None |
 | Views in the boxholder's boxes | Not read; no access | The migration below |
 
-- **Existing box views.** A script migration adds `trusted` to a `<Markdown>`
-  whose child is a card's `body`. That keeps each card's own text as it is
-  now. Every other call becomes untrusted. The script lists both kinds.
+- **Existing box views.** Until someone states trust, their card tags show as
+  plain text. An agent-applied migration visits each `<Markdown>` in a box's
+  views and decides who wrote the text: `trusted` for the box's own cards,
+  nothing for captured pages, mail and messages. No script adds `trusted`,
+  since a card's body can hold a clipped page. Precedent: `view-card-shape`.
 - **First chunk.** The widget, its types, and the two plugin callers together,
   so no commit leaves a plugin broken.
 
@@ -273,7 +285,7 @@ holds the four designs that wait for an answer; it does not block this plan.
 | An rrule in a zone reads a UTC `DTSTART` as local | Planned | Refused at save | Clear |
 | `due` and `health` disagree on the zone, so a run is called missed | Planned: one case through both | Both read the parsed card | Would be silent |
 | Untrusted text escapes through a fence, a footnote, or a reference link | Planned: one case each | Escaping, then link and image rules | Would be silent |
-| The migration trusts a body that holds outside text | No | Listed in its output | Clear in the list only |
+| The migration's agent trusts text from outside | No | Its report lists each call and the reason | Clear in the report |
 
 ## Agent-flow / user-flow edge cases
 
@@ -327,6 +339,15 @@ Unit tests on pure functions reach most of it: `parseViewQuery`, the reducer,
 `arrivalTarget`, `isDue`, `findMissedOccurrence`, `parseCardOpenResult`, and
 the rendered output of `Markdown`. The screenshot fault uses the existing
 `test/core/browser/card-shot/` tests. No new test tier.
+
+## Plan review
+
+Codex gpt-6.2-sol, 2026-12-29, 12 findings. Changed here: the migration no
+longer adds trust by itself; untrusted text loses its base path; `full`
+survives serialization; notifications skip the home card; zoned rules need
+their own start; a trick that did not start is told apart. Not taken: shipping
+cron alone. The boxholder asked that a schedule can name a zone, and requiring
+`DTSTART` removes the problem the finding named.
 
 ## Implementation order
 
