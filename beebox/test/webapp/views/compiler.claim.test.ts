@@ -11,7 +11,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
 import { getViewMeta, listViews } from "../../../src/webapp/views/compiler/compile.js";
-import { readLiteralListExport } from "../../../src/webapp/views/compiler/claim.js";
+import { readLiteralListExport } from "../../../src/core/views/literal-lists.js";
 
 const BROKEN_BODY = "export default function V() { return <div; }\n";
 const WORKING_BODY = "export default function V() { return <div>ok</div>; }\n";
@@ -62,6 +62,19 @@ void test("a view keeps its claim while it is broken", async (t) => {
   t.check(await claimOf("recipe.tsx", `${computed}export const layout = "wide";\n${WORKING_BODY}`), {
     rendersCardTypes: ["recipe"], modes: ["page"], problem: any(String).includes("layout: "),
   });
+
+  // The trial mark is read from the source as it is now, and the title is kept.
+  const viewPath = join(box.root, "src", "views", "recipe.tsx");
+  const trialOf = async (source: string) => {
+    await writeFile(viewPath, source);
+    const { name, trial } = await getViewMeta(viewPath);
+    return { name, trial };
+  };
+  const named = `${computed}export const name = "Recipe steps";\n`;
+  t.check(await trialOf(named + WORKING_BODY), { name: "Recipe steps", trial: false });
+  t.check(await trialOf(`${named}export const trial = true;\n${BROKEN_BODY}`), { name: "Recipe steps", trial: true });
+  t.check(await trialOf(`${named}export const trial = true;\n${WORKING_BODY}`), { name: "Recipe steps", trial: true });
+  t.check(await trialOf(`${named}export const trial = false;\n${BROKEN_BODY}`), { name: "Recipe steps", trial: false });
 
   // A deleted view leaves no claim to a later file of the same name.
   await rm(join(box.root, "src", "views", "recipe.tsx"));

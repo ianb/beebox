@@ -8,6 +8,8 @@
 // A table in its own sideways scroller, and an outer scroller that holds both
 // a wide row and such a table, give `scrolls sideways:` lines and no
 // `overflow:` line.
+// An alert that is part of the view is reported apart from the app's failure
+// panel.
 // A card taller than the capture limit is reported partial and cropped to
 // what was painted.
 
@@ -54,18 +56,26 @@ const TABLE = `<table style="border-collapse:collapse;min-width:720px">${"<tr>" 
 const SCROLLERS = `<div class="wrapped" style="overflow-x:auto;height:40px">${TABLE}</div>
 <div class="outer" style="overflow-x:auto;height:60px"><div style="white-space:nowrap;width:1500px;height:20px">outer row</div><div class="inner" style="overflow-x:auto;height:40px">${TABLE}</div></div>`;
 
+/** The app's own failure panel, with no height so the measures stay round. */
+const FAILED = "<div data-view-error style='height:0;overflow:hidden'><div role='alert'>View Error x is undefined</div></div>";
+
 /** A page shaped like the app: header, then a panel that fills the rest and scrolls. */
-function fixture(cardPath: string, cardHeight: number): string {
+function fixture(cardPath: string, { height, failed }: { height: number; failed: string }): string {
   return `<!DOCTYPE html><html><head><title>fixture</title><style>
 html,body{height:100%;margin:0}body{display:flex;flex-direction:column}
 header{height:60px;flex:none}#p{flex:1;min-height:0;overflow:auto}
-article{background:#eee}.body{height:${String(cardHeight - 220)}px}
+article{background:#eee}.body{height:${String(height - 220)}px}
 .wide{white-space:nowrap;height:20px;overflow:visible}.bottom{height:100px;background:#f00}
 </style></head><body><header>app</header><div id="p"><article>
 <div id="loading" aria-busy="true" style="height:5000px">Loading view...</div>
-<div class="wide">${"wide text that will not wrap ".repeat(8)}</div>${SCROLLERS}<div class="body"></div><div class="bottom"></div>
+${failed}<div role="alert" style="height:0;overflow:hidden">Oven is still on</div><div class="wide">${"wide text that will not wrap ".repeat(8)}</div>${SCROLLERS}<div class="body"></div><div class="bottom"></div>
 </article></div><script>document.getElementById('p').id=${JSON.stringify(cardPanelId(cardPath))};
 setTimeout(()=>document.getElementById('loading').remove(),300)</script></body></html>`;
+}
+
+/** The lines about messages the card shows: the app's failure, then the view's own. */
+function noticesIn(output: string): string[] {
+  return output.split("\n").filter((line) => line.startsWith("view error:") || line.startsWith("notice shown by the view:"));
 }
 
 /** The color of the image's pixel at (x, y from the bottom). */
@@ -85,7 +95,7 @@ void test("A card in a scrolling panel is captured whole at both widths; a card 
   const site = http.createServer((req, res) => {
     const tall = (req.url ?? "").includes("tall.card");
     res.setHeader("content-type", "text/html");
-    res.end(fixture(tall ? "tall.card" : "short.card", tall ? MAX_CAPTURE_HEIGHT + 2000 : 2500));
+    res.end(fixture(tall ? "tall.card" : "short.card", tall ? { height: MAX_CAPTURE_HEIGHT + 2000, failed: FAILED } : { height: 2500, failed: "" }));
   });
   await new Promise<void>((resolve) => site.listen(0, "127.0.0.1", resolve));
   const address = site.address();
@@ -117,6 +127,7 @@ void test("A card in a scrolling panel is captured whole at both widths; a card 
       fit: shot.output.split("\n")[1],
       overflow: shot.output.split("\n").filter((line) => line.startsWith("overflow:")).length,
       scrolls: shot.output.split("\n").filter((line) => line.startsWith("scrolls sideways:")).map((line) => line.split(" has ")[0]),
+      notices: noticesIn(shot.output),
       imageHeight: bottom.height,
       bottomIsRed: bottom.rgb[0] === 255 && bottom.rgb[1] === 0 && bottom.rgb[2] === 0,
       // The viewport is put back after the capture.
@@ -130,13 +141,14 @@ void test("A card in a scrolling panel is captured whole at both widths; a card 
   const tallImage = await pixelFromBottom(tall.shot.imagePath, 1);
   results.tall = {
     fit: tall.output.split("\n")[1],
+    notices: noticesIn(tall.output),
     // Cropped to what was painted: no blank rows below the painted part.
     imageMatchesPainted: tallImage.height === Math.round(tall.shot.measure.painted.height * tall.shot.measure.dpr),
   };
 
   t.check(results, {
-    w390: { fit: "card: short.card at 390px wide — whole card (390×2500)", overflow: 1, scrolls: ["scrolls sideways: <div> \"A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 A12\"", "scrolls sideways: <div> \"outer rowA1 A2 A3 A4 A5 A6 A7 A8 A9 A10 \"", "scrolls sideways: <div> \"A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 A12\""], imageHeight: 2500, bottomIsRed: true, viewportAfter: "390x844" },
-    w1280: { fit: "card: short.card at 1280px wide — whole card (1280×2500)", overflow: 1, scrolls: ["scrolls sideways: <div> \"outer rowA1 A2 A3 A4 A5 A6 A7 A8 A9 A10 \""], imageHeight: 2500, bottomIsRed: true, viewportAfter: "1280x844" },
-    tall: { fit: "card: tall.card at 390px wide — partial: the image shows 7940px of the card's 10000px height, from 0px down", imageMatchesPainted: true },
+    w390: { fit: "card: short.card at 390px wide — whole card (390×2500)", overflow: 1, scrolls: ["scrolls sideways: <div> \"A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 A12\"", "scrolls sideways: <div> \"outer rowA1 A2 A3 A4 A5 A6 A7 A8 A9 A10 \"", "scrolls sideways: <div> \"A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 A12\""], notices: ["notice shown by the view: Oven is still on"], imageHeight: 2500, bottomIsRed: true, viewportAfter: "390x844" },
+    w1280: { fit: "card: short.card at 1280px wide — whole card (1280×2500)", overflow: 1, scrolls: ["scrolls sideways: <div> \"outer rowA1 A2 A3 A4 A5 A6 A7 A8 A9 A10 \""], notices: ["notice shown by the view: Oven is still on"], imageHeight: 2500, bottomIsRed: true, viewportAfter: "1280x844" },
+    tall: { fit: "card: tall.card at 390px wide — partial: the image shows 7940px of the card's 10000px height, from 0px down", notices: ["view error: View Error x is undefined", "notice shown by the view: Oven is still on"], imageMatchesPainted: true },
   });
 });

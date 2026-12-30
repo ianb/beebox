@@ -224,3 +224,25 @@ void test("A LABELED entry, or one pointing outside the landmark's pruned subtre
     "",
   );
 });
+
+// ## A landmark `home` that will not open
+//
+// Going to the place opens its `home` card. A folder or a plain file cannot be
+// opened that way, and the box root always opens its own page. A home that is a
+// card says nothing here, and a missing one is the ordinary broken-ref warning.
+void test("A landmark home that will not open is a warning", async (t) => {
+  const home = (ref: string) => `---\nnavigation:\n  label: Place\nhome:\n  ref: ${ref}\n---\n`;
+  t.check(
+    await warningsFor({
+      "_content/Box.landmark.card": home("/_content/kitchen/Pantry.doc.card"),
+      "_content/garden/Garden.landmark.card": home("/_content/kitchen"),
+      "_content/kitchen/Kitchen.landmark.card": home("/_content/kitchen/Pantry.doc.card?full=1"),
+      "_content/kitchen/Pantry.doc.card": "---\ntitle: Pantry\n---\n",
+      "_content/shed/Shed.landmark.card": home("/_content/shed/Gone.doc.card"),
+    }),
+    [
+      "landmark-home: _content/Box.landmark.card: the box root always opens its own page, so `home` does nothing here; mark the card `prominence: entry-point` to list it first",
+      "landmark-home: _content/garden/Garden.landmark.card: home names /_content/kitchen, which is not a card, so going to this place does not open it",
+    ].join("\n"),
+  );
+});

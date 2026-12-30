@@ -138,8 +138,9 @@ export const trickCommand = new Command("trick")
       return;
     }
     if (exitCode !== 0) {
-      // A failed run is often a wrong invocation; say how to call it.
-      console.error(`\nTrick "${name}" exited with status ${String(exitCode)}. Its help:\n\n${help}`);
+      // The trick ran and chose this status (75 is a skipped schedule run), so
+      // its own output says why; name the help without printing it.
+      console.error(`Trick "${name}" exited with status ${String(exitCode)}. To see how to call it: bbx trick ${name} --help`);
       process.exitCode = exitCode;
       return;
     }

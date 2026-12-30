@@ -297,8 +297,8 @@ handle only the residual.
 - Registered in `src/core/migrations.ts` as `{ name, procedure: "<name>" }`
   (the other kind is `{ name, script }`). `bbx engine migrate` dispatches it to
   `bbx procedure run <name>` and records the manifest entry only on a clean
-  `completed`. The retired `view-card-shape.procedure.card` (in git history) is
-  the worked example.
+  `completed`. `view-markdown-trust-2026-12.procedure.card` is a worked example;
+  the first was `view-card-shape` (retired, in git history).
 
 ### Non-negotiables (each one is a scar from the first migration)
 

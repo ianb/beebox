@@ -13,63 +13,11 @@
 
 import { parseDuration } from "../../../scheduled-script-duration.js";
 import { err, ok, type Result } from "../../../shared/result.js";
-
-interface WallTime {
-  year: number;
-  month: number;
-  day: number;
-  hour: number;
-  minute: number;
-  second: number;
-}
+import { instantsForWallTime, offsetMinutes, wallAsUtcMs, type WallTime } from "../../../shared/zoned-time.js";
 
 const AT_SHAPE = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?(Z|[+-]\d{2}:?\d{2})?$/;
 const AT_FORMS = "use YYYY-MM-DDTHH:MM in the box's timezone, or add the person's UTC offset (Z for UTC, or ±HH:MM after the time)";
 const MINUTE_MS = 60_000;
-const DAY_MS = 24 * 60 * MINUTE_MS;
-
-/** The wall-clock parts of `instant` in `zone`. */
-function wallTimeIn(instant: Date, zone: string): WallTime {
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    timeZone: zone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-    second: "numeric",
-  });
-  const part = (type: Intl.DateTimeFormatPartTypes): number =>
-    Number(fmt.formatToParts(instant).find((p) => p.type === type)?.value);
-  return { year: part("year"), month: part("month"), day: part("day"), hour: part("hour"), minute: part("minute"), second: part("second") };
-}
-
-function wallAsUtcMs(wall: WallTime): number {
-  return Date.UTC(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute, wall.second);
-}
-
-/** Minutes `zone` is ahead of UTC at `instant`. */
-function offsetMinutes(instant: Date, zone: string): number {
-  const whole = Math.floor(instant.getTime() / 1000) * 1000;
-  return Math.round((wallAsUtcMs(wallTimeIn(new Date(whole), zone)) - whole) / MINUTE_MS);
-}
-
-/**
- * Every instant whose wall time in `zone` is `wall`: none in a spring-forward
- * gap, two in a fall-back overlap, else one. A transition changes the offset,
- * so the offsets a day either side of the naive reading cover every candidate.
- */
-function instantsForWallTime(wall: WallTime, zone: string): Date[] {
-  const naive = wallAsUtcMs(wall);
-  const offsets = new Set([-DAY_MS, 0, DAY_MS].map((shift) => offsetMinutes(new Date(naive + shift), zone)));
-  const found = new Set<number>();
-  for (const offset of offsets) {
-    const candidate = naive - offset * MINUTE_MS;
-    if (offsetMinutes(new Date(candidate), zone) === offset) found.add(candidate);
-  }
-  return [...found].toSorted((a, b) => a - b).map((ms) => new Date(ms));
-}
 
 function parseOffset(text: string): number {
   if (text === "Z") return 0;

@@ -1,4 +1,4 @@
-import { serializeViewUrl, withoutFragment } from "../../../lib/view-url";
+import { serializeViewUrl, withoutFragment, withoutFull } from "../../../lib/view-url";
 import type { SidecarTab } from "../sidecar-tabs";
 import {
   activateWorkspacePath, adjacentTabPath, evictWorkspaceToCap, InvalidWorkspaceActionError,
@@ -12,22 +12,24 @@ type Action<Type extends WorkspaceAction["type"]> = Extract<WorkspaceAction, { t
 
 function openCard(state: WorkspaceState, action: Action<"openCard">): WorkspaceTransition {
   const destination = openWorkspaceDestination(state, action);
+  // `full` asks how to open. The tab never holds it.
+  const requested = withoutFull(action.target);
   const existing = state.tabs[action.target.path];
   let next = state;
   if (existing === undefined) {
-    const tab: SidecarTab = { target: action.target, label: action.label, pinned: false, lastActiveAt: action.at };
+    const tab: SidecarTab = { target: requested, label: action.label, pinned: false, lastActiveAt: action.at };
     const tabs = { ...next.tabs, [action.target.path]: tab };
     next = { ...next, tabs, panes: { ...next.panes, [destination]: { ...next.panes[destination],
       paths: orderedWorkspacePaths([...next.panes[destination].paths, action.target.path], tabs) } } };
   } else {
-    const { viewer, params, viewState, fragment } = action.target;
+    const { viewer, params, viewState, fragment } = requested;
     const explicitView = viewer !== null || Object.keys(params).length > 0;
     // A fragment names a place in the card. A plain open keeps the tab's view
     // but takes the incoming fragment, so it clears an old one. A link that
     // carries only `viewState` (a chat "show me" link) also keeps the tab's
     // viewer and params, so the mounted view stays mounted and only its state moves.
     const kept = withoutFragment(existing.target);
-    const base = explicitView ? withoutFragment(action.target) : viewState === null ? kept : { ...kept, viewState };
+    const base = explicitView ? withoutFragment(requested) : viewState === null ? kept : { ...kept, viewState };
     const target = fragment === undefined ? base : { ...base, fragment };
     if (serializeViewUrl(existing.target) !== serializeViewUrl(target)) {
       next = { ...next, tabs: { ...next.tabs,
@@ -37,7 +39,8 @@ function openCard(state: WorkspaceState, action: Action<"openCard">): WorkspaceT
   }
   next = activateWorkspacePath(next, { path: action.target.path, at: action.at });
   if (action.viewport === "desktop") {
-    next = { ...next, layout: state.layout.kind === "focus" && (action.destinationPane === undefined || destination === state.layout.pane)
+    const staysFocused = state.layout.kind === "focus" && (action.destinationPane === undefined || destination === state.layout.pane);
+    next = { ...next, layout: action.target.full === true || staysFocused
       ? { kind: "focus", pane: destination } : { kind: "split" } };
   } else next = { ...next, mobileView: { kind: "card", path: action.target.path } };
   next = normalizeWorkspaceState(evictWorkspaceToCap(next));

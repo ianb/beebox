@@ -39,7 +39,7 @@ export const sourceCommand = new Command("source").description("Run and read web
 
 sourceCommand
   .command("run <name>")
-  .description("Run a source once: read the site and update its store")
+  .description("Run a source once: read the site and update its store. Exits 75 when the read worked and nothing changed")
   .option("--dry-run", "Store nothing; print the changes this run would make")
   .option("--recipe <recipe>", "With --dry-run: run this recipe in place of the card's")
   .option("--rebaseline", "Archive the store first: this run stores what is there as a new baseline and announces nothing")
@@ -74,7 +74,8 @@ sourceCommand
   .option("--param <key=value>", "One recipe param; the value is JSON when it parses as JSON (repeatable)", collect, [])
   .option("--params-json <json>", "All recipe params as one JSON object")
   .option("--every <duration>", "Cadence: 15m, 1h, 6h, 1d")
-  .option("--cron <expression>", "Cadence as a cron expression")
+  .option("--cron <expression>", "Cadence as a cron expression, on the server's clock unless --timezone is given")
+  .option("--timezone <zone>", "The IANA time zone the cadence is in, such as America/Chicago")
   .option("--until <date>", "Stop running after this date")
   .option("--retain-age <duration>", "Keep a record for this long after it leaves the site, such as 90d")
   .option("--retain-count <n>", "Keep at most this many records; those still on the site come first")

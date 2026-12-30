@@ -8,17 +8,14 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { any, str } from "@ianbicking/tap-check/check";
+import { any, eventually, str } from "@ianbicking/tap-check/check";
 import { execSync } from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { runTick } from "../../../src/cli/commands/tick.js";
-import {
-  acquireChatActiveLock,
-  loadScriptState,
-  releaseChatActiveLock,
-} from "../../../src/core/schedule/state.js";
+import { acquireChatActiveLock, acquireChatReplyLock, releaseChatLock } from "../../../src/core/schedule/chat-locks.js";
+import { loadScriptState } from "../../../src/core/schedule/state.js";
 import { recordEngineUnavailability } from "../../../src/core/agent/engine-availability-store.js";
 import { readRecent } from "../../../src/core/notification/log.js";
 import { makeTmpBox, type TmpBox } from "../../helpers/test-helpers.js";
@@ -59,17 +56,37 @@ void test("with a chat active, a due reminder sends and a due command waits", as
   process.env.BBX_ENGINE_AVAILABILITY_FILE = "/nonexistent/engine-availability.json";
   const box = await boxWith({ "remind-call": REMINDER, "nightly-echo": COMMAND });
   const lock = await acquireChatActiveLock({ boxRoot: box.root, lockId: "chat-run-1", sessionId: "s-1" });
+  const reply = await acquireChatReplyLock({ boxRoot: box.root, lockId: "chat-run-1", sessionId: "s-1" });
   t.teardown(async () => {
-    await releaseChatActiveLock(lock);
+    await releaseChatLock(lock);
     await box.cleanup();
   });
 
   const result = await runTick(box.root, { quiet: true });
-  t.check(result.scripts, [{ name: "nightly-echo", status: "skipped", reason: "system busy: chat:s-1 (only notify: cards run)" }, { name: "remind-call", status: "ran", command: "notify: Call back", durationMs: any(Number).int() }]);
+  t.check(result.scripts, [{ name: "nightly-echo", status: "skipped", reason: "system busy: chat:s-1 (only notify: and during-chat: cards run)" }, { name: "remind-call", status: "ran", command: "notify: Call back", durationMs: any(Number).int() }]);
   t.check(await lastRuns(box, ["remind-call", "nightly-echo"]), { "remind-call": "success", "nightly-echo": null });
   t.check((await readRecent(box.root, { days: 36500 })).map((s) => s.intent.title), ["Call back"]);
   // The `once` card is deleted, but the housekeeping commit waits for the chat:
   t.check(execSync("git log -1 --format=%s", { cwd: box.root }).toString().trim(), "add cards");
+
+  // The reply ends and the agent process stays open: the command runs.
+  await releaseChatLock(reply);
+  t.check((await runTick(box.root, { quiet: true })).scripts.map((s) => `${s.name} ${s.status}`), ["nightly-echo ran"]);
+});
+
+void test("a during-chat command runs beside a reply, and a reply that starts mid-pass holds the next job", async (t) => {
+  process.env.BBX_ENGINE_AVAILABILITY_FILE = "/nonexistent/engine-availability.json";
+  const slow = COMMAND.replace(/^runs:.*$/m, "runs: touch _tmp/started; until [ -f _tmp/go ]; do sleep 0.05; done");
+  const box = await boxWith({ "a-first": slow, "b-waits": COMMAND, "c-safe": COMMAND.replace(/^runs:/m, "during-chat: true\nruns:") });
+  await fs.mkdir(path.join(box.root, "_tmp"), { recursive: true });
+  const pass = runTick(box.root, { quiet: true });
+  await eventually(() => fs.access(path.join(box.root, "_tmp/started")).then(() => true, () => false), { label: "the first job starts" });
+  const reply = await acquireChatReplyLock({ boxRoot: box.root, lockId: "late", sessionId: "s-2" });
+  t.teardown(async () => { await releaseChatLock(reply); await box.cleanup(); });
+  await box.write("_tmp/go", "");
+  t.check((await pass).scripts.map((s) => `${s.name} ${s.status} ${s.reason ?? ""}`), [
+    "a-first ran ", "b-waits skipped system busy: chat:s-2 (only notify: and during-chat: cards run)", "c-safe ran ",
+  ]);
 });
 
 void test("during a quota episode a reminder still runs, and its failed send is a failure", async (t) => {

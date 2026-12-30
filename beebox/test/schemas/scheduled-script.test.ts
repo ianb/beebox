@@ -28,6 +28,7 @@ function makeScript(overrides: Partial<ParsedScheduledScript>): ParsedScheduledS
     cron: undefined,
     at: undefined,
     rrule: undefined,
+    timezone: undefined,
     until: undefined,
     notBefore: undefined,
     onWakeup: false,
@@ -40,6 +41,7 @@ function makeScript(overrides: Partial<ParsedScheduledScript>): ParsedScheduledS
     createAfterSuccess: [],
     budget: undefined,
     lockGroup: undefined,
+    duringChat: false,
     timeoutMs: undefined,
     requires: undefined,
     ...overrides,
@@ -345,4 +347,12 @@ void test("The template is validated against the schema before it's returned —
     })),
     "InvalidScheduledScriptTemplateError",
   );
+});
+
+void test("during-chat is refused where it cannot be safe or means nothing", (t) => {
+  const problem = (fields: Record<string, unknown>) => ScheduledScriptSchema.frontmatterSchema.safeParse({ type: "scheduled-script", "during-chat": true, ...fields }).error?.issues.map((issue) => issue.message);
+  t.check(problem({ runs: "bbx source run porch" }), undefined);
+  t.check(problem({ runs: "bbx procedure run tidy" }), ["a procedure's agent edits files a chat may be editing, so it waits for the chat; remove during-chat"]);
+  t.check(problem({ notify: { title: "Call back" } }), ["a notify: card already runs during a chat; remove during-chat"]);
+  t.end();
 });

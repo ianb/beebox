@@ -59,6 +59,13 @@ two differ. `<name>` stands for one path segment, and `**/` for any directory.
 | `.agents/skills/<skill>` | mirror | generated | `generateAgentContextMirrors` | yes |
 | `.codex/hooks.json` | mirror | generated | `generateAgentContextMirrors` | yes |
 
+The two guide rules, and each guide's compiled text, are written again when a guide
+card changes (`src/core/refresh-derived-rules.ts`): by the hook after an agent's
+edit, by the server on the file's change event, and at the start of a procedure
+run. A guide that does not parse keeps its last text and rule, and the server log
+names it. An edit made in a shell before any page has connected waits for the next
+chat process or procedure run.
+
 Claude Code and Codex both read `AGENTS.md`, so one file serves both. A nested
 `AGENTS.md` loads when the agent reads a file in its directory, not when it
 only writes there, so `bbx create` names the folder's instruction files. A

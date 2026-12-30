@@ -101,7 +101,7 @@ function ViewChooser({ data, renderers, active, hasExplicitView, onSelect, qrRea
           intent={renderer === active ? "secondary" : "ghost"}
           aria-pressed={renderer === active}
           onClick={() => choose(renderer.name)}
-        >{rendererDisplayLabel({ registeredName: renderer.name, filePath: data.path, hasTypeSpecificRenderer: first?.name !== "Card" })}</Button>)}
+        >{rendererDisplayLabel({ registeredName: renderer.view?.name ?? renderer.name, filePath: data.path, hasTypeSpecificRenderer: first?.name !== "Card" })}</Button>)}
       </div>
       {first ? <div className="mt-2"><Button size="sm" intent="ghost" disabled={!hasExplicitView} onClick={() => choose(null)}>Use preferred view</Button></div> : null}
       <CopyContents data={data} qrReachable={qrReachable === true} />

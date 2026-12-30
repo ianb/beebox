@@ -10,7 +10,7 @@
 
 import { CardLink } from "./CardLink";
 import { CardRef } from "./CardRef";
-import { ViewMarkdown } from "./ViewMarkdown";
+import { ViewMarkdown } from "./ViewMarkdown/view";
 import { readSourceRecords } from "@shared/source-records";
 
 export type { CardLinkProps } from "./CardLink";

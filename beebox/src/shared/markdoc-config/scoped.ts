@@ -12,6 +12,22 @@ export function withScopedTags(scoped?: Readonly<Record<string, Schema>>): Confi
   return { ...markdocConfig, tags: { ...markdocConfig.tags, ...scoped } };
 }
 
+/** The tags the parser and the renderer write themselves, which hold no box content. */
+const PARSER_TAGS = new Set(["unknown-tag", "math", "footnote-ref", "footnotes", "footnote", "footnote-backref"]);
+
+/** An HTML element in text from outside the box shows its content alone. */
+const htmlContentOnly: Schema = { transform: (node, config) => node.transformChildren(config) };
+
+/**
+ * `config` for text from outside the box: no box tag is known, so one that got
+ * past `neutralizeIngestedMarkdown` (a fence inside a blockquote) shows as its
+ * authored text. What the parser writes itself stays: math and footnotes.
+ */
+export function restrictToText(config: Config): Config {
+  const kept = Object.entries(config.tags ?? {}).filter(([name]) => PARSER_TAGS.has(name));
+  return { ...config, tags: { ...Object.fromEntries(kept), html: htmlContentOnly } };
+}
+
 function isMdType(value: unknown, type: string): value is Record<string, unknown> {
   return isRecord(value) && value["$$mdtype"] === type;
 }

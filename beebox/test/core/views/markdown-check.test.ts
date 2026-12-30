@@ -124,9 +124,9 @@ void test("Every tsx example in the generated view guide (generateViewsDoc, src/
   const blocks = [...generateViewsDoc().matchAll(/`{3}tsx\n([\S\s]*?)`{3}/g)].flatMap((m) => m[1] ?? []);
   const failing: string[] = [];
   for (const block of blocks) if ((await checkViewMarkdown(block)).length > 0) failing.push(block.slice(0, 60));
-  // The guide holds more than five examples (a sixth block exists) and teaches `<Markdown card={card}>`.
+  // The guide holds more than five examples (a sixth block exists) and teaches `<Markdown trusted card={card}>`.
   t.check(blocks.slice(5), containing([any(String)]));
-  t.check(blocks, containing([any(String).includes("<Markdown card={card}>")]));
+  t.check(blocks, containing([any(String).includes("<Markdown trusted card={card}>")]));
   t.check(failing, []);
 });
 

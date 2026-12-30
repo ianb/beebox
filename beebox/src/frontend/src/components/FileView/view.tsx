@@ -36,8 +36,9 @@ import { SelectionCapture, type CapturedSelection } from "../SelectionCapture";
 import { HostViewProvider } from "../../lib/embed-host";
 import { Pre } from "../ui/Pre";
 import { Button } from "../ui/Button";
-import { ActiveFileRenderer, AuthoredRendererMarker } from "./ActiveFileRenderer";
-import { useCardViewBinding } from "../../lib/view-bindings";
+import { ActiveFileRenderer } from "./ActiveFileRenderer";
+import { cardRenderers, chooseRenderer, type MissingView } from "./view-choice";
+import { useCardViews } from "../../lib/view-bindings";
 import { ExternalIconLink } from "../ui/ExternalIconLink";
 import { OpenInPanelButton } from "../ui/OpenInPanelButton";
 import { CardActions } from "../card-actions/CardActions";
@@ -83,7 +84,7 @@ function RendererToggle({ renderers, active, onSelect, compact, path }: {
             r === active ? "bg-white shadow text-warm-900" : "text-warm-700 hover:text-warm-900"
           }`}
         >
-          {rendererDisplayLabel({ registeredName: r.name, filePath: path, hasTypeSpecificRenderer })}
+          {rendererDisplayLabel({ registeredName: r.view?.name ?? r.name, filePath: path, hasTypeSpecificRenderer })}
         </button>
       ))}
     </div>
@@ -192,19 +193,29 @@ function fragmentRootFor({ mode, workspacePdf, onRoot }: {
   return <div ref={onRoot} {...attribute} className={workspacePdf ? "h-full" : undefined}>{content}</div>;
 }
 
+function MissingViewNotice({ missing }: { missing: MissingView | null }) {
+  if (missing === null) return null;
+  return (
+    <div role="status" className="flex-shrink-0 px-3 py-1.5 border-b border-accent/30 bg-accent-50 text-xs text-warm-700 print:hidden">
+      There is no view called {missing.name} for this card. It has: {missing.known.join(", ")}.
+    </div>
+  );
+}
+
 /**
  * One-line markers above the body: a file in the trash (an open card follows
- * its file there), a stale load, a section that could not be found. Always the same shape, so the body keeps its place in the tree, and
+ * its file there), a stale load, a view the card does not have, a section that could not be found. Always the same shape, so the body keeps its place in the tree, and
  * stays mounted, while a marker comes and goes.
  */
-export function withBodyNotices({ inTrash, stale, onRefresh, sectionMissed }: {
-  inTrash: boolean;
+export function withBodyNotices({ inTrash, stale, onRefresh, sectionMissed, missingView }: {
+  inTrash: boolean; missingView: MissingView | null;
   stale: LoadFailure | null; onRefresh: () => void; sectionMissed: boolean;
 }, content: ReactNode): ReactNode {
   return (
     <>
       {inTrash ? <FileNoticeBar><span role="status"><Badge tone="warning">In the trash</Badge></span></FileNoticeBar> : null}
       {stale === null ? null : <FileStaleNotice failure={stale} onRefresh={onRefresh} />}
+      <MissingViewNotice missing={missingView} />
       {sectionMissed ? (
         <div role="status" className="flex-shrink-0 px-3 py-1.5 border-b border-accent/30 bg-accent-50 text-xs text-warm-700 print:hidden">
           Couldn't find that section in this card.
@@ -285,12 +296,10 @@ function FileViewContent({ path, mode: modeProp, workspacePdf, rendererName, onS
     setUserSelection({ path, name });
   }, [onSelectRenderer, path, reportActivity]);
 
-  const binding = useCardViewBinding(data?.type);
+  const views = useCardViews(data?.type);
   const renderers: FileRenderer[] = useMemo(() => {
-    const base = data ? getRenderers(path, data) : [];
-    if (binding === null || !data) return base;
-    return [{ name: binding.name, Component: AuthoredRendererMarker, priority: 100 }, ...base];
-  }, [path, data, binding]);
+    return data ? cardRenderers(views, getRenderers(path, data)) : [];
+  }, [path, data, views]);
 
   const pendingLabel = pendingFileViewLabel({ loading, followingMove });
   if (pendingLabel !== null) return <PendingFileView label={pendingLabel} />;
@@ -301,11 +310,7 @@ function FileViewContent({ path, mode: modeProp, workspacePdf, rendererName, onS
 
   const hasUserSelection = userSelection?.path === path;
   const requested = hasUserSelection ? userSelection.name : rendererName ?? null;
-  // renderers can be empty (no renderer matches this file); the frontend
-  // tsconfig lacks noUncheckedIndexedAccess, so `renderers[0]` would type
-  // `active` as always-defined. `.at(0)` is typed `T | undefined` regardless
-  // of that flag, which keeps this check honest.
-  const active = (requested ? renderers.find(r => r.name === requested) : undefined) ?? renderers.at(0);
+  const { active, missing: missingView } = chooseRenderer(renderers, { requested, listed: views !== null });
 
   if (!active) {
     return <div className="p-4 text-warm-700">No renderer available for this file.</div>;
@@ -314,7 +319,7 @@ function FileViewContent({ path, mode: modeProp, workspacePdf, rendererName, onS
 
   const rendered = (
     <ActiveFileRenderer
-      active={active} binding={binding} data={data} path={path} mode={mode} workspacePdf={workspacePdf}
+      active={active} binding={active.view ?? null} data={data} path={path} mode={mode} workspacePdf={workspacePdf}
       params={params} viewState={ownedViewState} canPushViewState={canPushArg}
       {...(ownedStateChange !== undefined ? { onViewStateChange: ownedStateChange } : {})}
       onNavigate={onNavigate} caption={caption}
@@ -337,14 +342,14 @@ function FileViewContent({ path, mode: modeProp, workspacePdf, rendererName, onS
   // The markers ride with the body rather than with each mode's chrome, so a
   // card reports the same state wherever it renders — in chat, in the sidecar,
   // and on its own page.
-  const body = withBodyNotices({ inTrash: isInTrash(path), stale, onRefresh: refresh, sectionMissed }, captured);
+  const body = withBodyNotices({ inTrash: isInTrash(path), stale, onRefresh: refresh, sectionMissed, missingView }, captured);
 
   if (isFrameless(mode)) {
     // Frameless: just the renderer output, no header/toggle/border. For figures
     // and other media embedded inline in a card body via `![](view:…)`. No
     // stale marker either — an embed has no chrome to carry one, and the card
     // that hosts it reports its own staleness.
-    return captured;
+    return <><MissingViewNotice missing={missingView} />{captured}</>;
   }
 
   if (usesThemeSurface(path)) {

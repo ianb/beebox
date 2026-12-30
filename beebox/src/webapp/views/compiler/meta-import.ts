@@ -54,6 +54,7 @@ try {
   // instead of the runner silently dropping it.
   if (mod.layout !== undefined) out.layout = mod.layout;
   if (Array.isArray(mod.rendersCardTypes)) out.rendersCardTypes = mod.rendersCardTypes;
+  if (mod.trial !== undefined) out.trial = mod.trial;
   // JSON drops a function; send its type instead, so the schema rejects it.
   if (mod.checkStates !== undefined) out.checkStates = typeof mod.checkStates === "function" ? "function" : mod.checkStates;
   process.stdout.write(JSON.stringify(out));
@@ -88,6 +89,7 @@ const importedViewMetaSchema = z.object({
   modes: z.array(z.enum(["page", "chat", "strip"])).optional(),
   layout: z.enum(["inset", "full-bleed"]).optional(),
   rendersCardTypes: z.array(z.string()).optional(),
+  trial: z.boolean().optional(),
   checkStates: z.array(declaredCheckStateSchema).superRefine((states, ctx) => {
     const seen = new Set<string>();
     for (const [index, state] of states.entries()) {

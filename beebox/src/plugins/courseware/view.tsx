@@ -34,7 +34,7 @@ function ConceptMapCard({ card }: { card: ViewCard }) {
 
   return (
     <div className="bbx-cm-root">
-      {body.trim() !== "" ? <Markdown card={card}>{body}</Markdown> : null}
+      {body.trim() !== "" ? <Markdown trusted card={card}>{body}</Markdown> : null}
       {concepts.length === 0 ? (
         <p className="bbx-cm-empty">This concept-map has no concepts yet.</p>
       ) : (

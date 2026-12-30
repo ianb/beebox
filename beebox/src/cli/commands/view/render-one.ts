@@ -87,6 +87,7 @@ export function buildProps(opts: {
     appendFile: throwDuringRender("appendFile"),
     commitFile: throwDuringRender("commitFile"),
     adapterFetch: throwDuringRender("adapterFetch"),
+    runTrick: throwDuringRender("runTrick"),
   };
 }
 

@@ -168,9 +168,18 @@ const LandmarkIntention = z.preprocess(
 );
 export type LandmarkIntentionData = z.infer<typeof LandmarkIntention>;
 
+/**
+ * `home` on a landmark (plan:app-cards, Track 2): the card that is the
+ * front of this place, which arrival opens. Unlike `intention.ref` it does not
+ * change with the work. Always `{ ref }`: `bbx mv` rewrites paths under `ref` keys
+ * only, so a bare string would break when the card moves.
+ */
+const LandmarkHome = z.object({ ref: z.string() });
+
 const landmarkFields = {
   navigation: LandmarkNavigation.optional(),
   destinations: z.array(LandmarkDestination).optional(),
+  home: LandmarkHome.optional(),
   intention: LandmarkIntention.optional(),
   "system-theme": SystemThemeChoiceSchema.optional(),
 };
@@ -259,6 +268,15 @@ It is for the person. The briefing is guidance for agents; \`contains:\` is a se
 
 Keep the person's words: link and quote their cards. A sentence the person wrote stays; ask before removing one.
 
+## \`home\` (the card this place opens on)
+
+\`\`\`yaml
+home:
+  ref: /_content/kitchen/Pantry.board.card   # add ?full=1 to open it alone on a wide screen
+\`\`\`
+
+Optional. Going to the place opens this card, ahead of the intention's card, a single entry point, and the place page; the place page lists it first. Use it when one card is the thing the person comes here to use, such as a board, a dashboard or a working list with its own view. A place can hold several such cards; \`home\` names the one to open on. It must be a card in the box. The box root ignores it. Set it when the person says which card a place should open on, or when you build a place around one card; the intention's \`ref\` stays for the current piece of work.
+
 ## \`intention\` (what to do next here)
 
 \`\`\`yaml
@@ -267,7 +285,7 @@ intention:
   ref: /_content/writing/Garden_Post.doc.card   # optional prime card: arrival opens it instead of the place page
 \`\`\`
 
-One per place, optional. \`text\` is a single non-blank line of inline Markdown (emphasis, links, emoji; anything richer goes in the body). It is shown first on the place page and as a strip beside any chat in the place; the person can hide it until it changes. \`ref\` is the **prime card**, the card the work happens in; when it is set and exists, going to the place opens that card instead of the place page or the entry point.
+One per place, optional. \`text\` is a single non-blank line of inline Markdown (emphasis, links, emoji; anything richer goes in the body). It is shown first on the place page and as a strip beside any chat in the place; the person can hide it until it changes. \`ref\` is the **prime card**, the card the work happens in; when it is set and exists, going to the place opens that card instead of the place page or the entry point, unless the place has a \`home\`.
 
 An intention is a track the person is already on. Set or clear it in the same turn you leave work in a place unfinished or finish what it named. Write one only from evidence of the person's choice: something they said they would do, a draft they were editing, a todo or question of theirs, or the standing job of a place that exists to process what arrives (its \`destinations\` rules say so). A card merely being present, incomplete, or newly arrived is not an intention, and work the person set aside on purpose is not either. With no such evidence, remove the field. When the person says the line is wrong, change it. The intention is "what next"; the body stays "where things stand"; openers are lines the person sends.
 

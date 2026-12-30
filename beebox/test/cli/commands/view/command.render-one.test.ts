@@ -114,7 +114,7 @@ export const name = "Prose";
 export const dependencies = ["_content/**/*.card"];
 export const modes = ["page"];
 export default function Prose({ cards }) {
-  return <div>{cards.map((card) => card.body ? <Markdown key={card.path} card={card}>{card.body}</Markdown> : null)}</div>;
+  return <div>{cards.map((card) => card.body ? <Markdown trusted key={card.path} card={card}>{card.body}</Markdown> : null)}</div>;
 }
 ` });
 
@@ -150,7 +150,7 @@ export const modes = ["page"];
 export default function Figure({ cards }) {
   return (
     <div>
-      {cards.map((card) => <Markdown key={card.path} card={card}>{"![Hydrogen](/_content/figures/Atom.figure.card?element=H)"}</Markdown>)}
+      {cards.map((card) => <Markdown trusted key={card.path} card={card}>{"![Hydrogen](/_content/figures/Atom.figure.card?element=H)"}</Markdown>)}
       <CardRef cardRef="/_content/figures/Atom.figure.card" params={{ element: "H" }} embed caption="Hydrogen" />
     </div>
   );
@@ -185,7 +185,7 @@ export const name = "Due";
 export const dependencies = ["_content/**/*.card"];
 export const modes = ["page"];
 export default function Due({ cards }) {
-  return <div>{cards.map((card) => card.body ? <Markdown key={card.path} card={card}>{card.body}</Markdown> : null)}</div>;
+  return <div>{cards.map((card) => card.body ? <Markdown trusted key={card.path} card={card}>{card.body}</Markdown> : null)}</div>;
 }
 ` });
 

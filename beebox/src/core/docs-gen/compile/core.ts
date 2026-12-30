@@ -131,12 +131,14 @@ export async function compileBriefings(boxRoot: string): Promise<string[]> {
 export async function compileGuides(boxRoot: string): Promise<GuideSummary[]> {
   const rulesDir = join(boxRoot, ".claude/rules");
   await mkdir(rulesDir, { recursive: true });
+  await mkdir(join(boxRoot, DOCS_DIR), { recursive: true });
 
   const written = new Set<string>();
-  const ctx = { boxRoot, rulesDir, written };
+  const ctx: GuideCompileContext = { boxRoot, rulesDir, written, broken: [] };
   const guides = await compileConfigGuides(ctx);
   await compileChatGuides(ctx);
-  await pruneGuideRules(ctx);
+  // A guide that does not parse now keeps the rule it had.
+  if (ctx.broken.length === 0) await pruneGuideRules(ctx);
   return guides;
 }
 
@@ -145,6 +147,20 @@ interface GuideCompileContext {
   rulesDir: string;
   /** Rule filenames this run wrote; anything else in its families is an orphan. */
   written: Set<string>;
+  /** Guide cards that exist and do not parse, box-relative. */
+  broken: string[];
+}
+
+/** Whether the rule on disk lists a guide that does not parse now, so a rewrite would drop it. */
+async function listsBrokenGuide(rulePath: string, broken: readonly string[]): Promise<boolean> {
+  if (broken.length === 0) return false;
+  try {
+    const rule = await readFile(rulePath, "utf8");
+    return broken.some((guidePath) => rule.includes(`**${guidePath}**`));
+  } catch (e) {
+    if (errnoCode(e) === "ENOENT") return false;
+    throw e;
+  }
 }
 
 /**
@@ -153,7 +169,8 @@ interface GuideCompileContext {
  */
 async function compileConfigGuides(ctx: GuideCompileContext): Promise<GuideSummary[]> {
   const { boxRoot, rulesDir } = ctx;
-  const configGuides = await readConfigGuides(boxRoot);
+  const { guides: configGuides, broken } = await readConfigGuides(boxRoot);
+  ctx.broken.push(...broken);
 
   // job-type → list of { guidePath, appliesTo, compiledPath }
   const jobTypeMap = new Map<string, Array<{ guidePath: string; appliesTo: string; compiledPath: string }>>();
@@ -177,6 +194,7 @@ async function compileConfigGuides(ctx: GuideCompileContext): Promise<GuideSumma
   // Generate a rule file for each job type
   for (const [jobType, guides] of jobTypeMap) {
     const ruleFilename = `guides-for-${jobType}.md`;
+    if (await listsBrokenGuide(join(rulesDir, ruleFilename), broken)) continue;
     const lines: string[] = [
       "---",
       "paths:",
@@ -237,7 +255,7 @@ async function compileChatGuides(ctx: GuideCompileContext): Promise<void> {
     }
 
     for (const slug of chatSlugs) {
-      await compileChatGuide({ connectorDir, connector, slug, rulesDir, boxRoot, written: ctx.written });
+      await compileChatGuide({ connectorDir, connector, slug, rulesDir, boxRoot, written: ctx.written, broken: ctx.broken });
     }
   }
 }
@@ -249,6 +267,7 @@ interface ChatGuideParams {
   rulesDir: string;
   boxRoot: string;
   written: Set<string>;
+  broken: string[];
 }
 
 /**
@@ -266,7 +285,11 @@ async function compileChatGuide(params: ChatGuideParams): Promise<void> {
 
   try {
     const fields = parseGuideCard(content);
-    if (fields === null) return; // Malformed chat guide — skip silently.
+    if (fields === null) {
+      console.error(`[guides] ${guideFile} does not parse; its last compiled text stays in use.`);
+      params.broken.push(guideFile);
+      return;
+    }
     const parsed = parseGuide(fields);
     const guideName = `chat-${connector}-${slug}`;
     const compiled = compileGuide(parsed, guideName);
@@ -298,8 +321,8 @@ async function compileChatGuide(params: ChatGuideParams): Promise<void> {
       withDocId({ relativePath: `.claude/rules/${ruleFilename}`, content: lines.join("\n") }));
     params.written.add(ruleFilename);
   } catch (e) {
-    // Skip unparseable chat guide cards, but surface them so malformed cards aren't silent.
-    console.warn(`[generate-docs] could not compile chat guide ${guideFile}:`, e);
+    console.error(`[guides] ${guideFile} does not compile; its last compiled text stays in use:`, e);
+    params.broken.push(guideFile);
   }
 }
 

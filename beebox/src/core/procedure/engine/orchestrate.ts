@@ -19,6 +19,7 @@ import type { CommitRunWork } from "./run-commit.js";
 import { finishRunCard } from "./run-card.js";
 import { computeRunExpires } from "../run-expiry.js";
 import { executeStep } from "./step.js";
+import { refreshGuides } from "../../refresh-derived-rules.js";
 
 export interface RunStepsResult {
   allSucceeded: boolean;
@@ -53,6 +54,9 @@ export async function runSteps(args: {
           procedure.steps.findIndex((s) => s.id === options.fromStep)
         )
       : procedure.steps;
+
+  // A schedule can start a run with no server watching for guide edits.
+  await refreshGuides(boxRoot);
 
   const inconclusive: ProcedureInconclusive[] = [];
   for (const step of stepsToRun) {

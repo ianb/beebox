@@ -3,14 +3,14 @@
 // view host's `renderInline` with a box-absolute ref and the caption. Images
 // and external URLs stay `<img>`.
 // First, and bare: React DOM must load after the happy-dom window exists.
-import { mount } from "../../helpers/dom-harness.js";
+import { mount } from "../../../helpers/dom-harness.js";
 import { createElement as h, type ComponentType } from "react";
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { ViewMarkdown } from "../../../src/components/view-widgets/ViewMarkdown.js";
-import { ViewHostProvider, type ViewHost } from "../../../src/lib/view-host.js";
-import { LightboxProvider } from "../../../src/components/LightboxProvider.js";
-import { BoxSlugProvider } from "../../../src/lib/box-slug.js";
+import { ViewMarkdown } from "../../../../src/components/view-widgets/ViewMarkdown/view.js";
+import { ViewHostProvider, type ViewHost } from "../../../../src/lib/view-host.js";
+import { LightboxProvider } from "../../../../src/components/LightboxProvider.js";
+import { BoxSlugProvider } from "../../../../src/lib/box-slug.js";
 
 interface InlineCall {
   ref: string;
@@ -42,7 +42,7 @@ function render(text: string, { calls, components }: { calls: InlineCall[]; comp
     children: h(LightboxProvider, {
       children: h(ViewHostProvider, {
         value: makeHost(calls),
-        children: h(ViewMarkdown, { card: CARD, ...(components === undefined ? {} : { components }), children: text }),
+        children: h(ViewMarkdown, { trusted: true, card: CARD, ...(components === undefined ? {} : { components }), children: text }),
       }),
     }),
   });

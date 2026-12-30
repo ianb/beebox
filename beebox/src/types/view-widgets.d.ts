@@ -31,19 +31,26 @@ declare module "beebox/view-widgets" {
    */
   export const CardRef: ComponentType<{ cardRef: string; view?: string; params?: Record<string, string>; children?: ReactNode; embed?: boolean; caption?: string }>;
   /**
-   * The app's Markdown renderer for card text: `<Markdown card={card}>{card.body}</Markdown>`.
-   * An image-syntax embed of a card, `![Caption](/_content/figures/Atom.figure.card?element=H)`,
-   * renders that card inline (a live figure) with the alt text as its caption; images and
-   * external URLs stay images.
+   * The app's Markdown renderer for card text. Without `trusted` the text can only
+   * be read: tags and HTML show as text, links open the web only, and pictures
+   * are links. `<Markdown trusted card={card}>{card.body}</Markdown>` is for text
+   * the box or its person wrote: tags, card links, embeds and todos work, and
+   * `card` (a view's `ViewCard` has both fields) resolves relative refs and gives
+   * todos their card path and file lines. The view check rejects other ways of
+   * rendering card text.
    */
-  export const Markdown: ComponentType<{
-    children: string;
-    card: { path: string; bodyLineOffset: number };
-    /** The type's scoped tags (`CardSchemaConfig.markdocTags`). */
-    tags?: Readonly<Record<string, Schema>>;
-    /** Components by the name a scoped tag's transform emits. */
-    components?: Partial<Record<string, ComponentType<Record<string, unknown>>>>;
-  }>;
+  export const Markdown: ComponentType<
+    | {
+        children: string;
+        trusted: true;
+        card: { path: string; bodyLineOffset: number };
+        /** The type's scoped tags (`CardSchemaConfig.markdocTags`). */
+        tags?: Readonly<Record<string, Schema>>;
+        /** Components by the name a scoped tag's transform emits. */
+        components?: Partial<Record<string, ComponentType<Record<string, unknown>>>>;
+      }
+    | { children: string; trusted?: false | undefined; card?: { path: string; bodyLineOffset: number }; tags?: never; components?: never }
+  >;
   /**
    * The current records of a source, read from a view: pass a source card (from
    * the view's `cards`, matched by `_config/sources/*.source.card`) and the

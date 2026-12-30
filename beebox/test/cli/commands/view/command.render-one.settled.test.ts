@@ -236,9 +236,8 @@ export default function V() { return <p>ok</p>; }
   });
 });
 
-// `bbx view states` prints the page path that opens each declared state. The
-// app opens a card in the view bound to its type (the first by slug that
-// renders it), so a state another view would show names that view instead.
+// `bbx view states` prints the page path that opens each declared state. When
+// another view is the default for the card's type, the path names this one.
 void test("bbx view states prints each state's page path", async (t) => {
   const box = await boxWithView({ view: `export const name = "V";
 export const dependencies = ["_content/**/*.card"];
@@ -253,7 +252,7 @@ export default function V() { return <p>ok</p>; }
   t.teardown(() => box.cleanup());
   t.check(await runCli(box.root, ["view", "states", "v"]), {
     code: 0,
-    stdout: "selected  /views/_content/notes/A%20b.doc.card?select=x%26y\nplain  /views/_content/notes/A%20b.doc.card\nelsewhere  (_content/M.menu.card opens in view a-menu, the view bound to menu cards)\n",
+    stdout: "selected  /views/_content/notes/A%20b.doc.card?select=x%26y\nplain  /views/_content/notes/A%20b.doc.card\nelsewhere  /views/_content/M.menu.card?view=v\n",
     stderr: "",
   });
 });

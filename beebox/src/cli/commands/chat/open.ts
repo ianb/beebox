@@ -6,7 +6,8 @@
  * the reason, as its own row in the reply, read from this command's output.
  *
  * The target takes the chat-link form: `#<heading id>` or `#/Section/Path`
- * scrolls to a place, `?viewState=<percent-encoded JSON>` sets a view's state.
+ * scrolls to a place, `?viewState=<percent-encoded JSON>` sets a view's state,
+ * `?full=1` shows the card alone on a wide screen.
  *
  * Prints one line. Exit 0 only when a client confirmed the card is shown; any
  * other outcome means it may not be on screen, and the line says to link it.
@@ -15,7 +16,7 @@
 import { Command } from "commander";
 
 import { isRecord } from "../../../shared/is-record.js";
-import { formatCardOpenResult } from "../../../shared/open-card-request.js";
+import { formatCardOpenResult, isOpenPlacement } from "../../../shared/open-card-request.js";
 import { resolveChatSessionId } from "../../../core/chat/session/id-file.js";
 import { loopbackHeaders } from "../../lib/loopback-headers.js";
 
@@ -35,7 +36,7 @@ export function openOutcomeLine(status: number, parsed: unknown): { ok: boolean;
       ok: true,
       line: formatCardOpenResult({
         target: bag["shown"],
-        placement: bag["placement"] === "foreground" ? "foreground" : "beside-chat",
+        placement: isOpenPlacement(bag["placement"]) ? bag["placement"] : "beside-chat",
         channel: typeof bag["channel"] === "string" ? bag["channel"] : "unknown",
         why: typeof bag["why"] === "string" ? bag["why"] : "",
       }),
@@ -60,7 +61,7 @@ export function openOutcomeLine(status: number, parsed: unknown): { ok: boolean;
 
 export const openCommand = new Command("open")
   .description("Open an existing card beside the chat on the person's screen; the chat shows the open with your reason")
-  .argument("<card>", "Box path of the card, as in a chat link: /_content/Lesson.doc.card, …#heading-id, …?viewState=<JSON>")
+  .argument("<card>", "Box path of the card, as in a chat link: /_content/Lesson.doc.card, …#heading-id, …?viewState=<JSON>, …?full=1 (alone, with no chat beside it)")
   .requiredOption("--why <reason>", "One line shown in the chat with the open: why it is open (\"the exercise we're about to do\")")
   .option("--session <id>", "Target chat session ID (defaults to BBX_CHAT_SESSION_ID)")
   .option("--timeout <seconds>", "How long to wait for the client to confirm (default 15)")

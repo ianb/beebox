@@ -1,0 +1,110 @@
+---
+name: view-markdown-trust-2026-12
+description: |-
+  Decide, for every `<Markdown>` in this box's views, whether its text is the
+  box's own. `Markdown` from `beebox/view-widgets` now shows text as untrusted
+  unless the view says `trusted`: tags show as text, links open the web only,
+  and pictures are links. An agent reads each use and adds `trusted` where the
+  box or its person wrote the text. Run by `bbx engine migrate`.
+steps:
+  - id: decide
+    description: Decide who wrote the text of every `<Markdown>` in the box's views
+    precheck:
+      shells:
+        - |-
+          # `file:line:` of each use, under whatever name the file imports it.
+          uses() {
+            grep -rlE --include='*.tsx' --exclude-dir=node_modules 'beebox/view-widgets' src 2>/dev/null | while IFS= read -r file; do
+              alias=$(grep -oE '\bMarkdown as [A-Za-z_$][A-Za-z0-9_$]*' "$file" | awk '{print $3; exit}')
+              grep -HnoE "<(${alias:-Markdown})([^A-Za-z0-9_\$]|\$)" "$file" || true
+            done || true
+          }
+          found=$(uses)
+          [ -n "$found" ] || exit $CHECK_SKIP
+          echo "Every <Markdown> in this box's views:"
+          echo "$found"
+      whys:
+        - No view in this box shows Markdown.
+      pass-output: true
+    run:
+      agents:
+        - prompt: |-
+            The precheck output above lists every `<Markdown>` in this box's
+            views (a view can import it under another name). `Markdown` from `beebox/view-widgets` changed: it shows its
+            text as untrusted unless the element says `trusted`.
+
+              - `<Markdown trusted card={card}>{card.body}</Markdown>` works as
+                before: todos, buttons, card links, embeds and pictures.
+              - `<Markdown>` without `trusted` can only be read: tags and HTML
+                show as text, a link opens the web and never a card, a picture
+                is a link. `tags` and `components` are a type error there.
+
+            For each use, find out who wrote the text. Read the view's
+            `dependencies` and two or three of the real cards it matches, and
+            what writes them (a connector, a procedure, a chat).
+
+              - The box or its person wrote it (notes, plans, recipes, summaries
+                an agent wrote): add `trusted`.
+              - It came from outside, or part of it did (a clipped web page, an
+                email or chat message, a PDF's text, a source's records, a note
+                around a quoted page): leave `trusted` out.
+              - You cannot tell: leave it out.
+
+            One element can show both kinds, for example a list of notes and
+            clipped pages. Then split it by card type or field, so only the
+            box's own text is trusted. A value computed from the text itself is
+            not a way to decide.
+
+            Do not change anything else in a view, and do not edit cards.
+
+            Write one line per use to
+            `_config/migration-runs/view-markdown-trust-2026-12.checklist.md`,
+            in this form, with no `[ ]` left at the end:
+
+            - [x] src/views/notes.tsx:24 trusted: the box writes these notes in chat
+            - [x] src/views/mail.tsx:31 not trusted: the text of emails
+
+            Then run `bbx view check --allow-invalid-cards` and
+            `bbx view typecheck`; both must pass. Commit the views and the
+            checklist by explicit path. Do NOT add Co-Authored-By.
+          # A box can have several views, and each needs its cards read.
+          max-turns: 60
+    validate:
+      shells:
+        # A card that does not load is not this migration's concern.
+        - bbx view check --allow-invalid-cards
+        - bbx view typecheck
+      severity: abort
+      whys:
+        - A view the agent broke must not ship.
+  # Its own step, with no precheck: a run whose every step skips counts as
+  # not applied, and a box whose views show no Markdown has nothing to decide.
+  - id: confirm
+    description: Check that every use has a decision
+    run:
+      shells:
+        - echo "Checking the decisions."
+    validate:
+      shells:
+        - |-
+          # `file:line:` of each use, under whatever name the file imports it.
+          uses() {
+            grep -rlE --include='*.tsx' --exclude-dir=node_modules 'beebox/view-widgets' src 2>/dev/null | while IFS= read -r file; do
+              alias=$(grep -oE '\bMarkdown as [A-Za-z_$][A-Za-z0-9_$]*' "$file" | awk '{print $3; exit}')
+              grep -HnoE "<(${alias:-Markdown})([^A-Za-z0-9_\$]|\$)" "$file" || true
+            done || true
+          }
+          list="_config/migration-runs/view-markdown-trust-2026-12.checklist.md"
+          found=$(uses)
+          if [ -z "$found" ]; then echo "No view shows Markdown."; exit 0; fi
+          if [ ! -f "$list" ]; then echo "Missing $list"; exit 1; fi
+          if grep -q '\[ \]' "$list"; then echo "The checklist has open items."; exit 1; fi
+          printf '%s\n' "$found" | cut -d: -f1 | sort | uniq -c | while read -r count file; do
+            # Distinct lines, so one decision written twice counts once.
+            decided=$(grep -F -- "- [x] $file:" "$list" | grep -E '^- \[x\] [^ ]+:[0-9]+ (not )?trusted: .+' | cut -d' ' -f3 | sort -u | wc -l || true)
+            if [ "$decided" -lt "$count" ]; then echo "$file: $count uses, $decided decided in $list"; exit 1; fi
+          done
+      severity: abort
+      whys:
+        - Text trusted without a stated reason could act as the box's own.
+---

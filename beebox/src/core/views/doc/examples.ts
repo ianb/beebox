@@ -11,8 +11,8 @@ export const examplesSection = `## Examples
 import { Markdown } from "beebox/view-widgets";
 
 export const name = "Recent Notes";
-export const description = "Every captured note, newest first";
-export const dependencies = ["_content/captures/*.doc.card"];
+export const description = "Every meeting note, newest first";
+export const dependencies = ["_content/meetings/*.doc.card"];
 export const modes = ["page", "chat"];
 export const rendersCardTypes = ["dashboard"];
 
@@ -24,7 +24,8 @@ export default function RecentNotes({ cards }) {
       {notes.map(card => (
         <div key={card.path} style={{ marginBottom: "1rem" }}>
           <h3>{String(card.frontmatter?.title ?? card.path)}</h3>
-          {card.body ? <Markdown card={card}>{card.body}</Markdown> : null}
+          {/* trusted: the box writes these notes. Captures, clipped pages and messages go without it. */}
+          {card.body ? <Markdown trusted card={card}>{card.body}</Markdown> : null}
         </div>
       ))}
     </div>

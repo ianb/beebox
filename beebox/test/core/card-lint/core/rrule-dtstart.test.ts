@@ -38,6 +38,6 @@ void test("a box with a timezone is named in the warning", async (t) => {
   t.teardown(() => box.cleanup());
   await box.write("_config/box.json", JSON.stringify({ timezone: "America/Chicago" }));
   t.check((await rruleDtstartWarnings({ fields: { rrule: "FREQ=DAILY" }, boxRoot: box.root })).map((w) => w.message), [
-    "rrule has no DTSTART, so it runs at midnight UTC on matching days. Add the start in UTC, converted from this box's timezone (America/Chicago): `FREQ=DAILY;DTSTART=<yyyymmdd>T<hhmmss>Z`",
+    "rrule has no DTSTART, so it runs at midnight UTC on matching days. Add `timezone: America/Chicago` and the start in that zone: `FREQ=DAILY;DTSTART=<yyyymmdd>T<hhmmss>`",
   ]);
 });

@@ -1,17 +1,19 @@
 import type { WorkspaceNavigationDecision } from "../history";
+import { parseViewUrl, withoutFull, type ViewTarget } from "../../../../lib/view-url";
 
 /**
  * Arrival: going to a place with no saved arrangement opens the place
  * (plan:landmark-arrival, Track D). The workspace store holds the
  * candidate flag (`takeArrival`); the place's `landmarks.forDir` payload holds
- * the target (`arrival`: its single entry-point card, else the landmark card).
+ * the target (`arrival`: the place's home, its intention's card, its single
+ * entry-point card, else the landmark card).
  *
  * At the root, arrival also opens the newest pending question, active, so a
  * new chat has the question beside it
  * (plan:questions-beside-the-chat, Track A). The desktop opens the
  * place first and the question on top; the phone, where one card or the chat
  * fits, opens only the question, and otherwise nothing: the chat wins.
- * Returns the paths to open in order; the last is the active tab.
+ * Returns the cards to open in order; the last is the active tab.
  */
 export function arrivalPlan(input: {
   /** The store's candidate flag, already taken for this selection. */
@@ -19,15 +21,19 @@ export function arrivalPlan(input: {
   viewport: "mobile" | "desktop";
   /** Cards open in the workspace now; arrival never adds to an arrangement. */
   tabCount: number;
-  /** The payload's `arrival` path; null when the place has no landmark or the query failed. */
+  /** The payload's `arrival` card URL; null when the place has no landmark or the query failed. */
   target: string | null;
   /** The root's arrival question (`pickArrivalQuestion`, `questions/question-close.ts`); null elsewhere, when none is pending, or when the query failed. */
   question: string | null;
-}): string[] {
+  /** A notification opened this chat: its message must stay in view, so no card opens full screen. */
+  fromNotification: boolean;
+}): ViewTarget[] {
   if (!input.arrive || input.tabCount > 0) return [];
-  const question = input.question === null ? [] : [input.question];
+  const question = input.question === null ? [] : [parseViewUrl(input.question)];
   if (input.viewport === "mobile") return question;
-  return [...(input.target === null ? [] : [input.target]), ...question];
+  if (input.target === null) return question;
+  const target = parseViewUrl(input.target);
+  return [input.fromNotification ? withoutFull(target) : target, ...question];
 }
 
 /**

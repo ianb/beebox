@@ -84,9 +84,11 @@ export function FigureNotice({ notice }: { notice: NoticeInfo }) {
 
 function FigureError({ message }: { message: string }) {
   return (
-    <Notice tone="error">
-      <h3 className="mt-0 mb-2 text-base font-semibold text-danger-dark">Figure error</h3>
-      <Pre size="sm" error>{message}</Pre>
-    </Notice>
+    <div data-view-error>
+      <Notice tone="error">
+        <h3 className="mt-0 mb-2 text-base font-semibold text-danger-dark">Figure error</h3>
+        <Pre size="sm" error>{message}</Pre>
+      </Notice>
+    </div>
   );
 }

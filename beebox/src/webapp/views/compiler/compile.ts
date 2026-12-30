@@ -353,6 +353,7 @@ export async function getViewMeta(viewPath: string, opts?: { viewHost?: ViewHost
     modes: ["page"],
     layout: "inset",
     rendersCardTypes: [],
+    trial: false,
     checkStates: [],
   };
 
@@ -400,6 +401,7 @@ export async function getViewMeta(viewPath: string, opts?: { viewHost?: ViewHost
         modes: imported.modes ?? ["page"],
         layout: imported.layout ?? "inset",
         rendersCardTypes: imported.rendersCardTypes ?? [],
+        trial: imported.trial ?? false,
         checkStates: imported.checkStates ?? [],
       };
       rememberClaim(viewPath, meta);

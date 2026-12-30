@@ -72,8 +72,14 @@ failures then get their response, watches send for real, and a watch
 passes no change made before the start. A source left building is never
 live; `bbx validate` and `bbx source status` say so.
 
+`bbx source run` exits 0 when it stored changes and 75 when the site was read
+and nothing changed. 75 is not an error: a schedule records that run as
+skipped. A site that could not be read also exits 0, and the printed line says
+what failed. 1 or 2 means the source or the command itself is wrong.
+
 That is the whole setup. Other `create` flags: `--cron <expr>` in place
-of `--every` (weekdays at 11, daylight hours); `--until <date>` to stop
+of `--every` (weekdays at 11, daylight hours), with `--timezone <zone>` so those hours
+are the person's; `--until <date>` to stop
 running after a date; `--ends <field>`, `--schema`, `--returns` (below; `ends` is set on the
 card, not in the recipe);
 `--on-demand` for a source with no schedule. Every source states its retention: which records

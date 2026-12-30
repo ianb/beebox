@@ -17,6 +17,7 @@ import { makeTmpBox, type TmpBox } from "../../helpers/test-helpers.js";
 import { runPreCommitChecks } from "../../../src/cli/commands/validate/pre-commit.js";
 import { validateHookPathsResult } from "../../../src/cli/validate-hook/command.js";
 import { readTrickExport } from "../../../src/cli/lib/trick-info.js";
+import { runTrick } from "../../../src/cli/lib/trick-launch.js";
 
 function runTrickCli(cwd: string, args: string[]): Promise<{ code: number | null; stdout: string; stderr: string }> {
   return new Promise((resolve) => {
@@ -146,11 +147,11 @@ void test("The listing shows each trick's usage, and says when one has none", as
   ].join("\n"));
 });
 
-// ## A failed run ends with the trick's help
+// ## A trick that exits non-zero gets one line, not its help
 //
-// A non-zero exit is often a wrong invocation, so the caller sees how to call
-// the trick without asking again.
-void test("A failed run ends with the trick's help", async (t) => {
+// A trick may exit non-zero on purpose: 75 skips a scheduled run. The line
+// gives the status and the command that prints the help.
+void test("A trick that exits non-zero gets one line, not its help", async (t) => {
   t.teardown(async () => {
     try {
       await box.cleanup();
@@ -162,17 +163,7 @@ void test("A failed run ends with the trick's help", async (t) => {
   const failed = await runTrickCli(box.root, ["tagger", "--no-commit", "fail"]);
   t.check({ code: failed.code, stderr: failed.stderr }, {
     code: 2,
-    stderr: [
-      "",
-      'Trick "tagger" exited with status 2. Its help:',
-      "",
-      "tagger — Tag every note in a folder",
-      "",
-      "  bbx trick tagger <folder> <tag>",
-      "    <folder>  place to scan",
-      "  Writes: the tags field of each note.",
-      "",
-    ].join("\n"),
+    stderr: 'Trick "tagger" exited with status 2. To see how to call it: bbx trick tagger --help\n',
   });
 });
 
@@ -291,4 +282,17 @@ void test("Usage is read as a plain literal in any quote style", (t) => {
     "",
   ]);
   t.end();
+});
+
+// ## A trick whose process never started has no exit status
+//
+// The launcher throws, so `bbx trick` can tell it from a trick that ran and
+// exited 1. Here the working directory does not exist.
+void test("A trick whose process never started has no exit status", async (t) => {
+  const box = await boxWithTrick(DOCUMENTED);
+  t.teardown(() => box.cleanup());
+  await t.checkThrows(
+    () => runTrick({ boxRoot: box.root, tricksDir: box.path("no-such-dir"), name: "tagger", entryPoint: box.path(TRICK_PATH), args: [] }),
+    `TrickStartError: Trick "tagger" could not be started: spawn ${process.execPath} ENOENT`,
+  );
 });

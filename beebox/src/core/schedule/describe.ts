@@ -2,7 +2,7 @@
  * Human-readable cadence descriptions for scheduled scripts.
  *
  * Turns the timing fields of a scheduled-script card into one sentence
- * ("At 4:00 AM, at most once every 20 hours") for the dashboard and
+ * ("At 4:00 AM (America/Chicago), at most once every 20 hours") for the dashboard and
  * `bbx scheduled`. The raw expression stays available wherever it's needed
  * for editing or debugging.
  */
@@ -16,6 +16,7 @@ export interface ScheduleCadenceInput {
   cron: string | undefined;
   at: string | undefined;
   rrule: string | undefined;
+  timezone?: string | undefined;
   until: string | undefined;
   notBefore: string | undefined;
   onWakeup: boolean;
@@ -41,8 +42,8 @@ function humanizeDuration(duration: string): string {
   return `${value} ${name}s`;
 }
 
-/** Format an ISO datetime for humans; falls back to the raw string when unparseable. */
-function formatDateTime(iso: string): string {
+/** Format an ISO datetime for humans, in `timezone` or the server's own; falls back to the raw string when unparseable. */
+function formatDateTime(iso: string, timezone: string | undefined): string {
   const date = new Date(iso);
   if (isNaN(date.getTime())) return iso;
   return date.toLocaleString("en-US", {
@@ -51,6 +52,7 @@ function formatDateTime(iso: string): string {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    ...(timezone === undefined ? {} : { timeZone: timezone }),
   });
 }
 
@@ -70,11 +72,11 @@ function describeBase(script: ScheduleCadenceInput): string {
   }
   if (script.at) {
     // `at` schedules fire a single time (once now >= at and it hasn't run).
-    return `Once at ${formatDateTime(script.at)}`;
+    return `Once at ${formatDateTime(script.at, script.timezone)}`;
   }
   if (script.rrule) {
     try {
-      const text = parseScheduleRrule(script.rrule, { anchor: new Date() }).toText();
+      const text = parseScheduleRrule(script.rrule, { anchor: new Date(), timezone: script.timezone }).toText();
       return text.charAt(0).toUpperCase() + text.slice(1);
     } catch (_e) {
       // Invalid rrule: show the raw expression rather than nothing.
@@ -91,6 +93,7 @@ function describeBase(script: ScheduleCadenceInput): string {
 export function describeCadence(script: ScheduleCadenceInput): string {
   const hasBase = Boolean(script.cron || script.at || script.rrule);
   let text = describeBase(script);
+  if (hasBase && script.timezone !== undefined) text += ` (${script.timezone})`;
   if (script.onWakeup && hasBase) {
     // Wakeup runs ignore the `at` time and repeat (isDueForWakeup checks only
     // enabled/until/not-before), so an `at` schedule can't say "once … and on
@@ -106,7 +109,7 @@ export function describeCadence(script: ScheduleCadenceInput): string {
     text += `, at most once every ${humanizeDuration(script.notBefore)}`;
   }
   if (script.until) {
-    text += `, until ${formatDateTime(script.until)}`;
+    text += `, until ${formatDateTime(script.until, script.timezone)}`;
   }
   return text;
 }

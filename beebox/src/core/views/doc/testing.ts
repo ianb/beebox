@@ -34,7 +34,7 @@ checked)\` with one line per reason, and does not fail: a state still loading at
 the end of its time, a write (the check writes nothing), an error left uncaught
 outside render (a \`readFile\` rejection with no \`catch\`), or a card type with
 no card among its dependency cards (the app passes a view only those).
-\`adapterFetch\` always rejects in the check.
+\`adapterFetch\` and \`runTrick\` always reject in the check.
 
 A view that renders may also print \`advice:\` lines: a pattern this doc
 forbids, found in its source or in what it rendered (an unwrapped wide table, a

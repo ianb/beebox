@@ -16,10 +16,23 @@ export const OPEN_REASON_MAX_CHARS = 200;
 /**
  * Where the card landed. `beside-chat`: the workspace's desktop layout, the
  * card in a pane next to the conversation. `foreground`: the phone layout,
- * the card in front of the conversation.
+ * the card in front of the conversation. `full-screen`: the desktop layout with
+ * the card alone, because the target asked for it (`?full=1`) or a card already
+ * filled the screen.
  */
-const OPEN_PLACEMENTS = ["beside-chat", "foreground"] as const;
+const OPEN_PLACEMENTS = ["beside-chat", "foreground", "full-screen"] as const;
+const placementSchema = z.enum(OPEN_PLACEMENTS);
 export type OpenPlacement = (typeof OPEN_PLACEMENTS)[number];
+
+export function isOpenPlacement(value: unknown): value is OpenPlacement {
+  return placementSchema.safeParse(value).success;
+}
+
+const PLACEMENT_TEXT: Record<OpenPlacement, string> = {
+  "beside-chat": "beside the chat",
+  foreground: "in front of the chat",
+  "full-screen": "full screen",
+};
 
 /** A reason as shown: one line, trimmed. Empty means none was given. */
 export function normalizeOpenReason(raw: string): string {
@@ -29,7 +42,7 @@ export function normalizeOpenReason(raw: string): string {
 const openCardShownSchema = z
   .object({
     shown: z.literal(true),
-    placement: z.enum(OPEN_PLACEMENTS),
+    placement: placementSchema,
     channel: z.enum(CHAT_CHANNELS),
   })
   .strict();
@@ -49,13 +62,12 @@ export type OpenCardShown = z.infer<typeof openCardShownSchema>;
  * the open as its own row in the reply, so the two must agree.
  */
 export function formatCardOpenResult(shown: { target: string; placement: OpenPlacement; channel: string; why: string }): string {
-  const where = shown.placement === "foreground" ? "in front of the chat" : "beside the chat";
-  return `shown ${where}: ${shown.target} (${shown.channel})\nwhy: ${shown.why}`;
+  return `shown ${PLACEMENT_TEXT[shown.placement]}: ${shown.target} (${shown.channel})\nwhy: ${shown.why}`;
 }
 
 /** A confirmed open, read from a tool result; null when the text is not one. */
 export function parseCardOpenResult(text: string): { target: string; why: string } | null {
-  const shown = /^shown (?:beside|in front of) the chat: (.+) \([\w-]+\)$/m.exec(text);
+  const shown = /^shown (?:beside the chat|in front of the chat|full screen): (.+) \([\w-]+\)$/m.exec(text);
   const why = /^why: (.+)$/m.exec(text);
   if (shown?.[1] === undefined || why?.[1] === undefined) return null;
   return { target: shown[1], why: why[1].trim() };

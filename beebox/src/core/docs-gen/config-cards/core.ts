@@ -46,17 +46,19 @@ async function configFiles(boxRoot: string, suffix: string): Promise<string[]> {
   }
 }
 
-/** Parse and compile every `_config/*.guide.card`, skipping (with a warning) any that do not parse. */
-export async function readConfigGuides(boxRoot: string): Promise<ConfigGuide[]> {
+/** Parse and compile every `_config/*.guide.card`. One that does not parse is reported, and its path is in `broken`. */
+export async function readConfigGuides(boxRoot: string): Promise<{ guides: ConfigGuide[]; broken: string[] }> {
   const configDir = getBoxDir(boxRoot, "config");
   const guides: ConfigGuide[] = [];
+  const broken: string[] = [];
   for (const filename of await configFiles(boxRoot, ".guide.card")) {
     const guidePath = `${BOX_DIRS.config}/${filename}`;
     const name = filename.replace(".guide.card", "");
     try {
       const fields = parseGuideCard(await readFile(join(configDir, filename), "utf-8"));
       if (fields === null) {
-        console.warn(`Skipping unparseable guide: ${guidePath}`);
+        console.error(`[guides] ${guidePath} does not parse; its last compiled text stays in use.`);
+        broken.push(guidePath);
         continue;
       }
       const parsed = parseGuide(fields);
@@ -71,11 +73,11 @@ export async function readConfigGuides(boxRoot: string): Promise<ConfigGuide[]> 
         compiled: compileGuide(parsed, name),
       });
     } catch (e) {
-      // Skip unparseable guide cards, but surface them so malformed cards aren't silent.
-      console.warn(`[generate-docs] could not parse guide card ${filename}:`, e);
+      console.error(`[guides] ${guidePath} does not compile; its last compiled text stays in use:`, e);
+      broken.push(guidePath);
     }
   }
-  return guides;
+  return { guides, broken };
 }
 
 /** The box's personality card, parsed and compiled. */

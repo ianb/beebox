@@ -19,7 +19,7 @@ import { ChatSessionRegistry } from "../../../../src/core/chat/session/registry/
 import { createFakeChatBackend } from "../../../../src/services/claude-chat/core.js";
 import { createEventBus } from "../../../../src/core/event-bus/core.js";
 import { getSessionLogPath } from "../../../../src/core/chat/session/transcript-paths.js";
-import { acquireChatActiveLock } from "../../../../src/core/schedule/state.js";
+import { acquireChatActiveLock } from "../../../../src/core/schedule/chat-locks.js";
 import { closeBoxMaintenance } from "../../../../src/lib/box-maintenance/admission.js";
 import { makeTmpBox, type TmpBox } from "../../../helpers/test-helpers.js";
 import { waitForRuns, plainTestPrompt } from "../../../helpers/chat-session-spawner-helpers.js";

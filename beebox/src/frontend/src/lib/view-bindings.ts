@@ -7,14 +7,15 @@
  * come from the views listing; one fetch per page load, memoized — views
  * change rarely, and a reload picks up new ones.
  *
- * One view per type: when several views claim the same type, the first by
- * slug order wins (deterministic; the views listing is directory order).
+ * When several views claim a type, `pageViewsFor` picks the default and the card
+ * offers the rest.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { trpcClient } from "./trpc/client";
 import { busEventData } from "./bus-events";
 import { viewSlugFromSourcePath } from "./view-source-path";
+import { pageViewsFor, type PageViews } from "@shared/page-views";
 import { stripViewFor } from "@shared/strip-types";
 import { useBusSubscription, type RealtimeEvent } from "../hooks/useBusSubscription";
 
@@ -53,17 +54,18 @@ export function createSingleFlightCache<T>(fetcher: () => Promise<T>): {
   };
 }
 
-/** The views listing, sorted by slug; both binding rules read it. */
+/** One view of the listing; the page and strip rules read it. */
 interface ViewListingEntry extends CardViewBinding {
   modes: readonly string[];
   rendersCardTypes: readonly string[];
+  trial: boolean;
 }
 
 const bindingsCache = createSingleFlightCache<ViewListingEntry[]>(async () => {
   try {
     const metas = await trpcClient.views.list.query();
     return metas
-      .map((meta) => ({ slug: meta.slug, name: meta.name, modes: meta.modes, rendersCardTypes: meta.rendersCardTypes }))
+      .map((meta) => ({ slug: meta.slug, name: meta.name, modes: meta.modes, rendersCardTypes: meta.rendersCardTypes, trial: meta.trial }))
       .toSorted((a, b) => a.slug.localeCompare(b.slug));
   } catch (e) {
     // No views listing (older server, network hiccup): cards simply fall
@@ -82,18 +84,9 @@ function invalidateBindings(): void {
   bindingsCache.invalidate();
 }
 
-/** The page binding rule: the first view by slug that renders the type. */
-function pageViewFor(views: readonly ViewListingEntry[], type: string): ViewListingEntry | null {
-  return views.find((view) => view.rendersCardTypes.includes(type)) ?? null;
-}
-
-function toBinding(view: ViewListingEntry | null): CardViewBinding | null {
-  return view === null ? null : { slug: view.slug, name: view.name };
-}
-
-/** The custom view bound to a card type, or null (also null while loading). */
-export function useCardViewBinding(type: string | undefined): CardViewBinding | null {
-  return useViewBinding(type, pageViewFor);
+/** The box views that draw a card type, or null while the listing loads. */
+export function useCardViews(type: string | undefined): PageViews<CardViewBinding> | null {
+  return useViewListing(type, pageViewsFor<ViewListingEntry>);
 }
 
 /**
@@ -102,14 +95,11 @@ export function useCardViewBinding(type: string | undefined): CardViewBinding | 
  * `bbx chat strip set` applies, so an accepted card has a view here.
  */
 export function useStripViewBinding(type: string | undefined): CardViewBinding | null {
-  return useViewBinding(type, stripViewFor);
+  return useViewListing(type, stripViewFor<ViewListingEntry>);
 }
 
-function useViewBinding(
-  type: string | undefined,
-  pick: (views: readonly ViewListingEntry[], type: string) => ViewListingEntry | null,
-): CardViewBinding | null {
-  const [binding, setBinding] = useState<CardViewBinding | null>(null);
+function useViewListing<T>(type: string | undefined, pick: (views: readonly ViewListingEntry[], type: string) => T): T | null {
+  const [picked, setPicked] = useState<{ type: string; value: T } | null>(null);
   // Monotonic request id so only the latest load() applies its result: an
   // earlier `/api/views` response that resolves out of order (rapid view edits)
   // can't clobber a newer binding, and `mounted` blocks a set after unmount.
@@ -121,13 +111,10 @@ function useViewBinding(
   }, []);
 
   const load = useCallback(() => {
-    if (type === undefined) {
-      setBinding(null);
-      return;
-    }
+    if (type === undefined) return;
     const req = (reqRef.current += 1);
     void fetchBindings().then((views) => {
-      if (mountedRef.current && req === reqRef.current) setBinding(toBinding(pick(views, type)));
+      if (mountedRef.current && req === reqRef.current) setPicked({ type, value: pick(views, type) });
     });
   }, [type, pick]);
 
@@ -152,5 +139,6 @@ function useViewBinding(
     }, [load]),
   });
 
-  return binding;
+  // An answer for the type shown before is not an answer for this one.
+  return picked !== null && picked.type === type ? picked.value : null;
 }

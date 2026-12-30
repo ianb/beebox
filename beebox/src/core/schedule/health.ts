@@ -228,17 +228,16 @@ function findMissedOccurrence(
   let cadenceMs: number | null = null;
 
   if (parsed.cron) {
-    const found = scanCronOccurrences(parsed.cron, { baseline, now });
+    const found = scanCronOccurrences(parsed.cron, { baseline, now, timezone: parsed.timezone });
     if (!found) return null;
     ({ earliest, cadenceMs } = found);
   } else if (parsed.rrule) {
     try {
-      const rule = parseScheduleRrule(parsed.rrule, { anchor: baseline });
-      const between = rule.between(baseline, now, false);
-      if (between.length === 0) return null;
-      earliest = between[0] ?? null;
-      const before = earliest ? rule.before(earliest, false) : null;
-      if (earliest && before) cadenceMs = earliest.getTime() - before.getTime();
+      const rule = parseScheduleRrule(parsed.rrule, { anchor: baseline, timezone: parsed.timezone });
+      earliest = rule.after(baseline);
+      if (earliest === null || earliest >= now) return null;
+      const before = rule.before(earliest);
+      if (before) cadenceMs = earliest.getTime() - before.getTime();
     } catch (_e) {
       return null; // unparseable rrule is reported as invalid elsewhere, not overdue
     }
@@ -250,7 +249,6 @@ function findMissedOccurrence(
     return null; // on-wakeup only — no schedule to be overdue against
   }
 
-  if (!earliest) return null;
 
   const notBeforeMs = parsed.notBefore ? parseDuration(parsed.notBefore) : 0;
   let dueAt = earliest;
@@ -273,11 +271,11 @@ function findMissedOccurrence(
 
 function scanCronOccurrences(
   cron: string,
-  { baseline, now }: { baseline: Date; now: Date },
+  { baseline, now, timezone }: { baseline: Date; now: Date; timezone: string | undefined },
 ): { earliest: Date; cadenceMs: number | null } | null {
   let occurrences: Date[];
   try {
-    const interval = CronExpressionParser.parse(cron, { currentDate: now });
+    const interval = CronExpressionParser.parse(cron, { currentDate: now, ...(timezone === undefined ? {} : { tz: timezone }) });
     occurrences = [];
     for (let i = 0; i < MAX_OCCURRENCE_SCAN; i++) {
       const t = interval.prev().toDate();

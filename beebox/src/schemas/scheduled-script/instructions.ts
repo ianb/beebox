@@ -17,7 +17,9 @@ Scheduled scripts define a command to run, or a notification to send, on a sched
 ## Schedule Types (mutually exclusive)
 - **cron**: Standard cron expression (e.g., \`0 6 * * *\` for 6am daily)
 - **at**: ISO datetime for a one-shot future execution
-- **rrule**: iCalendar RRULE for complex recurrence patterns. Always give it a start in UTC: \`FREQ=WEEKLY;BYDAY=MO;DTSTART=20261102T140000Z\` is Mondays at 14:00 UTC. An rrule is evaluated in UTC (cron uses the server's clock), so convert the boxholder's time from the box timezone (\`timezone\` in \`_config/box.json\`). Without a \`DTSTART\`, \`bbx validate\` warns, and the rule runs at midnight UTC on matching days
+- **rrule**: iCalendar RRULE for complex recurrence patterns. Always give it a start: \`FREQ=WEEKLY;BYDAY=MO;DTSTART=20261102T090000\` with a \`timezone\` is Mondays at 9:00 there
+
+**timezone**: the IANA zone the times above are in (\`America/Chicago\`). Set it whenever the person means a clock time: use \`timezone\` in \`_config/box.json\`, or the zone they name. The run then stays at that clock time when the clocks change. Without it, \`cron\` uses the server's clock (often UTC) and \`rrule\` is UTC (write its start with a \`Z\`). With it, \`at\` and \`until\` without an offset are local too. A cron time between 1:00 and 3:00 can be skipped, or come twice, on the day the clocks change; pick another hour for a daily job.
 
 ## Frontmatter Fields
 - **not-before**: Minimum time since last run. Prevents running more often than this interval even if the schedule says otherwise. Use duration strings: \`5m\`, \`1h\`, \`4h\`, \`1d\`.
@@ -27,6 +29,7 @@ Scheduled scripts define a command to run, or a notification to send, on a sched
 - **enabled**: Set to \`false\` to disable without deleting. This is per-box state, not part of the shipped definition — a disabled schedule still receives upstream definition updates (new cron/runs/description) while staying disabled.
 - **budget**: Max cumulative runtime within a window. Format: \`"LIMIT/WINDOW"\` (e.g., \`"10m/5h"\` = max 10 minutes of runtime in any 5-hour window). Scripts exceeding their budget are skipped until the window clears.
 - **lock-group**: Named concurrency group. Scripts sharing a lock-group won't run concurrently — if one is already running, others in the same group are skipped.
+- **during-chat**: A schedule waits while a chat is replying or has a background task; between replies it runs. (An on-wakeup run does not wait.) \`true\` lets a \`runs:\` command run during a reply too. Set it only when the command writes files that no chat edits, and commits them by name (\`bbx source run\` writes its own store; its recipe must not write elsewhere). If a chat has an uncommitted edit in the same file, the command can replace it, and nothing can bring it back. Not for a procedure.
 - **timeout**: Max runtime for a single run, as a duration string (e.g. \`25m\`). Counts only awake time (machine sleep doesn't eat the budget). Default: \`10m\`. The run is killed when it exceeds this.
 - **runs**: The command to execute. Runs with cwd set to box root. A card has exactly one of \`runs\` and \`notify\`.
 - **notify**: Send the boxholder a notification instead of running a command: \`{title, body?, loudness?, target?, context?}\`. No agent and no shell run; the tick sends it. \`loudness\` is \`dot\`, \`quiet\`, or \`loud\` (default \`loud\` with \`requested-by: boxholder\`, else \`quiet\`). \`target\` is where a tap lands (default \`chat:new\`); a nudge to go do something in a place targets that place, which must have its landmark card: \`chat:new:<place directory>\` starts a new chat there, \`place:<place directory>\` opens its latest chat. \`context\` is a card path added to the body as a last line \`Context: <path>\`.
@@ -74,6 +77,7 @@ No agent: the judge gates a fixed notification.
 \`\`\`yaml
 # _config/schedules/watch-contractor-quote.scheduled-script.card
 cron: "0 */2 * * *"
+timezone: America/Chicago
 once: true
 until: 2026-10-31
 requested-by: boxholder

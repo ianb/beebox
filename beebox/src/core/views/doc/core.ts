@@ -73,6 +73,7 @@ const metadataAndPropsSection = `## Metadata Exports
 | \`modes\` | string[] | Yes | Where the view can appear: \`"page"\`, \`"chat"\`, \`"strip"\`, or a combination |
 | \`layout\` | string | No | \`"inset"\` (default) or \`"full-bleed"\` — see Styling |
 | \`rendersCardTypes\` | string[] | Yes | Card types this view renders — see below |
+| \`trial\` | boolean | No | \`true\` while you try a view out: it is never the default |
 
 ### Rendering a card type
 
@@ -96,9 +97,13 @@ export default function Sandbox({ cards, params }) {
 }
 \`\`\`
 
-The built-in renderers (Card, Source) stay available through the
-renderer toggle. One view per type: if several views claim the same card
-type, the first by slug order wins. Without \`rendersCardTypes\`, custom
+**More than one view.** When several views render a type, the first by file
+name is the default, and the card's view chooser lists the rest beside the
+built-ins (Card, Source). \`?view=<file name>\` on a card link opens one of
+them: \`[compact](/_content/Board.board.card?view=board-compact)\`. To try a new
+view without changing what the person sees, export \`trial = true\` and give
+them that link. To adopt it, remove \`trial\` and take the type out of the old
+view's \`rendersCardTypes\`. Without \`rendersCardTypes\`, custom
 types fall back to the generic built-ins.
 
 A view that lists \`"strip"\` in its exported \`modes\` is also drawn for its
@@ -121,6 +126,7 @@ The default export receives a \`ViewProps\` object:
 | \`appendFile\` | (path, {content, expect?}) => Promise<ViewFile> | Append (creates when missing); same semantics |
 | \`commitFile\` | (path, message) => Promise<{committed, hash?}> | Commit the file + its attachments, nothing else |
 | \`adapterFetch\` | (adapter, {path, ...init}) => Promise<Response> | Call an external API with the box's key injected server-side |
+| \`runTrick\` | (trick, input?) => Promise<unknown> | Run a box trick from a button and get the JSON it printed; see "Running a script from a button" |
 | \`navigate\` | (path: string) => void | Navigate within the box (e.g., \`navigate("chat")\`) |
 | \`boxSlug\` | string | The current box slug |
 | \`params\` | Record<string, string> | Query parameters from the URL (e.g., \`params.path\`) |

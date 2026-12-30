@@ -29,11 +29,13 @@ void test("stripCardPath returns the path only for a card path", async (t) => {
 
 // An earlier-slug page-only view never shadows a later-slug strip view.
 void test("stripViewFor picks the first strip view by slug, skipping page-only views", async (t) => {
-  const pageOnly = { slug: "a-page", modes: ["page"], rendersCardTypes: ["gauge"] };
-  const later = { slug: "z-strip", modes: ["page", "strip"], rendersCardTypes: ["gauge"] };
-  const earlier = { slug: "m-strip", modes: ["strip"], rendersCardTypes: ["gauge"] };
+  const pageOnly = { slug: "a-page", modes: ["page"], rendersCardTypes: ["gauge"], trial: false };
+  const later = { slug: "z-strip", modes: ["page", "strip"], rendersCardTypes: ["gauge"], trial: false };
+  const earlier = { slug: "m-strip", modes: ["strip"], rendersCardTypes: ["gauge"], trial: false };
   t.check(stripViewFor([later, pageOnly], "gauge"), later);
   t.check(stripViewFor([later, pageOnly, earlier], "gauge"), earlier);
   t.check(stripViewFor([pageOnly], "gauge"), null);
   t.check(stripViewFor([later], "other"), null);
+  // A trial view never takes over the strip.
+  t.check(stripViewFor([{ ...earlier, trial: true }, later], "gauge"), later);
 });

@@ -425,3 +425,16 @@ test("a percent-encoded viewState link resolves to the view's state", (t) => {
   t.check(resolveContentTarget(undefined, href), { path: "_content/Periodic_Table.chem.card", viewer: null, params: {}, viewState: { select: "Na" } });
   t.end();
 });
+
+// ## `?full=1` asks for the whole window
+//
+// It survives a round trip, because a bookmark is serialized and parsed again
+// before the workspace opens it. Any other value is a view's own parameter.
+void test("?full=1 asks for the whole window", async (t) => {
+  const board = { path: "_content/Pantry.board.card", viewer: null, viewState: null };
+  const full = { ...board, params: { tab: "low" }, full: true as const };
+  t.check(parseViewUrl("/_content/Pantry.board.card?full=1&tab=low"), full);
+  t.check(parseViewUrl(serializeViewUrl(full)), full);
+  t.check(resolveContentTarget("_content/Home.doc.card", "Pantry.board.card?full=1&tab=low#low"), { ...full, fragment: "low" });
+  t.check(parseViewUrl("_content/Pantry.board.card?full=moon"), { ...board, params: { full: "moon" } });
+});

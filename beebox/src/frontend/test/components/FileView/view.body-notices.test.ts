@@ -20,7 +20,7 @@ function Body() {
 
 function render({ path, stale, sectionMissed }: { path: string; stale: boolean; sectionMissed: boolean }) {
   const failure = stale ? { headline: "Card not found: x.doc.card", detail: "" } : null;
-  return h("div", null, withBodyNotices({ inTrash: isInTrash(path), stale: failure, onRefresh: () => {}, sectionMissed }, h(Body)));
+  return h("div", null, withBodyNotices({ inTrash: isInTrash(path), stale: failure, onRefresh: () => {}, sectionMissed, missingView: null }, h(Body)));
 }
 
 void test("the body keeps its node while the markers come and go", async (t) => {

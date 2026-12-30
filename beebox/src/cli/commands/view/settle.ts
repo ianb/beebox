@@ -27,6 +27,14 @@ const TICK_MS = 10;
  */
 const QUIET_MS = 250;
 
+/** What a view sees when it calls `runTrick` in the check: there is no press. */
+class RunTrickInCheckError extends Error {
+  constructor() {
+    super("runTrick() runs only from a press; 'bbx view check' runs no trick");
+    this.name = "RunTrickInCheckError";
+  }
+}
+
 class AdapterFetchInCheckError extends Error {
   constructor() {
     super("adapterFetch() is not called by 'bbx view check'; the view sees this rejection instead");
@@ -113,7 +121,7 @@ class CheckBoundary extends Component<{ children: ReactNode; onError: (e: Error)
 /**
  * Render `View` with `props` until it settles. The async helpers are answered
  * here: `readFile` from the box; writes are not performed and resolve as if
- * they were; `commitFile` commits nothing; `adapterFetch` rejects. A render
+ * they were; `commitFile` commits nothing; `adapterFetch` and `runTrick` reject. A render
  * with no error also returns its settled DOM, for `bbx view check` advice.
  */
 export async function settledRender(opts: {
@@ -144,6 +152,7 @@ export async function settledRender(opts: {
     appendFile: (filePath, { content }) => notPerformed(filePath, content),
     commitFile: () => Promise.resolve({ committed: false }),
     adapterFetch: () => Promise.reject(new AdapterFetchInCheckError()),
+    runTrick: () => Promise.reject(new RunTrickInCheckError()),
   };
 
   // A holder, not a `let`: the boundary sets it from a callback.

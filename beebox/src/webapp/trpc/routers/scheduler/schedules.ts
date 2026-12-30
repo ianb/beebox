@@ -81,14 +81,15 @@ function describeSchedule(parsed: ReturnType<typeof parseScheduledScript>): {
   schedule: string;
   scheduleType: ScheduleEntry["scheduleType"];
 } {
+  const zone = parsed.timezone === undefined ? "" : ` ${parsed.timezone}`;
   if (parsed.cron) {
-    return { schedule: `cron ${parsed.cron}`, scheduleType: "cron" };
+    return { schedule: `cron ${parsed.cron}${zone}`, scheduleType: "cron" };
   }
   if (parsed.at) {
     return { schedule: `at ${parsed.at}`, scheduleType: "at" };
   }
   if (parsed.rrule) {
-    return { schedule: `rrule ${parsed.rrule.substring(0, 60)}`, scheduleType: "rrule" };
+    return { schedule: `rrule ${parsed.rrule.substring(0, 60)}${zone}`, scheduleType: "rrule" };
   }
   return { schedule: "on-wakeup only", scheduleType: "wakeup-only" };
 }

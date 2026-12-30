@@ -31,3 +31,8 @@ to Chicago time, so tell the boxholder before it ships. The guidance and the
 DTSTART warning (`core/card-lint/core/rrule-dtstart.ts`) change with it.
 
 Re-reviewed 2026-10-30: still true; cron is parsed without `tz` in due.ts:146 and in `beebox/src/core/schedule/health.ts:280` (the issue's bare `health.ts` now lives there).
+
+2026-12-29 (app-cards): a schedule can now name its zone with `timezone:`, and
+the guidance and the `DTSTART` warning ask for it. Still open: a card without
+`timezone` keeps the server's clock (cron) or UTC (rrule), also on a box that
+has a timezone, so existing schedules did not move.

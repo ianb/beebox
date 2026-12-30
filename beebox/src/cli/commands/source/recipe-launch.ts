@@ -14,9 +14,9 @@ import { makeLauncher } from "../../../core/sources/launch.js";
 import { trickEntryPoint } from "../../../core/sources/trick-path.js";
 import type { LaunchRecipe, RecipeRequest, RecipeRun } from "../../../core/sources/recipe.js";
 import { errnoCode } from "../../../shared/error-guards.js";
-import { runTrick } from "../../lib/trick-launch.js";
+import { runTrick, TrickStartError } from "../../lib/trick-launch.js";
 
-type RecipeProblem = { kind: "unknown" } | { kind: "exited"; code: number } | { kind: "no-result" };
+type RecipeProblem = { kind: "unknown" } | { kind: "exited"; code: number } | { kind: "not-started"; message: string } | { kind: "no-result" };
 
 function problemText(recipe: string, problem: RecipeProblem): string {
   switch (problem.kind) {
@@ -24,6 +24,8 @@ function problemText(recipe: string, problem: RecipeProblem): string {
       return `no recipe named "${recipe}": not a built-in, and src/tricks/scripts/${recipe}/index.ts does not exist`;
     case "exited":
       return `recipe "${recipe}" exited with status ${problem.code}; its output is above`;
+    case "not-started":
+      return problem.message;
     case "no-result":
       return `recipe "${recipe}" wrote no result; a source recipe calls defineSource from "beebox/sources"`;
   }
@@ -60,6 +62,9 @@ export async function launchTrick(request: RecipeRequest, fixtureDir?: string): 
       entryPoint: found.entryPoint,
       args: [],
       extraEnv: { [SOURCE_ENV.input]: inputFile, [SOURCE_ENV.result]: resultFile },
+    }).catch((e: unknown) => {
+      if (e instanceof TrickStartError) throw new RecipeLaunchError(request.recipe, { kind: "not-started", message: e.message });
+      throw e;
     });
     if (code !== 0) throw new RecipeLaunchError(request.recipe, { kind: "exited", code });
     let text: string;

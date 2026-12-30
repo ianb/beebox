@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useRef, useMemo, useCallback, use
 import { useLocation, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { getApiBase } from "../../../../api";
 import { href, toSearch } from "../../../../lib/routing";
-import { parseViewUrl, serializeViewUrl, type ViewTarget, type NavigateHint } from "../../../../lib/view-url";
+import { parseViewUrl, serializeViewUrl, withoutFull, type ViewTarget, type NavigateHint } from "../../../../lib/view-url";
 import { useMobileChatViewport } from "../../everywhere/use-mobile-card-navigation";
 import { projectWorkspace, workspaceTabPaths } from "../state-model.js";
 import { reduceWorkspace } from "../state-reducer.js";
@@ -109,7 +109,7 @@ function usePlaceArrival(input: { store: WorkspaceBrowserStore; viewport: "mobil
   const query = trpc.landmarks.forDir.useQuery({ dir: contextDir ?? "" }, { enabled: placeEnabled });
   const questions = trpc.status.questions.useQuery(undefined, { enabled: questionsEnabled });
   const done = (q: { isSuccess: boolean; isError: boolean }, enabled: boolean) => !enabled || q.isSuccess || q.isError;
-  return { candidate, settled: done(query, placeEnabled) && done(questions, questionsEnabled),
+  return { candidate, fromNotification, settled: done(query, placeEnabled) && done(questions, questionsEnabled),
     target: query.data?.landmark?.arrival ?? null, failure: query.isError ? query.error : null,
     question: questionsEnabled && questions.data !== undefined ? pickArrivalQuestion(questions.data.items) : null,
     questionsFailure: questions.isError ? questions.error : null };
@@ -121,14 +121,14 @@ function usePlaceArrival(input: { store: WorkspaceBrowserStore; viewport: "mobil
  * composer.
  */
 function arriveAtPlace(input: { store: WorkspaceBrowserStore; viewport: "mobile" | "desktop"; contextDir: string | undefined;
-  arrival: Pick<ReturnType<typeof usePlaceArrival>, "target" | "failure" | "question" | "questionsFailure"> }) {
+  arrival: Pick<ReturnType<typeof usePlaceArrival>, "target" | "failure" | "question" | "questionsFailure" | "fromNotification"> }) {
   const { store, viewport, arrival } = input;
   const arrive = store.takeArrival();
   if (arrive && arrival.failure !== null) console.warn(`[workspace] arrival: place query failed for "${input.contextDir ?? ""}"`, arrival.failure);
   if (arrive && arrival.questionsFailure !== null) console.warn("[workspace] arrival: questions query failed", arrival.questionsFailure);
-  const paths = arrivalPlan({ arrive, viewport, tabCount: Object.keys(store.get().tabs).length, target: arrival.target, question: arrival.question });
-  for (const path of paths) {
-    store.dispatch({ type: "openCard", target: { path, viewer: null, params: {}, viewState: null }, label: path, at: Date.now(), viewport });
+  const targets = arrivalPlan({ arrive, viewport, tabCount: Object.keys(store.get().tabs).length, target: arrival.target, question: arrival.question, fromNotification: arrival.fromNotification });
+  for (const target of targets) {
+    store.dispatch({ type: "openCard", target, label: target.path, at: Date.now(), viewport });
   }
 }
 
@@ -224,12 +224,12 @@ function useWorkspaceController({ target: conversationTarget, unresolved, unstar
     }
     if (decision.kind === "keep-current") {
       arriveAtPlace({ store, viewport, contextDir, arrival: { target: arrival.target, failure: arrival.failure,
-        question: arrival.question, questionsFailure: arrival.questionsFailure } });
+        question: arrival.question, questionsFailure: arrival.questionsFailure, fromNotification: arrival.fromNotification } });
       revealStoredConversation({ store, incoming, viewport, openIncoming: false, enabled: revealConversation });
     }
     projectHistory(true, revealConversation ? { retainedTarget: incoming ?? undefined } : undefined);
   }, [routeReady, identity, routeBound, location, _splat, scope, store, viewport, projectHistory, pendingAdoption,
-    arrival.candidate, arrival.settled, arrival.target, arrival.failure, arrival.question, arrival.questionsFailure, contextDir]);
+    arrival.candidate, arrival.settled, arrival.target, arrival.failure, arrival.question, arrival.questionsFailure, arrival.fromNotification, contextDir]);
 
   // A width change re-derives the layout and writes no history: the entry's
   // recorded viewport is reconciled when it is restored (restoreHistorySnapshot).
@@ -267,7 +267,7 @@ function useWorkspaceController({ target: conversationTarget, unresolved, unstar
     dispatch({ type: "restoreCards", pane, viewport });
   }
   function updateTarget(incoming: ViewTarget, method?: "push" | "replace") {
-    const target = normalizeBrowseTarget(incoming);
+    const target = withoutFull(normalizeBrowseTarget(incoming));
     const current = store.get();
     const existing = current.tabs[target.path];
     if (!existing) return;

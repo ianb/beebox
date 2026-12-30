@@ -7,7 +7,7 @@
  * the `name` is the manifest key and reordering would change which
  * migrations a box thinks it has applied.
  *
- * Every box had applied every entry below as of 2026-12-23, so each one now
+ * Every box had applied every `RETIRED` entry as of 2026-12-23, so each one now
  * runs the shared tombstone `src/scripts/migrate/retired.ts` (a box that never
  * applied the entry gets exit 1); the migrators that did the work are in git
  * history. A retired entry keeps its name and position.
@@ -143,6 +143,7 @@ export const MIGRATIONS: ReadonlyArray<Migration> = [
   { name: "annex-config-2026-11", script: RETIRED },
   { name: "dapple-rename-2026-12", script: RETIRED },
   { name: "retire-browser-task-2026-12", script: RETIRED },
+  { name: "view-markdown-trust-2026-12", procedure: "view-markdown-trust-2026-12" },
 ];
 
 export const MANIFEST_PATH = "_config/migrations.jsonl";

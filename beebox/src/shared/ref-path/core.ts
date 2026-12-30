@@ -246,3 +246,13 @@ function dirOf(filePath: string): string {
   const i = filePath.lastIndexOf("/");
   return i === -1 ? "" : filePath.slice(0, i);
 }
+
+/** A ref's `#fragment` as the id it names: percent-decoded once. */
+export function decodeFragment(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch (_e) {
+    // A malformed escape (`#100%`) is not an escape at all: keep the text.
+    return raw;
+  }
+}

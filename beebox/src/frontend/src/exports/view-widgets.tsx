@@ -24,7 +24,7 @@ import { BoxSlugProvider } from "../lib/box-slug";
 import { LightboxProvider } from "../components/LightboxProvider";
 import { CardLink } from "../components/view-widgets/CardLink";
 import { CardRef } from "../components/view-widgets/CardRef";
-import { ViewMarkdown } from "../components/view-widgets/ViewMarkdown";
+import { ViewMarkdown } from "../components/view-widgets/ViewMarkdown/view";
 import { Text } from "../components/ui/Text";
 
 export { CardLink, CardRef, ViewMarkdown as Markdown };

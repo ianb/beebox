@@ -43,6 +43,8 @@ export interface StripViewCandidate {
   slug: string;
   modes: readonly string[];
   rendersCardTypes: readonly string[];
+  /** A trial view (`page-views.ts`) never draws the strip, which has no way to choose one. */
+  trial: boolean;
 }
 
 /**
@@ -51,6 +53,6 @@ export interface StripViewCandidate {
  * none does. A page-only view for the same type never shadows a strip view.
  */
 export function stripViewFor<T extends StripViewCandidate>(views: readonly T[], type: string): T | null {
-  const eligible = views.filter((view) => view.rendersCardTypes.includes(type) && view.modes.includes("strip"));
+  const eligible = views.filter((view) => view.rendersCardTypes.includes(type) && view.modes.includes("strip") && !view.trial);
   return eligible.toSorted((a, b) => a.slug.localeCompare(b.slug)).at(0) ?? null;
 }

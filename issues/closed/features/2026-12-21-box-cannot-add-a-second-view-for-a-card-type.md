@@ -1,12 +1,15 @@
 ---
 title: "A box cannot add a second view for a card type"
-workstream: unattached
+workstream: app-cards
 area: beebox
 needs: [design]
 filed-by: agent
 discovered-by: agent
 discovered-in: main — promoted from a box agent's system feedback, 2026-12-21
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-29):** e4d7023b0: a card offers every view that claims its type as a tab, and ?view= names one by file; a box view sits beside a plugin's own display, so no wrapper is needed.
 
 A box agent wanted a second presentation of a plugin's card type: the plugin's
 own view and a new table view, with a way to switch between them. It reported

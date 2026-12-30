@@ -7,6 +7,7 @@ import { builtinRecipe } from "../../../core/sources/recipes.js";
 import { everyToCron, isSourceName, setSourceStatus, sharedSchedules, writeNewSource, type NewSource } from "../../../core/sources/lifecycle.js";
 import { stageAndCommitPaths } from "../../../lib/git/core/operations.js";
 import { errnoCode, errorMessage } from "../../../shared/error-guards.js";
+import { isValidTimeZone } from "../../../shared/zoned-time.js";
 import { isRecord } from "../../../shared/is-record.js";
 import { SourceSchema, type SourceFields } from "../../../schemas/source/schema.js";
 import { trickEntryPoint } from "../../../core/sources/trick-path.js";
@@ -19,6 +20,7 @@ export interface SourceCreateOptions {
   paramsJson?: string | undefined;
   every?: string | undefined;
   cron?: string | undefined;
+  timezone?: string | undefined;
   until?: string | undefined;
   retainAge?: string | undefined;
   retainCount?: string | undefined;
@@ -60,10 +62,12 @@ function paramsOf(options: SourceCreateOptions): Record<string, unknown> | strin
 function scheduleOf(name: string, options: SourceCreateOptions): NewSource["schedule"] | string | null {
   const given = [options.every, options.cron, options.onDemand === true ? "on-demand" : undefined].filter((v) => v !== undefined);
   if (given.length !== 1) return "give exactly one of --every <duration>, --cron <expression> and --on-demand";
-  if (options.onDemand === true) return null;
+  const { timezone } = options;
+  if (options.onDemand === true) return timezone === undefined ? null : "--timezone goes with --cron or --every; an on-demand source has no schedule";
+  if (timezone !== undefined && !isValidTimeZone(timezone)) return `--timezone ${timezone} is not an IANA time zone (America/Chicago)`;
   const cron = options.cron ?? everyToCron(options.every ?? "", name);
   if (cron === null) return `--every ${options.every ?? ""} is not a cadence cron can express; use a divisor of an hour or a day (15m, 1h, 6h, 1d) or --cron`;
-  return { cron, ...(options.until === undefined ? {} : { until: options.until }) };
+  return { cron, ...(timezone === undefined ? {} : { timezone }), ...(options.until === undefined ? {} : { until: options.until }) };
 }
 
 const RETAIN_USAGE = "say how long a record is kept after it leaves the site: --retain-age <duration> (90d), --retain-count <n>, both (whichever keeps fewer), or --retain-all";
@@ -131,7 +135,7 @@ export async function runSourceCreate(boxRoot: string, { name, options }: { name
     return 1;
   }
   console.log(`Created ${paths.join(" and ")}.`);
-  console.log(source.schedule === undefined ? `Run it with: bbx source run ${name}` : `Schedule: ${source.schedule.cron}. The first run is a baseline: it stores what is there and announces nothing.`);
+  console.log(source.schedule === undefined ? `Run it with: bbx source run ${name}` : `Schedule: ${source.schedule.cron}${source.schedule.timezone === undefined ? "" : ` ${source.schedule.timezone}`}. The first run is a baseline: it stores what is there and announces nothing.`);
   console.log(`It is marked building: it runs and stores records, its failures alert no one, and its watches send nothing. When it works, run: bbx source start ${name}`);
   try {
     await stageAndCommitPaths(boxRoot, { paths, message: `Source: ${name}`, trailers: { "Created-By": "bbx source create" } });

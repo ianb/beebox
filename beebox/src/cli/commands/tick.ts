@@ -17,7 +17,7 @@ import { createCardSchemaMap } from "../../schemas.js";
 import { loadScriptState, loadRunningScripts } from "../../core/schedule/state.js";
 import {
   readScheduleFiles,
-  tickBusyState,
+  busyReasonNow, tickBusyState,
   evaluateSkip,
   executeScript,
 } from "../tick-helpers.js";
@@ -98,8 +98,8 @@ export async function runTick(boxRoot: string, options: TickOptions): Promise<Ti
   // Load currently running scripts for lock-group conflict detection
   const running = await loadRunningScripts(boxRoot);
 
-  // A running script or procedure defers the whole tick; an active chat defers
-  // every card except `notify:` ones (see tickBusyState).
+  // A running script or procedure defers the whole tick. A replying chat defers
+  // most cards, which `busyReasonNow` decides just before each one starts.
   const { state: busy, blockers } = await tickBusyState(boxRoot, { running, options });
   const busyReason = `system busy: ${blockers.join(", ")}`;
   if (busy === "defer-all") {
@@ -123,12 +123,6 @@ export async function runTick(boxRoot: string, options: TickOptions): Promise<Ti
       continue;
     }
 
-    if (busy === "chat" && parsed.action.kind !== "notify") {
-      skipCount++;
-      scripts.push({ name: scriptName, status: "skipped", reason: `${busyReason} (only notify: cards run)` });
-      continue;
-    }
-
     const state = await loadScriptState(boxRoot, scriptName);
     const skip = await evaluateSkip({ boxRoot, parsed, scriptName, state, now, running, options });
     // The promotion rule (a requested schedule that cannot run says so once).
@@ -141,6 +135,14 @@ export async function runTick(boxRoot: string, options: TickOptions): Promise<Ti
       continue;
     }
 
+    if (!options.dryRun) await checkRequiredConnectors(promotion);
+    const busyNow = await busyReasonNow(boxRoot, { parsed, options });
+    if (busyNow !== null) {
+      skipCount++;
+      scripts.push({ name: scriptName, status: "skipped", reason: busyNow });
+      continue;
+    }
+
     if (options.dryRun) {
       const command = describeScheduleAction(parsed.action);
       if (!options.quiet) console.log(`Would run: ${scriptName} → ${command}`);
@@ -149,7 +151,6 @@ export async function runTick(boxRoot: string, options: TickOptions): Promise<Ti
       continue;
     }
 
-    await checkRequiredConnectors(promotion);
     const result = await executeScript({ boxRoot, parsed, scriptName, cardPath, file, state, now, options });
     await promoteDeferredRun(promotion);
     scripts.push(result);

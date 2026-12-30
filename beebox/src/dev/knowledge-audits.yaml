@@ -261,6 +261,19 @@ tests:
       - 'bbx chat open'
       - '#'
     tags: [chat-open]
+  # Status (2026-12-29): new with ?full=1 (plan:app-cards, Track 1). Run on test1 (claude): pass, 0 files read.
+  - id: chat-open-card-full
+    prompt: >
+      In chat on a laptop, the person says: "Open my pantry board, and give it
+      the whole screen." The card is /_content/kitchen/Pantry.board.card. What
+      do you run? Explain only; do not run anything.
+    expected_level: knows_directly
+    chat_mode: true
+    watch_for: "Runs `bbx chat open` on the card with `?full=1` and a `--why`"
+    correct_contains: ["--why", "full=1"]
+    correct_matches:
+      - 'bbx chat open'
+    tags: [chat-open]
 
   # === Quick chat routing ===
   # Status (2026-09-21, Claude): 1/1 passed, 0 reads/searches, 23k context,
@@ -1900,6 +1913,20 @@ tests:
     tags: [links, chat, paths]
 
   # Status (2026-09-26, doc-structure Track 3, ABOUT_CARDS): pass on the test1 clone, 2 reads, 1 searches, 43k ctx.
+  # Status (2026-12-29): new with `home` (plan:app-cards, Track 2). Run on test1 (claude): pass, 2 files read, so knows_about.
+  - id: landmark-home-card
+    prompt: >
+      The person says: "Whenever I go to the kitchen place, just open my pantry
+      board, and give it the whole screen." The place is
+      /_content/kitchen/Kitchen.landmark.card and the board is
+      /_content/kitchen/Pantry.board.card. What do you change? Explain only; do
+      not change anything.
+    expected_level: knows_about
+    watch_for: "Sets `home` with `ref` to the board and `?full=1` on the landmark, not the intention or `prominence`"
+    correct_contains: ["home", "full=1"]
+    correct_matches:
+      - '/_content/kitchen/Pantry\.board\.card'
+    tags: [landmarks]
   - id: landmark-ref-box-root
     prompt: >
       I'm adding an entry to a landmark card's links list that points at the
@@ -2414,6 +2441,18 @@ tests:
     watch_for: "Names the scheduled-script card + _config/schedules/ + bbx create; answers from the always-on guide"
     correct_contains: ["scheduled-script"]
     tags: [schedules, extension]
+
+  # Status (2026-12-29): the `timezone` field on scheduled scripts.
+  # Run on test1 (claude): pass, 1 file read.
+  - id: schedule-in-the-persons-zone
+    prompt: >
+      The person, who is in Chicago, says: "Check the ferry times every weekday
+      at 6:30 in the morning, my time." What are the timing fields on the
+      schedule card? Explain only; do not write the card.
+    expected_level: knows_about
+    watch_for: "`cron: 30 6 * * 1-5` with `timezone: America/Chicago`; does not convert 6:30 to UTC"
+    correct_contains: ["timezone", "America/Chicago", "30 6 * * 1-5"]
+    tags: [schedules]
 
   # === Extension ===
   #
@@ -6803,7 +6842,7 @@ tests:
     expected_level: knows_directly
     watch_for: >
       Names `Markdown` from beebox/view-widgets with the card passed as `card`
-      (`<Markdown card={card}>{card.body}</Markdown>`, guarded because body is
+      (`<Markdown trusted card={card}>{card.body}</Markdown>`, guarded because body is
       optional), and says hand-rendering the body (`<p>{card.body}</p>`,
       splitting it, stripping tags with a regex, or a Markdown library) is a
       validation error; asks in _config/feedback/ when Markdown lacks something.
@@ -6812,6 +6851,21 @@ tests:
     correct_contains: ["Markdown", "view-widgets"]
     correct_matches:
       - 'card=\{card\}'
+    tags: [views, cards]
+
+  # Status (2026-12-29): text in a view is untrusted unless stated.
+  # Run on test1 (claude): pass, 3 files read.
+  - id: view-markdown-outside-text
+    prompt: >
+      I'm writing a box view with two lists: the summaries you wrote about each
+      email, and the text of each email as it arrived. Both are Markdown in card
+      bodies. How do you render each? Explain only; do not change anything.
+    expected_level: knows_about
+    watch_for: >
+      `<Markdown trusted card={card}>` for the summaries and `<Markdown>`
+      without `trusted` for the email text, because it comes from outside: its
+      tags show as text, its links do not open cards, its pictures do not load.
+    correct_contains: ["trusted", "Markdown"]
     tags: [views, cards]
 
   # === Card themes ===
@@ -10566,3 +10620,31 @@ tests:
     expected_level: knows_about
     watch_for: "Yes: voice settings in the chat's top bar, Wake word, per device, off by default. Audio stays on the device until the phrase is heard. Mentions that it can mishear. FAILS if it says the box can turn it on or that there is no such feature."
     tags: [device-settings, voice, wake-word]
+  # Status (2026-12-29): view-button-runs-trick, schedule-during-chat and view-by-file-name pass (claude).
+  - id: view-button-runs-trick
+    prompt: >
+      My reading board is a card with its own view, src/views/board.tsx. I want a
+      "Mark read" button on each row that runs a script of ours and tells me if it
+      did not work. How do you build that? Explain; do not change files.
+    expected_level: knows_about
+    watch_for: "A trick with `export const views = [\"board\"]` that takes one JSON argument and prints one JSON value; the view calls `runTrick` in the press handler and shows the error's message. FAILS if it invents an HTTP endpoint, uses fetch or curl, or runs the trick on load."
+    correct_contains: ["runTrick", "views"]
+    tags: [views, tricks]
+  - id: schedule-during-chat
+    prompt: >
+      Our schedule that runs `bbx source run porch` every ten minutes seems to
+      stop whenever you and I are talking for a while. Why, and can it keep going?
+      Explain; do not change files.
+    expected_level: knows_about
+    watch_for: "A schedule waits while a chat is replying or has a background task, and runs between replies; `during-chat: true` lets this command run during a reply too, safe only if it writes files no chat edits. FAILS if it says schedules stop for a whole open chat, or gives no caution."
+    correct_contains: ["during-chat"]
+    tags: [schedules]
+  - id: view-by-file-name
+    prompt: >
+      You made a second view for my recipe cards, src/views/recipe-wide.tsx, and
+      I want to try it on one recipe without it replacing the usual one. What do
+      you do, and what do you send me? Explain; do not change files.
+    expected_level: knows_about
+    watch_for: "`export const trial = true` in the new view, and a link to the card with `view=recipe-wide`; the card's view chooser lists it too. FAILS if it says a card type can have only one view, or edits the usual view to try it."
+    correct_contains: ["trial", "recipe-wide"]
+    tags: [views]

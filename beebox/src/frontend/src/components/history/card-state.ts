@@ -120,5 +120,5 @@ export function historyLookupFailureSearch(target: ViewTarget, search: object): 
 export function historyViewRedirectSearch(target: ViewTarget, search: object): Record<string, unknown> {
   const content = withoutShellParams(target);
   const nativeComposer = "nativeComposer" in search ? search.nativeComposer : undefined;
-  return { nativeComposer, view: content.viewer ?? undefined, ...content.params, viewState: viewStateSearchValue(content.viewState) };
+  return { nativeComposer, view: content.viewer ?? undefined, ...content.params, viewState: viewStateSearchValue(content.viewState), ...(content.full === true ? { full: 1 } : {}) };
 }
