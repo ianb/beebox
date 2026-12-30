@@ -43,8 +43,8 @@ runs only deterministic scripts unless `--repair` is explicit, which adds
 bounded agent repair and procedure migrations under a one-run-per-answer bound
 (a failed run writes one `Migration_<name>-N` question and nothing runs again
 until it is answered). The hourly convergence schedule passes `--repair`, so a
-procedure migration that lands is applied on every idle box at its next hourly
-pass without anyone running it by hand; a busy box defers, and a failure or an
+procedure migration that lands is applied on every idle box, by the deploy or at
+the next hourly pass, without anyone running it by hand; a busy box defers, and a failure or an
 unanswered question is reported. A procedure still needs its machine
 validation gate.
 The mark-applied
@@ -154,8 +154,9 @@ releases its gate. Under deployment a missing manifest keeps the box closed for
 the rest of the deployment, including when a previous nested operation had
 already declared it ready; the box reopens when the controller exits. A pending
 procedure migration is different: the box is consistent, so both passes release
-it as ready, the deployment logs the pending procedure, and the next hourly
-`--repair` pass applies it.
+it as ready and logs the pending procedure, and the deploy's last step applies
+it (see *Automatic convergence*). Until then the box serves new code with old
+data, so new code must accept the old shape.
 
 Before an attempt commits its output it confirms it still holds the owner lock.
 A lock lost to a system sleep longer than the lock's stale window, or to a
@@ -169,9 +170,10 @@ The deployment controller holds affected boxes across activation, migration,
 service replacement, and readiness checks. It runs the shared script-only sweep
 with a separate ten-minute command limit. A failing box is reported and stays
 closed only until the controller exits; a successful process restart alone does
-not make its data current. The deploy then runs a bounded repair
-(`--sweep --repair`) at once for each box that still has a pending migration,
-instead of waiting for the next hourly pass. See [deployment operations](../server/deploying.md).
+not make its data current. The deploy then runs `--sweep --repair` at once for each
+box that still has a pending migration (`deploy/server-bin/bbx-update-boxes`),
+so a procedure migration does not wait for the hourly pass. After a good deploy
+it passes `--yield`: a box in use is left to the hourly pass. See [deployment operations](../server/deploying.md).
 
 `schedules/box-convergence/` retries hourly and may invoke bounded agent repair.
 It runs only from the main checkout on `main`. Local targets come from that

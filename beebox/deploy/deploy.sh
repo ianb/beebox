@@ -1338,9 +1338,8 @@ for box in /var/lib/beebox/*/box/; do
     || echo "  $box: some recorded host packages did not install; see the lines above" >&2
 done
 # A box whose convergence failed stays closed for recovery. Repair it now
-# instead of waiting for the hourly box-convergence pass: the same bounded
-# `--sweep --repair` and 25-minute limit that pass uses, run only for boxes that
-# still have a pending migration. It runs after the controller has released the
+# instead of waiting for the hourly box-convergence pass
+# (deploy/server-bin/bbx-update-boxes). It runs after the controller has released the
 # boxes, so the other boxes are already serving; it runs in this script rather
 # than detached so a chained deploy waits for it instead of finding the box
 # held. No `--yield`: the box is closed, and the bounded drain covers work that
@@ -1354,24 +1353,14 @@ if [[ $maintenance_rc -ne 0 ]]; then
     echo "Activation failed before the services restarted (exit $maintenance_rc); skipping the migration repair." >&2
     exit "$maintenance_rc"
   fi
-  for box in /var/lib/beebox/*/box/; do
-    [[ -e "$box/.git" ]] || continue
-    # The box's own user runs its repair, with the units' env.
-    slug=$(basename "$(dirname "$box")")
-    owner="bbx-$slug"
-    envfile=/etc/beebox/box.env
-    status=$(sudo -u "$owner" -H bash -lc 'umask 007; set -a; source "$1"; set +a; cd "$2" && timeout 60 node node_modules/beebox/dist/cli.mjs engine migrate --status --json' bbx-status "$envfile" "$box" 2>/dev/null) || { echo "  $box: engine could not report migration status; skipping its repair check" >&2; continue; }
-    [[ "$status" == *'"pending":[]'* ]] && continue
-    echo "  $box: migration pending after a failed convergence; running bounded repair now..."
-    sudo -u "$owner" -H bash -lc 'umask 007; set -a; source "$1"; set +a; unset BBX_BOX_WORK NODE_COMPILE_CACHE; export NODE_DISABLE_COMPILE_CACHE=1; cd "$2" && timeout --kill-after=5s 1500s node node_modules/beebox/dist/cli.mjs engine migrate --sweep --repair --json' bbx-repair "$envfile" "$box" \
-      || echo "  $box: repair did not converge; the hourly box-convergence pass retries" >&2
-  done
+  "$release/beebox/deploy/server-bin/bbx-update-boxes" </dev/null
 fi
 exit "$maintenance_rc"
 CONTROL
 
 step "Deploy complete."
 record_deploy ok 0
+DEPLOY_STARTED_AT="" # recorded: nothing after this changes the outcome
 # Truthful "what is actually live" marker, written ONLY here — past the upload,
 # the restart, and the health verification. Nothing else in this script is a
 # safe proxy: `.deploy-last-sha` is written right after `pnpm install` (it is a
@@ -1388,6 +1377,20 @@ echo "$SHA" > "$SCRIPT_DIR/.last-deployed-sha"
 # server IP. Both vars are computed above for deploy-info.json.
 notify "✅ beebox deployed" "$BEEBOX_HASH $BEEBOX_SUBJECT"
 echo "Verify externally: curl -H \"Authorization: Bearer \$BBX_DIAG_API_KEY\" https://box.example.com/healthz"
+
+# --- Finish migrations that need an agent --------------------------------------
+# The new engine is live, so a box whose migration is still pending runs new code
+# on data that is not ready for it: do not leave that to the hourly pass. It
+# comes after the success record because it can take minutes for each box, and
+# this machine can sleep meanwhile; the hourly pass picks up what is left. It
+# comes before the lock is released so a chained deploy does not find a box held.
+if [[ "$SKIP_RESTART" != true ]]; then
+  step "Finishing pending box migrations..."
+  # shellcheck disable=SC2029 # INSTALL_DIR expands locally, by design
+  ssh -n -o ServerAliveInterval=30 -o ServerAliveCountMax=4 "$SSH_TARGET" "$INSTALL_DIR/beebox/deploy/server-bin/bbx-update-boxes --yield" \
+    || echo "  WARNING: lost the server while finishing box migrations; the hourly box-convergence pass retries" >&2
+  step "Pending box migrations checked."
+fi
 
 # --- Chain to a newer request (latest-wins, second half) ----------------------
 # If a deploy was requested while this one ran, its invocation exited early

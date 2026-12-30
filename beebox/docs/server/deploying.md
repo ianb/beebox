@@ -38,7 +38,14 @@ for it. The repair runs only when the activation reached its restart and both
 services are up. A failure after the switch rolls back to the previous release
 when that is safe (see *Releases*); any other failure while the services are
 stopped starts them again on the live release. Either way the deploy skips the
-repair and fails at once. The hourly schedule retries anything the repair leaves. See
+repair and fails at once.
+
+A good deploy runs the same step last, with `--yield`, for a migration that needs
+an agent (`deploy/server-bin/bbx-update-boxes`). The deploy is already recorded as
+done, so an interrupted step does not mark it failed. Boxes go one at a time, up
+to 25 minutes each; a box is closed to new work only during its own turn, and a box
+in use is skipped. The deploy lock is held until the step ends, so a chained
+deploy waits. The hourly schedule retries anything either step leaves. See
 [migrations](../cards/migrations.md) for recovery, questions, and timeout limits.
 
 The shared drain accounts for gate-aware writers. The first rollout from older
