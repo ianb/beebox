@@ -1,6 +1,6 @@
 ---
 title: "A card that works as an app, with the chat attached: what the box needs for it"
-workstream: unattached
+workstream: app-cards
 area: beebox
 needs: [design]
 labels: [views, navigation, schedules]
