@@ -101,3 +101,23 @@ void test("a reload keeps the child; a child of a missing card is a tab", async 
   const { shelf: _shelf, ...tabs } = state.tabs;
   t.check(view(normalizeWorkspaceState({ ...state, tabs })), { strip: ["fern"], front: "fern" });
 });
+
+void test("a background open of a child waiting on another tab makes it a tab", async (t) => {
+  const away = open(browsing(), { path: "calendar" });
+  t.check(view(open(away, { path: "fern", from: "calendar", background: true })), { strip: ["shelf", "fern", "calendar"], front: "calendar" });
+});
+
+void test("closing a tab shows its neighbor in the strip, not a child", async (t) => {
+  const tabs = open(open(shelf(), { path: "calendar" }), { path: "shelf" });
+  const source = open(open(tabs, { path: "fern", from: "shelf" }), { path: "source", from: "fern" });
+  t.check(view(source).strip, ["shelf", "calendar", "source"]);
+  t.check(view(act(source, { type: "closeTab", path: "source", viewport: "desktop" })).front, "calendar");
+});
+
+void test("a child restored on a phone stays in front when the window widens, and closing it there shows its card", async (t) => {
+  const minimized = act(browsing(), { type: "showChat", pane: "left", viewport: "desktop" });
+  const phone = act(act(minimized, { type: "setViewport", viewport: "mobile" }), { type: "restoreCards", viewport: "mobile" });
+  t.check(view(act(phone, { type: "setViewport", viewport: "desktop" })).front, "fern");
+  const closed = act(browsing(), { type: "closeTab", path: "fern", viewport: "desktop" });
+  t.check(viewOn("mobile", act(closed, { type: "setViewport", viewport: "mobile" })).front, "shelf");
+});

@@ -56,8 +56,8 @@ export function useChildEscape({ desk, active, child }: { desk: RefObject<HTMLEl
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.repeat || event.defaultPrevented || isComposing(event) || escapeLayerOpen()) return;
       if (!(event.target instanceof Element) || desk.current?.contains(event.target) !== true || inTextField(event.target)) return;
-      event.preventDefault();
-      latest.current?.onClose();
+      // Dictation and point selection take the key too, in listeners that may run after this one.
+      setTimeout(() => { if (!event.defaultPrevented) latest.current?.onClose(); }, 0);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);

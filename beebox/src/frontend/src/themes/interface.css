@@ -153,6 +153,10 @@
 @media (max-width: 767px) {
   .bbx-child-sheet { margin: 56px 0 0; }
 }
+@media print {
+  .bbx-child-sheet { margin: 0; border: 0; border-radius: 0; }
+  .bbx-child-bar, .bbx-child-shade { display: none; }
+}
 .bbx-companion-desk[data-active-card] .bbx-child-sheet .bbx-interface-card-desk[data-card-content="card"] {
   padding: 0;
 }

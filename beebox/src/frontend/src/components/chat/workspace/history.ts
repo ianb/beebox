@@ -7,6 +7,11 @@ import { reduceWorkspace } from "./state-reducer.js";
 import type { Viewport, WorkspaceAction, WorkspaceState } from "./state-types.js";
 import { parseWorkspaceState } from "./storage.js";
 
+export interface ChildReturn {
+  path: string;
+  index: number;
+}
+
 export interface WorkspaceHistoryEntry {
   scope: string;
   identity: string;
@@ -14,8 +19,8 @@ export interface WorkspaceHistoryEntry {
   revision: number;
   returnRevision?: number;
   returnIndex?: number;
-  /** The entry before this one, when closing the child this entry opened may go back to it (`WorkspaceProvider/child-actions.ts`). */
-  childReturnIndex?: number;
+  /** The child this entry opened, and the entry before it, when closing that child may go back to it (`WorkspaceProvider/child-actions.ts`). */
+  childReturn?: ChildReturn;
   viewport?: "desktop" | "mobile";
 }
 

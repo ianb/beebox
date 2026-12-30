@@ -5,7 +5,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { childClosesWithBack, childReturnIndex } from "../../../../../src/components/chat/workspace/WorkspaceProvider/child-actions.js";
+import { childClosesWithBack, childReturn, openAction, openHistory } from "../../../../../src/components/chat/workspace/WorkspaceProvider/child-actions.js";
 import { createEmptyWorkspaceState } from "../../../../../src/components/chat/workspace/state-model.js";
 import { reduceWorkspace } from "../../../../../src/components/chat/workspace/state-reducer.js";
 import { serializeWorkspaceState } from "../../../../../src/components/chat/workspace/storage.js";
@@ -20,22 +20,32 @@ const child = open(shelf, { path: "fern", from: "shelf" });
 const opening = { before: shelf, after: child, path: "fern", viewport: "desktop" as const, entry: entryFor(shelf), index: 4 };
 
 void test("the entry before the child is remembered, and close goes back to it", async (t) => {
-  t.check(childReturnIndex(opening), 4);
-  const entry = { ...entryFor(child), childReturnIndex: 4 };
-  t.check(childClosesWithBack({ entry, index: 5, viewport: "desktop" }), true);
+  t.check(childReturn(opening), { path: "fern", index: 4 });
+  const entry = { ...entryFor(child), childReturn: { path: "fern", index: 4 } };
+  t.check(childClosesWithBack({ path: "fern", entry, index: 5, viewport: "desktop" }), true);
+  // The child in the other pane
+  t.check(childClosesWithBack({ path: "moss", entry, index: 5, viewport: "desktop" }), false);
   // Another entry came between
-  t.check(childClosesWithBack({ entry, index: 6, viewport: "desktop" }), false);
+  t.check(childClosesWithBack({ path: "fern", entry, index: 6, viewport: "desktop" }), false);
   // The width changed
-  t.check(childClosesWithBack({ entry, index: 5, viewport: "mobile" }), false);
+  t.check(childClosesWithBack({ path: "fern", entry, index: 5, viewport: "mobile" }), false);
   // The entry was rewritten
-  t.check(childClosesWithBack({ entry: entryFor(child), index: 5, viewport: "desktop" }), false);
+  t.check(childClosesWithBack({ path: "fern", entry: entryFor(child), index: 5, viewport: "desktop" }), false);
 });
 
 void test("an entry that shows something else is not remembered", async (t) => {
-  t.check(childReturnIndex({ ...opening, entry: entryFor(open(shelf, { path: "calendar" })) }), undefined);
-  t.check(childReturnIndex({ ...opening, entry: undefined }), undefined);
+  t.check(childReturn({ ...opening, entry: entryFor(open(shelf, { path: "calendar" })) }), undefined);
+  t.check(childReturn({ ...opening, entry: undefined }), undefined);
 });
 
 void test("a tab of its own is not a child", async (t) => {
-  t.check(childReturnIndex({ ...opening, after: open(shelf, { path: "fern" }) }), undefined);
+  t.check(childReturn({ ...opening, after: open(shelf, { path: "fern" }) }), undefined);
+});
+
+void test("a child that shows another view of itself adds no step to Back", async (t) => {
+  const entry = { ...entryFor(child), childReturn: { path: "fern", index: 4 } };
+  const at = (path: string) => ({ before: child, viewport: "desktop" as const, entry, index: 5,
+    action: openAction({ target: { path, viewer: "raw", params: {}, viewState: null }, hint: { from: "fern" }, viewport: "desktop" }) });
+  t.check(openHistory(at("fern")), { childReturn: { path: "fern", index: 4 } });
+  t.check(openHistory(at("moss")).replace, false);
 });

@@ -165,10 +165,12 @@ export function removeWorkspacePath(input: WorkspaceState, path: string): Worksp
   const owner = paneForPath(state, path);
   if (owner === null) return state;
   const pane = state.panes[owner];
-  const index = pane.paths.indexOf(path);
   const paths = pane.paths.filter((candidate) => candidate !== path);
+  // The neighbor in the strip, which lists no children.
+  const index = rootPaths(pane.paths, state.tabs).indexOf(path);
+  const roots = rootPaths(paths, state.tabs);
   const activePath = pane.activePath === path
-    ? (state.tabs[path]?.over ?? paths[Math.min(index, paths.length - 1)] ?? null)
+    ? (state.tabs[path]?.over ?? roots[Math.min(index, roots.length - 1)] ?? null)
     : pane.activePath;
   const tabs = { ...state.tabs };
   delete tabs[path];
