@@ -41,7 +41,7 @@ not is unchanged. Searched the queue for `full screen`, `focus`, `home`,
 |---|---|---|---|
 | "Show me the board" | Show | The card, full screen | Interrupts: it covers the chat, because she asked |
 | Going into the place | Show | The home card, beside the chat | The place's main content |
-| A notification | Show | The card it names, or only the chat | As now |
+| A notification | Show | The card it names, or the home card beside the chat, never full screen | As now |
 | A card to glance at | Show | Beside the chat, as now | Waits beside the chat |
 | 6:30 check | Act | None | Background |
 | A fake button | Show as text | The reader | None |
