@@ -60,24 +60,23 @@ function withDtstart(value: string, anchor: Date): string {
 const CLOCK_CHANGE_MARGIN_MS = 3 * 60 * 60 * 1000;
 
 function zonedRule(rule: ReturnType<typeof rrulestr>, timezone: string): ScheduleRule {
+  const readingBeside = (date: Date, shift: number): Date => new Date(wallClockAsUtc(date, timezone).getTime() + shift);
   /** The instants of the readings around `date`, where a clock change can put them out of order. */
-  const near = (date: Date): Date[] => {
-    const wall = wallClockAsUtc(date, timezone).getTime();
-    return rule.between(new Date(wall - CLOCK_CHANGE_MARGIN_MS), new Date(wall + CLOCK_CHANGE_MARGIN_MS), true).map((reading) => instantOfWallClock(reading, timezone));
-  };
+  const near = (date: Date): Date[] =>
+    rule.between(readingBeside(date, -CLOCK_CHANGE_MARGIN_MS), readingBeside(date, CLOCK_CHANGE_MARGIN_MS), true).map((reading) => instantOfWallClock(reading, timezone));
   const earliest = (dates: Date[]): Date | null => dates.toSorted((a, b) => a.getTime() - b.getTime())[0] ?? null;
   const latest = (dates: Date[]): Date | null => dates.toSorted((a, b) => b.getTime() - a.getTime())[0] ?? null;
   const instant = (reading: Date | null): Date | null => (reading === null ? null : instantOfWallClock(reading, timezone));
-  // Each search finds a candidate, then looks around the candidate for one a clock change moved ahead of it.
+  // Each search finds a candidate near the date, else beyond that range, then looks around the candidate for one a clock change moved ahead of it.
   return {
     after: (date) => {
       const later = (around: Date): Date | null => earliest(near(around).filter((at) => at > date));
-      const found = later(date) ?? instant(rule.after(wallClockAsUtc(date, timezone), false));
+      const found = later(date) ?? instant(rule.after(readingBeside(date, CLOCK_CHANGE_MARGIN_MS), false));
       return found === null ? null : later(found);
     },
     before: (date) => {
       const earlier = (around: Date): Date | null => latest(near(around).filter((at) => at < date));
-      const found = earlier(date) ?? instant(rule.before(wallClockAsUtc(date, timezone), false));
+      const found = earlier(date) ?? instant(rule.before(readingBeside(date, -CLOCK_CHANGE_MARGIN_MS), false));
       return found === null ? null : earlier(found);
     },
     toText: () => rule.toText(),
