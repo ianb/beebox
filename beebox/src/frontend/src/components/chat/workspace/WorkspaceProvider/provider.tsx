@@ -8,7 +8,8 @@ import { href, toSearch } from "../../../../lib/routing";
 import { parseViewUrl, serializeViewUrl, withoutFull, type ViewTarget } from "../../../../lib/view-url";
 import { useMobileChatViewport } from "../../everywhere/use-mobile-card-navigation";
 import { projectWorkspace, workspaceTabPaths } from "../state-model.js";
-import type { PaneId, WorkspaceAction, WorkspaceFocusEffect, WorkspaceLayout } from "../state-types.js";
+import { giveCardKeyboard } from "../card-keyboard";
+import type { PaneId, WorkspaceAction, WorkspaceFocusEffect, WorkspaceLayout, WorkspaceState } from "../state-types.js";
 import { serializeWorkspaceState } from "../storage";
 import { storageScopeFor } from "../../../../lib/storage-scope";
 import { createWorkspaceBrowserStore } from "./workspace-browser-store";
@@ -142,6 +143,12 @@ function routeNavigation(input: { location: ReturnType<typeof useLocation>; spla
   return { incoming, decision };
 }
 
+/** An open that leaves a card full screen gives it the keyboard; beside the chat, the message box keeps it. */
+function keyboardToFullScreenCard(state: WorkspaceState, viewport: "mobile" | "desktop"): void {
+  const path = viewport === "desktop" && state.layout.kind === "focus" ? projectWorkspace(state, viewport).foregroundPath : null;
+  if (path !== null) giveCardKeyboard(path);
+}
+
 /** Moves keyboard focus where an action asked for it. */
 function applyFocusEffect(focus: WorkspaceFocusEffect, layout: WorkspaceLayout["kind"]): void {
   if (focus.kind === "conversation") document.getElementById("bbx-workspace-show-cards")?.focus();
@@ -212,6 +219,7 @@ function useWorkspaceController({ target: conversationTarget, unresolved, unstar
     const special = pendingAdoption?.to === identity || location.state.bbxConversationOverlay === true;
     // The stamp stays unobserved while waiting, so the effect runs this route again when the query settles.
     if (!special && arrivalWaits({ decision: decision.kind, candidate: store.hasArrival(), settled: arrival.settled })) return;
+    const pageOpened = observed.current === "";
     observed.current = routeStamp;
     if (pendingAdoption?.to === identity) {
       revealStoredConversation({ store, incoming, viewport, openIncoming: true, enabled: revealConversation });
@@ -227,6 +235,7 @@ function useWorkspaceController({ target: conversationTarget, unresolved, unstar
     if (decision.kind === "restore-snapshot") {
       revision.current = Math.max(revision.current, decision.entry.revision);
       if (restoreHistorySnapshot({ store, decision, viewport, incoming, revealConversation })) projectHistory(true, { retainedTarget: incoming ?? undefined });
+      if (pageOpened) keyboardToFullScreenCard(store.get(), viewport);
       return;
     }
     if (decision.kind === "open-url") {
@@ -241,6 +250,7 @@ function useWorkspaceController({ target: conversationTarget, unresolved, unstar
       revealStoredConversation({ store, incoming, viewport, openIncoming: false, enabled: revealConversation });
     }
     projectHistory(true, revealConversation ? { retainedTarget: incoming ?? undefined } : undefined);
+    keyboardToFullScreenCard(store.get(), viewport);
   }, [routeReady, identity, routeBound, location, _splat, scope, store, viewport, projectHistory, pendingAdoption,
     arrival.candidate, arrival.settled, arrival.target, arrival.failure, arrival.question, arrival.questionsFailure, arrival.fromNotification, contextDir]);
 

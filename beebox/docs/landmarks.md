@@ -88,7 +88,8 @@ prime card, which changes with the work. A bare string is refused.
 
 - Going to the place opens it, ahead of everything else (see "Arrival").
 - `?full=1` on the ref opens it alone on a wide screen, with the message box
-  still under it. View params on the ref reach the card too.
+  still under it. View params on the ref reach the card too. The card has the
+  keyboard, so a view's own keys work at once, unless a message is half written.
 - The place page lists it first, under "Start here", and a row for the place on
   its parent's page opens it.
 - The payload resolves it as it does the prime card (`resolveHome`,

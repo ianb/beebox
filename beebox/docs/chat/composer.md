@@ -356,6 +356,10 @@ setting of one browser, turns the first two off for screens where each focus
 opens an on-screen keyboard. A page address sets it; the box agent reads how in
 [device settings](../box/device-settings.md).
 
+A page that opens on a full-screen card gives the keyboard to the card instead
+(`workspace/card-keyboard.ts`). A draft, dictation, or a person already in
+another field keeps it. A card the agent opens moves no focus.
+
 ## Wake word
 
 An option of one browser (`wakeWord` in `lib/device-settings.ts`), off by

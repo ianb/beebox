@@ -3,9 +3,10 @@ import { useWorkspace } from "../WorkspaceProvider/provider";
 import type { PaneId } from "../state-types.js";
 import { PdfPaneMenu } from "./PdfPaneMenu";
 import { adjacentTabPath } from "../state-model.js";
+import { FullScreenBarControls, type BarToggle } from "./FullScreenBarControls";
 import { ControlIcon, PaneControls } from "../PaneControls";
 
-export function WorkspaceControls({ pane, pdfPath, tabNames }: { pane: PaneId; pdfPath?: string; tabNames: ReadonlyMap<string, string> }) {
+export function WorkspaceControls({ pane, pdfPath, tabNames, bar }: { pane: PaneId; bar: BarToggle; pdfPath?: string; tabNames: ReadonlyMap<string, string> }) {
   const workspace = useWorkspace();
   if (!workspace) return null;
   const { state, mobile, dispatch } = workspace;
@@ -16,6 +17,7 @@ export function WorkspaceControls({ pane, pdfPath, tabNames }: { pane: PaneId; p
     adjacent={previous === null || next === null ? null : { previous: tabNames.get(previous) ?? previous, next: tabNames.get(next) ?? next }}
     onStep={(step) => dispatch({ type: "stepTab", pane, step, at: Date.now() })}
     pdfMenu={pdfPath ? <PdfPaneMenu key={pdfPath} path={pdfPath} pane={pane} /> : null}
+    barControls={state.layout.kind === "focus" ? <FullScreenBarControls pane={pane} bar={bar} /> : null}
     onAction={(action) => dispatch(action === "showChat" ? { type: action, pane, viewport } : { type: action, pane })} />;
 }
 

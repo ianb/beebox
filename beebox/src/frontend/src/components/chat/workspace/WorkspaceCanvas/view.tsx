@@ -11,6 +11,7 @@ import { cardTypeFromName } from "@shared/card-name";
 import { useWorkspace } from "../WorkspaceProvider/provider";
 import { PaneScope } from "./PaneScope";
 import { WorkspaceControls, RestoreCardsControl } from "./WorkspaceControls";
+import type { BarToggle } from "./FullScreenBarControls";
 import { isWorkspacePdf } from "./pdf-pane-view";
 import { workspacePanelId, workspaceTabId } from "../address";
 import { TranscriptFloatingControls } from "../TranscriptFloatingControls";
@@ -44,7 +45,7 @@ function panelName({ path, visible, untabbed, identities }: { path: string; visi
 const SYSTEM_PATHS: ReadonlySet<string> = new Set(Object.values(SYSTEM_CARD_PATHS));
 
 /** The row above a card: its pane's tabs, drawn by the card in front for itself or for the card below it. */
-function CardTabRow({ tab, tabs, pane, identities, focused, workspacePdf }: { tab: SidecarTab; tabs: SidecarTab[]; pane: PaneId;
+function CardTabRow({ tab, tabs, pane, identities, focused, workspacePdf, bar }: { bar: BarToggle; tab: SidecarTab; tabs: SidecarTab[]; pane: PaneId;
   identities: ReturnType<typeof useCardIdentities>; focused: boolean; workspacePdf: boolean }) {
   const workspace = useWorkspace();
   const { boxSlug } = useParams({ strict: false });
@@ -52,7 +53,7 @@ function CardTabRow({ tab, tabs, pane, identities, focused, workspacePdf }: { ta
   const closeLabel = useQuestionCloseLabel(tabs.map((item) => item.target.path));
   if (!workspace) return null;
   const { onSelectTab: handleSelectTab, onCloseTab: handleCloseTab, onTogglePin: handleTogglePin } = workspace;
-  const controls = <WorkspaceControls pane={pane} tabNames={names} pdfPath={workspacePdf ? tab.target.path : undefined} />;
+  const controls = <WorkspaceControls pane={pane} bar={bar} tabNames={names} pdfPath={workspacePdf ? tab.target.path : undefined} />;
   // Focused, the card has the window: no tab row, only arrows to the pane's other tabs and a way back out.
   if (focused) return <div className="bbx-companion-focus-controls">{controls}</div>;
   return <div className="bbx-companion-tabs flex shrink-0 items-stretch min-w-0">
@@ -67,6 +68,7 @@ function WorkspaceCard({ tab, pane, visible, covered, editing, onAddSelection }:
   visible: boolean;
   /** The card below the child in front: drawn, and out of reach. */
   covered: boolean; editing: boolean }) {
+  const [barShown, setBarShown] = useState(false);
   // The card element sits above its own PaneScope, so it logs with its path directly.
   const logActivity = useActivityLogger();
   const logScrollHeading = useHeadingScrollLog(tab.target.path);
@@ -99,11 +101,11 @@ function WorkspaceCard({ tab, pane, visible, covered, editing, onAddSelection }:
     onAddSelection={onAddSelection} />;
   const drawn = visible || covered;
   // Named by side, so the two panes' "Focus card" and "Properties" are told apart.
-  return <div ref={desk} hidden={!drawn} {...(!visible ? { inert: "" } : {})} aria-hidden={covered || undefined} data-workspace-card={tab.target.path} data-active-card={themedSurface || undefined} data-card-focused={focused || undefined}
+  return <div ref={desk} hidden={!drawn} {...(!visible ? { inert: "" } : {})} aria-hidden={covered || undefined} data-workspace-card={tab.target.path} data-active-card={themedSurface || undefined} data-card-focused={focused || undefined} data-bar-shown={barShown || undefined}
     data-child-card={child === null ? undefined : true} role="group" aria-label={pane === "left" ? "Left pane" : "Right pane"}
     style={{ gridColumn: workspace.mobile || workspace.state.layout.kind === "focus" ? "1 / -1" : pane === "left" ? "1" : "2", gridRow: "2 / span 2" }}
     className={drawn ? "bbx-companion-desk bbx-workspace-desk relative min-w-0 min-h-0" : "hidden"}>
-    {visible ? <CardTabRow tab={tab} tabs={tabs} pane={pane} identities={identities} focused={focused} workspacePdf={workspacePdf} /> : null}
+    {visible ? <CardTabRow tab={tab} tabs={tabs} pane={pane} identities={identities} focused={focused} workspacePdf={workspacePdf} bar={{ shown: barShown, onToggle: () => setBarShown(!barShown) }} /> : null}
     <CardFrame child={child} visible={visible}>
         <div role="tabpanel" id={workspacePanelId(tab.target.path)} {...panelName({ path: tab.target.path, visible, untabbed: focused || child !== null, identities })} tabIndex={0} aria-hidden={!drawn} aria-busy={editing || undefined} data-bbx-scan="exclude"
           data-card-content={themedSurface ? "card" : "neutral"}

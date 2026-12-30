@@ -47,7 +47,7 @@ import { BoxPageMenuItems } from "./BoxPageMenuItems";
 import { AttentionBadges } from "./app-nav-badges";
 import { AppBarChipSlot, useAppBarPublishedPlace } from "../app-bar-chrome";
 import { placeLabel } from "../../lib/place-label";
-import { PointSelectionButton, PointSelectionMenuItem } from "./PointSelection";
+import { PointSelectionButton, PointSelectionMenuItem } from "../PointSelection";
 
 /**
  * Profile avatar + dropdown menu — the bar's "meta" corner: Settings,

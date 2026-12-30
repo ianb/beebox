@@ -11,6 +11,7 @@
 
 import { useEffect, type RefObject } from "react";
 import { composerAutofocus } from "../../../lib/device-settings";
+import { cardFillsWindow } from "../workspace/card-keyboard";
 import { composing } from "../../../lib/composing";
 import { joinTranscript } from "../InteractiveChat-helpers";
 import { useComposerCaret } from "./composer-caret";
@@ -52,7 +53,7 @@ export function ComposerTextarea({
     <textarea
       id={id}
       ref={textareaRef}
-      autoFocus={composerAutofocus.get() === "on"}
+      autoFocus={composerAutofocus.get() === "on" && !cardFillsWindow()}
       enterKeyHint={mobile ? "enter" : "send"}
       aria-label="Message"
       aria-keyshortcuts={COMPOSER_FOCUS_KEYS}

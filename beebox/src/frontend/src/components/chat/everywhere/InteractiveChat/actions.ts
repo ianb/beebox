@@ -14,6 +14,7 @@ import { useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { getChatHistory, restartChatSubprocess, type SessionEntry } from "../../../../api";
 import { composerAutofocus } from "../../../../lib/device-settings";
+import { cardFillsWindow } from "../../workspace/card-keyboard";
 import { extractTransferFiles } from "../../../../lib/image-paste";
 import { unlockAudioContext } from "../../../../lib/audio/context";
 import { href, toSearch } from "../../../../lib/routing";
@@ -277,12 +278,15 @@ function useTextareaFocus(opts: {
   const { isTranscribing, typingMode, textareaRef, transcriptTick } = opts;
 
   const wasTypingRef = useRef(false);
+  const mountedRef = useRef(false);
 
   // On mobile (< sm), the textarea is only visible in typing mode or while transcribing.
   useEffect(() => {
     const opened = typingMode && !wasTypingRef.current;
     wasTypingRef.current = typingMode;
-    const auto = composerAutofocus.get() === "on";
+    // A page that opens on a full-screen card leaves the keyboard to the card.
+    const auto = composerAutofocus.get() === "on" && (mountedRef.current || !cardFillsWindow());
+    mountedRef.current = true;
     if (auto && !isTranscribing && textareaRef.current) {
       // Only focus if the textarea is actually visible (not hidden by mobile bar)
       if (textareaRef.current.offsetParent !== null) {

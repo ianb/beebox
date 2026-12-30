@@ -15,18 +15,21 @@ function StepButton({ pane, step, name, onClick }: { pane: PaneId; step: TabStep
 }
 
 /** The pane's buttons as drawn; the theme studio renders them with no workspace. */
-export function PaneControls({ pane, mobile, focused, adjacent, pdfMenu, onAction, onStep }: {
+export function PaneControls({ pane, mobile, focused, adjacent, pdfMenu, barControls, onAction, onStep }: {
   pane: PaneId;
   mobile: boolean;
   focused: boolean;
   adjacent: AdjacentTabNames;
   pdfMenu: ReactNode;
+  /** Focused only: what stands in for the hidden app bar. */
+  barControls?: ReactNode;
   onAction: (action: "backToSplit" | "moveActive" | "focusPane" | "showChat") => void;
   onStep: (step: TabStep) => void;
 }) {
   return <div className="flex shrink-0 items-center gap-1 px-2" role="group" aria-label="Pane controls">
     {pdfMenu}
     {!mobile && focused ? <>
+      {barControls}
       {adjacent ? <>
         <StepButton pane={pane} step="previous" name={adjacent.previous} onClick={() => onStep("previous")} />
         <StepButton pane={pane} step="next" name={adjacent.next} onClick={() => onStep("next")} />
