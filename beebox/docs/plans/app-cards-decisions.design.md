@@ -14,9 +14,12 @@ boxholder answered all four on 2026-12-29. Paths are under `beebox/`.
 
 ## Decisions
 
-1. **Buttons: yes, for the frontend only.** The boxholder: "We should be very
-   careful though that it really is being called by the frontend! We don't want
-   this to turn into an API!" The rules are under "Only the frontend may call".
+1. **Buttons: yes, called by the app's own page.** The boxholder: "We should be
+   very careful though that it really is being called by the frontend! We don't
+   want this to turn into an API!" Then, on a draft that refused agents: "the
+   agent has to be able to test it! I just want to be careful this doesn't turn
+   into something someone can use to break into boxes". The rules are under
+   "Nobody outside may call".
 2. **Schedules beside a chat: yes**, both parts.
 3. **Choosing a view: yes, as state a link sets.** A link already carries the
    view (`ViewTarget.viewer`, from `?view=`) beside `viewState`. The work is to
@@ -83,24 +86,26 @@ JSON the trick printed, or its error text. An agent runs the same script with
   accidents. It does not stop a hostile view, which already has the person's
   session.
 
-**Only the frontend may call.** This is a private channel between the app's own
-page and its server. It is not an API, and an API would need its own design.
+**Nobody outside may call.** The route serves the app's own page. It is not an
+API, and an API would need its own design. The danger is a stranger who runs a
+box's scripts, so the checks are about who is asking and from where:
 
-- The request must carry the browser's own mark, `Sec-Fetch-Site: same-origin`.
-  Page scripts cannot set that header. A request without it is refused; the
-  box browser page's gate (`routes/browser/proxy/person-gate.ts`) lets such a
-  request through in some cases, and this route does not.
-- It needs a signed-in person. The agent's token, the browse key and the box
-  browser's pass are each refused, so an agent uses `bbx trick`.
+- The caller is signed in to this box: a person, a paired phone's web view, or
+  the agent's own browser. The agent can already run the same script with
+  `bbx trick`, so its browser gains nothing and can test the button.
+- The request carries the browser's own mark, `Sec-Fetch-Site: same-origin`.
+  Page scripts cannot set that header, so another website cannot send it, even
+  in the browser of a person who is signed in here.
+- A request with an `Authorization` header is refused. The app's page sends
+  none; programs that hold a token do.
 - The request names its view and card. The server checks that the trick names
   the view, and that the view draws that card's type.
 - The helper runs only just after a press or key (`navigator.userActivation`),
   so a view cannot call a script by being opened.
 - The route is absent from the box docs. They describe `runTrick` alone.
 
-The limit: a program that holds a person's session cookie can forge every
-header. That program can already do all the person can. The rules stop other
-sites, agents, scripts with the box's tokens, and drift into use as an API.
+The limit: someone who has stolen a session cookie can forge every header. That
+person can already do all that the owner of the session can.
 
 - **Log.** Both callers add one line to one log: the trick, its input, where
   the call came from (a view, chat, or schedule), the card the view named, the

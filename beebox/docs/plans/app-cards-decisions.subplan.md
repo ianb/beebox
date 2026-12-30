@@ -27,7 +27,9 @@ earlier five tracks are a separate, finished piece of this branch.
 
 - The boxholder on buttons: "We should be very careful though that it really is
   being called by the frontend! We don't want this to turn into an API! An API
-  needs a wildly bigger and more thoughtful design process."
+  needs a wildly bigger and more thoughtful design process." And: "the agent has
+  to be able to test it! I just want to be careful this doesn't turn into
+  something someone can use to break into boxes".
 - The boxholder on views: "maybe the view is a form of state, and links can set
   state already?"
 - The boxholder on guides: "checking before each chat message seems excessive".
@@ -35,11 +37,15 @@ earlier five tracks are a separate, finished piece of this branch.
 
 ## What already exists
 
-- `src/webapp/routes/browser/proxy/person-gate.ts`, `checkPerson`: admits a
-  signed-in person and refuses the agent bearer, browse key and browser pass.
-  Reuse, with stricter checks in front. It accepts a request with no `Origin`
-  ("if (origin === undefined) return true"), and it accepts the mobile device's
-  bearer token through `resolveMobileRequestAuth`. Track 4 refuses both.
+- `src/webapp/server-box-scope.ts`, `addBoxAuthHook`: the box's sign-in check.
+  It admits a person, a paired phone, the agent's token and the agent's two
+  browser credentials, each for this box only. It lets a path with an asset
+  extension through with no sign-in, so Track 4's path is fixed, the trick's
+  name goes in the body, and the route checks the caller itself.
+- `src/webapp/box-identity.ts`, `resolveBoxIdentity`: who a request is. The
+  browse key opens only a box that opted in.
+- `src/webapp/routes/browser/proxy/person-gate.ts`: a precedent for a route that
+  checks its own caller. It refuses agents, so Track 4 does not reuse it whole.
 - `src/cli/lib/trick-launch.ts`, `runTrick`: starts a trick, but with
   `stdio: "inherit"`. Track 4 needs captured output and a timeout.
 - `src/cli/commands/trick.ts`, `commitTrickChanges`: commits what a trick changed.
@@ -51,11 +57,12 @@ earlier five tracks are a separate, finished piece of this branch.
 
 ## Prior art (external)
 
-Track 4 depends on two browser facts, to confirm in the test browser before the
-route is written: page scripts cannot set `Sec-Fetch-*` headers, and
-`navigator.userActivation.isActive` is true only for a short time after a press
-or key. Evaluated only; nothing is adopted. CGI is the boxholder's comparison: a
-request runs one script and returns what it printed.
+Track 4 depends on two browser facts. Both were tested in Chromium on 2026-12-29
+with a throwaway page. A page that set `Sec-Fetch-Site: forged` sent
+`same-origin`: the browser replaced it. A plain `curl` sent no such header.
+`navigator.userActivation.isActive` was false on load, true at a click, and false
+seven seconds later. Evaluated only; nothing is adopted. CGI is the boxholder's
+comparison: a request runs one script and returns what it printed.
 
 ## Ontology
 
@@ -118,23 +125,29 @@ Checks on the server, in order; each failure is a refusal:
 1. `Sec-Fetch-Site` is exactly `same-origin`, `Sec-Fetch-Mode` is `cors` or
    `same-origin`, and `Sec-Fetch-Dest` is `empty`. A missing header is a refusal.
 2. The method is `POST` with a JSON body under 64 KB. No CORS header is sent.
-3. No `Authorization` header at all.
-4. `checkPerson` passes: a signed-in person, and none of the agent's credentials.
+3. No `Authorization` header. The agent's token and a phone's durable token both
+   travel there, and a page never sends one.
+4. The caller is signed in to this box: a person who may open it, a paired
+   phone's cookie, the browse key on a box that opted in, or the box browser's
+   pass. The route asks this itself. The path is fixed, with no asset extension.
 5. The trick exists, by a strict name pattern, and its `views` export, read as a
    literal without running it, contains the view named in the request.
 6. That view exists and draws the type of the card named in the request.
 
-The helper also refuses unless the person has just pressed or typed. It is
-absent in a published page. An agent is told to use `bbx trick`.
+The helper also refuses unless there was just a press or key. It is absent in a
+published page. The agent tests a button in its own browser, or runs the script
+with `bbx trick`.
 
 The run: one at a time for each trick, 30 seconds, output capped at 1 MB. The
 input is one JSON argument, passed without a shell. What the trick changed is
-committed as `bbx trick` commits it, with the person as the source in the
-message. One line goes to `_bookkeeping/`, at a path to settle against the
-existing logs: time, trick, view, card, input, result.
+committed as `bbx trick` commits it, with the caller, a person or the
+agent's browser, in the message. One line goes to `_bookkeeping/`, at a path to settle against the
+existing logs: time, caller, trick, view, card, input,
+result.
 
-The limit, stated in the security report: a program that holds a person's
-session cookie can forge the headers. It can already do all the person can.
+The limit, stated in the security report: someone who has stolen a session
+cookie can forge the headers. They can already do all that the owner of the
+session can. The route adds no new way to get a session.
 
 - First chunk: the gate as its own function, with a test for each refusal.
 
@@ -153,7 +166,9 @@ None.
 
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
-| A script with the agent token calls the route | planned | refused, 403 | clear |
+| Another website posts to the route from a signed-in person's browser | planned | refused, 403 | clear |
+| A caller who is not signed in, or signed in to another box only | planned | refused, 401 or 403 | clear |
+| A program calls the route with a token | planned | refused, 403 | clear |
 | A request has no `Sec-Fetch-Site` | planned | refused, 403 | clear |
 | The trick runs longer than 30 seconds | planned | its process group is stopped; error to the view | clear |
 | The trick prints something that is not JSON | planned | error that shows the text | clear |
@@ -193,7 +208,7 @@ None for the boxholder.
 ## What will hold this after it ships
 
 Unit tests for the gate, the default-view rule, the lock's release points and the
-schema; one browser check of a real press on the test box.
+schema; a real press on the test box, made in the agent's browser.
 
 ## Implementation order
 
