@@ -548,6 +548,8 @@ case "$cmd" in
   release)
     name="${1:-}"
     . "$REPO_DIR/bin/lib/worktree-teardown.sh"
+    # shellcheck source=workstream-box-state.sh
+    . "$REPO_DIR/bin/lib/workstream-box-state.sh"
     wt_paths_init "$REPO_DIR" || exit 1
     if ! [ $# -eq 1 ] || ! wt_paths_valid_name "$name"; then
       echo "usage: workstreams release <name>" >&2
