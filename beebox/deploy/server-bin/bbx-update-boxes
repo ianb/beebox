@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Finish the pending migrations of every production box, one box at a time.
+#
+#   bbx-update-boxes           after a failed deploy: waits for a box's live work
+#   bbx-update-boxes --yield   after a good deploy: leaves a box in use alone
+#
+# A deploy applies scripted migrations while the boxes are closed. One that
+# needs an agent stays pending, and this runs it: `--sweep --repair` under the
+# hourly box-convergence schedule's 25-minute limit. A box with nothing pending
+# is not touched. A box is closed to new work while its own migration runs.
+#
+# Always exits 0: a box that is not finished is reported here, and the hourly
+# schedule tries it again.
+set -euo pipefail
+
+boxes_dir="${BBX_BOXES_DIR:-/var/lib/beebox}"
+envfile=/etc/beebox/box.env
+
+for box in "$boxes_dir"/*/box/; do
+  [[ -e "$box/.git" ]] || continue
+  box="${box%/}"
+  # The box's own user runs it, with the units' env. No stdin: this can itself
+  # be running from a script on stdin.
+  owner="bbx-$(basename "$(dirname "$box")")"
+  status=$(sudo -u "$owner" -H bash -lc 'umask 007; set -a; source "$1"; set +a; cd "$2" && timeout 60 node node_modules/beebox/dist/cli.mjs engine migrate --status --json' bbx-status "$envfile" "$box" 2>/dev/null </dev/null) || { echo "  $box: engine could not report migration status; the hourly box-convergence pass retries" >&2; continue; }
+  [[ "$status" == *'"pending":[]'* ]] && continue
+  echo "  $box: migration pending; running it now..."
+  sudo -u "$owner" -H bash -lc 'umask 007; set -a; source "$1"; set +a; unset BBX_BOX_WORK NODE_COMPILE_CACHE; export NODE_DISABLE_COMPILE_CACHE=1; cd "$2" && shift 2 && timeout --kill-after=5s 1500s node node_modules/beebox/dist/cli.mjs engine migrate --sweep --repair --json "$@"' bbx-repair "$envfile" "$box" "$@" </dev/null \
+    || echo "  $box: migration did not finish; the hourly box-convergence pass retries" >&2
+done
