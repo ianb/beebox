@@ -12,7 +12,7 @@ import {
   workspaceDisplayReady,
   workspaceRouteBound,
   workspaceIdentity,
-  workspaceOpenShouldReplace,
+  sameWorkspaceView,
   explicitConversationHistoryState, legacyOverlayActions,
   revealConversationActions,
   workspaceHistoryTarget,
@@ -193,17 +193,17 @@ void test("Reducer bookkeeping such as activation time does not create a new Bac
   const reopened = reduceWorkspace(first, {
     type: "openCard", target: target(null), label: "renamed a", at: 2, viewport: "desktop",
   }).state;
-  t.check(workspaceOpenShouldReplace({ before: first, after: reopened, viewport: "desktop" }), true);
+  t.check(sameWorkspaceView({ before: first, after: reopened, viewport: "desktop" }), true);
 
   const changedViewer = reduceWorkspace(first, {
     type: "openCard", target: target("markdown"), label: "a markdown", at: 3, viewport: "desktop",
   }).state;
-  t.check(workspaceOpenShouldReplace({ before: first, after: changedViewer, viewport: "desktop" }), false);
+  t.check(sameWorkspaceView({ before: first, after: changedViewer, viewport: "desktop" }), false);
 
   const secondCard = reduceWorkspace(first, {
     type: "openCard", target: { ...target(null), path: "b" }, label: "b", at: 4, viewport: "desktop",
   }).state;
-  t.check(workspaceOpenShouldReplace({ before: first, after: secondCard, viewport: "desktop" }), false);
+  t.check(sameWorkspaceView({ before: first, after: secondCard, viewport: "desktop" }), false);
 });
 
 // ## Scope, identity, and snapshot shape are all boundaries

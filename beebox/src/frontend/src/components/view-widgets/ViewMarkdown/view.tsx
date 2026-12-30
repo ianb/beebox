@@ -93,7 +93,7 @@ function TrustedMarkdown({ children, card, tags, components }: TrustedMarkdownPr
   // Markdown hands over a resolved, box-rooted target; `openCard` takes a
   // ref, so the target goes back as a box-absolute ref with its query.
   const onNavigate = useCallback((target: ViewTarget, hint?: NavigateHint) => {
-    openCard(`/${serializeViewUrl(target)}`, hint?.label === undefined ? undefined : { label: hint.label });
+    openCard(`/${serializeViewUrl(target)}`, { ...(hint?.label === undefined ? {} : { label: hint.label }), ...(hint?.background === true ? { background: true } : {}) });
   }, [openCard]);
   const merged = useMemo<MarkdownComponentOverrides>(() => ({ Img: EMBED_IMG, ...components }), [components]);
   return (

@@ -17,6 +17,7 @@
  */
 
 import { createContext, useContext, type ReactNode } from "react";
+import { hintFor } from "./card-link-click";
 import {
   parseViewUrl,
   resolveRelativePath,
@@ -36,6 +37,8 @@ export interface ResolvedRef {
 export interface OpenCardOptions {
   /** Human-friendly label for the originating link text. */
   label?: string;
+  /** Add the card as a tab behind the one in view. */
+  background?: true;
   /** Explicit `?view=` viewer override. */
   viewer?: string | null;
   /** Extra query params merged onto the ref's own. */
@@ -157,7 +160,7 @@ export function makeOpenCard(
         viewer: opts?.viewer ?? target.viewer,
         params: { ...target.params, ...opts?.params },
       },
-      opts?.label === undefined ? undefined : { label: opts.label },
+      hintFor(opts?.background === true ? "background" : "open", opts?.label),
     );
   };
 }

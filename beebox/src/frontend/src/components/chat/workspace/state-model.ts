@@ -8,8 +8,9 @@
 
 
 import { MAX_UNPINNED_TABS, type SidecarTab } from "../sidecar-tabs";
+import { canLieOver, childPath, repairChildren, rootPath, rootPaths } from "./child-cards.js";
 import { PANE_IDS } from "./state-types.js";
-import type { Pane, PaneId, TabStep, Viewport, WorkspaceAction, WorkspaceProjection, WorkspaceState } from "./state-types.js";
+import type { MobileView, Pane, PaneId, TabStep, Viewport, WorkspaceAction, WorkspaceProjection, WorkspaceState } from "./state-types.js";
 
 export { InvalidWorkspaceActionError, NO_WORKSPACE_FOCUS, PANE_IDS } from "./state-types.js";
 export type * from "./state-types.js";
@@ -48,11 +49,12 @@ export function orderedWorkspacePaths(paths: readonly string[], tabs: Record<str
 }
 
 /** The tab beside a pane's active one, wrapping at the ends; null with nothing to step to. */
-export function adjacentTabPath(pane: Pane, step: TabStep): string | null {
-  const index = pane.activePath === null ? -1 : pane.paths.indexOf(pane.activePath);
-  if (index === -1 || pane.paths.length < 2) return null;
-  const { length } = pane.paths;
-  return pane.paths[(index + (step === "next" ? 1 : length - 1)) % length] ?? null;
+export function adjacentTabPath({ tabs, panes }: Pick<WorkspaceState, "tabs" | "panes">, from: { pane: PaneId; step: TabStep }): string | null {
+  const { activePath } = panes[from.pane];
+  const paths = rootPaths(panes[from.pane].paths, tabs);
+  const index = activePath === null ? -1 : paths.indexOf(rootPath(tabs, activePath));
+  if (index === -1 || paths.length < 2) return null;
+  return paths[(index + (from.step === "next" ? 1 : paths.length - 1)) % paths.length] ?? null;
 }
 
 /** Render order for a pane, or the mobile strip's stable left-then-right union. */
@@ -60,7 +62,7 @@ export function workspaceTabPaths(state: WorkspaceState, location: { viewport: V
   const paths = location.viewport === "mobile"
     ? [...state.panes.left.paths, ...state.panes.right.paths]
     : (location.pane === undefined ? [] : state.panes[location.pane].paths);
-  return orderedWorkspacePaths(paths, state.tabs);
+  return orderedWorkspacePaths(rootPaths(paths, state.tabs), state.tabs);
 }
 
 export function retainedRestorePane(state: WorkspaceState): PaneId | null {
@@ -77,9 +79,20 @@ export function mobileRestorePane(state: WorkspaceState): PaneId | null {
   return retainedRestorePane(state);
 }
 
+/** A pane shows the child on its active card. */
+function showTop(pane: Pane, tabs: Record<string, SidecarTab>): Pane {
+  return pane.activePath === null ? pane : { ...pane, activePath: childPath(tabs, pane.activePath) ?? pane.activePath };
+}
+
+/** The card in front, after a repair: the child on it, or the chat when it is gone. */
+function repairInteraction(interaction: WorkspaceState["lastInteraction"], tabs: Record<string, SidecarTab>): WorkspaceState["lastInteraction"] {
+  if (interaction.kind === "chat") return interaction;
+  return tabs[interaction.path] === undefined ? { kind: "chat" } : { kind: "card", path: childPath(tabs, interaction.path) ?? interaction.path };
+}
+
 /** Repair snapshots at restore/close boundaries without inventing tabs. */
 export function normalizeWorkspaceState(input: WorkspaceState): WorkspaceState {
-  const tabs: Record<string, SidecarTab> = {};
+  let tabs: Record<string, SidecarTab> = {};
   const seen = new Set<string>();
   const panes: Record<PaneId, Pane> = {
     left: { paths: [], activePath: null, display: "chat" },
@@ -107,20 +120,22 @@ export function normalizeWorkspaceState(input: WorkspaceState): WorkspaceState {
     };
   }
 
+  tabs = repairChildren(tabs, panes);
+  const shown = (path: string) => childPath(tabs, path) ?? path;
+  for (const pane of PANE_IDS) panes[pane] = showTop(panes[pane], tabs);
+
   let layout = input.layout;
   if (layout.kind === "focus" && panes[layout.pane].display !== "cards") layout = { kind: "split" };
 
   const allPaths = [...panes.left.paths, ...panes.right.paths];
-  let mobileView = input.mobileView;
+  let mobileView: MobileView = input.mobileView.kind === "card" ? { kind: "card", path: shown(input.mobileView.path) } : input.mobileView;
   if (mobileView.kind === "card" && !seen.has(mobileView.path)) {
     const fallback = panes[input.lastCardPane].activePath ?? panes[oppositePane(input.lastCardPane)].activePath;
     mobileView = fallback === null ? { kind: "chat", returnPath: null } : { kind: "card", path: fallback };
   } else if (mobileView.kind === "chat" && mobileView.returnPath !== null && !seen.has(mobileView.returnPath)) {
     mobileView = { kind: "chat", returnPath: null };
   }
-  const lastInteraction = input.lastInteraction.kind === "card" && !seen.has(input.lastInteraction.path)
-    ? { kind: "chat" as const }
-    : input.lastInteraction;
+  const lastInteraction = repairInteraction(input.lastInteraction, tabs);
 
   return { ...input, version: 2, tabs, panes, layout, mobileView, lastInteraction,
     lastCardPane: allPaths.length === 0 ? "left" : input.lastCardPane };
@@ -128,9 +143,13 @@ export function normalizeWorkspaceState(input: WorkspaceState): WorkspaceState {
 
 export function evictWorkspaceToCap(input: WorkspaceState): WorkspaceState {
   let state = input;
-  const unpinned = Object.values(state.tabs).filter((tab) => !tab.pinned);
+  // A child goes with the card it lies on, so only tabs in the strip count.
+  const unpinned = Object.values(state.tabs).filter((tab) => !tab.pinned && tab.over === undefined);
   if (unpinned.length <= MAX_UNPINNED_TABS) return state;
-  const protectedPaths = new Set(PANE_IDS.flatMap((pane) => state.panes[pane].activePath ?? []));
+  const protectedPaths = new Set(PANE_IDS.flatMap((pane) => {
+    const { activePath } = state.panes[pane];
+    return activePath === null ? [] : [rootPath(state.tabs, activePath)];
+  }));
   const candidates = unpinned
     .filter((tab) => !protectedPaths.has(tab.target.path))
     .toSorted((a, b) => a.lastActiveAt - b.lastActiveAt);
@@ -139,14 +158,19 @@ export function evictWorkspaceToCap(input: WorkspaceState): WorkspaceState {
   return state;
 }
 
-export function removeWorkspacePath(state: WorkspaceState, path: string): WorkspaceState {
+/** Removes a card and the child on it. Removing a child shows the card it lay on. */
+export function removeWorkspacePath(input: WorkspaceState, path: string): WorkspaceState {
+  const child = childPath(input.tabs, path);
+  const state = child === null ? input : removeWorkspacePath(input, child);
   const owner = paneForPath(state, path);
   if (owner === null) return state;
   const pane = state.panes[owner];
-  const index = pane.paths.indexOf(path);
   const paths = pane.paths.filter((candidate) => candidate !== path);
+  // The neighbor in the strip, which lists no children.
+  const index = rootPaths(pane.paths, state.tabs).indexOf(path);
+  const roots = rootPaths(paths, state.tabs);
   const activePath = pane.activePath === path
-    ? (paths[Math.min(index, paths.length - 1)] ?? null)
+    ? (state.tabs[path]?.over ?? roots[Math.min(index, roots.length - 1)] ?? null)
     : pane.activePath;
   const tabs = { ...state.tabs };
   delete tabs[path];
@@ -162,13 +186,16 @@ export function removeWorkspacePath(state: WorkspaceState, path: string): Worksp
   };
 }
 
+/** Moves a card, with the card it lies on or the child on it, to the other pane. */
 export function moveWorkspacePath(state: WorkspaceState, move: { path: string; destination: PaneId }): WorkspaceState {
   const { path, destination } = move;
   const owner = paneForPath(state, path);
   if (owner === null || owner === destination) return state;
+  const root = rootPath(state.tabs, path);
+  const moving = [root, childPath(state.tabs, root)].flatMap((item) => item ?? []);
   const source = state.panes[owner];
-  const sourceIndex = source.paths.indexOf(path);
-  const sourcePaths = source.paths.filter((candidate) => candidate !== path);
+  const sourceIndex = source.paths.indexOf(root);
+  const sourcePaths = source.paths.filter((candidate) => !moving.includes(candidate));
   const destinationPane = state.panes[destination];
   return {
     ...state,
@@ -177,14 +204,14 @@ export function moveWorkspacePath(state: WorkspaceState, move: { path: string; d
       [owner]: {
         ...source,
         paths: sourcePaths,
-        activePath: source.activePath === path
+        activePath: source.activePath !== null && moving.includes(source.activePath)
           ? (sourcePaths[Math.min(sourceIndex, sourcePaths.length - 1)] ?? null)
           : source.activePath,
         display: sourcePaths.length === 0 ? "chat" : source.display,
       },
       [destination]: {
         ...destinationPane,
-        paths: orderedWorkspacePaths([...destinationPane.paths, path], state.tabs),
+        paths: orderedWorkspacePaths([...destinationPane.paths, ...moving], state.tabs),
         activePath: path,
         display: "cards",
       },
@@ -194,6 +221,11 @@ export function moveWorkspacePath(state: WorkspaceState, move: { path: string; d
 
 export function openWorkspaceDestination(state: WorkspaceState, action: Extract<WorkspaceAction, { type: "openCard" }>): PaneId {
   const existing = paneForPath(state, action.target.path);
+  // A child, or a tab added behind it, belongs with the card that held the link.
+  if (existing === null && action.from !== undefined && action.destinationPane === undefined && action.target.full !== true) {
+    const holder = paneForPath(state, action.from);
+    if (holder !== null && (action.background === true || canLieOver(state, action.from))) return holder;
+  }
   if (action.viewport === "mobile") {
     if (state.mobileView.kind === "chat") return oppositePane(state.chatAnchor);
     return existing ?? paneForPath(state, state.mobileView.path) ?? state.lastCardPane;

@@ -119,6 +119,21 @@ export default function V({ cards, params }) {
   t.check(r.stderr.split("\n")[0], "View render failed [_content/notes/A.doc.card, first frame]: TypeError: Cannot read properties of undefined (reading 'title')");
 });
 
+// A source in trusted card text asks the app for the source card's title. The
+// check has no server, so the chip keeps the title from the filename.
+void test("trusted card text that names a source renders", async (t) => {
+  const box = await boxWithView({ view: `import { Markdown } from "beebox/view-widgets";
+export const name = "V";
+export const dependencies = ["_content/**/*.doc.card"];
+export const modes = ["page"];
+export default function V({ cards }) {
+  return <Markdown trusted card={cards[0]}>{cards[0].body}</Markdown>;
+}
+`, files: { "_content/A.doc.card": "---\ntitle: A\n---\nPlanted in May. {% source ref=\"/_content/Garden_Log.doc.card\" /%}\n" } });
+  t.teardown(() => box.cleanup());
+  t.check(await renderOne(box.root), { code: 0, stdout: "", stderr: "" });
+});
+
 // A view that writes, or renders a card type the box has no card of, rendered
 // without error but was not fully checked: it exits 0 and says why on stdout.
 // A timer left running does not hold the process to its timeout.

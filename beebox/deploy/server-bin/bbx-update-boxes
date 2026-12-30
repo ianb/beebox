@@ -9,8 +9,9 @@
 # hourly box-convergence schedule's 25-minute limit. A box with nothing pending
 # is not touched. A box is closed to new work while its own migration runs.
 #
-# Always exits 0: a box that is not finished is reported here, and the hourly
-# schedule tries it again.
+# Always exits 0: a box that is not finished is reported here. The hourly
+# schedule tries it again, except a failed procedure, which waits for the answer
+# to its question.
 set -euo pipefail
 
 boxes_dir="${BBX_BOXES_DIR:-/var/lib/beebox}"
@@ -26,5 +27,5 @@ for box in "$boxes_dir"/*/box/; do
   [[ "$status" == *'"pending":[]'* ]] && continue
   echo "  $box: migration pending; running it now..."
   sudo -u "$owner" -H bash -lc 'umask 007; set -a; source "$1"; set +a; unset BBX_BOX_WORK NODE_COMPILE_CACHE; export NODE_DISABLE_COMPILE_CACHE=1; cd "$2" && shift 2 && timeout --kill-after=5s 1500s node node_modules/beebox/dist/cli.mjs engine migrate --sweep --repair --json "$@"' bbx-repair "$envfile" "$box" "$@" </dev/null \
-    || echo "  $box: migration did not finish; the hourly box-convergence pass retries" >&2
+    || echo "  $box: migration did not finish; if the box has a question about it, it waits for the answer" >&2
 done

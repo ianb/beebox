@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-30T04:05:54Z
-Total documents: 803
+Generated: 2026-12-30T21:51:08Z
+Total documents: 804
 
 ## Issues
 
@@ -29,6 +29,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/chat-composer-rerender.md** — "Plan: stop composer keystrokes from re-rendering chat history" (163 lines) · shipped history · implemented
 - **docs/implemented-plans/chat-persona.md** — "Persona spans in chat replies" (277 lines) · shipped history · implemented
 - **docs/implemented-plans/chat-upload-failures.md** — "Chat file upload: refuse too-large files, end every failure visibly" (173 lines) · shipped history · implemented
+- **docs/implemented-plans/child-cards.md** — "Child cards: a link inside a card opens on top of it" (224 lines) · shipped history · implemented
 - **docs/implemented-plans/codex-diagnostic-parity.md** — "Provider-aware agent diagnostics" (168 lines) · shipped history · implemented
 - **docs/implemented-plans/codex-sdk-backend.review.md** — "Plan engineering review — Codex SDK backend" (162 lines) · implementation review
 - **docs/implemented-plans/companion-pane-card-activity.md** — "Companion-pane card activity awareness for chat" (372 lines) · shipped history · implemented
@@ -975,7 +976,7 @@ Referenced by:
 - docs/implemented-plans/dapple-box-figures.subplan.md:265 (mention) — `--ref`"*. `deploy/AGENTS.md`: deploy.sh *"requires a local
 - docs/implemented-plans/deploy-maintenance-page.md:213 (mention) — keeping the `Deploy failed` prefix that `deploy/AGENTS.md`'s poll matches —
 - docs/implemented-plans/doc-structure-install-server.md:114 (mention) — setup docs (next cluster). The scripts themselves. `deploy/AGENTS.md`.
-- docs/server/deploying.md:76 (mention) — (see `deploy/AGENTS.md` for the wait/poll pattern).
+- docs/server/deploying.md:83 (mention) — (see `deploy/AGENTS.md` for the wait/poll pattern).
 - docs/unimplemented-plans/origin-tls.md:29 (mention) — 3. Update the two nginx deploy tests for the new listeners and certificate paths, and restore the rollback notes in `dep
 
 References:
@@ -3286,7 +3287,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 98 lines | current reference
+Title: "What's new in Bee Box" | 99 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -3305,7 +3306,7 @@ Referenced by:
 - AGENTS.md:31 (link) — Cards use YAML frontmatter plus a Markdown body and are named `Name.<type>.card`; the filename determines the schema. At
 - README.md:104 (link) — - [`docs/cards/format.md`](docs/cards/format.md) — the card format
 - docs/cards.md:10 (link) — | [Format](cards/format.md) | The file format: naming, frontmatter and body, the shared Markdoc tags, attachments, refs,
-- docs/cards/migrations.md:384 (link) — - [Card format](format.md), the shape these migrators target; the [RFC](../implemented-plans/cards-as-markdown-rfc.md) f
+- docs/cards/migrations.md:386 (link) — - [Card format](format.md), the shape these migrators target; the [RFC](../implemented-plans/cards-as-markdown-rfc.md) f
 - docs/cards/schemas.md:82 (link) — - The filename's `.<type>.card` segment is the discriminator ([format](format.md#format)). A `type:` frontmatter key is
 - docs/cards/validation.md:101 (link) — Format reference: [format](format.md); design history and migration phases: `docs/implemented-plans/cards-as-markdown-rf
 - docs/design/README.md:41 (link) — - **§3 File formats and envelopes** — taught the XML envelope; cards are YAML frontmatter + markdown ([`../cards/format.
@@ -3343,7 +3344,7 @@ References:
 
 #### docs/cards/migrations.md
 
-Title: "Card migrations" | 427 lines | current reference
+Title: "Card migrations" | 429 lines | current reference
 
 Referenced by:
 - AGENTS.md:31 (link) — Cards use YAML frontmatter plus a Markdown body and are named `Name.<type>.card`; the filename determines the schema. At
@@ -3390,7 +3391,7 @@ Referenced by:
 - docs/reports/migration-rollout-2026-05-23.md:3 (mention) — Frozen 2026-09-25 from `docs/migrations.md`. The 2026-05-23 production
 - docs/reports/migration-rollout-2026-05-23.md:6 (link) — runbook is [card migrations](../cards/migrations.md). Do not update in place.
 - docs/server.md:24 (link) — - Box data migrations and recovery: [migrations](cards/migrations.md).
-- docs/server/deploying.md:42 (link) — [migrations](../cards/migrations.md) for recovery, questions, and timeout limits.
+- docs/server/deploying.md:49 (link) — [migrations](../cards/migrations.md) for recovery, questions, and timeout limits.
 - ../.claude/skills/bbx-migration/SKILL.md:12 (mention) — lives in **`beebox/docs/cards/migrations.md`** — read it before writing one.
 - ../issues/closed/bugs/2026-07-11-pre-v2-session-resume-broken.md:40 (mention) — migration script territory (`docs/cards/migrations.md`).
 - ../issues/closed/bugs/2026-08-18-stale-annex-largefiles-never-reapplies.md:21 (mention) — and it is written down in `docs/cards/migrations.md` and in the migration script's own
@@ -3423,7 +3424,7 @@ Referenced by:
 - README.md:105 (link) — - [`docs/cards/schemas.md`](docs/cards/schemas.md) — adding a new card type
 - docs/cards.md:11 (link) — | [Schemas](cards/schemas.md) | Adding a card type: the schema file, its hooks, registration, templates, the generated i
 - docs/cards/format.md:9 (link) — This is the living reference for the card *file format* — filenames, frontmatter/body split, attachments, and refs. For
-- docs/cards/migrations.md:385 (link) — - [Schemas](schemas.md), when a schema change rather than a migrator is the right move.
+- docs/cards/migrations.md:387 (link) — - [Schemas](schemas.md), when a schema change rather than a migrator is the right move.
 - docs/glossary.md:34 (mention) — **card** — A typed file validated by a schema from `beebox/cards`. The atomic unit of data in a box. Named `Title.type.c
 - docs/implemented-plans/box-schema-reload.md:253 (mention) — - Mirror in `docs/cards/schemas.md` if it implies `bbx init` re-registers.
 - docs/implemented-plans/box-search.md:54 (mention) — - `docs/cards/schemas.md`: the checklist any schema-surface change follows
@@ -3969,7 +3970,7 @@ Title: "Code Maintenance" | 98 lines | current reference
 Referenced by:
 - code-style.md:13 (mention) — pnpm lint:knip    # Dead code detector — run from the MONOREPO ROOT (see docs/development/maintenance.md)
 - docs/README.md:144 (link) — ([maintenance](development/maintenance.md), `schedules/`): the subject owns *what* and
-- docs/cards/migrations.md:386 (link) — - [Maintenance](../development/maintenance.md), where `bbx engine migrate` sits among the periodic tools.
+- docs/cards/migrations.md:388 (link) — - [Maintenance](../development/maintenance.md), where `bbx engine migrate` sits among the periodic tools.
 - docs/development.md:41 (link) — | [Maintenance](development/maintenance.md) | Periodic tasks: what runs on its own, what is not yet enrolled, what to ru
 - docs/implemented-plans/box-retrospectives.md:422 (mention) — (`enabled="false"`), `docs/box-layout.md` + `docs/development/maintenance.md` +
 - docs/implemented-plans/doc-structure-development.md:53 (mention) — | Enrolled schedules | maintenance.md "four enrolled today"; development-workflow.md lists eleven | contradiction; the n
@@ -5141,7 +5142,7 @@ Title: "RFC: Cards as Markdown + YAML Frontmatter" | 2563 lines | shipped histor
 
 Referenced by:
 - docs/cards/format.md:9 (mention) — This is the living reference for the card *file format* — filenames, frontmatter/body split, attachments, and refs. For
-- docs/cards/migrations.md:384 (link) — - [Card format](format.md), the shape these migrators target; the [RFC](../implemented-plans/cards-as-markdown-rfc.md) f
+- docs/cards/migrations.md:386 (link) — - [Card format](format.md), the shape these migrators target; the [RFC](../implemented-plans/cards-as-markdown-rfc.md) f
 - docs/cards/validation.md:101 (mention) — Format reference: [format](format.md); design history and migration phases: `docs/implemented-plans/cards-as-markdown-rf
 - docs/implemented-plans/remove-cardworks-and-xml.md:126 (mention) — production migration"* (`docs/implemented-plans/cards-as-markdown-rfc.md`). **Reuse:** the
 - docs/plans/public-site-story-extraction.subplan.md:186 (mention) — `beebox/docs/implemented-plans/cards-as-markdown-rfc.md` (2555-line
@@ -5425,6 +5426,13 @@ Title: "Chat file upload: refuse too-large files, end every failure visibly" | 1
 
 References:
 - → docs/mobile-contract.md (mention)
+
+#### docs/implemented-plans/child-cards.md **[ORPHAN]**
+
+Title: "Child cards: a link inside a card opens on top of it" | 224 lines | shipped history | implemented
+
+References:
+- → ../issues/features/2026-12-29-app-cards-with-a-chat-attached.md (frontmatter)
 
 #### docs/implemented-plans/child-env-allowlist.md
 
@@ -8326,7 +8334,7 @@ Referenced by:
 - docs/implemented-plans/pi-box-engine.md:388 (mention) — each box server as its own OS user (`implemented-plans/per-box-units.md`),
 - docs/plans/per-box-units.subplan.md:9 (link) — Subplan of [per-box-units.md](../implemented-plans/per-box-units.md), Track B. Today every box
 - docs/scheduler.md:171 (mention) — runs it in process. On a unit host (docs/plans/per-box-units.md) the daemon runs
-- docs/server/deploying.md:149 (link) — ([per-box units](../implemented-plans/per-box-units.md); the layout is in
+- docs/server/deploying.md:156 (link) — ([per-box units](../implemented-plans/per-box-units.md); the layout is in
 - docs/server/provisioning.md:98 (link) — ([design](../implemented-plans/per-box-units.md)). Nothing runs as root except the deploy,
 - src/hub/AGENTS.md:77 (mention) — the box processes (`deploy/systemd/beebox-box@.*`, docs/plans/per-box-units.md)
 - ../issues/bugs/2026-09-21-granting-an-existing-key-to-a-box-is-hidden-and-unguided.md:124 (link) — ([question 9](../../beebox/docs/implemented-plans/per-box-units.md)); the
@@ -13029,7 +13037,7 @@ References:
 Title: "Migration rollout, May 2026, and retired migrators" | 80 lines | dated report
 
 Referenced by:
-- docs/cards/migrations.md:363 (link) — history; the early rollout is in [the rollout report](../reports/migration-rollout-2026-05-23.md).
+- docs/cards/migrations.md:365 (link) — history; the early rollout is in [the rollout report](../reports/migration-rollout-2026-05-23.md).
 - docs/implemented-plans/doc-structure-cards.md:65 (mention) — | `migrations.md` "Production rollout history" and the two retired migrators | `reports/migration-rollout-2026-05-23.md`
 
 References:
@@ -13203,7 +13211,7 @@ Referenced by:
 - docs/plans/hub-owned-accounts.md:233 (link) — Updated: [server configuration](../server/configuration.md),
 - docs/server.md:15 (link) — | [Configuration](server/configuration.md) | `/home/beebox/.env`, the boxes' Claude token and Codex logins, box login an
 - docs/server/boxes.md:96 (link) — owner-only when absent: [per-box access control](configuration.md#per-box-access-control).
-- docs/server/deploying.md:169 (link) — ([configuration](configuration.md), "The long-lived token").
+- docs/server/deploying.md:176 (link) — ([configuration](configuration.md), "The long-lived token").
 - docs/testing/real-models.md:48 (link) — ([a separate Codex home](../server/configuration.md#a-separate-codex-home-on-a-developers-machine)).
 - ../issues/closed/bugs/2026-10-08-box-chat-agent-inherits-host-claude-account-connectors.md:77 (mention) — (`beebox/docs/server/configuration.md`, "Transferring the Claude login"). If
 - ../issues/closed/bugs/2026-10-25-docker-oauth-token-env-never-reaches-agent.md:30 (mention) — (`src/core/claude-oauth-token.ts`, `docs/server/configuration.md`, "The
@@ -13218,13 +13226,13 @@ References:
 
 #### docs/server/deploying.md
 
-Title: "Deploying" | 226 lines | current reference
+Title: "Deploying" | 233 lines | current reference
 
 Referenced by:
 - AGENTS.md:27 (link) — Production runs bundled `dist/cli.mjs`, not tsx. Resolve package assets through `PACKAGE_ROOT` in `src/lib/package-root.
 - deploy/AGENTS.md:44 (link) — ([releases](../docs/server/deploying.md#releases)). Any commit in history redeploys with one command (full pipeline — bu
 - deploy/README.md:20 (link) — | `deploy.sh` | Deploy a commit: build in the persistent detached checkout, stage on the server, activate under the main
-- docs/cards/migrations.md:174 (link) — instead of waiting for the next hourly pass. See [deployment operations](../server/deploying.md).
+- docs/cards/migrations.md:176 (link) — it passes `--yield`: a box in use is left to the hourly pass. See [deployment operations](../server/deploying.md).
 - docs/implemented-plans/atomic-deploy.md:60 (mention) — | Docs (`docs/server/deploying.md`, `deploy/AGENTS.md`, `docs/server/provisioning.md`) | ~80, reported separately |
 - docs/implemented-plans/dapple-box-figures.subplan.md:260 (mention) — - **Rollback mechanics.** `docs/server/deploying.md:110-121`: after a failed
 - docs/implemented-plans/doc-structure-install-server.md:82 (mention) — | `deploy/README.md` deploy.sh; `server-operations.md` Maintenance and replacement, Prod runs the bundle, Rolling back |
@@ -13271,7 +13279,7 @@ Referenced by:
 - docs/plans/asset-annex.md:489 (mention) — the deploy runbooks (`docs/server/health-checks.md`) without touching
 - docs/reports/git-annex-conversion-2026-08-01.md:14 (link) — > and [`../server/health-checks.md`](../server/health-checks.md) for current health checks.
 - docs/server.md:19 (link) — | [Health checks](server/health-checks.md) | The runbooks: hub endpoints, engine quota, box growth, template updates, co
-- docs/server/deploying.md:50 (link) — localhost (see [`../docs/health-checks.md`](health-checks.md)): it polls
+- docs/server/deploying.md:57 (link) — localhost (see [`../docs/health-checks.md`](health-checks.md)): it polls
 - docs/server/operations.md:194 (link) — `health.check` answers from a cached snapshot by default (see [`health-checks.md`](health-checks.md#healthcheck-snapshot
 - src/hub/AGENTS.md:15 (mention) — `docs/server/health-checks.md`. Do NOT derive health from `restarts` (a lifetime
 - ../issues/closed/features/2026-07-20-tailscale-expose-and-protect.md:83 (mention) — (`docs/server/health-checks.md`). Decide where a Tailscale check belongs rather than
@@ -13339,7 +13347,7 @@ Referenced by:
 - docs/plans/shared-browser.md:158 (mention) — - **Why:** the dashboard needs an address the person can reach through beebox's login (`docs/server/provisioning.md:245-
 - docs/server.md:14 (link) — | [Provisioning](server/provisioning.md) | Creating and setting up the host: prerequisites, the provisioners, server lay
 - docs/server/boxes.md:130 (link) — ([provisioning](provisioning.md#call-relay)) once coturn is running, grant it
-- docs/server/deploying.md:60 (link) — user (see [provisioning](provisioning.md)). One of them,
+- docs/server/deploying.md:67 (link) — user (see [provisioning](provisioning.md)). One of them,
 - docs/server/operations.md:7 (link) — Reference for the running beebox server (production at `box.example.com`). Provisioning is [its own page](provisioning.m
 - docs/unimplemented-plans/origin-tls.md:109 (mention) — - **What:** remove the zone-wide `flexible` PATCH from `create-server.sh` and print the certificate step. Update `provis
 - ../issues/closed/bugs/2026-10-25-feedback-review-collect-reads-the-retired-box-path.md:33 (mention) — `feedback-review/run-on-server.ts`; the layout is `docs/server/provisioning.md`

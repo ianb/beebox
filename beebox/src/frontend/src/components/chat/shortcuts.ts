@@ -93,7 +93,9 @@ export function useDictationEscape(active: boolean, onStop: () => void): void {
   useEffect(() => {
     if (!active) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isDictationStopEscape(event)) onStop();
+      if (!isDictationStopEscape(event)) return;
+      event.preventDefault();
+      onStop();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);

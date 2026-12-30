@@ -152,10 +152,12 @@ function TabCloseButton({ title, pinned, closing, onClose }: { title: string; pi
   );
 }
 
-export function SidecarTabStrip({ id, tabs, activePath, identities, boxSlug, onSelectTab, onCloseTab, onTogglePin, closeLabel }: {
+export function SidecarTabStrip({ id, tabs, activePath, shownPath, identities, boxSlug, onSelectTab, onCloseTab, onTogglePin, closeLabel }: {
   id: string;
   tabs: PanelTab[];
   activePath: string;
+  /** The card the active tab shows: the child on top of it, or its own. */
+  shownPath?: string;
   /** Live title + mark per path — see `useCardIdentities`. */
   identities: Map<string, CardIdentity>;
   boxSlug: string | undefined;
@@ -182,6 +184,7 @@ export function SidecarTabStrip({ id, tabs, activePath, identities, boxSlug, onS
   const titleOf = (tab: PanelTab) => identities.get(tab.target.path)?.title ?? displayName(tab.target.path);
   const names = tabNames(tabs.map((tab) => ({ path: tab.target.path, title: titleOf(tab) })));
 
+  const panelId = workspacePanelId(shownPath ?? activePath);
   function renderTab(tab: PanelTab) {
     const isActive = tab.target.path === activePath;
     const identity = identities.get(tab.target.path) ?? null;
@@ -219,7 +222,7 @@ export function SidecarTabStrip({ id, tabs, activePath, identities, boxSlug, onS
           type="button"
           role="tab"
           id={workspaceTabId(tab.target.path)}
-          aria-controls={isActive ? workspacePanelId(tab.target.path) : undefined}
+          aria-controls={isActive ? panelId : undefined}
           tabIndex={isActive ? 0 : -1}
           onKeyDown={(event) => {
             const index = tabs.findIndex((item) => item.target.path === tab.target.path);

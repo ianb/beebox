@@ -241,7 +241,7 @@ To point at another card from a view — a link, or an embedded card — import 
 import { CardLink, CardRef } from "beebox/view-widgets";
 \`\`\`
 
-**\`<CardLink cardRef="…">\`** — a lightly-styled inline link. Clicking opens the card in the current surface. The link text falls back to the card's title when you omit children:
+**\`<CardLink cardRef="…">\`** — a lightly-styled inline link. Clicking opens the card on top of this one, in the same tab; closing it returns here with your view state kept, so a list needs no detail pane of its own. The link text falls back to the card's title when you omit children:
 
 \`\`\`tsx
 <CardLink cardRef="/_content/notes/Plan.doc.card">the plan</CardLink>

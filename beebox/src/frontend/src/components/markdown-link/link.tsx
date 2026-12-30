@@ -19,7 +19,7 @@ import {
 import { withBase } from "../../api-core";
 import { isRecord } from "@shared/is-record";
 import { imageLinkSrc } from "../../lib/image-link";
-import { isPlainLeftClick } from "../../lib/plain-click";
+import { hintFor, useCardLinkClick } from "../../lib/card-link-click";
 import { useMarkdownRender } from "../../lib/markdown-render";
 
 function viewHref(boxSlug: string | undefined, target: ViewTarget): string {
@@ -47,6 +47,7 @@ function flattenText(node: unknown): string {
  */
 export function Link({ href, title, children }: { href?: string; title?: string; children?: ReactNode }): ReactNode {
   const ctx = useMarkdownRender();
+  const readClick = useCardLinkClick();
   if (typeof href !== "string" || href === "") {
     // No href to link to (malformed input) — render as inline text, not an
     // `<a>` with no destination, which is unreachable by keyboard/screen
@@ -106,8 +107,10 @@ export function Link({ href, title, children }: { href?: string; title?: string;
           data-image-card={imageSrc === null ? undefined : target.path}
           onClick={(e) => {
             if (e.defaultPrevented) return;
-            if (!isPlainLeftClick(e)) return;
+            const click = readClick(e);
+            if (click === "browser") return;
             e.preventDefault();
+            if (click === "background") { ctx.onNavigate(target, hintFor(click, label || undefined)); return; }
             if (imageSrc !== null && ctx.openImageLink?.(e.currentTarget, { openCard }) === true) return;
             ctx.onNavigate(target, label ? { label } : undefined);
           }}

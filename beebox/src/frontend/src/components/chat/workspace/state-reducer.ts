@@ -6,18 +6,40 @@ import {
   openWorkspaceDestination, oppositePane, orderedWorkspacePaths, paneForPath,
   PANE_IDS, projectWorkspace, removeWorkspacePath, retainedRestorePane,
 } from "./state-model.js";
+import { canLieOver, childPath, releaseChild, withoutOver } from "./child-cards.js";
 import type { Pane, WorkspaceAction, WorkspaceState, WorkspaceTransition } from "./state-types.js";
 
 type Action<Type extends WorkspaceAction["type"]> = Extract<WorkspaceAction, { type: Type }>;
 
-function openCard(state: WorkspaceState, action: Action<"openCard">): WorkspaceTransition {
-  const destination = openWorkspaceDestination(state, action);
+/** The card asked for is shown uncovered. A person going to it closes its child, as Back does; the agent's open keeps the child, as a tab. */
+function uncover(state: WorkspaceState, action: Action<"openCard">): WorkspaceState {
+  const child = childPath(state.tabs, action.target.path);
+  if (child === null) return state;
+  return action.keepChild === true ? releaseChild(state, action.target.path) : removeWorkspacePath(state, child);
+}
+
+/** The card a new card opens on, or null for a tab of its own. */
+function parentFor(state: WorkspaceState, action: Action<"openCard">): string | null {
+  if (action.background === true || action.destinationPane !== undefined || action.target.full === true) return null;
+  return canLieOver(state, action.from) ? action.from : null;
+}
+
+function openCard(input: WorkspaceState, action: Action<"openCard">): WorkspaceTransition {
+  const opened = input.tabs[action.target.path];
+  if (action.background === true && opened !== undefined) {
+    // Asked for as a tab: a child open elsewhere becomes one.
+    return { state: opened.over === undefined ? input : normalizeWorkspaceState(releaseChild(input, opened.over)), effect: NO_WORKSPACE_FOCUS };
+  }
+  const destination = openWorkspaceDestination(input, action);
+  const parent = parentFor(input, action);
+  const state = parent === null || input.tabs[action.target.path] !== undefined ? uncover(input, action) : releaseChild(input, parent);
   // `full` asks how to open. The tab never holds it.
   const requested = withoutFull(action.target);
   const existing = state.tabs[action.target.path];
   let next = state;
   if (existing === undefined) {
-    const tab: SidecarTab = { target: requested, label: action.label, pinned: false, lastActiveAt: action.at };
+    const tab: SidecarTab = { target: requested, label: action.label, pinned: false, lastActiveAt: action.at,
+      ...(parent === null ? {} : { over: parent }) };
     const tabs = { ...next.tabs, [action.target.path]: tab };
     next = { ...next, tabs, panes: { ...next.panes, [destination]: { ...next.panes[destination],
       paths: orderedWorkspacePaths([...next.panes[destination].paths, action.target.path], tabs) } } };
@@ -37,6 +59,7 @@ function openCard(state: WorkspaceState, action: Action<"openCard">): WorkspaceT
     }
     next = moveWorkspacePath(next, { path: action.target.path, destination });
   }
+  if (action.background === true) return { state: normalizeWorkspaceState(evictWorkspaceToCap(next)), effect: NO_WORKSPACE_FOCUS };
   next = activateWorkspacePath(next, { path: action.target.path, at: action.at });
   if (action.viewport === "desktop") {
     const staysFocused = state.layout.kind === "focus" && (action.destinationPane === undefined || destination === state.layout.pane);
@@ -47,7 +70,20 @@ function openCard(state: WorkspaceState, action: Action<"openCard">): WorkspaceT
   return { state: next, effect: { kind: "card-panel", pane: destination, path: action.target.path } };
 }
 
-function selectTab(state: WorkspaceState, action: Action<"selectTab">): WorkspaceTransition {
+/** The child leaves the card it lies on and takes the last place in the strip. */
+function promoteTab(state: WorkspaceState, action: Action<"promoteTab">): WorkspaceTransition {
+  const { path } = action;
+  const owner = paneForPath(state, path);
+  const tab = state.tabs[path];
+  if (owner === null || tab?.over === undefined) return { state, effect: NO_WORKSPACE_FOCUS };
+  const pane = state.panes[owner];
+  const next = activateWorkspacePath({ ...state, tabs: { ...state.tabs, [path]: withoutOver(tab) },
+    panes: { ...state.panes, [owner]: { ...pane, paths: [...pane.paths.filter((item) => item !== path), path] } } }, { path, at: action.at });
+  return { state: normalizeWorkspaceState(evictWorkspaceToCap(next)), effect: { kind: "tab", pane: owner, path } };
+}
+
+function selectTab(state: WorkspaceState, input: Action<"selectTab">): WorkspaceTransition {
+  const action = { ...input, path: childPath(state.tabs, input.path) ?? input.path };
   const owner = paneForPath(state, action.path);
   if (owner === null) return { state, effect: NO_WORKSPACE_FOCUS };
   let next = activateWorkspacePath(state, { path: action.path, at: action.at });
@@ -57,7 +93,7 @@ function selectTab(state: WorkspaceState, action: Action<"selectTab">): Workspac
 
 /** Selects the neighboring tab as a tab click does, but keeps focus on the arrow: a focused card has no tab row. */
 function stepTab(state: WorkspaceState, action: Action<"stepTab">): WorkspaceTransition {
-  const path = adjacentTabPath(state.panes[action.pane], action.step);
+  const path = adjacentTabPath(state, action);
   if (path === null) return { state, effect: NO_WORKSPACE_FOCUS };
   const { state: next } = selectTab(state, { type: "selectTab", path, at: action.at, viewport: "desktop" });
   return { state: next, effect: { kind: "pane-control", pane: action.pane, step: action.step } };
@@ -124,13 +160,27 @@ function retargetCard(state: WorkspaceState, action: Action<"retargetCard">): Wo
   const lastInteraction = state.lastInteraction.kind === "card" && state.lastInteraction.path === action.fromPath
     ? { kind: "card" as const, path: action.target.path }
     : state.lastInteraction;
+  const child = childPath(state.tabs, action.fromPath);
+  if (child !== null && tabs[child] !== undefined) tabs[child] = { ...tabs[child], over: action.target.path };
   const next = normalizeWorkspaceState({ ...state, tabs, panes, mobileView, lastInteraction });
   return { state: next, effect: NO_WORKSPACE_FOCUS };
 }
 
+/** What pointed at a closed child points at the card below it. */
+function handToParent(state: WorkspaceState, { child, parent }: { child: string; parent: string }): WorkspaceState {
+  const { mobileView, lastInteraction } = state;
+  return { ...state,
+    mobileView: mobileView.kind === "card" && mobileView.path === child ? { kind: "card", path: parent } : mobileView,
+    lastInteraction: lastInteraction.kind === "card" && lastInteraction.path === child ? { kind: "card", path: parent } : lastInteraction };
+}
+
 function closeTab(state: WorkspaceState, action: Action<"closeTab">): WorkspaceTransition {
   if (paneForPath(state, action.path) === null) return { state, effect: NO_WORKSPACE_FOCUS };
-  const next = normalizeWorkspaceState(removeWorkspacePath(state, action.path));
+  const over = state.tabs[action.path]?.over;
+  const removed = removeWorkspacePath(state, action.path);
+  const next = normalizeWorkspaceState(over === undefined ? removed : handToParent(removed, { child: action.path, parent: over }));
+  // The canvas returns focus to the link that opened the child.
+  if (over !== undefined) return { state: next, effect: NO_WORKSPACE_FOCUS };
   const path = projectWorkspace(next, action.viewport).foregroundPath;
   const pane = path === null ? null : paneForPath(next, path);
   return { state: next, effect: path === null || pane === null
@@ -185,7 +235,14 @@ function restoreCards(state: WorkspaceState, action: Action<"restoreCards">): Wo
 
 function setViewport(state: WorkspaceState, action: Action<"setViewport">): WorkspaceTransition {
   const next = normalizeWorkspaceState(state);
-  if (action.viewport === "desktop") return { state: next, effect: NO_WORKSPACE_FOCUS };
+  if (action.viewport === "desktop") {
+    // A child in front on the phone stays in front: the other pane's focus would hide it.
+    const front = next.mobileView.kind === "card" ? next.mobileView.path : null;
+    const pane = front === null || next.tabs[front]?.over === undefined ? null : paneForPath(next, front);
+    if (pane === null) return { state: next, effect: NO_WORKSPACE_FOCUS };
+    return { state: { ...next, layout: next.layout.kind === "focus" ? { kind: "focus", pane } : next.layout,
+      panes: { ...next.panes, [pane]: { ...next.panes[pane], display: "cards" } } }, effect: NO_WORKSPACE_FOCUS };
+  }
   if (next.lastInteraction.kind === "card" && paneForPath(next, next.lastInteraction.path) !== null) {
     return { state: { ...next, mobileView: { kind: "card", path: next.lastInteraction.path } }, effect: NO_WORKSPACE_FOCUS };
   }
@@ -199,6 +256,7 @@ export function reduceWorkspace(state: WorkspaceState, action: WorkspaceAction):
     case "retargetCard": return retargetCard(state, action);
     case "selectTab": return selectTab(state, action);
     case "stepTab": return stepTab(state, action);
+    case "promoteTab": return promoteTab(state, action);
     case "closeTab": return closeTab(state, action);
     case "togglePin": return togglePin(state, action);
     case "moveActive": return moveActive(state, action);

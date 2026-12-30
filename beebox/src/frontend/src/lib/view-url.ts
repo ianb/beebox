@@ -71,6 +71,8 @@ export function withoutFragment(target: ViewTarget): ViewTarget {
 export interface NavigateHint {
   /** Human-friendly label (e.g. the clicked link's text). */
   label?: string;
+  /** Add the card as a tab behind the one in view (`lib/card-link-click.ts`). */
+  background?: true;
 }
 
 /**

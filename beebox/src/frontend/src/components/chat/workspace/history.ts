@@ -7,6 +7,11 @@ import { reduceWorkspace } from "./state-reducer.js";
 import type { Viewport, WorkspaceAction, WorkspaceState } from "./state-types.js";
 import { parseWorkspaceState } from "./storage.js";
 
+export interface ChildReturn {
+  path: string;
+  index: number;
+}
+
 export interface WorkspaceHistoryEntry {
   scope: string;
   identity: string;
@@ -14,6 +19,8 @@ export interface WorkspaceHistoryEntry {
   revision: number;
   returnRevision?: number;
   returnIndex?: number;
+  /** The child this entry opened, and the entry before it, when closing that child may go back to it (`WorkspaceProvider/child-actions.ts`). */
+  childReturn?: ChildReturn;
   viewport?: "desktop" | "mobile";
 }
 
@@ -152,8 +159,8 @@ function visibleWorkspaceFingerprint(state: WorkspaceState, viewport: Viewport):
   });
 }
 
-/** Reopening an unchanged foreground presentation replaces its history entry. */
-export function workspaceOpenShouldReplace(input: {
+/** Whether two arrangements show the same thing. An open that changes nothing in view replaces its history entry. */
+export function sameWorkspaceView(input: {
   before: WorkspaceState;
   after: WorkspaceState;
   viewport: Viewport;

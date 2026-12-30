@@ -11,6 +11,9 @@
  * Markdown link to one (`lib/image-link.ts`); the lightbox's "Open card" opens
  * the card through `openCard`.
  *
+ * Cmd-click adds the card as a tab behind, inside a workspace card
+ * (`lib/card-link-click.ts`).
+ *
  * The card reference prop is `cardRef`, not `ref` — React reserves `ref` on
  * function components, so a `ref` prop never reaches us.
  */
@@ -20,7 +23,7 @@ import { useViewHost, refToTarget } from "../../lib/view-host";
 import { serializeViewUrl } from "../../lib/view-url";
 import { toDisplayPath } from "@shared/display-path";
 import { imageLinkSrc } from "../../lib/image-link";
-import { isPlainLeftClick } from "../../lib/plain-click";
+import { useCardLinkClick } from "../../lib/card-link-click";
 import { useOptionalLightbox } from "../LightboxProvider";
 
 export interface CardLinkProps {
@@ -37,6 +40,7 @@ export interface CardLinkProps {
 export function CardLink({ cardRef, view, params, children }: CardLinkProps) {
   const host = useViewHost();
   const lightbox = useOptionalLightbox();
+  const readClick = useCardLinkClick();
   const resolved = host.useResolvedRef(cardRef);
   // Only a box-rooted ref (leading `/`) has a display form; attach/relative
   // refs pass through unchanged (display-path.ts is canonical-path-only).
@@ -60,11 +64,12 @@ export function CardLink({ cardRef, view, params, children }: CardLinkProps) {
   }
   const href = `/${host.boxSlug}/views/${serializeViewUrl(target)}`;
   const imageSrc = lightbox === null || view !== undefined || target.viewer !== null ? null : imageLinkSrc(host.boxSlug, target.path);
-  const openThis = () => {
+  const openThis = (background?: true) => {
     host.openCard(cardRef, {
       label: typeof label === "string" ? label : undefined,
       viewer: view ?? null,
       params,
+      ...(background === true ? { background } : {}),
     });
   };
   // The lightbox steps through every image in the document; "Open card" on
@@ -81,9 +86,10 @@ export function CardLink({ cardRef, view, params, children }: CardLinkProps) {
       data-image-alt={imageSrc === null || typeof label !== "string" ? undefined : label}
       data-image-card={imageSrc === null ? undefined : target.path}
       onClick={(e) => {
-        // Let modified clicks (new tab/window) and non-primary buttons behave natively.
-        if (!isPlainLeftClick(e)) return;
+        const click = readClick(e);
+        if (click === "browser") return;
         e.preventDefault();
+        if (click === "background") { openThis(true); return; }
         if (imageSrc !== null && lightbox?.openFromElement(e.currentTarget, { openCard }) === true) return;
         openThis();
       }}

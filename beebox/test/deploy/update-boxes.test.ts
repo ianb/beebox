@@ -68,8 +68,8 @@ void test("only a box with something pending is run, and --yield is passed on", 
 void test("a box that fails or cannot answer is named, and the next box still runs", async (t) => {
   const result = await updateBoxes(t, { boxes: { birch: null, cedar: ["view-trust"], maple: ["view-trust"] }, args: ["--yield"], failing: "cedar" });
   t.check({ exit: result.exit, runs: result.runs }, { exit: 0, runs: [`bbx-cedar cedar ${RUN} --yield`, `bbx-maple maple ${RUN} --yield`] });
-  t.check(result.output.split("\n").filter((line) => line.includes("retries")).toSorted(), [
+  t.check(result.output.split("\n").filter((line) => /retries|did not finish/.test(line)).toSorted(), [
     "  /birch/box: engine could not report migration status; the hourly box-convergence pass retries",
-    "  /cedar/box: migration did not finish; the hourly box-convergence pass retries",
+    "  /cedar/box: migration did not finish; if the box has a question about it, it waits for the answer",
   ]);
 });
