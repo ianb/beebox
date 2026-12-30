@@ -39,6 +39,8 @@ export type WorkspaceAction =
   | { type: "openCard"; target: SidecarTab["target"]; label: string; at: number; viewport: Viewport; originatingPane?: PaneId; destinationPane?: PaneId;
     /** The card that held the link. A card not open yet opens on top of it. */
     from?: string;
+    /** The agent asks, not the person: a card open on top of this one stays, as a tab. */
+    keepChild?: true;
     /** Add the tab without showing it. */
     background?: true }
   | { type: "promoteTab"; path: string; at: number }

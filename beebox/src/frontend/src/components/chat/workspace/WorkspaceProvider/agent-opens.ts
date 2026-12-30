@@ -22,12 +22,13 @@ export function useAgentOpens(input: {
      * Open as a chat link click does (the same `openCard` action and history
      * entry as `open`), but through the store's own dispatch, which moves no
      * keyboard focus, as arrival does. A card already open is selected and
-     * takes the new place or state. Returns where the card landed.
+     * takes the new place or state; a child on top of it becomes a tab, so the
+     * agent never closes what the person is reading. Returns where the card landed.
      */
     openForAgent(incoming: ViewTarget): OpenPlacement {
       const target = normalizeBrowseTarget(incoming);
       const before = store.get();
-      store.dispatch({ type: "openCard", target, label: target.path, at: Date.now(), viewport });
+      store.dispatch({ type: "openCard", target, label: target.path, at: Date.now(), viewport, keepChild: true });
       projectHistory(sameWorkspaceView({ before, after: store.get(), viewport }));
       const after = store.get();
       if (viewport === "desktop" && after.layout.kind === "focus") return "full-screen";

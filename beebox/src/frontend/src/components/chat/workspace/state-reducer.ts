@@ -11,10 +11,11 @@ import type { Pane, WorkspaceAction, WorkspaceState, WorkspaceTransition } from 
 
 type Action<Type extends WorkspaceAction["type"]> = Extract<WorkspaceAction, { type: Type }>;
 
-/** The card asked for is shown uncovered: a link in its own child closes that child; any other open keeps it, as a tab. */
+/** The card asked for is shown uncovered. A person going to it closes its child, as Back does; the agent's open keeps the child, as a tab. */
 function uncover(state: WorkspaceState, action: Action<"openCard">): WorkspaceState {
   const child = childPath(state.tabs, action.target.path);
-  return child !== null && child === action.from ? removeWorkspacePath(state, child) : releaseChild(state, action.target.path);
+  if (child === null) return state;
+  return action.keepChild === true ? releaseChild(state, action.target.path) : removeWorkspacePath(state, child);
 }
 
 /** The card a new card opens on, or null for a tab of its own. */

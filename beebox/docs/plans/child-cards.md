@@ -114,8 +114,8 @@ on hidden cards.
 reducer:
 
 - `openCard` gains `from?: string`, the card that held the link.
-  - A target already open is shown where it is. Asked for from its own child, it
-    closes that child. Asked for from anywhere else, its child becomes a tab.
+  - A target already open is shown where it is. A person's open closes its child.
+    The agent's open (`keepChild`) makes the child a tab.
   - A new target opens over `from` when `from` is a root. From a child, with
     `full`, or with a `destinationPane`, it opens as a tab.
 - `openCard` gains `background?: true`: add a tab, change nothing in view.

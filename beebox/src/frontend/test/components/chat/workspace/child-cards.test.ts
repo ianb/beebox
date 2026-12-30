@@ -56,8 +56,9 @@ void test("a link in the child to the card below closes the child", async (t) =>
   t.check(Object.keys(back.tabs), ["shelf"]);
 });
 
-void test("the chat asking for the card below keeps the child, as a tab", async (t) => {
-  t.check(view(open(browsing(), { path: "shelf" })), { strip: ["shelf", "fern"], front: "shelf" });
+void test("a person going to the card below closes the child; the agent opening it keeps the child, as a tab", async (t) => {
+  t.check(view(open(browsing(), { path: "shelf" })), { strip: ["shelf"], front: "shelf" });
+  t.check(view(open(browsing(), { path: "shelf", keepChild: true })), { strip: ["shelf", "fern"], front: "shelf" });
 });
 
 void test("a link to a card open elsewhere goes to it", async (t) => {

@@ -64,15 +64,30 @@ steps:
             - [x] src/views/notes.tsx:24 trusted: the box writes these notes in chat
             - [x] src/views/mail.tsx:31 not trusted: the text of emails
 
-            Then run `bbx view check --allow-invalid-cards` and
-            `bbx view typecheck`; both must pass. Commit the views and the
-            checklist by explicit path. Do NOT add Co-Authored-By.
+            Then run `bbx view typecheck`, which must pass, and
+            `bbx view check --allow-invalid-cards`. A view with a `<Markdown>`
+            must not fail there with "View render failed". Other failures were
+            there before; leave them. Commit the views and the checklist by
+            explicit path. Do NOT add Co-Authored-By.
           # A box can have several views, and each needs its cards read.
           max-turns: 60
     validate:
       shells:
-        # A card that does not load is not this migration's concern.
-        - bbx view check --allow-invalid-cards
+        # Only a view with a `<Markdown>` that no longer renders is this
+        # migration's concern. A box can have older failures in other views.
+        - |-
+          report=$(bbx view check --allow-invalid-cards --json) || true
+          printf '%s' "$report" | node -e '
+            const { readFileSync, existsSync } = require("node:fs");
+            const { views } = JSON.parse(readFileSync(0, "utf8"));
+            const showsMarkdown = (slug) => {
+              const file = `src/views/${slug}.tsx`;
+              return existsSync(file) && /\bMarkdown\b[^;]*beebox\/view-widgets/.test(readFileSync(file, "utf8"));
+            };
+            const broken = views.filter((v) => !v.ok && /View render failed/.test(v.error ?? "") && showsMarkdown(v.slug));
+            for (const v of broken) console.log(`${v.slug}: ${v.error}`);
+            process.exit(broken.length === 0 ? 0 : 1);
+          '
         - bbx view typecheck
       severity: abort
       whys:
