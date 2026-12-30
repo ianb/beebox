@@ -374,10 +374,12 @@ export function AgentViewRenderer({ slug: rawSlug, embedded, viewMode, params, v
 
   if (error) {
     return (
-      <Notice tone="error">
-        <h3 className="font-medium mb-2">View Error</h3>
-        <Pre size="sm" error>{error}</Pre>
-      </Notice>
+      <div data-view-error>
+        <Notice tone="error">
+          <h3 className="font-medium mb-2">View Error</h3>
+          <Pre size="sm" error>{error}</Pre>
+        </Notice>
+      </div>
     );
   }
 

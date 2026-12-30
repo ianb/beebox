@@ -1,7 +1,7 @@
 /**
  * The lines `bbx browser screenshot --card` prints after the image path
  * (plan:agent-self-view, Track C): whether the image holds the whole
- * card, what inside it is wider than its box, and any view error it shows.
+ * card, what inside it is wider than its box, and any view error or notice it shows.
  * Pure, so the wording is tested without a browser.
  */
 
@@ -38,6 +38,7 @@ export function formatCardShot(shot: CardShot): string {
     ...m.overflow.map((o) => `overflow: <${o.tag}> "${o.text}" is ${px(o.excess)} wider than its box`),
     ...m.scrolls.map((o) => `scrolls sideways: <${o.tag}> "${o.text}" has ${px(o.hidden)} more to the side; the image shows only its start`),
     ...(m.errorText === null ? [] : [`view error: ${m.errorText}`]),
+    ...(m.noticeText === null ? [] : [`notice shown by the view: ${m.noticeText}`]),
     ...(m.busy ? ["still loading: part of the card was still loading when it was captured; this image may not show the finished view"] : []),
   ];
   return `${lines.join("\n")}\n`;

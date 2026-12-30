@@ -57,18 +57,20 @@ export class ViewErrorBoundary extends React.Component<Props, State> {
   render(): React.ReactNode {
     if (this.state.error) {
       return (
-        <Notice tone="error">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="font-medium">View Error</h3>
-            <InlineAction intent="danger" onClick={this.handleReset}>
-              Retry
-            </InlineAction>
-          </div>
-          <Pre size="sm" error scroll="md">
-            {this.state.error.message}
-            {this.state.error.stack ? "\n\n" + this.state.error.stack : ""}
-          </Pre>
-        </Notice>
+        <div data-view-error>
+          <Notice tone="error">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="font-medium">View Error</h3>
+              <InlineAction intent="danger" onClick={this.handleReset}>
+                Retry
+              </InlineAction>
+            </div>
+            <Pre size="sm" error scroll="md">
+              {this.state.error.message}
+              {this.state.error.stack ? "\n\n" + this.state.error.stack : ""}
+            </Pre>
+          </Notice>
+        </div>
       );
     }
     return this.props.children;
