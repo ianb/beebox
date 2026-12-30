@@ -142,7 +142,8 @@ Checks on the server, in order; each failure is a refusal:
 
 A caller in open-access mode proves nobody, so it is refused.
 
-The helper also refuses unless there was just a press or key. It is absent in a
+The helper also refuses unless there was just a press or key inside this view, on
+this card. It is absent in a
 published page. The agent tests a button in its own browser, or runs the script
 with `bbx trick`.
 
@@ -238,6 +239,17 @@ one function for the lock, the check before each job, the existing chooser, and
 compiler (each run reads the current files, and the next edit repairs a lost
 race); starting the file watcher in every idle box; staging by path in
 `handlePostSuccess` (an older race that this plan does not widen).
+
+## Code review
+
+Codex, 2026-12-29. It found no way in for an outsider. Fixed: a view could run a
+trick on load after the click that opened it; a commented-out `views` still
+counted; a stopped Codex process lost the lock before it ended; the busy check ran
+before the connector notice; a view titled "Source" took the built-in's links.
+Accepted, each rare and self-correcting: a trick that starts its own detached
+command outlives the time limit; a press already waiting its turn is not checked
+again; one unreadable guide keeps a deleted guide's rule until it is fixed; after
+a hard stop of the server a lock can last five minutes.
 
 ## Knowledge audits
 

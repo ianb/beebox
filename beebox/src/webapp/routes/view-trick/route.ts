@@ -1,7 +1,7 @@
 /**
  * `POST /<slug>/api/view-trick`: a view's button runs a box trick and gets the
  * JSON it printed. Only the `runTrick` view helper calls it; `gate.ts` says who
- * is refused. It sends no CORS header, and it commits nothing: a commit of all
+ * is refused. It commits nothing: a commit of all
  * that changed could take a chat's unfinished edit.
  */
 

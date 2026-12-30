@@ -13132,6 +13132,30 @@ test1:
       peak: 34828
       added: 7380
       turns: 5
+  view-button-runs-trick:
+    - date: 2026-12-30T03:16:22.014Z
+      boxCommit: 2bdfe08253cfc68ddc989f63ae3299a44fffd19e
+      repoCommit: 5c274f522040f6836b8e462e1d4f45ca4516f7e5
+      initial: 27449
+      peak: 41393
+      added: 13944
+      turns: 9
+  schedule-during-chat:
+    - date: 2026-12-30T03:16:46.986Z
+      boxCommit: a413868e517810befeb7ea3c00a5f09aea585913
+      repoCommit: 5c274f522040f6836b8e462e1d4f45ca4516f7e5
+      initial: 27441
+      peak: 38907
+      added: 11466
+      turns: 8
+  view-by-file-name:
+    - date: 2026-12-30T03:17:02.695Z
+      boxCommit: a413868e517810befeb7ea3c00a5f09aea585913
+      repoCommit: 5c274f522040f6836b8e462e1d4f45ca4516f7e5
+      initial: 27451
+      peak: 36760
+      added: 9309
+      turns: 6
 content:
   search-query-phrasing:
     - date: 2026-07-11T02:31:07.204Z

@@ -139,7 +139,7 @@ async function markRead(id: string) {
 \`\`\`
 
 - Call it in the press handler, before other slow work. Without a recent press
-  it rejects. It never runs on load.
+  inside this view it rejects. It never runs on load.
 - The view must be open on a card it draws (\`params.path\`).
 - For a failure the person should read, print \`{"error": "That item is gone."}\`
   and exit non-zero. Any other failure shows only "did not finish" and a

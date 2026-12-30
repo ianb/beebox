@@ -86,7 +86,9 @@ async function reallyInBox(boxRoot: string, file: string): Promise<boolean> {
 export async function buttonTrick(boxRoot: string, asked: ViewTrickRequest): Promise<{ ok: true; tricksDir: string; entryPoint: string } | Refusal> {
   const found = await trickEntryPoint(boxRoot, asked.trick);
   if (found === null || !(await reallyInBox(boxRoot, found.entryPoint))) return refuse(404, `This box has no trick named "${asked.trick}".`);
-  const allowed = readLiteralListExport(await fs.readFile(found.entryPoint, "utf8"), "views");
+  const source = await fs.readFile(found.entryPoint, "utf8");
+  // A `views` line inside a block comment is one the author turned off.
+  const allowed = readLiteralListExport(source.replace(/\/\*.*?\*\//gs, ""), "views");
   if (allowed?.includes(asked.view) !== true) {
     return refuse(403, `The trick "${asked.trick}" does not name this view. Its index.ts needs: export const views = ["${asked.view}"];`);
   }

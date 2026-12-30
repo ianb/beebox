@@ -27,15 +27,16 @@ export function cardRenderers(views: PageViews<CardViewBinding> | null, builtins
 }
 
 /**
- * The renderer to show. A name matches a view's file, then a view's title (how
- * links named a view before 2026-12-29), then a built-in. A name that matches
+ * The renderer to show. A name matches a view's file, then a built-in, then a
+ * view's title (how links named a view before 2026-12-29). A name that matches
  * nothing shows the first renderer, and `missing` says so for the notice. Until
  * the box's views are listed (`listed`), the name may still be one of them.
  */
 export function chooseRenderer(renderers: readonly FileRenderer[], { requested, listed }: { requested: string | null; listed: boolean }): { active: FileRenderer | undefined; missing: MissingView | null } {
   const first = renderers.at(0);
   if (requested === null || requested === "") return { active: first, missing: null };
-  const found = renderers.find((r) => r.view?.slug === requested) ?? renderers.find((r) => (r.view?.name ?? r.name) === requested);
+  const found = renderers.find((r) => r.view?.slug === requested) ?? renderers.find((r) => r.view === undefined && r.name === requested)
+    ?? renderers.find((r) => r.view?.name === requested);
   if (found !== undefined) return { active: found, missing: null };
   return { active: first, missing: listed ? { name: requested, known: renderers.map((r) => r.name) } : null };
 }

@@ -38,6 +38,7 @@ for (const box of [ctx, open]) {
   await box.seed("_content/Porch.note.card", "Another type.\n");
   await box.seed("src/tricks/scripts/mark-read/index.ts", trick("export const views = [\"board\"];", ECHO));
   await box.seed("src/tricks/scripts/unlisted/index.ts", trick("", ECHO));
+  await box.seed("src/tricks/scripts/turned-off/index.ts", trick("/*\nexport const views = [\"board\"];\n*/", ECHO));
   await box.seed("src/tricks/scripts/computed/index.ts", trick("export const views = [\"board\"].slice(0);", ECHO));
 }
 await fs.symlink("/etc/hosts", path.join(ctx.boxRoot, "_content/Out.memo.card"));
@@ -92,6 +93,7 @@ void tap.test("a caller who is not signed in to this box is refused, and so is a
 void tap.test("the trick must name the view, and the view must draw the card", async (t) => {
   const unnamed = (name: string, view: string) => `403 ${JSON.stringify({ error: `The trick "${name}" does not name this view. Its index.ts needs: export const views = ["${view}"];` })}`;
   t.check(await press({ ask: { trick: "unlisted" } }), unnamed("unlisted", "board"));
+  t.check(await press({ ask: { trick: "turned-off" } }), unnamed("turned-off", "board"));
   t.check(await press({ ask: { trick: "computed" } }), unnamed("computed", "board"));
   t.check(await press({ ask: { view: "other" } }), unnamed("mark-read", "other"));
   t.check(await press({ ask: { trick: "absent" } }), '404 {"error":"This box has no trick named \\"absent\\"."}');

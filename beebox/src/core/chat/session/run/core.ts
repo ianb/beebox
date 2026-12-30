@@ -79,8 +79,8 @@ export class ChatSession extends EventEmitter {
   private resolvedContextDir: string | null | undefined = undefined;
   /** Coined-id state: does the next run create this conversation? See `coined-run.ts`. */
   private readonly coined: CoinedRunState;
-  /** Two locks (`lock.ts`): one held while the agent process lives, one while a send opens, a turn runs, or a background task is live. */
-  private readonly runLock = createRunLockHolder(() => ({ boxRoot: this.boxRoot, sessionId: this.sessionId })); private readonly replyLock = createReplyLock(() => ({ boxRoot: this.boxRoot, sessionId: this.sessionId }), () => this.opening.size > 0 || this.isBusy() || this.liveTaskList().length > 0);
+  /** Two locks (`lock.ts`): one held while the agent process lives, one while a send opens, a turn runs, a background task is live, or a stopped process is still ending. */
+  private readonly runLock = createRunLockHolder(() => ({ boxRoot: this.boxRoot, sessionId: this.sessionId })); private readonly replyLock = createReplyLock(() => ({ boxRoot: this.boxRoot, sessionId: this.sessionId }), () => this.opening.size > 0 || this.isBusy() || this.liveTaskList().length > 0 || lifecycleRun(this.state)?.closed === true);
   /** Holds each turn's `result` until the transcript flush lands on disk. */
   private readonly durability = createTurnDurabilityGate(() => ({ boxRoot: this.boxRoot, sessionId: this.sessionId }));
 

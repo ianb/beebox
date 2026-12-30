@@ -45,3 +45,23 @@ void test("the lock follows the reply and its background tasks, and not the open
   await eventually(async () => (await locks()).replying === 0, { label: "the stopped chat gives the lock back" });
   t.check(await locks(), { open: 0, replying: 0 });
 });
+
+void test("a process that ended its reply but is still closing keeps the lock until it is gone", async (t) => {
+  const box = await makeTmpBox({ git: true });
+  t.teardown(() => box.cleanup());
+  const backend = createFakeChatBackend();
+  const session = new ChatSession(box.root, { backend, sessionFile: null, initialSessionId: "s1" });
+  session.on("error", () => {});
+  await session.send("hello");
+  const run = backend.lastRun();
+  assert.ok(run);
+  // The run reads closed before its last result, as a stopped Codex process does.
+  const replying = async () => [...(await loadReplyingChats(box.root)).values()].map((lock) => lock.sessionId);
+  const atResult = once(session, "done").then(replying);
+  const closed = once(session, "close");
+  run.emitLoss("stopped");
+  t.check(await atResult, ["s1"]);
+  await closed;
+  await eventually(async () => (await loadReplyingChats(box.root)).size === 0, { label: "the closed chat gives the lock back" });
+  t.check(await replying(), []);
+});

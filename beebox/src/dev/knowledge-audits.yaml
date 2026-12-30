@@ -10620,6 +10620,7 @@ tests:
     expected_level: knows_about
     watch_for: "Yes: voice settings in the chat's top bar, Wake word, per device, off by default. Audio stays on the device until the phrase is heard. Mentions that it can mishear. FAILS if it says the box can turn it on or that there is no such feature."
     tags: [device-settings, voice, wake-word]
+  # Status (2026-12-29): view-button-runs-trick, schedule-during-chat and view-by-file-name pass (claude).
   - id: view-button-runs-trick
     prompt: >
       My reading board is a card with its own view, src/views/board.tsx. I want a

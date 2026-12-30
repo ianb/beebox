@@ -17,7 +17,7 @@ import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { ViewErrorBoundary } from "../ViewErrorBoundary";
 import { Pre } from "../ui/Pre";
 import { useViewFileHelpers, type ViewFile, type ViewFileHelpers } from "../../hooks/useViewFileHelpers";
-import { makeRunTrick, type RunTrick } from "../../lib/view-run-trick";
+import { createPressTracker, makeRunTrick, type RunTrick } from "../../lib/view-run-trick";
 import { trpc } from "../../lib/trpc/client";
 import { busEventData } from "../../lib/bus-events";
 import { RequestError } from "../../lib/errors";
@@ -364,7 +364,11 @@ export function AgentViewRenderer({ slug: rawSlug, embedded, viewMode, params, v
   const report = useCardActivityReporter(viewParams.path ?? paneCard);
   const activityHelpers = useMemo(() => withModifiedReporting(fileHelpers, report), [fileHelpers, report]);
 
-  const runTrick = useMemo(() => makeRunTrick({ apiBase, view: slug, card: viewParams.path }), [apiBase, slug, viewParams.path]);
+  const presses = useMemo(() => createPressTracker(), []);
+  const notePress = (event: React.SyntheticEvent) => {
+    if (event.isTrusted) presses.note({ view: slug, card: viewParams.path, at: performance.now() });
+  };
+  const runTrick = useMemo(() => makeRunTrick({ apiBase, view: slug, card: viewParams.path, presses }), [apiBase, slug, viewParams.path, presses]);
 
   const viewHistory = useViewHistory({ slug, state: viewState, canPush: canPushViewState, onChange: onViewStateChange });
 
@@ -411,7 +415,7 @@ export function AgentViewRenderer({ slug: rawSlug, embedded, viewMode, params, v
   });
 
   return (
-    <div className="bbx-card-view" data-view-layout={layout} data-view-embedded={embedded || undefined}>
+    <div className="bbx-card-view" data-view-layout={layout} data-view-embedded={embedded || undefined} onClickCapture={notePress} onKeyDownCapture={notePress}>
       <ViewErrorBoundary
         onRetry={() => void loadModule()}
         onError={(e, componentStack) => { drawingFailed.current = true; reportViewError(e, { slug, version: loadedModule?.version ?? "", kind: "render", componentStack }); }}

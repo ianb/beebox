@@ -135,6 +135,7 @@ export async function runTick(boxRoot: string, options: TickOptions): Promise<Ti
       continue;
     }
 
+    if (!options.dryRun) await checkRequiredConnectors(promotion);
     const busyNow = await busyReasonNow(boxRoot, { parsed, options });
     if (busyNow !== null) {
       skipCount++;
@@ -150,7 +151,6 @@ export async function runTick(boxRoot: string, options: TickOptions): Promise<Ti
       continue;
     }
 
-    await checkRequiredConnectors(promotion);
     const result = await executeScript({ boxRoot, parsed, scriptName, cardPath, file, state, now, options });
     await promoteDeferredRun(promotion);
     scripts.push(result);

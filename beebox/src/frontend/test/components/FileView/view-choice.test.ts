@@ -21,6 +21,9 @@ void test("a card offers its box views, and a name picks one", (t) => {
   t.check(pick("Porch board"), ["board", null]);
   t.check(pick("Source"), ["Source", null]);
   t.check(pick("board-wide"), ["board", "board-wide"]);
+  // A box view with a built-in's title does not take over its links.
+  const titled = cardRenderers({ preferred: board, others: [{ slug: "raw", name: "Source" }] }, builtins);
+  t.check(chooseRenderer(titled, { requested: "Source", listed: true }).active?.view, undefined);
   t.end();
 });
 

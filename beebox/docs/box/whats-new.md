@@ -5,6 +5,10 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-12-29 **New**: Ask for a button on a card that does something in your box, such as marking an article as read. If it cannot, the card says why.
+- 2026-12-29 **New**: Ask to try a second display for a card. The box sends a link to it, and the card keeps its usual display everywhere else.
+- 2026-12-29 **New**: Ask the box to make a place open on one card, such as its to-do list, with the whole screen. The message box stays at the bottom.
+- 2026-12-29 **Changed**: Scheduled jobs now run between the replies in a chat. Before, a long conversation could hold them up until it ended.
 - 2026-12-27 **Agent**: A web page you share from your phone is saved as a link. When you ask about it, the box fetches the page and keeps its text there.
 - 2026-12-27 **Changed**: If the box restarts and loses the first message of a new chat, the chat now shows it as not delivered, so you can send it again or discard it.
 - 2026-12-27 **Changed**: When you reply to a yes/no question with something else, the box puts the question away and keeps your words on it. You can still answer later.
