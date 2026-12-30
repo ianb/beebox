@@ -45,7 +45,7 @@ export function bbxCommandsScheduling(): string[] {
     "**Options:**",
     "- `--dry-run` — Show which scripts would run without executing them",
     "- `--script <name>` — Only evaluate a specific script (by filename stem)",
-    "- `--force` — Run the `--script` now, bypassing schedule, budget, and active-chat checks. Use this when the boxholder asks for a run from chat — a plain tick defers on the chat session itself. Running scripts/procedures and live lock-group holders still defer; force never preempts running work.",
+    "- `--force` — Run the `--script` now, bypassing schedule, budget, and active-chat checks. Use this when the boxholder asks for a run from chat — a plain tick waits for the reply itself, except for `notify:` and `during-chat: true` cards. Running scripts/procedures and live lock-group holders still defer; force never preempts running work.",
     "- `--json` — Print one JSON object instead of text: `dryRun`, the counts, and a `scripts` list with one record per script: `status` `ran`, `skipped` (with `reason`: not due, disabled, budget exceeded, system busy, a deferral), `error` (with `error`), or `inconclusive`. The exit status stays 0 when a script errored, so read `errorCount` or the `error` records.",
     "- `--box <path>` — Target a specific box instead of the current directory",
     "",

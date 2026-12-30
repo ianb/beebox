@@ -6,7 +6,7 @@
  */
 import { claimWake, wakeAllowed, wakeCandidates, type WakeCandidate } from "../../../core/chat/session/interrupted-wake.js";
 import { resolveSessionAvailability } from "../../../core/chat/session/availability.js";
-import { loadActiveChats } from "../../../core/schedule/state.js";
+import { loadActiveChats } from "../../../core/schedule/chat-locks.js";
 import { boxMaintenanceStatus } from "../../../lib/box-maintenance/admission.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 import { sendFiredTurn, type ScheduleFireDeps } from "./schedule-fire.js";

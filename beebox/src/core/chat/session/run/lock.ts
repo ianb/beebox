@@ -26,7 +26,7 @@ async function acquireSessionRunLock(opts: {
   currentLockPath: string | null;
 }): Promise<string | null> {
   if (opts.currentLockPath !== null) return opts.currentLockPath;
-  return acquireChatRunLock({ boxRoot: opts.boxRoot, sessionId: opts.sessionId });
+  return acquireChatRunLock({ boxRoot: opts.boxRoot, sessionId: opts.sessionId, kind: "active" });
 }
 
 /**
@@ -59,6 +59,33 @@ export function createRunLockHolder(
     },
     async release(): Promise<void> {
       held = await releaseSessionRunLock(held);
+    },
+  };
+}
+
+/**
+ * The replying lock. `wanted` reads the session's own state, and each step reads
+ * it again, so a late or missing event cannot leave the lock wrong for longer
+ * than the next one. Steps run one at a time.
+ */
+export function createReplyLock(
+  context: () => { boxRoot: string; sessionId: string | null },
+  wanted: () => boolean,
+): { settle: () => Promise<void> } {
+  let held: string | null = null;
+  let steps = Promise.resolve();
+  let waiting = 0;
+  const step = async (): Promise<void> => {
+    if (wanted()) held ??= await acquireChatRunLock({ ...context(), kind: "replying" });
+    else held = await releaseSessionRunLock(held);
+    waiting -= 1;
+  };
+  return {
+    settle(): Promise<void> {
+      if (waiting === 0 && wanted() === (held !== null)) return steps;
+      waiting += 1;
+      steps = steps.then(step);
+      return steps;
     },
   };
 }

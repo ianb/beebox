@@ -33,7 +33,7 @@ import { pumpSessionRun } from "./consume.js"; import { createTurnRecorder, type
 import { resolveSessionModel } from "../model.js";
 import { preflightChatBackend } from "../../../agent/auth-preflight.js";
 import { sendReadiness } from "./start-refusal.js";
-import { createRunLockHolder, withChatRunAdmission } from "./lock.js";
+import { createReplyLock, createRunLockHolder, withChatRunAdmission } from "./lock.js";
 import { buildBackendStartOptions as computeBackendStartOptions, composeTurnContent } from "./start.js";
 import type { ChatSessionOptions } from "../options.js";
 import { createHealthGate } from "../../../session-context.js";
@@ -79,8 +79,8 @@ export class ChatSession extends EventEmitter {
   private resolvedContextDir: string | null | undefined = undefined;
   /** Coined-id state: does the next run create this conversation? See `coined-run.ts`. */
   private readonly coined: CoinedRunState;
-  /** The chat-active lock held while a run is in flight (`lock.ts`). */
-  private readonly runLock = createRunLockHolder(() => ({ boxRoot: this.boxRoot, sessionId: this.sessionId }));
+  /** Two locks (`lock.ts`): one held while the agent process lives, one while a send opens, a turn runs, or a background task is live. */
+  private readonly runLock = createRunLockHolder(() => ({ boxRoot: this.boxRoot, sessionId: this.sessionId })); private readonly replyLock = createReplyLock(() => ({ boxRoot: this.boxRoot, sessionId: this.sessionId }), () => this.opening.size > 0 || this.isBusy() || this.liveTaskList().length > 0);
   /** Holds each turn's `result` until the transcript flush lands on disk. */
   private readonly durability = createTurnDurabilityGate(() => ({ boxRoot: this.boxRoot, sessionId: this.sessionId }));
 
@@ -230,12 +230,12 @@ export class ChatSession extends EventEmitter {
       getSessionId: () => this.sessionId,
       noteRunMessage: () => { this.liveTasks.noteRunMessage(); }, leftovers: this.leftovers, isQuiet: () => this.messageQueue.length === 0 && this.draining === null && this.opening.size === 0, isMidTurn: () => lifecycleBusy(this.state),
       recordTurnMarker: (sessionId) => recordTurnMarkerForSession(this.boxRoot, sessionId),
-      handleMessage: (msg) => this.handleMessage(msg),
+      handleMessage: (msg) => { this.handleMessage(msg); void this.replyLock.settle(); },
       isStopping: () => this.state.phase === "stopping",
       toIdle: () => { if (this.state.phase !== "idle") this.transition({ phase: "idle" }); },
       releaseRunLock: () => this.runLock.release(),
       emitError: (err) => { this.emit("error", err); },
-      emitClose: (code) => { this.liveTasks.closed(); this.emit("task-level", []); this.emit("close", code); }, // its tasks ended with it
+      emitClose: (code) => { this.liveTasks.closed(); this.emit("task-level", []); void this.replyLock.settle(); this.emit("close", code); }, // its tasks ended with it
       queueLength: () => this.messageQueue.length,
       drainQueue: () => this.drainQueue(),
       log,
@@ -320,11 +320,11 @@ export class ChatSession extends EventEmitter {
     const enteredAt = (this.options.now ?? Date.now)(); let sent = false;
     const opening = (async () => {
       const work = await acquireBoxWork(this.boxRoot, { reason: "chat send", ...(options?.independent === true ? { inherited: null } : {}) });
-      try { return await work.run(() => this.sendAdmitted(message, { ...options, enteredAt })); }
+      try { await this.replyLock.settle(); return await work.run(() => this.sendAdmitted(message, { ...options, enteredAt })); }
       finally { await work.release(); }
     })();
     this.opening.add(opening);
-    try { sent = await opening; return sent; } finally { this.opening.delete(opening); if (!sent) this.settleLeftovers(); }
+    try { sent = await opening; return sent; } finally { this.opening.delete(opening); if (!sent) this.settleLeftovers(); void this.replyLock.settle(); }
   }
 
   /** Commit what finished turns left, when the turn they waited for will not come. A turn in flight, or one opening, does it at its own end. */

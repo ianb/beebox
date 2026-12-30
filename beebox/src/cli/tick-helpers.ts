@@ -9,18 +9,16 @@ import { describeScheduleAction } from "../schemas/scheduled-script/schema.js";
 import type { ParsedScheduledScript } from "../schemas/scheduled-script/schema.js";
 import { isDue, isWithinBudget } from "../schemas/scheduled-script/due.js";
 import { checkMissingConnectors } from "../requirements.js";
+import { loadActiveChats, loadReplyingChats } from "../core/schedule/chat-locks.js";
 import {
   saveScriptState,
   recordOutcome,
   acquireScriptLock,
   releaseScriptLock,
-  loadActiveChats,
+  loadRunningScripts,
   DEFAULT_RUN_WINDOW_MS,
 } from "../core/schedule/state.js";
-import type {
-  loadScriptState,
-  loadRunningScripts,
-} from "../core/schedule/state.js";
+import type { loadScriptState } from "../core/schedule/state.js";
 import { classifyActionFailure, fallbackTiming, runAndRecord } from "../core/schedule/run-action.js";
 import { appendRunHistory, historyEntry } from "../core/schedule/summary.js";
 import { loadRunningProcedures } from "../core/schedule/running-procedures.js";
@@ -77,28 +75,30 @@ export function effectiveBusyBlockers(
   return blockers.filter((b) => !isChatBlocker(b));
 }
 
-/** Blockers that a `notify:` card does not wait for: an active chat. A
- * reminder runs no agent and no shell, so it cannot race the chat's writes
+/** Blockers that a `notify:` or `during-chat` card does not wait for: a
+ * replying chat. A reminder runs no agent and no shell, so it cannot race the
+ * chat's writes; a `during-chat` command is safe by its author's word
  * (the housekeeping commit re-checks for chats itself, see handlePostSuccess). */
 function isChatBlocker(blocker: string): boolean {
   return blocker.startsWith("chat:");
 }
 
-/** Detect other in-flight work (scripts, procedures, chats). Tick's
- * housekeeping commit sweeps the whole tree, so the system must be at rest. */
+/** Detect other in-flight work: scripts, procedures, and chats that are
+ * replying. A chat whose agent process only waits for the next message does not
+ * hold a job; the housekeeping commit still waits for that process. */
 export async function findBusyBlockers(
   boxRoot: string,
   running: RunningScripts
 ): Promise<string[]> {
   const runningProcedures = await loadRunningProcedures(boxRoot);
-  const activeChats = await loadActiveChats(boxRoot);
-  if (running.size === 0 && runningProcedures.length === 0 && activeChats.size === 0) {
+  const replying = await loadReplyingChats(boxRoot);
+  if (running.size === 0 && runningProcedures.length === 0 && replying.size === 0) {
     return [];
   }
   return [
     ...[...running.keys()].map((s) => `script:${s}`),
     ...runningProcedures.map((p) => `procedure:${p}`),
-    ...[...activeChats.values()].map(
+    ...[...replying.values()].map(
       (c) => `chat:${c.sessionId ?? "(unassigned)"}`
     ),
   ];
@@ -107,7 +107,7 @@ export async function findBusyBlockers(
 /**
  * What in-flight work holds this tick back, printing the deferral line:
  * `defer-all` when a script or procedure is running; `chat` when only chats
- * are active, which defers every card except `notify:` ones; `none`. Under
+ * are replying, which defers every card that `waitsForChat`; `none`. Under
  * --force, active chats don't defer (see effectiveBusyBlockers); the
  * housekeeping-commit hazard they guarded is handled at the commit site.
  */
@@ -120,11 +120,28 @@ export async function tickBusyState(
   const chatOnly = blockers.every(isChatBlocker);
   if (!options.quiet) {
     const hint = chatOnly
-      ? "; notify: cards still run (bbx tick --script <name> --force runs despite an active chat)"
+      ? "; notify: and during-chat: cards still run (bbx tick --script <name> --force runs despite a replying chat)"
       : "";
     console.log(`Tick deferred — system busy: ${blockers.join(", ")}${hint}`);
   }
   return { state: chatOnly ? "chat" : "defer-all", blockers };
+}
+
+/** Whether a card waits while a chat replies. */
+export function waitsForChat(parsed: ParsedScript): boolean {
+  return parsed.action.kind !== "notify" && parsed.duringChat !== true;
+}
+
+/**
+ * Why a due card must not start at this moment, or null. The pass can be long, so
+ * each job looks again: a reply may have begun or ended since the pass did.
+ */
+export async function busyReasonNow(boxRoot: string, { parsed, options }: { parsed: ParsedScript; options: TickOptions }): Promise<string | null> {
+  const found = await findBusyBlockers(boxRoot, await loadRunningScripts(boxRoot));
+  const blockers = effectiveBusyBlockers(found, { force: options.force === true });
+  if (blockers.length === 0) return null;
+  if (!blockers.every(isChatBlocker)) return `system busy: ${blockers.join(", ")}`;
+  return waitsForChat(parsed) ? `system busy: ${blockers.join(", ")} (only notify: and during-chat: cards run)` : null;
 }
 
 interface SkipContext {

@@ -68,6 +68,7 @@ export const ScheduledScriptSchema = cardSchema("scheduled-script", {
     enabled: z.boolean().optional(),
     budget: z.string().optional(),
     "lock-group": z.string().optional(),
+    "during-chat": z.boolean().optional(),
     timeout: z.string().optional(),
     description: z.string().optional(),
     runs: z.string().optional(),
@@ -92,6 +93,16 @@ export const ScheduledScriptSchema = cardSchema("scheduled-script", {
         code: "custom",
         path: [fields.runs === undefined ? "runs" : "notify"],
         message: "a scheduled script needs exactly one of runs (a command) and notify (a notification)",
+      });
+    }
+    const runsProcedure = typeof fields.runs === "string" && /\bprocedure\s+run\b/.test(fields.runs);
+    if (fields["during-chat"] === true && (fields.notify !== undefined || runsProcedure)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["during-chat"],
+        message: fields.notify === undefined
+          ? "a procedure's agent edits files a chat may be editing, so it waits for the chat; remove during-chat"
+          : "a notify: card already runs during a chat; remove during-chat",
       });
     }
     const present: Array<"cron" | "at" | "rrule"> = [];
@@ -144,6 +155,8 @@ export interface ParsedScheduledScript {
   createAfterSuccess: Array<{ path: string; args: Record<string, string> }>;
   budget: { limitMs: number; windowMs: number } | undefined;
   lockGroup: string | undefined;
+  /** The author says the command is safe beside a replying chat. */
+  duringChat?: boolean | undefined;
   timeoutMs: number | undefined;
   requires: ScheduleRequirements | undefined;
 }
@@ -215,6 +228,7 @@ export function parseScheduledScript(fields: ScheduledScriptFields): ParsedSched
     })),
     budget: fields.budget !== undefined ? parseBudget(fields.budget) : undefined,
     lockGroup: fields["lock-group"],
+    duringChat: fields["during-chat"] === true,
     timeoutMs: fields.timeout !== undefined ? parseDuration(fields.timeout) : undefined,
     requires:
       fields.requires?.connectors && fields.requires.connectors.length > 0

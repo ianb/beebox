@@ -13,7 +13,7 @@ import { makeLog } from "./log.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { randomBytes } from "node:crypto";
-import { acquireChatActiveLock, releaseChatActiveLock } from "../../schedule/state.js";
+import { acquireChatActiveLock, acquireChatReplyLock, releaseChatLock } from "../../schedule/chat-locks.js";
 import type { ChatImage, ChatMessage, ChatSendInput } from "./messages.js";
 import type { ChatChannel } from "../../../shared/chat-channel.js";
 import { errorMessage } from "../../../shared/error-guards.js";
@@ -24,32 +24,31 @@ import { composerToken } from "../../../shared/composer-tokens.js";
 const log = makeLog("ChatSession");
 
 /**
- * Acquire the chat-active lock for the duration of an SDK run so housekeeping
- * processes (e.g. `bbx tick`) can detect a chat is mid-response and defer
- * commits that would race with agent writes. Returns the lock path, or null
+ * Acquire one of a chat's two locks (`core/schedule/state.ts`): `active` while
+ * its agent process lives, `replying` while a reply is under way. Returns the lock path, or null
  * if acquisition failed (logged, non-fatal — the run proceeds unlocked).
  */
 export async function acquireRunLock(
-  { boxRoot, sessionId }: { boxRoot: string; sessionId: string | null },
+  { boxRoot, sessionId, kind }: { boxRoot: string; sessionId: string | null; kind: "active" | "replying" },
 ): Promise<string | null> {
   try {
     const lockId = randomBytes(8).toString("hex");
-    return await acquireChatActiveLock({ boxRoot, lockId, sessionId });
+    return await (kind === "active" ? acquireChatActiveLock : acquireChatReplyLock)({ boxRoot, lockId, sessionId });
   } catch (e) {
-    log("error", `Failed to acquire chat-active lock: ${errorMessage(e)}`);
+    log("error", `Failed to acquire the chat's ${kind} lock: ${errorMessage(e)}`);
     return null;
   }
 }
 
 /**
- * Release a chat-active lock acquired by `acquireRunLock`. Failures are
+ * Release a chat lock acquired by `acquireRunLock`. Failures are
  * logged and swallowed.
  */
 export async function releaseRunLock(lockPath: string): Promise<void> {
   try {
-    await releaseChatActiveLock(lockPath);
+    await releaseChatLock(lockPath);
   } catch (e) {
-    log("error", `Failed to release chat-active lock: ${errorMessage(e)}`);
+    log("error", `Failed to release a chat lock: ${errorMessage(e)}`);
   }
 }
 
