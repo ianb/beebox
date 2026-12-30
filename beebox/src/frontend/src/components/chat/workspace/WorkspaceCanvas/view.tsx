@@ -20,7 +20,7 @@ import type { PaneId } from "../state-types.js";
 import type { AddSelectionInput } from "../../../../lib/selection/position";
 import { withoutFragment, type NavigateHint, type ViewTarget } from "../../../../lib/view-url";
 import { SYSTEM_CARD_PATHS } from "@shared/system-card-paths";
-import { CardFrame, useChildEscape, useFocusReturn, type ChildCard } from "./ChildCardFrame";
+import { CardFrame, useChildEscape, useFocusReturn, type ChildCard } from "../ChildCardFrame";
 import { displayName } from "../../../../lib/display-name";
 import type { SessionContentBlock } from "../../../../api";
 import { useTurnEditedPaths } from "./turn-edits";

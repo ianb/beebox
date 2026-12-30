@@ -20,6 +20,7 @@ import { ThemeStudioControls, type StudioState } from "./controls";
 import { StudioNav } from "./nav";
 import { StudioConversation } from "./chat";
 import { StudioCards } from "./cards";
+import { StudioChildCard } from "./child-card";
 import { useSelectionPreview } from "./selection";
 
 const ROUTE = "/$boxSlug/dev-harness/dev/theme-studio";
@@ -84,6 +85,7 @@ function StudioDesks({ card, cardStock, focused, onFocus }: Pick<StudioCase, "ca
   return <div className={focused ? "p-2" : "grid lg:grid-cols-2 gap-4 p-3 sm:p-5 items-start"}>
     <div hidden={focused} className={focused ? "hidden" : "bbx-conversation-desk flex flex-col min-w-0 relative"}><StudioConversation card={card} cardStock={cardStock} /></div>
     <StudioCards name={card} stock={cardStock} focused={focused} onFocus={onFocus} />
+    {focused ? null : <StudioChildCard />}
   </div>;
 }
 

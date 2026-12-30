@@ -5,12 +5,12 @@
  */
 
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
-import { Button } from "../../../ui/Button";
-import { CloseButton } from "../../../ui/CloseButton";
-import { ControlIcon } from "../PaneControls";
-import { escapeLayerOpen } from "../../../../lib/escape-layers";
-import { isComposing } from "../../../../lib/ime";
-import type { PaneId } from "../state-types.js";
+import { Button } from "../../ui/Button";
+import { CloseButton } from "../../ui/CloseButton";
+import { ControlIcon } from "./PaneControls";
+import { escapeLayerOpen } from "../../../lib/escape-layers";
+import { isComposing } from "../../../lib/ime";
+import type { PaneId } from "./state-types.js";
 
 function ChildCardShade({ belowName, onClose }: ChildCard) {
   // The bar's button is the keyboard's way back; this one is for a pointer.
