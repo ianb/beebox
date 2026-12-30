@@ -16,6 +16,7 @@ import { registerFigureRoutes } from "./routes/figure.js";
 import { registerBoxIdentityAssetRoutes } from "./routes/box-identity-assets.js";
 import { registerQuickCaptureRoutes } from "./routes/quick-capture/register.js";
 import { registerCaptureRoutes } from "./routes/capture/register.js";
+import { refreshGuidesOnChange } from "../core/refresh-derived-rules.js";
 import { registerCallTranscripts } from "./routes/call-transcripts.js";
 import { registerSecretsRoutes } from "./routes/secrets.js";
 import { registerCardSubmissionRoutes } from "./routes/card-submission.js";
@@ -216,7 +217,9 @@ async function registerBoxRoutes(instance: FastifyInstance, deps: BoxScopeDeps):
   // that need up-to-date box schemas), so start it here at registration. Close
   // both on shutdown.
   await ensureSchemaWatcher(box.boxRoot);
+  const guides = refreshGuidesOnChange(box.boxRoot, eventBus);
   instance.addHook("onClose", async () => {
+    guides.stop();
     await closeBoxWatcher(box.boxRoot);
     await closeSchemaWatcher(box.boxRoot);
   });

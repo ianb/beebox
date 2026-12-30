@@ -81,8 +81,9 @@ comparison: a request runs one script and returns what it printed.
 
 A listener per box, on `file-change` for a `.guide.card` path, runs
 `compileGuides`. Runs never overlap; edits during a run cause one more. A
-procedure run compiles before its first step. A failure is a `console.error`
-that names the guide. No check runs on a chat message.
+procedure run, new or resumed, compiles before its first step. A guide that does
+not parse is a `console.error` that names it, and its last good compiled text and
+rule stay. No check runs on a chat message.
 
 - Depends on: web saves emit `file-change` (`src/webapp/trpc/routers/card.ts`,
   four sites, read). The file watcher starts with the first `events.subscribe`
@@ -91,34 +92,38 @@ that names the guide. No check runs on a chat message.
 
 ### Track 2. Schedules beside a chat
 
-- **A.** A second lock, `.beebox/replying-chats`, is taken before a turn's
-  message is dispatched. It is released when the turn's result has arrived and
-  no background task is live, when the last task ends, and when the run closes.
-  `tickBusyState` reads it in place of the chat-active lock. `interrupted-wake`
-  and the whole-tree commit in `handlePostSuccess` keep reading the chat-active
-  lock, so that commit still never runs beside a live chat process.
-- **B.** `during-chat: true` on a scheduled script that runs a script. The schema
-  refuses it on a procedure. `runTick` lets such a card past a chat block, as it
-  does `notify:` cards. A running script or procedure still defers everything.
+- **A.** A second lock, `.beebox/replying-chats`. `ChatSession` holds it while a
+  send is opening, a turn runs, or a background task is live. One function reads
+  those three facts after each change and takes or releases the lock, one step
+  at a time, so no single event decides it. It is held before a message is
+  dispatched. `interrupted-wake` and the whole-tree commit in `handlePostSuccess`
+  keep reading the chat-active lock.
+- `runTick` looks for blockers again just before each job, so a reply that starts
+  or ends during a pass counts. `on-wakeup` jobs are unchanged.
+- **B.** `during-chat: true` on a scheduled script lets it past a chat block, as
+  `notify:` cards are. It is the author's statement about what the command does:
+  the schema refuses it on a procedure action, and cannot see a procedure started
+  inside a command. A running script or procedure still defers everything.
 - The docs say what goes wrong if the field is set wrongly: a schedule can
   replace an edit the chat has not committed, and nothing can recover it.
 
 ### Track 3. The view is state a link sets
 
-- The views that claim a type become the card's tabs, labeled by title. The
-  default is the first by file name without `trial`; a broken view keeps its
-  `trial` mark in its claim.
-- `ViewTarget.viewer` names a box view by file name. Built-in names keep
-  working. The title still works when no file name matches, so saved links hold.
-- A name that matches nothing shows the default under one line that lists the
-  names there are.
+- The views that claim a type join the card's existing view chooser, labeled by
+  title. The default is the first by file name without `trial`, on the page and
+  in the conversation strip. A broken view's `trial` is read from its current
+  source when it can be.
+- `ViewTarget.viewer` names a view: a built-in name first, then a file name, then
+  a title, so saved links hold. The chooser writes the file name.
+- A name that matches nothing shows the default beside one line that lists the
+  names there are, in an embed too.
 - `bbx view check` refuses a view file named as a built-in, and
   `bbx view states` uses the same default rule, from one shared function.
 
 ### Track 4. A view's button runs a trick
 
 A view calls `runTrick("board-mark-read", { id })`. It gets the JSON the trick
-printed, or an error with the trick's own text.
+printed, or an error.
 
 Checks on the server, in order; each failure is a refusal:
 
@@ -132,22 +137,43 @@ Checks on the server, in order; each failure is a refusal:
    pass. The route asks this itself. The path is fixed, with no asset extension.
 5. The trick exists, by a strict name pattern, and its `views` export, read as a
    literal without running it, contains the view named in the request.
-6. That view exists and draws the type of the card named in the request.
+6. That view exists, by exact lookup in the box's list of views, and draws the
+   type of the card named in the request. Real paths must stay inside the box.
+
+A caller in open-access mode proves nobody, so it is refused.
 
 The helper also refuses unless there was just a press or key. It is absent in a
 published page. The agent tests a button in its own browser, or runs the script
 with `bbx trick`.
 
 The run: one at a time for each trick, 30 seconds, output capped at 1 MB. The
-input is one JSON argument, passed without a shell. What the trick changed is
-committed as `bbx trick` commits it, with the caller, a person or the
-agent's browser, in the message. One line goes to `_bookkeeping/`, at a path to settle against the
-existing logs: time, caller, trick, view, card, input,
-result.
+input is one JSON argument, passed without a shell.
 
-The limit, stated in the security report: someone who has stolen a session
-cookie can forge the headers. They can already do all that the owner of the
-session can. The route adds no new way to get a session.
+**What goes back.** Only standard output, which must be one JSON value. A trick
+reports a failure the person should see by printing `{"error": "..."}` and
+exiting non-zero. Any other failure returns a plain "did not finish" with a
+reference. Standard error stays in the server log. The values of the trick's
+declared secrets and the agent token are removed from all of it, because a box
+member who is not the owner cannot otherwise see them.
+
+**No commit.** The run commits nothing, as `writeFile` from a view does not. A
+commit of all that changed could take a chat's unfinished edit. A trick that
+wants a commit makes one, by name.
+
+One line goes to `_bookkeeping/`, at a path to settle against the existing logs:
+time, caller, trick, view, card, input, and whether it worked. It records a
+request; it does not prove that a person pressed.
+
+The browser sends its mark only over HTTPS or to `localhost`. A phone paired over
+plain HTTP on a home network is refused, and told that the button needs HTTPS.
+
+The limits, stated in the security report:
+
+- Anyone who holds a credential that opens the box can forge the headers. They
+  can already do all that the credential allows.
+- Boxes on one host share an origin, so a view in one box can call another box
+  that the same person can open. This is the accepted single-operator rule in
+  `src/webapp/auth.ts`.
 
 - First chunk: the gate as its own function, with a test for each refusal.
 
@@ -171,7 +197,8 @@ None.
 | A program calls the route with a token | planned | refused, 403 | clear |
 | A request has no `Sec-Fetch-Site` | planned | refused, 403 | clear |
 | The trick runs longer than 30 seconds | planned | its process group is stopped; error to the view | clear |
-| The trick prints something that is not JSON | planned | error that shows the text | clear |
+| The trick prints something that is not JSON | planned | plain error with a reference | clear |
+| The trick prints a secret | planned | the value is removed | clear |
 | Two quick presses | planned | the second waits | clear |
 | The server stops during a reply | planned | the lock's dead process is cleaned up on read | clear |
 | A turn starts just after a tick looked | no | accepted: the same window exists today | silent |
@@ -181,14 +208,14 @@ None.
 
 Walk, "Mark read": the person presses; the view calls `runTrick`; the helper
 sees the press and posts the view, card and input; the server makes the six
-checks, runs the trick and commits; the log gains a line; the view removes the
+checks and runs the trick; the log gains a line; the view removes the
 row. On failure the row stays and shows the trick's text.
 
 - Wrong field: a trick without `views` is refused with the line to add.
 - Hand-edit drift: a computed `views` value is not read, so it refuses.
 - Two agents on one card: Track 2 names this risk in the docs.
-- Stored state that never clears: the replying lock clears on result, on the
-  last task's end, on close, and by dead-process cleanup.
+- Stored state that never clears: the replying lock clears when no send is
+  opening, no turn runs and no task is live, and by dead-process cleanup.
 
 ## NOT in scope
 
@@ -200,6 +227,16 @@ row. On failure the row stays and shows the trick's text.
 ## Open design questions
 
 None for the boxholder.
+
+## Plan review
+
+Codex, 2026-12-29. Adopted: the output and secret rules, no commit from a button,
+one function for the lock, the check before each job, the existing chooser, and
+`trial` in the strip. Declined: a fixed "Mark read" action in place of tricks
+(the boxholder approved tricks); a lock across processes around the guide
+compiler (each run reads the current files, and the next edit repairs a lost
+race); starting the file watcher in every idle box; staging by path in
+`handlePostSuccess` (an older race that this plan does not widen).
 
 ## Knowledge audits
 

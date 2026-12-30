@@ -79,7 +79,7 @@ async function settle(boxRoot: string, { judged, rulesChanged }: { judged: Judge
  */
 async function loadInstructions(boxRoot: string): Promise<InstructionSnapshot> {
   const snapshot = await compileInstructionSnapshot(boxRoot, { raw: true });
-  const guides = (await readConfigGuides(boxRoot)).filter(({ summary }) => summary.name === "intake" || summary.jobTypes.includes("intake-job"));
+  const guides = (await readConfigGuides(boxRoot)).guides.filter(({ summary }) => summary.name === "intake" || summary.jobTypes.includes("intake-job"));
   return { ...snapshot, policy: [snapshot.policy, ...guides.map(({ compiled }) => compiled)].join("\n\n") };
 }
 

@@ -76,8 +76,7 @@ export const views = ["board"]; // the views that may run this
 
 A view calls `runTrick("board-mark-read", { id })`, a new view helper. It posts
 to a new route. The server makes the checks below, runs the trick with the JSON as
-its one argument, commits what it changed as `bbx trick` does, and returns the
-JSON the trick printed, or its error text. An agent runs the same script with
+its one argument, and returns the JSON the trick printed. It commits nothing. An agent runs the same script with
 `bbx trick board-mark-read '{"id":"…"}'`.
 
 - **Who may declare.** The box agent, in the trick's source, so the choice is
@@ -110,14 +109,13 @@ person can already do all that the owner of the session can.
 - **Log.** Both callers add one line to one log: the trick, its input, where
   the call came from (a view, chat, or schedule), the card the view named, the
   result, and the time. The log cannot prove that a person pressed: view code
-  can make the call by itself. The commit
-  keeps the trailer `Run-By: trick/<name>`.
+  can make the call by itself.
 - **Limits.** A 30-second timeout. A second press of the same trick waits its
   turn, so two presses do not write the same file at once.
 - **Trust.** The press is the person's own act, so it runs at once. A trick
   that sends something out has its view ask first.
-- **Failure.** The helper rejects with the script's own error text, and the
-  view shows it by the button. The view docs carry the pattern.
+- **Failure.** The helper rejects with the message the script printed for the
+  person, or a plain one, and the view shows it by the button. The view docs carry the pattern.
 
 **The cost.** A trick can hold a declared secret. With this route, page code
 can cause an opted-in trick to use its secret, though it never sees the value.

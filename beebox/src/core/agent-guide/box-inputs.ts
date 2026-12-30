@@ -28,6 +28,6 @@ export async function collectGuideInputs(boxRoot: string): Promise<AgentGuideOpt
     boxTemplates: getTemplatesOwnedBy(boxRoot),
     engineSourcePresent: await fileExists(join(PACKAGE_ROOT, "src", "cli", "index.ts")),
     personalitySection: (await readPersonality(boxRoot))?.compiled,
-    guides: (await readConfigGuides(boxRoot)).map((g) => g.summary),
+    guides: (await readConfigGuides(boxRoot)).guides.map((g) => g.summary),
   };
 }
