@@ -24,7 +24,8 @@ export default function RecentNotes({ cards }) {
       {notes.map(card => (
         <div key={card.path} style={{ marginBottom: "1rem" }}>
           <h3>{String(card.frontmatter?.title ?? card.path)}</h3>
-          {card.body ? <Markdown card={card}>{card.body}</Markdown> : null}
+          {/* trusted: the box wrote these notes. Captured pages and messages go without it. */}
+          {card.body ? <Markdown trusted card={card}>{card.body}</Markdown> : null}
         </div>
       ))}
     </div>

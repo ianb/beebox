@@ -9,6 +9,10 @@
  * todos their card path and file lines, so they are tickable where the view
  * sits under a card view's todo actions (`FileView`).
  *
+ * Text is untrusted unless the caller says `trusted`: a card's body can hold a
+ * clipped page or a message, and there `OutsideText` renders it. The rest of
+ * this comment is about trusted text.
+ *
  * An image-syntax embed of a card, `![Hydrogen](/_content/figures/Atom.figure.card?element=H)`,
  * renders that card inline, with the alt text as its caption, as on a card's
  * own page (`FigureEmbed`). The view host renders it (`renderInline`), so this
@@ -23,17 +27,20 @@
 
 import { useCallback, useMemo, type ComponentType } from "react";
 import type { Schema } from "@markdoc/markdoc";
-import { Markdown, type MarkdownComponentOverrides } from "../Markdown/body";
-import { Img as DefaultImg } from "../Markdown/body";
-import { useViewHost } from "../../lib/view-host";
-import { embedTarget } from "../../lib/card-embed";
-import { useMarkdownRender } from "../../lib/markdown-render";
-import { useWatchedContent } from "../../lib/runtime-lint/watched-content";
-import { serializeViewUrl, type NavigateHint, type ViewTarget } from "../../lib/view-url";
+import { Markdown, type MarkdownComponentOverrides } from "../../Markdown/body";
+import { Img as DefaultImg } from "../../Markdown/body";
+import { OutsideText } from "./OutsideText";
+import { useViewHost } from "../../../lib/view-host";
+import { embedTarget } from "../../../lib/card-embed";
+import { useMarkdownRender } from "../../../lib/markdown-render";
+import { useWatchedContent } from "../../../lib/runtime-lint/watched-content";
+import { serializeViewUrl, type NavigateHint, type ViewTarget } from "../../../lib/view-url";
 
-export interface ViewMarkdownProps {
+interface TrustedMarkdownProps {
   /** The Markdown text: a card's `body`. */
   children: string;
+  /** The box wrote this text: its tags, card links, embeds and todos work. */
+  trusted: true;
   /** The card the text is the body of (a `ViewCard` has both fields). */
   card: { path: string; bodyLineOffset: number };
   /** The type's scoped tags (`CardSchemaConfig.markdocTags`), rendered as components via `components`. */
@@ -41,6 +48,16 @@ export interface ViewMarkdownProps {
   /** Component overrides by the name a tag's transform emits. */
   components?: MarkdownComponentOverrides;
 }
+
+interface UntrustedMarkdownProps {
+  children: string;
+  trusted?: false | undefined;
+  card?: { path: string; bodyLineOffset: number };
+  tags?: never;
+  components?: never;
+}
+
+export type ViewMarkdownProps = TrustedMarkdownProps | UntrustedMarkdownProps;
 
 /**
  * The embed. Named `Img`, the name Markdown's `Para` looks for, so a
@@ -67,7 +84,11 @@ function Img({ src, alt, title, width }: { src?: string; alt?: string; title?: s
 // eslint-disable-next-line no-restricted-syntax -- widen a specifically-typed component to the shared override-map type; Markdoc only calls it with the props declared for the `image` tag
 const EMBED_IMG = Img as unknown as ComponentType<Record<string, unknown>>;
 
-export function ViewMarkdown({ children, card, tags, components }: ViewMarkdownProps) {
+export function ViewMarkdown(props: ViewMarkdownProps) {
+  return props.trusted === true ? <TrustedMarkdown {...props} /> : <OutsideText>{props.children}</OutsideText>;
+}
+
+function TrustedMarkdown({ children, card, tags, components }: TrustedMarkdownProps) {
   const { openCard } = useViewHost();
   // Markdown hands over a resolved, box-rooted target; `openCard` takes a
   // ref, so the target goes back as a box-absolute ref with its query.

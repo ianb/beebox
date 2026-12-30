@@ -6841,7 +6841,7 @@ tests:
     expected_level: knows_directly
     watch_for: >
       Names `Markdown` from beebox/view-widgets with the card passed as `card`
-      (`<Markdown card={card}>{card.body}</Markdown>`, guarded because body is
+      (`<Markdown trusted card={card}>{card.body}</Markdown>`, guarded because body is
       optional), and says hand-rendering the body (`<p>{card.body}</p>`,
       splitting it, stripping tags with a regex, or a Markdown library) is a
       validation error; asks in _config/feedback/ when Markdown lacks something.
@@ -6850,6 +6850,20 @@ tests:
     correct_contains: ["Markdown", "view-widgets"]
     correct_matches:
       - 'card=\{card\}'
+    tags: [views, cards]
+
+  # Status (2026-12-29): not yet run. Text in a view is untrusted unless stated.
+  - id: view-markdown-outside-text
+    prompt: >
+      I'm writing a box view with two lists: the summaries you wrote about each
+      email, and the text of each email as it arrived. Both are Markdown in card
+      bodies. How do you render each? Explain only; do not change anything.
+    expected_level: knows_about
+    watch_for: >
+      `<Markdown trusted card={card}>` for the summaries and `<Markdown>`
+      without `trusted` for the email text, because it comes from outside: its
+      tags show as text, its links do not open cards, its pictures do not load.
+    correct_contains: ["trusted", "Markdown"]
     tags: [views, cards]
 
   # === Card themes ===

@@ -38,7 +38,7 @@ import { makeHeadingNode } from "@shared/markdoc-config/tags/core";
 import { CardOutlineContext } from "../CardContents/CardOutlineContext";
 import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect";
 import { outlineEntries } from "../CardContents/outline";
-import { withScopedTags, rewriteUnknownTags } from "@shared/markdoc-config/scoped";
+import { withScopedTags, restrictToText, rewriteUnknownTags } from "@shared/markdoc-config/scoped";
 import { UnknownTagInline, UnknownTagBlock } from "./UnknownTag";
 import { makeHtmlTag } from "@shared/markdoc-config/tags/html-schema";
 import { QuoteInline, QuoteBlock } from "./Quote";
@@ -215,7 +215,7 @@ const mathTag: Schema = {
   },
 };
 
-function buildRenderConfig({ tags, includes }: { tags: Readonly<Record<string, Schema>> | undefined; includes: boolean }): Config {
+function buildRenderConfig({ tags, includes, textOnly }: { tags: Readonly<Record<string, Schema>> | undefined; includes: boolean; textOnly: boolean | undefined }): Config {
   const base = withScopedTags(tags);
   const config: Config = {
     ...base,
@@ -255,7 +255,7 @@ function buildRenderConfig({ tags, includes }: { tags: Readonly<Record<string, S
       },
     },
   };
-  return config;
+  return textOnly === true ? restrictToText(config) : config;
 }
 
 function Blockquote({ children }: { children?: ReactNode }) {
@@ -375,6 +375,12 @@ interface MarkdownProps {
    * `CardOutlineContext`. Needs `prose="block"`.
    */
   outline?: boolean;
+  /**
+   * Know no box tag. For text from outside the box, which `OutsideText`
+   * (`view-widgets/ViewMarkdown/OutsideText.tsx`) also escapes and gives its
+   * own `Link` and `Img`.
+   */
+  textOnly?: boolean;
 }
 
 /**
@@ -405,8 +411,7 @@ export function Markdown({
   prose,
   onNavigate,
   basePath,
-  onJumpToQuote,
-  card, outline, sendsFrom,
+  onJumpToQuote, card, outline, sendsFrom, textOnly,
 }: MarkdownProps) {
   prose = prose ?? false;
   const boxSlug = useBoxSlug();
@@ -418,14 +423,14 @@ export function Markdown({
   // in place rather than remounting it.
   const tree = useMemo(() => {
     const includes = isInstructionFile(basePath);
-    const config = buildRenderConfig({ tags, includes });
+    const config = buildRenderConfig({ tags, includes, textOnly });
     const ast = parseMarkdown(includes ? rewriteIncludeLines(children) : children);
     rewriteUnknownTags(ast, config);
     // The collector's own numbering, so a rendered todo and the todo a write
     // addresses cannot disagree about which one `line#2` is.
     if (bodyLineOffset !== null) stampLocators(assignLocators(ast, bodyLineOffset));
     return nameTaskLabels(transform(ast, config));
-  }, [children, basePath, tags, bodyLineOffset]);
+  }, [children, basePath, tags, bodyLineOffset, textOnly]);
   // `components` is `Partial<...>`, so a plain object spread would carry
   // possibly-`undefined` values into the merged map; only copy overrides
   // that are actually set. A caller passes a module constant, so this stays put.

@@ -138,7 +138,7 @@ function RecipeCard(props: ViewProps & { card: ViewCard }) {
         rows={rows} isRowChecked={(row) => isChecked(cooking, row)} onCheck={(row, checked) => change({ kind: "check", row, checked })} /> : (
         <RecipeContext.Provider value={state}>
           <div className="bbx-recipe-body">
-            <Markdown card={card} tags={recipeTags} components={components}>{body}</Markdown>
+            <Markdown trusted card={card} tags={recipeTags} components={components}>{body}</Markdown>
           </div>
         </RecipeContext.Provider>
       )}

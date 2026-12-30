@@ -175,15 +175,21 @@ You can use all standard React hooks: \`useState\`, \`useEffect\`, \`useMemo\`, 
 
 ## Card text: \`Markdown\`
 
-Show a card's body with \`Markdown\` from \`beebox/view-widgets\`, the app's own renderer. Markdoc tags (todos, quotes, sources), links, and images then look and work as they do on the card's page, and the card's todos can be ticked:
+Show a card's body with \`Markdown\` from \`beebox/view-widgets\`, the app's own renderer. Say \`trusted\` when the box or its person wrote the text. Markdoc tags (todos, quotes, sources), links, and images then look and work as they do on the card's page, and the card's todos can be ticked:
 
 \`\`\`tsx
 import { Markdown } from "beebox/view-widgets";
 
-{card.body ? <Markdown card={card}>{card.body}</Markdown> : null}
+{card.body ? <Markdown trusted card={card}>{card.body}</Markdown> : null}
 \`\`\`
 
-Pass the whole body, and the \`ViewCard\` it came from as \`card\` (\`body\` is optional, hence the test).
+Leave \`trusted\` out for words from outside: a web page, an email, a chat message, a source's records. That text can only be read: tags and HTML show as text, a link opens the web and never a card, and a picture is a link, so nothing loads from the sender. A body can mix both (a note around a clipped page); then leave it out.
+
+\`\`\`tsx
+<Markdown>{String(message.data.text)}</Markdown>
+\`\`\`
+
+For trusted text, pass the whole body, and the \`ViewCard\` it came from as \`card\` (\`body\` is optional, hence the test).
 
 **Any other way to render card text is an error**, reported when you save the view: reading \`body\` except as \`<Markdown>\`'s children or in a truthiness test, importing a Markdown library (\`marked\`, \`remark\`, \`markdown-it\`, …), or writing \`{%\` in a string or regex. If \`Markdown\` lacks something this view needs (part of a body, a different presentation), do not work around it: say so in \`_config/feedback/\`.
 
@@ -216,7 +222,7 @@ The reference attribute is \`cardRef\`, **not** \`ref\` (React reserves \`ref\` 
 <CardRef cardRef="/_content/figures/Atom.figure.card" params={{ element: "H" }} embed caption="Hydrogen" />
 \`\`\`
 
-A card body shown with \`<Markdown>\` embeds the cards it names with \`![caption](…)\` too, as on the card's page. Write a view's own embeds as \`<CardRef … embed />\`: a path inside a string in view code is not tracked, so a move would break it.
+A card body shown with \`<Markdown trusted>\` embeds the cards it names with \`![caption](…)\` too, as on the card's page. Write a view's own embeds as \`<CardRef … embed />\`: a path inside a string in view code is not tracked, so a move would break it.
 
 ## Source records
 
