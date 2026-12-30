@@ -1,6 +1,6 @@
 ---
 title: "Child cards: a link inside a card opens on top of it"
-status: active
+status: implemented
 workstream: app-cards
 issues:
   - ../../../issues/features/2026-12-29-app-cards-with-a-chat-attached.md
