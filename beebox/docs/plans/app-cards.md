@@ -258,6 +258,8 @@ is usually wrong. Each fault is one commit with a test.
   views and decides who wrote the text: `trusted` for the box's own cards,
   nothing for captured pages, mail and messages. No script adds `trusted`,
   since a card's body can hold a clipped page. Precedent: `view-card-shape`.
+  Built as `view-markdown-trust-2026-12`. Run on the test box with two sample
+  views, it trusted the notes and split a mixed list by the note's source.
 - **First chunk.** The widget, its types, and the two plugin callers together,
   so no commit leaves a plugin broken.
 
@@ -286,7 +288,7 @@ holds the four designs that wait for an answer; it does not block this plan.
 | An rrule in a zone reads a UTC `DTSTART` as local | Planned | Refused at save | Clear |
 | `due` and `health` disagree on the zone, so a run is called missed | Planned: one case through both | Both read the parsed card | Would be silent |
 | Untrusted text escapes through a fence, a footnote, or a reference link | Planned: one case each | Escaping, then link and image rules | Would be silent |
-| The migration's agent trusts text from outside | No | Its report lists each call and the reason | Clear in the report |
+| The migration's agent trusts text from outside | No | Its checklist lists each call and the reason | Clear in the checklist |
 
 ## Agent-flow / user-flow edge cases
 

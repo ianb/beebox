@@ -1,0 +1,83 @@
+---
+name: view-markdown-trust-2026-12
+description: |-
+  Decide, for every `<Markdown>` in this box's views, whether its text is the
+  box's own. `Markdown` from `beebox/view-widgets` now shows text as untrusted
+  unless the view says `trusted`: tags show as text, links open the web only,
+  and pictures are links. An agent reads each use and adds `trusted` where the
+  box or its person wrote the text. Run by `bbx engine migrate`.
+steps:
+  - id: decide
+    description: Decide who wrote the text of every `<Markdown>` in the box's views
+    precheck:
+      shells:
+        - |-
+          files=$(grep -rl --include='*.tsx' --exclude-dir=node_modules 'beebox/view-widgets' src 2>/dev/null || true)
+          [ -n "$files" ] || exit $CHECK_SKIP
+          uses=$(printf '%s\n' "$files" | tr '\n' '\0' | xargs -0 grep -Hn '<Markdown' || true)
+          [ -n "$uses" ] || exit $CHECK_SKIP
+          echo "Every <Markdown> in this box's views:"
+          echo "$uses"
+      whys:
+        - No view in this box shows Markdown.
+      pass-output: true
+    run:
+      agents:
+        - prompt: |-
+            The precheck output above lists every `<Markdown>` in this box's
+            views. `Markdown` from `beebox/view-widgets` changed: it shows its
+            text as untrusted unless the element says `trusted`.
+
+              - `<Markdown trusted card={card}>{card.body}</Markdown>` works as
+                before: todos, buttons, card links, embeds and pictures.
+              - `<Markdown>` without `trusted` can only be read: tags and HTML
+                show as text, a link opens the web and never a card, a picture
+                is a link. `tags` and `components` are a type error there.
+
+            For each use, find out who wrote the text. Read the view's
+            `dependencies` and two or three of the real cards it matches, and
+            what writes them (a connector, a procedure, a chat).
+
+              - The box or its person wrote it (notes, plans, recipes, summaries
+                an agent wrote): add `trusted`.
+              - It came from outside, or part of it did (a clipped web page, an
+                email or chat message, a PDF's text, a source's records, a note
+                around a quoted page): leave `trusted` out.
+              - You cannot tell: leave it out.
+
+            One element can show both kinds, for example a list of notes and
+            clipped pages. Then split it by card type or field, so only the
+            box's own text is trusted. A value computed from the text itself is
+            not a way to decide.
+
+            Do not change anything else in a view, and do not edit cards.
+
+            Write one line per use to
+            `_config/migration-runs/view-markdown-trust-2026-12.checklist.md`,
+            in this form, with no `[ ]` left at the end:
+
+            - [x] src/views/notes.tsx:24 trusted: the box writes these notes in chat
+            - [x] src/views/mail.tsx:31 not trusted: the text of emails
+
+            Then run `bbx view check --allow-invalid-cards` and
+            `bbx view typecheck`; both must pass. Commit the views and the
+            checklist by explicit path. Do NOT add Co-Authored-By.
+          # A box can have several views, and each needs its cards read.
+          max-turns: 60
+    validate:
+      shells:
+        # A card that does not load is not this migration's concern.
+        - bbx view check --allow-invalid-cards
+        - bbx view typecheck
+        - |-
+          # One decided line per use, and none left open.
+          list="_config/migration-runs/view-markdown-trust-2026-12.checklist.md"
+          files=$(grep -rl --include='*.tsx' --exclude-dir=node_modules 'beebox/view-widgets' src)
+          uses=$(printf '%s\n' "$files" | tr '\n' '\0' | xargs -0 cat | grep -o '<Markdown' | wc -l)
+          decided=$(grep -cE '^- \[x\] src/.+:[0-9]+ (not )?trusted: .+' "$list")
+          if grep -q '\[ \]' "$list"; then echo "The checklist has open items."; exit 1; fi
+          if [ "$decided" -lt "$uses" ]; then echo "$uses uses of <Markdown>, $decided decided in $list"; exit 1; fi
+      severity: abort
+      whys:
+        - Text trusted without a stated reason could act as the box's own.
+---
