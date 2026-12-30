@@ -16,7 +16,7 @@ import type {
 } from "../../../schemas/landmark.js";
 import { isCardFile } from "../../../lib/paths/core.js";
 import { resolveBoxNamespacePathOnDisk } from "../../../lib/box-namespace-resolve.js";
-import { resolveRefPath } from "../../../shared/ref-path/core.js";
+import { parseRef, resolveRefPath } from "../../../shared/ref-path/core.js";
 import { lookupField, loadCardFrontmatter } from "../../frontmatter-field.js";
 import { buildLink, type ResolvedLink, type ResolveOptions } from "./link-build.js";
 import { resolveAlsoHere, resolveDerivedTiers } from "./derived-links.js";
@@ -71,7 +71,7 @@ const PLACEHOLDER_RE = /\${([^}]+)}/g;
 /**
  * Resolve a landmark's navigation into a flat link list plus named groups.
  *
- * Flat list tier order: hand-listed `links`, then (when `options.derived` is
+ * Flat list tier order: the landmark's `home`, hand-listed `links`, then (when `options.derived` is
  * given) derived `entry-point` cards, then derived `primary` cards, then
  * nested landmarks, then unnamed `expand` results. Duplicates by ref are
  * dropped across every tier (first wins); a listed link whose card is also a
@@ -91,6 +91,11 @@ export async function resolveLandmark(
   let derivedProblems: DerivedReadProblem[] = [];
   if (navigation === undefined && options.derived === undefined) return { links, groups, derivedProblems };
 
+  if (options.home !== undefined) {
+    links.push(await buildLink({ rawRef: `/${options.home}`, label: null, source: "listed", prominence: "entry-point", options }));
+    // The home's ref can carry a query; its bare path keeps the same card out of the other tiers.
+    seen.add(parseRef(options.home).path);
+  }
   for (const link of navigation?.links ?? []) {
     if (link.ref === "") continue;
     const resolved = await buildLink({ rawRef: link.ref, label: link.label ?? null, source: "listed", options });
@@ -98,10 +103,10 @@ export async function resolveLandmark(
   }
   if (options.derived !== undefined) {
     const derived = await resolveDerivedTiers(options.derived, { seen, options });
-    // A listed card that is also an entry point or primary card keeps its tier.
+    // A listed card that is also an entry point or primary card keeps its tier. The home already has one.
     for (const [i, link] of links.entries()) {
       const prominence = derived.listedLevels.get(link.ref);
-      if (prominence !== undefined) links[i] = { ...link, prominence };
+      if (prominence !== undefined && link.prominence === undefined) links[i] = { ...link, prominence };
     }
     links.push(...derived.links);
     derivedProblems = derived.problems;

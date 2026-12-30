@@ -580,3 +580,55 @@ void test("A prime card that is missing, a directory, a non-card file, or outsid
     },
   );
 });
+
+// ## A place's home
+//
+// `home` names the card the place opens on. It comes before the intention's
+// card and a single entry point, keeps the query it was written with, and leads
+// the place's list once, however else the card is marked. A home that names no
+// card falls back to the usual order (plan:app-cards, Track 2).
+void test("A place's home is the arrival target and leads its list", async (t) => {
+  const box = await makeTmpBox();
+  const landmark = ({ dir, home }: { dir: string; home: string }) => box.write(`_content/${dir}/${dir}.landmark.card`, [
+    "---",
+    "navigation:",
+    `  label: ${dir}`,
+    `home: ${home}`,
+    "intention:",
+    "  text: Restock the rice",
+    `  ref: /_content/${dir}/Order.doc.card`,
+    "---",
+    "",
+  ].join("\n"));
+  await landmark({ dir: "kitchen", home: "{ ref: \"Pantry.doc.card?full=1#low\" }" });
+  await box.write("_content/kitchen/Pantry.doc.card", "---\ntitle: Pantry\nprominence: primary\n---\n");
+  await box.write("_content/kitchen/Order.doc.card", "---\ntitle: Order\nprominence: entry-point\n---\n");
+  await landmark({ dir: "shed", home: "/_content/shed/Gone.doc.card" });
+  await box.write("_content/shed/Order.doc.card", "---\ntitle: Order\n---\n");
+  await box.write("_content/Box.landmark.card", "---\nnavigation:\n  label: test\nhome: /_content/kitchen/Pantry.doc.card\n---\n");
+
+  const kitchen = await payload(box.root, { dir: "_content/kitchen", expandsAsGroups: true });
+  const root = await payload(box.root, { dir: "" });
+  t.check({
+    arrival: kitchen.arrival,
+    links: rows(kitchen.links),
+    groups: groups(kitchen.groups),
+    goneArrival: (await payload(box.root, { dir: "_content/shed" })).arrival,
+    rootArrival: root.arrival,
+    rootLinks: rows(root.links),
+  }, {
+    arrival: "_content/kitchen/Pantry.doc.card?full=1&fragment=low",
+    links: [
+      "listed/entry-point _content/kitchen/Pantry.doc.card?full=1&fragment=low",
+      "derived/entry-point _content/kitchen/Order.doc.card",
+    ],
+    groups: [],
+    goneArrival: "_content/shed/Order.doc.card",
+    rootArrival: "_content/Box.landmark.card",
+    // The nested row opens the kitchen's home; the shed has none that resolves.
+    rootLinks: [
+      "place/background _content/kitchen/Pantry.doc.card?full=1&fragment=low",
+      "place/background _content/shed/shed.landmark.card",
+    ],
+  });
+});

@@ -15,7 +15,7 @@ import {
   type ResolvedGroup,
 } from "../../../../core/landmark/resolve/core.js";
 import { readLandmarkFeatures } from "../../../../core/landmark/features.js";
-import { resolveIntention, type ResolvedIntention } from "../../../../core/landmark/intention.js";
+import { resolveHome, resolveIntention, type ResolvedIntention } from "../../../../core/landmark/intention.js";
 import { expandLabel } from "../../../../core/landmark/expand-label.js";
 import type { DerivedReadProblem } from "../../../../core/landmark/summaries.js";
 import { parseLandmarkFields, type LandmarkNavigationData } from "../../../../schemas/landmark.js";
@@ -72,12 +72,13 @@ export interface LandmarkPayload {
    */
   intention: ResolvedIntention | null;
   /**
-   * Box-relative path of the card arriving at this place opens: the
-   * intention's prime card when it resolves, else the single `entry-point`
+   * The card arriving at this place opens, box-relative: the landmark's `home`
+   * when it resolves (with its query, such as `?full=1`), else the
+   * intention's prime card when that resolves, else the single `entry-point`
    * card in the pruned subtree when there is exactly one, else the landmark
    * card itself. The root place always opens its landmark card; a single entry
    * point leads its page instead. Without derivation (`derive: false`) there
-   * is no subtree to look in, so it is the prime card or the landmark card.
+   * is no subtree to look in, so it is the home, the prime card or the landmark card.
    */
   arrival: string;
 }
@@ -145,6 +146,8 @@ export async function loadLandmarkPayload(
   const cardSchemas = await createCardSchemaMap(boxRoot);
   const walkSubtrees = subtrees === undefined ? {} : { subtrees };
   const derived = derive ? await prunedSubtreeWith({ boxRoot, cardSchemas, ...walkSubtrees }, dir) : undefined;
+  // The root always opens its own page, so a home there does nothing (`landmark-home` lint).
+  const home = dir === "" ? null : await resolveHome(fields.home, { boxRoot, landmarkPath: relPath });
   const { links, groups, derivedProblems } = await resolveLandmark(navigation, {
     landmarkDir,
     landmarkPath: relPath,
@@ -153,6 +156,7 @@ export async function loadLandmarkPayload(
     ...(derived === undefined ? {} : { derived }),
     ...walkSubtrees,
     alsoHere: expandsAsGroups === true,
+    ...(home === null ? {} : { home }),
   });
   const symbol = readLandmarkSymbol(fields, { landmarkPath: relPath });
   const intention = await resolveIntention(fields.intention, { boxRoot, landmarkPath: relPath });
@@ -175,7 +179,7 @@ export async function loadLandmarkPayload(
       features: readLandmarkFeatures(navigation),
       openers: (navigation?.openers ?? []).map((opener) => opener.trim()),
       intention,
-      arrival: arrivalTarget({ derived, relPath, dir, primeCard: intention?.ref ?? null }),
+      arrival: arrivalTarget({ derived, relPath, dir, named: home ?? intention?.ref ?? null }),
     },
     derivedProblems,
   };
@@ -197,15 +201,16 @@ function labelUnnamedExpands(navigation: LandmarkNavigationData | undefined): La
 }
 
 /**
- * The intention's prime card when it resolved, else the single entry-point
+ * The card the landmark names (its home, else its intention's prime card) when
+ * one resolved, else the single entry-point
  * card in the subtree, else the landmark card (`LandmarkPayload.arrival`). The
  * root (`dir` "") always opens its own page: the front door is the page, with
  * any entry point under "Start here" (plan:front-door,
  * Track B), and a root intention shows on that page.
  */
-function arrivalTarget({ derived, relPath, dir, primeCard }: { derived: PrunedSubtree | undefined; relPath: string; dir: string; primeCard: string | null }): string {
+function arrivalTarget({ derived, relPath, dir, named }: { derived: PrunedSubtree | undefined; relPath: string; dir: string; named: string | null }): string {
   if (dir === "") return relPath;
-  if (primeCard !== null) return primeCard;
+  if (named !== null) return named;
   const entryPoints = (derived?.entries ?? []).filter((e) => e.kind === "card" && e.level === "entry-point");
   const only = entryPoints.length === 1 ? entryPoints[0] : undefined;
   return only === undefined ? relPath : only.boxPath.slice(1);

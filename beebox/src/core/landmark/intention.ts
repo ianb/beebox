@@ -1,8 +1,9 @@
 /**
- * The prime card of a place's intention, resolved (plan:place-intention,
- * Track A).
+ * The cards a landmark names for arrival, resolved: the prime card of its
+ * intention (plan:place-intention, Track A) and its home
+ * (plan:app-cards, Track 2).
  *
- * `intention.ref` is agent- or hand-written, so the payload never sends it
+ * `intention.ref` and `home.ref` are agent- or hand-written, so the payload never sends one
  * raw: it is resolved through the one ref parser (`resolveContainedRef`), kept
  * inside the box across symlinks, and must name an existing `*.card` file.
  * Anything else (a missing card, a directory, a non-card file, an escaping
@@ -15,8 +16,9 @@ import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { realpathContained } from "../../lib/box-containment.js";
 import { resolveContainedRef } from "../ref-exists.js";
+import { parseRef } from "../../shared/ref-path/core.js";
 import { errnoCode } from "../../shared/error-guards.js";
-import type { LandmarkIntentionData } from "../../schemas/landmark.js";
+import type { LandmarkFields, LandmarkIntentionData } from "../../schemas/landmark.js";
 
 /** The payload form of an intention: trimmed text, and the prime card as a box-relative path or null. */
 export interface ResolvedIntention {
@@ -41,10 +43,31 @@ export async function resolvePrimeCard({ boxRoot, landmarkPath, ref }: { boxRoot
     return info.isFile() ? contained : null;
   } catch (e) {
     if (errnoCode(e) !== "ENOENT") {
-      console.warn(`intention: could not stat prime card "${ref}" of ${landmarkPath}: ${String(e)}`);
+      console.warn(`landmark: could not stat the card "${ref}" of ${landmarkPath}: ${String(e)}`);
     }
     return null;
   }
+}
+
+/**
+ * A landmark's `home` as a card URL: the box-relative path, with the query the
+ * ref was written with (`?full=1`, view params). A `#place` is sent as
+ * the `fragment` key, the form card URLs use. Null when the ref does not name an
+ * existing card inside the box.
+ */
+export async function resolveHome(
+  home: LandmarkFields["home"],
+  { boxRoot, landmarkPath }: { boxRoot: string; landmarkPath: string },
+): Promise<string | null> {
+  if (home === undefined) return null;
+  const card = await resolvePrimeCard({ boxRoot, landmarkPath, ref: home.ref });
+  if (card === null) return null;
+  const { query, fragment } = parseRef(home.ref);
+  const parts = [
+    ...(query === undefined || query === "" ? [] : [query]),
+    ...(fragment === undefined || fragment === "" ? [] : [`fragment=${fragment}`]),
+  ];
+  return parts.length === 0 ? card : `${card}?${parts.join("&")}`;
 }
 
 /** The payload form of a landmark's `intention`, or null when it has none. */

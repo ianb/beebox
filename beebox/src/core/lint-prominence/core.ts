@@ -21,6 +21,7 @@ import { effectiveLevel, type ProminenceLevel } from "../../shared/prominence.js
 import { attachDirOwnerBasename, cardBasename, isAttachDirName, isInsideAttachScope } from "../../shared/attach-path.js";
 import { LANDMARK_CONTENT_DIR } from "../landmark/root-dir.js";
 import { redundantLinkWarnings } from "./redundant.js";
+import { homeWarnings } from "./home.js";
 
 /** More than this many entry points in one directory is a warning. */
 const MAX_ENTRY_POINTS_PER_DIR = 2;
@@ -37,7 +38,8 @@ export interface ProminenceLintWarning {
     | "inside-attach-scope"
     | "landmark-prominence"
     | "background-root-landmark"
-    | "redundant-link";
+    | "redundant-link"
+    | "landmark-home";
   message: string;
   /**
    * `"warning"` (the default budget/cascade rules) or `"info"` (the
@@ -123,10 +125,9 @@ export async function lintProminenceBudget(
     attachScopeWarning(card, state);
   }
 
-  await redundantLinkWarnings(state.boxRoot, {
-    landmarks: state.records.filter((r) => r.isLandmark),
-    warnings: state.warnings,
-  });
+  const landmarks = state.records.filter((r) => r.isLandmark);
+  await redundantLinkWarnings(state.boxRoot, { landmarks, warnings: state.warnings });
+  await homeWarnings(state.boxRoot, { landmarks, warnings: state.warnings });
 
   state.warnings.sort((a, b) => a.path.localeCompare(b.path) || a.rule.localeCompare(b.rule));
   return state.warnings;

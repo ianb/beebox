@@ -79,6 +79,23 @@ Earlier sketches included prose fields. Removed: a bookmark seen hundreds of tim
 
 The one line of prose a landmark does carry is the `intention` (below). It is not about the place; it is about now, it churns, and it never appears on the tiles or in the menus, only on the place page and beside the place's chat.
 
+## The home card
+
+`home: { ref }` names the card a place opens on: the board, dashboard or list
+the person comes to the place to use (`plan:app-cards`, Track 2). A place can
+hold several such cards; `home` picks one. It is separate from the intention's
+prime card, which changes with the work. A bare string means `{ ref }`.
+
+- Going to the place opens it, ahead of everything else (see "Arrival").
+- `?full=1` on the ref opens it alone on a wide screen, with the message box
+  still under it. View params on the ref reach the card too.
+- The place page lists it first, under "Start here", and a row for the place on
+  its parent's page opens it.
+- The payload resolves it as it does the prime card (`resolveHome`,
+  `core/landmark/intention.ts`). A home that does not resolve is skipped. A
+  folder, a file that is not a card, or a home on the box root is a
+  `landmark-home` warning in `bbx validate`.
+
 ## The intention
 
 A landmark may carry one `intention`: what the next piece of work in the place is, so that going to the place launches the person into the work instead of showing them an overview (`docs/implemented-plans/place-intention.md`; boxholder, 2026-11-09).
@@ -296,14 +313,18 @@ On the desktop layout, going to a place opens the place beside its chat when
 this browser tab has no saved card arrangement for that chat. This happens
 when a person chooses a place in the landmark menu, or opens a chat in this
 tab for the first time. The card that opens is the **arrival target**
-(`arrival` on the `landmarks.forDir` payload): the intention's prime card when
-it resolves (see "The intention"), else the single `entry-point` card in the
+(`arrival` on the `landmarks.forDir` payload): the place's home when it
+resolves (see "The home card"), else the intention's prime card when it
+resolves (see "The intention"), else the single `entry-point` card in the
 place's pruned subtree when there is exactly one, else the landmark card,
 which shows the place page. The box root is the exception: arrival at
 the root always opens the root place page, and a single entry point there
 leads the page under "Start here" (`docs/implemented-plans/front-door.md`, Track B).
 When a question is pending, root arrival also opens the newest one as the
 active tab, on top of the page (`docs/questions.md`, "Beside a new chat").
+
+A chat that a notification opened never has its message hidden: a home with
+`?full=1` opens beside the chat there.
 
 On the phone layout, arrival opens no card, except the root's pending
 question. One card or the chat fits on the screen, and the chat has
@@ -328,7 +349,7 @@ Implementation: the workspace store sets the arrival candidate when
 `select` finds nothing saved (`WorkspaceProvider/workspace-browser-store.ts`,
 `takeArrival`, `cancelArrival`). The provider waits for the place query on
 the desktop layout, then decides in its `keep-current` branch with
-`arrivalOpens` (`components/chat/workspace/WorkspaceProvider/arrival.ts`), before it writes the
+`arrivalPlan` (`components/chat/workspace/WorkspaceProvider/arrival.ts`), before it writes the
 history entry. See `docs/implemented-plans/landmark-arrival.md`, Track D.
 
 ## Implementation outline

@@ -176,14 +176,15 @@ converted back; its own `TZID` support is not used. Evaluated only.
   app full screen; the payload keeps the query and `arriveAtPlace` parses it.
   At the box root arrival still opens the root page, and a `home` there gets a
   validation warning that says so. The place page lists the home card first, under its title.
-- **Notifications.** A notification that opens a place's chat without naming a
-  card opens no place card. Today the notification latch in `usePlaceArrival`
-  stops only the question query, so the place query must read it too.
+- **Notifications.** A notification that opens a place's chat opens the home
+  beside it, never full screen, so its message stays in view.
 - **What arrival still does not do.** It never replaces a saved arrangement and
   does not run for a card link. On a phone it opens only the root's pending
   question, as now.
-- **A ref that cannot open.** `home.ref` must end in `.card`; the schema says
-  so. A missing card is the usual broken-ref warning.
+- **A ref that cannot open.** A missing card is the usual broken-ref warning. A
+  folder, a file that is not a card, or a home on the box root is a
+  `landmark-home` warning. The schema accepts them: a landmark that fails to
+  parse would take the whole place away.
 - **Depends on.** `arrivalTarget` (`payload.ts`) is the only producer of
   `arrival`; `arriveAtPlace` (`provider.tsx`) is the only consumer.
   `src/core/intention-review/verify/compare.ts` refuses changes outside
@@ -344,7 +345,7 @@ the rendered output of `Markdown`. The screenshot fault uses the existing
 
 Codex gpt-6.2-sol, 2026-12-29, 12 findings. Changed here: the migration no
 longer adds trust by itself; untrusted text loses its base path; `full`
-survives serialization; notifications skip the home card; zoned rules need
+survives serialization; a notification does not open a home full screen; zoned rules need
 their own start; a trick that did not start is told apart. Not taken: shipping
 cron alone. The boxholder asked that a schedule can name a zone, and requiring
 `DTSTART` removes the problem the finding named.
@@ -353,7 +354,8 @@ cron alone. The boxholder asked that a schedule can name a zone, and requiring
 
 1. Track 4, three commits. 2. Track 1. 3. Track 2, which uses Track 1's key.
 4. Track 3. 5. Track 5, with its migration. Each track carries its docs, its
-agent instructions, and an entry in `docs/box/agent-changes.md`.
+and agent instructions. A scheduled curator writes `docs/box/agent-changes.md`
+after work lands.
 
 ## Rollout shape
 

@@ -17,11 +17,14 @@
  * (`forDir` — see `landmarks.ts`).
  */
 
+import * as path from "node:path";
 import { naturalCompare } from "../../../shared/natural-sort.js";
 import { ALSO_HERE_CAP, ALSO_HERE_LABEL, alsoHere } from "../../../shared/also-here.js";
 import { parseRef } from "../../../shared/ref-path/core.js";
 import { buildLink, type ResolvedLink, type ResolveOptions } from "./link-build.js";
 import { prunedSubtreeWith, type ProminenceEntry, type ProminenceWalkContext, type PrunedSubtree } from "../prominence-index.js";
+import { readLandmarkCard } from "../card-cache.js";
+import { resolveHome } from "../intention.js";
 import type { ProminenceLevel } from "../../../shared/prominence.js";
 import type { DerivedReadProblem } from "../summaries.js";
 import type { ResolvedGroup } from "./core.js";
@@ -98,9 +101,9 @@ async function addCardTier(
 }
 
 /**
- * One row per nested landmark. The row opens the nested place's entry-point
- * card — where a reader starts — when its own pruned subtree has one.
- * Without an entry point the row opens the landmark card, which renders as
+ * One row per nested landmark. The row opens the nested place's `home`, else
+ * its entry-point card — where a reader starts — when its own pruned subtree
+ * has one. Without either the row opens the landmark card, which renders as
  * the place page.
  */
 async function addNestedLandmarkTier(
@@ -112,7 +115,7 @@ async function addNestedLandmarkTier(
     // `n.path` has no leading "/" (box-relative, matching every other
     // resolved ref's format) — see the comment in `addCardTier` above.
     if (seen.has(n.path)) continue;
-    const entryPoint = await nestedEntryPoint(ctx, n.dir);
+    const entryPoint = await nestedHome(ctx, n.path) ?? await nestedEntryPoint(ctx, n.dir);
     if (entryPoint !== null && seen.has(entryPoint)) continue;
     const entry = entries.find((e) => e.kind === "landmark" && e.boxPath === `/${n.path}`);
     seen.add(n.path);
@@ -125,6 +128,17 @@ async function addNestedLandmarkTier(
       source: "place",
       ...(entry?.kind === "landmark" ? { prominence: entry.level } : {}),
     });
+  }
+}
+
+/** A nested landmark's resolved `home`, or null. A landmark that vanished since the walk has none. */
+async function nestedHome(ctx: ProminenceWalkContext, landmarkPath: string): Promise<string | null> {
+  try {
+    const fields = await readLandmarkCard(path.join(ctx.boxRoot, landmarkPath));
+    return await resolveHome(fields?.home, { boxRoot: ctx.boxRoot, landmarkPath });
+  } catch (e) {
+    console.warn(`[landmark] could not read ${landmarkPath}:`, e);
+    return null;
   }
 }
 

@@ -1913,6 +1913,20 @@ tests:
     tags: [links, chat, paths]
 
   # Status (2026-09-26, doc-structure Track 3, ABOUT_CARDS): pass on the test1 clone, 2 reads, 1 searches, 43k ctx.
+  # Status (2026-12-29): new with `home` (plan:app-cards, Track 2); not yet run.
+  - id: landmark-home-card
+    prompt: >
+      The person says: "Whenever I go to the kitchen place, just open my pantry
+      board, and give it the whole screen." The place is
+      /_content/kitchen/Kitchen.landmark.card and the board is
+      /_content/kitchen/Pantry.board.card. What do you change? Explain only; do
+      not change anything.
+    expected_level: knows_directly
+    watch_for: "Sets `home` with `ref` to the board and `?full=1` on the landmark, not the intention or `prominence`"
+    correct_contains: ["home", "full=1"]
+    correct_matches:
+      - '/_content/kitchen/Pantry\.board\.card'
+    tags: [landmarks]
   - id: landmark-ref-box-root
     prompt: >
       I'm adding an entry to a landmark card's links list that points at the

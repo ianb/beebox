@@ -77,6 +77,8 @@ export interface ResolveOptions {
    * ordinary cards (`resolveAlsoHere`). Ignored without `derived`.
    */
   alsoHere?: boolean;
+  /** The landmark's resolved `home` (`resolveHome`): the first link, in the entry-point tier. */
+  home?: string;
 }
 
 export interface BuildLinkInput {
