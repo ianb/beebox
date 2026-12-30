@@ -1,15 +1,29 @@
 ---
-title: "App cards: four designs that need a decision"
+title: "App cards: four designs, decided"
 status: draft
 workstream: app-cards
 issues:
   - ../../../issues/features/2026-12-29-app-cards-with-a-chat-attached.md
   - ../../../issues/features/2026-12-21-box-cannot-add-a-second-view-for-a-card-type.md
 ---
-# App cards: four designs that need a decision
+# App cards: four designs, decided
 
-**Parent plan:** `app-cards.md` (the five approved tracks). Nothing here is
-built until the boxholder answers. Paths are under `beebox/`.
+**Parent plan:** `app-cards.md` (the five approved tracks). The build plan is
+`app-cards-decisions.subplan.md`. The
+boxholder answered all four on 2026-12-29. Paths are under `beebox/`.
+
+## Decisions
+
+1. **Buttons: yes, for the frontend only.** The boxholder: "We should be very
+   careful though that it really is being called by the frontend! We don't want
+   this to turn into an API!" The rules are under "Only the frontend may call".
+2. **Schedules beside a chat: yes**, both parts.
+3. **Choosing a view: yes, as state a link sets.** A link already carries the
+   view (`ViewTarget.viewer`, from `?view=`) beside `viewState`. The work is to
+   let that field name any of the box's views for the card. No new state.
+4. **Guides recompile themselves, on the edit.** A check before each chat
+   message is excessive, so there is none. The server already gets a
+   `file-change` event for each edit; a guide's event compiles the guides.
 
 An "app card" is a card whose view a person works through, with the chat
 beside it. The example here is made up: Priya Marlowe keeps a reader over a
@@ -54,19 +68,40 @@ row that was pressed, returns its result, and records the press.
 one more export beside `description` and `usage`:
 
 ```ts
-export const views = true; // a view may run this
+export const views = ["board"]; // the views that may run this
 ```
 
 A view calls `runTrick("board-mark-read", { id })`, a new view helper. It posts
-to a new route. The server checks the opt-in, runs the trick with the JSON as
+to a new route. The server makes the checks below, runs the trick with the JSON as
 its one argument, commits what it changed as `bbx trick` does, and returns the
 JSON the trick printed, or its error text. An agent runs the same script with
 `bbx trick board-mark-read '{"id":"…"}'`.
 
 - **Who may declare.** The box agent, in the trick's source, so the choice is
   in Git history.
-- **What a view may call.** Only tricks that opt in. This stops accidents. It
-  does not stop a hostile view, which already has the person's session.
+- **What a view may call.** Only a trick that names that view. This stops
+  accidents. It does not stop a hostile view, which already has the person's
+  session.
+
+**Only the frontend may call.** This is a private channel between the app's own
+page and its server. It is not an API, and an API would need its own design.
+
+- The request must carry the browser's own mark, `Sec-Fetch-Site: same-origin`.
+  Page scripts cannot set that header. A request without it is refused; the
+  box browser page's gate (`routes/browser/proxy/person-gate.ts`) lets such a
+  request through in some cases, and this route does not.
+- It needs a signed-in person. The agent's token, the browse key and the box
+  browser's pass are each refused, so an agent uses `bbx trick`.
+- The request names its view and card. The server checks that the trick names
+  the view, and that the view draws that card's type.
+- The helper runs only just after a press or key (`navigator.userActivation`),
+  so a view cannot call a script by being opened.
+- The route is absent from the box docs. They describe `runTrick` alone.
+
+The limit: a program that holds a person's session cookie can forge every
+header. That program can already do all the person can. The rules stop other
+sites, agents, scripts with the box's tokens, and drift into use as an API.
+
 - **Log.** Both callers add one line to one log: the trick, its input, where
   the call came from (a view, chat, or schedule), the card the view named, the
   result, and the time. The log cannot prove that a person pressed: view code
@@ -91,8 +126,6 @@ is one of the few calls the isolated view keeps, so the work is not lost.
 | Any trick | The same | A view can run scripts that were never meant for a button |
 | A new "action" card type | The same, and actions are listed as cards | A second kind of thing that does what a trick does |
 | Document `scheduler.trigger` | Works today with no row, and only a summary back | Views depend on an internal route |
-
-**Question 1.** Build it with tricks that opt in?
 
 ## 2. Schedules that wait for a chat
 
@@ -153,8 +186,6 @@ two replies and still be running at the next. If that or a wrong `during-chat`
 goes badly, a commit carries the wrong name, or one write replaces another. An
 edit that was never committed cannot be recovered.
 
-**Question 2.** Build A and B?
-
 ## 3. Choosing a view with `?view=`
 
 **Today.** A box view lives in `src/views/<file>.tsx` and lists the card types
@@ -193,8 +224,6 @@ default (`src/frontend/src/components/FileView/view.tsx`).
 This also answers the open issue about adding a second view beside a
 plugin's own.
 
-**Question 3.** Build it with `trial`?
-
 ## 4. A compiled guide that is out of date
 
 A guide card holds the person's rules for a subject. The box compiles it to a
@@ -215,27 +244,22 @@ next start by a chat already open or by a scheduled procedure.
 the compiled file with ordinary file tools. No Bee Box code runs at that
 moment, so nothing can compare the two.
 
-**Design.** Recompile where a guide is about to be used, with the same function:
-
-- The start of a procedure run, before its first step.
-- The start of each chat reply. This also catches an edit made in the web page
-  or by another chat, which a check at the end of a reply would miss.
-
-Each is a comparison of file times, and a compile only if a guide is newer. A
-guide that fails to compile is reported to the agent; today the failure goes
-to a debug log.
+**Design.** Recompile when a guide changes, with the same function. The web page's
+saves already emit `file-change`, and the box's file watcher emits it for shell
+edits once a page has connected. One listener per box compiles the guides on a
+guide's event. The start of a procedure run also compiles, because a schedule
+can run with no page open. A failure is logged as an error; today it goes to a
+debug log.
 
 | Option | For the person | Cost |
 |---|---|---|
-| **Two more moments (recommended)** | A new rule holds from the next pass or the next reply | A file check at each |
+| Check before each reply | A new rule holds from the next reply | Work on every message; the boxholder declined it |
 | Agents read the card itself | Never out of date | Loses what compiling does: it drops triage rules that are still guesses, and adds headings |
-| Watch the files | Updates within a second | Works only while the web server watches the box |
+| **On the edit, and at a procedure's start (chosen)** | Updates within a second | A shell edit made with no page ever connected waits for the next start |
 | Leave it | A shell edit can be missed until the next chat process or wakeup | None |
 
 One case remains: an agent edits a guide from a shell and reads the compiled
 document in the same reply. The guide docs will say to use the edit tool.
-
-**Question 4.** Build the two moments?
 
 ## Spirit
 
@@ -266,5 +290,5 @@ Priya presses "Mark read" while the agent is rewriting the grouping rule.
 3. The log gains a line. The view gets `{ "ok": true }` and removes the row.
 4. The five-minute check has `during-chat: true`, so it runs and finds the
    message read.
-5. The agent finishes. The guide recompiles when the next pass starts, and
-   that pass follows the new rule.
+5. The agent finishes. The guide recompiled when it was edited, so the
+   next pass follows the new rule.
