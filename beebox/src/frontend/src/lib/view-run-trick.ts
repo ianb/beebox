@@ -64,6 +64,7 @@ export function makeRunTrick({ apiBase, view, card, presses }: { apiBase: string
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ trick, view, card, input }),
     });
+    // A body that is not JSON (a proxy's error page) reads as none: the status still reaches the error.
     const body: unknown = await response.json().catch(() => null);
     if (response.ok) return answerSchema.parse(body).value;
     throw new ViewTrickError({ status: response.status, body });
