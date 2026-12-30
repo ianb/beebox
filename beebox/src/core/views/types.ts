@@ -143,6 +143,8 @@ export interface ViewMeta {
   layout: ViewLayout;
   /** Card types this view renders — bound on card pages, peeks, and view: links. */
   rendersCardTypes: string[];
+  /** The view is being tried out: a link or the view chooser opens it, and it is never the default. */
+  trial: boolean;
   /** Named inputs `bbx view check` renders the view with, from its `checkStates` export. */
   checkStates: DeclaredCheckState[];
   /**

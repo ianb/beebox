@@ -3,28 +3,27 @@
  * declares in its `checkStates` export, for `bbx browser open` and
  * `bbx browser screenshot --card` (plan:view-declared-check-states).
  *
- * The path is `/views/<card path>?<params>`. The app opens a card in the one
- * view bound to its type: the first view, by slug, whose `rendersCardTypes`
- * has it (frontend `lib/view-bindings.ts`). The other query keys reach that
- * view as `params` (frontend `lib/view-url.ts`). A state whose card would open
- * in another view gets that view's slug in place of a path.
+ * The path is `/views/<card path>?<params>`, with `view=<slug>` when another view
+ * is the type's default (`shared/page-views.ts`). The other query keys reach
+ * the view as `params` (frontend `lib/view-url.ts`).
  */
 
 import { Command } from "commander";
 import { requireBoxRoot } from "../../../lib/paths/core.js";
 import { listViews } from "../../../webapp/views/compiler/compile.js";
 import type { DeclaredCheckState, ViewMeta } from "../../../core/views/types.js";
+import { pageViewsFor } from "../../../shared/page-views.js";
 import { cardTypeFromName } from "../../../shared/card-name.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 
 /** The page path that opens `state` of view `slug`, or why the app would show another view. */
 function statePagePath({ slug, state, views }: { slug: string; state: DeclaredCheckState; views: readonly ViewMeta[] }): string {
   const type = cardTypeFromName(state.path);
-  const bound = type === undefined ? undefined : views.toSorted((a, b) => a.slug.localeCompare(b.slug)).find((v) => v.rendersCardTypes.includes(type));
-  if (bound === undefined) return `(no view renders ${type ?? "this"} cards; nothing to open)`;
-  if (bound.slug !== slug) return `(${state.path} opens in view ${bound.slug}, the view bound to ${type ?? ""} cards)`;
+  const { preferred, others } = type === undefined ? { preferred: null, others: [] } : pageViewsFor(views, type);
+  const isPreferred = preferred?.slug === slug;
+  if (!isPreferred && !others.some((view) => view.slug === slug)) return `(view ${slug} does not render ${type ?? "this"} cards; nothing to open)`;
   const cardPath = state.path.split("/").map((part) => encodeURIComponent(part)).join("/");
-  const query = new URLSearchParams(state.params).toString();
+  const query = new URLSearchParams({ ...(isPreferred ? {} : { view: slug }), ...state.params }).toString();
   return query === "" ? `/views/${cardPath}` : `/views/${cardPath}?${query}`;
 }
 

@@ -43,9 +43,9 @@ void test("a type with no strip rendering is refused and the capable types are l
 
 void test("a type a box view draws in the strip is accepted", async (t) => {
   const ctx = await setup(t);
-  const metas = [{ slug: "gauge", modes: ["page", "strip"], rendersCardTypes: ["gauge"] }];
+  const metas = [{ slug: "gauge", modes: ["page", "strip"], rendersCardTypes: ["gauge"], trial: false }];
   t.check(await resolveStripCard(ctx.boxRoot, { ref: "_content/Gauge.gauge.card", metas: metas }), { ok: true, value: { path: "/_content/Gauge.gauge.card", type: "gauge" } });
-  const pageOnly = [{ slug: "gauge", modes: ["page"], rendersCardTypes: ["gauge"] }];
+  const pageOnly = [{ slug: "gauge", modes: ["page"], rendersCardTypes: ["gauge"], trial: false }];
   t.check(await resolveStripCard(ctx.boxRoot, { ref: "_content/Gauge.gauge.card", metas: pageOnly }), {
     ok: false,
     error: { refusal: "not-strip-capable", type: "gauge", capableTypes: ["tour"] },

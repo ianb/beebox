@@ -10,7 +10,7 @@
 import * as path from "node:path";
 import type { ViewMeta } from "../../../core/views/types.js";
 
-export type ViewClaim = Pick<ViewMeta, "rendersCardTypes" | "modes">;
+export type ViewClaim = Pick<ViewMeta, "rendersCardTypes" | "modes" | "trial"> & Partial<Pick<ViewMeta, "name">>;
 
 const VIEW_MODES = ["page", "chat", "strip"] as const satisfies ReadonlyArray<ViewMeta["modes"][number]>;
 
@@ -45,8 +45,8 @@ export function readLiteralListExport(source: string, name: keyof typeof LIST_EX
   return values;
 }
 
-export function rememberClaim(viewPath: string, claim: ViewClaim): void {
-  lastClaims.set(viewPath, { rendersCardTypes: claim.rendersCardTypes, modes: claim.modes });
+export function rememberClaim(viewPath: string, claim: Pick<ViewMeta, "rendersCardTypes" | "modes" | "trial" | "name">): void {
+  lastClaims.set(viewPath, { rendersCardTypes: claim.rendersCardTypes, modes: claim.modes, trial: claim.trial, name: claim.name });
 }
 
 /** Drop the claims of files gone from `viewsDir`: a later file at the same path starts with none. */
@@ -56,14 +56,26 @@ export function forgetMissingClaims(viewsDir: string, files: readonly string[]):
   }
 }
 
+/**
+ * Whether broken source says the view is a trial. The source as it is now
+ * decides, so an edit that adds the mark and breaks the view does not take over
+ * the card. A value that is not a plain boolean counts as a trial.
+ */
+function trialInSource(source: string): boolean {
+  const written = /^[\t ]*export\s+const\s+trial\b([^\n;]*)/m.exec(source)?.[1];
+  return written !== undefined && !/=\s*false\s*(?:\/\/.*)?$/.test(written);
+}
+
 /** The claim a view keeps while it does not load. */
 export function claimOfBrokenView(viewPath: string, source: string): ViewClaim {
   const last = lastClaims.get(viewPath);
-  if (last !== undefined) return last;
+  const trial = trialInSource(source);
+  if (last !== undefined) return { ...last, trial };
   const written = readLiteralListExport(source, "modes");
   const modes = VIEW_MODES.filter((mode) => written?.includes(mode));
   return {
     rendersCardTypes: readLiteralListExport(source, "rendersCardTypes") ?? [],
     modes: modes.length > 0 ? modes : ["page"],
+    trial,
   };
 }

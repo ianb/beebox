@@ -84,8 +84,10 @@ export interface RendererEntry {
 
 /** A renderer that can display a file. */
 export interface FileRenderer {
-  /** Display name shown in the view toggle. */
+  /** What `?view=` names: a built-in's display name, or a box view's file name. */
   name: string;
+  /** Set for a box view: its file name and title. */
+  view?: { slug: string; name: string };
   /** The React component. */
   Component: React.ComponentType<RendererProps>;
   /** Priority — higher = more specific = shown first. Built-ins: source=0, xml=10, tree=20 */

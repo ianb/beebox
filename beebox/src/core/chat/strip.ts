@@ -35,7 +35,7 @@ export interface StripRefusalDetail {
 function stripCapableTypes(metas: readonly StripViewCandidate[]): string[] {
   const types = new Set<string>(BUILTIN_STRIP_TYPES);
   for (const meta of metas) {
-    if (!meta.modes.includes("strip")) continue;
+    if (!meta.modes.includes("strip") || meta.trial) continue;
     for (const type of meta.rendersCardTypes) types.add(type);
   }
   return [...types].toSorted();

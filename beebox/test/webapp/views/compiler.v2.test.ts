@@ -100,6 +100,7 @@ void test("listViews finds a view at `boxRoot/src/views`", async (t) => {
     modes: ["page"],
     layout: "inset",
     rendersCardTypes: [],
+    trial: false,
     checkStates: [],
     lastModified: isoDate(),
   }]);
@@ -118,6 +119,7 @@ void test("listViews finds a view at `boxRoot/src/views`", async (t) => {
     modes: ["page"],
     layout: "inset",
     rendersCardTypes: [],
+    trial: false,
     checkStates: [],
     lastModified: isoDate(),
   });
@@ -160,6 +162,7 @@ export default function Broken() {
     modes: ["page"],
     layout: "inset",
     rendersCardTypes: [],
+    trial: false,
     checkStates: [],
     loadError: any(String).includes('ERROR: Unexpected ";"'),
     lastModified: isoDate(),
@@ -197,6 +200,7 @@ export default function Hangs() { return null; }
     modes: ["page"],
     layout: "inset",
     rendersCardTypes: [],
+    trial: false,
     checkStates: [],
     lastModified: isoDate(),
   }]);

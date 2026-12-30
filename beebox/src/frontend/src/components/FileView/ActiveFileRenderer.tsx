@@ -8,6 +8,7 @@ import { CaptionedFigure } from "../FigureView/FigureLayout";
 
 interface ActiveFileRendererProps {
   active: FileRenderer;
+  /** The box view `active` stands for, or null for a built-in. */
   binding: { name: string; slug: string } | null;
   data: FileData;
   path: string;
@@ -31,7 +32,7 @@ export function ActiveFileRenderer(props: ActiveFileRendererProps) {
     if (onViewStateChange) onViewStateChange(next, canPushViewState === true ? method : "replace");
     else setLocal({ path, stateKey, state: next });
   }
-  if (binding !== null && active.name === binding.name) {
+  if (binding !== null) {
     const bound = (
       <BoundAgentViewRenderer
         slug={binding.slug}

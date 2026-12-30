@@ -63,6 +63,19 @@ void test("a view keeps its claim while it is broken", async (t) => {
     rendersCardTypes: ["recipe"], modes: ["page"], problem: any(String).includes("layout: "),
   });
 
+  // The trial mark is read from the source as it is now, and the title is kept.
+  const viewPath = join(box.root, "src", "views", "recipe.tsx");
+  const trialOf = async (source: string) => {
+    await writeFile(viewPath, source);
+    const { name, trial } = await getViewMeta(viewPath);
+    return { name, trial };
+  };
+  const named = `${computed}export const name = "Recipe steps";\n`;
+  t.check(await trialOf(named + WORKING_BODY), { name: "Recipe steps", trial: false });
+  t.check(await trialOf(`${named}export const trial = true;\n${BROKEN_BODY}`), { name: "Recipe steps", trial: true });
+  t.check(await trialOf(`${named}export const trial = true;\n${WORKING_BODY}`), { name: "Recipe steps", trial: true });
+  t.check(await trialOf(`${named}export const trial = false;\n${BROKEN_BODY}`), { name: "Recipe steps", trial: false });
+
   // A deleted view leaves no claim to a later file of the same name.
   await rm(join(box.root, "src", "views", "recipe.tsx"));
   await listViews(box.root);

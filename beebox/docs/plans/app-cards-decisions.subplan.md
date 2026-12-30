@@ -113,12 +113,12 @@ rule stay. No check runs on a chat message.
   title. The default is the first by file name without `trial`, on the page and
   in the conversation strip. A broken view's `trial` is read from its current
   source when it can be.
-- `ViewTarget.viewer` names a view: a built-in name first, then a file name, then
-  a title, so saved links hold. The chooser writes the file name.
+- `ViewTarget.viewer` names a view: a file name first, then a title, then a
+  built-in name, so saved links hold. The chooser writes the file name.
 - A name that matches nothing shows the default beside one line that lists the
   names there are, in an embed too.
-- `bbx view check` refuses a view file named as a built-in, and
-  `bbx view states` uses the same default rule, from one shared function.
+- `bbx view states` uses the same default rule, from one shared function, and its
+  path names the view when it is not the default.
 
 ### Track 4. A view's button runs a trick
 
