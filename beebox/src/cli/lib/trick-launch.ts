@@ -18,6 +18,14 @@ function resolveTsx(): string {
   return require.resolve("tsx/cli");
 }
 
+/** The trick's process could not be started, so there is no exit status. */
+export class TrickStartError extends Error {
+  constructor(name: string, cause: Error) {
+    super(`Trick "${name}" could not be started: ${cause.message}`, { cause });
+    this.name = "TrickStartError";
+  }
+}
+
 export interface RunTrickOptions {
   boxRoot: string;
   tricksDir: string;
@@ -32,7 +40,7 @@ export interface RunTrickOptions {
  * Run a trick as a subprocess via tsx. The subprocess cwd is `tricksDir`
  * (`boxRoot/src/tricks`, the box's one root) so relative imports and the
  * trick's own `package.json` resolve correctly.
- * Returns the exit code.
+ * Returns the exit code; throws `TrickStartError` when no process started.
  */
 export async function runTrick(opts: RunTrickOptions): Promise<number> {
   const env = await buildScriptEnv(opts.boxRoot, {
@@ -48,7 +56,7 @@ export async function runTrick(opts: RunTrickOptions): Promise<number> {
     }
     env[declaration.env] = resolved.value;
   }
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [resolveTsx(), opts.entryPoint, ...opts.args], {
       cwd: opts.tricksDir,
       env,
@@ -56,8 +64,7 @@ export async function runTrick(opts: RunTrickOptions): Promise<number> {
     });
 
     child.on("error", (err) => {
-      console.error(`Failed to start trick: ${err.message}`);
-      resolve(1);
+      reject(new TrickStartError(opts.name, err));
     });
 
     child.on("close", (code) => {

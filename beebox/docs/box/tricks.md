@@ -68,7 +68,8 @@ result and stores nothing. `sources.md` has the rules for a recipe.
 - `bbx trick`: list every trick with its description and usage.
 - `bbx trick <name> --help`: print one trick's description and usage. The
   trick does not run. `-h` and `-- --help` do the same.
-- `bbx trick <name>`: run one.
+- `bbx trick <name>`: run one. When the trick exits non-zero, `bbx` exits
+  with the same status and prints one line that names it.
 - `bbx trick <name> arg1 arg2`: pass arguments.
 - `bbx trick <name> --no-commit`: run one and leave its changes uncommitted.
 - `bbx trick --check-secrets`: validate every trick's secret declarations
