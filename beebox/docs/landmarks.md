@@ -84,7 +84,7 @@ The one line of prose a landmark does carry is the `intention` (below). It is no
 `home: { ref }` names the card a place opens on: the board, dashboard or list
 the person comes to the place to use (`plan:app-cards`, Track 2). A place can
 hold several such cards; `home` picks one. It is separate from the intention's
-prime card, which changes with the work. A bare string means `{ ref }`.
+prime card, which changes with the work. A bare string is refused.
 
 - Going to the place opens it, ahead of everything else (see "Arrival").
 - `?full=1` on the ref opens it alone on a wide screen, with the message box

@@ -352,6 +352,15 @@ their own start; a trick that did not start is told apart. Not taken: shipping
 cron alone. The boxholder asked that a schedule can name a zone, and requiring
 `DTSTART` removes the problem the finding named.
 
+## Code review
+
+Codex gpt-6.2-sol, two rounds, 2026-12-29. Fixed: an outside link that reached
+the box by its full address; the migration on a box with nothing to decide, or
+with a renamed import; a refused schedule that left half a source; zoned runs out
+of order around a clock change; a shared home card that hid a place's row. Left:
+the Copy button on outside code blocks; `bbx mv` and inline `{ ref: … }` maps, and
+a schedule file that already exists when a source is created (both older).
+
 ## Implementation order
 
 1. Track 4, three commits. 2. Track 1. 3. Track 2, which uses Track 1's key.

@@ -19,7 +19,7 @@
 // Relative (not the `@shared` alias) so this lib resolves under the test
 // runner's Node resolution too — view-url is unit-tested outside the bundler.
 import { boxRelativePath } from "../../../shared/box-path.js";
-import { isUrlRef, parseRef, resolveRefPath } from "../../../shared/ref-path/core.js";
+import { decodeFragment, isUrlRef, parseRef, resolveRefPath } from "../../../shared/ref-path/core.js";
 import type { ControlAction } from "./ui-scan/types.js";
 import { assertViewState, validateViewState, type ViewState } from "@shared/view-state";
 
@@ -181,15 +181,6 @@ export function resolveContentTarget(basePath: string | undefined, href: string)
   const target: ViewTarget = { path, ...parseViewQuery(ref.query ?? "") };
   const fragment = ref.fragment === undefined ? "" : decodeFragment(ref.fragment);
   return fragment === "" ? target : { ...target, fragment };
-}
-
-function decodeFragment(raw: string): string {
-  try {
-    return decodeURIComponent(raw);
-  } catch (_e) {
-    // A malformed escape (`#100%`) is not an escape at all: keep the text.
-    return raw;
-  }
 }
 
 /**

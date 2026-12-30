@@ -16,7 +16,7 @@ import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { realpathContained } from "../../lib/box-containment.js";
 import { resolveContainedRef } from "../ref-exists.js";
-import { parseRef } from "../../shared/ref-path/core.js";
+import { decodeFragment, parseRef } from "../../shared/ref-path/core.js";
 import { errnoCode } from "../../shared/error-guards.js";
 import type { LandmarkFields, LandmarkIntentionData } from "../../schemas/landmark.js";
 
@@ -65,7 +65,7 @@ export async function resolveHome(
   const { query, fragment } = parseRef(home.ref);
   const parts = [
     ...(query === undefined || query === "" ? [] : [query]),
-    ...(fragment === undefined || fragment === "" ? [] : [`fragment=${encodeURIComponent(fragment)}`]),
+    ...(fragment === undefined || fragment === "" ? [] : [`fragment=${encodeURIComponent(decodeFragment(fragment))}`]),
   ];
   return parts.length === 0 ? card : `${card}?${parts.join("&")}`;
 }
