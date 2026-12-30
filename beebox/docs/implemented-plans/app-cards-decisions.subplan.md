@@ -1,10 +1,10 @@
 ---
 title: "App cards: buttons, schedules beside a chat, view choice, fresh guides"
-status: draft
+status: implemented
 workstream: app-cards
 issues:
   - ../../../issues/features/2026-12-29-app-cards-with-a-chat-attached.md
-  - ../../../issues/features/2026-12-21-box-cannot-add-a-second-view-for-a-card-type.md
+  - ../../../issues/closed/features/2026-12-21-box-cannot-add-a-second-view-for-a-card-type.md
 ---
 # App cards: buttons, schedules beside a chat, view choice, fresh guides
 

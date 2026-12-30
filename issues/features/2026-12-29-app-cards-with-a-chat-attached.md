@@ -118,3 +118,10 @@ The developer did not rule on these. They are recorded so they are not lost.
 - The "Properties" tab lies over the top right of a full-bleed view.
 - The mark button is missing when a card is full screen.
 - Pipelines are heavy to make and should be closer to scripts.
+
+## 2026-12-29: items 1 to 9 built (app-cards)
+
+Each "do" and "design first" item is built. See the plans
+[app cards](../../beebox/docs/implemented-plans/app-cards.md) and
+[the four designs](../../beebox/docs/implemented-plans/app-cards-decisions.subplan.md).
+Still open: only the "Reported, not decided" list, which waits for the developer.

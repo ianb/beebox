@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-29T01:02:10Z
-Total documents: 800
+Generated: 2026-12-30T04:05:54Z
+Total documents: 803
 
 ## Issues
 
@@ -147,7 +147,7 @@ These documents are not referenced by any other document.
 - **docs/reports/2026-06-26-user-story-excerpts.md** — "User-story excerpts, 2026-06-26" (8 lines) · dated report
 - **docs/reports/agent-changes-history/2026-10.md** — "Changes for box agents, 2026-10" (17 lines) · dated report
 - **docs/reports/agent-changes-history/2026-11.md** — "Changes for box agents, 2026-11" (59 lines) · dated report
-- **docs/reports/agent-changes-history/2026-12.md** — "Changes for box agents, 2026-12" (23 lines) · dated report
+- **docs/reports/agent-changes-history/2026-12.md** — "Changes for box agents, 2026-12" (28 lines) · dated report
 - **docs/unimplemented-plans/sticky-hq-ios-parity.md** — "Sticky HQ dictation on iOS" (105 lines) · past proposal · superseded
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (144 lines)
@@ -1012,7 +1012,7 @@ Referenced by:
 - docs/plans/migration-reliability.md:762 (link) — and the [deployment guide](../../deploy/README.md).
 - docs/plans/operator-member-password-reset.md:491 (mention) — - Update `deploy/README.md`, `docs/install/docker.md`, and
 - docs/plans/self-hosted-turn.md:67 (mention) — - **Planned origin firewall** — `deploy/hetzner/origin-firewall.sh:41-43` allows 22 and ICMP from everyone and 443 from
-- docs/security-report.md:513 (mention) — | Deploy drift | Provisioning (`cloud-init.yaml`, `provision.sh`) is not re-run by `deploy.sh` | gap | low | — | Infra c
+- docs/security-report.md:520 (mention) — | Deploy drift | Provisioning (`cloud-init.yaml`, `provision.sh`) is not re-run by `deploy.sh` | gap | low | — | Infra c
 - docs/server.md:7 (link) — in `beebox/deploy/` ([map](../deploy/README.md)); nothing there runs until a
 - ../AGENTS.md:72 (link) — When the human asks to finish or land work, use [finish](.claude/skills/finish/SKILL.md). Auto-deploy runs only on `main
 - ../bin/AGENTS.md:194 (link) — [deploy README](../beebox/deploy/README.md#checking-deploy-state).
@@ -1089,7 +1089,7 @@ Title: "Agent guide" | 207 lines | current reference
 Referenced by:
 - docs/agent-guide.md:3 (mention) — The always-loaded agent guide (`.beebox/agent-guide.md` in every box), the
 - docs/box-guidance.md:37 (mention) — | `.beebox/agent-guide.md` | always | generated | `generateDocs` | no |
-- docs/box-guidance.md:146 (link) — [agent guide](agent-guide.md). A section whose facts only some runs
+- docs/box-guidance.md:153 (link) — [agent guide](agent-guide.md). A section whose facts only some runs
 - docs/box-layout.md:3 (mention) — The on-disk shape of a beebox. This is the canonical reference for beebox developers; agents working *inside* a box see
 - docs/cards/schemas.md:362 (mention) — 4. The agent guide (`.beebox/agent-guide.md`) lists all card types and links to their docs
 - docs/guides.md:36 (link) — | Agent guide: the always-loaded guide, its ledger of rules, and the bin test | [agent-guide](agent-guide.md) |
@@ -1140,14 +1140,14 @@ Referenced by:
 - docs/guides.md:38 (link) — | Encrypted box backups and recovery | [backups](backups.md) |
 - docs/implemented-plans/box-backups.md:16 (link) — implemented; see the [backup guide](../backups.md) and
 - docs/plans/web-data-sources-design.md:883 (link) — backups ([backups.md](../backups.md)) take the box tree and durable
-- docs/security-report.md:514 (link) — | Backups | Opt-in restic snapshots include secrets, Git history and annex objects; an exclusive box maintenance hold pr
+- docs/security-report.md:521 (link) — | Backups | Opt-in restic snapshots include secrets, Git history and annex objects; an exclusive box maintenance hold pr
 
 References:
 - → ../mac-app/README.md (link)
 
 #### docs/box-guidance.md
 
-Title: "Box guidance" | 171 lines | current reference
+Title: "Box guidance" | 178 lines | current reference
 
 Referenced by:
 - docs/agent-guide.md:6 (link) — [box guidance](box-guidance.md); this page covers the guide itself.
@@ -1459,7 +1459,7 @@ Referenced by:
 - docs/implemented-plans/webapp-production-mode.md:77 (mention) — Report-Only, as documented in `docs/content-security-policy.md:3-6`.
 - docs/plans/agent-docs.md:380 (mention) — `content-security-policy.md`, `adding-schemas.md`, `card-validation.md`,
 - docs/plans/dapple-scene/host-boundaries.md:61 (mention) — - No `'wasm-unsafe-eval'` anywhere. `docs/content-security-policy.md:58-62`:
-- docs/security-report.md:482 (link) — | CSP | `src/lib/csp.ts`, [content-security-policy.md](content-security-policy.md) | ok | Single policy builder; Fastify
+- docs/security-report.md:489 (link) — | CSP | `src/lib/csp.ts`, [content-security-policy.md](content-security-policy.md) | ok | Single policy builder; Fastify
 - docs/unimplemented-plans/publish-pages-superseded.md:46 (mention) — - **CSP machinery — precedent only; the Worker sets its own.** `src/lib/csp.ts` (`buildCspPolicy`) is the single source
 - ../issues/closed/decisions/2026-07-19-boxes-share-one-origin.md:19 (mention) — > `src/webapp/auth.ts` (the trust-model comment) and `docs/content-security-policy.md`
 - ../issues/deferred/2026-11-12-trusted-types-report-only-needs-its-own-report-path.md:24 (mention) — `beebox/docs/content-security-policy.md` first.
@@ -1878,7 +1878,7 @@ References:
 
 #### docs/landmarks.md
 
-Title: "Landmarks" | 357 lines | current reference
+Title: "Landmarks" | 378 lines | current reference
 
 Referenced by:
 - docs/design/representation.md:115 (link) — and/or a triage filing destination ([`../landmarks.md`](../landmarks.md),
@@ -2453,7 +2453,7 @@ Referenced by:
 - docs/plans/agent-docs.md:290 (mention) — Promoted docs link each other relatively (`../plans/foo.md`, `secrets.md`).
 - docs/plans/publish-sites-admin.md:55 (mention) — - The machine secret store holds credentials outside box trees and applies per-box grants (`beebox/docs/secrets.md:1-16,
 - docs/plans/self-hosted-turn.md:115 (mention) — - Registry rows in `format-registry.ts`, `guide-registry.ts`, `uses.ts`; a row in `docs/secrets.md`.
-- docs/security-report.md:366 (mention) — | Google OAuth client — login surface: `GOOGLE_OAUTH_CLIENT_ID`/`GOOGLE_OAUTH_CLIENT_SECRET` env vars (`getLoginGoogleCl
+- docs/security-report.md:373 (mention) — | Google OAuth client — login surface: `GOOGLE_OAUTH_CLIENT_ID`/`GOOGLE_OAUTH_CLIENT_SECRET` env vars (`getLoginGoogleCl
 - docs/server.md:23 (link) — - Connector credentials: the machine [secret store](secrets.md); a box gets one by grant.
 - docs/server/boxes.md:102 (link) — one through a **grant** — see [`docs/secrets.md`](../secrets.md) for the full
 - docs/server/configuration.md:51 (link) — per machine with a per-box grant. See [`../docs/secrets.md`](../secrets.md).
@@ -2489,7 +2489,7 @@ Referenced by:
 - docs/plans/hub-owned-accounts.md:238 (link) — Still to do: [the security overview](../security-overview.md) and
 - docs/plans/public-site.md:281 (mention) — `llms.txt` indexing the machine-facing files (agent-install.md, security-overview.md
 - docs/plans/publish-sites-admin.md:43 (mention) — - **Human control of public content.** The existing plan says a publication bundle is “fully public content” regardless
-- docs/security-report.md:203 (link) — The exhaustive accounting behind [security-overview.md](security-overview.md). An agent
+- docs/security-report.md:209 (link) — The exhaustive accounting behind [security-overview.md](security-overview.md). An agent
 - docs/server.md:26 (link) — - The security posture of the whole: [security overview](security-overview.md).
 - docs/todo-security.md:10 (link) — and [security-overview.md](security-overview.md) (the readable report).
 - ../.claude/skills/security-report/SKILL.md:14 (mention) — - **`beebox/docs/security-overview.md`** — the *readable overview*: the human-facing
@@ -2522,7 +2522,7 @@ References:
 
 #### docs/security-report.md
 
-Title: "Security report — structured version" | 818 lines | current reference
+Title: "Security report — structured version" | 832 lines | current reference
 
 Referenced by:
 - docs/chat/quick-chat.md:285 (link) — page's title, site, and URL, but not its text. See [security report §3](../security-report.md#3-data-egress).
@@ -2530,6 +2530,7 @@ Referenced by:
 - docs/guides.md:52 (link) — | Security overview, and the structured report behind it | [security-overview](security-overview.md), [security-report](
 - docs/implemented-plans/agent-browsing-owner.md:189 (mention) — - `docs/security-report.md:127` browse-key row: scope now "full app access;
 - docs/implemented-plans/agent-self-view.md:89 (mention) — - **Cross-box isolation is zero-exception.** `docs/security-report.md:546`: *"must be **zero** exceptions"*. The credent
+- docs/implemented-plans/app-cards-decisions.design.md:61 (mention) — can (`docs/security-report.md` §7c). It can write files, change cards, and
 - docs/implemented-plans/background-runs-follow-openrouter-default.md:46 (mention) — - Track 3 — docs: `docs/model-policy.md`, `docs/security-report.md` §3.
 - docs/implemented-plans/box-host-packages.md:136 (mention) — - **Security posture.** `docs/security-report.md:234` records that the agent
 - docs/implemented-plans/clerk-quick-send.md:124 (mention) — - **Data egress**, `docs/security-report.md` §3: routing a page with no note
@@ -2572,6 +2573,7 @@ Referenced by:
 - ../research/modern-web-guidance/audit/security-misc.md:12 (mention) — - Our `security-report.md` agrees with every finding here; it lists the CSP as Report-Only and the raw-HTML allow-list a
 
 References:
+- → docs/implemented-plans/app-cards-decisions.subplan.md (link)
 - → docs/plans/shared-browser.md (link)
 - → docs/implemented-plans/agent-self-view.md (link)
 - → docs/security-overview.md (link)
@@ -2968,12 +2970,13 @@ References:
 
 #### docs/box/agent-changes.md
 
-Title: "What changed for box agents" | 37 lines | current reference
+Title: "What changed for box agents" | 36 lines | current reference
 
 Referenced by:
 - docs/agent-guide.md:146 (link) — [agent-changes.md](box/agent-changes.md), a box doc the `agent-changes` schedule
 - docs/box/about-bee-box.md:47 (mention) — box behaves, the installed docs win; `agent-changes.md` lists recent changes.
 - docs/implemented-plans/agent-changes.md:88 (mention) — - **`agent-changes.md`:** `docs/box/agent-changes.md`, a prose box doc holding every entry. Existing kind.
+- docs/implemented-plans/app-cards.md:368 (mention) — and agent instructions. A scheduled curator writes `docs/box/agent-changes.md`
 - docs/implemented-plans/dapple-box-figures.subplan.md:276 (mention) — - **Box changelog.** `docs/box/agent-changes.md` is written by the
 - docs/implemented-plans/dapple-december-migration.md:360 (mention) — `docs/box/agent-changes.md`, `dev/dapple.html` and
 - docs/implemented-plans/whats-new.md:96 (mention) — - **Box `agent-changes` precedent** (`docs/box/agent-changes.md`): the same
@@ -2984,13 +2987,12 @@ Referenced by:
 - ../research/pi-roam/comparison.md:134 (link) — changes in [agent-changes](../../beebox/docs/box/agent-changes.md). Revisit when
 
 References:
+- → docs/box/device-settings.md (mention)
 - → docs/box/schemas.md (mention)
-- → docs/implemented-plans/narration-mode.md (mention)
 - → docs/box/tricks.md (mention)
 - → docs/box/sources.md (mention)
 - → docs/box/markdown.md (mention)
 - → docs/implemented-plans/dapple-pixel-art.md (mention)
-- → docs/implemented-plans/dapple-html-layer.md (mention)
 
 #### docs/box/card-themes.md
 
@@ -3015,14 +3017,16 @@ Referenced by:
 Title: "Settings of one screen or browser" | 49 lines | current reference
 
 Referenced by:
+- docs/box/agent-changes.md:16 (mention) — - 2026-12-26 (1cf54b57b): New: people can turn on a wake word per browser; `?composerAutofocus=off` stops a kiosk's keyb
 - docs/chat/composer.md:357 (link) — [device settings](../box/device-settings.md).
+- docs/reports/agent-changes-history/2026-12.md:7 (mention) — - 2026-12-26 (1cf54b57b): New: people can turn on a wake word per browser; `?composerAutofocus=off` stops a kiosk's keyb
 
 #### docs/box/history.md
 
 Title: "Git history" | 32 lines | current reference
 
 Referenced by:
-- docs/box-guidance.md:151 (link) — rules behind the guide's TODOS section, and [history](box/history.md) the
+- docs/box-guidance.md:158 (link) — rules behind the guide's TODOS section, and [history](box/history.md) the
 
 #### docs/box/interface-cards.md
 
@@ -3035,7 +3039,7 @@ Referenced by:
 
 #### docs/box/landmark-curation.md
 
-Title: "Landmark Curation" | 55 lines | current reference
+Title: "Landmark Curation" | 56 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/docs-reorg.md:193 (mention) — Two flagged cases: `landmark-curation.md` is written as second-person
@@ -3053,14 +3057,14 @@ Referenced by:
 Title: "Markdown in card bodies" | 185 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:28 (mention) — - 2026-12-07 (d624c6d51): New: `{% button %}` in a card body sends its words to the chat as the person's message; `actio
+- docs/box/agent-changes.md:31 (mention) — - 2026-12-07 (d624c6d51): New: `{% button %}` in a card body sends its words to the chat as the person's message; `actio
 - docs/box/triggers.md:52 (mention) — `pressed`, `markdown.md`). A trigger sees only what the view or figure logged, so
 - docs/implemented-plans/card-action-buttons.md:407 (mention) — `prompts.ts` (how to read a `<card-message>`), `box-docs/markdown.md`
 - docs/implemented-plans/chat-math-rendering.md:73 (mention) — - Docs: `docs/box/markdown.md` (~15 lines), agent-guide ledger/guide line (~2),
 - docs/implemented-plans/publication-card-home.md:166 (mention) — - `docs/publishing.md` section at line 156; `docs/box-layout.md:78,197,256,262`; `docs/box-guidance.md:43,46`; `docs/box
 - docs/implemented-plans/published-math.md:142 (mention) — `docs/box/markdown.md`.
 - docs/reports/agent-changes-history/2026-11.md:34 (mention) — - 2026-11-17 (43e6d9d8c): TeX math renders in chat, card bodies, and published pages: `$…$`, `$$…$$`, `\(…\)`, `\[…\]`,
-- docs/reports/agent-changes-history/2026-12.md:19 (mention) — - 2026-12-07 (d624c6d51): New: `{% button %}` in a card body sends its words to the chat as the person's message; `actio
+- docs/reports/agent-changes-history/2026-12.md:24 (mention) — - 2026-12-07 (d624c6d51): New: `{% button %}` in a card body sends its words to the chat as the person's message; `actio
 - src/core/agent-guide/guide.md:266 (mention) — `markdown.md` for body line breaks, HTML, footnotes, math. Each type's
 - ../issues/closed/bugs/2026-10-02-markdown-line-breaks-and-html-undefined-for-agents.md:11 (mention) — > Closed: implemented on branch worktree-markdown-expressiveness (merge commit in `git log`). Diverges from the proposal
 - ../issues/closed/docs-and-chores/2026-10-02-agent-guide-over-word-budget.md:18 (mention) — `docs/box/markdown.md`).
@@ -3094,7 +3098,7 @@ Referenced by:
 Title: "Quotes and provenance" | 175 lines | current reference
 
 Referenced by:
-- docs/box-guidance.md:148 (link) — [provenance](box/provenance.md) holds the `{% quote %}` and `{% source %}`
+- docs/box-guidance.md:155 (link) — [provenance](box/provenance.md) holds the `{% quote %}` and `{% source %}`
 - docs/implemented-plans/doc-structure-box-guidance.md:443 (mention) — one sentence each): PROVENANCE and DIRECT_QUOTES → `box-docs/provenance.md`;
 - docs/plans/retire-narration-mode.md:309 (mention) — four site pages, `docs/box/provenance.md`, and the ledger's audit names. The
 - src/core/agent-guide/guide.md:265 (mention) — `provenance.md` for `ref`/`href` fields and what a ref can reach;
@@ -3135,9 +3139,9 @@ Referenced by:
 Title: "Writing Box-Local Schemas" | 286 lines | current reference
 
 Referenced by:
-- docs/box-guidance.md:140 (link) — [schemas](box/schemas.md)). A tracked nested `AGENTS.md` holds a pointer to it
+- docs/box-guidance.md:147 (link) — [schemas](box/schemas.md)). A tracked nested `AGENTS.md` holds a pointer to it
 - docs/box-layout.md:282 (link) — | `src/schemas/` | Box-local card-type definitions (Zod + `beebox/cards`). Has its own AGENTS.md, which points at the [s
-- docs/box/agent-changes.md:16 (mention) — - 2026-12-23 (a895c4cca): Gone: `bbx extfile` and `.extfile.card`; `bbx migrate-fields` (see `schemas.md`); `bbx dismiss
+- docs/box/agent-changes.md:20 (mention) — - 2026-12-23 (a895c4cca): Gone: `bbx browser ask` (link `[Open the web browser](box-browser:)`, end your turn; `browser`
 - docs/cards/validation.md:58 (link) — `markdocTags` (see [schemas](../box/schemas.md)). Findings are warnings; a tag the type does not
 - docs/implemented-plans/place-shows-cards.md:215 (mention) — schemas can define it (`docs/box/schemas.md:185-205`, the `plant` example
 - docs/implemented-plans/plugins-slice-2.md:137 (mention) — (`docs/box/schemas.md:236-262`); the loader reads it at
@@ -3157,14 +3161,15 @@ Referenced by:
 
 #### docs/box/sources.md
 
-Title: "Sources: reading a website on a schedule" | 631 lines | current reference
+Title: "Sources: reading a website on a schedule" | 637 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:23 (mention) — - 2026-12-17 (6d7f24cd1): `bbx source changes --after` takes the printed position, not a number. A record is gone after
+- docs/box/agent-changes.md:26 (mention) — - 2026-12-17 (6d7f24cd1): `bbx source changes --after` takes the printed position, not a number. A record is gone after
 - docs/box/tricks.md:64 (mention) — result and stores nothing. `sources.md` has the rules for a recipe.
+- docs/implemented-plans/app-cards.md:225 (mention) — | `bbx source run` exits 75 when nothing changed, and no help says so | Yes, 2026-12-29: a second run of an unchanged so
 - docs/implemented-plans/source-runs-and-readers.md:628 (mention) — - `docs/box/sources.md` is 34 KB. Each stage removes as much as it adds. The
 - docs/plans/web-data-sources.md:1059 (mention) — - `docs/box/sources.md` (a box doc with `read-when:`), in this order:
-- docs/reports/agent-changes-history/2026-12.md:14 (mention) — - 2026-12-17 (6d7f24cd1): `bbx source changes --after` takes the printed position, not a number. A record is gone after
+- docs/reports/agent-changes-history/2026-12.md:19 (mention) — - 2026-12-17 (6d7f24cd1): `bbx source changes --after` takes the printed position, not a number. A record is gone after
 - ../research/lifestreams-review.md:74 (mention) — | Substreams as monitors of arriving information | **no change** | Present: web source watches (`beebox/docs/box/sources
 
 #### docs/box/speaking-to-the-person.md
@@ -3180,7 +3185,7 @@ Referenced by:
 Title: "Todos" | 105 lines | current reference
 
 Referenced by:
-- docs/box-guidance.md:150 (link) — [todos](box/todos.md) holds the `{% todo %}` attributes, querying, and review
+- docs/box-guidance.md:157 (link) — [todos](box/todos.md) holds the `{% todo %}` attributes, querying, and review
 - docs/glossary.md:87 (mention) — **now / later** — The two states of an open todo a person sees: *now* (past its `due`, past its `start`, or undated) and
 - docs/implemented-plans/agent-changes.md:77 (mention) — - `- 2026-10-20 (b28d11ae2): bbx todos takes --now and --group status. --on-plate and --group plate are gone. See box-do
 - docs/implemented-plans/doc-structure-box-guidance.md:444 (mention) — TODOS mechanics → `box-docs/todos.md` (the one-paragraph "what a todo is"
@@ -3213,11 +3218,11 @@ Referenced by:
 
 #### docs/box/tricks.md
 
-Title: "Tricks" | 148 lines | current reference
+Title: "Tricks" | 156 lines | current reference
 
 Referenced by:
-- docs/box-guidance.md:139 (link) — `docs/box/` (for example [tricks](box/tricks.md) or
-- docs/box/agent-changes.md:22 (mention) — - 2026-12-18 (53f6c01d0): `bbx secrets declare` needs `--access agent|server` (`agent`: code you write reads the key); `
+- docs/box-guidance.md:146 (link) — `docs/box/` (for example [tricks](box/tricks.md) or
+- docs/box/agent-changes.md:25 (mention) — - 2026-12-18 (53f6c01d0): `bbx secrets declare` needs `--access agent|server` (`agent`: code you write reads the key); `
 - docs/box/schemas.md:215 (mention) — **Imports.** Schema and view code (a trick keeps its own packages; see `tricks.md`) may only import from the beebox libr
 - docs/implemented-plans/agent-guide-spec.md:621 (mention) — | trick auto-commit and trailer | 6 | `tricks.md` | 5 |
 - docs/implemented-plans/box-agents-md.md:347 (mention) — (`docs/box-guidance.md`, `docs/box-layout.md`, `docs/box/tricks.md`), the
@@ -3225,7 +3230,7 @@ Referenced by:
 - docs/implemented-plans/secrets-add-grant.md:315 (mention) — - `docs/box/tricks.md` "Secrets": "declare it with `--access agent`".
 - docs/plans/web-data-sources.md:420 (mention) — or a *trick* (existing: `beebox/docs/box/tricks.md`,
 - docs/reports/agent-changes-history/2026-11.md:31 (mention) — - 2026-11-22 (d4c06d6f4): Every trick must `export const usage` (call form, arguments, what it writes) or its commit is
-- docs/reports/agent-changes-history/2026-12.md:13 (mention) — - 2026-12-18 (53f6c01d0): `bbx secrets declare` needs `--access agent|server` (`agent`: code you write reads the key); `
+- docs/reports/agent-changes-history/2026-12.md:18 (mention) — - 2026-12-18 (53f6c01d0): `bbx secrets declare` needs `--access agent|server` (`agent`: code you write reads the key); `
 - src/core/agent-guide/guide.md:567 (mention) — (`node_modules/beebox/box-docs/tricks.md`), and a scheduled script or
 - ../issues/closed/bugs/2026-09-21-trick-auto-commit-whole-tree-race-and-secrets.md:160 (mention) — `beebox/docs/box/tricks.md`.
 - ../issues/closed/docs-and-chores/2026-09-21-trick-smoke-test-exit-code-masking.md:12 (mention) — **Closed (superseded, 2026-10-30):** Re-reviewed 2026-10-30: the premise is gone. The trick engine commits only the path
@@ -3281,7 +3286,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 94 lines | current reference
+Title: "What's new in Bee Box" | 98 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -3513,7 +3518,7 @@ Referenced by:
 - docs/chat.md:13 (link) — | [Quick chat](chat/quick-chat.md) | Routing a captured thought to the right conversation, and the rubric that steers it
 - docs/design/trust.md:53 (link) — [`../chat/quick-chat.md`](../chat/quick-chat.md)). The record is kept so an
 - docs/implemented-plans/clerk-quick-send.md:54 (mention) — today (`docs/chat/quick-chat.md`, "The box screen"). The page toast says
-- docs/landmarks.md:254 (link) — [Quick chat](chat/quick-chat.md#the-box-screen)). Next is **Find a
+- docs/landmarks.md:271 (link) — [Quick chat](chat/quick-chat.md#the-box-screen)). Next is **Find a
 - docs/mobile-contract.md:1279 (mention) — `page: {title,url}`: a page sent from the Clerk (`clerk.send`, `docs/chat/quick-chat.md`),
 - docs/plans/box-screen.md:376 (mention) — 9. Docs: `docs/chat/quick-chat.md`, `docs/box/quick-chat.md`, the landmarks and navigation references, `mobile-contract.
 - docs/plans/chat-routing.md:20 (link) — [Quick chat](../chat/quick-chat.md). Live evaluation of routing quality is
@@ -4092,7 +4097,7 @@ Title: "Activity log: what a person did in views and figures, on demand for the 
 Referenced by:
 - docs/chat-presence.md:53 (mention) — the activity log (`docs/implemented-plans/activity-log.md`).
 - docs/plans/chat-typing-indicators.md:107 (mention) — active: { email, doing }[] }`, everyone else in the room composing. Named "composing", not "activity", so it is never mi
-- docs/security-report.md:691 (mention) — `docs/implemented-plans/activity-log.md` Track A) is API hygiene, not enforcement.
+- docs/security-report.md:698 (mention) — `docs/implemented-plans/activity-log.md` Track A) is API hygiene, not enforcement.
 - ../issues/closed/features/2026-11-24-comment-on-a-figure-with-its-state.md:18 (mention) — - The activity log (`beebox/docs/implemented-plans/activity-log.md`) already records each handled event from a dapple fi
 - ../issues/decisions/2026-11-13-isolate-view-and-figure-code.md:23 (mention) — Removing write helpers from figures (`beebox/docs/implemented-plans/activity-log.md`,
 
@@ -4246,7 +4251,7 @@ References:
 Title: "Agent self-view: the box agent opens, looks at, and uses its own box's pages" | 300 lines | shipped history | implemented
 
 Referenced by:
-- docs/security-report.md:41 (link) — the box browser pass ([plan](implemented-plans/agent-self-view.md)): a one-hour signed
+- docs/security-report.md:47 (link) — the box browser pass ([plan](implemented-plans/agent-self-view.md)): a one-hour signed
 - ../issues/closed/features/2026-10-29-box-agent-cannot-see-its-own-visual-work.md:12 (mention) — **Closed (implemented, 2026-11-08):** Resolved on branch worktree-agent-self-view (plan implemented-plans/agent-self-vie
 - ../issues/features/2026-06-12-agent-browser-scoped-to-box.md:38 (link) — The self-view half is built on branch `worktree-agent-self-view` (not yet merged): the box browser holds a one-hour box
 - ../issues/features/2026-11-06-narrow-chat-screenshot-to-users-view.md:60 (link) — Items 1, 2 and 4 are done on branch `worktree-agent-self-view` ([plan](../../beebox/docs/implemented-plans/agent-self-vi
@@ -4299,6 +4304,53 @@ References:
 - → docs/implemented-plans/asset-manifests.md (mention)
 - → docs/scan-upload-contract.md (mention)
 - → docs/testing.md (mention)
+
+#### docs/implemented-plans/app-cards-decisions.design.md
+
+Title: "App cards: four designs, decided" | 298 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/app-cards-decisions.subplan.md:18 (mention) — `app-cards-decisions.design.md`, with the boxholder's answers under "Decisions".
+- docs/implemented-plans/app-cards.md:14 (link) — [app-cards-decisions.design.md](app-cards-decisions.design.md).
+
+References:
+- → ../issues/features/2026-12-29-app-cards-with-a-chat-attached.md (frontmatter)
+- → ../issues/closed/features/2026-12-21-box-cannot-add-a-second-view-for-a-card-type.md (frontmatter)
+- → docs/implemented-plans/app-cards.md (mention)
+- → docs/implemented-plans/app-cards-decisions.subplan.md (mention)
+- → docs/security-report.md (mention)
+
+#### docs/implemented-plans/app-cards-decisions.subplan.md
+
+Title: "App cards: buttons, schedules beside a chat, view choice, fresh guides" | 271 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/app-cards-decisions.design.md:12 (mention) — `app-cards-decisions.subplan.md`. The
+- docs/security-report.md:20 (link) — ([plan](implemented-plans/app-cards-decisions.subplan.md)): its row (§1) and its limits
+- ../issues/features/2026-12-29-app-cards-with-a-chat-attached.md:126 (link) — [the four designs](../../beebox/docs/implemented-plans/app-cards-decisions.subplan.md).
+
+References:
+- → ../issues/features/2026-12-29-app-cards-with-a-chat-attached.md (frontmatter)
+- → ../issues/closed/features/2026-12-21-box-cannot-add-a-second-view-for-a-card-type.md (frontmatter)
+- → docs/implemented-plans/app-cards.md (mention)
+- → docs/implemented-plans/app-cards-decisions.design.md (mention)
+
+#### docs/implemented-plans/app-cards.md
+
+Title: "App cards: open full screen, home cards, zoned schedules, untrusted view text" | 376 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/app-cards-decisions.design.md:11 (mention) — **Parent plan:** `app-cards.md` (the five approved tracks). The build plan is
+- docs/implemented-plans/app-cards-decisions.subplan.md:12 (mention) — `app-cards.md`. Paths are under `beebox/`.
+- ../issues/features/2026-12-29-app-cards-with-a-chat-attached.md:125 (link) — [app cards](../../beebox/docs/implemented-plans/app-cards.md) and
+
+References:
+- → ../issues/features/2026-12-29-app-cards-with-a-chat-attached.md (frontmatter)
+- → ../issues/features/2026-10-27-schedules-ignore-the-box-timezone.md (frontmatter)
+- → docs/implemented-plans/app-cards-decisions.design.md (link)
+- → docs/implemented-plans/front-door.md (mention)
+- → docs/box/sources.md (mention)
+- → docs/box/agent-changes.md (mention)
 
 #### docs/implemented-plans/app-wide-csp.md
 
@@ -4575,7 +4627,7 @@ Title: "Box agents install distro packages on their host" | 579 lines | shipped 
 
 Referenced by:
 - docs/implemented-plans/per-box-units.md:197 (mention) — anywhere (`docs/implemented-plans/box-host-packages.md:141-143`).
-- docs/security-report.md:511 (mention) — | Box package installs (root) | `bbx host install` → `sudo -n /usr/local/sbin/bbx-host-apt` (`deploy/server-bin/bbx-host
+- docs/security-report.md:518 (mention) — | Box package installs (root) | `bbx host install` → `sudo -n /usr/local/sbin/bbx-host-apt` (`deploy/server-bin/bbx-host
 - docs/server/provisioning.md:168 (mention) — `docs/implemented-plans/box-host-packages.md`. After changing the wrapper, run
 - ../issues/closed/features/2026-09-16-box-installs-distro-packages.md:14 (mention) — `docs/implemented-plans/box-host-packages.md`. Not resolved here: Python
 - ../issues/exploration/2026-11-11-look-at-klad-shared-human-agent-painting.md:94 (mention) — (`beebox/docs/implemented-plans/box-host-packages.md`). The `-dev` libraries
@@ -5950,7 +6002,6 @@ References:
 Title: "dapple HTML layer: anchored Markdown popups and overlay buttons from draw" | 838 lines | shipped history | implemented
 
 Referenced by:
-- docs/box/agent-changes.md:33 (mention) — - 2026-11-28 (ca7c820a4): New: a dapple figure draws `d.popup` (a Markdown card, with links) and `d.buttons` over the pi
 - docs/reports/agent-changes-history/2026-11.md:12 (mention) — - 2026-11-28 (ca7c820a4): New: a dapple figure draws `v.popup` (a Markdown card, with links) and `v.buttons` over the pi
 - ../issues/features/2026-11-24-figure-html-layer-around-canvas.md:56 (mention) — The boxholder: "inside boxes we should allow for an HTML wrapper, but it'll be box-specific". Split of ownership: dapple
 
@@ -6071,9 +6122,9 @@ References:
 Title: "dapple: pixel-art helpers, an animation export, and a pixel-art doc" | 362 lines | shipped history | implemented
 
 Referenced by:
-- docs/box/agent-changes.md:30 (mention) — - 2026-12-04 (1510042b5): New: dapple figures draw pixel art with `ramp`, `rampShader` and `snapShader`, imported from `
+- docs/box/agent-changes.md:33 (mention) — - 2026-12-04 (1510042b5): New: dapple figures draw pixel art with `ramp`, `rampShader` and `snapShader`, imported from `
 - docs/implemented-plans/dapple-sheet-lossy-docs.md:57 (mention) — `beebox/docs/implemented-plans/dapple-pixel-art.md`) wired a topic
-- docs/reports/agent-changes-history/2026-12.md:22 (mention) — - 2026-12-04 (1510042b5): New: dapple figures draw pixel art with `ramp`, `rampShader` and `snapShader`, imported from `
+- docs/reports/agent-changes-history/2026-12.md:27 (mention) — - 2026-12-04 (1510042b5): New: dapple figures draw pixel art with `ramp`, `rampShader` and `snapShader`, imported from `
 
 References:
 - → README.md (mention)
@@ -7197,6 +7248,7 @@ Title: "The front door: what a person meets when they open their box" | 1255 lin
 
 Referenced by:
 - docs/box-layout.md:321 (mention) — does; a folder the person made never folds (`docs/implemented-plans/front-door.md`,
+- docs/implemented-plans/app-cards.md:103 (mention) — - `docs/implemented-plans/front-door.md`, Track B: arrival at the box root
 - docs/implemented-plans/place-intention.md:149 (mention) — Resolution goes through `parseRef`/`resolveRefPath` (`src/shared/ref-path/core.ts`, the only allowed ref parser per `bee
 - docs/implemented-plans/questions-beside-the-chat.md:13 (link) — [front-door](../implemented-plans/front-door.md), Track A.
 - docs/landmarks.md:34 (mention) — A landmark's YAML frontmatter carries one or more **roles**, and its optional markdown body is the **place summary**: a
@@ -7666,7 +7718,7 @@ References:
 Title: "Landmark arrival" | 940 lines | shipped history | implemented
 
 Referenced by:
-- docs/landmarks.md:332 (mention) — history entry. See `docs/implemented-plans/landmark-arrival.md`, Track D.
+- docs/landmarks.md:353 (mention) — history entry. See `docs/implemented-plans/landmark-arrival.md`, Track D.
 - ../issues/closed/bugs/2026-09-21-fresh-chat-reservation-suppresses-openers.md:12 (mention) — **Closed (implemented):** resolved by the landmark-arrival work on branch worktree-journey-walks-oct (plan: beebox/docs/
 - ../issues/closed/bugs/2026-10-08-landmark-card-shows-its-config-not-its-places.md:12 (mention) — **Closed (implemented):** resolved by the landmark-arrival work on branch worktree-journey-walks-oct (plan: beebox/docs/
 - ../issues/closed/bugs/2026-10-08-landmark-switch-opens-empty-chat-not-the-place.md:12 (mention) — **Closed (implemented):** resolved by the landmark-arrival work on branch worktree-journey-walks-oct (plan: beebox/docs/
@@ -8038,12 +8090,11 @@ References:
 Title: "Narration Mode — Design" | 473 lines | shipped history | implemented
 
 Referenced by:
-- docs/box/agent-changes.md:18 (mention) — - 2026-12-23 (fad1cfec5): Narration mode and `narration-mode.md` are gone. Stay silent when a message asks for nothing.
 - docs/implemented-plans/box-docs-in-package.md:27 (mention) — | `bbx-commands.md`, `connectors.md`, `views.md`, `chat-voice.md`, `narration-mode.md`, `reducing-claude-md.md`, `proced
 - docs/implemented-plans/doc-structure-box-guidance.md:778 (mention) — | narration mode | 5 | `narration-mode.md` | none |
 - docs/plans/retire-narration-mode.md:152 (mention) — Delete `NARRATION_OVERLAY` and its three users. `narration-mode.md` in the
 - docs/reports/activities-retrospective-2026-05-14.md:50 (mention) — The original design docs ([activities-design-2026-04-19.md](activities-design-2026-04-19.md), and references in `narrati
-- docs/reports/agent-changes-history/2026-12.md:9 (mention) — - 2026-12-23 (fad1cfec5): Narration mode and `narration-mode.md` are gone. Stay silent when a message asks for nothing.
+- docs/reports/agent-changes-history/2026-12.md:14 (mention) — - 2026-12-23 (fad1cfec5): Narration mode and `narration-mode.md` are gone. Stay silent when a message asks for nothing.
 - docs/reports/plan-directory-migration-history-2026-09-13.md:27 (mention) — to `plans/narration-mode.md` — the doc opens "Status: proposal, for
 - ../issues/features/2026-05-19-spark-mode.md:9 (link) — Conceptual inverse of narration mode (see [narration-mode.md](../../beebox/docs/implemented-plans/narration-mode.md)). N
 - ../issues/features/2026-09-27-ack-badge-design-review.md:52 (mention) — `docs/narration-mode.md` in the box package docs to change. Prompt
@@ -8338,7 +8389,7 @@ References:
 Title: "Place intention: a landmark says what to do next" | 295 lines | shipped history | implemented
 
 Referenced by:
-- docs/landmarks.md:84 (mention) — A landmark may carry one `intention`: what the next piece of work in the place is, so that going to the place launches t
+- docs/landmarks.md:101 (mention) — A landmark may carry one `intention`: what the next piece of work in the place is, so that going to the place launches t
 - ../issues/features/2026-11-09-prime-card-tab-looks-different.md:14 (mention) — (`beebox/docs/implemented-plans/place-intention.md`, Track A). In the cards pane that
 
 References:
@@ -9494,7 +9545,7 @@ Referenced by:
 - docs/plans/box-glm-provider.md:87 (mention) — - `docs/implemented-plans/secret-custody.md` — the defended line is
 - docs/plans/publish-sites-admin.md:197 (mention) — A signed-in box member action and server-side connection write are the actual controls. Reuse box membership checks (`be
 - docs/secrets.md:6 (link) — rationale: [`plans/secret-custody.md`](implemented-plans/secret-custody.md). This page is
-- docs/security-report.md:383 (mention) — level down (Track 1 of `docs/implemented-plans/secret-custody.md`, 2026-08-17): a box
+- docs/security-report.md:390 (mention) — level down (Track 1 of `docs/implemented-plans/secret-custody.md`, 2026-08-17): a box
 - ../issues/closed/bugs/2026-08-07-connector-secret-file-modes.md:13 (mention) — (`docs/implemented-plans/secret-custody.md`), not fixed the way this issue
 - ../issues/closed/code-quality/2026-08-17-remove-legacy-secret-support.md:55 (mention) — (`beebox/docs/implemented-plans/secret-custody.md`) and the data
 - ../issues/closed/decisions/2026-03-15-per-box-secret-management.md:10 (mention) — (`docs/implemented-plans/secret-custody.md`): provisioning is now grants, not
@@ -9978,7 +10029,7 @@ Title: "Unified app bar: one nav for chat and everything else" | 542 lines | shi
 Referenced by:
 - docs/implemented-plans/chat-header-chips.md:9 (mention) — **Superseded surface (2026-08-02, `docs/implemented-plans/top-nav-ia.md`).** The chat
 - docs/implemented-plans/nav-card.md:18 (mention) — **Where the entries render changed (2026-08, `docs/implemented-plans/top-nav-ia.md`
-- docs/landmarks.md:205 (mention) — landmark-keyed page projected twice (`docs/implemented-plans/top-nav-ia.md` Track D).
+- docs/landmarks.md:222 (mention) — landmark-keyed page projected twice (`docs/implemented-plans/top-nav-ia.md` Track D).
 - docs/plans/box-screen.md:45 (mention) — - This changes shipped navigation from `beebox/docs/implemented-plans/top-nav-ia.md`: line 296 puts Dashboard, Browse, H
 - ../issues/closed/bugs/2026-08-23-agent-guide-example-puts-landmarks-in-a-sidebar.md:42 (link) — [top-nav-ia](../../../beebox/docs/implemented-plans/top-nav-ia.md) — which
 - ../issues/closed/bugs/2026-08-23-no-consistent-way-back-to-chat.md:44 (mention) — That is a reasonable IA decision (`docs/implemented-plans/top-nav-ia.md` Track C), but it
@@ -11893,7 +11944,7 @@ References:
 Title: "Serve box publications from one shared hostname" | 172 lines | proposal | partial
 
 Referenced by:
-- docs/security-report.md:786 (link) — boxes have separate hostnames. [Shared-host plan](plans/publish-shared-host-per-box.md).
+- docs/security-report.md:800 (link) — boxes have separate hostnames. [Shared-host plan](plans/publish-shared-host-per-box.md).
 - docs/unimplemented-plans/README.md:24 (mention) — | `publish-custom-domain-admin.md` | Superseded 2026-09-26 by `../plans/publish-shared-host-per-box.md`: the boxholder c
 - docs/unimplemented-plans/publish-custom-domain-admin.md:6 (frontmatter) — superseded-by: ../plans/publish-shared-host-per-box.md
 - docs/unimplemented-plans/publish-custom-domain-admin.md:12 (link) — **Superseded (2026-09-26):** The boxholder chose one Admin-configured hostname per box and shared Worker instead of per-
@@ -11914,7 +11965,7 @@ Title: "Static site publishing with admin setup and human approval" | 296 lines 
 Referenced by:
 - docs/implemented-plans/publication-card-home.md:168 (mention) — - Mark `publish-sites-admin.md` and `publication-approval-card.md` with a note that this plan supersedes their source an
 - docs/plans/publish-shared-host-per-box.md:25 (mention) — - **Preserve member control of a public destination.** The publication plan requires a signed-in member to approve befor
-- docs/security-report.md:779 (link) — [managed-site publishing plan](plans/publish-sites-admin.md). (§1, §2, §6a)
+- docs/security-report.md:793 (link) — [managed-site publishing plan](plans/publish-sites-admin.md). (§1, §2, §6a)
 - docs/unimplemented-plans/README.md:25 (mention) — | `publish-pages-superseded.md` | Superseded by server-managed publishing (`../plans/publish-sites-admin.md`, `../plans/
 - docs/unimplemented-plans/publish-custom-domain-admin.md:14 (mention) — **Issues addressed:** none found in `issues/` for custom-domain assignment. This extends the approved publishing work in
 - docs/unimplemented-plans/publish-pages-superseded.md:11 (link) — > [publish-sites-admin](../plans/publish-sites-admin.md). The laptop-side
@@ -12146,7 +12197,7 @@ Referenced by:
 - docs/plans/shared-browser-ask.subplan.md:13 (link) — **Parent plan:** [shared-browser.md](shared-browser.md). That plan's NOT-in-scope line "A beebox viewer, input arbitrati
 - docs/plans/web-data-sources-design.md:878 (link) — boxholder's decision ([shared-browser plan](shared-browser.md), "Two
 - docs/plans/web-data-sources.md:380 (mention) — production server (`docs/plans/shared-browser.md:9` says the install
-- docs/security-report.md:33 (link) — shared box browser ([plan](plans/shared-browser.md)): the person's
+- docs/security-report.md:39 (link) — shared box browser ([plan](plans/shared-browser.md)): the person's
 - docs/server/provisioning.md:173 (link) — Each box's browser ([plan](../plans/shared-browser.md)) runs in its own network
 - ../issues/features/2026-06-12-agent-browser-scoped-to-box.md:34 (link) — Partly resolved. Done: the box has one browser the agent drives with `bbx browser` and the person opens from the avatar
 - ../research/embedded-browser/acceptance-walkthrough.md:3 (link) — Gate G1 of [the shared-browser plan](../../beebox/docs/plans/shared-browser.md#implementation-order). Question: with the
@@ -12791,7 +12842,7 @@ References:
 Title: "Prompt logging" | 202 lines | current reference
 
 Referenced by:
-- docs/box-guidance.md:92 (link) — [prompt logging](prompts/logging.md)). The `.codex/hooks.json` file is JSON and
+- docs/box-guidance.md:99 (link) — [prompt logging](prompts/logging.md)). The `.codex/hooks.json` file is JSON and
 - docs/implemented-plans/box-docs-in-package.md:100 (mention) — `docs/prompts/logging.md` says so.
 - docs/implemented-plans/doc-structure-prompts.md:60 (mention) — | `prompt-logging.md` | `prompts/logging.md`; DOCID markers become a top-level heading |
 - docs/plans/bbx-system-verbs.md:106 (mention) — the ledger, and the recipe at `beebox/docs/prompts/logging.md:16`, which the
@@ -13090,10 +13141,11 @@ References:
 
 #### docs/reports/agent-changes-history/2026-12.md **[ORPHAN]**
 
-Title: "Changes for box agents, 2026-12" | 23 lines | dated report
+Title: "Changes for box agents, 2026-12" | 28 lines | dated report
 
 References:
 - → docs/box/agent-changes.md (mention)
+- → docs/box/device-settings.md (mention)
 - → docs/implemented-plans/narration-mode.md (mention)
 - → docs/box/tricks.md (mention)
 - → docs/box/sources.md (mention)

@@ -1,6 +1,6 @@
 ---
 title: "App cards: open full screen, home cards, zoned schedules, untrusted view text"
-status: draft
+status: implemented
 workstream: app-cards
 issues:
   - ../../../issues/features/2026-12-29-app-cards-with-a-chat-attached.md
@@ -10,7 +10,7 @@ issues:
 
 A card can work as an app: a person goes to it for a purpose and uses the chat
 second. This plan builds the five items the boxholder approved on 2026-12-29.
-Four more items wait for answers in
+Four more items are decided in
 [app-cards-decisions.design.md](app-cards-decisions.design.md).
 
 **Issues addressed:** the app-cards issue, items 1 to 5. The time zone issue is

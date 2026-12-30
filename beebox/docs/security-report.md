@@ -17,7 +17,7 @@ re-audit of other changes since `c0844b44e`.
 
 **Scoped amendment (2026-12-29, view buttons), not yet reviewed:** Adds
 `POST /<slug>/api/view-trick`, through which a view's button runs a box trick
-([plan](plans/app-cards-decisions.subplan.md)): its row (§1) and its limits
+([plan](implemented-plans/app-cards-decisions.subplan.md)): its row (§1) and its limits
 (§7c). Scoped to those items; not a re-audit of other changes since
 `c0844b44e` or of the private security tier.
 
