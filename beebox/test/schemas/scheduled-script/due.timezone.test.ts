@@ -12,6 +12,7 @@ import "@ianbicking/tap-check/tap";
 import { describeCadence } from "../../../src/core/schedule/describe.js";
 import { evaluateTaskHealth } from "../../../src/core/schedule/health.js";
 import { normalizeScriptState } from "../../../src/core/schedule/state.js";
+import { parseScheduleRrule } from "../../../src/scheduled-script-fields.js";
 import { isDue } from "../../../src/schemas/scheduled-script/due.js";
 import { parseScheduledScript, ScheduledScriptSchema, type ParsedScheduledScript, type ScheduledScriptFields } from "../../../src/schemas/scheduled-script/schema.js";
 
@@ -70,6 +71,21 @@ void test("a rule at a skipped or repeated clock time runs once that day", async
     first130: due(repeated, { lastRun: "2026-10-31T06:31:00Z", now: "2026-11-01T01:31:00-05:00" }),
     second130: due(repeated, { lastRun: "2026-11-01T01:31:00-05:00", now: "2026-11-01T01:31:00-06:00" }),
   }, { before330: false, at330: true, first130: true, second130: false });
+});
+
+// The day the clocks go forward, a 2:30 reading runs at 3:30, after a 3:00 one.
+// Answers follow the instants, not the readings.
+void test("around a clock change the next and last runs follow real time", async (t) => {
+  const rule = parseScheduleRrule("DTSTART:20260301T023000\nRRULE:FREQ=DAILY\nRDATE:20260308T030000", { anchor: new Date(0), timezone: "America/Chicago" });
+  t.check({
+    next: rule.after(new Date("2026-03-07T12:00:00-06:00"))?.toISOString(),
+    then: rule.after(new Date("2026-03-08T03:00:00-05:00"))?.toISOString(),
+    before: rule.before(new Date("2026-03-08T03:00:00-05:00"))?.toISOString(),
+  }, {
+    next: "2026-03-08T08:00:00.000Z",
+    then: "2026-03-08T08:30:00.000Z",
+    before: "2026-03-07T08:30:00.000Z",
+  });
 });
 
 // ## `at` and `until` without an offset are local; with one they are as written

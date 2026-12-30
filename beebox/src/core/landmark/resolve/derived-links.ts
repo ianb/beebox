@@ -115,7 +115,9 @@ async function addNestedLandmarkTier(
     // `n.path` has no leading "/" (box-relative, matching every other
     // resolved ref's format) — see the comment in `addCardTier` above.
     if (seen.has(n.path)) continue;
-    const entryPoint = await nestedHome(ctx, n.path) ?? await nestedEntryPoint(ctx, n.dir);
+    const home = await nestedHome(ctx, n.path);
+    // Two places can share a home card; the second still gets a row, to its own page.
+    const entryPoint = home === null ? await nestedEntryPoint(ctx, n.dir) : seen.has(home) ? null : home;
     if (entryPoint !== null && seen.has(entryPoint)) continue;
     const entry = entries.find((e) => e.kind === "landmark" && e.boxPath === `/${n.path}`);
     seen.add(n.path);

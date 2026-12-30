@@ -42,6 +42,11 @@ void test("a web link and a mail link work; any other destination leaves its wor
   });
 });
 
+void test("a full address on the box's own site leaves its words, as a link and as a picture", async (t) => {
+  const card = `${window.location.origin}/test/views/_content/notes/Plan.doc.card`;
+  t.check(await shown(t, `[plan](${card}) ![shot](${card})`), { text: "plan shot", links: [], active: [] });
+});
+
 void test("a picture on the web is a link; a picture in the box or a card embed is its description", async (t) => {
   t.check(await shown(t, "![a chart](https://example.com/open.png) ![atom](/_content/figures/Atom.figure.card) ![](photo.png) [![logo](https://example.com/logo.png)](https://example.com/)"), {
     text: "a chart atom Picture logo",

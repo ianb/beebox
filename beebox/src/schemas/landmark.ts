@@ -171,12 +171,10 @@ export type LandmarkIntentionData = z.infer<typeof LandmarkIntention>;
 /**
  * `home` on a landmark (plan:app-cards, Track 2): the card that is the
  * front of this place, which arrival opens. Unlike `intention.ref` it does not
- * change with the work. A hand-written bare string means `{ ref }`.
+ * change with the work. Always `{ ref }`: `bbx mv` rewrites paths under `ref` keys
+ * only, so a bare string would break when the card moves.
  */
-const LandmarkHome = z.preprocess(
-  (v) => (typeof v === "string" ? { ref: v } : v),
-  z.object({ ref: z.string() }),
-);
+const LandmarkHome = z.object({ ref: z.string() });
 
 const landmarkFields = {
   navigation: LandmarkNavigation.optional(),

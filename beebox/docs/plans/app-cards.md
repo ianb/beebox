@@ -306,8 +306,8 @@ so it does not come back in that tab.
   `intention.ref` side by side: why people come here, and what is next here.
 - **Stale ref:** ADDRESSED, Track 2.
 - **Two agents on one card:** no new shared writes.
-- **Hand-edit drift:** `home: /path` as a bare string is accepted, as a bare
-  `intention` is.
+- **Hand-edit drift:** `home: /path` as a bare string is refused, since
+  `bbx mv` rewrites paths under `ref` keys only.
 - **Fabricated value:** `trusted` can be added without thought. The docs say
   when it is wrong.
 - **Validation message:** ADDRESSED, Track 3.

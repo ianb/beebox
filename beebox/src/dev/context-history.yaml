@@ -9035,6 +9035,13 @@ test1:
       peak: 36203
       added: 4336
       turns: 6
+    - date: 2026-12-30T01:35:13.160Z
+      boxCommit: 7a93b83099d53f739ca6f23f71b12934259579d0
+      repoCommit: 81d356b6b81353ecd2253f4435c13ae05d4fe04b
+      initial: 27453
+      peak: 31305
+      added: 3852
+      turns: 4
   notify-loudness:
     - date: 2026-09-26T23:29:18.686Z
       boxCommit: 6b56590e67c0f3fa3b2ec4e9bad8e55496588802
@@ -13093,6 +13100,38 @@ test1:
       peak: 38714
       added: 0
       turns: 2
+  chat-open-card-full:
+    - date: 2026-12-30T01:34:13.983Z
+      boxCommit: 7a93b83099d53f739ca6f23f71b12934259579d0
+      repoCommit: 81d356b6b81353ecd2253f4435c13ae05d4fe04b
+      initial: 38732
+      peak: 38732
+      added: 0
+      turns: 2
+  landmark-home-card:
+    - date: 2026-12-30T01:34:28.884Z
+      boxCommit: 7a93b83099d53f739ca6f23f71b12934259579d0
+      repoCommit: 81d356b6b81353ecd2253f4435c13ae05d4fe04b
+      initial: 27478
+      peak: 31634
+      added: 4156
+      turns: 6
+  schedule-in-the-persons-zone:
+    - date: 2026-12-30T01:34:43.421Z
+      boxCommit: 7a93b83099d53f739ca6f23f71b12934259579d0
+      repoCommit: 81d356b6b81353ecd2253f4435c13ae05d4fe04b
+      initial: 27445
+      peak: 32272
+      added: 4827
+      turns: 2
+  view-markdown-outside-text:
+    - date: 2026-12-30T01:34:58.535Z
+      boxCommit: 7a93b83099d53f739ca6f23f71b12934259579d0
+      repoCommit: 81d356b6b81353ecd2253f4435c13ae05d4fe04b
+      initial: 27448
+      peak: 34828
+      added: 7380
+      turns: 5
 content:
   search-query-phrasing:
     - date: 2026-07-11T02:31:07.204Z

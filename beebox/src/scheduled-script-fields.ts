@@ -18,9 +18,9 @@ import { instantOfWallClock, instantsForWallTime, isValidTimeZone, wallClockAsUt
 
 const { rrulestr } = rrulePkg;
 
-/** A schedule's repeat rule, answering in real instants. Both bounds are exclusive. */
+/** A schedule's repeat rule, answering in real instants. `date` itself never counts. */
 interface ScheduleRule {
-  between: (after: Date, before: Date) => Date[];
+  after: (date: Date) => Date | null;
   before: (date: Date) => Date | null;
   toText: () => string;
 }
@@ -44,7 +44,7 @@ interface ScheduleRule {
 export function parseScheduleRrule(value: string, { anchor, timezone }: { anchor: Date; timezone: string | undefined }): ScheduleRule {
   if (timezone !== undefined) return zonedRule(rrulestr(value), timezone);
   const rule = rrulestr(withDtstart(value, anchor));
-  return { between: (after, before) => rule.between(after, before, false), before: (date) => rule.before(date, false), toText: () => rule.toText() };
+  return { after: (date) => rule.after(date, false), before: (date) => rule.before(date, false), toText: () => rule.toText() };
 }
 
 function withDtstart(value: string, anchor: Date): string {
@@ -56,19 +56,29 @@ function withDtstart(value: string, anchor: Date): string {
   return [`DTSTART:${day}T000000Z`, ...named].join("\n");
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+/** Wider than any clock change, so readings this far apart are in the same order as their instants. */
+const CLOCK_CHANGE_MARGIN_MS = 3 * 60 * 60 * 1000;
 
 function zonedRule(rule: ReturnType<typeof rrulestr>, timezone: string): ScheduleRule {
+  /** The instants of the readings near `date`, where a clock change can put them out of order. */
+  const near = (wall: number): number[] =>
+    rule.between(new Date(wall - CLOCK_CHANGE_MARGIN_MS), new Date(wall + CLOCK_CHANGE_MARGIN_MS), true).map((reading) => instantOfWallClock(reading, timezone).getTime());
   return {
-    between: (after, before) => {
-      // Clock readings can run backward at a change, so read a day wider and compare instants.
-      const from = new Date(wallClockAsUtc(after, timezone).getTime() - DAY_MS);
-      const to = new Date(wallClockAsUtc(before, timezone).getTime() + DAY_MS);
-      return rule.between(from, to, false).map((wall) => instantOfWallClock(wall, timezone)).filter((at) => at > after && at < before);
+    after: (date) => {
+      const wall = wallClockAsUtc(date, timezone).getTime();
+      const later = (around: number): number[] => near(around).filter((at) => at > date.getTime());
+      const close = later(wall);
+      if (close.length > 0) return new Date(Math.min(...close));
+      const next = rule.after(new Date(wall + CLOCK_CHANGE_MARGIN_MS), false);
+      return next === null ? null : new Date(Math.min(...later(next.getTime())));
     },
     before: (date) => {
-      const wall = rule.before(wallClockAsUtc(date, timezone), false);
-      return wall === null ? null : instantOfWallClock(wall, timezone);
+      const wall = wallClockAsUtc(date, timezone).getTime();
+      const earlier = (around: number): number[] => near(around).filter((at) => at < date.getTime());
+      const close = earlier(wall);
+      if (close.length > 0) return new Date(Math.max(...close));
+      const previous = rule.before(new Date(wall - CLOCK_CHANGE_MARGIN_MS), false);
+      return previous === null ? null : new Date(Math.max(...earlier(previous.getTime())));
     },
     toText: () => rule.toText(),
   };

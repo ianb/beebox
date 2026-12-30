@@ -12,12 +12,17 @@ steps:
     precheck:
       shells:
         - |-
-          files=$(grep -rl --include='*.tsx' --exclude-dir=node_modules 'beebox/view-widgets' src 2>/dev/null || true)
-          [ -n "$files" ] || exit $CHECK_SKIP
-          uses=$(printf '%s\n' "$files" | tr '\n' '\0' | xargs -0 grep -Hn '<Markdown' || true)
-          [ -n "$uses" ] || exit $CHECK_SKIP
+          # `file:line:` of each use, under whatever name the file imports it.
+          uses() {
+            grep -rlE --include='*.tsx' --exclude-dir=node_modules 'beebox/view-widgets' src 2>/dev/null | while IFS= read -r file; do
+              alias=$(grep -oE '\bMarkdown as [A-Za-z_$][A-Za-z0-9_$]*' "$file" | awk '{print $3; exit}')
+              grep -HnoE "<(${alias:-Markdown})([^A-Za-z0-9_\$]|\$)" "$file" || true
+            done || true
+          }
+          found=$(uses)
+          [ -n "$found" ] || exit $CHECK_SKIP
           echo "Every <Markdown> in this box's views:"
-          echo "$uses"
+          echo "$found"
       whys:
         - No view in this box shows Markdown.
       pass-output: true
@@ -25,7 +30,7 @@ steps:
       agents:
         - prompt: |-
             The precheck output above lists every `<Markdown>` in this box's
-            views. `Markdown` from `beebox/view-widgets` changed: it shows its
+            views (a view can import it under another name). `Markdown` from `beebox/view-widgets` changed: it shows its
             text as untrusted unless the element says `trusted`.
 
               - `<Markdown trusted card={card}>{card.body}</Markdown>` works as
@@ -69,14 +74,35 @@ steps:
         # A card that does not load is not this migration's concern.
         - bbx view check --allow-invalid-cards
         - bbx view typecheck
+      severity: abort
+      whys:
+        - A view the agent broke must not ship.
+  # Its own step, with no precheck: a run whose every step skips counts as
+  # not applied, and a box whose views show no Markdown has nothing to decide.
+  - id: confirm
+    description: Check that every use has a decision
+    run:
+      shells:
+        - echo "Checking the decisions."
+    validate:
+      shells:
         - |-
-          # One decided line per use, and none left open.
+          # `file:line:` of each use, under whatever name the file imports it.
+          uses() {
+            grep -rlE --include='*.tsx' --exclude-dir=node_modules 'beebox/view-widgets' src 2>/dev/null | while IFS= read -r file; do
+              alias=$(grep -oE '\bMarkdown as [A-Za-z_$][A-Za-z0-9_$]*' "$file" | awk '{print $3; exit}')
+              grep -HnoE "<(${alias:-Markdown})([^A-Za-z0-9_\$]|\$)" "$file" || true
+            done || true
+          }
           list="_config/migration-runs/view-markdown-trust-2026-12.checklist.md"
-          files=$(grep -rl --include='*.tsx' --exclude-dir=node_modules 'beebox/view-widgets' src)
-          uses=$(printf '%s\n' "$files" | tr '\n' '\0' | xargs -0 cat | grep -o '<Markdown' | wc -l)
-          decided=$(grep -cE '^- \[x\] src/.+:[0-9]+ (not )?trusted: .+' "$list")
+          found=$(uses)
+          if [ -z "$found" ]; then echo "No view shows Markdown."; exit 0; fi
+          if [ ! -f "$list" ]; then echo "Missing $list"; exit 1; fi
           if grep -q '\[ \]' "$list"; then echo "The checklist has open items."; exit 1; fi
-          if [ "$decided" -lt "$uses" ]; then echo "$uses uses of <Markdown>, $decided decided in $list"; exit 1; fi
+          printf '%s\n' "$found" | cut -d: -f1 | sort | uniq -c | while read -r count file; do
+            decided=$(grep -cE '^- \[x\] [^ ]+:[0-9]+ (not )?trusted: .+' <(grep -F -- "- [x] $file:" "$list") || true)
+            if [ "$decided" -lt "$count" ]; then echo "$file: $count uses, $decided decided in $list"; exit 1; fi
+          done
       severity: abort
       whys:
         - Text trusted without a stated reason could act as the box's own.

@@ -9,8 +9,14 @@ import { createContext, useContext, type ComponentType, type ReactNode } from "r
 import { neutralizeIngestedMarkdown } from "@shared/markdoc-config/ingest";
 import { Markdown } from "../../Markdown/body";
 
-const WEB_LINK = /^https?:\/\//i;
-const MAIL_LINK = /^mailto:/i;
+/** Where a link from outside may go: the web or mail. An address on this box's own site opens a card or acts in the app, so it is neither. */
+function outsideDestination(href: string | undefined): "web" | "mail" | null {
+  const url = href === undefined ? null : URL.parse(href);
+  if (url === null) return null;
+  if (url.protocol === "mailto:") return "mail";
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  return typeof window !== "undefined" && url.host === window.location.host ? null : "web";
+}
 
 /** True inside a link, where a picture shows as words: a link cannot hold another. */
 const InsideLink = createContext(false);
@@ -18,10 +24,11 @@ const InsideLink = createContext(false);
 /** A web or mail link; any other destination leaves only the words. The title is the real destination, since the words are the sender's. */
 function OutsideLink({ href, children }: { href?: string; children?: ReactNode }): ReactNode {
   const words = <InsideLink.Provider value>{children}</InsideLink.Provider>;
-  if (href !== undefined && WEB_LINK.test(href)) {
+  const destination = outsideDestination(href);
+  if (destination === "web") {
     return <a className="bbx-theme-link" href={href} title={href} target="_blank" rel="noopener noreferrer">{words}</a>;
   }
-  if (href !== undefined && MAIL_LINK.test(href)) return <a className="bbx-theme-link" href={href} title={href}>{words}</a>;
+  if (destination === "mail") return <a className="bbx-theme-link" href={href} title={href}>{words}</a>;
   return children;
 }
 

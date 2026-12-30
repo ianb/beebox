@@ -26,9 +26,13 @@ export function isValidTimeZone(timeZone: string): boolean {
   }
 }
 
-/** The wall-clock parts of `instant` in `zone`. */
-export function wallTimeIn(instant: Date, zone: string): WallTime {
-  const fmt = new Intl.DateTimeFormat("en-US", {
+/** One formatter per zone: making one costs far more than using it, and a schedule asks many times. */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function wallFormatter(zone: string): Intl.DateTimeFormat {
+  const known = formatters.get(zone);
+  if (known !== undefined) return known;
+  const made = new Intl.DateTimeFormat("en-US", {
     timeZone: zone,
     hourCycle: "h23",
     year: "numeric",
@@ -38,8 +42,14 @@ export function wallTimeIn(instant: Date, zone: string): WallTime {
     minute: "numeric",
     second: "numeric",
   });
-  const part = (type: Intl.DateTimeFormatPartTypes): number =>
-    Number(fmt.formatToParts(instant).find((p) => p.type === type)?.value);
+  formatters.set(zone, made);
+  return made;
+}
+
+/** The wall-clock parts of `instant` in `zone`. */
+export function wallTimeIn(instant: Date, zone: string): WallTime {
+  const parts = wallFormatter(zone).formatToParts(instant);
+  const part = (type: Intl.DateTimeFormatPartTypes): number => Number(parts.find((p) => p.type === type)?.value);
   return { year: part("year"), month: part("month"), day: part("day"), hour: part("hour"), minute: part("minute"), second: part("second") };
 }
 

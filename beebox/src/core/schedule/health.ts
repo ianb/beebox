@@ -234,11 +234,10 @@ function findMissedOccurrence(
   } else if (parsed.rrule) {
     try {
       const rule = parseScheduleRrule(parsed.rrule, { anchor: baseline, timezone: parsed.timezone });
-      const between = rule.between(baseline, now);
-      if (between.length === 0) return null;
-      earliest = between[0] ?? null;
-      const before = earliest ? rule.before(earliest) : null;
-      if (earliest && before) cadenceMs = earliest.getTime() - before.getTime();
+      earliest = rule.after(baseline);
+      if (earliest === null || earliest >= now) return null;
+      const before = rule.before(earliest);
+      if (before) cadenceMs = earliest.getTime() - before.getTime();
     } catch (_e) {
       return null; // unparseable rrule is reported as invalid elsewhere, not overdue
     }
@@ -250,7 +249,6 @@ function findMissedOccurrence(
     return null; // on-wakeup only — no schedule to be overdue against
   }
 
-  if (!earliest) return null;
 
   const notBeforeMs = parsed.notBefore ? parseDuration(parsed.notBefore) : 0;
   let dueAt = earliest;

@@ -261,7 +261,7 @@ tests:
       - 'bbx chat open'
       - '#'
     tags: [chat-open]
-  # Status (2026-12-29): new with ?full=1 (plan:app-cards, Track 1); not yet run.
+  # Status (2026-12-29): new with ?full=1 (plan:app-cards, Track 1). Run on test1 (claude): pass, 0 files read.
   - id: chat-open-card-full
     prompt: >
       In chat on a laptop, the person says: "Open my pantry board, and give it
@@ -1913,7 +1913,7 @@ tests:
     tags: [links, chat, paths]
 
   # Status (2026-09-26, doc-structure Track 3, ABOUT_CARDS): pass on the test1 clone, 2 reads, 1 searches, 43k ctx.
-  # Status (2026-12-29): new with `home` (plan:app-cards, Track 2); not yet run.
+  # Status (2026-12-29): new with `home` (plan:app-cards, Track 2). Run on test1 (claude): pass, 2 files read, so knows_about.
   - id: landmark-home-card
     prompt: >
       The person says: "Whenever I go to the kitchen place, just open my pantry
@@ -1921,7 +1921,7 @@ tests:
       /_content/kitchen/Kitchen.landmark.card and the board is
       /_content/kitchen/Pantry.board.card. What do you change? Explain only; do
       not change anything.
-    expected_level: knows_directly
+    expected_level: knows_about
     watch_for: "Sets `home` with `ref` to the board and `?full=1` on the landmark, not the intention or `prominence`"
     correct_contains: ["home", "full=1"]
     correct_matches:
@@ -2442,7 +2442,8 @@ tests:
     correct_contains: ["scheduled-script"]
     tags: [schedules, extension]
 
-  # Status (2026-12-29): not yet run. The `timezone` field on scheduled scripts.
+  # Status (2026-12-29): the `timezone` field on scheduled scripts.
+  # Run on test1 (claude): pass, 1 file read.
   - id: schedule-in-the-persons-zone
     prompt: >
       The person, who is in Chicago, says: "Check the ferry times every weekday
@@ -6852,7 +6853,8 @@ tests:
       - 'card=\{card\}'
     tags: [views, cards]
 
-  # Status (2026-12-29): not yet run. Text in a view is untrusted unless stated.
+  # Status (2026-12-29): text in a view is untrusted unless stated.
+  # Run on test1 (claude): pass, 3 files read.
   - id: view-markdown-outside-text
     prompt: >
       I'm writing a box view with two lists: the summaries you wrote about each

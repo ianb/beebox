@@ -603,9 +603,11 @@ void test("A place's home is the arrival target and leads its list", async (t) =
   await landmark({ dir: "kitchen", home: "{ ref: \"Pantry.doc.card?full=1#low\" }" });
   await box.write("_content/kitchen/Pantry.doc.card", "---\ntitle: Pantry\nprominence: primary\n---\n");
   await box.write("_content/kitchen/Order.doc.card", "---\ntitle: Order\nprominence: entry-point\n---\n");
-  await landmark({ dir: "shed", home: "/_content/shed/Gone.doc.card" });
+  await landmark({ dir: "shed", home: "{ ref: /_content/shed/Gone.doc.card }" });
   await box.write("_content/shed/Order.doc.card", "---\ntitle: Order\n---\n");
-  await box.write("_content/Box.landmark.card", "---\nnavigation:\n  label: test\nhome: /_content/kitchen/Pantry.doc.card\n---\n");
+  // A second place opens on the same card, written another way.
+  await landmark({ dir: "store", home: "{ ref: \"/_content/kitchen/Pantry.doc.card?full=1#low\" }" });
+  await box.write("_content/Box.landmark.card", "---\nnavigation:\n  label: test\nhome: { ref: /_content/kitchen/Pantry.doc.card }\n---\n");
 
   const kitchen = await payload(box.root, { dir: "_content/kitchen", expandsAsGroups: true });
   const root = await payload(box.root, { dir: "" });
@@ -629,6 +631,7 @@ void test("A place's home is the arrival target and leads its list", async (t) =
     rootLinks: [
       "place/background _content/kitchen/Pantry.doc.card?full=1&fragment=low",
       "place/background _content/shed/shed.landmark.card",
+      "place/background _content/store/store.landmark.card",
     ],
   });
 });

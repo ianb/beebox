@@ -67,11 +67,8 @@ export interface NewSource {
 /** Write the source card and, unless on demand, its schedule card. Returns the box-relative paths written. */
 export async function writeNewSource(boxRoot: string, { name, fields, schedule }: NewSource): Promise<string[]> {
   const paths = sourcePaths(boxRoot, name);
-  await fs.mkdir(path.dirname(paths.card), { recursive: true });
-  await fs.writeFile(paths.card, serializeCardText({ schema: SourceSchema, fields }), { flag: "wx" });
-  if (schedule === undefined) return [paths.cardRel];
-  const scheduleRel = sourceScheduleRel(name);
-  const content = createScheduledScriptTemplate({
+  // Built before anything is written: a schedule the schema refuses must not leave a source without one.
+  const content = schedule === undefined ? null : createScheduledScriptTemplate({
     cron: schedule.cron,
     ...(schedule.timezone === undefined ? {} : { timezone: schedule.timezone }),
     runs: sourceRunCommand(name),
@@ -80,6 +77,10 @@ export async function writeNewSource(boxRoot: string, { name, fields, schedule }
     ...(schedule.until === undefined ? {} : { until: schedule.until }),
     ...(schedule.lockGroup === undefined ? {} : { lockGroup: schedule.lockGroup }),
   });
+  await fs.mkdir(path.dirname(paths.card), { recursive: true });
+  await fs.writeFile(paths.card, serializeCardText({ schema: SourceSchema, fields }), { flag: "wx" });
+  if (content === null) return [paths.cardRel];
+  const scheduleRel = sourceScheduleRel(name);
   await fs.mkdir(path.join(boxRoot, BOX_DIRS.schedules), { recursive: true });
   await fs.writeFile(path.join(boxRoot, scheduleRel), content, { flag: "wx" });
   return [paths.cardRel, scheduleRel];

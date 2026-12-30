@@ -65,7 +65,7 @@ export async function resolveHome(
   const { query, fragment } = parseRef(home.ref);
   const parts = [
     ...(query === undefined || query === "" ? [] : [query]),
-    ...(fragment === undefined || fragment === "" ? [] : [`fragment=${fragment}`]),
+    ...(fragment === undefined || fragment === "" ? [] : [`fragment=${encodeURIComponent(fragment)}`]),
   ];
   return parts.length === 0 ? card : `${card}?${parts.join("&")}`;
 }

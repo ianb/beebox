@@ -103,7 +103,8 @@ refresh-intentions.procedure.card
 refresh-maps.procedure.card
 source-repair.procedure.card
 source-review.procedure.card
-todo-review.procedure.card`);
+todo-review.procedure.card
+view-markdown-trust-2026-12.procedure.card`);
 
   // The stock agent-backed procedures use portable tiers, so a fresh box never
   // ships a provider-specific model pin:
