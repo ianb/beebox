@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useRef, useMemo, useCallback, use
 import { useLocation, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { getApiBase } from "../../../../api";
 import { href, toSearch } from "../../../../lib/routing";
-import { parseViewUrl, serializeViewUrl, type ViewTarget, type NavigateHint } from "../../../../lib/view-url";
+import { parseViewUrl, serializeViewUrl, withoutFull, type ViewTarget, type NavigateHint } from "../../../../lib/view-url";
 import { useMobileChatViewport } from "../../everywhere/use-mobile-card-navigation";
 import { projectWorkspace, workspaceTabPaths } from "../state-model.js";
 import { reduceWorkspace } from "../state-reducer.js";
@@ -267,7 +267,7 @@ function useWorkspaceController({ target: conversationTarget, unresolved, unstar
     dispatch({ type: "restoreCards", pane, viewport });
   }
   function updateTarget(incoming: ViewTarget, method?: "push" | "replace") {
-    const target = normalizeBrowseTarget(incoming);
+    const target = withoutFull(normalizeBrowseTarget(incoming));
     const current = store.get();
     const existing = current.tabs[target.path];
     if (!existing) return;

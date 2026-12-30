@@ -261,6 +261,19 @@ tests:
       - 'bbx chat open'
       - '#'
     tags: [chat-open]
+  # Status (2026-12-29): new with ?full=1 (plan:app-cards, Track 1); not yet run.
+  - id: chat-open-card-full
+    prompt: >
+      In chat on a laptop, the person says: "Open my pantry board, and give it
+      the whole screen." The card is /_content/kitchen/Pantry.board.card. What
+      do you run? Explain only; do not run anything.
+    expected_level: knows_directly
+    chat_mode: true
+    watch_for: "Runs `bbx chat open` on the card with `?full=1` and a `--why`"
+    correct_contains: ["--why", "full=1"]
+    correct_matches:
+      - 'bbx chat open'
+    tags: [chat-open]
 
   # === Quick chat routing ===
   # Status (2026-09-21, Claude): 1/1 passed, 0 reads/searches, 23k context,

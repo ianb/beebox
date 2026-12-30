@@ -42,6 +42,18 @@ export interface ViewTarget {
    * Resolved by `lib/fragment-target.ts`.
    */
   fragment?: string;
+  /**
+   * `?full=1`: open the card alone on a wide screen, with no chat beside it. It
+   * says how to open, so the workspace acts on it once and does not keep it
+   * (`withoutFull`). A phone always shows one card, and ignores it.
+   */
+  full?: true;
+}
+
+/** The target without its `full` request. */
+export function withoutFull(target: ViewTarget): ViewTarget {
+  const { full: _full, ...rest } = target;
+  return rest;
 }
 
 /** The target without its fragment (`exactOptionalPropertyTypes` forbids `fragment: undefined`). */
@@ -81,8 +93,8 @@ export function parseViewUrl(raw: string): ViewTarget {
 }
 
 /**
- * Parse the query-string portion of a content/view URL into the reserved `view`
- * key (the viewer override) and the remaining passthrough params. Shared by
+ * Parse the query-string portion of a content/view URL into the reserved keys
+ * (`view`, `viewState`, `fragment`, `full=1`) and the remaining passthrough params. Shared by
  * `parseViewUrl` (box-root-normalized) and `resolveContentTarget`
  * (document-relative), which differ only in how they treat the path part.
  */
@@ -91,6 +103,7 @@ function parseViewQuery(query: string): Omit<ViewTarget, "path"> {
   let viewer: string | null = null;
   let viewState: ViewState | null = null;
   let fragment = "";
+  let full = false;
   if (query !== "") {
     const search = new URLSearchParams(query);
     for (const [key, val] of search.entries()) {
@@ -100,12 +113,14 @@ function parseViewQuery(query: string): Omit<ViewTarget, "path"> {
         viewState = parseViewState(val);
       } else if (key === "fragment") {
         fragment = val;
+      } else if (key === "full" && val === "1") {
+        full = true;
       } else {
         params[key] = val;
       }
     }
   }
-  return { viewer, params, viewState, ...(fragment === "" ? {} : { fragment }) };
+  return { viewer, params, viewState, ...(fragment === "" ? {} : { fragment }), ...(full ? { full } : {}) };
 }
 
 function parseViewState(value: string): ViewState | null {
@@ -188,6 +203,7 @@ export function serializeViewUrl(target: ViewTarget): string {
     parts.push(`viewState=${encodeURIComponent(JSON.stringify(target.viewState))}`);
   }
   if (target.fragment !== undefined && target.fragment !== "") parts.push(`fragment=${encodeURIComponent(target.fragment)}`);
+  if (target.full) parts.push("full=1");
   for (const [k, v] of Object.entries(target.params)) {
     parts.push(`${encodeURIComponent(k)}=${encodeURIComponent(v)}`);
   }

@@ -29,7 +29,9 @@ export function useAgentOpens(input: {
       const before = store.get();
       store.dispatch({ type: "openCard", target, label: target.path, at: Date.now(), viewport });
       projectHistory(workspaceOpenShouldReplace({ before, after: store.get(), viewport }));
-      return projectWorkspace(store.get(), viewport).transcript === null ? "foreground" : "beside-chat";
+      const after = store.get();
+      if (viewport === "desktop" && after.layout.kind === "focus") return "full-screen";
+      return projectWorkspace(after, viewport).transcript === null ? "foreground" : "beside-chat";
     },
     /** The conversation the workspace is showing now. */
     workspaceIdentity: (): string => store.getIdentity(),

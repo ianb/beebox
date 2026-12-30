@@ -14,7 +14,7 @@ import {
 import { reduceWorkspace } from "../../../src/components/chat/workspace/state-reducer.js";
 import type { PaneId, Viewport, WorkspaceState } from "../../../src/components/chat/workspace/state-types.js";
 import type { SidecarTab } from "../../../src/components/chat/sidecar-tabs.js";
-import type { ViewTarget } from "../../../src/lib/view-url.js";
+import { parseViewUrl, type ViewTarget } from "../../../src/lib/view-url.js";
 import assert from "node:assert/strict";
 
 const target = (path: string, viewer: string | null): ViewTarget => ({ path, viewer, params: {}, viewState: null });
@@ -522,4 +522,27 @@ void test("A card the agent opens in full screen takes the whole window", async 
   const existing = open(state, { path: "other", at: 3 });
   t.check(projectWorkspace(existing, "desktop"), cardOnly("right", "other"));
   t.check(existing.layout, { kind: "focus", pane: "right" });
+});
+
+// ## A link with `?full=1` opens its card alone
+//
+// A chat link, a bookmark and `bbx chat open` all arrive as `openCard`. From a
+// split layout the card takes the window. The request is spent on the open:
+// the tab does not hold it, so a later plain open stays beside the chat. A
+// phone shows one card either way.
+void test("A link with ?full=1 opens its card alone", async (t) => {
+  const openUrl = (state: WorkspaceState, { url, viewport }: { url: string; viewport: Viewport }) =>
+    reduceWorkspace(state, { type: "openCard", target: parseViewUrl(url), label: "Board", at: 5, viewport }).state;
+  const split = open(createEmptyWorkspaceState(), { path: "a", at: 1 });
+
+  const full = openUrl(split, { url: "board?full=1&tab=low", viewport: "desktop" });
+  t.check(projectWorkspace(full, "desktop"), cardOnly("left", "board"));
+  t.check(tab(full, "board").target, { path: "board", viewer: null, params: { tab: "low" }, viewState: null });
+
+  const unfocused = reduceWorkspace(full, { type: "backToSplit", pane: "left" }).state;
+  t.check(openUrl(unfocused, { url: "board", viewport: "desktop" }).layout, { kind: "split" });
+  t.check(openUrl(unfocused, { url: "board?full=1", viewport: "desktop" }).layout, { kind: "focus", pane: "left" });
+
+  const phone = openUrl(split, { url: "board?full=1", viewport: "mobile" });
+  t.check({ layout: phone.layout, view: phone.mobileView }, { layout: { kind: "split" }, view: { kind: "card", path: "board" } });
 });

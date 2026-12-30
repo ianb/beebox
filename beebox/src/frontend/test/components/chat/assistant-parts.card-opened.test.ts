@@ -60,3 +60,12 @@ void test("an open that failed stays folded in the steps", async (t) => {
   ]);
   t.check(groups.map((g) => g.kind), ["activity", "text"]);
 });
+
+// A full-screen open reads back the same way, so its row can open it again.
+void test("a full-screen open is its own row too", async (t) => {
+  const groups = await groupsOf([
+    line("assistant", [bash("t1", OPEN)]),
+    line("user", [result("t1", "shown full screen: /_content/Pantry.board.card?full=1 (web-desktop)\nwhy: the board")]),
+  ]);
+  t.check(groups.at(-1), { kind: "opened", target: "/_content/Pantry.board.card?full=1", why: "the board" });
+});
