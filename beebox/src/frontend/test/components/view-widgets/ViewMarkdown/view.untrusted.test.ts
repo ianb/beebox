@@ -45,6 +45,8 @@ void test("a web link and a mail link work; any other destination leaves its wor
 void test("a full address on the box's own site leaves its words, as a link and as a picture", async (t) => {
   const card = `${window.location.origin}/test/views/_content/notes/Plan.doc.card`;
   t.check(await shown(t, `[plan](${card}) ![shot](${card})`), { text: "plan shot", links: [], active: [] });
+  // One slash: a browser on an https page would read this as a path on the box's site.
+  t.check(await shown(t, "[plan](https:/test/views/_content/notes/Plan.doc.card)"), { text: "plan", links: ["plan -> https://test/views/_content/notes/Plan.doc.card"], active: [] });
 });
 
 void test("a picture on the web is a link; a picture in the box or a card embed is its description", async (t) => {

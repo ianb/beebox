@@ -9,13 +9,17 @@ import { createContext, useContext, type ComponentType, type ReactNode } from "r
 import { neutralizeIngestedMarkdown } from "@shared/markdoc-config/ingest";
 import { Markdown } from "../../Markdown/body";
 
-/** Where a link from outside may go: the web or mail. An address on this box's own site opens a card or acts in the app, so it is neither. */
-function outsideDestination(href: string | undefined): "web" | "mail" | null {
+/**
+ * Where a link from outside may go: the web or mail. An address on this box's own
+ * site opens a card or acts in the app, so it is neither. The anchor uses the
+ * `href` answered here: a browser reads `https:/x` against the page, not as a site.
+ */
+function outsideDestination(href: string | undefined): { kind: "web" | "mail"; href: string } | null {
   const url = href === undefined ? null : URL.parse(href);
   if (url === null) return null;
-  if (url.protocol === "mailto:") return "mail";
+  if (url.protocol === "mailto:") return { kind: "mail", href: url.href };
   if (url.protocol !== "http:" && url.protocol !== "https:") return null;
-  return typeof window !== "undefined" && url.host === window.location.host ? null : "web";
+  return typeof window !== "undefined" && url.host === window.location.host ? null : { kind: "web", href: url.href };
 }
 
 /** True inside a link, where a picture shows as words: a link cannot hold another. */
@@ -25,10 +29,10 @@ const InsideLink = createContext(false);
 function OutsideLink({ href, children }: { href?: string; children?: ReactNode }): ReactNode {
   const words = <InsideLink.Provider value>{children}</InsideLink.Provider>;
   const destination = outsideDestination(href);
-  if (destination === "web") {
-    return <a className="bbx-theme-link" href={href} title={href} target="_blank" rel="noopener noreferrer">{words}</a>;
+  if (destination?.kind === "web") {
+    return <a className="bbx-theme-link" href={destination.href} title={destination.href} target="_blank" rel="noopener noreferrer">{words}</a>;
   }
-  if (destination === "mail") return <a className="bbx-theme-link" href={href} title={href}>{words}</a>;
+  if (destination?.kind === "mail") return <a className="bbx-theme-link" href={destination.href} title={destination.href}>{words}</a>;
   return children;
 }
 

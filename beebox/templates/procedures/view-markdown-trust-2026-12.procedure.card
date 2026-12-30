@@ -100,7 +100,8 @@ steps:
           if [ ! -f "$list" ]; then echo "Missing $list"; exit 1; fi
           if grep -q '\[ \]' "$list"; then echo "The checklist has open items."; exit 1; fi
           printf '%s\n' "$found" | cut -d: -f1 | sort | uniq -c | while read -r count file; do
-            decided=$(grep -cE '^- \[x\] [^ ]+:[0-9]+ (not )?trusted: .+' <(grep -F -- "- [x] $file:" "$list") || true)
+            # Distinct lines, so one decision written twice counts once.
+            decided=$(grep -F -- "- [x] $file:" "$list" | grep -E '^- \[x\] [^ ]+:[0-9]+ (not )?trusted: .+' | cut -d' ' -f3 | sort -u | wc -l || true)
             if [ "$decided" -lt "$count" ]; then echo "$file: $count uses, $decided decided in $list"; exit 1; fi
           done
       severity: abort

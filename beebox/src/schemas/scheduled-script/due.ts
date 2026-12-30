@@ -168,8 +168,8 @@ function isRruleDue({ rrule, timezone }: { rrule: string; timezone: string | und
     // A never-run rule counts from today, so a new card waits for its first
     // matching day instead of catching up on every past one.
     const rule = parseScheduleRrule(rrule, { anchor: ctx.lastRun ? after : ctx.now, timezone });
-    const latest = rule.before(ctx.now);
-    return latest !== null && latest > after;
+    const next = rule.after(after);
+    return next !== null && next < ctx.now;
   } catch (e) {
     // See isCronDue: near-unreachable once the schema validates RRULEs,
     // but a slipped-through card should degrade visibly.

@@ -60,25 +60,25 @@ function withDtstart(value: string, anchor: Date): string {
 const CLOCK_CHANGE_MARGIN_MS = 3 * 60 * 60 * 1000;
 
 function zonedRule(rule: ReturnType<typeof rrulestr>, timezone: string): ScheduleRule {
-  /** The instants of the readings near `date`, where a clock change can put them out of order. */
-  const near = (wall: number): number[] =>
-    rule.between(new Date(wall - CLOCK_CHANGE_MARGIN_MS), new Date(wall + CLOCK_CHANGE_MARGIN_MS), true).map((reading) => instantOfWallClock(reading, timezone).getTime());
+  /** The instants of the readings around `date`, where a clock change can put them out of order. */
+  const near = (date: Date): Date[] => {
+    const wall = wallClockAsUtc(date, timezone).getTime();
+    return rule.between(new Date(wall - CLOCK_CHANGE_MARGIN_MS), new Date(wall + CLOCK_CHANGE_MARGIN_MS), true).map((reading) => instantOfWallClock(reading, timezone));
+  };
+  const earliest = (dates: Date[]): Date | null => dates.toSorted((a, b) => a.getTime() - b.getTime())[0] ?? null;
+  const latest = (dates: Date[]): Date | null => dates.toSorted((a, b) => b.getTime() - a.getTime())[0] ?? null;
+  const instant = (reading: Date | null): Date | null => (reading === null ? null : instantOfWallClock(reading, timezone));
+  // Each search finds a candidate, then looks around the candidate for one a clock change moved ahead of it.
   return {
     after: (date) => {
-      const wall = wallClockAsUtc(date, timezone).getTime();
-      const later = (around: number): number[] => near(around).filter((at) => at > date.getTime());
-      const close = later(wall);
-      if (close.length > 0) return new Date(Math.min(...close));
-      const next = rule.after(new Date(wall + CLOCK_CHANGE_MARGIN_MS), false);
-      return next === null ? null : new Date(Math.min(...later(next.getTime())));
+      const later = (around: Date): Date | null => earliest(near(around).filter((at) => at > date));
+      const found = later(date) ?? instant(rule.after(wallClockAsUtc(date, timezone), false));
+      return found === null ? null : later(found);
     },
     before: (date) => {
-      const wall = wallClockAsUtc(date, timezone).getTime();
-      const earlier = (around: number): number[] => near(around).filter((at) => at < date.getTime());
-      const close = earlier(wall);
-      if (close.length > 0) return new Date(Math.max(...close));
-      const previous = rule.before(new Date(wall - CLOCK_CHANGE_MARGIN_MS), false);
-      return previous === null ? null : new Date(Math.max(...earlier(previous.getTime())));
+      const earlier = (around: Date): Date | null => latest(near(around).filter((at) => at < date));
+      const found = earlier(date) ?? instant(rule.before(wallClockAsUtc(date, timezone), false));
+      return found === null ? null : earlier(found);
     },
     toText: () => rule.toText(),
   };

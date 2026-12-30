@@ -88,6 +88,20 @@ void test("around a clock change the next and last runs follow real time", async
   });
 });
 
+// Two readings ten minutes apart, 2:55 and 3:05, run at 3:55 and 3:05 that day.
+void test("a run a clock change moved behind a later reading is still found from far away", async (t) => {
+  const rule = parseScheduleRrule("DTSTART:20260308T025500\nRDATE:20260308T025500,20260308T030500", { anchor: new Date(0), timezone: "America/Chicago" });
+  t.check({
+    first: rule.after(new Date("2026-03-08T00:00:00-06:00"))?.toISOString(),
+    last: rule.before(new Date("2026-03-08T06:00:00-05:00"))?.toISOString(),
+    none: rule.after(new Date("2026-03-08T03:55:00-05:00")),
+  }, {
+    first: "2026-03-08T08:05:00.000Z",
+    last: "2026-03-08T08:55:00.000Z",
+    none: null,
+  });
+});
+
 // ## `at` and `until` without an offset are local; with one they are as written
 void test("at and until are local times unless they carry an offset", async (t) => {
   const local = schedule({ at: "2026-10-02T08:30", until: "2026-11-02" });
