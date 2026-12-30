@@ -1206,6 +1206,9 @@ step "Installing the release helper..."
 # shellcheck disable=SC2029 # RELEASES_LIB expands locally, by design
 ssh "$SSH_TARGET" "mkdir -p $RELEASES_LIB"
 rsync -rt --delete --no-owner --no-group "$CHECKOUT/beebox/src/scripts/deploy-releases/" "$SSH_TARGET:$RELEASES_LIB/"
+# Root runs this one, so it is a root-owned copy from the invoking checkout: the
+# release belongs to `beebox`, and an older ref being deployed may not have it.
+ssh "$SSH_TARGET" "install -o root -g root -m 0755 /dev/stdin /usr/local/sbin/bbx-update-boxes" < "$SCRIPT_DIR/server-bin/bbx-update-boxes"
 # The control output is also kept so record_deploy can read the measured
 # downtime from bbx-deploy-window's "Deploy window: down <n>s" line.
 CONTROL_LOG=$(mktemp)
@@ -1353,7 +1356,7 @@ if [[ $maintenance_rc -ne 0 ]]; then
     echo "Activation failed before the services restarted (exit $maintenance_rc); skipping the migration repair." >&2
     exit "$maintenance_rc"
   fi
-  "$release/beebox/deploy/server-bin/bbx-update-boxes" </dev/null
+  /usr/local/sbin/bbx-update-boxes </dev/null || echo "  The migration repair stopped early; the hourly box-convergence pass retries" >&2
 fi
 exit "$maintenance_rc"
 CONTROL
@@ -1386,8 +1389,7 @@ echo "Verify externally: curl -H \"Authorization: Bearer \$BBX_DIAG_API_KEY\" ht
 # comes before the lock is released so a chained deploy does not find a box held.
 if [[ "$SKIP_RESTART" != true ]]; then
   step "Finishing pending box migrations..."
-  # shellcheck disable=SC2029 # INSTALL_DIR expands locally, by design
-  ssh -n -o ServerAliveInterval=30 -o ServerAliveCountMax=4 "$SSH_TARGET" "$INSTALL_DIR/beebox/deploy/server-bin/bbx-update-boxes --yield" \
+  ssh -n -o ServerAliveInterval=30 -o ServerAliveCountMax=4 "$SSH_TARGET" /usr/local/sbin/bbx-update-boxes --yield \
     || echo "  WARNING: lost the server while finishing box migrations; the hourly box-convergence pass retries" >&2
   step "Pending box migrations checked."
 fi

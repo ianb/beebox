@@ -43,8 +43,8 @@ repair and fails at once.
 A good deploy runs the same step last, with `--yield`, for a migration that needs
 an agent (`deploy/server-bin/bbx-update-boxes`). The deploy is already recorded as
 done, so an interrupted step does not mark it failed. Boxes go one at a time, up
-to 25 minutes each; a box is closed to new work only during its own turn, and a box
-in use is skipped. The deploy lock is held until the step ends, so a chained
+to 25 minutes each. A box is closed to new work only during its own turn. A box in
+use is left alone after a wait of up to 15 seconds, in which it refuses new work. The deploy lock is held until the step ends, so a chained
 deploy waits. The hourly schedule retries anything either step leaves. See
 [migrations](../cards/migrations.md) for recovery, questions, and timeout limits.
 
