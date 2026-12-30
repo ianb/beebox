@@ -17,6 +17,7 @@ import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { ViewErrorBoundary } from "../ViewErrorBoundary";
 import { Pre } from "../ui/Pre";
 import { useViewFileHelpers, type ViewFile, type ViewFileHelpers } from "../../hooks/useViewFileHelpers";
+import { makeRunTrick, type RunTrick } from "../../lib/view-run-trick";
 import { trpc } from "../../lib/trpc/client";
 import { busEventData } from "../../lib/bus-events";
 import { RequestError } from "../../lib/errors";
@@ -64,6 +65,7 @@ interface ViewProps extends ViewFileHelpers {
   boxSlug: string;
   params: Record<string, string>;
   viewHistory: ViewHistory;
+  runTrick: RunTrick;
   /**
    * Log user activity on this card for the chat's agent, with an optional
    * free-text detail (e.g. the query the user typed) and a small data object.
@@ -362,6 +364,8 @@ export function AgentViewRenderer({ slug: rawSlug, embedded, viewMode, params, v
   const report = useCardActivityReporter(viewParams.path ?? paneCard);
   const activityHelpers = useMemo(() => withModifiedReporting(fileHelpers, report), [fileHelpers, report]);
 
+  const runTrick = useMemo(() => makeRunTrick({ apiBase, view: slug, card: viewParams.path }), [apiBase, slug, viewParams.path]);
+
   const viewHistory = useViewHistory({ slug, state: viewState, canPush: canPushViewState, onChange: onViewStateChange });
 
   const viewNavigate = useCallback((path: string) => {
@@ -418,6 +422,7 @@ export function AgentViewRenderer({ slug: rawSlug, embedded, viewMode, params, v
             cards={cards}
             files={files}
             {...activityHelpers}
+            runTrick={runTrick}
             navigate={viewNavigate}
             boxSlug={boxSlug || ""}
             params={loadedParams}

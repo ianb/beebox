@@ -76,6 +76,14 @@ export interface ViewProps {
    * box housekeeping sweeps anything left uncommitted.
    */
   commitFile: (path: string, message: string) => Promise<{ committed: boolean; hash?: string }>;
+  /**
+   * Run a box trick from a button and get the JSON it printed. The trick must
+   * name this view: `export const views = ["<this file's name>"]`. Call it in
+   * the press handler; without a recent press it rejects. It rejects with an
+   * Error whose message can be shown to the person. Absent where there is no
+   * box server, such as a published page.
+   */
+  runTrick?: (trick: string, input?: unknown) => Promise<unknown>;
   navigate: (path: string) => void;
   boxSlug: string;
   /** Query parameters from the view URL (e.g., path, custom filters). */

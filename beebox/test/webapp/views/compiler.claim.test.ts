@@ -11,7 +11,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
 import { getViewMeta, listViews } from "../../../src/webapp/views/compiler/compile.js";
-import { readLiteralListExport } from "../../../src/webapp/views/compiler/claim.js";
+import { readLiteralListExport } from "../../../src/core/views/literal-lists.js";
 
 const BROKEN_BODY = "export default function V() { return <div; }\n";
 const WORKING_BODY = "export default function V() { return <div>ok</div>; }\n";

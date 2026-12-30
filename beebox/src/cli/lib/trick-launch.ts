@@ -1,7 +1,8 @@
 /**
  * Launching a trick: a box script run as a subprocess via tsx, with the box
- * script environment and the secrets the trick declares. `bbx trick` and the
- * source runner (`commands/source/recipe-launch.ts`) both start tricks here.
+ * script environment and the secrets the trick declares. `bbx trick`, the
+ * source runner (`commands/source/recipe-launch.ts`) and a view's button
+ * (`webapp/routes/view-trick/run.ts`) all start tricks from here.
  */
 
 import * as path from "node:path";
@@ -37,17 +38,18 @@ export interface RunTrickOptions {
 }
 
 /**
- * Run a trick as a subprocess via tsx. The subprocess cwd is `tricksDir`
+ * What Node is started with to run a trick. The cwd is `tricksDir`
  * (`boxRoot/src/tricks`, the box's one root) so relative imports and the
- * trick's own `package.json` resolve correctly.
- * Returns the exit code; throws `TrickStartError` when no process started.
+ * trick's own `package.json` resolve correctly. `secrets` are the values the
+ * environment carries, for a caller that shows the output to a person.
  */
-export async function runTrick(opts: RunTrickOptions): Promise<number> {
+export async function prepareTrick(opts: RunTrickOptions): Promise<{ args: string[]; cwd: string; env: NodeJS.ProcessEnv; secrets: string[] }> {
   const env = await buildScriptEnv(opts.boxRoot, {
     BBX_BOX_ROOT: opts.boxRoot,
     BBX_TRICK_NAME: opts.name,
     ...opts.extraEnv,
   });
+  const secrets = [env.BBX_AGENT_TOKEN ?? ""];
   const declarations = await readTrickSecrets(path.dirname(opts.entryPoint));
   for (const declaration of declarations) {
     const resolved = await resolveTrickSecret({ env, declaration });
@@ -55,10 +57,17 @@ export async function runTrick(opts: RunTrickOptions): Promise<number> {
       console.warn(`Secret "${declaration.name}" is marked suspect; the trick may receive an authentication failure.`);
     }
     env[declaration.env] = resolved.value;
+    secrets.push(resolved.value);
   }
+  return { args: [resolveTsx(), opts.entryPoint, ...opts.args], cwd: opts.tricksDir, env, secrets: secrets.filter((value) => value !== "") };
+}
+
+/** Run a trick on this terminal. Returns the exit code; throws `TrickStartError` when no process started. */
+export async function runTrick(opts: RunTrickOptions): Promise<number> {
+  const { args, cwd, env } = await prepareTrick(opts);
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [resolveTsx(), opts.entryPoint, ...opts.args], {
-      cwd: opts.tricksDir,
+    const child = spawn(process.execPath, args, {
+      cwd,
       env,
       stdio: "inherit",
     });

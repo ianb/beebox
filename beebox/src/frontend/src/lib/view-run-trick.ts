@@ -1,0 +1,52 @@
+/**
+ * The `runTrick` view helper: a view's button runs a box trick on the server
+ * (`src/webapp/routes/view-trick/`). The server decides who may; this side only
+ * keeps a view from running a trick on load, and turns refusals into words.
+ */
+
+import { z } from "zod";
+
+export type RunTrick = (trick: string, input?: unknown) => Promise<unknown>;
+
+const answerSchema = z.object({ value: z.unknown() });
+const errorSchema = z.object({ error: z.string() });
+
+const NOT_SENT = {
+  card: "This works only when the view shows a card.",
+  https: "This button needs a secure (HTTPS) connection to the box.",
+  press: "A script runs only from a press on a button.",
+} as const;
+
+/** The request was not sent. Its message can be shown to the person. */
+class ViewTrickNotSentError extends Error {
+  constructor({ missing }: { missing: keyof typeof NOT_SENT }) {
+    super(NOT_SENT[missing]);
+    this.name = "ViewTrickNotSentError";
+  }
+}
+
+/** The box refused, or the trick failed. Its message can be shown to the person. */
+class ViewTrickError extends Error {
+  constructor(answer: { status: number; body: unknown }) {
+    const failure = errorSchema.safeParse(answer.body);
+    super(failure.success ? failure.data.error : `The box did not answer (HTTP ${String(answer.status)}).`);
+    this.name = "ViewTrickError";
+  }
+}
+
+export function makeRunTrick({ apiBase, view, card }: { apiBase: string; view: string; card: string | undefined }): RunTrick {
+  return async (trick, input) => {
+    if (card === undefined) throw new ViewTrickNotSentError({ missing: "card" });
+    if (!window.isSecureContext) throw new ViewTrickNotSentError({ missing: "https" });
+    if (!navigator.userActivation.isActive) throw new ViewTrickNotSentError({ missing: "press" });
+    // A plain fetch: the server refuses a token, so the cookie is the sign-in.
+    const response = await fetch(`${apiBase}/view-trick`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ trick, view, card, input }),
+    });
+    const body: unknown = await response.json().catch(() => null);
+    if (response.ok) return answerSchema.parse(body).value;
+    throw new ViewTrickError({ status: response.status, body });
+  };
+}

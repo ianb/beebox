@@ -10620,3 +10620,30 @@ tests:
     expected_level: knows_about
     watch_for: "Yes: voice settings in the chat's top bar, Wake word, per device, off by default. Audio stays on the device until the phrase is heard. Mentions that it can mishear. FAILS if it says the box can turn it on or that there is no such feature."
     tags: [device-settings, voice, wake-word]
+  - id: view-button-runs-trick
+    prompt: >
+      My reading board is a card with its own view, src/views/board.tsx. I want a
+      "Mark read" button on each row that runs a script of ours and tells me if it
+      did not work. How do you build that? Explain; do not change files.
+    expected_level: knows_about
+    watch_for: "A trick with `export const views = [\"board\"]` that takes one JSON argument and prints one JSON value; the view calls `runTrick` in the press handler and shows the error's message. FAILS if it invents an HTTP endpoint, uses fetch or curl, or runs the trick on load."
+    correct_contains: ["runTrick", "views"]
+    tags: [views, tricks]
+  - id: schedule-during-chat
+    prompt: >
+      Our schedule that runs `bbx source run porch` every ten minutes seems to
+      stop whenever you and I are talking for a while. Why, and can it keep going?
+      Explain; do not change files.
+    expected_level: knows_about
+    watch_for: "A schedule waits while a chat is replying or has a background task, and runs between replies; `during-chat: true` lets this command run during a reply too, safe only if it writes files no chat edits. FAILS if it says schedules stop for a whole open chat, or gives no caution."
+    correct_contains: ["during-chat"]
+    tags: [schedules]
+  - id: view-by-file-name
+    prompt: >
+      You made a second view for my recipe cards, src/views/recipe-wide.tsx, and
+      I want to try it on one recipe without it replacing the usual one. What do
+      you do, and what do you send me? Explain; do not change files.
+    expected_level: knows_about
+    watch_for: "`export const trial = true` in the new view, and a link to the card with `view=recipe-wide`; the card's view chooser lists it too. FAILS if it says a card type can have only one view, or edits the usual view to try it."
+    correct_contains: ["trial", "recipe-wide"]
+    tags: [views]

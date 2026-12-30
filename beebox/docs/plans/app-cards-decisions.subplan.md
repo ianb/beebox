@@ -160,8 +160,9 @@ member who is not the owner cannot otherwise see them.
 commit of all that changed could take a chat's unfinished edit. A trick that
 wants a commit makes one, by name.
 
-One line goes to `_bookkeeping/`, at a path to settle against the existing logs:
-time, caller, trick, view, card, input, and whether it worked. It records a
+One line goes to `.beebox/view-tricks.jsonl`, which git ignores, like the
+notification log: a tracked log would leave a change to commit at each press. It
+holds the time, caller, trick, view, card, input, and whether it worked. It records a
 request; it does not prove that a person pressed.
 
 The browser sends its mark only over HTTPS or to `localhost`. A phone paired over

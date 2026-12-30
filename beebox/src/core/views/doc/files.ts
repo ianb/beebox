@@ -113,6 +113,46 @@ file with a time and ignore it once it is too old to mean anything. An area
 name below the root is refused, so mirror a card's path without its first
 underscore: \`_tmp/cooking/content/recipes/Pie.recipe.card.json\`.
 
+### Running a script from a button
+
+When a press needs more than a file write (change a card's fields, mark a
+record in a source, call a \`bbx\` command), the button runs one of the box's
+tricks. The trick names the views that may run it, in its \`index.ts\`:
+
+\`\`\`ts
+export const usage = "bbx trick board-mark-read '{\\"id\\": \\"p1\\"}'  Writes: the mark on that record.";
+export const views = ["board"]; // file names in src/views, written as a plain list
+const { id } = JSON.parse(process.argv[2]!);
+// ... do the work ...
+console.log(JSON.stringify({ marked: id })); // the only standard output: one JSON value
+\`\`\`
+
+\`\`\`tsx
+async function markRead(id: string) {
+  try {
+    await runTrick("board-mark-read", { id });
+    setRead((done) => [...done, id]);
+  } catch (e) {
+    setProblem(e.message); // words for the person
+  }
+}
+\`\`\`
+
+- Call it in the press handler, before other slow work. Without a recent press
+  it rejects. It never runs on load.
+- The view must be open on a card it draws (\`params.path\`).
+- For a failure the person should read, print \`{"error": "That item is gone."}\`
+  and exit non-zero. Any other failure shows only "did not finish" and a
+  reference. \`.beebox/view-tricks.jsonl\` lists every run.
+- 30 seconds, 1 MB of output, one run at a time for each trick. For longer work,
+  start it and return.
+- Nothing is committed. A trick that wants a commit commits its own files by name.
+- Standard output goes to whoever pressed, who may not be the owner. Keys the
+  trick declared are taken out of it; do not print other private values.
+- Test it with \`bbx trick <name> '<json>' --no-commit\`, then press the button in
+  \`bbx browser\`. It answers only this app's pages: it is not an address for
+  other programs, sites or \`curl\`.
+
 ### Calling external APIs (LLMs) from a view
 
 Browsers can't call provider APIs directly: providers (correctly) refuse
