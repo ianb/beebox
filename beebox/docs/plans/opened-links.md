@@ -33,13 +33,13 @@ the queue for "ping", "beacon", "navigated", "activity log" and "opened link".
    the link. The server keeps a line for each script run, as it does for buttons.
 
 Walk: Mariana presses a web link in a card. The browser opens it. The pane's
-click listener queues `{ card, kind: "navigated", detail: <url> }`. Her next
+React click handler queues `{ card, kind: "navigated", detail: <url> }`. Her next
 message carries `<activity entries="1" cards="1"/>`. The agent runs
 `bbx chat activity` only if it bears on her message.
 
 ## Smallest fix and budget
 
-The smallest fix is Track 1 for cards only. Tracks 1 to 3: about 260 lines of
+The smallest fix is Track 1 for cards only. Tracks 1 to 3: about 280 lines of
 source and tests, 40 of authored docs, 20 generated.
 
 ## Stated preferences this plan trades against
@@ -74,7 +74,9 @@ report needs the box's own gate, and Firefox leaves `ping` off by default.
 - **Opened link**: an `ActivityLine` of kind `navigated`. `detail` is what opened:
   a card path or a web address. Not proof of reading.
 - **Card of an entry** (`ActivityLine.card`, exists): the card the action was on.
-  Track 2 makes it optional: a link in the chat's own text is on no card.
+  Stays required: trigger scripts in boxes read it. A link in the chat's own text
+  is on the chat's own card.
+- **Chat card** (`.chat.card`, exists): the box's file for one conversation.
 - **Ping**: the name of a trick that a page asks to be told. Points at a trick
   (exists). Not a URL.
 
@@ -82,31 +84,38 @@ report needs the box's own gate, and Firefox leaves `ping` off by default.
 
 ### Track 1: web links in cards
 
-- **What.** One `click` and `auxclick` listener on the workspace card's panel. It
-  reads the nearest `a[href]`, and logs when the address is `http(s)` on another
-  host. A card link keeps its own path through `handleNavigate`.
+- **What.** One React `onClick` and `onAuxClick` on the workspace card's panel. It
+  logs under the panel's card, as `handleNavigate` does. An embedded card's links
+  are in the same panel, so they log once, under the panel's card.
 - **Why.** Each page now needs its own handler and its own file.
 - **Direction.** `lib/activity/opened-link.ts`:
-  `openedWebLink(event: MouseEvent): string | null`. It answers null for a prevented
-  click, a right click, or an address on this host. The listener is in the bubble
-  phase, so a page that cancels the click is respected.
-- **Depends on.** Card content is drawn in the page, not in a frame: `git grep
-  "<iframe"` over `src/frontend/src` finds only `VideoEmbed` and the theme studio.
-- **First chunk.** The function, its test, and the listener.
+  `openedWebLink(event): string | null`. It answers an address for a trusted,
+  uncanceled primary click or middle click on an `a[href]` whose address is
+  `http(s)` on another host. The handler is React's, in the bubble phase: a native
+  listener on the panel would run before the link's own handler and miss its
+  `preventDefault()`. Enter on a link arrives as a click, so keys are not read.
+- **A page that reports its own links** puts `data-link-reported` on the anchor or
+  an element around it, and this handler skips it.
+- **Limits, accepted.** It is a best-effort record. A link opened from the browser's
+  context menu, in a PDF, or in a frame is not seen. Neither is a middle click on a
+  card link, or a click whose handler stops propagation.
+- **Depends on.** Card content is drawn in the page: `git grep "<iframe"` over
+  `src/frontend/src` finds only `VideoEmbed` and the theme studio; `PdfFrame` uses
+  an `<object>`.
+- **First chunk.** The function, its test, and the handler.
 
-### Track 2: web links and card links in the chat
+### Track 2: links in the chat's own text
 
-- **What.** The same listener around the transcript, with no card.
-- **Direction.** `card` becomes optional in `activityInputSchema`. Its readers:
-  `cli/commands/chat/activity.ts:42` prints `chat`; `core/activity/cursor.ts:126`
-  needs no change; `cursor.ts:167` counts only entries that have a card;
-  `core/activity/log.ts:135` names `chat` in its warning;
-  `core/triggers/runner/core.ts:293` already accepts null for the notice's card.
-- **Card links in the chat** log at the chat's own navigate callback, with no card
-  and the path in `detail`.
-- **Vocabulary lock-in.** A trigger script can meet a line with no `card`.
-- **Depends on.** Track 1. UNVERIFIED: that no box has a trigger script that needs
-  `card`; the type change shows it when the script is next checked.
+- **What.** The same handler around the transcript, logging under the chat's own
+  card. A card link in a message logs the card's path.
+- **Direction.** The page's query for the session's label also answers
+  `huskPath`. Until it has one (the first moments of a new chat), a link is not
+  recorded. The handler skips an anchor inside an embedded card and reads message
+  links only, so controls that also open cards do not log.
+- **No schema change.** A line's `card` is the `.chat.card` path, and `kind` and
+  `detail` are as in Track 1.
+- **Depends on.** Every started session gets the file: `start-record.ts` calls
+  `ensureChatHusk`; a failure there is logged and leaves the chat without one.
 
 ### Track 3: `ping`
 
@@ -115,20 +124,28 @@ report needs the box's own gate, and Firefox leaves `ping` off by default.
   gets `{ ...input, href }`.
 - **Why `input`.** The address alone does not say which item of a page it came
   from. A real page that tracks opened links stores its own item id beside it.
-- **Direction.** `ViewHost` gets `ping(trick, input): void`, built from `runTrick`,
-  which drops a rejection after `console.debug`. `bbx view check` supplies one that
-  does nothing.
-- **Depends on.** The press check passes: `AgentViewRenderer.tsx` notes a press in
-  the capture phase, before the link's own handler. A new tab can end the page's
-  `userActivation`; the request is made in the same handler, before that.
-  Middle click fires `auxclick`, which `notePress` does not see: it needs
-  `onAuxClickCapture` as well.
+- **Direction.** `ViewHost` gets `ping(event, trick, input): void`. The widget that
+  draws the link calls it from the link's own handler, so in an embedded view the
+  inner view and its card are named, once. It refuses an event that is not trusted
+  or that was canceled, then uses the page's `runTrick`, and drops a rejection after
+  `console.debug`. `bbx view check` supplies one that does nothing.
+- **`href` is written last**, over any `input.href`. For untrusted text it is the
+  sender's address: the docs say to treat it as input from outside.
+- **What the press check proves.** The event check runs in the page. The server
+  checks the caller, the view and the card, as it does for a button; it has no
+  proof of a press, for either.
+- **Depends on.** `AgentViewRenderer.tsx` notes a press in the capture phase, before
+  the link's own handler. Middle click fires `auxclick`, which `notePress` does not
+  see: it needs `onAuxClickCapture` as well. UNVERIFIED: that a middle click leaves
+  the page's activation in place; test it in the browser before the chunk is done.
 
 ## Could this be simpler?
 
 Track 1 alone answers most situations, and an activity trigger can already act on
 its records. Track 3 is for a page that must change its own data, such as a
-reading list, without a chat open: activity is recorded only in a chat.
+reading list, without a chat open: activity is recorded only in a chat. The plan
+review recommended Track 1 alone. The boxholder agreed the ping in outline on
+2026-12-30, so it stays; the review's changes to Tracks 2 and 3 are in.
 
 ## Subplans
 
@@ -141,7 +158,7 @@ None.
 | The page closes before the queue sends | Queue tests | Best-effort log, accepted 2026-11-13 | Silent, accepted |
 | A script named in `ping` does not name the view | Gate tests | Refused with 403 | `console.debug` in the page; the agent sees nothing. Accepted: `bbx view check` cannot read it either |
 | A very long address | Entry tests | `serializeLine` shortens `detail` | Marked `truncated` |
-| A trigger reads `last.activity` and the last line is now a link | To add | None needed: `navigated` lines come today | Clear in the docs |
+| A trigger reads `last.activity` and the last line is now a link | To add | `navigated` lines come today; the guide's example changes to take the latest line that has the state | Clear in the docs |
 
 ## Agent-flow / user-flow edge cases
 
@@ -149,7 +166,7 @@ None.
 - Fabricated value: the prompt says a record is not proof of reading. ADDRESSED.
 - Agent's own presses in its browser look like the person's. DEFERRED: known, and the same for every activity record.
 - Two agents, hand-edit drift, stale ref, stored state: no new stored state. ADDRESSED.
-- Transition: an old page sends `card`, which stays valid. ADDRESSED.
+- Transition: no change to the shape of a line. ADDRESSED.
 
 ## NOT in scope
 
