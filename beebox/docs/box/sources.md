@@ -78,7 +78,8 @@ skipped. A site that could not be read also exits 0, and the printed line says
 what failed. 1 or 2 means the source or the command itself is wrong.
 
 That is the whole setup. Other `create` flags: `--cron <expr>` in place
-of `--every` (weekdays at 11, daylight hours); `--until <date>` to stop
+of `--every` (weekdays at 11, daylight hours), with `--timezone <zone>` so those hours
+are the person's; `--until <date>` to stop
 running after a date; `--ends <field>`, `--schema`, `--returns` (below; `ends` is set on the
 card, not in the recipe);
 `--on-demand` for a source with no schedule. Every source states its retention: which records

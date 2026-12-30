@@ -9,6 +9,7 @@ import * as path from "node:path";
 import { z } from "zod";
 import { errnoCode } from "../../shared/error-guards.js";
 import { isRecord } from "../../shared/is-record.js";
+import { isValidTimeZone } from "../../shared/zoned-time.js";
 import { getBoxDir } from "../../lib/paths/core.js";
 import { pluginNames } from "../../plugins.js";
 import {
@@ -223,16 +224,6 @@ export function clearBoxConfigCache(boxRoot: string): void {
 export async function isGoogleServiceAllowed(boxRoot: string, service: GoogleServiceName): Promise<boolean> {
   const config = await loadBoxConfig(boxRoot);
   return config.googleServices?.[service] === true;
-}
-
-/** True when `Intl.DateTimeFormat` accepts `timeZone` as a valid IANA zone — the only reliable way to validate one (no static zone list ships with Node). */
-function isValidTimeZone(timeZone: string): boolean {
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone });
-    return true;
-  } catch (_e) {
-    return false;
-  }
 }
 
 /**

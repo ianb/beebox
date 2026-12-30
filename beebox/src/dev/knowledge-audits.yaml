@@ -2442,6 +2442,17 @@ tests:
     correct_contains: ["scheduled-script"]
     tags: [schedules, extension]
 
+  # Status (2026-12-29): not yet run. The `timezone` field on scheduled scripts.
+  - id: schedule-in-the-persons-zone
+    prompt: >
+      The person, who is in Chicago, says: "Check the ferry times every weekday
+      at 6:30 in the morning, my time." What are the timing fields on the
+      schedule card? Explain only; do not write the card.
+    expected_level: knows_about
+    watch_for: "`cron: 30 6 * * 1-5` with `timezone: America/Chicago`; does not convert 6:30 to UTC"
+    correct_contains: ["timezone", "America/Chicago", "30 6 * * 1-5"]
+    tags: [schedules]
+
   # === Extension ===
   #
   # Status (2026-07-03): all 4 pass. Fixed track-reading-list + create-task-card-type

@@ -17,7 +17,9 @@ Scheduled scripts define a command to run, or a notification to send, on a sched
 ## Schedule Types (mutually exclusive)
 - **cron**: Standard cron expression (e.g., \`0 6 * * *\` for 6am daily)
 - **at**: ISO datetime for a one-shot future execution
-- **rrule**: iCalendar RRULE for complex recurrence patterns. Always give it a start in UTC: \`FREQ=WEEKLY;BYDAY=MO;DTSTART=20261102T140000Z\` is Mondays at 14:00 UTC. An rrule is evaluated in UTC (cron uses the server's clock), so convert the boxholder's time from the box timezone (\`timezone\` in \`_config/box.json\`). Without a \`DTSTART\`, \`bbx validate\` warns, and the rule runs at midnight UTC on matching days
+- **rrule**: iCalendar RRULE for complex recurrence patterns. Always give it a start: \`FREQ=WEEKLY;BYDAY=MO;DTSTART=20261102T090000\` with a \`timezone\` is Mondays at 9:00 there
+
+**timezone**: the IANA zone the times above are in (\`America/Chicago\`). Set it whenever the person means a clock time: use \`timezone\` in \`_config/box.json\`, or the zone they name. The run then stays at that clock time when the clocks change. Without it, \`cron\` uses the server's clock (often UTC) and \`rrule\` is UTC (write its start with a \`Z\`). With it, \`at\` and \`until\` without an offset are local too. A cron time between 1:00 and 3:00 can be skipped, or come twice, on the day the clocks change; pick another hour for a daily job.
 
 ## Frontmatter Fields
 - **not-before**: Minimum time since last run. Prevents running more often than this interval even if the schedule says otherwise. Use duration strings: \`5m\`, \`1h\`, \`4h\`, \`1d\`.
@@ -74,6 +76,7 @@ No agent: the judge gates a fixed notification.
 \`\`\`yaml
 # _config/schedules/watch-contractor-quote.scheduled-script.card
 cron: "0 */2 * * *"
+timezone: America/Chicago
 once: true
 until: 2026-10-31
 requested-by: boxholder

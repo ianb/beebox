@@ -62,7 +62,7 @@ export function isDue(script: ParsedScheduledScript, ctx: ScheduleCheckContext):
   }
 
   if (script.cron) {
-    return isCronDue(script.cron, ctx);
+    return isCronDue({ cron: script.cron, timezone: script.timezone }, ctx);
   }
 
   if (script.at) {
@@ -70,7 +70,7 @@ export function isDue(script: ParsedScheduledScript, ctx: ScheduleCheckContext):
   }
 
   if (script.rrule) {
-    return isRruleDue(script.rrule, ctx);
+    return isRruleDue({ rrule: script.rrule, timezone: script.timezone }, ctx);
   }
 
   return script.onWakeup;
@@ -141,10 +141,11 @@ function isAtDue(script: ParsedScheduledScript, ctx: ScheduleCheckContext): bool
   return now >= lastRun + reminderRetryBackoffMs(ctx.consecutiveFailures);
 }
 
-function isCronDue(cronExpr: string, ctx: ScheduleCheckContext): boolean {
+function isCronDue({ cron, timezone }: { cron: string; timezone: string | undefined }, ctx: ScheduleCheckContext): boolean {
   try {
-    const interval = CronExpressionParser.parse(cronExpr, {
+    const interval = CronExpressionParser.parse(cron, {
       currentDate: ctx.now,
+      ...(timezone === undefined ? {} : { tz: timezone }),
     });
     const prev = interval.prev().toDate();
     if (!ctx.lastRun) {
@@ -156,23 +157,23 @@ function isCronDue(cronExpr: string, ctx: ScheduleCheckContext): boolean {
     // time, so this should be unreachable in practice — but if a card
     // slips through (an old box, a hand-edited file), degrade visibly
     // rather than silently never firing.
-    console.warn(`isCronDue: invalid cron expression "${cronExpr}":`, e);
+    console.warn(`isCronDue: invalid cron expression "${cron}":`, e);
     return false;
   }
 }
 
-function isRruleDue(rruleStr: string, ctx: ScheduleCheckContext): boolean {
+function isRruleDue({ rrule, timezone }: { rrule: string; timezone: string | undefined }, ctx: ScheduleCheckContext): boolean {
   try {
     const after = ctx.lastRun ? new Date(ctx.lastRun) : new Date(0);
     // A never-run rule counts from today, so a new card waits for its first
     // matching day instead of catching up on every past one.
-    const rule = parseScheduleRrule(rruleStr, { anchor: ctx.lastRun ? after : ctx.now });
-    const occurrences = rule.between(after, ctx.now, false);
+    const rule = parseScheduleRrule(rrule, { anchor: ctx.lastRun ? after : ctx.now, timezone });
+    const occurrences = rule.between(after, ctx.now);
     return occurrences.length > 0;
   } catch (e) {
     // See isCronDue: near-unreachable once the schema validates RRULEs,
     // but a slipped-through card should degrade visibly.
-    console.warn(`isRruleDue: invalid RRULE "${rruleStr}":`, e);
+    console.warn(`isRruleDue: invalid RRULE "${rrule}":`, e);
     return false;
   }
 }

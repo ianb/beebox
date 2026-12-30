@@ -12,7 +12,8 @@ import { stringify as stringifyYaml } from "../../lib/yaml-package.js";
 import { z } from "zod";
 import { cardSchema, type InferCardFields } from "../../exports/cards.js";
 import { parseDuration, parseBudget } from "../../scheduled-script-duration.js";
-import { DatetimeField, CronField, RruleField, NotifyField, type ScheduleNotify } from "../../scheduled-script-fields.js";
+import { DatetimeField, CronField, RruleField, NotifyField, TimezoneField, zonedDatetime, zonedRruleProblem, type ScheduleNotify } from "../../scheduled-script-fields.js";
+import { isValidTimeZone } from "../../shared/zoned-time.js";
 import { SCHEDULED_SCRIPT_INSTRUCTIONS } from "./instructions.js";
 
 export { parseDuration, parseBudget } from "../../scheduled-script-duration.js";
@@ -37,6 +38,19 @@ const RequiresField = z.object({
   connectors: z.array(z.string()).optional(),
 });
 
+/** The times a `timezone` makes impossible to read. An invalid zone is the field's own issue. */
+function zonedTimeProblems({ timezone, at, until, rrule }: { timezone?: string | undefined; at?: string | undefined; until?: string | undefined; rrule?: string | undefined }): { key: string; message: string }[] {
+  if (timezone === undefined || !isValidTimeZone(timezone)) return [];
+  const problems: { key: string; message: string }[] = [];
+  for (const [key, value] of [["at", at], ["until", until]] as const) {
+    const read = value === undefined ? null : zonedDatetime(value, timezone);
+    if (read !== null && !read.ok) problems.push({ key, message: read.error });
+  }
+  const ruleProblem = rrule === undefined ? null : zonedRruleProblem(rrule);
+  if (ruleProblem !== null) problems.push({ key: "rrule", message: ruleProblem });
+  return problems;
+}
+
 export const ScheduledScriptSchema = cardSchema("scheduled-script", {
   brief: "A schedule for a command",
   description: "Declarative scheduling for a command — cron/at/rrule plus budgets, locks, and wakeup opportunism",
@@ -46,6 +60,7 @@ export const ScheduledScriptSchema = cardSchema("scheduled-script", {
     cron: CronField.optional(),
     at: DatetimeField.optional(),
     rrule: RruleField.optional(),
+    timezone: TimezoneField.optional(),
     until: DatetimeField.optional(),
     "not-before": z.string().optional(),
     "on-wakeup": z.boolean().optional(),
@@ -71,6 +86,7 @@ export const ScheduledScriptSchema = cardSchema("scheduled-script", {
   // (retimed cron, changed runs) still parks for review.
   templateMerge: { boxOwnedFields: ["enabled"] },
   superRefine: (fields, ctx) => {
+    for (const { key, message } of zonedTimeProblems(fields)) ctx.addIssue({ code: "custom", path: [key], message });
     if ((fields.runs === undefined) === (fields.notify === undefined)) {
       ctx.addIssue({
         code: "custom",
@@ -113,6 +129,8 @@ export interface ParsedScheduledScript {
   cron: string | undefined;
   at: string | undefined;
   rrule: string | undefined;
+  /** The zone `cron` and `rrule` are read in; without it, the server's clock and UTC. `at` and `until` are already instants. */
+  timezone?: string | undefined;
   until: string | undefined;
   notBefore: string | undefined;
   onWakeup: boolean;
@@ -157,15 +175,32 @@ export function describeScheduleAction(action: ScheduleAction): string {
   return action.kind === "runs" ? action.command : `notify: ${action.notify.title}`;
 }
 
+/** `at` or `until` with its instant fixed: a local time in the card's zone becomes UTC. */
+function instantField(value: string | undefined, timezone: string | undefined): string | undefined {
+  if (value === undefined || timezone === undefined) return value;
+  const read = zonedDatetime(value, timezone);
+  // The schema refuses a value with no single instant, so this is a card that skipped it.
+  if (!read.ok) throw new UnreadableScheduleTimeError(read.error);
+  return read.value.toISOString();
+}
+
+class UnreadableScheduleTimeError extends Error {
+  constructor(problem: string) {
+    super(problem);
+    this.name = "UnreadableScheduleTimeError";
+  }
+}
+
 /**
  * Parse a scheduled-script fields object into a typed structure.
  */
 export function parseScheduledScript(fields: ScheduledScriptFields): ParsedScheduledScript {
   return {
     cron: fields.cron,
-    at: fields.at,
+    at: instantField(fields.at, fields.timezone),
     rrule: fields.rrule,
-    until: fields.until,
+    timezone: fields.timezone,
+    until: instantField(fields.until, fields.timezone),
     notBefore: fields["not-before"],
     onWakeup: fields["on-wakeup"] === true,
     once: fields.once === true,
@@ -194,6 +229,7 @@ export interface ScheduledScriptTemplateOptions {
   cron?: string;
   at?: string;
   rrule?: string;
+  timezone?: string;
   until?: string;
   notBefore?: string;
   onWakeup?: boolean;
@@ -235,6 +271,7 @@ export function createScheduledScriptTemplate(options: ScheduledScriptTemplateOp
   if (options.cron !== undefined) fields["cron"] = options.cron;
   if (options.at !== undefined) fields["at"] = options.at;
   if (options.rrule !== undefined) fields["rrule"] = options.rrule;
+  if (options.timezone !== undefined) fields["timezone"] = options.timezone;
   if (options.until !== undefined) fields["until"] = options.until;
   if (options.notBefore !== undefined) fields["not-before"] = options.notBefore;
   if (options.onWakeup === true) fields["on-wakeup"] = true;

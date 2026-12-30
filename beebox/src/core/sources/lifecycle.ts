@@ -61,7 +61,7 @@ export interface NewSource {
   name: string;
   fields: SourceFields;
   /** Absent for an on-demand source. */
-  schedule?: { cron: string; until?: string; lockGroup?: string };
+  schedule?: { cron: string; timezone?: string; until?: string; lockGroup?: string };
 }
 
 /** Write the source card and, unless on demand, its schedule card. Returns the box-relative paths written. */
@@ -73,6 +73,7 @@ export async function writeNewSource(boxRoot: string, { name, fields, schedule }
   const scheduleRel = sourceScheduleRel(name);
   const content = createScheduledScriptTemplate({
     cron: schedule.cron,
+    ...(schedule.timezone === undefined ? {} : { timezone: schedule.timezone }),
     runs: sourceRunCommand(name),
     description: `Runs the source ${name}`,
     reasonRef: `/${paths.cardRel}`,

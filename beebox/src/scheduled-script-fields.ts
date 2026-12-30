@@ -13,8 +13,17 @@ import { CronExpressionParser } from "cron-parser";
 import rrulePkg from "rrule";
 import { LOUDNESS, targetStringSchema } from "./core/notification/intent.js";
 import { resolveRefPath } from "./shared/ref-path/core.js";
+import { err, ok, type Result } from "./shared/result.js";
+import { instantOfWallClock, instantsForWallTime, isValidTimeZone, wallClockAsUtc } from "./shared/zoned-time.js";
 
 const { rrulestr } = rrulePkg;
+
+/** A schedule's repeat rule, answering in real instants. Both bounds are exclusive. */
+interface ScheduleRule {
+  between: (after: Date, before: Date) => Date[];
+  before: (date: Date) => Date | null;
+  toText: () => string;
+}
 
 /**
  * Parse a scheduled script's `rrule`. rrule takes the parse time as the start
@@ -26,14 +35,74 @@ const { rrulestr } = rrulePkg;
  * occurrences are stable times on matching days. The DTSTART goes into the
  * text, not rrulestr's `dtstart` option, which a multi-line rule (EXDATE,
  * RDATE) ignores. A rule with its own DTSTART is parsed as written.
+ *
+ * With a `timezone` the rule repeats on that zone's clock, so 9:00 stays 9:00
+ * across a clock change. rrule reads a start with no `Z` as if it were UTC, so
+ * the rule runs on clock readings and each result is turned into its instant.
+ * `zonedRruleProblem` says which rules that works for.
  */
-export function parseScheduleRrule(value: string, { anchor }: { anchor: Date }): ReturnType<typeof rrulestr> {
-  if (/\bDTSTART\b/iu.test(value)) return rrulestr(value);
+export function parseScheduleRrule(value: string, { anchor, timezone }: { anchor: Date; timezone: string | undefined }): ScheduleRule {
+  if (timezone !== undefined) return zonedRule(rrulestr(value), timezone);
+  const rule = rrulestr(withDtstart(value, anchor));
+  return { between: (after, before) => rule.between(after, before, false), before: (date) => rule.before(date, false), toText: () => rule.toText() };
+}
+
+function withDtstart(value: string, anchor: Date): string {
+  if (/\bDTSTART\b/iu.test(value)) return value;
   const day = anchor.toISOString().slice(0, 10).replaceAll("-", "");
   const lines = value.split(/\r?\n/u).map((line) => line.trim()).filter((line) => line !== "");
   // A bare `FREQ=...` line is the RRULE; a multi-line value names its lines.
   const named = lines.map((line) => (/^[A-Z-]+[:;]/iu.test(line) ? line : `RRULE:${line}`));
-  return rrulestr([`DTSTART:${day}T000000Z`, ...named].join("\n"));
+  return [`DTSTART:${day}T000000Z`, ...named].join("\n");
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function zonedRule(rule: ReturnType<typeof rrulestr>, timezone: string): ScheduleRule {
+  return {
+    between: (after, before) => {
+      // Clock readings can run backward at a change, so read a day wider and compare instants.
+      const from = new Date(wallClockAsUtc(after, timezone).getTime() - DAY_MS);
+      const to = new Date(wallClockAsUtc(before, timezone).getTime() + DAY_MS);
+      return rule.between(from, to, false).map((wall) => instantOfWallClock(wall, timezone)).filter((at) => at > after && at < before);
+    },
+    before: (date) => {
+      const wall = rule.before(wallClockAsUtc(date, timezone), false);
+      return wall === null ? null : instantOfWallClock(wall, timezone);
+    },
+    toText: () => rule.toText(),
+  };
+}
+
+/**
+ * Why an `rrule` cannot run in a `timezone`, or null when it can. The start is
+ * required, so the due check and the health check count from the same day.
+ */
+export function zonedRruleProblem(value: string): string | null {
+  if (/\bTZID\b/iu.test(value) || /\d{8}T\d{6}Z/iu.test(value)) {
+    return "with a timezone, write the rrule's times as local time, with no Z and no TZID (DTSTART=20261102T090000)";
+  }
+  if (!/\bDTSTART\b/iu.test(value)) return "with a timezone, an rrule needs its first time as local time: add ;DTSTART=<yyyymmdd>T<hhmmss>";
+  return null;
+}
+
+const LOCAL_DATETIME = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/;
+
+/**
+ * An `at` or `until` as an instant. A value with an offset is read as written; one
+ * without is a clock time in `timezone`. A clock time that is skipped or comes
+ * twice when the clocks change has no single instant, and is refused.
+ */
+export function zonedDatetime(value: string, timezone: string): Result<Date> {
+  const match = LOCAL_DATETIME.exec(value);
+  if (match === null) return ok(new Date(value));
+  const [, year, month, day, hour, minute, second] = match;
+  const wall = { year: Number(year), month: Number(month), day: Number(day), hour: Number(hour ?? "0"), minute: Number(minute ?? "0"), second: Number(second ?? "0") };
+  const instants = instantsForWallTime(wall, timezone);
+  const [first] = instants;
+  if (first === undefined) return err(`${value} does not exist in ${timezone} (the clocks skip it); add an offset`);
+  if (instants.length > 1) return err(`${value} happens twice in ${timezone} (the clocks fall back); add an offset to pick one`);
+  return ok(first);
 }
 
 // `new Date()` alone is far too permissive ("5" parses as May 2001), so
@@ -60,10 +129,13 @@ export const CronField = z.string().refine(
   { message: "invalid cron expression" }
 );
 
+/** The IANA zone a schedule's times are written in. */
+export const TimezoneField = z.string().refine(isValidTimeZone, { message: "must be an IANA time zone (e.g. America/Chicago)" });
+
 export const RruleField = z.string().refine(
   (value) => {
     try {
-      parseScheduleRrule(value, { anchor: new Date() });
+      parseScheduleRrule(value, { anchor: new Date(), timezone: undefined });
       return true;
     } catch (_e) {
       return false;

@@ -59,6 +59,7 @@ export const BUILTIN_TEMPLATES: TemplateDefinition[] = [
       cron: z.string().optional().describe("Cron expression (e.g., `0 6 * * *`)"),
       at: z.string().optional().describe("ISO datetime for one-shot execution"),
       rrule: z.string().optional().describe("iCalendar RRULE string"),
+      timezone: z.string().optional().describe("IANA time zone the times are in (e.g., America/Chicago)"),
       notBefore: z.string().optional().describe("Minimum interval since last run (e.g., '5m', '1h')"),
       onWakeup: z.coerce.boolean().optional().describe("Also run during each wakeup"),
       once: z.coerce.boolean().optional().describe("Delete after successful execution"),
@@ -73,6 +74,7 @@ export const BUILTIN_TEMPLATES: TemplateDefinition[] = [
       if (args.cron) opts.cron = args.cron;
       if (args.at) opts.at = args.at;
       if (args.rrule) opts.rrule = args.rrule;
+      if (args.timezone) opts.timezone = args.timezone;
       if (args.notBefore) opts.notBefore = args.notBefore;
       if (args.onWakeup) opts.onWakeup = args.onWakeup;
       if (args.once) opts.once = args.once;

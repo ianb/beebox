@@ -28,6 +28,7 @@ function makeScript(overrides: Partial<ParsedScheduledScript>): ParsedScheduledS
     cron: undefined,
     at: undefined,
     rrule: undefined,
+    timezone: undefined,
     until: undefined,
     notBefore: undefined,
     onWakeup: false,
