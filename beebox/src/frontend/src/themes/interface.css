@@ -100,6 +100,63 @@
   }
 }
 
+/* A workspace desk shares the canvas's tab row and card row, so a child lies
+   exactly on the card below it. A child covers that card with a flat tint. No
+   blur, shadow or motion: a Raspberry Pi shows these pages. */
+.bbx-workspace-desk {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.bbx-workspace-desk > .bbx-companion-tabs { grid-row: 1; }
+.bbx-workspace-sheet {
+  position: relative;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+/* Named in full, to outrank the desk backgrounds the system themes set. */
+.bbx-box-presentation .bbx-workspace-desk.bbx-companion-desk[data-workspace-card][data-child-card] {
+  z-index: 1;
+  background: none;
+}
+.bbx-child-shade {
+  position: absolute;
+  inset: 0;
+  background: rgb(43 34 24 / 38%);
+  cursor: pointer;
+}
+.bbx-child-sheet {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  /* Low enough that the title of the card below shows. */
+  margin: 72px 36px 0;
+  overflow: hidden;
+  background: var(--bbx-paper, #fff);
+  border: 1px solid var(--bbx-edge, #cfc3b3);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+}
+.bbx-child-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  color: var(--bbx-ink, #2b2218);
+  border-bottom: 1px solid var(--bbx-edge, #cfc3b3);
+}
+@media (max-width: 767px) {
+  .bbx-child-sheet { margin: 56px 0 0; }
+}
+.bbx-companion-desk[data-active-card] .bbx-child-sheet .bbx-interface-card-desk[data-card-content="card"] {
+  padding: 0;
+}
+
 /* "Updating…" while a chat turn edits the open document. Empty otherwise,
    so the live region stays mounted without showing a blank pill. */
 .bbx-companion-updating[data-editing] {

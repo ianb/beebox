@@ -1,15 +1,15 @@
 import { workspaceRouteTarget, workspaceProjectionSearch } from "../../../../lib/system-card-navigation";
 import { browseStateToViewState, normalizeBrowseTarget, parseBrowseState, type BrowseState } from "../../../../lib/browse-card-state";
-import { decideWorkspaceNavigation, legacyOverlayActions, revealConversationActions, workspaceDisplayReady, workspaceHistoryTarget, workspaceOpenShouldReplace, workspaceRouteBound, workspaceIdentity, shouldRestoreMobileWithBack, type WorkspaceHistoryEntry, type WorkspaceNavigationDecision } from "../history";
+import { decideWorkspaceNavigation, legacyOverlayActions, revealConversationActions, workspaceDisplayReady, workspaceHistoryTarget, sameWorkspaceView, workspaceRouteBound, workspaceIdentity, shouldRestoreMobileWithBack, type WorkspaceHistoryEntry, type WorkspaceNavigationDecision } from "../history";
 import { createContext, useContext, useEffect, useRef, useMemo, useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { getApiBase } from "../../../../api";
 import { href, toSearch } from "../../../../lib/routing";
-import { parseViewUrl, serializeViewUrl, withoutFull, type ViewTarget, type NavigateHint } from "../../../../lib/view-url";
+import { parseViewUrl, serializeViewUrl, withoutFull, type ViewTarget } from "../../../../lib/view-url";
 import { useMobileChatViewport } from "../../everywhere/use-mobile-card-navigation";
 import { projectWorkspace, workspaceTabPaths } from "../state-model.js";
 import { reduceWorkspace } from "../state-reducer.js";
-import type { WorkspaceAction, PaneId } from "../state-types.js";
+import type { PaneId, WorkspaceAction, WorkspaceFocusEffect, WorkspaceLayout } from "../state-types.js";
 import { serializeWorkspaceState } from "../storage";
 import { storageScopeFor } from "../../../../lib/storage-scope";
 import { createWorkspaceBrowserStore } from "./workspace-browser-store";
@@ -18,6 +18,7 @@ import { trpc } from "../../../../lib/trpc/client";
 import type { ConversationTarget } from "@shared/chat-composer-binding";
 import { SYSTEM_CARD_PATHS } from "@shared/system-card-paths";
 import { pickArrivalQuestion, useDismissOnClose } from "../../../questions/question-close";
+import { childClosesWithBack, childReturnIndex, openAction, type HistoryWrite, type OpenHint } from "./child-actions";
 import { useAgentOpens } from "./agent-opens";
 
 declare module "@tanstack/history" { interface HistoryState { bbxWorkspace?: WorkspaceHistoryEntry; bbxWorkspaceRevealConversation?: boolean; bbxConversationOverlay?: boolean } }
@@ -77,11 +78,11 @@ function replaceBrowseDetailTarget(input: { store: WorkspaceBrowserStore; source
 function performBrowseDetailHandoff(input: BrowseDetailHandoff & {
   store: WorkspaceBrowserStore;
   viewport: "mobile" | "desktop";
-  dispatch: (action: WorkspaceAction, replace?: boolean) => void;
+  dispatch: (action: WorkspaceAction, history?: HistoryWrite) => void;
 }): boolean {
   if (!replaceBrowseDetailTarget({ store: input.store, source: input.source })) return false;
   input.dispatch({ type: "openCard", target: input.detail, label: input.detail.path,
-    at: Date.now(), viewport: input.viewport, destinationPane: "right" }, true);
+    at: Date.now(), viewport: input.viewport, destinationPane: "right" }, { replace: true });
   return true;
 }
 
@@ -142,6 +143,16 @@ function routeNavigation(input: { location: ReturnType<typeof useLocation>; spla
   return { incoming, decision };
 }
 
+/** Moves keyboard focus where an action asked for it. */
+function applyFocusEffect(focus: WorkspaceFocusEffect, layout: WorkspaceLayout["kind"]): void {
+  if (focus.kind === "conversation") document.getElementById("bbx-workspace-show-cards")?.focus();
+  else if (focus.kind === "pane-control") document.getElementById(`bbx-pane-${focus.pane}-${focus.step ? `${focus.step}-tab` : layout === "focus" ? "unfocus" : "focus"}`)?.focus();
+  else if (focus.kind === "card-panel" || focus.kind === "tab") {
+    const root = [...document.querySelectorAll<HTMLElement>("[data-workspace-card]")].find((node) => node.dataset.workspaceCard === focus.path);
+    root?.querySelector<HTMLElement>(focus.kind === "tab" ? '[role="tab"][aria-selected="true"]' : '[role="tabpanel"]')?.focus();
+  }
+}
+
 export function useWorkspace() { return useContext(Workspace); }
 export function WorkspaceProvider({ target, unresolved, unstarted, children }: { target: ConversationTarget | undefined; unresolved: boolean; unstarted: boolean; children: ReactNode }) {
   const value = useWorkspaceController({ target, unresolved, unstarted });
@@ -176,14 +187,15 @@ function useWorkspaceController({ target: conversationTarget, unresolved, unstar
   const previousMobile = useRef(mobile);
   useEffect(() => { store.select(identity); }, [identity, store]);
   // Router writes are imperative; stable callback prevents a restore/write feedback loop.
-  const projectHistory = useCallback((replace: boolean, options?: { returnRevision?: number; retainedTarget?: ViewTarget }) => {
+  const projectHistory = useCallback((replace: boolean, options?: { returnRevision?: number; retainedTarget?: ViewTarget; childReturnIndex?: number | undefined }) => {
     if (!routeReady) return;
     const snapshot = store.get();
     const search = workspaceProjectionSearch({ pathname: location.pathname, search: location.search,
       target: workspaceHistoryTarget({ state: snapshot, viewport, retainedTarget: options?.retainedTarget }) });
     const currentIdentity = store.getIdentity();
     const saved: WorkspaceHistoryEntry = { scope, identity: currentIdentity, snapshot: serializeWorkspaceState(snapshot), viewport, revision: ++revision.current,
-      ...(options?.returnRevision === undefined ? {} : { returnRevision: options.returnRevision, returnIndex: location.state.__TSR_index }) };
+      ...(options?.returnRevision === undefined ? {} : { returnRevision: options.returnRevision, returnIndex: location.state.__TSR_index }),
+      ...(options?.childReturnIndex === undefined ? {} : { childReturnIndex: options.childReturnIndex }) };
     void navigate({ to: href(`/${boxSlug}/chat`), search: toSearch(search), replace,
       state: (old) => {
         const { bbxConversationOverlay: _legacyOverlay, ...retained } = old;
@@ -239,28 +251,25 @@ function useWorkspaceController({ target: conversationTarget, unresolved, unstar
     store.dispatch({ type: "setViewport", viewport });
   }, [routeReady, mobile, viewport, store]);
 
-  function dispatch(action: WorkspaceAction, replace?: boolean) {
+  function dispatch(action: WorkspaceAction, history?: HistoryWrite) {
     const returning = mobile && action.type === "showChat" ? location.state.bbxWorkspace?.revision : undefined;
     const result = store.dispatch(action);
-    projectHistory(replace !== false && !(mobile && action.type === "showChat"),
-      returning === undefined ? undefined : { returnRevision: returning });
-    if (result.effect.kind !== "none") requestAnimationFrame(() => {
-      const focus = result.effect;
-      if (focus.kind === "conversation") document.getElementById("bbx-workspace-show-cards")?.focus();
-      else if (focus.kind === "pane-control") document.getElementById(`bbx-pane-${focus.pane}-${focus.step ? `${focus.step}-tab` : store.get().layout.kind === "focus" ? "unfocus" : "focus"}`)?.focus();
-      else if (focus.kind === "card-panel" || focus.kind === "tab") {
-        const root = [...document.querySelectorAll<HTMLElement>("[data-workspace-card]")].find((node) => node.dataset.workspaceCard === focus.path);
-        root?.querySelector<HTMLElement>(focus.kind === "tab" ? '[role="tab"][aria-selected="true"]' : '[role="tabpanel"]')?.focus();
-      }
-    });
+    projectHistory(history?.replace !== false && !(mobile && action.type === "showChat"),
+      { ...(returning === undefined ? {} : { returnRevision: returning }), childReturnIndex: history?.childReturnIndex });
+    if (result.effect.kind !== "none") requestAnimationFrame(() => applyFocusEffect(result.effect, store.get().layout.kind));
   }
-  function open(incoming: ViewTarget, hint?: NavigateHint & { originatingPane?: PaneId; destinationPane?: PaneId }) {
+  function open(incoming: ViewTarget, hint?: OpenHint) {
     const target = normalizeBrowseTarget(incoming);
-    const action: WorkspaceAction = { type: "openCard", target, label: hint?.label ?? target.path,
-      at: Date.now(), viewport, originatingPane: hint?.originatingPane, destinationPane: hint?.destinationPane };
+    const action = openAction({ target, hint, viewport });
     const before = store.get();
     const after = reduceWorkspace(before, action).state;
-    dispatch(action, workspaceOpenShouldReplace({ before, after, viewport }));
+    dispatch(action, { replace: sameWorkspaceView({ before, after, viewport }),
+      childReturnIndex: childReturnIndex({ before, after, path: target.path, viewport, entry: location.state.bbxWorkspace, index: location.state.__TSR_index }) });
+  }
+  /** Close the child in front: Back when that leads to the card below, else in place. Never answers a question for the person. */
+  function closeChild(path: string) {
+    if (childClosesWithBack({ entry: location.state.bbxWorkspace, index: location.state.__TSR_index, viewport })) window.history.back();
+    else dispatch({ type: "closeTab", path, viewport });
   }
   function restoreCards(pane: PaneId) {
     if (mobile && shouldRestoreMobileWithBack(location.state.bbxWorkspace, location.state.__TSR_index)) { window.history.back(); return; }
@@ -272,7 +281,9 @@ function useWorkspaceController({ target: conversationTarget, unresolved, unstar
     const existing = current.tabs[target.path];
     if (!existing) return;
     store.replace({ ...current, tabs: { ...current.tabs, [target.path]: { ...existing, target } } });
-    projectHistory(method !== "push");
+    // A child writes no entries of its own, so one Back leaves it.
+    if (existing.over !== undefined) projectHistory(true, { childReturnIndex: location.state.bbxWorkspace?.childReturnIndex });
+    else projectHistory(method !== "push");
   }
   function retargetCard(fromPath: string, path: string) {
     const current = store.get();
@@ -294,7 +305,7 @@ function useWorkspaceController({ target: conversationTarget, unresolved, unstar
     const paths = workspaceTabPaths(state, { viewport, pane });
     return paths.flatMap((path) => state.tabs[path] ? [state.tabs[path]] : []);
   }
-  return { state, store, mobile, projection, transcriptVisible, ready, displayReady, dispatch, open,
+  return { state, store, mobile, projection, transcriptVisible, ready, displayReady, dispatch, open, closeChild,
     cancelArrival: store.cancelArrival,
     handoffBrowseDetail: (input: BrowseDetailHandoff) => performBrowseDetailHandoff({ ...input, store, viewport, dispatch }), restoreCards, updateTarget, retargetCard, adopt, activate, tabsForPane,
     notice, ...useAgentOpens({ store, viewport, projectHistory }),

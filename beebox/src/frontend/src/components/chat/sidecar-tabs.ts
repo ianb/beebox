@@ -12,6 +12,8 @@ export interface SidecarTab {
   pinned: boolean;
   /** When this tab was last the active one — the eviction order. */
   lastActiveAt: number;
+  /** The path of the card this one lies on (`workspace/child-cards.ts`); absent for a tab of its own. */
+  over?: string;
 }
 
 export interface SidecarState {

@@ -7,7 +7,7 @@
 import type { OpenPlacement } from "@shared/open-card-request";
 import type { ViewTarget } from "../../../../lib/view-url";
 import { normalizeBrowseTarget } from "../../../../lib/browse-card-state";
-import { workspaceOpenShouldReplace } from "../history";
+import { sameWorkspaceView } from "../history";
 import { projectWorkspace } from "../state-model.js";
 import type { Viewport, WorkspaceAction, WorkspaceState, WorkspaceTransition } from "../state-types.js";
 
@@ -28,7 +28,7 @@ export function useAgentOpens(input: {
       const target = normalizeBrowseTarget(incoming);
       const before = store.get();
       store.dispatch({ type: "openCard", target, label: target.path, at: Date.now(), viewport });
-      projectHistory(workspaceOpenShouldReplace({ before, after: store.get(), viewport }));
+      projectHistory(sameWorkspaceView({ before, after: store.get(), viewport }));
       const after = store.get();
       if (viewport === "desktop" && after.layout.kind === "focus") return "full-screen";
       return projectWorkspace(after, viewport).transcript === null ? "foreground" : "beside-chat";

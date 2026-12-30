@@ -43,6 +43,7 @@ function storedTab(tab: SidecarTab): object {
     label: tab.label,
     pinned: tab.pinned,
     lastActiveAt: tab.lastActiveAt,
+    ...(tab.over === undefined ? {} : { over: tab.over }),
   };
 }
 
@@ -55,11 +56,12 @@ export function serializeWorkspaceState(state: WorkspaceState): string {
 
 function parseTab(value: unknown): SidecarTab | null {
   if (!isRecord(value)) return null;
-  const { url, label, pinned, lastActiveAt } = value;
+  const { url, label, pinned, lastActiveAt, over } = value;
   if (typeof url !== "string" || typeof label !== "string" || label === "" || typeof pinned !== "boolean") return null;
   if (typeof lastActiveAt !== "number" || !Number.isFinite(lastActiveAt)) return null;
   const target = parseViewUrl(url);
-  return target.path === "" ? null : { target, label, pinned, lastActiveAt };
+  if (target.path === "") return null;
+  return { target, label, pinned, lastActiveAt, ...(typeof over === "string" ? { over } : {}) };
 }
 
 function parsePane(value: unknown): Pane | null {

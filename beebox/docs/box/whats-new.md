@@ -5,6 +5,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-12-30 **Changed**: A link inside a card opens on top of it. Close it to return to your place. Cmd-click, or "Open in its own tab", keeps it as a tab.
 - 2026-12-29 **New**: Ask for a button on a card that does something in your box, such as marking an article as read. If it cannot, the card says why.
 - 2026-12-29 **New**: Ask to try a second display for a card. The box sends a link to it, and the card keeps its usual display everywhere else.
 - 2026-12-29 **New**: Ask the box to make a place open on one card, such as its to-do list, with the whole screen. The message box stays at the bottom.

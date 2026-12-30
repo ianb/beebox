@@ -1,6 +1,6 @@
 ---
 title: "Child cards: a link inside a card opens on top of it"
-status: draft
+status: active
 workstream: app-cards
 issues:
   - ../../../issues/features/2026-12-29-app-cards-with-a-chat-attached.md
@@ -78,8 +78,9 @@ Estimate: source and tests 650, docs 60, generated 0.
   shadowboxing". And: "There would have to be something akin to cmd-click to
   open it in a tab, but also maybe a card can be promoted to a tab."
 - Minimal invented concepts: one optional field on a tab; no new layout kind.
-- Depth is not limited in the trial. Hub and leaf cards, and what the agent's
-  opens do, are left for the navigation study.
+- One level deep, which the boxholder raised ("Maybe this is one level deep") and
+  the plan review asked for: a link inside a child opens a tab. Hub and leaf
+  cards, and what the agent's opens do, are left for the navigation study.
 
 ## What already exists
 
@@ -102,64 +103,62 @@ on hidden cards.
 - **Child**: a tab with `over`, the path of the tab it lies on. It is in the same
   pane as that tab, is not in the strip, and cannot be pinned.
 - **Root**: a tab without `over`. The strip lists roots.
-- **Chain**: a root and the children stacked on it. A tab has at most one child.
-  The pane's `activePath` is always the top of its chain.
+- A root has at most one child, and a child has none. While a root has a child,
+  the pane's `activePath` is the child.
 
 ## Tracks / scope
 
 ### 1. State
 
-`SidecarTab.over?: string`. New `workspace/child-cards.ts` holds the chain
-helpers: `rootOf`, `topOf`, `chainAbove`. In the reducer:
+`SidecarTab.over?: string`. `workspace/child-cards.ts` holds the helpers. In the
+reducer:
 
-- `openCard` gains `over?: string`, the card that held the link.
-  - The target is below it in its chain: close what lies above the target.
-  - The target is a root elsewhere: select it, as today.
-  - Otherwise: remove any child already on `over`, then put the target there. If
-    it was a child elsewhere, it leaves that place and what lay on it closes.
-  - `full` or an explicit `destinationPane`: open as today, with no child.
-- `openCard` gains `background?: true`: add a root tab, change nothing in view.
-- `promoteTab { path }`: drop `over`; it becomes the last root of its pane, on
-  view. What lies on it stays on it.
-- `closeTab` on a child shows the tab below; on a root it closes the chain.
-- `selectTab` on a root shows the top of its chain. `stepTab` steps by root.
-- `moveActive` moves the chain. Eviction counts roots and removes whole chains.
-- `retargetCard` renames `over` references.
-- `normalizeWorkspaceState` drops an `over` that names a missing tab, a tab in the
-  other pane, a cycle, or a parent that already has a child: that tab is a root.
+- `openCard` gains `from?: string`, the card that held the link.
+  - A target already open is shown where it is. Asked for from its own child, it
+    closes that child. Asked for from anywhere else, its child becomes a tab.
+  - A new target opens over `from` when `from` is a root. From a child, with
+    `full`, or with a `destinationPane`, it opens as a tab.
+- `openCard` gains `background?: true`: add a tab, change nothing in view.
+- `promoteTab { path }`: drop `over`; it becomes the last tab of its pane.
+- `closeTab` on a child shows its root; on a root it closes the child too.
+- `selectTab` on a root shows its child. The arrows and the strip use roots.
+- Moving, renaming and evicting a root carry its child. Eviction counts roots.
+- `setViewport` to desktop keeps a child that was in front on the phone in front.
+- `normalizeWorkspaceState` makes a child a tab when its root is missing, is in
+  the other pane, is a child itself, or already has a child.
 
 Storage writes `over` only when set. A layout saved before this has none and
 reads the same. An older client drops the field and shows tabs.
 
 ### 2. Opening and closing
 
-- `WorkspaceCard`'s `onNavigate` passes `over: tab.target.path`.
-- Cmd-click or Ctrl-click on a link to a card inside a workspace card opens a
-  background tab in the app. Today it opens a browser tab; middle-click and
-  Shift-click still do. One handler on the panel.
-- Closing with ×, Escape or the shade goes Back when the current history entry
-  is the one that opened this child (`openedChild: path` on the entry).
-  Otherwise it replaces the entry, as closing a tab does today.
-- Escape is ignored in a text field and when the card already handled it.
+- `WorkspaceCard`'s `onNavigate` passes `from`. System cards (Browse, the
+  dashboard) keep today's behavior, as the source and as the target.
+- Cmd-click or Ctrl-click on a card link inside a workspace card opens a tab
+  behind (`lib/card-link-click.ts`). The link widgets carry it, because only they
+  know the full target. Middle-click and Shift-click stay the browser's.
+- Closing with ×, Escape or the shade goes Back when the history entry records
+  that the entry before it holds the arrangement the child opened over
+  (`WorkspaceProvider/child-actions.ts`). Otherwise the child closes in place.
+- A child writes no history entries of its own, so one Back leaves it.
+- Closing a child never sends a question's "Not now".
+- Escape yields to an open menu or dialog, a text field, and the card itself.
+- Focus returns to the link that opened the child.
 
 ### 3. Looks
 
-The root stays drawn, inert, with its strip live. A flat tint covers its content.
-The top child fills the area under the strip with an inset, 24 px on wide
-screens, and on a phone only a strip at the top. A bar on the child holds "Back
-to <name>" and "Open in its own tab". Cards between them stay hidden. No blur,
-shadow or animation: a household screen on a Raspberry Pi shows these pages.
+The root stays drawn and inert. The card in front draws the strip. Both desks
+share the canvas's tab row and card row through `subgrid`, so they line up. A
+flat tint covers the root, and the child starts low enough that the root's title
+shows. A bar on the child holds "Back to <name>" and "Open in its own tab". No
+blur, shadow or animation: a household screen on a Raspberry Pi shows these.
 
 ### 4. Text
 
 `src/core/views/doc/files.ts`: `CardLink` opens over the view. A what's-new line.
 
-- **Depends on:**
-  - Every in-card link reaches `onNavigate`: `CardLink` → `makeOpenCard` →
-    `onNavigate`; Markdown links → `onNavigate`. UNVERIFIED for lists that use
-    `useOpenBeside` (they open in the other pane on purpose and stay so).
-  - A card keeps its scroll position under `display: none`: UNVERIFIED; matters
-    only for a chain of three.
+- **Not covered:** lists that open in the other pane on purpose
+  (`useOpenBeside`), and a view's `navigate` prop, which goes to a route.
 - **First chunk:** track 1 with its tests.
 
 ## Could this be simpler?
@@ -173,11 +172,11 @@ knowing which card is in front, which all read the registry.
 
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
-| Saved `over` names a card that is gone | planned | becomes a tab | clear |
-| The card below is moved or renamed while a child is open | planned | reference renamed | clear |
-| Two cards link to each other | planned | returns to the one below | clear |
-| The 13th tab evicts a card with a child in view | planned | the chain in view is protected | clear |
-| × after the child pushed its own history | planned | replaces; one Back press may show no change | accepted: harmless |
+| Saved `over` names a card that is gone | yes | becomes a tab | clear |
+| The card below is moved or renamed while a child is open | yes | reference renamed | clear |
+| Two cards link to each other | yes | returns to the one below | clear |
+| The 13th tab evicts a card with a child in view | yes | the chain in view is protected | clear |
+| The history entry was rewritten while the child was open | yes | closes in place; one Back press may show no change | accepted: harmless |
 
 ## Agent-flow / user-flow edge cases
 
@@ -189,10 +188,12 @@ knowing which card is in front, which all read the registry.
 - Phone: same state, one pane. ADDRESSED.
 - Stored state that never clears: `over` goes with its tab, on promote, and on
   normalize. ADDRESSED.
+- A half-typed answer in a child is lost only when the person closes the child or
+  its root, as with a tab. ADDRESSED.
 
 ## NOT in scope
 
-- Hub and leaf rules, or a depth limit: use will show whether they are needed.
+- Hub and leaf rules, or a second level: use will show whether they are needed.
 - What agent opens do over a child.
 - Links in the chat, and the Browse, landmarks and full-page surfaces.
 - Changes to the box's recipe book. It works as it is.

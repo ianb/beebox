@@ -2,14 +2,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useQuestionCloseLabel } from "../../../questions/question-tab";
 import { useParams } from "@tanstack/react-router";
 import { VisuallyHidden } from "../../../ui/VisuallyHidden";
-import { MaterialContext } from "../../../ui/material";
 import { FileView } from "../../../FileView/view";
 import { SidecarTabStrip } from "../SidecarTabStrip/view";
 import { tabNames } from "../SidecarTabStrip/tab-identity";
 import { useCompanionMaterial } from "../../../../hooks/useCompanionMaterial";
 import { useCardIdentities } from "../../../../hooks/useCardIdentities";
 import { cardTypeFromName } from "@shared/card-name";
-import { CardVisibilityProvider } from "../../everywhere/card-context/context";
 import { useWorkspace } from "../WorkspaceProvider/provider";
 import { PaneScope } from "./PaneScope";
 import { WorkspaceControls, RestoreCardsControl } from "./WorkspaceControls";
@@ -20,7 +18,9 @@ import { isMarkdownPath } from "../../../file-view-data";
 import type { SidecarTab } from "../../sidecar-tabs";
 import type { PaneId } from "../state-types.js";
 import type { AddSelectionInput } from "../../../../lib/selection/position";
-import { withoutFragment } from "../../../../lib/view-url";
+import { withoutFragment, type NavigateHint, type ViewTarget } from "../../../../lib/view-url";
+import { SYSTEM_CARD_PATHS } from "@shared/system-card-paths";
+import { CardFrame, useChildEscape, useFocusReturn, type ChildCard } from "./ChildCardFrame";
 import { displayName } from "../../../../lib/display-name";
 import type { SessionContentBlock } from "../../../../api";
 import { useTurnEditedPaths } from "./turn-edits";
@@ -34,62 +34,88 @@ interface CardCallbacks {
   onAddSelection?: (selection: AddSelectionInput) => void;
 }
 
-/** Its tab names the panel; focused, there is no tab row, so the card's title does. */
-function panelName({ path, visible, focused, identities }: { path: string; visible: boolean; focused: boolean; identities: Map<string, { title?: string }> }) {
-  if (focused) return { "aria-label": identities.get(path)?.title ?? displayName(path) };
+/** Its tab names the panel; focused, or on top of another card, it has no tab, so the card's title does. */
+function panelName({ path, visible, untabbed, identities }: { path: string; visible: boolean; untabbed: boolean; identities: Map<string, { title?: string }> }) {
+  if (untabbed) return { "aria-label": identities.get(path)?.title ?? displayName(path) };
   return { "aria-labelledby": visible ? workspaceTabId(path) : undefined };
 }
 
-function WorkspaceCard({ tab, pane, visible, editing, onAddSelection }: CardCallbacks & { tab: SidecarTab; pane: PaneId; visible: boolean; editing: boolean }) {
-  // The card element sits above its own PaneScope, so it logs with its path directly.
-  const logActivity = useActivityLogger();
-  const logScrollHeading = useHeadingScrollLog(tab.target.path);
+/** Links in a system card (Browse, the dashboard) open as they always have, and a link to one never opens on top. */
+const SYSTEM_PATHS: ReadonlySet<string> = new Set(Object.values(SYSTEM_CARD_PATHS));
+
+/** The row above a card: its pane's tabs, drawn by the card in front for itself or for the card below it. */
+function CardTabRow({ tab, tabs, pane, identities, focused, workspacePdf }: { tab: SidecarTab; tabs: SidecarTab[]; pane: PaneId;
+  identities: ReturnType<typeof useCardIdentities>; focused: boolean; workspacePdf: boolean }) {
   const workspace = useWorkspace();
-  const material = useCompanionMaterial(tab.target.path);
   const { boxSlug } = useParams({ strict: false });
-  const tabs = workspace ? workspace.tabsForPane(pane) : [];
-  const identities = useCardIdentities(tabs.map((item) => item.target.path));
   const names = tabNames(tabs.map(({ target: { path } }) => ({ path, title: identities.get(path)?.title ?? displayName(path) })));
   const closeLabel = useQuestionCloseLabel(tabs.map((item) => item.target.path));
   if (!workspace) return null;
   const { onSelectTab: handleSelectTab, onCloseTab: handleCloseTab, onTogglePin: handleTogglePin } = workspace;
+  const controls = <WorkspaceControls pane={pane} tabNames={names} pdfPath={workspacePdf ? tab.target.path : undefined} />;
+  // Focused, the card has the window: no tab row, only arrows to the pane's other tabs and a way back out.
+  if (focused) return <div className="bbx-companion-focus-controls">{controls}</div>;
+  return <div className="bbx-companion-tabs flex shrink-0 items-stretch min-w-0">
+    <SidecarTabStrip id={workspace.mobile ? "bbx-panel-tabs-mobile" : pane === "left" ? "bbx-panel-tabs" : "bbx-panel-tabs-right"} tabs={tabs} activePath={tab.over ?? tab.target.path} shownPath={tab.target.path} identities={identities} boxSlug={boxSlug}
+      onSelectTab={handleSelectTab} onCloseTab={handleCloseTab} onTogglePin={handleTogglePin} closeLabel={closeLabel} />
+    {controls}
+  </div>;
+}
+
+function WorkspaceCard({ tab, pane, visible, covered, editing, onAddSelection }: CardCallbacks & { tab: SidecarTab; pane: PaneId;
+  /** The card in front in its pane. */
+  visible: boolean;
+  /** The card below the child in front: drawn, and out of reach. */
+  covered: boolean; editing: boolean }) {
+  // The card element sits above its own PaneScope, so it logs with its path directly.
+  const logActivity = useActivityLogger();
+  const logScrollHeading = useHeadingScrollLog(tab.target.path);
+  const workspace = useWorkspace();
+  const desk = useCompanionMaterial(tab.target.path);
+  const tabs = workspace ? workspace.tabsForPane(pane) : [];
+  const identities = useCardIdentities([...tabs.map((item) => item.target.path), ...(tab.over === undefined ? [] : [tab.target.path])]);
+  const titleOf = (path: string) => identities.get(path)?.title ?? displayName(path);
+  const child: ChildCard | null = tab.over === undefined ? null : { pane, belowName: titleOf(tab.over),
+    onClose: () => workspace?.closeChild(tab.target.path),
+    onPromote: () => workspace?.dispatch({ type: "promoteTab", path: tab.target.path, at: Date.now() }) };
+  useChildEscape({ desk, active: visible, child });
+  const rememberOpener = useFocusReturn({ desk, covered, visible });
+  if (!workspace) return null;
   const workspacePdf = isWorkspacePdf(tab.target.path, tab.target.viewer);
   const themedSurface = cardTypeFromName(tab.target.path) !== undefined || isMarkdownPath(tab.target.path);
   const focused = !workspace.mobile && workspace.state.layout.kind === "focus";
+  const handleNavigate = (target: ViewTarget, hint?: NavigateHint) => {
+    logActivity({ card: tab.target.path, kind: "navigated", detail: target.path });
+    rememberOpener();
+    const over = !SYSTEM_PATHS.has(tab.target.path) && !SYSTEM_PATHS.has(target.path);
+    workspace.open(target, { ...hint, originatingPane: pane, ...(over ? { from: tab.target.path } : {}) });
+  };
   const fileView = <FileView path={tab.target.path} mode="companion" workspacePdf={workspacePdf} rendererName={tab.target.viewer} params={tab.target.params} viewState={tab.target.viewState} fragment={tab.target.fragment}
-    canPushViewState={visible}
+    canPushViewState={visible ? child === null : false}
     onViewStateChange={(viewState, method) => workspace.updateTarget({ ...tab.target, viewState }, method)}
     onSelectRenderer={(viewer) => workspace.updateTarget({ ...withoutFragment(tab.target), viewer, viewState: null })}
     onMoved={(path) => workspace.retargetCard(tab.target.path, path)}
-    onNavigate={(target, hint) => { logActivity({ card: tab.target.path, kind: "navigated", detail: target.path }); workspace.open(target, { ...hint, originatingPane: pane }); }}
+    onNavigate={handleNavigate}
     onAddSelection={onAddSelection} />;
+  const drawn = visible || covered;
   // Named by side, so the two panes' "Focus card" and "Properties" are told apart.
-  return <div ref={material} hidden={!visible} {...(!visible ? { inert: "" } : {})} data-workspace-card={tab.target.path} data-active-card={themedSurface || undefined} data-card-focused={focused || undefined}
-    role="group" aria-label={pane === "left" ? "Left pane" : "Right pane"}
-    style={{ gridColumn: workspace.mobile || workspace.state.layout.kind === "focus" ? "1 / -1" : pane === "left" ? "1" : "2", gridRow: 2 }}
-    className={visible ? "bbx-companion-desk relative flex flex-col min-w-0 min-h-0" : "hidden"}>
-    {/* Focused, the card has the window: no tab row, only arrows to the pane's other tabs and a way back out. */}
-    {visible && focused ? <div className="bbx-companion-focus-controls">
-      <WorkspaceControls pane={pane} tabNames={names} pdfPath={workspacePdf ? tab.target.path : undefined} />
-    </div> : null}
-    {visible && !focused ? <div className="bbx-companion-tabs flex shrink-0 items-stretch min-w-0">
-      <SidecarTabStrip id={workspace.mobile ? "bbx-panel-tabs-mobile" : pane === "left" ? "bbx-panel-tabs" : "bbx-panel-tabs-right"} tabs={tabs} activePath={tab.target.path} identities={identities} boxSlug={boxSlug}
-        onSelectTab={handleSelectTab} onCloseTab={handleCloseTab} onTogglePin={handleTogglePin} closeLabel={closeLabel} />
-      <WorkspaceControls pane={pane} tabNames={names} pdfPath={workspacePdf ? tab.target.path : undefined} />
-    </div> : null}
-    <div role="tabpanel" id={workspacePanelId(tab.target.path)} {...panelName({ path: tab.target.path, visible, focused, identities })} tabIndex={0} aria-hidden={!visible} aria-busy={editing || undefined} data-bbx-scan="exclude"
-      data-card-content={themedSurface ? "card" : "neutral"}
-      className="bbx-interface-card-desk flex-1 min-h-0 overflow-auto"
-      onFocus={() => workspace.activate(tab.target.path)}
-      onScroll={(event) => {
-        if (!visible) return;
-        logScrollHeading(event.currentTarget);
-      }}>
-      {/* A neutral desk is a material the system theme may ink; a card sets its own. */}
-      <MaterialContext.Provider value={!themedSurface}><CardVisibilityProvider visible={visible}><PaneScope pane={pane} card={tab.target.path}>
-        {fileView}
-      </PaneScope></CardVisibilityProvider></MaterialContext.Provider>
-    </div>
+  return <div ref={desk} hidden={!drawn} {...(!visible ? { inert: "" } : {})} aria-hidden={covered || undefined} data-workspace-card={tab.target.path} data-active-card={themedSurface || undefined} data-card-focused={focused || undefined}
+    data-child-card={child === null ? undefined : true} role="group" aria-label={pane === "left" ? "Left pane" : "Right pane"}
+    style={{ gridColumn: workspace.mobile || workspace.state.layout.kind === "focus" ? "1 / -1" : pane === "left" ? "1" : "2", gridRow: "2 / span 2" }}
+    className={drawn ? "bbx-companion-desk bbx-workspace-desk relative min-w-0 min-h-0" : "hidden"}>
+    {visible ? <CardTabRow tab={tab} tabs={tabs} pane={pane} identities={identities} focused={focused} workspacePdf={workspacePdf} /> : null}
+    <CardFrame child={child} visible={visible}>
+        <div role="tabpanel" id={workspacePanelId(tab.target.path)} {...panelName({ path: tab.target.path, visible, untabbed: focused || child !== null, identities })} tabIndex={0} aria-hidden={!drawn} aria-busy={editing || undefined} data-bbx-scan="exclude"
+          data-card-content={themedSurface ? "card" : "neutral"}
+          className="bbx-interface-card-desk flex-1 min-h-0 overflow-auto"
+          onFocus={() => workspace.activate(tab.target.path)}
+          onScroll={(event) => {
+            if (!visible) return;
+            logScrollHeading(event.currentTarget);
+          }}>
+          <PaneScope pane={pane} card={tab.target.path} visible={visible} material={!themedSurface}>{fileView}</PaneScope>
+        </div>
+    </CardFrame>
     {/* Always mounted so a screen reader hears the text appear. Out of flow:
         the tab strip measures its row, and a child there would resize it. */}
     {visible ? <WorkspaceUpdating editing={editing} /> : null}
@@ -135,17 +161,19 @@ export function WorkspaceCanvas({ children, strip, turnActive, turnTools, onAddS
   const { projection, mobile } = workspace;
   const transcript = projection.transcript;
   const split = !mobile && workspace.state.layout.kind === "split" && transcript !== "full";
-  return <><VisuallyHidden as="h1">Workspace</VisuallyHidden>{strip}<div className="grid flex-1 min-h-0 min-w-0" style={{ gridTemplateColumns: split ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr)", gridTemplateRows: "auto minmax(0, 1fr)" }}>
-    {/* Row 1 holds only the intention strip, above the cards (or above the chat when no card is open). */}
+  return <><VisuallyHidden as="h1">Workspace</VisuallyHidden>{strip}<div className="grid flex-1 min-h-0 min-w-0" style={{ gridTemplateColumns: split ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr)", gridTemplateRows: "auto auto minmax(0, 1fr)" }}>
+    {/* Row 1 holds only the intention strip, above the cards (or above the chat when no card is open).
+        Row 2 is the tab rows', shared so a child and the card below it line up. */}
     <IntentionStrip split={split} />
     {Object.values(workspace.state.tabs).map((tab) => {
       const path = tab.target.path;
-      if (!visited.has(path) && !visiblePaths.includes(path)) return null;
+      const covered = workspace.displayReady === true && visiblePaths.some((shown) => workspace.state.tabs[shown]?.over === path);
+      if (!visited.has(path) && !visiblePaths.includes(path) && !covered) return null;
       const pane = workspace.state.panes.left.paths.includes(path) ? "left" : "right";
-      return <WorkspaceCard key={path} tab={tab} pane={pane} visible={workspace.displayReady === true && visiblePaths.includes(path)} editing={edited.has(path)} onAddSelection={onAddSelection} />;
+      return <WorkspaceCard key={path} tab={tab} pane={pane} visible={workspace.displayReady === true && visiblePaths.includes(path)} covered={covered} editing={edited.has(path)} onAddSelection={onAddSelection} />;
     })}
     <div hidden={!workspace.transcriptVisible} {...(!workspace.transcriptVisible ? { inert: "" } : {})} className={workspace.transcriptVisible ? "bbx-conversation-desk flex flex-col min-h-0 min-w-0 relative" : "hidden"}
-      style={{ gridRow: split && (transcript === "left" || transcript === "right") ? "1 / -1" : 2, gridColumn: transcript === "right" ? "2" : transcript === "left" ? "1" : "1 / -1" }}>
+      style={{ gridRow: split && (transcript === "left" || transcript === "right") ? "1 / -1" : "2 / span 2", gridColumn: transcript === "right" ? "2" : transcript === "left" ? "1" : "1 / -1" }}>
       <TranscriptFloatingControls restore={projection.restorePane ? <RestoreCardsControl /> : null}>{children}</TranscriptFloatingControls>
     </div>
   </div></>;

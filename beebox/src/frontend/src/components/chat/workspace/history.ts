@@ -14,6 +14,8 @@ export interface WorkspaceHistoryEntry {
   revision: number;
   returnRevision?: number;
   returnIndex?: number;
+  /** The entry before this one, when closing the child this entry opened may go back to it (`WorkspaceProvider/child-actions.ts`). */
+  childReturnIndex?: number;
   viewport?: "desktop" | "mobile";
 }
 
@@ -152,8 +154,8 @@ function visibleWorkspaceFingerprint(state: WorkspaceState, viewport: Viewport):
   });
 }
 
-/** Reopening an unchanged foreground presentation replaces its history entry. */
-export function workspaceOpenShouldReplace(input: {
+/** Whether two arrangements show the same thing. An open that changes nothing in view replaces its history entry. */
+export function sameWorkspaceView(input: {
   before: WorkspaceState;
   after: WorkspaceState;
   viewport: Viewport;
