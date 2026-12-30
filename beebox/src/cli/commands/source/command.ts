@@ -39,7 +39,7 @@ export const sourceCommand = new Command("source").description("Run and read web
 
 sourceCommand
   .command("run <name>")
-  .description("Run a source once: read the site and update its store")
+  .description("Run a source once: read the site and update its store. Exits 75 when the read worked and nothing changed")
   .option("--dry-run", "Store nothing; print the changes this run would make")
   .option("--recipe <recipe>", "With --dry-run: run this recipe in place of the card's")
   .option("--rebaseline", "Archive the store first: this run stores what is there as a new baseline and announces nothing")
