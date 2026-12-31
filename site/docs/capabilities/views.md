@@ -63,6 +63,31 @@ states for the check to render. The agent can also open
 the card in the box's own browser and look at it
 ([web-interface.md](web-interface.md)).
 
+**Buttons, a second display, and when a view breaks**
+
+A button in a view can do something in the box, such as marking an article as
+read. It runs one of the box's own small scripts, one that names that view as
+allowed to run it, and only from a press on a signed-in page of the app: it is not
+an address other programs can call. If it cannot do the job, the card can say
+why. The box keeps a line for each run, and saves nothing to history unless the
+script does so itself. On a phone connected over plain HTTP the button is
+refused; it needs HTTPS.
+
+You can ask to try a second display for a card. The agent sends a link to it,
+and the card keeps its usual display everywhere else until you adopt the new
+one.
+
+If a view the agent wrote breaks, the card says what is wrong and still offers the
+plain display. The agent can look up errors your views hit in your browsers and
+phone, so telling it that something broke is enough to start.
+
+Text from outside (a web page, an email, a message) that a view shows is
+display-only unless the view's code declares it the box's own: it cannot act as a
+button or open a card, and its pictures appear as links. This is a guard against
+outside text posing as part of your box, and it depends on the agent declaring
+that correctly; it does not restrain the view's code itself. These are new (late
+December 2026).
+
 **Limits**
 
 A view or figure cannot load a script or stylesheet from another website, or

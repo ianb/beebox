@@ -13,6 +13,13 @@ background process that keeps them running.
 
 - Runs a task on your own cadence: a repeating time pattern, a one-time "at"
   time, or a recurrence rule, without you needing to remember to trigger it.
+- Can name the time zone its clock times are written in, so a 6:30 job stays at
+  6:30 there across clock changes (new, 29 December 2026). A schedule that names
+  none is read by the machine's clock, not the box's time zone setting.
+- Waits while a chat is replying or has work running in the background, and runs
+  between replies. A schedule whose author marks it safe can run during a reply;
+  if that mark is wrong, it can overwrite an edit the chat has not yet saved to
+  history.
 - Recovers from your computer sleeping through a scheduled window by firing
   the missed run on the next check rather than skipping it silently.
 - Tells you (in chat, or another proactive channel) when a scheduled task
@@ -51,7 +58,9 @@ out of quota, a due script skips cleanly and is marked "waiting," not
 A recurrence rule with no start date begins at midnight UTC of the day it last
 ran (today, for a new one), so times of day are in UTC unless the rule sets its
 own start; a rule that counts occurrences or needs an exact interval phase must
-set one. The run history is kept on the machine, not in the box, and holds the last
+set one, and so must any recurrence rule that names a time zone. A repeating time
+pattern set between 1 and 3 in the morning can be skipped or repeated on the night
+the clocks change. The run history is kept on the machine, not in the box, and holds the last
 twenty runs of each schedule. A hung scheduled script is eventually stopped along with everything it
 started, rather than left running forever, but the documentation does not
 describe a way to run schedules without a machine that is on and reachable

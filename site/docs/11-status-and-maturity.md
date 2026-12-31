@@ -16,7 +16,11 @@ so.
 
 **License.** GPLv3 covers Bee Box, the Chrome extension, and the browse
 wrapper. Two parts of the same source code are MIT-licensed for standalone
-reuse: the `t.check` test plugin and the shared lint preset. The engine is
+reuse: the `t.check` test plugin and the shared lint preset. The model files
+behind the optional wake word (starting dictation by saying a phrase) are
+third-party and not covered by GPLv3: two are for non-commercial use only, and
+the terms of the other three are unclear. The maintainer accepted them for now
+and has filed them for another look. The engine is
 internally tracked as version 0.1.0 in source; published container images carry
 a stamped version (tagged releases, plus a daily image built from `main`).
 

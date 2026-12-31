@@ -69,6 +69,16 @@ phone, not a bolt-on to typing.
   OpenAI's models in five-minute pieces; the same person can be named
   differently from one piece to the next. A recording with only one speaker comes back as
   plain text, without a "Speaker 1" label on every line.
+- In a web browser, you can start dictating by saying a phrase ("ok computer",
+  "hey friday", or "hey potato") instead of pressing the microphone. It is off
+  until you pick a phrase in the voice settings, separately on each device. The
+  phrase is detected on the device, and no audio leaves it before then. It works
+  only while a chat page is open, not while the box is speaking, and not in the
+  iPhone app. It sometimes misses the phrase, especially across a room, and
+  sometimes hears it in other talk; with no words for ten seconds after it, the
+  microphone closes and nothing is sent. This is new (26 December 2026). The
+  model files behind it are third-party and not covered by the project's license
+  ([status and maturity](../11-status-and-maturity.md)).
 - Your exact spoken words are kept as a quote when the agent turns them into
   a card or note, not smoothed into the agent's own phrasing. See
   [provenance.md](provenance.md).

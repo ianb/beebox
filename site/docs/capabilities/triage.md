@@ -35,7 +35,9 @@ holding spot), and handle (run the category's procedure to reach the item's
 final resting place). Each stage is a real step recorded in the box, so a
 partially triaged item is visible, not stuck invisibly partway through.
 Triage runs automatically during regular check-ins and other automated
-passes, not only when you ask. The coding agent does the sorting by default.
+passes, not only when you ask. Mail from Gmail is the exception: it goes to the
+agent's own filing job, with an optional shortcut for routine mail
+([gmail.md](gmail.md)). The coding agent does the sorting by default.
 A box can instead opt in to a small judging model (reached through OpenRouter)
 that is given the prepared text of the item and your filing rules, may do a
 bounded amount of research on unclear items, and leaves a record in the box of

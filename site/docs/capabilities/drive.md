@@ -47,6 +47,14 @@ tab's content, so images, footnotes, and where comments were attached in it can
 be lost, and a tab edit that holds a horizontal rule, a code block, an image, or
 a checked checkbox is refused.
 
+To stay within Google's request limit, a Sheet is read again only when Drive
+reports a change to it, its comments, or its card, and otherwise every six to
+twelve hours. Values that change without an edit, such as today's date or an
+imported range, can be that stale. When Google still limits requests, the Sheets
+left over wait for the next sync, and one that has waited more than six hours is
+reported as an error. A spreadsheet of about a hundred tabs or more cannot be
+synced.
+
 If the Google Docs service is not switched on for your Google project, edits in
 Drive can still come into the box for a Doc without tabs, but edits made in the
 box are not pushed (the box cannot tell whether pushing would delete tabs), and

@@ -15,7 +15,8 @@ box. Capture is how content from your phone or browser gets into the box.
   carries the address of the page that shows it, so on a page opened at
   `localhost` the code is withheld, with a note saying why and to open the
   box at an address the phone can reach; the copy-link button stays, for the
-  Mac app on the same computer.
+  Mac app on the same computer. A pairing link opened from outside the app asks
+  "Add this box?" before anything is sent.
 - Lets you record voice, take photos, or upload files from the native app,
   landing in the box's web chat as a normal message.
 - Keeps an interrupted or backgrounded capture uploading instead of losing
@@ -36,7 +37,8 @@ box. Capture is how content from your phone or browser gets into the box.
   the place that fits, or leaves it in the box's captures folder when none does.
   It only files; it does not act on what the item says, and it never deletes.
   If words arrive within the wait, they are taken as the request and the item is
-  not filed on its own.
+  not filed on its own. A web page you share is saved as a link; when you ask
+  about it, the box fetches the page and keeps its text there.
 - Receives the box's notifications as iPhone push: a tap opens the chat, card,
   question, or place the notification is about, on the box that sent it. See
   [notifications.md](notifications.md).

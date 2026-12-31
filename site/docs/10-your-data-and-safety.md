@@ -42,7 +42,9 @@ upstream host can change per request and the box cannot pin it). Voice goes to a
 transcription vendor you configure. If the box has an OpenRouter key, a
 recording for GPT Transcribe, Whisper, or a Microsoft model passes through
 OpenRouter too, and so do questions about a recording and the card text and
-queries used for search by meaning. OpenAI's speaker-labeling model is called directly. In desktop Chrome the live text shown while
+queries used for search by meaning. OpenAI's speaker-labeling model is called directly.
+A spoken reply sends its text to the voice service: OpenAI, or Google's Gemini
+through OpenRouter, with a request that nothing be retained. In desktop Chrome the live text shown while
 you dictate can be made on your computer instead, and is by default when Chrome
 has its speech download; the recording still goes to the box for the final
 transcript. Quick chat, the thought box on the box
@@ -59,7 +61,9 @@ your agent's vendor like any other work the agent does. Until it uploads, such a
 and the routing model sees the page's title, address and site and your note, not
 the page's text. If you opt in to the judging model for filing documents, the prepared text of
 each item and your filing rules go the same way, and a record of each decision
-stays in the box. A watch that
+stays in the box. If the owner sets routine mail filing to use that judge
+([gmail](capabilities/gmail.md)), each waiting mail and your filing rules go the
+same way. A watch that
 notifies you when something changes in the box sends the text of the changed
 cards to the same routing model, with a request that the provider not retain
 it; it needs the same OpenRouter key. A [website watch](capabilities/website-watching.md)
@@ -88,7 +92,10 @@ and Max sign-ins, redacted error reports to an error-tracking vendor; both are
 on by default and the owner can turn them off per box in Admin. Runs on other
 vendors' models never send them. Codex has its own analytics to OpenAI, off
 unless the owner turns them on, because they include hashes of the lines each
-change adds.
+change adds. Two other Codex features are held back for a box: the services
+connected to the host's ChatGPT account (mail, files, code hosts) are not offered
+to it as tools unless that box turns them on, and Codex's memory feature neither
+reads into nor learns from a box's sessions.
 
 **Views and figures run with your session.** The agent writes views and
 figures (see [views.md](capabilities/views.md)), and they run in the app's own
@@ -103,7 +110,13 @@ iframes yet, and lists it as a high priority to revisit. Since 23 December 2026
 the browser also enforces a content policy on the app's pages: it refuses
 scripts from other websites and limits which addresses a page can connect to.
 It still lets a page load an image from any secure address, so it is not a
-barrier that keeps a hostile view from sending data out.
+barrier that keeps a hostile view from sending data out. Two later guards are
+narrower than isolation. A view shows text from outside as display-only unless
+its code declares it the box's own, so a stranger's message cannot draw a working
+button. And a view's button can run one of the box's scripts only if that script
+names the view, the request comes from a signed-in page of the app, and the
+button was just pressed. Neither stops a hostile view from doing what your
+session already allows.
 
 **Calls.** A voice or video call in a shared chat sends audio and video
 directly between the members' browsers, through a relay when no direct path

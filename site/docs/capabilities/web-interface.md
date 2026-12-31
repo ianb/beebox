@@ -47,13 +47,17 @@ desktop and phone.
   shows a place page: a few lines the agent keeps current on where things stand
   there (which can embed cards), suggested first moves for a chat, the place's
   important cards in tiers, and an "Also here" list of its other recent cards.
+  A place can name a **home card**, the board, dashboard, or list you go there
+  to use. On a computer, going to the place opens it beside the chat, or full
+  screen if you ask for that, unless that chat already has cards arranged.
   A place can also carry one **intention**: a single line saying what the next
   piece of work there is, with the card the work happens in. When it is set,
   going to the place opens that card beside the chat, and the line shows on the
   place page and as a strip above the cards while a chat in the place is open.
   The agent writes it when you leave work unfinished there, and a daily
   procedure reviews each place that changed and rewrites or clears it. The ×
-  hides the line on that device until its text changes.
+  hides the line on that device until its text changes. In a place with a home
+  card, arriving opens the home card instead of the intention's card.
 - **History** — every change, drawn from git, with diffs and the files touched.
 - **Storage** — how much space the box is using and where.
 - **Settings**: pairing a phone, connectors, notifications for this browser and this phone, and other account controls.
@@ -81,7 +85,15 @@ those sources on one line under its title; tapping one opens it, and "All"
 shows each with its note. A focused card (Focus card) gets the whole window:
 the top bar and tabs step aside, the message box stays, and a button at the
 right returns to the split, with arrows beside it to move between open cards.
-A callout from the agent lies over the card there until you dismiss it.
+A callout from the agent lies over the card there until you dismiss it. A full
+screen card also has the select button and a button that shows the top bar. You
+can ask the agent to open a card full screen, or use a link that says so, which
+is meant for a card you work in like an app; a phone already shows one thing at
+a time. A link inside a card opens the target on top of that card, with the first
+one shaded behind it, and closing it (or Back) returns you to your place.
+Cmd-click, or "Open in its own tab", keeps it as a tab instead. It goes one
+level deep: a link inside the card on top opens a tab. Full screen and cards on
+top are new (late December 2026).
 Turning a card over also offers to copy its original text, or for a photo the
 image itself, and to print the card on its own (the printed page ends with the
 box and the card's path, and, if you tick a box beside Print, a QR code of the
@@ -127,7 +139,9 @@ name, or folder. A card can also carry buttons that answer in the chat beside it
 A native iPhone companion app is a shell around the same web chat, adding
 pairing, recording, and speech input, and a native box screen it opens on. Any phone's browser can also
 reach a capture page for voice memos, photos, and scans. See
-[phone-capture.md](phone-capture.md).
+[phone-capture.md](phone-capture.md). On a wall or kitchen touch screen, the
+message box can be stopped from opening the on-screen keyboard by itself; ask the
+agent how.
 
 **How it relates to the files**
 

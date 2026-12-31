@@ -225,9 +225,17 @@ of plain markdown can carry buttons that send an answer to the chat or log a
 press (December 2026), so a quiz or a habit tracker needs no code at all, and
 the chat agent can open a card beside the conversation and say why. In
 chat, bigger builds (a view, a figure, a schema change) go to a background
-helper so the person can keep talking.
+helper so the person can keep talking. A card can now work somewhat like an app
+(late December 2026): a place names a home card, a link can open it full screen,
+a view's button runs one of the box's own scripts, and a link inside a card opens
+on top of it. A second display for a card can be tried by link before it
+replaces the usual one, and a broken view says so on the card and the agent can
+read the error.
 
-**Where it is thin.** Building these is agent work with real capability, so
+**Where it is thin.** Full screen and home cards are desktop behavior; a phone
+opens no card on arrival. A button needs HTTPS or localhost, and it adds no
+isolation. The display-only rule for outside text in a view rests on the agent
+declaring trust correctly. All of this is days old. Building these is agent work with real capability, so
 the quality is the agent's. Nothing gates a badly-built view, but the agent
 can now look at its own work: `bbx view check` renders each card type and
 prints advice for patterns the views guide forbids, and the box browser opens
@@ -280,7 +288,10 @@ shared material to a chosen capture-default box, kept on the phone until it
 uploads. Every dictated message also gets the higher-quality transcription
 pass, with the live text as the marked fallback; the default pass (GPT
 Transcribe) needs an OpenAI or OpenRouter key. A narration mode was retired in
-December 2026: the agent judges from the message whether a reply is wanted. An iPhone photo (HEIC) from any intake path is
+December 2026: the agent judges from the message whether a reply is wanted. In a
+web browser a person can start dictating with a spoken phrase (off by default,
+per device, detected on the device); it misses and false-triggers, and its model
+files are not under the project's license. An iPhone photo (HEIC) from any intake path is
 stored as WebP, keeping date and place. In desktop Chrome, live text is made in
 the browser with no key, by default when Chrome has its speech download
 (otherwise offered once, about 220 MB); a recognizer that stops responding
@@ -358,7 +369,9 @@ and the process documented. The public documentation itself generated from
 the repository.
 
 **Where it is thin.** Pull requests are not solicited yet. One maintainer is
-a bus factor, and the project says so.
+a bus factor, and the project says so. The wake word model files (December 2026)
+are third-party and outside GPLv3, two of them for non-commercial use only, so
+"the whole thing is GPLv3" is no longer true of the repository.
 
 **Pages.** `11-status-and-maturity.md` and the development-process section,
 `dev/`.
