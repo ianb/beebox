@@ -15,7 +15,7 @@ export function CardOpenedRow({ target, why, onZoomView }: { target: string; why
   const path = view?.path ?? target;
   const title = useCardIdentities([path]).get(path)?.title ?? cardTitleOf(path);
   return (
-    <div className="my-2 flex items-start gap-2 rounded border border-warm-200 bg-warm-50 px-3 py-2 text-sm" data-card-opened={path}>
+    <div className="my-2 flex items-start gap-2 bbx-chat-plate rounded border border-warm-200 bg-warm-50 px-3 py-2 text-sm" data-card-opened={path}>
       <svg className="mt-0.5 h-4 w-4 shrink-0 text-card-soft" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
         <rect x="3" y="4" width="18" height="16" rx="2" />
         <path d="M3 9h18" strokeLinecap="round" />
