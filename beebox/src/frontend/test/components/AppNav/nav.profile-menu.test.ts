@@ -12,7 +12,7 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { ProfileMenu } from "../../../src/components/AppNav/nav.js";
-import { PointSelectionButton, PointSelectionMenuItem } from "../../../src/components/AppNav/PointSelection.js";
+import { PointSelectionButton, PointSelectionMenuItem } from "../../../src/components/PointSelection.js";
 import { PointSelectionProvider } from "../../../src/components/point-selection-context.js";
 
 globalThis.React = React;

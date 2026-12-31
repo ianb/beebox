@@ -47,7 +47,7 @@
 [data-chrome-theme="doodlebit"] #bbx-chat-load-older:enabled:hover { text-decoration: underline; }
 [data-chrome-theme="doodlebit"] #bbx-chat-load-older:disabled { color: #565656; opacity: .6; }
 [data-chrome-theme="doodlebit"] [aria-label="Pane controls"] button { background: #fff; color: #202020; border: 1px solid #202020; border-radius: 8px; }
-[data-chrome-theme="doodlebit"] [aria-label="Pane controls"] button:hover { background: #b9ef38; }
+[data-chrome-theme="doodlebit"] [aria-label="Pane controls"] button:is(:hover, [aria-pressed="true"]) { background: #b9ef38; }
 .bbx-card-theme[data-card-theme="doodlebit"] { --bbx-font: ui-sans-serif, system-ui, sans-serif; --bbx-quote-edge: 3px; }
 .bbx-interface-tab[data-card-theme="doodlebit"] { background: #f3f3ee; border-color: #202020; border-radius: 0; }
 .bbx-interface-tab[data-card-theme="doodlebit"]:not([data-active="true"]):hover { background: #ecece6; }

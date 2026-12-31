@@ -1,13 +1,16 @@
 ---
 title: "A full-screen card hides the top bar: keep its controls behind one button, and keep commenting"
-workstream: unattached
+workstream: app-cards
 area: beebox
 needs: [design]
 labels: [navigation, full-screen]
 filed-by: agent
 discovered-by: Ian
 discovered-in: worktree-main — the developer's request of 2026-12-30
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-30):** Resolved by 79dfb024d, 44017f41e and 8caabdad6: a full-screen card has Select content and a button that shows the top bar. The keyboard shortcut part was built and taken out on the boxholder's direction; it is in 2026-12-30-keyboard-shortcuts-one-pattern-for-the-whole-box.
 
 When a card has the window (the desktop "focus" layout), the top bar is not
 shown. The person keeps only the arrows to the pane's other tabs and the button
@@ -48,11 +51,11 @@ The full-screen controls are the `bbx-companion-focus-controls` group in
   a badge is present.
 - A card that works as an app wants each pixel. Any control on top of the
   card can cover the card's own controls. See the "Properties" tab report in
-  [the app card issue](2026-12-29-app-cards-with-a-chat-attached.md).
+  [the app card issue](../../features/2026-12-29-app-cards-with-a-chat-attached.md).
 
 ## Related
 
-- [A card that works as an app, with the chat attached](2026-12-29-app-cards-with-a-chat-attached.md)
+- [A card that works as an app, with the chat attached](../../features/2026-12-29-app-cards-with-a-chat-attached.md)
   lists "The mark button is missing when a card is full screen" as reported
   and not decided. Item 2 of this issue decides it.
 

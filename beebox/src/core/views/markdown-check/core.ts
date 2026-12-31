@@ -19,7 +19,9 @@
  *    `??` and `!`/`as` wrappers pass through) or in a
  *    truthiness test: a condition, a `!`/`typeof` operand, the left of
  *    `&&`, any operand of `&&`/`||` that is itself a test, or an
- *    `=== / !== / == / !=` comparison with `undefined` or `null`.
+ *    `=== / !== / == / !=` comparison with `undefined` or `null`; or as search
+ *    text, lowercased or tested with `.includes()`, alone or joined to other
+ *    text (`(card.title + " " + (card.body ?? "")).toLowerCase()`).
  *
  * What counts as a card's `body`: any `.body` or `["body"]` read, except on
  * `document` / `….document`; and any local bound by destructuring a `body`
@@ -138,6 +140,21 @@ function isTest(ts: Ts, start: TS.Node): boolean {
   return isNullish(ts, parent.left === node ? parent.right : parent.left);
 }
 
+const LOWERCASE_METHODS = new Set(["toLowerCase", "toLocaleLowerCase"]);
+
+/** Whether `node`'s value only feeds a search: lowercased, or tested with `.includes()`, after any joining to other text. */
+function isSearchText(ts: Ts, start: TS.Node): boolean {
+  const node = outermost(ts, start);
+  const parent = node.parent;
+  if (ts.isConditionalExpression(parent)) return parent.condition !== node && isSearchText(ts, parent);
+  if (ts.isBinaryExpression(parent)) return parent.operatorToken.kind === ts.SyntaxKind.PlusToken && isSearchText(ts, parent);
+  if (ts.isTemplateSpan(parent)) return isSearchText(ts, parent.parent);
+  if (!ts.isPropertyAccessExpression(parent) || parent.expression !== node) return false;
+  const call = parent.parent;
+  if (!ts.isCallExpression(call) || call.expression !== parent) return false;
+  return LOWERCASE_METHODS.has(parent.name.text) || parent.name.text === "includes";
+}
+
 /** Whether `node` is the children of a `<Markdown>` element (expression child, or `children=` attribute). */
 function isMarkdownChildren({ ts, tagNames }: { ts: Ts; tagNames: Set<string> }, start: TS.Node): boolean {
   const node = outermost(ts, start);
@@ -207,7 +224,7 @@ function findProblems({ ts, parse }: Syntax, source: string): ViewMarkdownProble
     problems.push({ line: file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1, what });
   };
   const bodyUse = (node: TS.Node, what: string): void => {
-    if (!isMarkdownChildren({ ts, tagNames }, node) && !isTest(ts, node)) report(node, what);
+    if (!isMarkdownChildren({ ts, tagNames }, node) && !isTest(ts, node) && !isSearchText(ts, node)) report(node, what);
   };
   const visit = (node: TS.Node): void => {
     const specifier = importedSpecifier(ts, node);

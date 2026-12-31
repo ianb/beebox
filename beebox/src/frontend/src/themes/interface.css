@@ -244,10 +244,10 @@
 @media (max-width: 640px) {
   .bbx-companion-desk[data-active-card] { --bbx-desk-gutter: 12px; }
 }
-/* A focused card has the window to itself: no app bar, no tab row, a thin
+/* A focused card has the window to itself: no app bar until its button shows it, no tab row, a thin
    frame. Its pane controls sit in the sheet's header, just inside the
    Properties corner (44px). */
-.bbx-box-presentation:has(.bbx-companion-desk[data-card-focused]:not([hidden])) .bbx-app-nav {
+.bbx-box-presentation:has(.bbx-companion-desk[data-card-focused]:not([hidden], [data-bar-shown])) .bbx-app-nav {
   display: none;
 }
 /* The sheet fills the window even when its content is short; long content

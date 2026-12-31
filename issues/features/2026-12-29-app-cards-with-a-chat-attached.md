@@ -116,7 +116,8 @@ The developer did not rule on these. They are recorded so they are not lost.
 - A card page opened in the box browser attaches to the person's current
   chat, so an agent's test presses appear in that chat's activity list.
 - The "Properties" tab lies over the top right of a full-bleed view.
-- The mark button is missing when a card is full screen.
+- The mark button is missing when a card is full screen. Fixed 2026-12-30:
+  [full-screen controls](../closed/features/2026-12-30-top-bar-controls-and-commenting-in-full-screen.md).
 - Pipelines are heavy to make and should be closer to scripts.
 
 ## 2026-12-29: items 1 to 9 built (app-cards)

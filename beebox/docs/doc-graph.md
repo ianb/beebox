@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-30T21:51:08Z
-Total documents: 804
+Generated: 2026-12-31T01:24:53Z
+Total documents: 805
 
 ## Issues
 
@@ -3249,6 +3249,7 @@ Referenced by:
 - docs/box/markdown.md:160 (mention) — trigger can react as it lands (`triggers.md`). A log button takes no
 - docs/implemented-plans/activity-triggers.md:183 (mention) — Docs about 220 lines (`box-docs/triggers.md`, views and figure instruction
 - docs/implemented-plans/card-action-buttons.md:424 (mention) — (`docs/box/triggers.md`) and can answer in the chat; that is the trigger's
+- docs/plans/opened-links.md:194 (mention) — `docs/box/triggers.md`, the activity paragraph in `session/prompts.ts`).
 - docs/plans/web-data-sources-design.md:871 (link) — - **Activity triggers** ([triggers.md](../box/triggers.md)) are armed per
 - docs/plans/web-data-sources.md:248 (link) — the box agent composes": activity triggers ([triggers.md](../box/triggers.md))
 - docs/reports/agent-changes-history/2026-11.md:37 (mention) — - 2026-11-14 (05a1a80de): New: activity triggers. A function in `src/triggers/` watches what the person does in a view o
@@ -3287,7 +3288,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 99 lines | current reference
+Title: "What's new in Bee Box" | 100 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -4328,7 +4329,7 @@ Title: "App cards: buttons, schedules beside a chat, view choice, fresh guides" 
 Referenced by:
 - docs/implemented-plans/app-cards-decisions.design.md:12 (mention) — `app-cards-decisions.subplan.md`. The
 - docs/security-report.md:20 (link) — ([plan](implemented-plans/app-cards-decisions.subplan.md)): its row (§1) and its limits
-- ../issues/features/2026-12-29-app-cards-with-a-chat-attached.md:126 (link) — [the four designs](../../beebox/docs/implemented-plans/app-cards-decisions.subplan.md).
+- ../issues/features/2026-12-29-app-cards-with-a-chat-attached.md:127 (link) — [the four designs](../../beebox/docs/implemented-plans/app-cards-decisions.subplan.md).
 
 References:
 - → ../issues/features/2026-12-29-app-cards-with-a-chat-attached.md (frontmatter)
@@ -4343,7 +4344,7 @@ Title: "App cards: open full screen, home cards, zoned schedules, untrusted view
 Referenced by:
 - docs/implemented-plans/app-cards-decisions.design.md:11 (mention) — **Parent plan:** `app-cards.md` (the five approved tracks). The build plan is
 - docs/implemented-plans/app-cards-decisions.subplan.md:12 (mention) — `app-cards.md`. Paths are under `beebox/`.
-- ../issues/features/2026-12-29-app-cards-with-a-chat-attached.md:125 (link) — [app cards](../../beebox/docs/implemented-plans/app-cards.md) and
+- ../issues/features/2026-12-29-app-cards-with-a-chat-attached.md:126 (link) — [app cards](../../beebox/docs/implemented-plans/app-cards.md) and
 
 References:
 - → ../issues/features/2026-12-29-app-cards-with-a-chat-attached.md (frontmatter)
@@ -11776,6 +11777,17 @@ References:
 Title: "Plan Engineering Review — migration reliability" | 242 lines | plan review
 
 No references in or out.
+
+#### docs/plans/opened-links.md
+
+Title: "Opened links: record them, and let a page report one to its script" | 199 lines | proposal | draft
+
+Referenced by:
+- ../issues/features/2026-12-30-opened-links-reach-the-activity-log.md:13 (mention) — attribute. The design is in `beebox/docs/plans/opened-links.md`.
+
+References:
+- → ../issues/features/2026-12-30-opened-links-reach-the-activity-log.md (frontmatter)
+- → docs/box/triggers.md (mention)
 
 #### docs/plans/operator-member-password-reset.md **[ORPHAN]**
 
