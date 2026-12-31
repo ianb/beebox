@@ -10,6 +10,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { glob } from "glob";
+import { BOX_SCAN_IGNORE } from "../../lib/paths/core.js";
 import { parseLandmarkFields } from "../../schemas/landmark.js";
 import { readLandmarkCard } from "./card-cache.js";
 import { readLandmarkSymbol } from "./symbol.js";
@@ -165,7 +166,7 @@ export async function loadLandmarkSummaries(boxRoot: string): Promise<LandmarkSu
   const matches = await glob("**/*.landmark.card", {
     cwd: boxRoot,
     nodir: true,
-    ignore: ["node_modules/**", ".git/**", "_tmp/**", ".beebox/**"],
+    ignore: BOX_SCAN_IGNORE,
   });
 
   // Read the cards concurrently — they're independent files and the picker

@@ -109,7 +109,7 @@ function titleForShare(input: { kind: "url"; title?: string | undefined; url: st
 
 async function findShareCard(boxRoot: string, shareId: string): Promise<{ relPath: string; content: string } | null> {
   const matches: Array<{ relPath: string; content: string }> = [];
-  for (const absPath of await listBoxCardFiles(boxRoot)) {
+  for (const absPath of await listBoxCardFiles(boxRoot, { includeTrash: true })) {
     const content = await fs.readFile(absPath, "utf-8");
     const fields = parseFrontmatterObject(content);
     if (fields?.["share-id"] !== shareId) continue;

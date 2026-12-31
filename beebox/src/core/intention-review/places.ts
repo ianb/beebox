@@ -6,11 +6,12 @@
  * subdirectory with its own landmark: that subdirectory is its own place, the
  * same boundary the landmark's derived links stop at. The root landmark
  * (`_content/`) therefore covers `_content/` outside every other place.
- * Parked template mirrors and machine state are not places.
+ * Parked template mirrors, machine state and the trash are not places.
  */
 
 import * as path from "node:path";
 import { glob } from "glob";
+import { BOX_SCAN_IGNORE } from "../../lib/paths/core.js";
 import { boxGit } from "../../lib/git/env.js";
 
 export interface Place {
@@ -22,7 +23,7 @@ export interface Place {
   nested: string[];
 }
 
-const IGNORE = ["node_modules/**", ".git/**", "_tmp/**", ".beebox/**", "_config/_template-updates/**"];
+const IGNORE = [...BOX_SCAN_IGNORE, "_config/_template-updates/**"];
 
 function inside(dir: string, relPath: string): boolean {
   return dir === "." || relPath === dir || relPath.startsWith(`${dir}/`);

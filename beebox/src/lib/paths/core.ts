@@ -41,6 +41,13 @@ export const BOX_DIRS: BoxDirs =
     ).map((entry) => [entry.boxDirsKey, entry.path])
   ) as BoxDirs;
 
+/**
+ * Glob `ignore` list (relative to the box root) for any scan that looks for
+ * box content: machine directories, scratch, and the trash. Use it instead of
+ * a local copy, so that a trashed card stays out of every index and list.
+ */
+export const BOX_SCAN_IGNORE: string[] = ["node_modules/**", ".git/**", "_tmp/**", ".beebox/**", `${BOX_DIRS.trash}/**`];
+
 /** Look up a `box-layout-spec/core.ts` entry by its `BOX_DIRS` key, for callers that also need its prose. */
 export function boxLayoutEntry(boxDirsKey: keyof BoxDirs): BoxLayoutEntry {
   const entry = BOX_LAYOUT.find((candidate) => "boxDirsKey" in candidate && candidate.boxDirsKey === boxDirsKey);

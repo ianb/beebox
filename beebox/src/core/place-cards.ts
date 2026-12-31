@@ -12,6 +12,7 @@
 import * as path from "node:path";
 import { readFile } from "node:fs/promises";
 import { glob } from "glob";
+import { BOX_SCAN_IGNORE } from "../lib/paths/core.js";
 import { CardIOError, parseCardText } from "./card-io.js";
 import { createCardSchemaMap } from "../schemas.js";
 import { DEFAULT_PLACE_RADIUS_M, type PlaceCircle } from "./geo.js";
@@ -24,7 +25,7 @@ export async function loadPlaces(boxRoot: string): Promise<PlaceCircle[]> {
   const matches = await glob("**/*.place.card", {
     cwd: boxRoot,
     nodir: true,
-    ignore: ["node_modules/**", ".git/**", "_tmp/**", ".beebox/**"],
+    ignore: BOX_SCAN_IGNORE,
   });
 
   const schemas = await createCardSchemaMap();

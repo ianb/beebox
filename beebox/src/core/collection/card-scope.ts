@@ -14,12 +14,8 @@
 
 import * as path from "node:path";
 import { glob } from "glob";
+import { BOX_SCAN_IGNORE } from "../../lib/paths/core.js";
 import { isWithin } from "../../lib/box-containment.js";
-
-// Same non-content dirs `list-cards.ts` prunes; kept local rather than
-// importing that module's private constant (a one-line list, not worth a
-// cross-module dependency for).
-const CARD_GLOB_IGNORE = ["node_modules/**", ".git/**", "_tmp/**", ".beebox/**"];
 
 /**
  * A `glob`/`here` input that could resolve outside the box root: an
@@ -52,7 +48,7 @@ export async function listScopedCardPaths(boxRoot: string, pattern: string): Pro
     cwd: boxRoot,
     nodir: true,
     absolute: true,
-    ignore: CARD_GLOB_IGNORE,
+    ignore: BOX_SCAN_IGNORE,
   });
   // A todo-view's glob is a *scope*, not a file filter: the box-wide plate
   // ships `glob: "**"` and project plates use bare directory globs

@@ -1,5 +1,6 @@
 import * as fs from "node:fs/promises";
 import { glob } from "glob";
+import { BOX_SCAN_IGNORE } from "../lib/paths/core.js";
 import { parseYaml } from "../lib/read-yaml.js";
 import { nearestDirFromDirs } from "./landmark/nearest.js";
 import { normalizeLandmarkDir } from "./landmark/root-dir.js";
@@ -37,7 +38,7 @@ export async function resolveSystemTheme(input: {
   const matches = (await glob("**/*.landmark.card", {
     cwd: input.boxRoot,
     nodir: true,
-    ignore: ["node_modules/**", ".git/**", "_tmp/**", ".beebox/**"],
+    ignore: BOX_SCAN_IGNORE,
   })).toSorted();
   const nearest = nearestDirFromDirs(`${input.contextDir}/_context`, matches.map(landmarkDir));
   const landmarkPath = matches.find((candidate) => landmarkDir(candidate) === nearest);

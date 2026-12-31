@@ -7,6 +7,7 @@
 
 import * as path from "node:path";
 import { glob } from "glob";
+import { BOX_DIRS, BOX_SCAN_IGNORE } from "../lib/paths/core.js";
 import { boxCodePaths, getBoxShape } from "../lib/box-shape.js";
 import { isPublicationBuildOutputPath } from "../shared/attach-path.js";
 import { isAgentInstructionsFile } from "./agent-instruction-files.js";
@@ -14,14 +15,20 @@ import { isAgentInstructionsFile } from "./agent-instruction-files.js";
 /** Glob prune for {@link isPublicationBuildOutputPath}; that predicate stays authoritative. */
 const PUBLICATION_BUILD_OUTPUT_GLOB = "**/*.attach/project/dist/**";
 
-const CARD_GLOB_IGNORE = ["node_modules/**", ".git/**", "_tmp/**", ".beebox/**"];
+const TRASH_GLOB = `${BOX_DIRS.trash}/**`;
 
-export async function listBoxCardFiles(boxRoot: string): Promise<string[]> {
+/**
+ * Every card in the box, absolute paths, without the trash. `includeTrash` is
+ * for a caller that must know about a card after it was trashed: a move keeps
+ * a trashed card's refs current so that it can be restored, and a repeated
+ * share must not recreate what was thrown away.
+ */
+export async function listBoxCardFiles(boxRoot: string, options?: { includeTrash: boolean }): Promise<string[]> {
   return glob("**/*.card", {
     cwd: boxRoot,
     nodir: true,
     absolute: true,
-    ignore: [...CARD_GLOB_IGNORE, PUBLICATION_BUILD_OUTPUT_GLOB],
+    ignore: [...(options?.includeTrash === true ? BOX_SCAN_IGNORE.filter((entry) => entry !== TRASH_GLOB) : BOX_SCAN_IGNORE), PUBLICATION_BUILD_OUTPUT_GLOB],
   }).then((files) => files.filter((abs) => !isPublicationBuildOutputPath(path.relative(boxRoot, abs).split(path.sep).join("/"))));
 }
 
@@ -80,13 +87,13 @@ const MARKDOWN_WALK_PRUNE = [
   PUBLICATION_BUILD_OUTPUT_GLOB,
 ];
 
-/** List the authored `.md` files in a box, absolute paths, sorted. */
+/** List the authored `.md` files in a box, without the trash, absolute paths, sorted. */
 export async function listBoxMarkdownFiles(boxRoot: string): Promise<string[]> {
   const files = await glob("**/*.md", {
     cwd: boxRoot,
     nodir: true,
     absolute: true,
-    ignore: MARKDOWN_WALK_PRUNE,
+    ignore: [...MARKDOWN_WALK_PRUNE, TRASH_GLOB],
   });
   return files
     .filter((abs) => isBuiltinLintableMarkdown(path.relative(boxRoot, abs)))
@@ -96,7 +103,7 @@ export async function listBoxMarkdownFiles(boxRoot: string): Promise<string[]> {
 /**
  * Every authored `.md` file including agent instruction files (`AGENTS.md`,
  * `CLAUDE.md`), absolute paths, sorted. `bbx mv` rewrites path mentions in
- * these; lint and link validation keep using {@link listBoxMarkdownFiles}.
+ * these, in the trash too; lint and link validation keep using {@link listBoxMarkdownFiles}.
  */
 export async function listBoxMarkdownFilesWithInstructions(boxRoot: string): Promise<string[]> {
   const files = await glob("**/*.md", {
@@ -122,7 +129,7 @@ export async function listBoxViewFiles(boxRoot: string): Promise<string[]> {
     cwd: viewsDir,
     nodir: true,
     absolute: true,
-    ignore: CARD_GLOB_IGNORE,
+    ignore: BOX_SCAN_IGNORE,
   });
   return files.toSorted();
 }

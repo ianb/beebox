@@ -16,6 +16,7 @@ import { SOURCE_CARD_SUFFIX, SOURCE_STORE_DIR } from "../sources/paths.js";
 import * as path from "node:path";
 import { promises as fs } from "node:fs";
 import { glob } from "glob";
+import { BOX_SCAN_IGNORE } from "../../lib/paths/core.js";
 import { loadCardFromText } from "../card-io.js";
 import { splitCardContent } from "../../exports/cards.js";
 import { buildLoadContext } from "../load-context.js";
@@ -78,7 +79,7 @@ export async function loadViewCards(boxRoot: string, dependencies: string[]): Pr
   // match INSIDE an underscore area can still be a leaf symlink resolving
   // OUTSIDE the namespace (annex-style assets are the legitimate case the
   // "read" mode allows; anything else is dropped).
-  const ignorePatterns = await nonNamespaceIgnorePatterns(boxRoot);
+  const ignorePatterns = [...BOX_SCAN_IGNORE, ...(await nonNamespaceIgnorePatterns(boxRoot))];
   const cardPaths = new Set<string>();
   const filePaths = new Set<string>();
   for (const pattern of dependencies) {

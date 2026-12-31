@@ -113,7 +113,7 @@ export async function moveDir(params: MoveDirParams): Promise<MoveDirResult> {
   // them: a dossier linking into a directory that moved is exactly how those
   // links went stale.
   const referrers = [
-    ...(await listBoxCardFiles(ctx.boxRoot)),
+    ...(await listBoxCardFiles(ctx.boxRoot, { includeTrash: true })),
     ...(await listBoxMarkdownFilesWithInstructions(ctx.boxRoot)),
   ];
   for (const filePath of referrers) {
@@ -198,7 +198,7 @@ function remapForMove({ sourcePath, destPath }: CardMove): Remap {
 /** Every file that can point at a card: cards, plain `.md` files, and views. */
 async function listReferrers(boxRoot: string): Promise<string[]> {
   return [
-    ...(await listBoxCardFiles(boxRoot)),
+    ...(await listBoxCardFiles(boxRoot, { includeTrash: true })),
     ...(await listBoxMarkdownFilesWithInstructions(boxRoot)),
     ...(await listBoxViewFiles(boxRoot)),
   ];

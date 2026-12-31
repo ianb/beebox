@@ -10,6 +10,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { glob } from "glob";
+import { BOX_SCAN_IGNORE } from "../../lib/paths/core.js";
 import { parseLandmarkFields, type LandmarkFields } from "../../schemas/landmark.js";
 import { findDestination } from "../landmark/destination.js";
 import { errnoCode, errorMessage } from "../../shared/error-guards.js";
@@ -82,7 +83,7 @@ export async function compileTriageInstructions(
   const matches = await glob("**/*.landmark.card", {
     cwd: boxRoot,
     nodir: true,
-    ignore: ["node_modules/**", ".git/**", "_tmp/**", ".beebox/**"],
+    ignore: BOX_SCAN_IGNORE,
   });
 
   const categories: TriageCategory[] = [];

@@ -14,7 +14,7 @@ import type {
   LandmarkNavigationData,
   LandmarkOrderType,
 } from "../../../schemas/landmark.js";
-import { isCardFile } from "../../../lib/paths/core.js";
+import { isCardFile, isTrashedCard } from "../../../lib/paths/core.js";
 import { resolveBoxNamespacePathOnDisk } from "../../../lib/box-namespace-resolve.js";
 import { parseRef, resolveRefPath } from "../../../shared/ref-path/core.js";
 import { lookupField, loadCardFrontmatter } from "../../frontmatter-field.js";
@@ -269,7 +269,7 @@ function parseOrder(value: LandmarkOrderType | undefined): LandmarkOrderType {
 
 async function runQuery(query: string, cwd: string): Promise<string[]> {
   const matches = await glob(query, { cwd, nodir: true });
-  return matches.filter((m) => isCardFile(m));
+  return matches.filter((m) => isCardFile(m) && !isTrashedCard(path.join(cwd, m)));
 }
 
 interface SortOptions {

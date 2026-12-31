@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { glob } from "glob";
+import { BOX_SCAN_IGNORE } from "../../lib/paths/core.js";
 import { z } from "zod";
 import { parseGuide, parseGuideCard } from "../../schemas/guide/parse.js";
 import { compileGuide } from "../../schemas/guide/compile.js";
@@ -118,7 +119,7 @@ async function compileRawSnapshot(boxRoot: string, options?: SnapshotOptions): P
   policy += `\n${DEFAULT_TRIAGE_PRINCIPLES}`;
   policy += "\nSource precedence: user-stated > feedback > inferred > default. Never weaken user-stated policy to satisfy an inferred rule. Unresolved conflicting instructions mean unclear. Landmark rules describe destination boundaries; the intake guide governs how to decide. Best effort is permitted when the policy explicitly allows it.";
   const overlays = new Map(Object.entries(options?.landmarkOverlays ?? {}).map(([ref, file]) => [canonicalRef(ref), file]));
-  const matches = await glob("{_content,_config}/**/*.landmark.card", { cwd: boxRoot, nodir: true });
+  const matches = await glob("{_content,_config}/**/*.landmark.card", { cwd: boxRoot, nodir: true, ignore: BOX_SCAN_IGNORE });
   const refs = [...new Set([...matches.map((ref) => `/${ref}`), ...overlays.keys()])].toSorted();
   const destinations: InstructionSnapshot["destinations"] = [];
   for (const ref of refs) {

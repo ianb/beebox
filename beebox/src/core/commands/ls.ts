@@ -16,7 +16,7 @@ import {
   type CommandDefinition,
   type CommandResult,
 } from "../command-types.js";
-import { isCardFile } from "../../lib/paths/core.js";
+import { isCardFile, isTrashedCard } from "../../lib/paths/core.js";
 import { lookupField, loadCardFrontmatter } from "../frontmatter-field.js";
 import { resolveCliTargetPath } from "../../cli/lib/cli-target-path.js";
 
@@ -58,9 +58,11 @@ async function expandPath(
     // finding, 2026-09-05).
     const normalizedPattern = path.relative(boxRoot, absolute).split(path.sep).join("/");
     const matches = await glob(normalizedPattern, { cwd: boxRoot, nodir: true });
+    // A broad pattern leaves out the trash; one that names the trash lists it.
+    const listsTrash = isTrashedCard(normalizedPattern);
     return matches
       .map((m) => (path.isAbsolute(m) ? m : path.join(boxRoot, m)))
-      .filter((m) => isCardFile(m))
+      .filter((m) => isCardFile(m) && (listsTrash || !isTrashedCard(m)))
       .toSorted();
   }
 

@@ -15,6 +15,7 @@
 
 import * as path from "node:path";
 import { glob } from "glob";
+import { BOX_SCAN_IGNORE } from "../../lib/paths/core.js";
 import { z } from "zod";
 import { normalizeLandmarkDir } from "./root-dir.js";
 import { detectDisplayFormPath, displayFormPathMessage } from "../../shared/display-path.js";
@@ -89,7 +90,7 @@ export async function nearestLandmarkDir(
   const matches = await glob("**/*.landmark.card", {
     cwd: boxRoot,
     nodir: true,
-    ignore: ["node_modules/**", ".git/**", "_tmp/**", ".beebox/**"],
+    ignore: BOX_SCAN_IGNORE,
   });
   // A landmark whose card dirname is exactly the content area (the ROOT
   // landmark's real parent since the one-root migration — see root-dir.ts)

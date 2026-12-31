@@ -10,6 +10,7 @@
 
 import * as path from "node:path";
 import { glob } from "glob";
+import { BOX_SCAN_IGNORE } from "../../../../lib/paths/core.js";
 import { z } from "zod";
 import { router, publicProcedure } from "../../procedures.js";
 import { boxRelativePathSchema } from "../../../../core/landmark/nearest.js";
@@ -40,7 +41,7 @@ export const landmarksRouter = router({
     const matches = await glob("**/*.landmark.card", {
       cwd: ctx.boxRoot,
       nodir: true,
-      ignore: ["node_modules/**", ".git/**", "_tmp/**", ".beebox/**"],
+      ignore: BOX_SCAN_IGNORE,
     });
 
     const payloads: LandmarkPayload[] = [];
@@ -132,7 +133,7 @@ export const landmarksRouter = router({
       const matches = await glob(pattern, {
         cwd: ctx.boxRoot,
         nodir: true,
-        ignore: ["node_modules/**", ".git/**", "_tmp/**", ".beebox/**"],
+        ignore: BOX_SCAN_IGNORE,
       });
       // One landmark per directory by convention; take the first match.
       const relPath = matches.toSorted()[0];
@@ -173,7 +174,7 @@ export const landmarksRouter = router({
       const matches = await glob(pattern, {
         cwd: ctx.boxRoot,
         nodir: true,
-        ignore: ["node_modules/**", ".git/**", "_tmp/**", ".beebox/**"],
+        ignore: BOX_SCAN_IGNORE,
       });
       const relPath = matches.toSorted()[0];
       if (relPath === undefined) return { identity: null };

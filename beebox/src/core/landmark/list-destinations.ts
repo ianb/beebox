@@ -9,6 +9,7 @@
 
 import * as path from "node:path";
 import { glob } from "glob";
+import { BOX_SCAN_IGNORE } from "../../lib/paths/core.js";
 import { type LandmarkFields } from "../../schemas/landmark.js";
 import { readLandmarkSymbol } from "./symbol.js";
 import { readLandmarkCard } from "./card-cache.js";
@@ -69,7 +70,7 @@ export async function listDestinations(
   const matches = await glob("**/*.landmark.card", {
     cwd: boxRoot,
     nodir: true,
-    ignore: ["node_modules/**", ".git/**", "_tmp/**", ".beebox/**"],
+    ignore: BOX_SCAN_IGNORE,
   });
 
   // Independent files, read concurrently but in bounded batches — one handle

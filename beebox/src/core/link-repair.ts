@@ -16,6 +16,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { glob } from "glob";
+import { BOX_DIRS } from "../lib/paths/core.js";
 import { listBoxMarkdownFiles } from "./list-cards.js";
 import { extractInlineLinks, resolveInternalLink } from "./markdown-lint-rules.js";
 import { fileExists } from "../lib/file-exists.js";
@@ -29,6 +30,7 @@ const INDEX_IGNORE = [
   "**/.claude/**",
   "**/.beebox/**",
   "_content/docs/generated/**",
+  `${BOX_DIRS.trash}/**`,
 ];
 
 export type RepairStatus = "fixed" | "ambiguous" | "unresolvable";
