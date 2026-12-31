@@ -53,6 +53,31 @@ export default ({ card }) => <Prose card={card}>{card.body!}</Prose>;`),
   );
 });
 
+// ## Searching a body passes
+//
+// A search box matches card text and shows none of it, so lowercasing a body or
+// testing it with `.includes()` is no rendering, also when it is joined to other text first:
+void test("Lowercasing a body or testing it with includes, to search it, passes", async (t) => {
+  t.check(
+    await problems(IMPORT + `const A = (c, q) => (c.title + " " + (c.hidden ? "" : c.body ?? "")).toLowerCase().includes(q);
+const B = (c, q) => c.body?.toLocaleLowerCase().includes(q) || c.body.includes(q);
+const C = ({ title, body }, q) => \`\${title} \${body ?? ""}\`.toLowerCase().includes(q);`),
+    "ok",
+  );
+});
+
+// The same joined text, shown or split instead of searched, fails:
+void test("Joined text that is shown or split, not searched, fails", async (t) => {
+  await t.checkText(
+    await problems(IMPORT + `const A = ({ c }) => <p>{c.title + " " + c.body}</p>;
+const B = ({ c }) => (c.title + c.body).split("\\n").map((line) => <p>{line}</p>);
+const C = ({ c }) => <p>{\`\${c.title} \${c.body}\`}</p>;`),
+    `2: reads \`c.body\` outside \`<Markdown>\`
+3: reads \`c.body\` outside \`<Markdown>\`
+4: reads \`c.body\` outside \`<Markdown>\``,
+  );
+});
+
 // ## Reading a body any other way fails
 //
 // The old guide's `<p>{card.body}</p>`, the split-and-render pattern, a
