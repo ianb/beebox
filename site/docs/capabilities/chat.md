@@ -16,6 +16,11 @@ box. Chat is the everyday way you talk to it.
   up the most recently active one.
 - Scopes a chat to wherever you started it: a card you were reading, a
   directory ("place") in the box, or a page you just clipped from the web.
+- Says in a sentence what it is about to do before it starts working, so a long
+  request is not met with silence.
+- When a reply finishes, saves to history any file the agent edited and forgot to
+  save. This covers Claude chats only, and only files changed with its editing
+  tools, not by a command or a helper.
 - Lets you quote a passage out of any card into what you're typing.
 - Lets you point at part of a document open beside the chat. Select mode, in
   the chat's top row, outlines a block as you hover (on desktop) and attaches

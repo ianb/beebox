@@ -19,7 +19,8 @@ tracked slice of your mailbox into the box.
 - Drafts replies for you to send yourself: the agent writes the reply, and it
   is uploaded to Gmail as a draft, not sent.
 - Warns you when a connector that steadily brought in new items goes quiet, or
-  keeps failing: each episode is recorded once, a failing one notifies you once,
+  keeps failing: each episode is recorded once, one that has been failing for at
+  least a day notifies you once,
   and the dashboard shows a warning you can dismiss as expected. This applies to every connector, not only Gmail, and
   a connector with less than about three weeks of history is never called quiet.
 - Surfaces mail as ordinary cards you can read, search, and file alongside
@@ -38,6 +39,12 @@ refreshed automatically or on demand. Tracking a thread is explicit (by thread I
 matching mail rule); the box does not silently mirror your entire inbox. An
 agent-composed reply becomes an `email-outbound` card that is uploaded as a
 Gmail draft for you to review and send: the agent does not send mail.
+
+Incoming mail normally goes to the agent to file. An owner can opt in, in the
+box's settings file, to a small model that first files the clearly routine mail by
+itself, moving it into a place's folder and recording why in history. It asks no
+question and deletes nothing, and leaves to the agent anything personal, unclear,
+or with an attachment. It is new (25 December 2026) and off unless turned on.
 
 **Limits**
 

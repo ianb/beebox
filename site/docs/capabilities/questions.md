@@ -20,6 +20,9 @@ authority or confidence to decide itself.
 - Turns your answer into two things when relevant: the immediate action it
   unblocks, and a durable rule recorded so the same situation doesn't ask
   again.
+- When you reply to a yes-or-no question with something that is neither, puts
+  the question away and keeps your words on it rather than refusing them. You
+  can still answer later.
 - Lets you answer from the question's own card, from chat, or from a "needs
   attention" list, and put one away with "Later" if you don't want to answer
   it now.

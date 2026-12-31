@@ -47,7 +47,10 @@ and Drive deliberately stay part of the engine.
 for a kind of card: a recipe laid out as a recipe, a shelf of records you can
 browse and filter, a dashboard of what is open. You describe what you want
 to see; the agent writes it, and it lives in the box like everything else.
-The technical shape is in [capabilities/views.md](capabilities/views.md).
+A view can have buttons that do something in your box, and a place can open on
+one card, full screen on a computer, so that a card you go to for a purpose works
+somewhat like a small app with the chat still attached. That is new (late December
+2026). The technical shape is in [capabilities/views.md](capabilities/views.md).
 
 **Automation.** A **procedure** is a card that spells out a multi-step task
 for the agent to follow. A scheduled-script card declares when a command

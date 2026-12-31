@@ -132,7 +132,9 @@ the ones that bear on what the person is asking and open the pages named.
   also write cards with buttons that answer in the chat, and build interactive
   figures (a still one draws on any current browser) and small watchers that
   notice when the person is stuck; the figure and watcher code runs with the person's session and nothing
-  isolates it from the rest of the box yet.
+  isolates it from the rest of the box yet. A card the person goes to for a
+  purpose can now open full screen with buttons that do things in the box,
+  somewhat like an app with the chat attached; that is days old.
   ([making it yours](13-making-it-yours.md), [views](capabilities/views.md),
   [procedures](capabilities/procedures.md))
 - **Expressive capture.** A way in suited to each kind of thing, and the
@@ -140,7 +142,8 @@ the ones that bear on what the person is asking and open the pages named.
   iPhone it now also reaches Siri, the Action Button, and the share sheet, not
   yet tried on a real phone, and the browser extension can send the page you
   are on to whichever conversation fits. In desktop Chrome, dictation's live
-  text can be made on the computer itself. The box can also follow a website
+  text can be made on the computer itself, and a spoken phrase can start
+  dictation in a web browser, off by default. The box can also follow a website
   for the person: it reads a page or feed on a schedule with no agent running
   and says when something they named appears or changes. It reads public
   pages only and is new.
