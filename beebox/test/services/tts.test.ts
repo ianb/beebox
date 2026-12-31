@@ -14,25 +14,25 @@ import assert from "node:assert/strict";
 
 // ## Gemini: one key, one host, style beside the text
 //
-// Gemini speech goes to Google's Interactions API with the box's `gemini` key —
-// its only route (`src/core/tts/resolve.ts` says why OpenRouter is not one).
-// These tests stand in for the network with a recording `fetch`, so what Google
-// would receive is visible.
-/** The request Gemini's Interactions API should receive for `text`. */
-const interactionCall = (text: string, { style, voice }: { style: string; voice: string }) => ({
-  url: "https://generativelanguage.googleapis.com/v1beta/interactions",
-  headers: { "content-type": "application/json", "x-goog-api-key": "AIza-test" },
+// Gemini speech goes to OpenRouter's speech endpoint with the box's `openrouter`
+// key — its only route (`src/core/tts/resolve.ts`). These tests stand in for the
+// network with a recording `fetch`, so what OpenRouter would receive is visible.
+/** The request OpenRouter's speech endpoint should receive for `text`. */
+const speechCall = (text: string, { style, voice }: { style: string; voice: string }) => ({
+  url: "https://openrouter.ai/api/v1/audio/speech",
+  headers: { authorization: "Bearer sk-or-v1-test", "content-type": "application/json" },
   body: {
-    model: "gemini-3.8-flash-lite-tts",
-    stream: true,
-    store: false,
-    input: [{ type: "user_input", content: [{ type: "text", text, annotations: [{ type: "speech_metadata", style }] }] }],
-    generation_config: { speech_config: [{ voice }] },
+    model: "google/gemini-3.8-flash-lite-tts",
+    input: text,
+    voice,
+    response_format: "pcm",
+    instructions: style,
+    provider: { only: ["google-vertex"], allow_fallbacks: false, data_collection: "deny", zdr: true },
   },
 });
 
 /** The request for the default style and voice. */
-const defaultCall = (text: string) => interactionCall(text, { style: "Fast and concise, but with a friendly lilting tone.", voice: "Zephyr" });
+const defaultCall = (text: string) => speechCall(text, { style: "Fast and concise, but with a friendly lilting tone.", voice: "Zephyr" });
 
 /** An MP3-looking buffer of `bytes` bytes: a frame header, padded. */
 const mp3Head = (bytes: number) => Buffer.concat([Buffer.from([0xff, 0xf3, 0x84, 0xc4]), Buffer.alloc(bytes - 4)]);
@@ -49,52 +49,48 @@ function recordingFetch(respond: () => Response) {
 }
 
 // Half a second of 24 kHz 16-bit silence: enough MP3 to pass the head check.
-const pcm = Buffer.alloc(24000);
+const pcm = new Uint8Array(24000);
 
-const delta = (part: Buffer) => `event: step.delta\ndata: ${JSON.stringify({ event_type: "step.delta", delta: { type: "audio", data: part.toString("base64") } })}\n\n`;
-
-/** A streamed Interactions answer carrying `audio` as two SSE delta events. */
-function interactionStream(audio: Buffer) {
-  const half = audio.length / 2;
-  return new Response(delta(audio.subarray(0, half)) + delta(audio.subarray(half)) + "event: done\ndata: [DONE]\n\n", {
-    headers: { "Content-Type": "text/event-stream" },
-  });
-}
+/** A raw PCM answer, as OpenRouter sends it. */
+const pcmResponse = (audio: Uint8Array<ArrayBuffer> | ReadableStream<Uint8Array>) => new Response(audio, { headers: { "Content-Type": "audio/pcm;rate=24000;channels=1" } });
 
 /**
  * A response body that sends `first`, then waits for the test to call
- * `release(last)` (or `fail()`) before it sends the rest. Records whether the
+ * `release(last)` or `fail(reason)` before it ends. Records whether the
  * consumer cancelled it.
  */
-function heldBody(first: string | Uint8Array) {
-  const encoder = new TextEncoder();
+function heldBody(first: Uint8Array) {
   const state = { cancelled: false };
   let controllerRef: ReadableStreamDefaultController<Uint8Array> | undefined;
   const body = new ReadableStream({
     start(controller) {
       controllerRef = controller;
-      controller.enqueue(typeof first === "string" ? encoder.encode(first) : first);
+      controller.enqueue(first);
     },
     cancel() { state.cancelled = true; },
   });
   return {
     body,
     state,
-    release(last: string | Uint8Array) {
+    release(last: Uint8Array) {
       assert.ok(controllerRef, "the stream has started");
-      controllerRef.enqueue(typeof last === "string" ? encoder.encode(last) : last);
+      controllerRef.enqueue(last);
       controllerRef.close();
+    },
+    fail(reason: Error) {
+      assert.ok(controllerRef, "the stream has started");
+      controllerRef.error(reason);
     },
   };
 }
 
-// The request sends the key in Google's own header, puts style in the
-// `speech_metadata` annotation beside the verbatim text, asks for a stream, and
-// asks Google not to store the request. The streamed PCM comes back as MP3,
-// encoded on the way, starting with an MPEG audio frame.
-void test("The request sends the key in Google's own header, puts style in the speechmet...", async (t) => {
-  const direct = recordingFetch(() => interactionStream(pcm));
-  const tts = createTtsService({ backend: "gemini", apiKey: "AIza-test", fetch: direct.fetch });
+// Style goes in `instructions` beside the verbatim text, never inside it: 3.8
+// reads direction in the text aloud. The provider block pins Google and refuses
+// training on the text or keeping it. The PCM comes back as MP3, encoded on the way, starting
+// with an MPEG audio frame.
+void test("Gemini speech is one OpenRouter request, answered as MP3", async (t) => {
+  const direct = recordingFetch(() => pcmResponse(pcm));
+  const tts = createTtsService({ backend: "gemini", apiKey: "sk-or-v1-test", fetch: direct.fetch });
   const audio = await tts.streamSpeech("The delivery is late.", { voice: "Kore", instructions: "Speak warmly." });
   const out = await collectAudio(audio);
   t.check({
@@ -103,7 +99,7 @@ void test("The request sends the key in Google's own header, puts style in the s
     contentType: audio.contentType,
     frameSync: [out[0], (out[1] ?? 0) & 0xe0],
   }, {
-    calls: [interactionCall("The delivery is late.", { style: "Speak warmly.", voice: "Kore" })],
+    calls: [speechCall("The delivery is late.", { style: "Speak warmly.", voice: "Kore" })],
     stylable: true,
     contentType: "audio/mpeg",
     frameSync: [0xff, 0xe0],
@@ -113,13 +109,19 @@ void test("The request sends the key in Google's own header, puts style in the s
 // Gemini has been observed answering HTTP 200 with a zero-length body. A clip
 // that short reaches the browser as silence, which the boxholder blames on their
 // speakers rather than on the backend — so `streamSpeech` rejects before anything
-// is sent, instead of handing over an empty stream. A stream that carries no
-// audio — events of a shape we do not know, or a completed interaction with
-// nothing in it — is the same silent-200 failure and throws the same error.
+// is sent, instead of handing over an empty stream.
 void test("Gemini has been observed answering HTTP 200 with a zero-length body.", async (t) => {
-  const empty = recordingFetch(() => new Response("event: done\ndata: [DONE]\n\n"));
-  const tts = createTtsService({ backend: "gemini", apiKey: "AIza-test", fetch: empty.fetch });
+  const empty = recordingFetch(() => pcmResponse(new Uint8Array(0)));
+  const tts = createTtsService({ backend: "gemini", apiKey: "sk-or-v1-test", fetch: empty.fetch });
   await t.checkThrows(async () => (await tts.streamSpeech("Hello there.")), "EmptyTtsResponseError: TTS backend \"gemini\" returned 0 bytes — too short to be speech");
+});
+
+// A 200 that is not PCM is refused too. The encoder would turn an error page into
+// noise long enough to pass for a clip.
+void test("A 200 that is not PCM is refused before the encoder", async (t) => {
+  const page = recordingFetch(() => new Response("<html>".repeat(4000), { headers: { "Content-Type": "text/html" } }));
+  const tts = createTtsService({ backend: "gemini", apiKey: "sk-or-v1-test", fetch: page.fetch });
+  await t.checkThrows(async () => (await tts.streamSpeech("Hello there.")), "UnexpectedTtsFormatError: TTS backend \"gemini\" answered text/html, not 24 kHz mono PCM");
 });
 
 // ## A long rate-limit wait fails at once; a short one is retried
@@ -136,7 +138,7 @@ void test("ky honors Retry-After in full.", async (t) => {
       statusText: "Too Many Requests",
       headers: { "Retry-After": "1572" },
     }));
-  const tts = createTtsService({ backend: "gemini", apiKey: "AIza-test", fetch: quota.fetch });
+  const tts = createTtsService({ backend: "gemini", apiKey: "sk-or-v1-test", fetch: quota.fetch });
   const started = Date.now();
   const failure = await tts.streamSpeech("Hello there.").catch((e) => e);
   t.check({ error: failure.name, status: failure.response.status, requests: quota.calls, elapsedMs: Date.now() - started }, {
@@ -154,9 +156,9 @@ void test("A short wait is still worth it:", async (t) => {
     answered += 1;
     return answered === 1
       ? new Response("{}", { status: 429, headers: { "Retry-After": "0" } })
-      : interactionStream(pcm);
+      : pcmResponse(pcm);
   });
-  const tts = createTtsService({ backend: "gemini", apiKey: "AIza-test", fetch: brief.fetch });
+  const tts = createTtsService({ backend: "gemini", apiKey: "sk-or-v1-test", fetch: brief.fetch });
   const out = await tts.streamSpeech("Hello there.");
   t.check({ requests: brief.calls, contentType: out.contentType }, {
     requests: [defaultCall("Hello there."), defaultCall("Hello there.")],
@@ -171,12 +173,12 @@ void test("A short wait is still worth it:", async (t) => {
 // is held back from the rest until the test releases it; the head is already in
 // hand by then.
 void test("The point of streaming:", async (t) => {
-  const held = heldBody(delta(pcm));
-  const tts = createTtsService({ backend: "gemini", apiKey: "AIza-test", fetch: async () => new Response(held.body) });
+  const held = heldBody(pcm);
+  const tts = createTtsService({ backend: "gemini", apiKey: "sk-or-v1-test", fetch: async () => pcmResponse(held.body) });
   const audio = await tts.streamSpeech("The delivery is late.");
   const headLength = audio.head.length;
   const providerOpen = { ...held.state };
-  held.release(delta(pcm) + "event: done\ndata: [DONE]\n\n");
+  held.release(pcm);
   const total = (await collectAudio(audio)).length;
   t.check({ headLength, providerOpen, total }, { headLength: any(Number).between(512, Infinity), providerOpen: { cancelled: false }, total: 8448 });
 });
@@ -200,11 +202,11 @@ void test("OpenAI already answers MP3, so its body passes through unchanged, and
 // error after that cannot reject `streamSpeech`; it surfaces while reading
 // `rest`, for the route to end the response with.
 void test("Once the head is handed over, the route has started its response.", async (t) => {
-  const held = heldBody(delta(pcm));
-  const tts = createTtsService({ backend: "gemini", apiKey: "AIza-test", fetch: async () => new Response(held.body) });
+  const held = heldBody(pcm);
+  const tts = createTtsService({ backend: "gemini", apiKey: "sk-or-v1-test", fetch: async () => pcmResponse(held.body) });
   const audio = await tts.streamSpeech("The delivery is late.");
-  held.release("event: error\ndata: {\"event_type\":\"error\",\"error\":{\"message\":\"backend overloaded\"}}\n\n");
-  await t.checkThrows(async () => (await collectAudio(audio)), "InteractionStreamError: Gemini stream failed: backend overloaded");
+  held.fail(new TypeError("terminated"));
+  await t.checkThrows(async () => (await collectAudio(audio)), "TypeError: terminated");
 });
 
 // ## Stopping early cancels the provider

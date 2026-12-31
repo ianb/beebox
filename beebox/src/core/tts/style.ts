@@ -19,8 +19,8 @@ export type StyleDelivery =
   /** Nothing to place: the text is spoken as written and nothing is lost. */
   | { kind: "none" }
   /**
-   * The backend has a dedicated parameter — OpenAI's `instructions`, Gemini's
-   * `speech_metadata.style` annotation.
+   * The backend has a dedicated parameter — OpenAI's `instructions`, and
+   * OpenRouter's for Gemini.
    */
   | { kind: "field"; instructions: string }
   /**
@@ -32,9 +32,8 @@ export type StyleDelivery =
 
 /**
  * Both backends take direction in a field of its own: OpenAI's
- * `instructions`, Gemini 3.8's `speech_metadata` annotation. Never inside the
- * spoken text — 3.8 reads that aloud, which is why Gemini speech has no
- * OpenRouter route (`resolve.ts`).
+ * `instructions`, and OpenRouter's field of the same name for Gemini 3.8.
+ * Never inside the spoken text — 3.8 reads that aloud.
  */
 export function deliverStyle(opts: { backend: TtsBackend; instructions: string | undefined }): StyleDelivery {
   const instructions = opts.instructions?.trim();

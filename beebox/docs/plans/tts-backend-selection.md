@@ -32,9 +32,9 @@ both speech-to-text and neither resolved here. No duplicate found.
 
 - **Principle 4, resilient AND never silent** (`docs/engineering-principles.md:49`):
   *"Degradation is allowed for failures that can genuinely happen; invisible
-  degradation is not."* This is the plan's spine. OpenRouter's speech request
-  has no `instructions` field and **ignores one silently** — HTTP 200 with
-  audio. A backend that cannot honor the boxholder's style direction must say
+  degradation is not."* This is the plan's spine. When this was written, OpenRouter's
+  speech request had no `instructions` field and **ignored one silently** —
+  HTTP 200 with audio (it has one now: deviation log, 2026-12-30). A backend that cannot honor the boxholder's style direction must say
   so, not quietly speak flat.
 - **Principle 13, a control shows the state the system is in**
   (`docs/engineering-principles.md:151`): *"An affordance may display only what
@@ -556,6 +556,31 @@ What the measurement changed:
 - All 30 prebuilt voice names render; no voice-map change.
 - **Rollout:** a box whose voice backend is already `gemini` must have the
   `gemini` secret granted before this deploys, or its chat speech fails.
+
+### 2026-12-30: Gemini back on OpenRouter
+
+Reverses the 2026-10-04 route, on the boxholder's call. Both reasons for it
+are gone:
+
+- **Style now arrives.** OpenRouter's `instructions` field reaches 3.8 as
+  `speech_metadata`. Same text, three clips each: "whisper very slowly" gave
+  11.8 to 13.2 s of quiet speech, "shout, as fast as possible" gave 5.2 to
+  5.5 s of loud speech. Transcripts of the clips held only the text.
+- **It streams.** Through Vertex, first audio at a median of 0.59 to 0.62 s,
+  and whole clips in 1.1 / 1.6 / 2.1 s for 2.9 / 5.9 / 9.5 s of speech (five or
+  six runs each, new connection per call, residential connection). Of 54 calls
+  across routes, two failed to connect and one took 6.9 s to start. The direct
+  route was not measured the same day: its key had no credit left.
+
+**Pinned to Vertex with `zdr: true`.** The direct route sent `store: false`.
+OpenRouter's AI Studio route was about 0.1 s faster to first audio but refuses
+a zero-retention request (404); Vertex accepts it. OpenRouter's documentation
+says Google may still keep a prompt its safety classifiers flag, for up to 90
+days.
+
+One route, no fallback: the `gemini` key no longer reaches speech. A box whose
+voice backend is `gemini` must have the `openrouter` secret granted before this
+deploys, or its chat speech fails.
 
 ## Rollout shape
 

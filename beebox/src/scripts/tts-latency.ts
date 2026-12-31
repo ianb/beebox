@@ -15,23 +15,17 @@
  * it at a throwaway test box — a worktree's `~/src/box-worktrees/<name>/test1`.
  *
  *   pnpm tsx src/scripts/tts-latency.ts --box <path> [--runs 5] [--json out.json]
- *     [--gemini-key-env VAR]
- *
- * `--gemini-key-env` sends the Gemini calls with the key in that environment
- * variable instead of the box's own (resolution is still timed against the
- * box). A free-tier key allows 10 requests a day, which this script exceeds.
  */
 
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { getGeminiApiKey } from "../core/gemini-key.js";
 import { getOpenAiThinkingKey } from "../core/openai-thinking-key.js";
+import { getOpenRouterKey } from "../core/openrouter.js";
 import { loadTtsConfig, updateTtsConfig } from "../core/tts/config.js";
 import { resolveTtsService } from "../core/tts/resolve.js";
 import { collectAudio, createTtsService } from "../services/tts.js";
 import { invariant } from "../shared/invariant.js";
 import type { TtsBackend } from "../shared/tts-backends.js";
-import { setTimeout as sleep } from "node:timers/promises";
 
 /** Segment lengths seen in real chat replies: one short line up to a paragraph. */
 const TEXTS: Record<string, string> = {
@@ -43,9 +37,6 @@ const TEXTS: Record<string, string> = {
 };
 const INSTRUCTIONS = "Fast and concise, but with a friendly lilting tone.";
 const VOICE = "marin";
-
-/** Gemini's direct key allows 10 requests a minute on Tier 1; stay under it. */
-const GEMINI_PACING_MS = 6_500;
 
 interface CallTiming {
   backend: TtsBackend;
@@ -59,20 +50,17 @@ interface CallTiming {
   bytes: number;
 }
 
-/**
- * A `fetch` that notes when headers and the first audio bytes arrive. For the
- * Gemini stream, the first chunks are lifecycle events; audio starts with the
- * first `step.delta`.
- */
-function timingFetch(t0: number, audioMarker: string | null): {
+/** A `fetch` that notes when headers and the first audio bytes arrive. */
+function timingFetch(t0: number): {
   fetch: typeof fetch;
   marks: { headersMs: number; firstAudioMs: number; fetches: number };
 } {
   const marks = { headersMs: -1, firstAudioMs: -1, fetches: 0 };
-  const decoder = new TextDecoder();
   const timed: typeof fetch = async (input, init) => {
     marks.fetches += 1;
     const res = await fetch(input, init);
+    // An error answer is retried; only the clip's own response is timed.
+    if (!res.ok) return res;
     marks.headersMs = performance.now() - t0;
     if (res.body === null) return res;
     const reader = res.body.getReader();
@@ -83,9 +71,7 @@ function timingFetch(t0: number, audioMarker: string | null): {
           controller.close();
           return;
         }
-        if (marks.firstAudioMs < 0 && (audioMarker === null || decoder.decode(read.value).includes(audioMarker))) {
-          marks.firstAudioMs = performance.now() - t0;
-        }
+        if (marks.firstAudioMs < 0) marks.firstAudioMs = performance.now() - t0;
         controller.enqueue(read.value);
       },
       cancel(reason) {
@@ -99,14 +85,14 @@ function timingFetch(t0: number, audioMarker: string | null): {
 
 async function timeCall(
   boxRoot: string,
-  { backend, textId, geminiKey }: { backend: TtsBackend; textId: string; geminiKey: string | undefined },
+  { backend, textId }: { backend: TtsBackend; textId: string },
 ): Promise<CallTiming> {
   const t0 = performance.now();
   // The deployed resolution: config read, secret read (observed, as in production).
   const resolved = await resolveTtsService(boxRoot);
   const resolveMs = performance.now() - t0;
-  const apiKey = backend === "gemini" && geminiKey !== undefined ? geminiKey : await keyOf(resolved, boxRoot);
-  const { fetch: timed, marks } = timingFetch(t0, backend === "gemini" ? "step.delta" : null);
+  const apiKey = await keyOf(resolved, boxRoot);
+  const { fetch: timed, marks } = timingFetch(t0);
   const service = createTtsService({ backend, apiKey, fetch: timed });
   const stream = await service.streamSpeech(TEXTS[textId] ?? "", { voice: VOICE, instructions: INSTRUCTIONS });
   const headMs = performance.now() - t0;
@@ -132,7 +118,7 @@ async function timeCall(
 async function keyOf(service: { backend: TtsBackend }, boxRoot: string): Promise<string> {
   const key = service.backend === "openai"
     ? await getOpenAiThinkingKey(boxRoot, { observe: false })
-    : await getGeminiApiKey(boxRoot, { purpose: "speech", observe: false });
+    : await getOpenRouterKey(boxRoot, { purpose: "speech", observe: false });
   invariant(key !== null, "resolveTtsService succeeded, so the key it read exists");
   return key;
 }
@@ -149,7 +135,6 @@ async function main(): Promise<void> {
       box: { type: "string" },
       runs: { type: "string", default: "5" },
       json: { type: "string" },
-      "gemini-key-env": { type: "string" },
     },
   });
   const boxRoot = values.box;
@@ -158,12 +143,6 @@ async function main(): Promise<void> {
     process.exit(1);
   }
   const runs = Number(values.runs);
-  const geminiKeyEnv = values["gemini-key-env"];
-  const geminiKey = geminiKeyEnv === undefined ? undefined : process.env[geminiKeyEnv];
-  if (geminiKeyEnv !== undefined && (geminiKey === undefined || geminiKey === "")) {
-    console.error(`--gemini-key-env ${geminiKeyEnv}: that variable is not set`);
-    process.exit(1);
-  }
   const original = (await loadTtsConfig(boxRoot)).backend;
   const calls: CallTiming[] = [];
   const bursts: Array<{ backend: TtsBackend; readyMs: number[] }> = [];
@@ -172,21 +151,19 @@ async function main(): Promise<void> {
       await updateTtsConfig(boxRoot, { backend });
       for (let run = 0; run < runs; run++) {
         for (const textId of Object.keys(TEXTS)) {
-          const timing = await timeCall(boxRoot, { backend, textId, geminiKey });
+          const timing = await timeCall(boxRoot, { backend, textId });
           calls.push(timing);
           console.error(`${backend} ${textId} #${String(run)} first=${sec(timing.firstAudioMs)} total=${sec(timing.totalMs)} fetches=${String(timing.fetches)}`);
-          if (backend === "gemini") await sleep(GEMINI_PACING_MS);
         }
       }
       // A three-segment reply, fetched at once as the client's prefetch does.
       for (let run = 0; run < Math.min(runs, 3); run++) {
         const t0 = performance.now();
         const ready = await Promise.all(Object.keys(TEXTS).map(async (textId) => {
-          await timeCall(boxRoot, { backend, textId, geminiKey });
+          await timeCall(boxRoot, { backend, textId });
           return performance.now() - t0;
         }));
         bursts.push({ backend, readyMs: ready });
-        if (backend === "gemini") await sleep(GEMINI_PACING_MS * 3);
       }
     }
   } finally {

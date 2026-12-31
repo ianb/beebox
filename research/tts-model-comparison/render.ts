@@ -19,8 +19,8 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { interactionAudioChunks } from "../../beebox/src/core/tts/interaction-stream.ts";
 import { collectAudio, createTtsService } from "../../beebox/src/services/tts.ts";
+import { interactionAudioChunks } from "./interaction-stream.ts";
 import {
   audioDir,
   type Clip,
@@ -179,20 +179,18 @@ const gpt4oMiniTtsCost: Adapter["cost"] = async (built, take) => ({ usd: round((
 // ─── Adapters ──────────────────────────────────────────────────────────────
 
 /** The box's own service (beebox/src/services/tts.ts), so a take is what the box sends. "" is no direction. */
-function boxService(backend: "openai" | "gemini", cost: Adapter["cost"]): Adapter {
-  const channel = backend === "openai" ? "instructions field" : "speech_metadata.style field";
-  const field = backend === "openai" ? "instructions" : "speech_metadata.style";
+function boxOpenAi(cost: Adapter["cost"]): Adapter {
   return {
-    lane: backend === "openai" ? "openai" : "google",
+    lane: "openai",
     extension: "mp3",
     request: (variant, clip) =>
-      build(variant, clip, (d) => ({ channel, input: variantText(clip, variant), extra: { instructions: d.prose }, sent: `${field}: ${d.prose}` }), (input, extra) => ({
-        url: `box service (${backend})`,
+      build(variant, clip, (d) => ({ channel: "instructions field", input: variantText(clip, variant), extra: { instructions: d.prose }, sent: `instructions: ${d.prose}` }), (input, extra) => ({
+        url: "box service (openai)",
         body: { text: input, instructions: extra["instructions"] ?? "" },
         chars: input.length + String(extra["instructions"] ?? "").length,
       })),
     async send(built) {
-      const service = createTtsService({ backend, apiKey: secret(backend === "openai" ? "openai-thinking" : "gemini") });
+      const service = createTtsService({ backend: "openai", apiKey: secret("openai-thinking") });
       const started = performance.now();
       const stream = await service.streamSpeech(String(built.body["text"]), { instructions: String(built.body["instructions"]) });
       const ttfbMs = Math.round(performance.now() - started);
@@ -253,8 +251,7 @@ function streamUsage(sse: string): Record<string, number> | undefined {
 }
 
 /**
- * Gemini on Google's Interactions API, the box service's request with the
- * model swapped. 3.8 reads direction from a speech_metadata annotation; 3.1
+ * Gemini on Google's Interactions API. 3.8 reads direction from a speech_metadata annotation; 3.1
  * answers 400 to one ("Speech metadata is not supported for this model"), so
  * it gets the prose in front of the text.
  */
@@ -431,12 +428,12 @@ const GEMINI_31_PREFIX = (clip: Clip, variant: Variant): Form => (d) => {
 
 /** Every model in results.json, by id. */
 export const ADAPTERS: Record<string, Adapter> = {
-  "gpt-4o-mini-tts-2025-03-20": boxService("openai", gpt4oMiniTtsCost),
+  "gpt-4o-mini-tts-2025-03-20": boxOpenAi(gpt4oMiniTtsCost),
   "gpt-4o-mini-tts-2025-12-15": openAi("gpt-4o-mini-tts-2025-12-15", "marin", true, gpt4oMiniTtsCost),
   "tts-1-hd": openAi("tts-1-hd", "nova", false, perChars(0.03)),
   "gemini-3.1-flash-tts": openRouter({ apiModel: "google/gemini-3.1-flash-tts-preview", voice: "Zephyr", format: "pcm", form: GEMINI_31_PREFIX }),
   "gemini-3.8-flash-tts-direct": geminiDirect("gemini-3.8-flash-tts", "metadata", { text: 0.5, audio: 9 }),
-  "gemini-3.8-flash-lite-tts-direct": boxService("gemini", geminiCost({ text: 0.5, audio: 6 })),
+  "gemini-3.8-flash-lite-tts-direct": geminiDirect("gemini-3.8-flash-lite-tts", "metadata", { text: 0.5, audio: 6 }),
   "gemini-3.1-flash-tts-preview-direct": geminiDirect("gemini-3.1-flash-tts-preview", "prefix", { text: 1, audio: 20 }),
   "mai-voice-2": openRouter({
     apiModel: "microsoft/mai-voice-2",

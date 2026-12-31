@@ -2,9 +2,8 @@
 //
 // `resolveTtsService` (`src/core/tts/resolve.ts`) turns the box's chosen backend
 // and its granted keys into a service. Each backend takes exactly one key. For
-// Gemini that is the `gemini` key: OpenRouter serves the same model but cannot
-// carry style direction to it, so an OpenRouter key deliberately does not stand
-// in. No request is sent here.
+// Gemini that is the `openrouter` key; a Google AI Studio key does not stand in.
+// No request is sent here.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
@@ -31,29 +30,8 @@ async function geminiBox(grants: Array<"gemini" | "openrouter">) {
   return box;
 }
 
-// ## The `gemini` key speaks Gemini
-void test("The `gemini` key speaks Gemini", async (t) => {
-  t.teardown(async () => {
-    try {
-      await box.cleanup();
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  const box = await geminiBox(["gemini"]);
-  const tts = await resolveTtsService(box.root);
-  t.check(({ backend: tts.backend, stylable: tts.stylable }), {
-    backend: "gemini",
-    stylable: true,
-  });
-});
-
-// ## An OpenRouter key alone does not, and the error says why
-//
-// Through OpenRouter, Gemini 3.8 would lose the personality card's speaking
-// style without any audible sign. A missing key that names itself is the
-// better failure.
-void test("Through OpenRouter, Gemini 3.8 would lose the personality card's speaking sty...", async (t) => {
+// ## The `openrouter` key speaks Gemini
+void test("The `openrouter` key speaks Gemini", async (t) => {
   t.teardown(async () => {
     try {
       await box.cleanup();
@@ -62,5 +40,22 @@ void test("Through OpenRouter, Gemini 3.8 would lose the personality card's spea
     }
   });
   const box = await geminiBox(["openrouter"]);
-  await t.checkThrows(async () => (await resolveTtsService(box.root)), "TtsNotConfiguredError: TTS backend \"gemini\" needs a Google AI Studio key. Grant the \"gemini\" secret to this box, or choose a different TTS backend. An OpenRouter key does not stand in: through OpenRouter the speaking style is lost.");
+  const tts = await resolveTtsService(box.root);
+  t.check(({ backend: tts.backend, stylable: tts.stylable }), {
+    backend: "gemini",
+    stylable: true,
+  });
+});
+
+// ## A Google key alone does not, and the error names the one that does
+void test("A Google key alone does not speak Gemini", async (t) => {
+  t.teardown(async () => {
+    try {
+      await box.cleanup();
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const box = await geminiBox(["gemini"]);
+  await t.checkThrows(async () => (await resolveTtsService(box.root)), "TtsNotConfiguredError: TTS backend \"gemini\" runs through OpenRouter. Grant the \"openrouter\" secret to this box, or choose a different TTS backend. A Google AI Studio key does not stand in.");
 });

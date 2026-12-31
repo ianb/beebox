@@ -92,16 +92,15 @@ void test("No grants at all — nothing is usable", async (t) => {
   t.check(caps.tts.gemini, {
     usable: false,
     needs: [
-      "gemini",
+      "openrouter",
     ],
   });
 });
 
 // ## An `openrouter` grant lights up everything OpenRouter can reach
 //
-// MAI has no direct arm, and the Whisper family falls back to OpenRouter.
-// `voxtral` and both TTS backends stay unusable — neither TTS backend takes an
-// OpenRouter key (Gemini through OpenRouter would lose its speaking style).
+// MAI and Gemini speech have no direct arm, and the Whisper family falls back to
+// OpenRouter. `voxtral` and OpenAI speech stay unusable.
 void test("MAI has no direct arm, and the Whisper family falls back to OpenRouter.", async (t) => {
   t.teardown(async () => {
     try {
@@ -126,7 +125,7 @@ void test("MAI has no direct arm, and the Whisper family falls back to OpenRoute
   t.check(caps.hq["gpt-transcribe"].usable, true);
   t.check(caps.hq["gpt-diarized"].usable, false);
 
-  t.check(caps.tts.gemini.usable, false);
+  t.check(caps.tts.gemini.usable, true);
 
   t.check(caps.hq.voxtral.usable, false);
 
@@ -150,11 +149,10 @@ void test("MAI has no direct arm, and the Whisper family falls back to OpenRoute
   t.check(await readdir(secretsLogDir()).catch(() => []), []);
 });
 
-// ## A `gemini` grant is what reaches Gemini speech
+// ## A `gemini` grant reaches Gemini transcription only
 //
-// The Google AI Studio key alone makes Gemini speech and Gemini transcription
-// usable. MAI stays unusable: it runs only on OpenRouter.
-void test("The Google AI Studio key alone makes Gemini speech usable.", async (t) => {
+// Gemini speech and MAI stay unusable: they run only on OpenRouter.
+void test("The Google AI Studio key alone makes Gemini transcription usable.", async (t) => {
   t.teardown(async () => {
     try {
       await box.cleanup();
@@ -170,6 +168,6 @@ void test("The Google AI Studio key alone makes Gemini speech usable.", async (t
   const caps = await serviceCapabilities(box.root);
   t.check(
     { ttsGemini: caps.tts.gemini.usable, hqGemini: caps.hq.gemini, mai: caps.hq.mai.usable },
-    { ttsGemini: true, hqGemini: { usable: true, needs: ["gemini"] }, mai: false },
+    { ttsGemini: false, hqGemini: { usable: true, needs: ["gemini"] }, mai: false },
   );
 });

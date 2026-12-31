@@ -31,7 +31,7 @@ import { boxGrowthHealthCheck } from "../../../../core/box-growth/health.js";
 import { acknowledgeBoxGrowthProcedure, expectBoxGrowthRatesProcedure } from "./procedures.js";
 import { isWritable, writability } from "./checks/writability.js";
 import { legacySecretFilesCheck } from "./checks/secrets.js";
-import { geminiKeyCheck, hqTranscriptionCheck, modelRoutesCheck } from "./checks/model-routes.js";
+import { geminiKeyCheck, hqTranscriptionCheck, modelRoutesCheck, openAiKeyCheck } from "./checks/model-routes.js";
 import { pendingMigrationsCheck } from "./checks/migrations.js";
 import { annexHealthChecks } from "./checks/annex.js";
 import { unfiledCapturesCheck, stalledJobsCheck } from "./checks/stale.js";
@@ -308,19 +308,7 @@ export async function runHealthChecks(
 
   checks.push(await hqTranscriptionCheck(boxRoot));
 
-  // OpenAI / Whisper key (needed for TTS, and Whisper transcription if selected)
-  const hasOpenai = await secretIsResolvable({ boxRoot, name: OPENAI_THINKING_SECRET_NAME, access: "server" });
-  const openaiRequired = transcriptionConfig.service === "whisper";
-  checks.push({
-    name: "openai-api-key",
-    ok: hasOpenai,
-    message: hasOpenai
-      ? 'OpenAI API key configured ("openai-thinking")'
-      : openaiRequired
-        ? 'OpenAI API key not found — Whisper transcription and TTS will not work. Grant the "openai-thinking" secret to this box'
-        : 'OpenAI API key not found — TTS will not work. Grant the "openai-thinking" secret to this box',
-    severity: "warning",
-  });
+  checks.push(...(await openAiKeyCheck(boxRoot, { liveWhisper: transcriptionConfig.service === "whisper" })));
 
   checks.push(await geminiKeyCheck(boxRoot));
   checks.push(...(await modelRoutesCheck(boxRoot)));

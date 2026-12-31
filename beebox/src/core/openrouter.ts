@@ -23,9 +23,9 @@
  *
  * **What CANNOT come here, and why**, so the next reader does not re-derive it:
  *
- * - **Text-to-speech.** OpenRouter carries no OpenAI TTS model at all, and our
- *   voice vocabulary (`shared/voice-models.ts`) is a closed set in the
- *   personality card schema. A substitute is a schema migration, not a route.
+ * - **OpenAI text-to-speech.** OpenRouter carries no OpenAI TTS model at all.
+ *   Gemini speech is the opposite: OpenRouter is its only route
+ *   (`core/tts/resolve.ts`).
  * - **The three realtime dictation paths.** OpenRouter has no websocket or
  *   realtime surface — the words do not appear in its OpenAPI document.
  * - **Deepgram batch transcription.** The model is there, but OpenRouter's

@@ -77,7 +77,7 @@ one in this table; see "Google client credentials" below.
 | `cloudflare-turn` | `core/cloudflare-turn-key.ts` (`{keyId, apiToken}`; relay credentials for calls, `trpc/routers/chat-call.ts`) | — | — (store-only) |
 | `openai` | `core/search/embeddings-key.ts`, `/api/adapters/openai` | `openai.secret.json` | `BBX_OPENAI_API_KEY` |
 | `openai-thinking` | chat TTS, OpenAI transcription, the realtime mint | — | `THINKING_OPENAI_API_KEY` |
-| `gemini` | `core/gemini-key.ts` (audio questions, Gemini TTS, the `gemini` HQ transcription service) | — | `GEMINI_KEY`, then `SKE_GEMINI_API_KEY` |
+| `gemini` | `core/gemini-key.ts` (audio questions, the `gemini` HQ transcription service) | — | `GEMINI_KEY`, then `SKE_GEMINI_API_KEY` |
 | `google-oauth-client-id` / `google-oauth-client-secret` | `connectors/google-auth.ts` `getBoxGoogleClientCreds` | — | — |
 | `anthropic`, `replicate` | `/api/adapters/<name>` | `<name>.secret.json` | — |
 | `claude-oauth-token` | `core/claude-oauth-token.ts` (the Claude agent's sign-in on first-party runs, and the `claude auth status` probes; from `claude setup-token`) | — | `CLAUDE_CODE_OAUTH_TOKEN`, set by the server in the agent's env, never inherited |
@@ -442,7 +442,9 @@ box can reach no other way and which is its only speaker-labelling option that
 does not need a Mistral key, and granting it changes nothing about a service that already has
 its own key.
 
-It does not cover everything. Chat text-to-speech and the three realtime
+It is also the only route for the Gemini voice in chat.
+
+It does not cover everything. The OpenAI voice and the three realtime
 dictation paths stay on their own providers — OpenRouter carries no OpenAI TTS
 model and has no realtime protocol at all. Voxtral HQ transcription stays on
 Mistral too: through OpenRouter that model answers in plain JSON only and cannot

@@ -85,7 +85,7 @@ out with the rough live text. An OpenRouter key also reaches Microsoft's model,
 which has no other route. A recording transcribed over OpenRouter passes through
 OpenRouter. A microphone, in the browser or on the phone. The
 iPhone app for on-device speech recognition. A text-to-speech provider for
-spoken replies: OpenAI, or Gemini with a Google Gemini key. On desktop browsers a spoken reply starts
+spoken replies: OpenAI, or Gemini with an OpenRouter key. On desktop browsers a spoken reply starts
 playing as its first part arrives rather than after the whole clip is made. See
 [../install/index.md](../install/index.md).
 

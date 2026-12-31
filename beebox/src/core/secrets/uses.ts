@@ -50,7 +50,6 @@ const builtinUses: Record<string, string[]> = {
   ],
   gemini: [
     "answering questions about a voice recording (`bbx chat ask-about-audio`)",
-    "speech generation for chat, when the box's TTS backend is set to Gemini",
     "the Gemini Transcribe high-quality transcription pass, when the box's HQ service is set to it",
   ],
   deepgram: [
@@ -77,6 +76,7 @@ const builtinUses: Record<string, string[]> = {
     "answering questions about recordings, when the box has no Gemini key",
     "the Whisper high-quality transcription pass, when the box has no OpenAI key",
     "the MAI-Transcribe high-quality transcription pass, which is reachable no other way",
+    "speech generation for chat, when the box's TTS backend is set to Gemini",
     "OpenRouter API calls from box views, through the server-side adapter",
   ],
   "google-oauth-client-id": [

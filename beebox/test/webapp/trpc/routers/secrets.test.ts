@@ -78,6 +78,7 @@ const OPENROUTER_GRANTED = {
       "answering questions about recordings, when the box has no Gemini key",
       "the Whisper high-quality transcription pass, when the box has no OpenAI key",
       "the MAI-Transcribe high-quality transcription pass, which is reachable no other way",
+      "speech generation for chat, when the box's TTS backend is set to Gemini",
       "OpenRouter API calls from box views, through the server-side adapter",
     ],
       observed: [],

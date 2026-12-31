@@ -76,10 +76,11 @@ export async function modelRoutesCheck(boxRoot: string): Promise<HealthCheck[]> 
   } else {
     lines.push(`HQ transcription (${hqService}) → Mistral only; OpenRouter cannot serve Voxtral`);
   }
-  // Speech is a chosen backend, not a fallback: neither backend routes
-  // through OpenRouter, so this states the fact rather than which key won.
+  // Speech is a chosen backend, not a fallback: each backend has one route.
   const ttsBackend = (await loadTtsConfig(boxRoot)).backend;
-  lines.push(`speech (${ttsBackend}) → its own provider only; OpenRouter does not stand in`);
+  lines.push(ttsBackend === "gemini"
+    ? "speech (gemini) → OpenRouter only"
+    : `speech (${ttsBackend}) → its own provider only; OpenRouter does not stand in`);
 
   lines.unshift(...routes.map(([label, direct]) => `${label} → ${direct ? "its own provider" : "OpenRouter"}`));
   return [
@@ -100,25 +101,26 @@ export async function modelRoutesCheck(boxRoot: string): Promise<HealthCheck[]> 
  * credential exists, because the callers do the same: with no `gemini` key
  * audio questions fall through to OpenRouter (`core/openrouter.ts`). Reporting
  * "audio questions will not work" on a box that answers them perfectly well
- * would be a check that lies. Speech is the exception: it takes the `gemini`
- * key or nothing (`core/tts/resolve.ts`), so a box set to speak with Gemini and
- * holding no `gemini` key fails here. (HQ transcription with Gemini needs it
- * too; `hqTranscriptionCheck` covers that.) `model-routes` says which way the
- * rest is reached.
+ * would be a check that lies. Speech is the exception: it takes the
+ * `openrouter` key or nothing (`core/tts/resolve.ts`), so a box set to speak
+ * with Gemini and holding no `openrouter` key fails here. (HQ transcription with
+ * Gemini needs the `gemini` key; `hqTranscriptionCheck` covers that.)
+ * `model-routes` says which way the rest is reached.
  */
 export async function geminiKeyCheck(boxRoot: string): Promise<HealthCheck> {
-  const direct = await hasServerKey(boxRoot, GEMINI_SECRET_NAME);
-  if (!direct && (await loadTtsConfig(boxRoot)).backend === "gemini") {
+  const viaOpenRouter = await hasServerKey(boxRoot, OPENROUTER_SECRET_NAME);
+  if (!viaOpenRouter && (await loadTtsConfig(boxRoot)).backend === "gemini") {
     return {
       name: "gemini-api-key",
       ok: false,
-      message: 'TTS backend "gemini" but no Gemini key — chat speech will fail. Grant the "gemini" secret '
-        + "to this box, or choose a different voice backend; an OpenRouter key does not stand in",
+      message: 'TTS backend "gemini" but no OpenRouter key — chat speech will fail. Grant the "openrouter" secret '
+        + "to this box, or choose a different voice backend; a Gemini key does not stand in",
       severity: "warning",
     };
   }
   // The same preference as `routeVia`: the direct key, else OpenRouter.
-  const route = direct ? "direct" : (await hasServerKey(boxRoot, OPENROUTER_SECRET_NAME)) ? "openrouter" : null;
+  const direct = await hasServerKey(boxRoot, GEMINI_SECRET_NAME);
+  const route = direct ? "direct" : viaOpenRouter ? "openrouter" : null;
   const message =
     route !== null
       ? route === "direct"
@@ -131,6 +133,28 @@ export async function geminiKeyCheck(boxRoot: string): Promise<HealthCheck> {
     message,
     severity: "warning",
   };
+}
+
+/**
+ * The OpenAI key, for the services that have no other route: speech when the
+ * box speaks with OpenAI, and live Whisper transcription. Nothing to report when
+ * the key is absent and neither is selected.
+ */
+export async function openAiKeyCheck(boxRoot: string, { liveWhisper }: { liveWhisper: boolean }): Promise<HealthCheck[]> {
+  const ok = await hasServerKey(boxRoot, OPENAI_THINKING_SECRET_NAME);
+  const needs = [
+    ...(liveWhisper ? ["Whisper transcription"] : []),
+    ...((await loadTtsConfig(boxRoot)).backend === "openai" ? ["TTS"] : []),
+  ];
+  if (!ok && needs.length === 0) return [];
+  return [{
+    name: "openai-api-key",
+    ok,
+    message: ok
+      ? 'OpenAI API key configured ("openai-thinking")'
+      : `OpenAI API key not found — ${needs.join(" and ")} will not work. Grant the "openai-thinking" secret to this box`,
+    severity: "warning",
+  }];
 }
 
 /**

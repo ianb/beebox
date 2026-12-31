@@ -1,19 +1,17 @@
-// # Health: a box set to speak with Gemini needs the `gemini` key
+// # Health: a box set to speak with Gemini needs the `openrouter` key
 //
 // `geminiKeyCheck` (`src/webapp/trpc/routers/health/checks/model-routes.ts`)
-// reports whether Gemini is reachable. For audio questions an
-// OpenRouter key is a working fallback, so its absence is not a failure. Speech
-// is different: it takes the `gemini` key or nothing (`src/core/tts/resolve.ts`),
-// so a box whose voice backend is Gemini fails this check without one — even
-// when OpenRouter could reach the model, because that route loses the speaking
-// style.
+// reports whether Gemini is reachable. Audio questions work with either key.
+// Speech runs only through OpenRouter (`src/core/tts/resolve.ts`), so a box whose
+// voice backend is Gemini fails this check without that key, even with a
+// Google one.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { geminiKeyCheck } from "../../../../../../src/webapp/trpc/routers/health/checks/model-routes.js";
+import { geminiKeyCheck, openAiKeyCheck } from "../../../../../../src/webapp/trpc/routers/health/checks/model-routes.js";
 import { updateTtsConfig } from "../../../../../../src/core/tts/config.js";
 import { grantSecret, setSecret } from "../../../../../../src/core/secrets/lifecycle.js";
 import { boxSlug } from "../../../../../../src/lib/box-slug.js";
@@ -34,8 +32,8 @@ async function boxWith({ backend, grants }: { backend: TtsBackend; grants: ("gem
   return box;
 }
 
-// ## Gemini voice with only an OpenRouter key fails, naming the fix
-void test("Gemini voice with only an OpenRouter key fails, naming the fix", async (t) => {
+// ## Gemini voice with only a Google key fails, naming the fix
+void test("Gemini voice with only a Google key fails, naming the fix", async (t) => {
   t.teardown(async () => {
     try {
       await box.cleanup();
@@ -43,19 +41,18 @@ void test("Gemini voice with only an OpenRouter key fails, naming the fix", asyn
       t.error(error);
     }
   });
-  const box = await boxWith({ backend: "gemini", grants: ["openrouter"] });
+  const box = await boxWith({ backend: "gemini", grants: ["gemini"] });
   const check = await geminiKeyCheck(box.root);
   t.check(({ ok: check.ok, message: check.message }), {
     ok: false,
-    message: "TTS backend \"gemini\" but no Gemini key — chat speech will fail. Grant the \"gemini\" secret to this box, or choose a different voice backend; an OpenRouter key does not stand in",
+    message: "TTS backend \"gemini\" but no OpenRouter key — chat speech will fail. Grant the \"openrouter\" secret to this box, or choose a different voice backend; a Gemini key does not stand in",
   });
 });
 
-// ## The same keys on an OpenAI-voice box are fine
+// ## An OpenRouter key alone passes, whichever voice speaks
 //
-// There the OpenRouter key is a working route for audio questions, and the check
-// says so rather than failing.
-void test("There the OpenRouter key is a working route for audio questions, and the chec...", async (t) => {
+// It reaches Gemini speech, and is a working route for audio questions.
+void test("An OpenRouter key alone passes, whichever voice speaks", async (t) => {
   t.teardown(async () => {
     try {
       await box.cleanup();
@@ -64,9 +61,35 @@ void test("There the OpenRouter key is a working route for audio questions, and 
     }
   });
   const box = await boxWith({ backend: "openai", grants: ["openrouter"] });
-  const check = await geminiKeyCheck(box.root);
-  t.check(({ ok: check.ok, message: check.message }), {
-    ok: true,
-    message: "No Gemini key — audio questions go through OpenRouter",
+  const openai = await geminiKeyCheck(box.root);
+  await updateTtsConfig(box.root, { backend: "gemini" });
+  const gemini = await geminiKeyCheck(box.root);
+  const passing = { ok: true, message: "No Gemini key — audio questions go through OpenRouter" };
+  t.check([openai, gemini].map(({ ok, message }) => ({ ok, message })), [passing, passing]);
+});
+
+// ## The OpenAI key is asked for only when something uses it
+//
+// A box that speaks with Gemini has working speech without it, so a warning that
+// "TTS will not work" would be false.
+void test("The OpenAI key is asked for only when something uses it", async (t) => {
+  t.teardown(async () => {
+    try {
+      await box.cleanup();
+    } catch (error) {
+      t.error(error);
+    }
   });
+  const box = await boxWith({ backend: "gemini", grants: ["openrouter"] });
+  const missing = (what: string) => [{
+    name: "openai-api-key",
+    ok: false,
+    message: `OpenAI API key not found — ${what} will not work. Grant the "openai-thinking" secret to this box`,
+    severity: "warning" as const,
+  }];
+  t.check(await openAiKeyCheck(box.root, { liveWhisper: false }), []);
+  t.check(await openAiKeyCheck(box.root, { liveWhisper: true }), missing("Whisper transcription"));
+  await updateTtsConfig(box.root, { backend: "openai" });
+  t.check(await openAiKeyCheck(box.root, { liveWhisper: false }), missing("TTS"));
+  t.check(await openAiKeyCheck(box.root, { liveWhisper: true }), missing("Whisper transcription and TTS"));
 });

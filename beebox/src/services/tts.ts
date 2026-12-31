@@ -14,7 +14,7 @@
  */
 
 import ky, { HTTPError, type RetryOptions } from "ky";
-import { interactionAudioChunks } from "../core/tts/interaction-stream.js";
+import { OPENROUTER_BASE_URL, openRouterProvider } from "../core/openrouter.js";
 import { pcmToMp3 } from "../core/tts/mp3-encoder.js";
 import { deliverStyle } from "../core/tts/style.js";
 import { resolveVoice } from "../core/tts/voices.js";
@@ -56,6 +56,17 @@ export class EmptyTtsResponseError extends Error {
   constructor({ backend, bytes }: { backend: TtsBackend; bytes: number }) {
     super(`TTS backend "${backend}" returned ${String(bytes)} bytes — too short to be speech`);
     this.name = "EmptyTtsResponseError";
+  }
+}
+
+/**
+ * A 200 whose body is not the PCM the encoder is told to expect. Encoding it
+ * anyway would turn an error page into a playable burst of noise.
+ */
+export class UnexpectedTtsFormatError extends Error {
+  constructor({ backend, contentType }: { backend: TtsBackend; contentType: string | null }) {
+    super(`TTS backend "${backend}" answered ${contentType ?? "with no content type"}, not 24 kHz mono PCM`);
+    this.name = "UnexpectedTtsFormatError";
   }
 }
 
@@ -323,21 +334,25 @@ function createOpenAiTts(apiKey: string, fetchImpl: typeof fetch | undefined): T
  * (`plan:tts-backend-selection`) heard no reason to pay more for chat
  * replies.
  */
-const GEMINI_TTS_MODEL = "gemini-3.8-flash-lite-tts";
-const GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
+const GEMINI_TTS_MODEL = "google/gemini-3.8-flash-lite-tts";
 
 /**
- * Gemini on Google's own Interactions API, with the box's `gemini` key — the
- * only route. OpenRouter also serves this model, but cannot carry style
- * direction to it, and 3.8 reads direction placed in the text aloud, so that
- * route lost the boxholder's speaking style without a sound to show for it
- * (`core/tts/resolve.ts`).
+ * Pinned to Vertex, not AI Studio, because only Vertex accepts `zdr`. Google
+ * may still keep a prompt its safety classifiers flag, for up to 90 days.
+ */
+const GEMINI_PROVIDER = { ...openRouterProvider("google-vertex"), zdr: true };
+
+/** What `core/tts/mp3-encoder.ts` tells ffmpeg to expect. */
+const GEMINI_PCM_TYPE = "audio/pcm;rate=24000;channels=1";
+
+/**
+ * Gemini through OpenRouter, with the box's `openrouter` key — the only route.
+ * Style rides in `instructions`, which OpenRouter passes to Google as the
+ * `speech_metadata` annotation 3.8 reads it from. Checked 2026-12-30: opposite
+ * directions changed the pace and loudness, and were never read aloud.
  *
- * Style rides in a `speech_metadata` annotation, the field 3.8 reads it from.
- * `store: false` because the API otherwise keeps every request server-side
- * (55 days on the paid tier) to support follow-up turns speech never makes.
- * The answer is a stream of raw 24 kHz PCM events, encoded to MP3 as they
- * arrive (`core/tts/mp3-encoder.ts`).
+ * The answer is raw 24 kHz PCM as it is generated (this model refuses `mp3`),
+ * encoded to MP3 as it arrives (`core/tts/mp3-encoder.ts`).
  */
 function createGeminiTts(apiKey: string, fetchImpl: typeof fetch | undefined): TtsService {
   return {
@@ -346,31 +361,28 @@ function createGeminiTts(apiKey: string, fetchImpl: typeof fetch | undefined): T
     streamSpeech(text, opts) {
       const style = deliverStyle({ backend: "gemini", instructions: opts?.instructions ?? DEFAULT_TTS_INSTRUCTIONS });
       return startClip("gemini", async (signal) => {
-        const res = await ky.post("interactions", {
-          prefixUrl: GEMINI_API_BASE_URL,
-          headers: { "x-goog-api-key": apiKey },
+        const res = await ky.post("audio/speech", {
+          prefixUrl: OPENROUTER_BASE_URL,
+          headers: { Authorization: `Bearer ${apiKey}` },
           retry: TTS_RETRY,
           timeout: TTS_ATTEMPT_MS,
           signal,
           ...(fetchImpl !== undefined && { fetch: fetchImpl }),
           json: {
             model: GEMINI_TTS_MODEL,
-            stream: true,
-            store: false,
-            input: [{
-              type: "user_input",
-              content: [{
-                type: "text",
-                text,
-                ...(style.kind === "field" && {
-                  annotations: [{ type: "speech_metadata", style: style.instructions }],
-                }),
-              }],
-            }],
-            generation_config: { speech_config: [{ voice: voiceFor("gemini", opts?.voice) }] },
+            input: text,
+            voice: voiceFor("gemini", opts?.voice),
+            response_format: "pcm",
+            ...(style.kind === "field" && { instructions: style.instructions }),
+            provider: GEMINI_PROVIDER,
           },
         });
-        return res.body === null ? bodyChunks(null) : pcmToMp3(interactionAudioChunks(res.body), { signal });
+        const contentType = res.headers.get("Content-Type");
+        if (contentType?.replaceAll(" ", "").toLowerCase() !== GEMINI_PCM_TYPE) {
+          await res.body?.cancel();
+          throw new UnexpectedTtsFormatError({ backend: "gemini", contentType });
+        }
+        return res.body === null ? bodyChunks(null) : pcmToMp3(bodyChunks(res.body), { signal });
       });
     },
   };

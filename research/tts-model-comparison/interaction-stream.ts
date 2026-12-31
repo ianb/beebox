@@ -1,10 +1,7 @@
 /**
  * The audio in a streamed Gemini Interactions API response, chunk by chunk.
  *
- * Gemini speech is always requested as a stream. Each audio chunk goes on to
- * the MP3 encoder as it arrives, so the browser starts playing at the
- * provider's first audio, about 0.7 s, rather than at the end of the clip
- * (`plan:tts-streamed-playback`).
+ * For the direct Google takes; the box itself speaks through OpenRouter.
  *
  * The stream is server-sent events. Audio arrives as `step.delta` events whose
  * `delta` holds base64 16-bit PCM; everything else (`interaction.created`,
@@ -13,7 +10,7 @@
  */
 
 import { z } from "zod";
-import { isRecord } from "../../shared/is-record.js";
+import { isRecord } from "../../beebox/src/shared/is-record.ts";
 
 /**
  * The stream failed after its HTTP 200: the provider sent an error event, or an

@@ -11,11 +11,10 @@ import { deliverStyle } from "../../../src/core/tts/style.js";
 
 // ## Both backends have a field for it
 //
-// OpenAI's speech request has `instructions`; Google's Interactions API has a
-// `speech_metadata` annotation. Either way the direction travels beside the
-// text, never inside it: Gemini 3.8 reads direction placed in the text aloud
-// (measured 2026-10-04), which is why Gemini speech has no OpenRouter route.
-void test("OpenAI's speech request has instructions; Google's Interactions API has a spe...", async (t) => {
+// OpenAI's speech request and OpenRouter's, for Gemini, both have
+// `instructions`. The direction travels beside the text, never inside it: Gemini
+// 3.8 reads direction placed in the text aloud (measured 2026-10-04).
+void test("Both backends have a field for it", async (t) => {
   t.check(deliverStyle({ backend: "openai", instructions: "Speak warmly." }), {
     kind: "field",
     instructions: "Speak warmly.",

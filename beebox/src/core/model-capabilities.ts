@@ -21,8 +21,7 @@
  *   `openrouter` alone. `gemini` goes direct only and needs `gemini` alone.
  * - `tts/resolve.ts`'s `resolveTtsService`: `openai` needs `openai-thinking`
  *   alone (no OpenRouter fallback — no OpenAI speech model exists there);
- *   `gemini` needs `gemini` alone (OpenRouter serves the model but cannot
- *   carry style direction to it, so it is deliberately not a fallback).
+ *   `gemini` needs `openrouter` alone, its only route.
  *
  * Each underlying key is checked at most once and reused across every
  * service it backs. The check is `secretIsResolvable`: this is a status probe,
@@ -89,7 +88,7 @@ export async function serviceCapabilities(boxRoot: string): Promise<ServiceCapab
 
   const tts: Record<TtsBackend, ServiceCapability> = {
     openai: capability(hasOpenAiThinking, ["openai-thinking"]),
-    gemini: capability(hasGemini, ["gemini"]),
+    gemini: capability(hasOpenRouter, ["openrouter"]),
   };
 
   return { hq, tts };

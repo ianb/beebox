@@ -4,7 +4,7 @@
  *
  * POST /api/chat/transcribe-audio - HQ pass over one recorded message
  * GET  /api/chat/voice-config     - speaking voice config from personality
- * POST /api/chat/tts              - proxy TTS to OpenAI (or dev mock)
+ * POST /api/chat/tts              - speak text with the box's TTS backend (or dev mock)
  * GET  /api/chat/transcribe-ws    - WebSocket proxy to Mistral Voxtral Realtime
  *
  * Split out of `chat.ts`; shares the box root and OpenAI audio service via
@@ -35,12 +35,12 @@ import { HTTPError, TimeoutError } from "ky";
 import { serveMockTts } from "./tts-mock.js";
 import { resolveTtsService, TtsNotConfiguredError } from "../../../core/tts/resolve.js";
 import { loadTtsConfig } from "../../../core/tts/config.js";
-import { InteractionStreamError } from "../../../core/tts/interaction-stream.js";
 import { Mp3EncoderError } from "../../../core/tts/mp3-encoder.js";
 import {
   EmptyTtsResponseError,
   SpeechCancelledError,
   TtsStreamTimeoutError,
+  UnexpectedTtsFormatError,
   type TtsAudioStream,
   type TtsService,
 } from "../../../services/tts.js";
@@ -126,12 +126,12 @@ async function providerErrorMessage(response: Response): Promise<string | null> 
  * the request and never finished it. Leaving that last one out sent a real
  * OpenRouter speech timeout to the boxholder as a bare 500 "Internal server
  * error" — the very outcome the 502 below was added to prevent. The streaming
- * path adds three: an `InteractionStreamError` (Gemini's stream sent an error
- * or malformed event), an `Mp3EncoderError` (ffmpeg missing or failed), and a
- * `TtsStreamTimeoutError` (the whole clip missed its deadline).
+ * path adds three: an `Mp3EncoderError` (ffmpeg missing or failed), a
+ * `TtsStreamTimeoutError` (the whole clip missed its deadline), and an
+ * `UnexpectedTtsFormatError` (a 200 that is not the audio asked for).
  */
 async function describeBackendFailure(e: unknown): Promise<string | null> {
-  if (e instanceof InteractionStreamError || e instanceof Mp3EncoderError || e instanceof TtsStreamTimeoutError) {
+  if (e instanceof Mp3EncoderError || e instanceof TtsStreamTimeoutError || e instanceof UnexpectedTtsFormatError) {
     return `TTS backend failed: ${e.message}`;
   }
   if (e instanceof HTTPError) {
