@@ -1,22 +1,19 @@
-// # OpenRouter is a fallback, never an override
+// # OpenRouter first, the service's own key otherwise
 //
 // `routeVia` (`src/core/openrouter.ts`) decides, for one workload, whether a
-// request goes to the service's own provider or through OpenRouter. The rule is
-// one sentence and these tests are the whole of it: **a service's own key wins.**
+// request goes through OpenRouter or to the service's own provider. The rule is
+// one sentence and these tests are the whole of it: **an OpenRouter key wins.**
 //
-// Adding an OpenRouter key must never change what an already-working box does.
-// For semantic search that is not a preference — the embedder's identity is
-// hashed into every card's embed record, so a route that quietly changed the
-// vectors would invalidate an index nobody asked to rebuild. Consolidating is
-// therefore an explicit act: remove the direct key, and the service falls
-// through.
+// The same model at the same company answers on either route, so a search index
+// built on one stays valid on the other. The service's own key is not even read
+// when OpenRouter is taken: reading a key is logged as a use of it.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { routeVia, getOpenRouterKey } from "../../src/core/openrouter.js";
+import { routeVia } from "../../src/core/openrouter.js";
 import { grantSecret, setSecret } from "../../src/core/secrets/lifecycle.js";
 import { boxSlug } from "../../src/lib/box-slug.js";
 import { makeTmpBox } from "../helpers/test-helpers.js";
@@ -36,7 +33,7 @@ void test("A workload with neither credential is not broken — it is unconfigur
   await useTempStore();
   const box = await makeTmpBox();
 
-  const nothing = await routeVia({ boxRoot: box.root, purpose: "embeddings", directKey: null });
+  const nothing = await routeVia({ boxRoot: box.root, purpose: "embeddings", directKey: () => Promise.resolve(null) });
   t.check(nothing, null);
 });
 
@@ -45,7 +42,7 @@ void test("The direct key alone routes direct", async (t) => {
   await useTempStore();
   const box = await makeTmpBox();
 
-  const direct = await routeVia({ boxRoot: box.root, purpose: "embeddings", directKey: "placeholder-openai-key" });
+  const direct = await routeVia({ boxRoot: box.root, purpose: "embeddings", directKey: () => Promise.resolve("placeholder-openai-key") });
   t.check(direct, {
     via: "direct",
     apiKey: "placeholder-openai-key",
@@ -61,18 +58,15 @@ void test("The OpenRouter key alone routes through OpenRouter", async (t) => {
   await setSecret({ name: "openrouter", value: "placeholder-openrouter-key" });
   await grantSecret({ slug, name: "openrouter", access: "server" });
 
-  const fallback = await routeVia({ boxRoot: box.root, purpose: "embeddings", directKey: null });
+  const fallback = await routeVia({ boxRoot: box.root, purpose: "embeddings", directKey: () => Promise.resolve(null) });
   t.check(fallback, {
     via: "openrouter",
     apiKey: "placeholder-openrouter-key",
   });
 });
 
-// ## Both present: the direct key still wins
-//
-// This is the case the decision is about. The OpenRouter key is granted and
-// usable, and it is not used — the box keeps the provider it already had.
-void test("This is the case the decision is about.", async (t) => {
+// ## Both present: OpenRouter wins, and the direct key is not read
+void test("Both present: OpenRouter wins, and the direct key is not read", async (t) => {
   await useTempStore();
   const box = await makeTmpBox();
   const slug = await boxSlug(box.root);
@@ -80,9 +74,16 @@ void test("This is the case the decision is about.", async (t) => {
   await setSecret({ name: "openrouter", value: "placeholder-openrouter-key" });
   await grantSecret({ slug, name: "openrouter", access: "server" });
 
-  const both = await routeVia({ boxRoot: box.root, purpose: "embeddings", directKey: "placeholder-openai-key" });
-  t.check(both, { via: "direct", apiKey: "placeholder-openai-key" });
-  t.check(await getOpenRouterKey(box.root, { purpose: "embeddings", observe: false }), "placeholder-openrouter-key");
+  let directReads = 0;
+  const both = await routeVia({
+    boxRoot: box.root,
+    purpose: "embeddings",
+    directKey: () => {
+      directReads += 1;
+      return Promise.resolve("placeholder-openai-key");
+    },
+  });
+  t.check({ both, directReads }, { both: { via: "openrouter", apiKey: "placeholder-openrouter-key" }, directReads: 0 });
 });
 
 // ## An ungranted OpenRouter key is not a route
@@ -94,7 +95,7 @@ void test("Storing a secret on the machine is not granting it to a box, and ther
   const box = await makeTmpBox();
 
   await setSecret({ name: "openrouter", value: "placeholder-openrouter-key" });
-  const ungranted = await routeVia({ boxRoot: box.root, purpose: "embeddings", directKey: null });
+  const ungranted = await routeVia({ boxRoot: box.root, purpose: "embeddings", directKey: () => Promise.resolve(null) });
   t.check(ungranted, null);
 });
 
@@ -106,7 +107,7 @@ void test("There is no env-var arm and no legacy file:", async (t) => {
   const box = await makeTmpBox();
   process.env.BBX_OPENROUTER_API_KEY = "placeholder-env-openrouter-key";
 
-  const ignored = await routeVia({ boxRoot: box.root, purpose: "embeddings", directKey: null });
+  const ignored = await routeVia({ boxRoot: box.root, purpose: "embeddings", directKey: () => Promise.resolve(null) });
   delete process.env.BBX_OPENROUTER_API_KEY;
   t.check(ignored, null);
 });

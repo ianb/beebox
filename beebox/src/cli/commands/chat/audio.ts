@@ -120,7 +120,7 @@ export const askAboutAudioCommand = new Command("ask-about-audio")
     const route = await routeVia({
       boxRoot: questionBoxRoot ?? undefined,
       purpose: "gemini-audio-question",
-      directKey: await getGeminiApiKey(questionBoxRoot ?? undefined, {
+      directKey: () => getGeminiApiKey(questionBoxRoot ?? undefined, {
         purpose: "gemini-audio-question",
         observe: true,
       }),
@@ -128,7 +128,7 @@ export const askAboutAudioCommand = new Command("ask-about-audio")
     });
     if (route === null) {
       console.error(
-        `${label}: no key reaches the audio model. Ask the boxholder to grant the "gemini" or "openrouter" secret to this box`,
+        `${label}: no key reaches the audio model. Ask the boxholder to grant the "openrouter" or "gemini" secret to this box`,
       );
       process.exit(1);
     }

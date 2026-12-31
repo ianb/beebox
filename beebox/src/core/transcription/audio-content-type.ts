@@ -2,7 +2,7 @@
  * Audio filename extension → the MIME type a transcription upload declares.
  * One table for every provider arm, so a recording is not read as two formats
  * depending on the route. `openrouter.ts` derives its format tokens from these
- * keys; `gemini.ts` adds the two extensions only it takes.
+ * keys.
  */
 export const AUDIO_CONTENT_TYPES = {
   webm: "audio/webm",

@@ -24,9 +24,7 @@ export interface PieceTranscription {
  * One piece as the file the service is sent. MAI gets Ogg Opus: about a twelfth
  * of the WAV's size, so a 30-minute piece fits OpenRouter's request body with
  * room to spare, at no measured cost in accuracy (`plan:mai-compressed-pieces`).
- * Gemini gets Ogg Opus too: a 30-minute piece is 7.4 MB of JSON, under its
- * documented 20 MB request size (`plan:gemini-transcribe-hq`). Every other
- * service gets WAV, as before. Inside the attempt's `try`, so an
+ * Every other service gets WAV, as before. Inside the attempt's `try`, so an
  * encoder failure is classified and recorded like any other.
  */
 export async function encodePiece(opts: {
@@ -35,7 +33,7 @@ export async function encodePiece(opts: {
   pieceNumber: number;
 }): Promise<{ audioBuffer: Buffer; filename: string }> {
   const { service, pcm, pieceNumber } = opts;
-  if (isMaiHqService(service) || service === "gemini") {
+  if (isMaiHqService(service)) {
     return { audioBuffer: await encodePcmToOggOpus(pcm), filename: `piece-${String(pieceNumber)}.ogg` };
   }
   const header = buildWavHeader({ sampleRate: 16_000, channels: 1, byteLength: pcm.length });

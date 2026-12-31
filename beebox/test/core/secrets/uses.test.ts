@@ -32,7 +32,8 @@ async function useTempStore() {
 void test("Each line is derived from a real resolveSecret call site, so the boxholder ca...", async (t) => {
   t.check(builtinSecretUses("openai-thinking"), [
     "speech generation for chat (text-to-speech)",
-    "audio transcription (Whisper)",
+    "live and batch Whisper transcription, and labeling speakers with OpenAI's model",
+    "the OpenAI high-quality transcription pass, when the box has no OpenRouter key",
     "minting short-lived realtime-transcription keys for the browser",
   ]);
 

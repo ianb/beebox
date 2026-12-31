@@ -40,17 +40,17 @@ const builtinUses: Record<string, string[]> = {
     "Mistral API calls from box views, through the server-side adapter",
   ],
   openai: [
-    "embeddings for semantic and hybrid card search",
+    "embeddings for semantic and hybrid card search, when the box has no OpenRouter key",
     "OpenAI API calls from box views, through the server-side adapter",
   ],
   "openai-thinking": [
     "speech generation for chat (text-to-speech)",
-    "audio transcription (Whisper)",
+    "live and batch Whisper transcription, and labeling speakers with OpenAI's model",
+    "the OpenAI high-quality transcription pass, when the box has no OpenRouter key",
     "minting short-lived realtime-transcription keys for the browser",
   ],
   gemini: [
-    "answering questions about a voice recording (`bbx chat ask-about-audio`)",
-    "the Gemini Transcribe high-quality transcription pass, when the box's HQ service is set to it",
+    "answering questions about a voice recording (`bbx chat ask-about-audio`), when the box has no OpenRouter key",
   ],
   deepgram: [
     "audio transcription of recordings",
@@ -72,9 +72,9 @@ const builtinUses: Record<string, string[]> = {
   openrouter: [
     "chat and agent turns on OpenRouter models the owner added in admin (never without that step) — the full conversation, sent to hosts your OpenRouter privacy settings allow",
     "choosing a conversation for Quick chat with TypeSafe Jev",
-    "embeddings for semantic and hybrid card search, when the box has no OpenAI key",
-    "answering questions about recordings, when the box has no Gemini key",
-    "the Whisper high-quality transcription pass, when the box has no OpenAI key",
+    "embeddings for semantic and hybrid card search",
+    "answering questions about recordings",
+    "the OpenAI high-quality transcription pass (GPT Transcribe, Whisper)",
     "the MAI-Transcribe high-quality transcription pass, which is reachable no other way",
     "speech generation for chat, when the box's TTS backend is set to Gemini",
     "OpenRouter API calls from box views, through the server-side adapter",

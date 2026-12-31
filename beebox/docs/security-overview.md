@@ -172,10 +172,13 @@ The summary:
   runs turn off Claude Code's own telemetry and error reports.
 - **Transcription vendors** — voice goes to Mistral (the default),
   OpenAI, or Deepgram, per your `_config/transcription.json`.
-  Live dictation streams microphone audio from your browser directly to
+  When the box has an OpenRouter key, the OpenAI high-quality pass (GPT
+  Transcribe, Whisper) and questions about a recording go through OpenRouter
+  to the same vendor. Live dictation streams microphone audio from your browser directly to
   the vendor under a short-lived key minted by your box. Search
   embeddings, when configured, send each card's text and your search
-  queries to OpenAI. All of these are per-box configurable or omittable.
+  queries to OpenAI, through OpenRouter when the box has that key. To turn
+  embeddings off, grant neither `openrouter` nor `openai`. All of these are per-box configurable or omittable.
   A generic adapter proxy can also forward requests to Replicate,
   Mistral, Anthropic, or OpenAI with the box's stored key — used by
   box-local code, never automatically.

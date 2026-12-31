@@ -30,10 +30,12 @@ const OPENAI_ENDPOINT = "https://api.openai.com/v1/audio/transcriptions";
 class MissingWhisperKeyError extends Error implements TranscriptionError {
   readonly permanent = true;
   readonly code = "missing_api_key";
-  constructor() {
+  /** `routed`: the service can also go through OpenRouter, so either key would do. */
+  constructor({ routed }: { routed: boolean }) {
     super(
-      'No OpenAI key for transcription — ask the boxholder to grant the "openai-thinking" ' +
-        "secret to this box",
+      routed
+        ? 'No key for transcription — ask the boxholder to grant the "openrouter" or "openai-thinking" secret to this box'
+        : 'No OpenAI key for transcription — ask the boxholder to grant the "openai-thinking" secret to this box',
     );
     this.name = "MissingWhisperKeyError";
   }
@@ -134,6 +136,8 @@ export async function transcribeAudioWhisper(
   params: TranscribeAudioParams,
   opts?: { variant: OpenAiHqService },
 ): Promise<TranscriptionResult | DetailedTranscriptionResult> {
+  // Only the HQ pass names a variant; the batch path is direct-only.
+  const routed = opts !== undefined && opts.variant !== "gpt-diarized";
   opts = opts ?? { variant: "whisper" };
   const { audioBuffer, filename, prompt, options } = params;
   // The same `openai-thinking` resolver its siblings use (voxtral, deepgram):
@@ -142,7 +146,7 @@ export async function transcribeAudioWhisper(
   // — there is no box to check grants for.
   const apiKey = await getOpenAiThinkingKey(params.boxRoot, { observe: true });
   if (!apiKey) {
-    throw new MissingWhisperKeyError();
+    throw new MissingWhisperKeyError({ routed });
   }
   const { model, responseFormat, timeoutMs } = OPENAI_MODELS[opts.variant];
   const wordTimestamps = responseFormat === "verbose_json" && options?.wordTimestamps === true;

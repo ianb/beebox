@@ -6,6 +6,9 @@ issues: []
 ---
 # Gemini Transcribe 1 as an HQ transcription option
 
+**Removed 2026-12-31** (boxholder): no box used the service, and it needed a
+separate Google key.
+
 This plan adds Google's `gemini-transcribe-1` as one more HQ (after-the-fact)
 transcription service, named `gemini`, beside Whisper, Voxtral, and MAI. The
 boxholder asked for it "just as another option": defaults and the existing

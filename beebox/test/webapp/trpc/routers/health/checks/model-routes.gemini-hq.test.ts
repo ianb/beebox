@@ -1,9 +1,9 @@
-// # Health: a box set to transcribe with Gemini needs the `gemini` key
+// # Health: which key makes the after-recording transcript, and which route it takes
 //
-// The `gemini` HQ service goes direct with the box's own `gemini` key
-// (`src/core/transcription/dispatch/core.ts`); an OpenRouter key does not
-// stand in. So `hqTranscriptionCheck` warns when the HQ service is Gemini and the
-// key is missing, and `modelRoutesCheck` says the route is Gemini only.
+// `hqTranscriptionCheck` warns when no key reaches the chosen service, and
+// `modelRoutesCheck` names the route of each service on a box that holds an
+// OpenRouter key: OpenRouter wherever it can serve the model
+// (`src/core/openrouter.ts`), even when the box also holds the provider's own key.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
@@ -16,31 +16,29 @@ import { grantSecret, setSecret } from "../../../../../../src/core/secrets/lifec
 import { boxSlug } from "../../../../../../src/lib/box-slug.js";
 import { makeTmpBox } from "../../../../../helpers/test-helpers.js";
 
-// ## Gemini HQ with only an OpenRouter key: the key check fails, the route line says why
-void test("Gemini HQ with only an OpenRouter key: the key check fails, the route line says why", async (t) => {
-  t.teardown(async () => {
-    try {
-      await box.cleanup();
-    } catch (error) {
-      t.error(error);
-    }
-  });
+// ## With both keys the routes read OpenRouter; Voxtral stays on Mistral
+void test("With both keys the routes read OpenRouter; Voxtral stays on Mistral", async (t) => {
   process.env.BBX_SECRETS_FILE = join(await mkdtemp(join(tmpdir(), "bbx-secrets-")), "secrets.json");
   const box = await makeTmpBox();
-  await updateTranscriptionConfig(box.root, { hqService: "gemini" });
-  await setSecret({ name: "openrouter", value: "sk-or-v1-placeholder-placeholder-placeholder-placeholder" });
-  await grantSecret({ slug: await boxSlug(box.root), name: "openrouter", access: "server" });
-
-  const check = await hqTranscriptionCheck(box.root);
-  const routes = await modelRoutesCheck(box.root);
-  t.check(
-    { ok: check.ok, message: check.message, routeSaysGeminiOnly: routes[0]?.message.includes("HQ transcription (gemini) → Gemini only") },
-    {
-      ok: false,
-      message: "No key for gemini, so voice messages from the browser are sent with the rough live text, or with no text when live text is off. Grant the \"gemini\" secret to this box, or choose another service",
-      routeSaysGeminiOnly: true,
-    },
-  );
+  t.teardown(() => box.cleanup());
+  const slug = await boxSlug(box.root);
+  const none = await modelRoutesCheck(box.root);
+  for (const name of ["openrouter", "openai", "openai-thinking", "gemini"]) {
+    await setSecret({ name, value: `placeholder-${name}-key` });
+    await grantSecret({ slug, name, access: "server" });
+  }
+  const message = async () => (await modelRoutesCheck(box.root)).map((check) => check.message);
+  const byDefault = await message();
+  await updateTranscriptionConfig(box.root, { hqService: "voxtral" });
+  t.check({ none, byDefault, voxtral: await message() }, {
+    none: [],
+    byDefault: [
+      "OpenRouter key present; semantic search → OpenRouter, audio questions → OpenRouter, HQ transcription (gpt-transcribe) → OpenRouter, speech (openai) → its own provider only; OpenRouter does not stand in",
+    ],
+    voxtral: [
+      "OpenRouter key present; semantic search → OpenRouter, audio questions → OpenRouter, HQ transcription (voxtral) → Mistral only; OpenRouter cannot serve Voxtral, speech (openai) → its own provider only; OpenRouter does not stand in",
+    ],
+  });
 });
 
 // ## Either key is enough for the default service
@@ -56,7 +54,7 @@ void test("The default service is usable with an OpenRouter key alone", async (t
     {
       name: "hq-transcription",
       ok: false,
-      message: "No key for gpt-transcribe, so voice messages from the browser are sent with the rough live text, or with no text when live text is off. Grant the \"openai-thinking\" or \"openrouter\" secret to this box, or choose another service",
+      message: "No key for gpt-transcribe, so voice messages from the browser are sent with the rough live text, or with no text when live text is off. Grant the \"openrouter\" or \"openai-thinking\" secret to this box, or choose another service",
       severity: "warning",
     },
     { name: "hq-transcription", ok: true, message: "Voice messages are transcribed by gpt-transcribe", severity: "warning" },

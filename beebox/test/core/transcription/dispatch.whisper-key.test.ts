@@ -65,7 +65,7 @@ void test("The message is the one the boxholder acts on, not the old bare env-va
       name: "MissingWhisperKeyError",
       permanent: true,
       code: "missing_api_key",
-      message: 'No OpenAI key for transcription — ask the boxholder to grant the "openai-thinking" secret to this box',
+      message: 'No key for transcription — ask the boxholder to grant the "openrouter" or "openai-thinking" secret to this box',
     },
   );
 

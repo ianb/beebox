@@ -8,7 +8,7 @@
 // |---|---|
 // | `core/gemini-key.ts` | `gemini` |
 // | `core/openai-thinking-key.ts` | `openai-thinking` |
-// | `core/search/embeddings-key.ts` | `openai` |
+// | `core/search/query/core.ts` | `openai` |
 //
 // `openai` and `openai-thinking` are deliberately two names for two keys: a
 // transcription key was never consent to pay for embeddings.
@@ -22,7 +22,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getGeminiApiKey } from "../../../src/core/gemini-key.js";
 import { getOpenAiThinkingKey } from "../../../src/core/openai-thinking-key.js";
-import { getOpenAiEmbeddingsKey } from "../../../src/core/search/embeddings-key.js";
+import { getOpenAiEmbeddingsKey } from "../../../src/core/search/query/core.js";
 import { grantSecret, revokeSecret, setSecret } from "../../../src/core/secrets/lifecycle.js";
 import { boxSlug } from "../../../src/lib/box-slug.js";
 import { makeTmpBox } from "../../helpers/test-helpers.js";

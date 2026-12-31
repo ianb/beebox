@@ -91,7 +91,6 @@ void test("A half below the floor becomes the floor once", async (t) => {
 // smaller than OpenAI's direct 25 MB upload (781 s of WAV). MAI is OpenRouter
 // only, sent as Ogg Opus, 30 minutes to a piece (plan:mai-compressed-pieces).
 // Voxtral is Mistral direct: 60 minutes (plan:transcription-length-limits).
-// Gemini is direct, sent as Ogg Opus, 30 minutes (plan:gemini-transcribe-hq).
 void test("Each service starts at the smallest of its length limits", async (t) => {
   t.check(HQ_TRANSCRIPTION_SERVICES.map((service) => [service, hqPieceSeconds(service)]), [
     ["gpt-transcribe", 300],
@@ -101,7 +100,6 @@ void test("Each service starts at the smallest of its length limits", async (t) 
     ["voxtral-diarized", 3600],
     ["mai", 1800],
     ["mai-diarized", 1800],
-    ["gemini", 1800],
   ]);
 });
 

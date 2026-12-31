@@ -2,12 +2,11 @@
  * The HQ transcription pass over OpenRouter. Two kinds of service arrive here:
  *
  * - **The Whisper family**, which `whisper.ts` also calls directly. OpenRouter
- *   is the fallback when the box holds no `openai-thinking` key of its own
- *   (`core/openrouter.ts` decides which).
+ *   is used whenever the box holds its key (`core/openrouter.ts` decides).
  * - **MAI-Transcribe-2** (`mai`, `mai-diarized`), which has NO direct arm — the
  *   box holds no Azure credential and the model is served nowhere else we
- *   reach — so an OpenRouter key is its requirement rather than its fallback.
- *   It is also the box's only speaker-labelling route over OpenRouter.
+ *   reach — so an OpenRouter key is its requirement.
+ *   It is also the box's only speaker-labeling route over OpenRouter.
  *
  * **Voxtral does not route here**, and that is a measured limit rather than a
  * scoping choice. Checked against the live API on
@@ -46,19 +45,18 @@
  * capped at 25 MB. MAI pieces are sent as Ogg Opus, 30 minutes to a piece (about 6.7 MB
  * of JSON); the Whisper family keeps 300 s of WAV.
  *
- * **The provider is not pinned, and does not need to be.** Unlike embeddings
- * and chat, OpenRouter's transcription request takes no `only`/`data_collection`
- * preferences — just provider-specific option passthrough. Checked 2026-09-06:
- * every model id below has exactly one serving provider (OpenAI), so the
- * request reaches the same company the direct call would have regardless. If a
- * second provider ever appears for one of them, that assumption is what breaks.
+ * **Every request is pinned** (`openRouterProvider`) to the one company that
+ * serves the model, with no data collection. The endpoint enforces both
+ * (measured 2026-12-31: another `only` answers 404). On 2026-09-06 it took no
+ * routing preferences, so requests before this change went unpinned. No model
+ * here has a zero-retention endpoint.
  */
 
 import ky, { isHTTPError, type HTTPError } from "ky";
 import { isRecord } from "../../../shared/is-record.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 import { isMaiHqService } from "../../../shared/transcription-services.js";
-import { OPENROUTER_BASE_URL } from "../../openrouter.js";
+import { OPENROUTER_BASE_URL, openRouterProvider } from "../../openrouter.js";
 import { buildDiarizedText, joinSegmentTexts, labeledSpeakers, repairMissingSentenceSpaces } from "../voxtral-text.js";
 import { readUpstreamErrorBody, truncateUpstreamBody } from "../upstream-body.js";
 import { transcodeToOggOpus } from "../opus-encoder.js";
@@ -144,6 +142,8 @@ export async function parseOpenRouterErrorResponse(error: Pick<HTTPError, "respo
 /** What one HQ service needs from OpenRouter's transcription endpoint. */
 interface OpenRouterSttModel {
   model: string;
+  /** The only company the request may reach, by its OpenRouter tag. */
+  provider: "openai" | "azure";
   /**
    * Whether the model answers `verbose_json`. The two LLM audio models do not —
    * the same limitation they have when called directly, where the direct arm
@@ -162,14 +162,14 @@ interface OpenRouterSttModel {
  */
 const AZURE_DIARIZATION = { azure: { diarization: { enabled: true } } } as const;
 
-/** The HQ services this route serves: OpenAI's two as a fallback, MAI as its only route. */
+/** The HQ services this route serves: OpenAI's two, which can also go direct, and MAI, which cannot. */
 export type OpenRouterHqService = Exclude<OpenAiHqService, "gpt-diarized"> | MaiHqService;
 
 const OPENROUTER_STT_MODELS: Record<OpenRouterHqService, OpenRouterSttModel> = {
-  whisper: { model: "openai/whisper-1", verbose: true },
-  "gpt-transcribe": { model: "openai/gpt-transcribe", verbose: false },
-  mai: { model: "microsoft/mai-transcribe-2.5", verbose: true },
-  "mai-diarized": { model: "microsoft/mai-transcribe-2.5", verbose: true, diarize: AZURE_DIARIZATION },
+  whisper: { model: "openai/whisper-1", provider: "openai", verbose: true },
+  "gpt-transcribe": { model: "openai/gpt-transcribe", provider: "openai", verbose: false },
+  mai: { model: "microsoft/mai-transcribe-2.5", provider: "azure", verbose: true },
+  "mai-diarized": { model: "microsoft/mai-transcribe-2.5", provider: "azure", verbose: true, diarize: AZURE_DIARIZATION },
 };
 
 /** Said once per process, not once per recording. */
@@ -191,6 +191,8 @@ const AUDIO_FORMATS: ReadonlySet<string> = new Set(Object.keys(AUDIO_CONTENT_TYP
 export function audioFormatToken(filename: string): string {
   const dot = filename.lastIndexOf(".");
   const ext = dot === -1 ? "" : filename.slice(dot + 1).toLowerCase();
+  // An `.mp4` recording is the same container as `.m4a`, which has a token.
+  if (ext === "mp4") return "m4a";
   return AUDIO_FORMATS.has(ext) ? ext : "webm";
 }
 
@@ -228,7 +230,7 @@ export async function transcribeAudioOpenRouter(
   apiKey: string,
   { variant, ...params }: TranscribeAudioParams & { variant: OpenRouterHqService },
 ): Promise<TranscriptionResult | DetailedTranscriptionResult> {
-  const { model, verbose, diarize } = OPENROUTER_STT_MODELS[variant];
+  const { model, provider, verbose, diarize } = OPENROUTER_STT_MODELS[variant];
   const diarization = diarize !== undefined;
   const wordTimestamps = params.options?.wordTimestamps === true;
 
@@ -236,7 +238,7 @@ export async function transcribeAudioOpenRouter(
     warnedAboutDroppedPrompt = true;
     console.warn(
       "[transcription/openrouter] context-biasing prompt dropped: the OpenRouter route does not " +
-        "send one. Grant this box the provider's own key to keep the bias.",
+        "send one.",
     );
   }
 
@@ -257,7 +259,7 @@ export async function transcribeAudioOpenRouter(
           // MAI returns segments — and so speaker labels — only when word
           // granularity is asked for, so diarization implies it.
           ...(verbose && (wordTimestamps || diarization) && { timestamp_granularities: ["word"] }),
-          ...(diarize !== undefined && { provider: { options: diarize } }),
+          provider: { ...openRouterProvider(provider), ...(diarize !== undefined && { options: diarize }) },
         },
       })
       .json<unknown>();
@@ -303,9 +305,8 @@ export function shapeOpenRouterResult(
   }
   const rawText = body["text"];
   // Empty, not "unknown", when the model did not report one: `whisper.ts` fills
-  // `""` in the same case (the LLM audio variants never report a language), and
-  // this value reaches a card's frontmatter — the same recording must not
-  // describe itself differently depending on which key the box happens to hold.
+  // `""` in the same case. GPT Transcribe names a language on the direct route
+  // and none here (measured 2026-12-31), so its transcripts carry no language.
   const language = typeof body["language"] === "string" ? body["language"] : "";
   const segments = parseSegments(body["segments"]);
   const words = parseWords(body["words"]);

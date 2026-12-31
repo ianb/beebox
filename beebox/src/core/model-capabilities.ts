@@ -12,13 +12,13 @@
  *
  * - `transcription/index.ts`'s `dispatchHqTranscription`: the Whisper family
  *   (`whisper`, `gpt-transcribe`) routes through
- *   `routeVia`, which prefers `openai-thinking` and falls back to
- *   `openrouter` — so either key makes those two usable.
+ *   `routeVia`, which prefers `openrouter` and falls back to
+ *   `openai-thinking` — so either key makes those two usable.
  *   `gpt-diarized` goes direct only and needs `openai-thinking` alone. `voxtral` /
  *   `voxtral-diarized` never route through OpenRouter
  *   (`hqRoutesThroughOpenRouter`) and need `mistral` alone. `mai` /
  *   `mai-diarized` (`isMaiHqService`) have no direct arm at all and need
- *   `openrouter` alone. `gemini` goes direct only and needs `gemini` alone.
+ *   `openrouter` alone.
  * - `tts/resolve.ts`'s `resolveTtsService`: `openai` needs `openai-thinking`
  *   alone (no OpenRouter fallback — no OpenAI speech model exists there);
  *   `gemini` needs `openrouter` alone, its only route.
@@ -30,7 +30,6 @@
  * does.
  */
 
-import { GEMINI_SECRET_NAME } from "./gemini-key.js";
 import { MISTRAL_SECRET_NAME } from "./mistral-key.js";
 import { OPENAI_THINKING_SECRET_NAME } from "./openai-thinking-key.js";
 import { OPENROUTER_SECRET_NAME } from "./openrouter.js";
@@ -60,14 +59,13 @@ function capability(usable: boolean, needs: string[]): ServiceCapability {
  */
 export async function serviceCapabilities(boxRoot: string): Promise<ServiceCapabilities> {
   const has = (name: string) => secretIsResolvable({ boxRoot, name, access: "server" });
-  const [hasOpenAiThinking, hasMistral, hasOpenRouter, hasGemini] = await Promise.all([
+  const [hasOpenAiThinking, hasMistral, hasOpenRouter] = await Promise.all([
     has(OPENAI_THINKING_SECRET_NAME),
     has(MISTRAL_SECRET_NAME),
     has(OPENROUTER_SECRET_NAME),
-    has(GEMINI_SECRET_NAME),
   ]);
 
-  const whisperFamily = capability(hasOpenAiThinking || hasOpenRouter, ["openai-thinking", "openrouter"]);
+  const whisperFamily = capability(hasOpenRouter || hasOpenAiThinking, ["openrouter", "openai-thinking"]);
   const voxtralFamily = capability(hasMistral, ["mistral"]);
   const maiFamily = capability(hasOpenRouter, ["openrouter"]);
 
@@ -79,7 +77,6 @@ export async function serviceCapabilities(boxRoot: string): Promise<ServiceCapab
     "voxtral-diarized": voxtralFamily,
     mai: maiFamily,
     "mai-diarized": maiFamily,
-    gemini: capability(hasGemini, ["gemini"]),
   };
   // `Record<HqTranscriptionService, ServiceCapability>` above already forces
   // every member of HQ_TRANSCRIPTION_SERVICES to have an entry at compile

@@ -56,8 +56,8 @@ void test("Nothing granted: everything is unusable, and each says what it needs"
     whisper: {
       usable: false,
       needs: [
-        "openai-thinking",
         "openrouter",
+        "openai-thinking",
       ],
     },
   });

@@ -25,13 +25,11 @@ import {
 import { transcribeAudioWhisper } from "./whisper.js";
 import { getOpenRouterKey, routeVia } from "../../openrouter.js";
 import { transcribeAudioOpenRouter, type OpenRouterHqService } from "./openrouter.js";
-import { transcribeAudioGemini } from "./gemini.js";
-import { getGeminiApiKey } from "../../gemini-key.js";
 
 
 /**
  * The box is configured for a MAI HQ pass but holds no OpenRouter key. Unlike
- * the other services this is not "the fallback is unavailable" — MAI has no
+ * the other services there is no other key to try — MAI has no
  * direct arm, so the key is the only way to reach it. Permanent: no retry
  * produces a credential.
  */
@@ -44,23 +42,6 @@ class MissingOpenRouterKeyError extends Error implements TranscriptionError {
         + "Grant the \"openrouter\" secret to this box, or pick a different hqService.",
     );
     this.name = "MissingOpenRouterKeyError";
-  }
-}
-
-/**
- * The box is configured for the Gemini HQ pass but holds no `gemini` key.
- * Gemini Transcribe has no other route here, so no fallback applies.
- * Permanent: no retry produces a credential.
- */
-class MissingGeminiKeyError extends Error implements TranscriptionError {
-  readonly permanent = true;
-  readonly code = "missing_gemini_key";
-  constructor() {
-    super(
-      'HQ transcription service "gemini" needs a Gemini key. Grant the "gemini" secret to this box, '
-        + "or pick a different hqService.",
-    );
-    this.name = "MissingGeminiKeyError";
   }
 }
 
@@ -293,7 +274,7 @@ export async function defaultHqService({ boxRoot, options }: Pick<TranscribeAudi
 }
 
 /**
- * Which HQ services can fall back to OpenRouter, and how each is reached.
+ * Which HQ services can go through OpenRouter, and how each is reached.
  *
  * `whisper` and `gpt-transcribe` can: `openai/whisper-1` through OpenRouter
  * returns the same text, duration, language, and word timings as the direct
@@ -306,17 +287,14 @@ export async function defaultHqService({ boxRoot, options }: Pick<TranscribeAudi
  * with no Mistral key therefore gets the direct arm's "not configured" error,
  * which is the honest answer.
  *
- * **Gemini cannot either**: `gemini-transcribe-1` is called directly with the
- * box's `gemini` key, and a box without one gets `missing_gemini_key`.
- *
- * Only the HQ pass gets the fallback at all. `transcribeAudio` can carry a
+ * Only the HQ pass goes there at all. `transcribeAudio` can carry a
  * context-biasing prompt that OpenRouter's transcription request cannot
  * express, so it stays on the direct arms.
  */
 export function hqRoutesThroughOpenRouter(
   service: HqTranscriptionService,
 ): service is OpenRouterHqService {
-  return service !== "gpt-diarized" && service !== "voxtral" && service !== "voxtral-diarized" && service !== "gemini";
+  return service !== "gpt-diarized" && service !== "voxtral" && service !== "voxtral-diarized";
 }
 
 async function dispatchHqTranscription(
@@ -329,26 +307,20 @@ async function dispatchHqTranscription(
   if (service === "voxtral-diarized") {
     return transcribeAudioVoxtral(params, { diarization: true });
   }
-  if (service === "gemini") {
-    const key = await getGeminiApiKey(params.boxRoot, { purpose: "transcription", observe: true });
-    if (key === null) throw new MissingGeminiKeyError();
-    return transcribeAudioGemini(key, params);
-  }
   if (isMaiHqService(service)) {
-    // No fallback to weigh: MAI has no direct arm at all, so this is the one
+    // No route to choose: MAI has no direct arm at all, so this is the one
     // HQ service that simply requires an OpenRouter key.
     const key = await getOpenRouterKey(params.boxRoot, { purpose: "transcription", observe: true });
     if (key === null) throw new MissingOpenRouterKeyError({ service });
     return transcribeAudioOpenRouter(key, { ...params, variant: service });
   }
   if (service === "gpt-diarized") return transcribeAudioWhisper(params, { variant: service });
-  // The direct key is resolved here only to pick the route; the direct arm
-  // resolves it again for itself, which keeps its own error and legacy
-  // handling where it already lives.
+  // The direct key is read here only to pick the route; the direct arm reads it
+  // again for itself, which keeps its own error where it already lives.
   const route = await routeVia({
     boxRoot: params.boxRoot,
     purpose: "transcription",
-    directKey: await getOpenAiThinkingKey(params.boxRoot, { observe: false }),
+    directKey: () => getOpenAiThinkingKey(params.boxRoot, { observe: false }),
   });
   return route?.via === "openrouter"
     ? transcribeAudioOpenRouter(route.apiKey, { ...params, variant: service })

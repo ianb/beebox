@@ -34,7 +34,8 @@ Transcription has four backends: OpenAI (GPT Transcribe, or Whisper where word
 timings are needed), Mistral's Voxtral, Deepgram,
 and Microsoft's diarized service, the last reachable only through OpenRouter.
 Text to speech uses OpenAI, or Gemini through OpenRouter. Search embeddings use
-OpenAI. Scan and image understanding uses Claude, and Gemini handles audio
+OpenAI. A box with an OpenRouter key reaches all of these through it where it
+can. Scan and image understanding uses Claude, and Gemini handles audio
 questions. Google OAuth and
 an R2 publish target are connector credentials rather than model services. The
 repository configures image generation only for its own architecture

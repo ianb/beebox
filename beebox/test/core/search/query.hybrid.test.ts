@@ -259,7 +259,7 @@ void test("failTimes large enough that the refresh's embed pass fails, leaving t
     heldBack: [],
     truncated: false,
     warnings: [
-      "embeddings unavailable (Embeddings error: scripted failure (attempt 1 of 10)) — semantic ranking degraded; ask the boxholder to grant the \"openai\" secret to this box",
+      "embeddings unavailable (Embeddings error: scripted failure (attempt 1 of 10)) — semantic ranking degraded; the next search by meaning tries again",
     ],
     stale: false,
     searchMode: "text",
@@ -287,5 +287,5 @@ void test("mode \"hybrid\" with no service throws a typed, actionable error", as
 
   const flakyH = createFakeEmbeddings({ failTimes: 10 });
   const msg = await throwMessage(() => searchBox(boxH.root, { query: "dentist", mode: "hybrid", embeddings: flakyH }));
-  t.check(msg, "hybrid search unavailable: semantic index not ready (embeddings unavailable (Embeddings error: scripted failure (attempt 1 of 10)) — semantic ranking degraded; ask the boxholder to grant the \"openai\" secret to this box); retry, or search with --mode text");
+  t.check(msg, "hybrid search unavailable: semantic index not ready (embeddings unavailable (Embeddings error: scripted failure (attempt 1 of 10)) — semantic ranking degraded; the next search by meaning tries again); retry, or search with --mode text");
 });

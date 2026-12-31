@@ -75,7 +75,6 @@ const HQ_TRANSCRIPTION_OPTIONS: ReadonlyArray<{
   { label: "Voxtral + diarization (labels who's speaking)", service: "voxtral-diarized" },
   { label: "MAI (Microsoft)", service: "mai" },
   { label: "MAI + diarization (labels who's speaking)", service: "mai-diarized" },
-  { label: "Gemini Transcribe (Google)", service: "gemini" },
 ];
 
 /**

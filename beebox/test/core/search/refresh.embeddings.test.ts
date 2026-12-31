@@ -126,7 +126,7 @@ void test("Cold build with a service: contains-bearing cards get vectors, others
   t.check({ embeddingsReady: failed.embeddingsReady, warnings: failed.warnings }, {
     embeddingsReady: false,
     warnings: [
-      "embeddings unavailable (Embeddings error: scripted failure (attempt 1 of 1)) — semantic ranking degraded; ask the boxholder to grant the \"openai\" secret to this box",
+      "embeddings unavailable (Embeddings error: scripted failure (attempt 1 of 1)) — semantic ranking degraded; the next search by meaning tries again",
     ],
   });
 

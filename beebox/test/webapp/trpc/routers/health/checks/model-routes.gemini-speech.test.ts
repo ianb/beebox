@@ -64,7 +64,7 @@ void test("An OpenRouter key alone passes, whichever voice speaks", async (t) =>
   const openai = await geminiKeyCheck(box.root);
   await updateTtsConfig(box.root, { backend: "gemini" });
   const gemini = await geminiKeyCheck(box.root);
-  const passing = { ok: true, message: "No Gemini key — audio questions go through OpenRouter" };
+  const passing = { ok: true, message: "Audio questions go through OpenRouter" };
   t.check([openai, gemini].map(({ ok, message }) => ({ ok, message })), [passing, passing]);
 });
 

@@ -62,7 +62,7 @@ const guides: Record<string, SecretGuide> = {
   openai: {
     title: "OpenAI API key (general)",
     what:
-      "The box's general OpenAI key — semantic search embeddings and OpenAI calls from box views. Kept separate from "
+      "The box's general OpenAI key — OpenAI calls from box views, and semantic search embeddings when the box has no OpenRouter key. Kept separate from "
       + "the speech key on purpose: paying for transcription is not consent to pay for embeddings.",
     obtainUrl: "https://platform.openai.com/api-keys",
     obtainSteps: [
@@ -75,7 +75,7 @@ const guides: Record<string, SecretGuide> = {
   "openai-thinking": {
     title: "OpenAI API key (speech)",
     what:
-      "The OpenAI key behind the box's voice: text-to-speech for chat replies, the Whisper transcription pass, and "
+      "The OpenAI key behind the box's voice: text-to-speech for chat replies, live and batch transcription, speaker labels from OpenAI's model, the rest of the high-quality pass when the box has no OpenRouter key, and "
       + "minting the short-lived keys the browser uses for live dictation. Can be the same key as the general one, "
       + "held under its own name so the two spends stay separately grantable.",
     obtainUrl: "https://platform.openai.com/api-keys",
@@ -90,7 +90,7 @@ const guides: Record<string, SecretGuide> = {
     title: "Google AI Studio (Gemini) API key",
     what:
       "A key for Google's Gemini models through AI Studio. The box uses it to answer questions about a voice "
-      + "recording.",
+      + "recording when it has no OpenRouter key.",
     obtainUrl: "https://aistudio.google.com/app/apikey",
     obtainSteps: [
       "Sign in at aistudio.google.com with a Google account",

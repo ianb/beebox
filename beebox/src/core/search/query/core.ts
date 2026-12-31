@@ -7,7 +7,7 @@
 import { count, getByID, search, type TypedDocument } from "@orama/orama";
 import { getSearchableTypes } from "../../../schemas.js";
 import { invariant } from "../../../shared/invariant.js";
-import { getOpenAiEmbeddingsKey } from "../embeddings-key.js";
+import { resolveSecret, type SecretRead } from "../../secrets/resolve.js";
 import { routeVia } from "../../openrouter.js";
 import {
   createEmbeddingsService,
@@ -20,6 +20,26 @@ import { loadSearchConfig } from "../../box/config.js";
 import { applyAreas, buildAreaFilter, needsFullFetch } from "../areas.js";
 import { generateExcerpt } from "./excerpt.js";
 import { cardDocId, ENGINE_DOC_KIND, MARKDOWN_KIND, type SearchDoc } from "../extract/core.js";
+
+/**
+ * The box's general OpenAI key (the `openai` store entry at `server` access),
+ * or null. It is separate from `openai-thinking` (`core/openai-thinking-key.ts`):
+ * a transcription key is not consent to pay for embeddings.
+ */
+export async function getOpenAiEmbeddingsKey(boxRoot: string, read?: SecretRead): Promise<string | null> {
+  const resolved = await resolveSecret({
+    boxRoot,
+    name: "openai",
+    purpose: "embeddings",
+    access: "server",
+    ...(read?.observe !== undefined && { observe: read.observe }),
+  });
+  if (!resolved.ok) return null;
+  if (resolved.value.suspect) {
+    console.warn("[search] the stored OpenAI key last failed a probe — it may be expired.");
+  }
+  return resolved.value.value;
+}
 
 /** Search-time field weights: `contains` is the prime retrieval field. */
 const BOOST = { contains: 3, title: 2 } as const;
@@ -158,7 +178,7 @@ export async function searchBox(
     const route = await routeVia({
       boxRoot,
       purpose: "embeddings",
-      directKey: await getOpenAiEmbeddingsKey(boxRoot),
+      directKey: () => getOpenAiEmbeddingsKey(boxRoot),
     });
     if (route !== null) service = createEmbeddingsService(route);
   }
@@ -315,7 +335,7 @@ async function resolveRanking({
   if (mode === "hybrid") {
     if (service === undefined) {
       const noKeyDetail =
-        'no embeddings key configured — ask the boxholder to grant the "openai" ' +
+        'no embeddings key configured — ask the boxholder to grant the "openrouter" or "openai" ' +
         "secret to this box, or search with --mode text";
       throw new HybridUnavailableError(noKeyDetail);
     }

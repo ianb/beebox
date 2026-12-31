@@ -1,17 +1,16 @@
 /**
  * Health checks that have to ask "which route?" rather than "which key?".
  *
- * Both live here for the same reason: a service's own provider key always wins
- * and OpenRouter is the fallback (`core/openrouter.ts`), so a check that looks
- * for one named credential reports a working box as broken. `modelRoutesCheck`
- * makes the routing visible; `geminiKeyCheck` asks whether the model is
- * reachable at all.
+ * Both live here for the same reason: a service uses OpenRouter when the box
+ * holds that key and its own provider key otherwise (`core/openrouter.ts`), so
+ * a check that looks for one named credential reports a working box as broken.
+ * `modelRoutesCheck` makes the routing visible; `geminiKeyCheck` asks whether
+ * the model is reachable at all.
  */
 
 import { GEMINI_SECRET_NAME } from "../../../../../core/gemini-key.js";
 import { OPENAI_THINKING_SECRET_NAME } from "../../../../../core/openai-thinking-key.js";
 import { OPENROUTER_SECRET_NAME } from "../../../../../core/openrouter.js";
-import { OPENAI_SECRET_NAME } from "../../../../../core/search/embeddings-key.js";
 import { secretIsResolvable } from "../../../../../core/secrets/resolve.js";
 import { hqRoutesThroughOpenRouter, isMaiHqService, loadTranscriptionConfig } from "../../../../../core/transcription/dispatch/core.js";
 import { loadTtsConfig } from "../../../../../core/tts/config.js";
@@ -54,25 +53,15 @@ export async function modelRoutesCheck(boxRoot: string): Promise<HealthCheck[]> 
   if (!(await hasServerKey(boxRoot, OPENROUTER_SECRET_NAME))) return [];
 
   const hqService = (await loadTranscriptionConfig(boxRoot)).hqService;
-  const hasGemini = await hasServerKey(boxRoot, GEMINI_SECRET_NAME);
-
-  // Each route: does the service's own provider key exist?
-  const routes: Array<[string, boolean]> = [
-    ["semantic search", await hasServerKey(boxRoot, OPENAI_SECRET_NAME)],
-    ["audio questions", hasGemini],
-  ];
-  const lines: string[] = [];
-  // Four different truths about HQ transcription, and conflating them would
-  // mislead: MAI runs ONLY on OpenRouter, Voxtral only on Mistral, Gemini only
-  // on its own key, and the OpenAI models genuinely fall back.
-  if (hqService === "gemini") {
-    lines.push(`HQ transcription (${hqService}) → Gemini only; OpenRouter does not stand in`);
-  } else if (hqService === "gpt-diarized") {
+  const lines = ["semantic search → OpenRouter", "audio questions → OpenRouter"];
+  // Conflating these would mislead: MAI runs only on OpenRouter, Voxtral only
+  // on Mistral, the diarizing OpenAI model only on OpenAI.
+  if (hqService === "gpt-diarized") {
     lines.push(`HQ transcription (${hqService}) → OpenAI only; OpenRouter does not stand in`);
   } else if (isMaiHqService(hqService)) {
     lines.push(`HQ transcription (${hqService}) → OpenRouter only; MAI is reachable no other way`);
   } else if (hqRoutesThroughOpenRouter(hqService)) {
-    routes.push([`HQ transcription (${hqService})`, await hasServerKey(boxRoot, OPENAI_THINKING_SECRET_NAME)]);
+    lines.push(`HQ transcription (${hqService}) → OpenRouter`);
   } else {
     lines.push(`HQ transcription (${hqService}) → Mistral only; OpenRouter cannot serve Voxtral`);
   }
@@ -82,7 +71,6 @@ export async function modelRoutesCheck(boxRoot: string): Promise<HealthCheck[]> 
     ? "speech (gemini) → OpenRouter only"
     : `speech (${ttsBackend}) → its own provider only; OpenRouter does not stand in`);
 
-  lines.unshift(...routes.map(([label, direct]) => `${label} → ${direct ? "its own provider" : "OpenRouter"}`));
   return [
     {
       name: "model-routes",
@@ -98,14 +86,12 @@ export async function modelRoutesCheck(boxRoot: string): Promise<HealthCheck[]> 
  * Gemini speech when the box's TTS backend is set to it.
  *
  * This asks whether the model is REACHABLE, not whether one particular
- * credential exists, because the callers do the same: with no `gemini` key
- * audio questions fall through to OpenRouter (`core/openrouter.ts`). Reporting
+ * credential exists, because the callers do the same: audio questions take
+ * the `openrouter` key, or a `gemini` key without one (`core/openrouter.ts`). Reporting
  * "audio questions will not work" on a box that answers them perfectly well
  * would be a check that lies. Speech is the exception: it takes the
  * `openrouter` key or nothing (`core/tts/resolve.ts`), so a box set to speak
- * with Gemini and holding no `openrouter` key fails here. (HQ transcription with
- * Gemini needs the `gemini` key; `hqTranscriptionCheck` covers that.)
- * `model-routes` says which way the rest is reached.
+ * with Gemini and holding no `openrouter` key fails here.
  */
 export async function geminiKeyCheck(boxRoot: string): Promise<HealthCheck> {
   const viaOpenRouter = await hasServerKey(boxRoot, OPENROUTER_SECRET_NAME);
@@ -118,15 +104,12 @@ export async function geminiKeyCheck(boxRoot: string): Promise<HealthCheck> {
       severity: "warning",
     };
   }
-  // The same preference as `routeVia`: the direct key, else OpenRouter.
-  const direct = await hasServerKey(boxRoot, GEMINI_SECRET_NAME);
-  const route = direct ? "direct" : viaOpenRouter ? "openrouter" : null;
-  const message =
-    route !== null
-      ? route === "direct"
-        ? "Gemini API key configured"
-        : "No Gemini key — audio questions go through OpenRouter"
-      : 'No key reaches Gemini (optional) — audio questions will not work. Grant the "gemini" or "openrouter" secret to change that';
+  // The same preference as `routeVia`: OpenRouter, else the direct key.
+  const message = viaOpenRouter
+    ? "Audio questions go through OpenRouter"
+    : (await hasServerKey(boxRoot, GEMINI_SECRET_NAME))
+      ? "Gemini API key configured"
+      : 'No key reaches Gemini (optional) — audio questions will not work. Grant the "openrouter" or "gemini" secret to change that';
   return {
     name: "gemini-api-key",
     ok: true,

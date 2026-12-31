@@ -7,7 +7,7 @@
  * window.
  *
  * The name stays distinct from `openai` — embeddings and the
- * `/api/adapters/openai` pass-through (`core/search/embeddings-key.ts`) — for
+ * `/api/adapters/openai` pass-through (`core/search/query/core.ts`) — for
  * the reason the two were distinct before the store: a transcription key is not
  * consent to pay for embeddings, and boxes may hold different keys for each.
  *

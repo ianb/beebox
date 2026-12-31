@@ -25,7 +25,7 @@ import { classifyHqError } from "../../../../src/core/voice-recording/classify.j
 
 // ## Which HQ services route here at all
 //
-// Voxtral stays on Mistral, Gemini on its own key, and OpenAI's speaker-labeling
+// Voxtral stays on Mistral, and OpenAI's speaker-labeling
 // model on the direct route; everything else reaches
 // OpenRouter one way or another.
 void test("Voxtral stays on Mistral; everything else reaches OpenRouter one way or another.", async (t) => {
@@ -48,8 +48,8 @@ void test("The MAI pair is not a fallback but a requirement — those two have n
 // `webm` — the same guess `audioContentType` makes for the direct Whisper arm, so one
 // recording cannot be read as two different formats depending on the route.
 void test("OpenRouter wants a bare format token, not a MIME type, and derives nothing fr...", async (t) => {
-  const tokens = ["voice.wav", "voice.MP3", "voice.mpga", "voice"].map(audioFormatToken);
-  t.check(tokens.join(","), "wav,mp3,webm,webm");
+  const tokens = ["voice.wav", "voice.MP3", "voice.mp4", "voice.mpga", "voice"].map(audioFormatToken);
+  t.check(tokens.join(","), "wav,mp3,m4a,webm,webm");
 });
 
 // Every extension the direct Whisper arm gives a MIME type keeps its own token

@@ -67,9 +67,7 @@ phone, not a bolt-on to typing.
   one transcript for up to an hour. Microsoft's transcription model, reached
   through OpenRouter, is sent a long recording in 30-minute pieces, and
   OpenAI's models in five-minute pieces; the same person can be named
-  differently from one piece to the next. Google's Gemini Transcribe is a
-  further choice in the voice settings menu, sent straight to Google with a
-  Gemini key in 30-minute pieces, and it does not tell speakers apart. A recording with only one speaker comes back as
+  differently from one piece to the next. A recording with only one speaker comes back as
   plain text, without a "Speaker 1" label on every line.
 - Your exact spoken words are kept as a quote when the agent turns them into
   a card or note, not smoothed into the agent's own phrasing. See
@@ -78,12 +76,13 @@ phone, not a bolt-on to typing.
 **What it needs**
 
 A transcription vendor key for accurate, high-quality transcription: OpenAI,
-Mistral, Deepgram, or Google (a Gemini key). The default transcript made after
+Mistral, Deepgram, or OpenRouter. The default transcript made after
 you finish needs an OpenAI or OpenRouter key; with only another vendor's key,
 choose a matching service in the voice settings menu, or browser messages go
 out with the rough live text. An OpenRouter key also reaches Microsoft's model,
-which has no other route. A recording transcribed over OpenRouter passes through
-OpenRouter. A microphone, in the browser or on the phone. The
+which has no other route. With an OpenRouter key, recordings for GPT
+Transcribe and Whisper pass through OpenRouter, even if the box has an OpenAI key
+too; OpenAI's speaker-labeling model still needs the OpenAI key. A microphone, in the browser or on the phone. The
 iPhone app for on-device speech recognition. A text-to-speech provider for
 spoken replies: OpenAI, or Gemini with an OpenRouter key. On desktop browsers a spoken reply starts
 playing as its first part arrives rather than after the whole clip is made. See

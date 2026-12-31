@@ -83,6 +83,11 @@ Ogg Opus. About $0.22 per audio hour measured with word timing. Diarization
 The live model is not added: its sessions end at 10 minutes. Details:
 `beebox/docs/implemented-plans/gemini-transcribe-hq.md`.
 
+**2026-12-31:** the direct `gemini` HQ service was removed (no box used it), and
+OpenRouter now comes before a service's own provider key where both can serve it
+(boxholder). OpenRouter lists `google/gemini-3.5-transcribe`; whether it is the
+same model was not checked.
+
 ## Choose by key (boxholder, 2026-12-23)
 
 The goal is that a person does not need accounts with several payment

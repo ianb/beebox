@@ -20,7 +20,6 @@ function holding(...usable: HqTranscriptionService[]): Record<HqTranscriptionSer
     "voxtral-diarized": of("voxtral-diarized"),
     mai: of("mai"),
     "mai-diarized": of("mai-diarized"),
-    gemini: of("gemini"),
   };
 }
 

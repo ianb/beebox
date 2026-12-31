@@ -18,10 +18,7 @@ export const GEMINI_SECRET_NAME = "gemini";
 
 /**
  * How a caller is spending this key. The `purpose` is stated by the CALLER
- * rather than fixed here because this key has two genuinely different spends —
- * describing a scan and answering a question about a recording — and a single
- * hardcoded label made the access log claim every audio question was vision
- * work. `observe: false` is a read that does not spend the key (see
+ * so the access log names what the key was spent on. `observe: false` is a read that does not spend the key (see
  * `resolveSecret`); an "is it configured?" check uses `secretIsResolvable`.
  */
 export interface GeminiKeyRead extends SecretRead {

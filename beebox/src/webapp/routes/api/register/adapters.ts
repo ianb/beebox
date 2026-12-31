@@ -151,7 +151,7 @@ function singleHeader(request: FastifyRequest, name: string): string | undefined
  *
  * Store name == adapter name, deliberately: these are the same credentials the
  * dedicated readers use (`core/mistral-key.ts`,
- * `core/search/embeddings-key.ts`), so one entry serves both and rotation
+ * `core/search/query/core.ts`), so one entry serves both and rotation
  * touches one place.
  */
 async function readAdapterKey(boxRoot: string, adapterName: string): Promise<string | null> {

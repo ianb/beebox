@@ -46,16 +46,16 @@ void test("No grants at all — nothing is usable", async (t) => {
   t.check(caps.hq.whisper, {
     usable: false,
     needs: [
-      "openai-thinking",
       "openrouter",
+      "openai-thinking",
     ],
   });
 
   t.check(caps.hq["gpt-transcribe"], {
     usable: false,
     needs: [
-      "openai-thinking",
       "openrouter",
+      "openai-thinking",
     ],
   });
 
@@ -99,9 +99,9 @@ void test("No grants at all — nothing is usable", async (t) => {
 
 // ## An `openrouter` grant lights up everything OpenRouter can reach
 //
-// MAI and Gemini speech have no direct arm, and the Whisper family falls back to
-// OpenRouter. `voxtral` and OpenAI speech stay unusable.
-void test("MAI has no direct arm, and the Whisper family falls back to OpenRouter.", async (t) => {
+// MAI and Gemini speech have no direct arm, and the Whisper family takes either
+// key. `voxtral` and OpenAI speech stay unusable.
+void test("MAI has no direct arm, and the Whisper family takes either key.", async (t) => {
   t.teardown(async () => {
     try {
       await box.cleanup();
@@ -117,9 +117,6 @@ void test("MAI has no direct arm, and the Whisper family falls back to OpenRoute
 
   const caps = await serviceCapabilities(box.root);
   t.check(caps.hq.mai.usable, true);
-
-  // OpenRouter does not stand in for Gemini transcription.
-  t.check(caps.hq.gemini.usable, false);
 
   t.check(caps.hq.whisper.usable, true);
   t.check(caps.hq["gpt-transcribe"].usable, true);
@@ -143,31 +140,8 @@ void test("MAI has no direct arm, and the Whisper family falls back to OpenRoute
   //
   // The pickers poll this question, so it reads no key values and writes nothing to
   // the secret access log. The two checks in this store asked about granted keys
-  // (`openrouter`, `mistral`) and ungranted ones (`openai-thinking`, `gemini`), and
+  // (`openrouter`, `mistral`) and ungranted ones (`openai-thinking`), and
   // neither wrote a line: no `resolve` and no refusal.
 
   t.check(await readdir(secretsLogDir()).catch(() => []), []);
-});
-
-// ## A `gemini` grant reaches Gemini transcription only
-//
-// Gemini speech and MAI stay unusable: they run only on OpenRouter.
-void test("The Google AI Studio key alone makes Gemini transcription usable.", async (t) => {
-  t.teardown(async () => {
-    try {
-      await box.cleanup();
-    } catch (error) {
-      t.error(error);
-    }
-  });
-  await useTempStore();
-  const box = await makeTmpBox();
-  await setSecret({ name: "gemini", value: "AIza-placeholder-gemini-key" });
-  await grantSecret({ slug: await boxSlug(box.root), name: "gemini", access: "server" });
-
-  const caps = await serviceCapabilities(box.root);
-  t.check(
-    { ttsGemini: caps.tts.gemini.usable, hqGemini: caps.hq.gemini, mai: caps.hq.mai.usable },
-    { ttsGemini: false, hqGemini: { usable: true, needs: ["gemini"] }, mai: false },
-  );
 });

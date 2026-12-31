@@ -1,8 +1,8 @@
 /**
  * Embeddings service — typed interface for text embedding.
  *
- * Real implementation calls `/v1/embeddings`, either at OpenAI directly or at
- * OpenRouter when the box has no OpenAI key of its own (`core/openrouter.ts`).
+ * Real implementation calls `/v1/embeddings`, at OpenRouter, or at
+ * OpenAI directly when the box has no OpenRouter key (`core/openrouter.ts`).
  * Fake derives deterministic unit vectors from each text so tests never need a
  * real key.
  *

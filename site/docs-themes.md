@@ -297,8 +297,7 @@ conversation, and an unclear thought waits for the person to choose.
 solved: speakers are numbered by first appearance, and a Voxtral recording up to
 an hour comes back as one transcript, but Microsoft's model (over OpenRouter)
 cuts at 30 minutes and OpenAI's at five, and either can rename a person in each
-piece; Google's Gemini Transcribe (added December 2026, a Gemini key, 30-minute
-pieces) gives no speaker labels; the same speaker across separate recordings is
+piece; the same speaker across separate recordings is
 not tracked. Website watching is the newest path: it was exercised against
 stand-in sites, not real ones for weeks; it reads public pages only, with no
 logins; two people cannot mark one list separately; and building a reader for a

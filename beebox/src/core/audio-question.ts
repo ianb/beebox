@@ -72,9 +72,9 @@ export interface AudioQuestionInput {
 
 /**
  * Ask the question over whichever route the box has
- * (`core/openrouter.ts`): Gemini directly when it holds a `gemini` key,
- * OpenRouter otherwise. Same model either way — OpenRouter's request is pinned
- * to Google, so the audio reaches the same place it always did.
+ * (`core/openrouter.ts`): OpenRouter when it holds that key, Gemini
+ * directly with a `gemini` key otherwise. Same model either way — OpenRouter's request is pinned
+ * to Google, so the audio reaches the same company.
  */
 export async function askAudioQuestion(
   route: ModelRoute,

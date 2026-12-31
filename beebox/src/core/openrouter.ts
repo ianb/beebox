@@ -1,5 +1,5 @@
 /**
- * OpenRouter as a FALLBACK route for the box's optional model-backed services
+ * OpenRouter as the FIRST route for the box's optional model-backed services
  * (`issues/closed/exploration/2026-08-31-openrouter-optional-services-consolidation.md`).
  *
  * The product shape is one secret and no configuration: grant a box an
@@ -13,13 +13,16 @@
  * cents-per-call services never reach, and the box must not start spending
  * that way because a key happens to exist (boxholder, 2026-09-19).
  *
- * **Precedence: the service's own provider key wins.** An `openai` key keeps
- * embeddings on OpenAI even when an OpenRouter key is also granted. That is
- * deliberate, and it is the conservative direction: adding a credential must
- * never silently move an already-working box onto a different egress path, and
- * for embeddings it must never risk invalidating an index built with the direct
- * key. Consolidating is therefore an explicit act — remove the direct key from
- * the store, and the service falls through to here.
+ * **Precedence: OpenRouter wins** (boxholder, 2026-12-31; before that a
+ * service's own key did). One account and one bill is the point, so a box with
+ * both keys uses OpenRouter, and the provider's own key serves only a box with
+ * no OpenRouter key. The request reaches the same company either way
+ * ({@link openRouterProvider}). Measured 2026-12-31 on both routes: identical
+ * embedding vectors (an index built on one stays valid on the other), the same
+ * Whisper and GPT Transcribe text, and no added delay. GPT Transcribe reports
+ * no language through OpenRouter.
+ *
+ * There is no retry on the other route: a failed OpenRouter request fails.
  *
  * **What CANNOT come here, and why**, so the next reader does not re-derive it:
  *
@@ -133,25 +136,25 @@ export async function openRouterKeyUsable(boxRoot: string): Promise<boolean> {
 }
 
 /**
- * Pick the route for one workload: its own provider key if the box has one,
- * otherwise OpenRouter, otherwise null (the service stays unconfigured, which
- * is what every caller here already handles).
+ * Pick the route for one workload: OpenRouter if the box has that key,
+ * otherwise the service's own provider key, otherwise null (the service stays
+ * unconfigured, which is what every caller here already handles).
  *
- * `directKey` is passed in already-resolved rather than resolved here, because
- * each workload's direct key has its own resolver with its own legacy arms and
- * its own typed errors — this decides *which* route, it does not take over
- * how the direct one is found.
+ * `directKey` is a reader rather than a key, because each workload's own key
+ * has its own resolver, and because reading a key is logged as a use: it is
+ * called only when the direct route is the one taken.
  */
 export async function routeVia(opts: {
   boxRoot: string | undefined;
   purpose: string;
-  directKey: string | null;
+  directKey: () => Promise<string | null>;
   observe?: boolean | undefined;
 }): Promise<ModelRoute | null> {
-  if (opts.directKey !== null) return { via: "direct", apiKey: opts.directKey };
   const key = await getOpenRouterKey(opts.boxRoot, {
     purpose: opts.purpose,
     ...(opts.observe !== undefined && { observe: opts.observe }),
   });
-  return key === null ? null : { via: "openrouter", apiKey: key };
+  if (key !== null) return { via: "openrouter", apiKey: key };
+  const directKey = await opts.directKey();
+  return directKey === null ? null : { via: "direct", apiKey: directKey };
 }

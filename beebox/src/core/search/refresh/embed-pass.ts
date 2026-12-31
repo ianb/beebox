@@ -106,8 +106,7 @@ export async function runEmbedPass(
   } catch (e) {
     if (!(e instanceof EmbeddingsError)) throw e;
     state.warnings.push(
-      `embeddings unavailable (${e.message}) — semantic ranking degraded; ` +
-        'ask the boxholder to grant the "openai" secret to this box'
+      `embeddings unavailable (${e.message}) — semantic ranking degraded; the next search by meaning tries again`
     );
     return { dirtyIndex: false, ready: false };
   }
