@@ -311,6 +311,9 @@ only the table scrolls sideways:
 \`<div role="region" aria-label="Prices" tabIndex={0} style={{ overflowX: "auto" }}>\`.
 \`layout = "full-bleed"\` does not make a table fit.
 
+Do not add keyboard shortcuts to a view (a key that acts while the page itself
+has focus). Give the action a button.
+
 You can use:
 - Inline styles (as shown in examples)
 - Standard HTML/CSS
